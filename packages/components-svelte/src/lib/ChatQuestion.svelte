@@ -2,6 +2,8 @@
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
   import Button from "./Button.svelte";
+  import ChatRequestCard from "./ChatRequestCard.svelte";
+  import ChatRequestActions from "./ChatRequestActions.svelte";
   import { MessageSquare } from "./lucide/index.js";
   import {
     buildChatQuestionAnswers,
@@ -11,6 +13,7 @@
     validateChatQuestionField,
     type ChatQuestionAction,
     type ChatQuestionActionKind,
+    type ChatQuestionAnswer,
     type ChatQuestionField,
     type ChatQuestionIntent,
     type ChatQuestionLabelOverrides,
@@ -36,6 +39,9 @@
     pending?: boolean;
     /** Host: delivery outcome. Locks the form. */
     outcome?: ChatQuestionOutcome;
+    /** Compact chat layout. Supplied answers are shown only after delivery. */
+    compact?: boolean;
+    answers?: ChatQuestionAnswer[];
     /** Host refusal. Re-enables the form. */
     error?: string;
     /** Host reason to keep the request on the device. Forces the fallback. */
@@ -59,6 +65,8 @@
     disabled = false,
     pending = false,
     outcome,
+    compact = false,
+    answers,
     error,
     unavailableReason,
     locale = "en",
@@ -76,7 +84,19 @@
   const fallback = $derived(unavailableReason ? "unavailable" : chatQuestionFallback(fields, actions));
   const formFields = $derived(fallback ? [] : (fields ?? []));
   const formActions = $derived(fallback ? [] : (actions ?? []));
+  // Resolve the stored IDs with the current language when revisiting a session.
+  const receipt = $derived.by(() => {
+    if (!compact || outcome !== "applied" || fallback || !answers) return undefined;
+    return formFields.flatMap(field => {
+      const answer = answers.find(entry => entry.fieldId === field.fieldId);
+      if (!answer) return [];
+      const value = answer.type === "text" ? answer.text : field.options
+        ?.filter(option => answer.optionIds.includes(option.optionId)).map(option => option.label).join(", ");
+      return value ? [{ field, value }] : [];
+    });
+  });
 
+  let cardEl = $state<HTMLDivElement>();
   let values = $state<Record<string, ChatQuestionValue>>({});
   let attempted = $state(false);
   let seenKey = "";
@@ -179,30 +199,38 @@
   <span class="st-chatQuestion__meta">{field.required ? text.required : text.optional}</span>
 {/snippet}
 
-<div
+<ChatRequestCard
   {...rest}
   class={["st-chatQuestion", className].filter(Boolean).join(" ")}
-  role="group"
-  aria-labelledby={`${base}-title`}
+  kind="question" {compact} title={title ?? text.title} titleId={`${base}-title`}
+  bind:element={cardEl}
+  resolved={outcome === "applied"}
+  summary={receipt ? [...receipt.map(entry => entry.value), text.applied].join(" · ") : undefined}
   aria-describedby={isBlocking ? `${base}-blocking` : undefined}
   data-question-id={questionId}
   data-blocking={isBlocking ? "true" : "false"}
   data-fallback={fallback}
   data-outcome={outcome}
 >
-  <div class="st-chatQuestion__row">
-    <span class="st-chatQuestion__meta" aria-hidden="true"><MessageSquare size={18} /></span>
-    <div class="st-chatQuestion__stack">
-      <p class="st-chatQuestion__title" id={`${base}-title`}>{title ?? text.title}</p>
-      {#if isBlocking}<p class="st-chatQuestion__meta" id={`${base}-blocking`}>{text.blocking}</p>{/if}
-    </div>
-  </div>
+  {#snippet icon()}<MessageSquare size={18} />{/snippet}
+  {#snippet subtitle()}
+    {#if isBlocking}<p class="st-chatQuestion__meta" id={`${base}-blocking`}>{text.blocking}</p>{/if}
+  {/snippet}
   {@render children?.()}
   {#if fallback}
     <div class="st-chatQuestion__stack" role="note">
       <p>{unavailableReason || text.unsupported}</p>
       <p><strong>{text.answerOnDevice}</strong></p>
     </div>
+  {:else if receipt}
+    <dl class="st-chatQuestion__stack">
+      {#each receipt as entry (entry.field.fieldId)}
+        <div>
+          <dt class="st-chatQuestion__title">{entry.field.prompt}</dt>
+          <dd>{entry.value}</dd>
+        </div>
+      {/each}
+    </dl>
   {:else}
     <form class="st-chatQuestion__stack" novalidate bind:this={formEl} onsubmit={onSubmit}>
       {#each formFields as field, index (field.fieldId)}
@@ -248,7 +276,7 @@
                   onchange={(event) => toggle(field, option.optionId, event.currentTarget.checked)}
                 />
                 <span class="st-chatQuestion__stack">
-                  <span>{option.label}</span>
+                  <span>{option.label}{#if option.recommended}{" "}<strong class="st-chatQuestion__recommended">({text.recommended})</strong>{/if}</span>
                   {#if option.description}<span class="st-chatQuestion__meta" id={`${id}-o${optionIndex}`}>{option.description}</span>{/if}
                 </span>
               </label>
@@ -263,7 +291,7 @@
         <p class="st-chatQuestion__error" role="alert">{error}</p>
       {/if}
       {#if outcome === undefined}
-        <div class="st-chatQuestion__row" role="group" aria-label={text.actions} aria-busy={waiting && !expired}>
+        <ChatRequestActions class="st-chatQuestion__row st-chatQuestion__actions" label={text.actions} busy={waiting && !expired}>
           {#each formActions as action (action.actionId)}
             <Button
               size="sm"
@@ -278,29 +306,13 @@
               {action.label}
             </Button>
           {/each}
-        </div>
+        </ChatRequestActions>
       {/if}
     </form>
   {/if}
-</div>
+</ChatRequestCard>
 
 <style>
-  .st-chatQuestion {
-    background: var(--st-semantic-surface-default);
-    border: 1px solid var(--st-semantic-border-interactive, var(--st-semantic-border-subtle));
-    border-radius: var(--st-radius-md, 0.5rem);
-    box-sizing: border-box;
-    color: var(--st-semantic-text-primary);
-    font-size: 0.875rem;
-    padding: var(--st-spacing-3, 0.75rem) var(--st-spacing-4, 1rem);
-    width: 100%;
-  }
-
-  .st-chatQuestion[data-fallback] {
-    border-color: var(--st-semantic-border-subtle);
-  }
-
-  .st-chatQuestion,
   .st-chatQuestion__stack {
     display: grid;
     gap: var(--st-spacing-2, 0.5rem);
@@ -313,9 +325,8 @@
     padding: 0;
   }
 
-  .st-chatQuestion p {
-    margin: 0;
-  }
+  p, dd { margin: 0; }
+  dd { overflow-wrap: anywhere; white-space: pre-wrap; }
 
   .st-chatQuestion__row,
   .st-chatQuestion__title {
@@ -333,6 +344,19 @@
   .st-chatQuestion__meta {
     color: var(--st-semantic-text-secondary);
     font-weight: 400;
+  }
+  .st-chatQuestion__recommended { color: var(--st-semantic-text-secondary); font-weight: 600; }
+  :global(.st-chatRequest.compact) legend { margin-block-end: .25rem; }
+  label.st-chatQuestion__row { cursor: pointer; flex-wrap: nowrap; }
+  label.st-chatQuestion__row .st-chatQuestion__stack { gap: .125rem; }
+  label.st-chatQuestion__row input { flex: none; margin: .125rem 0 0; accent-color: var(--st-semantic-action-primary); }
+  :global(.st-chatRequest.compact) .st-chatQuestion__title,
+  :global(.st-chatRequest.compact) .st-chatQuestion__input { font-size: .75rem; }
+  :global(.st-chatRequest.compact) .st-chatQuestion__meta { font-size: .6875rem; }
+  @supports (-webkit-touch-callout: none) {
+    @media (pointer: coarse) {
+      :global(.st-chatRequest.compact) .st-chatQuestion__input:focus { font-size: 1rem; }
+    }
   }
 
   .st-chatQuestion__input {

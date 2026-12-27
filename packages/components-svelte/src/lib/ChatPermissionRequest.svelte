@@ -2,6 +2,8 @@
   import { tick, type Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
   import Button from "./Button.svelte";
+  import ChatRequestCard from "./ChatRequestCard.svelte";
+  import ChatRequestActions from "./ChatRequestActions.svelte";
   import CodeSnippet from "./CodeSnippet.svelte";
   import { Shield, ShieldCheck } from "./lucide/index.js";
   import {
@@ -14,6 +16,8 @@
   type ReviewIntent = ChatCodeIntentMap["st-permission-review"];
   type ChatPermissionRequestProps = Omit<HTMLAttributes<HTMLElement>, "class" | "autofocus"> & {
     toolName: string;
+    /** Compact conversation card with a one-line receipt after delivery. */
+    compact?: boolean;
     toolCallId?: string;
     /** Heading. Defaults to `labels.title` ("Permission requested"). */
     title?: string;
@@ -69,6 +73,7 @@
 
   let {
     toolName,
+    compact = false,
     toolCallId,
     title,
     reason,
@@ -296,30 +301,28 @@
   }
 </script>
 
-<div
+<ChatRequestCard
   {...rest}
-  class={classes()}
-  role="group"
-  aria-labelledby={titleId}
+  kind="permission" class={classes()} {compact} resolved={final}
+  title={title ?? labels.title} {titleId}
+  summary={compact && chosen && (outcome === "applied" || outcome === "denied")
+    ? [chosen.label, detail ?? toolName, result.delivery, result.saved].filter(Boolean).join(" · ") : undefined}
   aria-describedby={reason || detail || scope || operation || target ? descId : undefined}
   data-approval-id={approvalId}
   data-tool-call-id={toolCallId}
   data-resolved={final ? "true" : undefined}
   data-outcome={outcome}
-  bind:this={cardEl}
+  bind:element={cardEl} bind:titleElement={titleEl}
 >
-  <div class="st-chatPermission__header">
-    <span class="st-chatPermission__icon" aria-hidden="true">
-      {#if final}<ShieldCheck size={18} />{:else}<Shield size={18} />{/if}
-    </span>
-    <div class="st-chatPermission__heading">
-      <p class="st-chatPermission__title" id={titleId} tabindex="-1" bind:this={titleEl}>{title ?? labels.title}</p>
-      <p class="st-chatPermission__tool">
-        <span class="st-chatPermission__toolLabel">{toolLabel ?? labels.tool}</span>
-        <code class="st-chatPermission__toolName">{toolName}</code>
-      </p>
-    </div>
-  </div>
+  {#snippet icon()}
+    {#if final}<ShieldCheck size={18} />{:else}<Shield size={18} />{/if}
+  {/snippet}
+  {#snippet subtitle()}
+    <p class="st-chatPermission__tool">
+      <span class="st-chatPermission__toolLabel">{toolLabel ?? labels.tool}</span>
+      <code class="st-chatPermission__toolName">{toolName}</code>
+    </p>
+  {/snippet}
   {#if reason || detail || scope || operation || target}
     <div class="st-chatPermission__desc" id={descId}>
       {#if operation}<p class="st-chatPermission__reason st-chatPermission__operation">{operation}</p>{/if}
@@ -330,7 +333,7 @@
           {labels.target}: <code>{target}</code>
         </p>
       {/if}
-      {#if detail}<CodeSnippet code={detail} copyable={false} />{/if}
+      {#if detail}<CodeSnippet {compact} code={detail} copyable={false} />{/if}
     </div>
   {/if}
   {@render children?.()}
@@ -375,14 +378,14 @@
           <div><dt>{labels.lifetime}</dt><dd>{lifetimeLabel(choice)}</dd></div>
           <div><dt>{labels.affects}</dt><dd>{reported(choice.affects)}</dd></div>
         </dl>
-        <div class="st-chatPermission__actions" role="group" aria-label={labels.reviewTitle}>
+        <ChatRequestActions class="st-chatPermission__actions" label={labels.reviewTitle}>
           <Button size="sm" variant="secondary" data-review="back" onclick={() => closeReview("back", true)}>{labels.back}</Button>
           <Button size="sm" variant="primary" data-review="confirm" aria-label={`${labels.confirm}: ${choice.label}`}
             onclick={confirm}>{labels.confirm}</Button>
-        </div>
+        </ChatRequestActions>
       </section>
     {:else}
-      <div class="st-chatPermission__actions" aria-busy={waiting && !expired} role="group" aria-label={choicesLabel ?? labels.choices} bind:this={actionsEl}>
+      <ChatRequestActions class="st-chatPermission__actions" busy={waiting && !expired} label={choicesLabel ?? labels.choices} bind:element={actionsEl}>
         {#each resolvedChoices as choice (choice.value)}
           <Button
             size="sm"
@@ -397,58 +400,12 @@
             {choice.label}
           </Button>
         {/each}
-      </div>
+      </ChatRequestActions>
     {/if}
   {/if}
-</div>
+</ChatRequestCard>
 
 <style>
-  .st-chatPermission {
-    box-sizing: border-box;
-    grid-template-columns: minmax(0, 1fr);
-    background: var(--st-component-chatPermission-background, var(--st-semantic-surface-default));
-    border: 1px solid var(--st-component-chatPermission-border, var(--st-semantic-status-pending, var(--st-semantic-feedback-warning)));
-    border-radius: var(--st-component-chatPermission-radius, var(--st-radius-md, 0.5rem));
-    color: var(--st-semantic-text-primary);
-    display: grid;
-    font-size: 0.875rem;
-    gap: var(--st-spacing-3, 0.75rem);
-    min-width: 0;
-    padding: var(--st-spacing-3, 0.75rem) var(--st-spacing-4, 1rem);
-    width: 100%;
-  }
-
-  .st-chatPermission--resolved {
-    border-color: var(--st-component-chatPermission-resolvedBorder, var(--st-semantic-border-subtle));
-  }
-
-  .st-chatPermission__header {
-    align-items: flex-start;
-    display: flex;
-    gap: var(--st-spacing-2, 0.5rem);
-  }
-
-  .st-chatPermission__icon {
-    color: var(--st-semantic-status-pending, var(--st-semantic-feedback-warning));
-    display: inline-flex;
-    padding-top: 0.125rem;
-  }
-
-  .st-chatPermission--resolved .st-chatPermission__icon {
-    color: var(--st-semantic-text-secondary);
-  }
-
-  .st-chatPermission__heading {
-    display: grid;
-    gap: 0.125rem;
-    min-width: 0;
-  }
-
-  .st-chatPermission__title {
-    font-weight: 650;
-    margin: 0;
-  }
-
   .st-chatPermission__tool {
     align-items: baseline;
     color: var(--st-semantic-text-secondary);
@@ -459,7 +416,10 @@
   }
 
   .st-chatPermission__toolLabel {
-    font-size: 0.75rem;
+    font-size: .75rem;
+  }
+  :global(.st-chatRequest.compact) .st-chatPermission__toolLabel {
+    font-size: inherit;
   }
 
   .st-chatPermission__toolName {
@@ -479,18 +439,11 @@
     margin: 0;
   }
 
-  .st-chatPermission__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--st-spacing-2, 0.5rem);
-  }
-
   .st-chatPermission__status {
     color: var(--st-semantic-text-secondary);
     margin: 0;
   }
 
-  .st-chatPermission__title:focus-visible,
   .st-chatPermission__reviewTitle:focus-visible {
     outline: var(--st-focus-width, 2px) solid var(--st-focus-color, var(--st-semantic-border-interactive));
     outline-offset: var(--st-focus-offset, 2px);
@@ -509,6 +462,8 @@
   .st-chatPermission__persistence[data-persistence="not_saved"] {
     color: var(--st-semantic-status-pending, var(--st-semantic-feedback-warning));
   }
+
+  :global(.st-chatRequest.compact) .st-chatPermission__outcome[data-outcome="denied"] { color: var(--st-semantic-text-primary); }
 
   .st-chatPermission__fallback,
   .st-chatPermission__review {

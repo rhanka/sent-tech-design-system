@@ -16,6 +16,18 @@ const request = {
 };
 
 describe("ChatPermissionRequest", () => {
+  it("uses the shared frame and folds a compact receipt only on a confirmed outcome", async () => {
+    const { container, rerender } = render(ChatPermissionRequest, {
+      props: { ...request, compact: true, value: "once", detail: "npm test", outcome: "pending" }
+    });
+    expect(container.querySelector(".st-chatRequest__title")).toBeTruthy();
+    expect(container.querySelector("summary")).toBeNull();
+    await rerender({ outcome: "applied" });
+    expect(container.querySelector("details")?.open).toBe(false);
+    expect(container.querySelector("summary")?.textContent).toContain("Allow once · npm test");
+    expect(choiceButtons(container)).toHaveLength(0);
+  });
+
   it("renders the tool, reason, detail and the three host choices", () => {
     const { container, getByText } = render(ChatPermissionRequest, {
       props: { ...request, reason: "Run the test suite", detail: "npm test" }
