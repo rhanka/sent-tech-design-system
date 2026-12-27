@@ -27,7 +27,7 @@ export function verifyAsset(asset, bytes) {
 
 async function load(asset) {
   if (paths.get(asset.kind) !== asset.path) throw new Error("Unknown Studio asset");
-  const url = "https://raw.githubusercontent.com/" + repository + "/" + revision + "/.graphify/studio/" + asset.path;
+  const url = "https://raw.githubusercontent.com/" + repository + "/" + revision + "/.engram/studio/" + asset.path;
   const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(60000) });
   if (!response.ok) throw new Error("Studio asset unavailable " + response.status);
   const data = Buffer.from(await response.arrayBuffer());
