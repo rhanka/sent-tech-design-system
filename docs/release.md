@@ -16,6 +16,7 @@ Sent Tech Design System releases public npm packages from this private workspace
 - `@sentropic/design-system-codemirror`
 - `@sentropic/graph` (tag `graph-v<version>`)
 - `@sentropic/sound` (tag `sound-v<version>`, independent of the other DS packages)
+- `@sentropic/scene` (tag `scene-v<version>`, independent of the other DS packages)
 - `@sentropic/dataviz-core`, `@sentropic/dataviz-svelte`, `@sentropic/dataviz-react`, `@sentropic/dataviz-vue`, `@sentropic/dataviz-angular` (family tag `dataviz-v<version>`, independent adapter tags `dataviz-svelte-v<version>` and `dataviz-vue-v<version>`)
 - `@sentropic/design-system-rich-text` (tag `rich-text-v<version>`)
 - `@sentropic/design-system-review-core` (tag `review-core-v<version>`, before `svelte`)
@@ -36,6 +37,24 @@ The development warning for visible Button labels longer than 15 characters ship
 `sound-publish.yml` uses npm Trusted Publishing with provenance. In the npm package settings, configure the GitHub Actions trusted publisher for `rhanka/sent-tech-design-system` and `sound-publish.yml` with permission to publish. For a new package name, an npm scope maintainer first creates the package through an authenticated public release so its settings are available. If the maintainer uses a prerelease for this setup, the stable `0.1.1` version can still be published by the workflow with provenance.
 
 Once the trusted publisher is configured, use `sound-v0.1.1` on a default-branch commit whose `packages/sound/package.json` version is `0.1.1`. The workflow builds and tests Sound, checks licensing and packed imports, and installs the released version from npm to check its public entry points. Sound has no runtime dependencies.
+
+### Scene first release
+
+Sound’s npm history shows a `0.0.0-stage` placeholder, an authenticated `0.1.1-0` prerelease on `next`, and then `0.1.1` from GitHub Actions with provenance. Scene can follow the same staged bootstrap and reserve `0.1.0` for Trusted Publishing. [Sound registry metadata](https://registry.npmjs.org/@sentropic%2fsound) · [Sound workflow run](https://github.com/rhanka/sent-tech-design-system/actions/runs/51960964274)
+
+1. **GitHub maintainer.** After PR #551 merges, identify the commit on the default branch that contains `scene-publish.yml` and sets `packages/scene/package.json` to `0.1.0`. Give the npm owner that SHA. Use `npm view @sentropic/scene versions --json --registry=https://registry.npmjs.org` to check the registry. A 404 calls for the bootstrap in step 2. If the package already exists under the scope’s control, go to step 3.
+2. **npm scope owner or authorized npm maintainer.** Use an isolated checkout of that SHA with Node 24 and a current npm 11 CLI that supports `npm stage`. From the repository root, authenticate with `npm login --registry=https://registry.npmjs.org` and run the commands below. Approve the stage ID returned by the last command with `npm stage approve <stage-id> --registry=https://registry.npmjs.org` and complete npm’s 2FA prompt. Check that `npm view @sentropic/scene@next version --registry=https://registry.npmjs.org` returns `0.1.0-0`. Keep the prerelease version change local to this checkout.
+
+   ```sh
+   npm ci
+   npm version 0.1.0-0 --workspace @sentropic/scene --no-git-tag-version
+   npm --workspace @sentropic/scene run build
+   npm run dist:import-closure -- --workspaces=@sentropic/scene
+   (cd packages/scene && npm stage publish --tag next --access public --registry=https://registry.npmjs.org)
+   ```
+
+3. **npm package owner or authorized npm maintainer.** In the package’s npm settings, add a GitHub Actions trusted publisher with organization `rhanka`, repository `sent-tech-design-system`, workflow filename `scene-publish.yml`, and a blank environment. Enable `npm publish` for that publisher. [npm package settings](https://www.npmjs.com/package/@sentropic/scene/access)
+4. **GitHub maintainer.** Once the npm owner confirms the publisher is saved, tag the SHA from step 1 with `git tag scene-v0.1.0 <merged-sha>` and push it with `git push origin refs/tags/scene-v0.1.0`. Wait for `post-publish-check` to pass. From an unauthenticated shell, confirm `npm view @sentropic/scene@latest version dist.attestations --registry=https://registry.npmjs.org` reports `0.1.0` and attestation metadata.
 
 ### r7 arrows release train (#519)
 
