@@ -7,6 +7,7 @@
   import { sceneLabels } from "$lib/diagram-scenes/sceneLabels";
   import { sceneControls } from "$lib/diagram-scenes/sceneControls.svelte";
   import { dataflowDocument, dataflowNodes, dataflowNodeLabels, dataflowStageTitles } from "$lib/diagram-scenes/dataflowScene";
+  import dataflowLegendLabels from "$lib/diagram-scenes/dataflow-legend-labels.json";
 
   const registry = m3ProfileRegistry as DiagramSceneFigureProps["registry"];
   const bindings = shippedExecutorBindings as DiagramSceneFigureProps["bindings"];
@@ -14,6 +15,8 @@
   // profile's notation in charge.
   const presentation = emptyScenePresentation;
 
+  // This scene keeps its published legend wording.
+  const legendLabels = dataflowLegendLabels.fr;
   const scene = sceneControls();
 </script>
 
@@ -60,6 +63,7 @@
         labels={sceneLabels}
         collapsed={scene.collapsed}
         legend={scene.legend}
+        {legendLabels}
         title="Chaîne de diffusion"
         label="Scène de flux de données : une chaîne de diffusion en deux étapes"
         foldPresets={[dataflowNodes, []]}

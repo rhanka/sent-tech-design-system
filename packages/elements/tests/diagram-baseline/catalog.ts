@@ -36,6 +36,7 @@ import organization from "../../../diagram-canvas/tests/fixtures/archimate-sparx
 import principles from "../../../diagram-canvas/tests/fixtures/archimate-sparx/principles.scene.json";
 // Inputs of the docs pages and of the Apps Script demo, frozen: their sources need the SvelteKit tsconfig.
 import docs from "./docs-scenes.json";
+import dataflowLegendLabels from "../../../../apps/docs/src/lib/diagram-scenes/dataflow-legend-labels.json";
 import erdCore from "../../../diagram-canvas/tests/fixtures/erd/erd-core-4.json";
 import erdHub from "../../../diagram-canvas/tests/fixtures/erd/erd-hub-12.json";
 import fiveZones from "../fixtures/diag-narrow-five-zones-dossier.json";
@@ -269,7 +270,11 @@ export function baselineScenes(): readonly BaselineScene[] {
     direct("erd/hub-12", "erd", erd(erdHub)),
     direct("process/stages-6", "process", { document: processStageFixture6(), presentation: EMPTY_PRESENTATION }),
     direct("process/stages-14", "process", { document: processStageFixture14(), presentation: EMPTY_PRESENTATION }),
-    direct("dataflow/docs", "process", { ...docs.dataflow, presentation: EMPTY_PRESENTATION }),
+    direct("dataflow/docs", "process", {
+      ...docs.dataflow,
+      presentation: EMPTY_PRESENTATION,
+      legendLabels: dataflowLegendLabels.en,
+    }),
     direct("state/example", "state", { document: stateExampleDocument(), presentation: EMPTY_PRESENTATION }),
     direct("sequence/docs", "sequence", docs.sequence),
   ];
