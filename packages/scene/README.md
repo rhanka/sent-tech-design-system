@@ -68,11 +68,11 @@ Resolve the colours in your application and pass straight RGBA tuples with chann
 
 The engine retains the supplied object. Applications can add named roles and narrow them in their own theme type. `CanvasTheme` also accepts optional CSS font families `fontFamily`, `titleFamily` and `labelFamily`. The default is `sans-serif`. The engine accepts resolved values, so applications can use the same palette with or without DS tokens.
 
-Keep object definitions in pure TypeScript drawing functions that accept a `Renderer3D` and use named colour roles. Keep theme data in the caller. Geometry can be cached outside the frame, and `./testing` can record shapes and triangle counts without WebGL.
+Keep object definitions in pure TypeScript drawing functions that accept a `Renderer3D` and use named colour roles. Keep theme data in the caller. Pass the palette to `createSolid` when an object uses custom roles. Geometry can be cached outside the frame, and `./testing` can record shapes and triangle counts without WebGL.
 
 ## Package entry points
 
-These are ESM subpaths with TypeScript declarations. Import individual modules; there is no package-wide barrel.
+Import individual modules through their ESM subpaths. Each subpath includes TypeScript declarations.
 
 | Subpaths | Responsibility |
 | --- | --- |

@@ -1,9 +1,8 @@
 /** The exact volume of something drawn, for the touch: it comes from the calls that draw it, so the two cannot differ. */
-import type { SceneTheme } from './types.js';
 import { VERTEX_FLOATS } from './geometry.js';
 import { type Batch, INSTANCE_FLOATS, Scene, trianglesOf } from './scene.js';
 import type { Mesh } from './shapes.js';
-import type { Camera, Renderer3D, Vec3 } from './types.js';
+import type { Camera, Color, Renderer3D, SceneTheme, Vec3 } from './types.js';
 
 /** Of one plane: its normal, which points out, then its distance from the origin along it. */
 const PLANE_FLOATS = 4;
@@ -40,9 +39,12 @@ type Corner = readonly [x: number, y: number, z: number, nx: number, ny: number,
 
 const NO_CAMERA: Camera = { views: [] };
 
-/** Runs `draw` once, without a screen, and keeps the triangles as planes. `draw` chooses its colours without `r3.theme`. */
-export function createSolid(draw: (r3: Renderer3D) => void): Solid {
-  const scene = new Scene({ view: { width: 1, height: 1 }, theme: {} as SceneTheme, reducedMotion: true });
+const OPAQUE: Color = [0.5, 0.5, 0.5, 1];
+const SOLID_THEME: SceneTheme = { background: OPAQUE, inverse: OPAQUE, raised: OPAQUE, dark: false };
+
+/** Runs `draw` once and keeps the triangles as planes. Pass a palette when drawing depends on caller roles. */
+export function createSolid(draw: (r3: Renderer3D) => void, theme: SceneTheme = SOLID_THEME): Solid {
+  const scene = new Scene({ view: { width: 1, height: 1 }, theme, reducedMotion: true });
   scene.begin(NO_CAMERA, { shadow: [0, 0, 0, 0] });
   draw(scene);
   const planes: number[] = [];

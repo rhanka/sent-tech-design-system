@@ -6,7 +6,7 @@ import type { Color } from '../src/types.js';
 const GREY: Color = [0.5, 0.5, 0.5, 1];
 
 it('stops a ray on the face of a box, and lets it pass beside, above and before it', () => {
-  const solid = createSolid((r3) => r3.box(0, 1, 0, 2, 2, 2, GREY, 0));
+  const solid = createSolid((r3) => r3.box(0, 1, 0, 2, 2, 2, r3.theme.raised, 0));
   expect(solid.height).toBeCloseTo(2, 5);
   expect(enterSolid(solid, 0, 1, 5, 0, 0, -10)).toBeCloseTo(0.4, 4);
   expect(enterSolid(solid, 5, 1, 0, -10, 0, 0)).toBeCloseTo(0.4, 4);
