@@ -80,6 +80,47 @@ function processFixture(): SemanticDocument {
 }
 
 describe("process@1 Svelte / Vue / static SVG parity (L1e)", () => {
+  it.each([
+    { lang: "fr", summary: "Étapes et transitions du processus", roles: "Rôles" },
+    { lang: "fr-CA", summary: "Cheminement <local>", roles: "Rôles", labels: { processTableSummary: "Cheminement <local>" } },
+  ])("renders the process table summary and roles in a $lang page", async ({ lang, summary, roles, labels }) => {
+    const parent = document.createElement("main");
+    parent.lang = lang;
+    document.body.append(parent);
+    const base = processFixture();
+    const entities = Object.fromEntries(Object.entries(base.entities).map(([id, entity]) => [
+      id,
+      entity.type === "step"
+        ? { ...entity, attributes: { ...entity.attributes, category: text(id === "entity:s1" ? "reception" : "examen") } }
+        : entity,
+    ]));
+    const props = {
+      document: { ...base, entities },
+      presentation: { contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN, entities: {}, legends: {}, categoryTokens: [] },
+      registry: m3ProfileRegistry as DiagramSceneFigureProps["registry"],
+      bindings: shippedExecutorBindings as DiagramSceneFigureProps["bindings"],
+      measureLines: cardLineMeasurer(),
+      ...(labels === undefined ? {} : { labels }),
+    };
+    const vue = mount(VueFigure, { props, attachTo: parent });
+    const svelte = render(SvelteFigure, { props, target: parent });
+    try {
+      await nextTick();
+      await tick();
+      const figures = parent.querySelectorAll("figure");
+      expect(figures).toHaveLength(2);
+      for (const figure of figures) {
+        expect(figure.getAttribute("data-scene-refused")).toBeNull();
+        expect(figure.querySelector(".st-diagramProcessTable summary")?.textContent).toBe(summary);
+        expect(figure.querySelector("[data-process-legend]")?.getAttribute("aria-label")).toBe(roles);
+      }
+    } finally {
+      vue.unmount();
+      svelte.unmount();
+      parent.remove();
+    }
+  });
+
   it("renders identical DOM, geometry, and step table across Svelte, Vue, and renderSceneSvg", async () => {
     const doc = processFixture();
     const presentation = {
