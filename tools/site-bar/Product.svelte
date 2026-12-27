@@ -1,4 +1,7 @@
 <script>
+  import {tick} from 'svelte'
+  import AppShell from '@ds/AppShell.svelte'
+  import NavRail from '@ds/NavRail.svelte'
   import AppChrome from '@ds/AppChrome.svelte'
   import IdentityMenu from '@ds/IdentityMenu.svelte'
   import Modal from '@ds/Modal.svelte'
@@ -11,7 +14,10 @@
   import External from '@lucide/svelte/icons/external-link'
   import History from '@lucide/svelte/icons/history'
   import Trash from '@lucide/svelte/icons/trash-2'
-  import PanelLeftOpen from '@lucide/svelte/icons/panel-left-open'
+  import Layers from '@lucide/svelte/icons/layers'
+  import ListChecks from '@lucide/svelte/icons/list-checks'
+  import SquarePen from '@lucide/svelte/icons/square-pen'
+  import Search from '@lucide/svelte/icons/search'
   import PaneSign from '@ds/PaneSign.svelte'
   import PortfolioPane from '@chat/pane/PortfolioPane.svelte'
   import ToolMark from './ToolMark.svelte'
@@ -19,7 +25,11 @@
   import {hierarchy,initialBranches,paneWords,sessions} from './fixtures.js'
 
   let product=$state('Remote'), locale=$state('fr'), mode=$state('light')
-  let mobile=$state(innerWidth<768), siteMenu=$state(false), rail=$state(true), drawer=$state(false)
+  let mobile=$state(innerWidth<768), siteMenu=$state(false), paneOpen=$state(true), drawer=$state(false)
+  let openSections=$state(['portfolios','activity']), pane=$state(), navRail=$state()
+  let lastTarget=$state('portfolios')
+  const splitStorage=new Map()
+  const splitPreference={getItem:key=>splitStorage.get(key)??null,setItem:(key,value)=>splitStorage.set(key,value)}
   let signedIn=$state(true), locked=$state(false), dialog=$state(''), width=$state(320)
   let selected=$state('reviewer'), current=$state('reviewer'), tab=$state('decisions')
   let expanded=$state([...initialBranches]), inactive=$state(false), filter=$state('')
@@ -31,7 +41,7 @@
   const page=$derived(product==='Pages')
   // A hidden search must not keep filtering the next pane, including inactive sessions.
   $effect(()=>{
-    if (page || locked || !signedIn || !(mobile ? drawer : rail)) filter=''
+    if (page || locked || !signedIn || !(mobile ? drawer : paneOpen)) filter=''
   })
   const pageTitle=$derived(t('Compte rendu de réunion','Meeting minutes'))
   const close=$derived(t('Fermer','Close'))
@@ -48,7 +58,7 @@
     parent.reviewState?.(locale,mode)
   })
   const services=$derived([
-    {label:t('Commentaires','Comments'),icon:MessageSquare,count:3,onclick:()=>dialog='comments'},
+    {label:t('Commentaires','Comments'),icon:MessageSquare,count:3,mobileBar:true,onclick:()=>dialog='comments'},
     {label:t('Partager','Share'),icon:Link,onclick:()=>dialog='share'},
     {label:t('Plus','More'),icon:Ellipsis,items:[
       {label:t('Copier le lien','Copy link'),icon:Copy,onclick:()=>dialog='share'},
@@ -93,7 +103,32 @@
     extras.push([key,target])
     filter=''; dialog=''; openSession(key)
   }
-  const resize=(amount)=>width=Math.min(480,Math.max(270,amount))
+  const pending=$derived(tree.nodes.find(node=>node.decision)?.decision)
+  const shortcuts=$derived([
+    {id:'portfolios',label:t('Portefeuilles et conversations','Portfolios and conversations'),icon:portfoliosIcon},
+    {id:'activity',label:words.activityTabs,icon:decisionsIcon,indicator:pending?signal:undefined,description:words.signLabels[pending]},
+    {id:'new',label:t('Nouvelle conversation','New conversation'),icon:newIcon},
+    {id:'search',label:words.search,icon:searchIcon}
+  ])
+  const phoneActions=$derived(shortcuts.slice(0,2).map(action=>({
+    ...action,icon:action.id==='activity'?ListChecks:Layers,mobileBar:true,
+    opensDialog:true,onclick:()=>showPane(action.id)
+  })))
+  async function showPane(target){
+    lastTarget=target
+    siteMenu=false
+    if(target==='new'){dialog='new';return}
+    if(mobile)drawer=true
+    else paneOpen=true
+    await tick()
+    await pane?.focusSection(target)
+  }
+  async function closePane(){
+    if(mobile)drawer=false
+    else paneOpen=false
+    await tick()
+    navRail?.focusItem(lastTarget)
+  }
   const pageDialog=$derived({
     share:t('Partager le compte rendu','Share meeting minutes'), comments:t('Commentaires','Comments'),
     versions:t('Versions','Versions'),page:pageTitle,delete:t('Supprimer cette page ?','Delete this page?')
@@ -113,6 +148,27 @@
 {#snippet third()}<ToolMark id={2}/>{/snippet}
 {#snippet fourth()}<ToolMark id={3}/>{/snippet}
 {#snippet fifth()}<ToolMark id={4}/>{/snippet}
+{#snippet portfoliosIcon()}<Layers size={20} aria-hidden="true"/>{/snippet}
+{#snippet decisionsIcon()}<ListChecks size={20} aria-hidden="true"/>{/snippet}
+{#snippet newIcon()}<SquarePen size={20} aria-hidden="true"/>{/snippet}
+{#snippet searchIcon()}<Search size={20} aria-hidden="true"/>{/snippet}
+{#snippet signal()}{#if pending}<PaneSign state={pending} labels={words.signLabels}/>{/if}{/snippet}
+{#snippet primaryRail()}
+  <NavRail bind:this={navRail} iconOnly label={words.navigation} items={shortcuts} onItemSelect={showPane}/>
+{/snippet}
+{#snippet navigation()}
+  <PortfolioPane bind:this={pane} bind:openSections splitStorage={splitPreference}
+    layout={mobile?'drawer':'rail'} drawerOpen={drawer} onDrawerClose={closePane}
+    {words} nodes={tree.nodes} expanded={filter?branchKeys:expanded} selectedKey={selected}
+    onToggle={toggle} onSelect={key=>selected=key} onOpenConversation={openSession} openOnActivate
+    scope={{...scope,agentRef:selected,portfolioUlid:selected,workspaceId:selected,tenantId:'demo'}}
+    scopeLabel={scope.label} activeTab={tab} {decisions} {tracking}
+    onTabChange={value=>tab=value} onAnswer={openSession} onClose={closePane}
+    onNew={()=>dialog='new'} onSearch={value=>filter=value}
+    emptyLabel={t('Aucune session ne correspond.','No matching sessions.')}
+    onExpandAll={open=>{expanded=open?branchKeys:[];if(!open)selected=scope.path[0]??selected}}
+    showInactive={inactive} onInactive={v=>inactive=v}/>
+{/snippet}
 {#snippet documentContent()}
   <article>
     <h1>{pageTitle}</h1>
@@ -125,7 +181,8 @@
 {/snippet}
 <div class="product">
   <AppChrome logoSrc={__MARK__} productName={product} brandHref="#"
-    nav={page?[{label:pageTitle,href:'#minutes',active:true,titleOnly:true}]:[]} services={page?services:[]}
+    nav={page?[{label:pageTitle,href:'#minutes',active:true,titleOnly:true}]:[]}
+    services={page?services:mobile&&signedIn&&!locked?phoneActions:[]}
     {locale} localeLabel={t('Langue','Language')} onLocaleChange={v=>locale=v}
     colorMode={mode} colorModeLabels={{light:t('Clair','Light'),dark:t('Sombre','Dark'),auto:t('Automatique','Automatic')}}
     modeLabel={t('Apparence','Appearance')} onColorModeChange={v=>mode=v}
@@ -143,41 +200,17 @@
   {:else if page}
     <div class="reader" id="minutes">{@render documentContent()}</div>
   {:else}
-    <main class="workspace">
-      {#if !mobile&&rail || mobile&&drawer}
-        <div class="paneHost" class:overlay={mobile} style:width={mobile?'100%':width+'px'}>
-          <PortfolioPane layout={mobile?'drawer':'rail'} drawerOpen={drawer} onDrawerClose={()=>drawer=false}
-            {words} nodes={tree.nodes} expanded={filter?branchKeys:expanded} selectedKey={selected}
-            onToggle={toggle} onSelect={key=>selected=key} onOpenConversation={openSession} openOnActivate
-            scope={{...scope,agentRef:selected,portfolioUlid:selected,workspaceId:selected,tenantId:'demo'}}
-            scopeLabel={scope.label} activeTab={tab} {decisions} {tracking}
-            onTabChange={value=>tab=value} onAnswer={openSession}
-            onClose={()=>{if(mobile)drawer=false;else rail=false}}
-            onNew={()=>dialog='new'} onSearch={value=>filter=value}
-            emptyLabel={t('Aucune session ne correspond.','No matching sessions.')}
-            onExpandAll={open=>{expanded=open?branchKeys:[];if(!open)selected=scope.path[0]??selected}}
-            showInactive={inactive} onInactive={v=>inactive=v}/>
-        </div>
-        {#if !mobile}
-          <!-- svelte-ignore a11y_no_noninteractive_tabindex a11y_no_noninteractive_element_interactions -->
-          <div class="resize" role="separator" aria-label={t('Largeur du volet','Pane width')} aria-orientation="vertical" aria-valuemin={270} aria-valuemax={480} aria-valuenow={width} tabindex="0"
-            onkeydown={e=>{if(['ArrowRight','ArrowLeft'].includes(e.key))resize(width+(e.key==='ArrowRight'?10:-10))}}
-            onpointerdown={e=>{e.currentTarget.setPointerCapture(e.pointerId);e.preventDefault()}}
-            onpointermove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))resize(e.clientX)}}></div>
-        {/if}
-      {/if}
+    <AppShell variant="workspace" class="workspace" panelCollapse="none"
+      primaryRail={!mobile&&!paneOpen?primaryRail:undefined} primaryRailLabel={words.navigation}
+      navigationPanel={!mobile&&paneOpen?navigation:undefined} navigationLabel={words.navigation}
+      panelResize panelMinWidth={270} panelMaxWidth={480} panelResizeStep={10}
+      navigationResizeLabel={t('Largeur du volet','Pane width')} panelWidths={{navigationPanel:width}}
+      onPanelResize={(_,next)=>width=next}>
+      {#if mobile}<div class="overlay" hidden={!drawer}>{@render navigation()}</div>{/if}
       <div class="thread" inert={mobile&&drawer}>
-        {#if mobile||!rail}
-          <div class="openPane">
-            <Button variant="ghost" size="sm" onclick={()=>{siteMenu=false;if(mobile)drawer=true;else rail=true}}>
-              <PanelLeftOpen size={17}/>{words.title}
-              {#if tree.nodes.find(node=>node.decision)}<PaneSign state={tree.nodes.find(node=>node.decision).decision} labels={words.signLabels}/>{/if}
-            </Button>
-          </div>
-        {/if}
         <Conversation {session} {t} {locale} {words} {chats} {working} {done} {preferences} {drafts}/>
       </div>
-    </main>
+    </AppShell>
   {/if}
 </div>
 
@@ -191,7 +224,7 @@
 <Modal open={dialog==='new'} title={t('Nouvelle conversation','New conversation')} description={t('Choisis un outil.','Choose a tool.')} closeLabel={close} onclose={()=>dialog=''}>
   <div class="toolList">
     {#each [0,1,2,3,4] as id}
-      <Button variant="secondary" aria-label={t('Outil ','Tool ')+(id+1)} onclick={()=>create(id)}><ToolMark {id} size={21}/></Button>
+      <Button variant="secondary" aria-label={t('Outil ','Tool ')+(id+1)} onclick={()=>create(id)}><ToolMark {id}/></Button>
     {/each}
   </div>
 </Modal>
@@ -204,13 +237,8 @@
 </Modal>
 <style>
   .product {display:grid; grid-template-rows:auto minmax(0,1fr); height:100%;}
-  .workspace {position:relative;display:flex;min-height:0;min-width:0;}
-  .paneHost {flex:none; min-width:0; background:var(--st-semantic-surface-subtle);border-right:1px solid var(--st-semantic-border-subtle);}
-  .overlay {position:absolute;inset:0;background:none;border:0;z-index:10;}
-  .resize {width:8px; margin:0 -4px; cursor:col-resize; touch-action:none; z-index:3;}
-  .resize:hover {background:color-mix(in srgb,var(--st-semantic-action-primary) 12%,transparent)}
-  .thread {flex:auto; min-width:0; min-height:0; display:flex; flex-direction:column;}
-  .openPane {border-bottom:1px solid var(--st-semantic-border-subtle);padding:0 6px;display:flex;align-items:center;min-height:44px;}
+  .overlay {position:absolute;inset:0;z-index:10;}
+  .thread {height:100%; display:flex; flex-direction:column;}
   .welcome {margin:auto; text-align:center; padding:20px;}
   .consequences {margin:0; font-size:var(--st-typography-control-size); max-width:65ch;}
   :global(.cutReview .st-modal__close) {
