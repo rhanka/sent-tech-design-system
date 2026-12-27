@@ -6,6 +6,7 @@
   import MessageActions from '@chat/components/MessageActions.svelte'
   import {formatModelSelectionKey,groupModelsByProvider,computeModelSelectorWidthCh} from '@chat/utils/model-selection.ts'
   import {modelsForTool,composerLabels} from './models.js'
+  import {questionForSession} from './fixtures.js'
   import ChatComposerActions from '@chat/components/ChatComposerActions.svelte'
   import ChatTimeline from '@chat/components/ChatTimeline.svelte'
   import ChatThread from '@ds/ChatThread.svelte'
@@ -67,8 +68,8 @@
   const asItem=(message,i)=>({kind:message.role==='user'?'message':'assistant-segment',key:i,message})
   const history=$derived(initial.map((content,i)=>asItem({role:i%2?'assistant':'user',content},i)))
   const events=$derived((chats[key]??[]).map(asItem))
-  const approval=$derived(['reviewer','builder','archi','base','h2a','sent','apps'].includes(key))
-  const question=$derived(key==='ds')
+  const approval=$derived(['reviewer','builder','archi','h2a','sent','apps'].includes(key))
+  const question=$derived(questionForSession(key,t))
   const choices=$derived([
     {choiceId:'yes',effect:'allow',lifetime:'once',label:t('Autoriser une fois','Allow once'),variant:'primary'},
     {choiceId:'always',effect:'allow',lifetime:'session',scope:session.repo,subjects:[dialog],destination:t('Mémoire de la session','Session memory'),label:t('Toujours autoriser','Allow always')},
@@ -98,6 +99,7 @@
     done[id]=value
     const result=value==='no'?t('Je laisse les fichiers en l’état. Aucune commande n’a été lancée.','I left the files as they were. No command was run.'):
       id==='ds'?t('J’ai pris en compte tes choix pour la présentation du volet.','I have taken your choices for the pane layout into account.'):
+      id==='base'?t('J’ai pris en compte ton choix pour les tests.','I’ve recorded your choice for the tests.'):
       t('Vérification terminée. La compilation est passée et le focus revient bien sur le bouton du menu.','Check complete. The build passed and focus returns to the menu button.')
     stream(id,result)
   }
@@ -135,7 +137,7 @@
       </h1>
       <ChatTimeline items={history} renderUserMessage={message} renderAssistantSegment={message} renderRuntimeSegment={nothing}/>
       {#if approval}
-        <ChatPermissionRequest approvalId={key} toolCallId={'req-'+key} offerRevision="1" controlled
+        <ChatPermissionRequest compact approvalId={key} toolCallId={'req-'+key} offerRevision="1" controlled
           title={session.toolId===2?t('Modifier ce fichier ?','Make this edit?'):t('Exécuter cette commande ?','Run this command?')}
           toolLabel={t('Dépôt','Repository')} toolName={session.repo} detail={dialog}
           session={session.label} device={t('Poste de travail','Workstation')}
@@ -143,14 +145,11 @@
           value={done[key]} outcome={done[key]?done[key]==='no'?'denied':'applied':undefined}
           onchoose={value=>answer(key,value)}/>
       {:else if question}
-        <ChatQuestion questionId={key} offerRevision="1" {locale} title={t('Présentation du volet','Pane layout')}
-          fields={[{fieldId:'show',type:'single-choice',prompt:t('Que montrer à l’ouverture ?','What should appear first?'),required:true,
-            options:[{optionId:'chat',label:t('La dernière conversation','Last conversation')},{optionId:'menu',label:t('Les portefeuilles','Portfolios')}]},
-            {fieldId:'note',type:'text',prompt:t('Commentaire','Note')}]}
+        <ChatQuestion compact questionId={key} offerRevision="1" {locale} {...question}
           actions={[{actionId:'send',kind:'submit',label:t('Répondre','Answer'),variant:'primary'}]}
-          outcome={done[key]?'applied':undefined} onanswer={intent=>answer(key,'answered')}/>
+          answers={done[key]} outcome={done[key]?'applied':undefined} onanswer={intent=>answer(key,intent.answers)}/>
       {:else if key==='agent'}
-        <ChatPermissionRequest toolLabel={t('Dépôt','Repository')} toolName={session.repo} labels={locale==='fr'?PERMISSION_LABELS_FR:undefined} fallbackReason={t('Réponds sur le poste.','Answer on the workstation.')}/>
+        <ChatPermissionRequest compact toolLabel={t('Dépôt','Repository')} toolName={session.repo} labels={locale==='fr'?PERMISSION_LABELS_FR:undefined} fallbackReason={t('Réponds sur le poste.','Answer on the workstation.')}/>
       {/if}
       <ChatTimeline items={events} renderUserMessage={message} renderAssistantSegment={message} renderRuntimeSegment={nothing}/>
     </ChatThread>
@@ -192,9 +191,6 @@
     --st-component-chatMessage-maxWidth:85%;
     --st-component-chatMessage-padding:.5rem .75rem;
     --st-component-chatMessage-radius:.25rem;
-    --st-component-chatPermission-radius:.25rem;
-    --st-component-chatPermission-border:var(--st-semantic-border-subtle);
-    --st-component-codeSnippet-radius:.25rem;
     --st-component-field-maxWidth:none;
     margin:0 auto; width:min(100%,840px); min-height:0; flex:auto; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) auto;
   }
@@ -212,23 +208,6 @@
     width:85%; font-size:.6875rem; margin-bottom:-.5rem;
   }
   ol {display:grid; gap:.5rem; margin:0; padding:.5rem .5rem .5rem 1.5rem; border:1px solid var(--st-semantic-border-subtle); border-radius:.25rem}
-  .column :global(.st-chatPermission),.column :global(.st-chatQuestion) {
-    --st-component-button-anatomy-density-sm-fontSize:.6875rem;
-    --st-component-button-anatomy-density-sm-paddingBlock:.25rem;
-    --st-component-button-anatomy-density-sm-paddingInline:.5rem;
-    --st-component-button-anatomy-density-sm-paddingInlineEnd:.5rem;
-    --st-component-button-anatomy-density-sm-controlHeight:1.5rem;
-    --st-component-button-anatomy-typography-lineHeight:1rem;
-    --st-component-button-anatomy-shape-radius:.25rem;
-    font-size:.6875rem; line-height:1rem; padding:.5rem; gap:.5rem; border-radius:.25rem;
-  }
-  .column :global(.st-chatPermission__title),.column :global(.st-chatQuestion__title) {font-size:.75rem;font-weight:600}
-  .column :global(.st-chatQuestion) {border-color:var(--st-semantic-border-subtle)}
-  .column :global(.st-chatQuestion__row > .st-chatQuestion__meta[aria-hidden]) {color:var(--st-semantic-status-pending)}
-  .column :global(.st-chatPermission__outcome[data-outcome=denied]) {color:var(--st-semantic-text-primary)}
-  .column :global(.st-chatPermission__toolLabel),.column :global(.st-chatQuestion__meta) {font-size:.6875rem}
-  .column :global(.st-chatPermission .st-codeSnippet) {font-size:.6875rem; line-height:1rem; padding:.25rem .5rem}
-  .column :global(.st-chatQuestion__input) {font-size:.75rem}
   h1 {display:flex; align-items:center; gap:6px; font-size:.96875rem; font-weight:550; letter-spacing:-.3px; line-height:1.5rem; margin:0;}
   h1 span {overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   h1 strong {font-weight:700;}
@@ -244,7 +223,7 @@
   .compose :global(button:disabled) {opacity:.6}
   @supports (-webkit-touch-callout: none) {
     @media (pointer:coarse) {
-      .column :global(textarea:focus),.column :global(.st-chatQuestion__input:focus) {font-size:1rem}
+      .column :global(textarea:focus) {font-size:1rem}
     }
   }
 </style>
