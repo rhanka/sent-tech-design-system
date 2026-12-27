@@ -1,8 +1,9 @@
 import { isValidElement } from "preact";
 import type { HTMLAttributes } from "preact";
+import { listenPopoverEscape } from "./modal-layer.js";
 import { useRef } from "preact/hooks";
 import { classNames } from "./classNames.js";
-import { text, useControlled, useEscape, useOutsideMouseDown } from "./internal.js";
+import { text, useControlled, useOutsideMouseDown, useOverlayEffect } from "./internal.js";
 import type { ComponentChildren, TargetedMouseEvent } from "./runtime.js";
 import { useValue } from "./signals.js";
 import type { MaybeSignal } from "./signals.js";
@@ -12,6 +13,7 @@ export type PopoverProps = Omit<HTMLAttributes<HTMLElement>, "content"> & {
   content?: ComponentChildren;
   /** Plain value, or a signal in the Preact build (read at the edge). */
   open?: MaybeSignal<boolean>;
+  onOpenChange?: (open: boolean) => void;
   label?: string;
   placement?: "top" | "right" | "bottom" | "left";
 };
@@ -20,6 +22,7 @@ export function Popover({
   trigger,
   content,
   open: openInput,
+  onOpenChange,
   label: labelProp,
   placement = "bottom",
   children,
@@ -28,7 +31,7 @@ export function Popover({
   ...rest
 }: PopoverProps) {
   const hostRef = useRef<HTMLSpanElement>(null);
-  const [open, setOpen] = useControlled(useValue(openInput), false);
+  const [open, setOpen] = useControlled(useValue(openInput), false, onOpenChange);
   const triggerNode = trigger ?? children;
   const contentNode = content ?? (trigger ? children : null);
   const label =
@@ -38,7 +41,9 @@ export function Popover({
     ) ||
       "Popover");
   useOutsideMouseDown(open, hostRef, () => setOpen(false));
-  useEscape(open, () => setOpen(false));
+  useOverlayEffect(() => {
+    if (open && hostRef.current) return listenPopoverEscape(hostRef.current, () => setOpen(false));
+  }, [open, setOpen]);
 
   // The consumer `onClick` runs after the host opens, so both fire once per
   // click (CopyButton precedent). The hand-written twin drops the consumer

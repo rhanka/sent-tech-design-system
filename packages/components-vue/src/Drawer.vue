@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, useAttrs, watch } from 'vue';
+import { listenDrawerEscape } from './modal-layer.js';
 import Icon from './Icon.vue';
 import { classNames } from './classNames.js';
 
@@ -63,12 +64,10 @@ watch(panel, (element, _, cleanup) => {
   doc.body.style.overflow = 'hidden';
   const focusStart = () => (element.querySelector<HTMLElement>('.st-drawer__close') ?? element).focus();
   focusStart();
+  const stopEscape = listenDrawerEscape(element, () => emit('close'));
   function onKeyDown(event: KeyboardEvent) {
     if (event.defaultPrevented || !panel.value) return;
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      emit('close');
-    } else if (event.key === 'Tab') {
+    if (event.key === 'Tab') {
       const stops = Array.from(panel.value.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]'))
         .filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[hidden], [inert]'));
       const edge = event.shiftKey ? stops[0] : stops.at(-1);
@@ -81,6 +80,7 @@ watch(panel, (element, _, cleanup) => {
   }
   doc.addEventListener('keydown', onKeyDown);
   cleanup(() => {
+    stopEscape();
     doc.removeEventListener('keydown', onKeyDown);
     doc.body.style.overflow = previousOverflow;
     if (opener instanceof HTMLElement && opener.isConnected) opener.focus();

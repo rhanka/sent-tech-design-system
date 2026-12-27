@@ -53,6 +53,17 @@ try {
   };
   await page.click("#launch");
   assert.equal(await focused(), "Close");
+  async function escapeReachesHost() {
+    await page.evaluate(() => {
+      window.hostEscape = false;
+      window.addEventListener("keydown", event => {
+        if (event.key === "Escape") window.hostEscape = !event.defaultPrevented;
+      }, { once: true });
+    });
+    await page.keyboard.press("Escape");
+    assert.equal(await page.evaluate(() => window.hostEscape), true);
+  }
+  await escapeReachesHost();
   assert.equal(await page.evaluate(() => window.action === document.querySelector("#host #confirm")), true);
   assert.equal(await page.$eval(".st-modal__backdrop", node => getComputedStyle(node).position), "fixed");
   await page.evaluate(() => {
@@ -73,14 +84,44 @@ try {
   }
   await page.evaluate(() => window.first.update({ title: "Updated", dismissible: true }));
   assert.equal(await focused(), "confirm");
+  // A DOM consumer can handle Escape in its own popup before the modal sees it.
+  await page.evaluate(() => {
+    const item = document.createElement("button");
+    item.textContent = "Option";
+    window.action.after(item);
+    item.addEventListener("keydown", event => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      item.remove();
+      window.action.focus();
+    });
+    item.focus();
+  });
+  await page.keyboard.press("Escape");
+  assert.equal(await focused(), "confirm");
+  await page.$eval("#host .st-modal__body", body => {
+    body.insertAdjacentHTML("beforeend", '<div role="status">Lower progress</div>');
+  });
+  async function lowerExposed() {
+    const { nodes } = await client.send("Accessibility.getFullAXTree");
+    return nodes.some(node => !node.ignored && node.name?.value === "Lower progress");
+  }
+  assert.equal(await lowerExposed(), true);
   await page.click("#confirm");
   await buttons(["Cancel"]);
+  assert.equal(await lowerExposed(), false);
+  assert.equal(await page.$eval("main", branch => branch.inert), true);
+  await page.$eval("#host", host => host.setAttribute("data-st-modal-allow", ""));
+  assert.equal(await page.$eval("#host [role=dialog]", dialog => dialog.inert), true);
+  assert.equal(await lowerExposed(), false);
+  await page.$eval("#host", host => host.removeAttribute("data-st-modal-allow"));
   await page.keyboard.down("Shift");
   await page.keyboard.press("Tab");
   await page.keyboard.up("Shift");
   assert.equal(await focused(), "Cancel");
   await page.keyboard.press("Escape");
   assert.equal(await focused(), "confirm");
+  assert.equal(await lowerExposed(), true);
   await buttons(["Close", "Confirm"]);
   await page.keyboard.press("Escape");
   await restored();
@@ -119,7 +160,7 @@ try {
   });
   assert.equal(await page.$eval("body", node => node.style.overflow), "");
   await page.mouse.click(2, 2);
-  await page.keyboard.press("Escape");
+  await escapeReachesHost();
   await buttons(["Confirm"]);
   await page.evaluate(() => {
     // Exercise the visibility fallback on engines without checkVisibility.
@@ -128,12 +169,25 @@ try {
     host.id = "shadow";
     host.attachShadow({ mode: "open" }).innerHTML = '<button>Shadow</button>';
     const footer = document.createElement("div");
-    footer.innerHTML = '<div id="edit" contenteditable="">Edit</div><div style="display:none"><button>Hidden</button></div>';
+    footer.innerHTML = `<div id="edit" contenteditable="">Edit</div>
+      <div style="display:none"><button>Hidden</button></div>
+      <button style="opacity:0">Transparent</button>
+      <div style="opacity:0"><button>Transparent parent</button></div>`;
     window.first.update({ body: host, footer });
     document.querySelector("#edit").focus();
   });
   await page.keyboard.press("Tab");
   assert.equal(await page.evaluate(() => document.activeElement.shadowRoot?.activeElement?.textContent), "Shadow");
+  await page.keyboard.down("Shift");
+  await page.keyboard.press("Tab");
+  await page.keyboard.up("Shift");
+  assert.equal(await focused(), "edit");
+  await page.$eval("#edit", edit => {
+    edit.insertAdjacentHTML("afterend", '<button id="last">Last</button>');
+    edit.insertAdjacentHTML("afterend", '<div style="opacity:0"><button>Invisible</button></div>');
+  });
+  await page.keyboard.press("Tab");
+  assert.equal(await focused(), "last");
   await page.keyboard.down("Shift");
   await page.keyboard.press("Tab");
   await page.keyboard.up("Shift");

@@ -1,7 +1,7 @@
 {
   "componentId": "streaming-message",
   "contractSource": "derived",
-  "digest": "sha256:14d7e77a82990effdf5b698021ba99512aeaf220fe67f06b8abaf2eb73068b9e",
+  "digest": "sha256:c7a9038be0d4ef28777020bda350bec2b69fdb5cd995badf4e31fb8a68486805",
   "entryDigest": "sha256:11659c6d46949dfe2546d30129ebaf1f4fd14ba0757d53d0adc40598af13132d",
   "format": "component-contract/v1",
   "frameworks": {
@@ -191,7 +191,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ccadc568a0a5614dd0d1a0870dcccd14803c6847a47f6aac006b11ebb882199c",
+        "declarationDigest": "sha256:e8f3c3c543bb6ad69d6974d9a4c90c409346697b377311628269718e2341f377",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "StreamingMessageProps",

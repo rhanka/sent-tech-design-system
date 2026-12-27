@@ -124,7 +124,7 @@
   }
 
   function onWindowKeydown(event: KeyboardEvent) {
-    if (!open || event.defaultPrevented) return;
+    if (!open || event.defaultPrevented || drawerEl?.closest("[inert]")) return;
     const targetEl = event.target instanceof Element ? event.target : null;
     const activeEl = document.activeElement instanceof Element ? document.activeElement : null;
     const otherModal =

@@ -50,7 +50,11 @@
   }
 
   function layer(dialog: HTMLElement, lock: boolean) {
-    current = enterModal(dialog, () => { if (dismissible) requestClose(); }, lock);
+    current = enterModal(dialog, () => {
+      if (!dismissible || preventDismiss || !onclose) return false;
+      requestClose();
+      return true;
+    }, lock);
     return { destroy: current.destroy, update: current.setLockScroll };
   }
 

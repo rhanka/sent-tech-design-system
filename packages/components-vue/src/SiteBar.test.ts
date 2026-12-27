@@ -97,7 +97,7 @@ it("keeps the top dialog active until unmounted, then restores both openers", as
   const second = mount(Modal, { attachTo: document.body, props: { open: true, title: "Second" } });
   await nextTick();
   expect(next.closest("[inert]")).toBeTruthy();
-  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }));
+  await second.get("button").trigger("keydown", { key: "Escape" });
   expect(first.emitted("close")).toBeUndefined();
   expect(second.emitted("close")).toHaveLength(1);
   await second.setProps({ open: false });
@@ -136,8 +136,13 @@ it("retains the default Escape and scroll policies and opts into outside clicks"
   expect(modal.emitted("close")).toHaveLength(2);
   await modal.setProps({ preventDismiss: true });
   await backdrop.trigger("click");
-  await backdrop.trigger("keydown", { key: "Escape" });
+  const escape = () => backdrop.element.dispatchEvent(new KeyboardEvent("keydown", {
+    key: "Escape", bubbles: true, cancelable: true,
+  }));
+  expect(escape()).toBe(true);
   expect(modal.find("button").exists()).toBe(false);
+  await modal.setProps({ preventDismiss: false, dismissible: false });
+  expect(escape()).toBe(true);
   expect(modal.emitted("close")).toHaveLength(2);
 });
 

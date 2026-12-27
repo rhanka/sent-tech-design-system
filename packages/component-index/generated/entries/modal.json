@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:b4bbd6d7d23dfc653d91a04a9f1ca9f5eb1a59d71a06a1a18cd130170baf767c",
+      "digest": "sha256:34bbe983a80047c9b672f920d8860ec30b46133eebe7de719ca3cc562c537249",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Modal.svelte",
@@ -21,7 +21,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:84838bb145ecc28e410c122b8b7dba08adbe17a8ef5bae66810fbb494374b23a",
+      "digest": "sha256:8728bdbb95718839bff75a0c457e6fa5bdd5990c749da6acf43adda38fedf8e8",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Modal.vue",
@@ -40,7 +40,7 @@
     "en": "Centered modal dialog.",
     "fr": "Dialogue modal recentré."
   },
-  "digest": "sha256:350215d2aac1a34364b93ad5776ccaeff767ca25a1d47e6f9516f311294d5820",
+  "digest": "sha256:252a86d885dda6258736d37f03b497d17003d8a5c3fa3c6f361ff9e894f517e0",
   "displayName": "Modal",
   "format": "component-entry/v1",
   "frameworks": [

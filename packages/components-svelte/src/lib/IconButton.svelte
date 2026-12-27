@@ -35,7 +35,6 @@
     size = "md",
     variant = "ghost",
     type = "button",
-    disabled = false,
     class: className,
     children,
     ...rest
@@ -47,12 +46,14 @@
       .join(" ");
 </script>
 
-{#if rest.href !== undefined}
-  <a {...rest} class={classes()} aria-label={ariaLabel}>
+{#if !rest.disabled && rest.href !== undefined}
+  {@const { disabled, ...link } = rest}
+  <a {...link} class={classes()} aria-label={ariaLabel}>
     {@render children()}
   </a>
 {:else}
-  <button {...rest} class={classes()} {type} {disabled} aria-label={ariaLabel}>
+  {@const { href, ...button } = rest}
+  <button {...button} class={classes()} {type} aria-label={ariaLabel}>
     {@render children()}
   </button>
 {/if}

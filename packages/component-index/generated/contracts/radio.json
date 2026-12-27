@@ -1,7 +1,7 @@
 {
   "componentId": "radio",
   "contractSource": "derived",
-  "digest": "sha256:604928ee82383c825c76e6af752a7d0e2d31a577a65348bc30fb49a12988f379",
+  "digest": "sha256:f55e2d3b3cb8e1a30f1d11a71495aa3d81bf962eaa049cd84c357cdf0250b7d9",
   "entryDigest": "sha256:cf5b7689a4aa4732a4e7a40b221b42845a3eef023bb4d070eee336a867545ff9",
   "format": "component-contract/v1",
   "frameworks": {
@@ -132,7 +132,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ccadc568a0a5614dd0d1a0870dcccd14803c6847a47f6aac006b11ebb882199c",
+        "declarationDigest": "sha256:e8f3c3c543bb6ad69d6974d9a4c90c409346697b377311628269718e2341f377",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "RadioProps",

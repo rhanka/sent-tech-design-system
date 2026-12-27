@@ -1,8 +1,8 @@
 {
   "componentId": "popover",
   "contractSource": "derived",
-  "digest": "sha256:bfa420ca903f7074d0f2ce6ef660670b2e4980a1c9e7f85edc9dc6b1596ed225",
-  "entryDigest": "sha256:c04f6487d9d420b2bd65339bc3eb5bbf904dc067ed3361099437fe2d7de6d3a4",
+  "digest": "sha256:5ab6243cf7ae5cc7d6053b3198de8cddabbf338f52c1f4c233f5814f3a7cf5d6",
+  "entryDigest": "sha256:8b9b7e732a065b1b7e1cac75a068b3fb01711a01f945465566399d0489022d9f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -87,7 +87,14 @@
           "sourceType": "ReactNode"
         }
       ],
-      "events": [],
+      "events": [
+        {
+          "name": "onOpenChange",
+          "payload": {
+            "type": "boolean"
+          }
+        }
+      ],
       "limitations": [
         "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
       ],
@@ -120,7 +127,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ccadc568a0a5614dd0d1a0870dcccd14803c6847a47f6aac006b11ebb882199c",
+        "declarationDigest": "sha256:e8f3c3c543bb6ad69d6974d9a4c90c409346697b377311628269718e2341f377",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "PopoverProps",
@@ -131,7 +138,9 @@
       "warnings": []
     },
     "svelte": {
-      "bindable": [],
+      "bindable": [
+        "open"
+      ],
       "dropped": [],
       "events": [],
       "limitations": [
@@ -186,7 +195,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:600a4c5a2aeb712056653a16c94b410a7aaafa0b7f121b65fde6149df5fd6d30",
+        "declarationDigest": "sha256:b5d95315a3b2d3e6fef5926392ab7b21a85a18cdb852600f93f4c52a2b10f095",
         "declarationPath": "packages/components-svelte/dist/Popover.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PopoverProps",

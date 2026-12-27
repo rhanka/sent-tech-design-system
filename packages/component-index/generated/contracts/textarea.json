@@ -1,7 +1,7 @@
 {
   "componentId": "textarea",
   "contractSource": "derived",
-  "digest": "sha256:dc862316aecabdb9e5928ffd8e99efe44d0dc18a0b9c3f383418402f600e950a",
+  "digest": "sha256:f416165c803e14410ce88f930a5dc1acaf674284a33922dad941d5ff5d2def61",
   "entryDigest": "sha256:f9c2966ce045b9e9a1df024036a95bc83bc4e4697bf90088ccbae11f12067575",
   "format": "component-contract/v1",
   "frameworks": {
@@ -159,7 +159,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ccadc568a0a5614dd0d1a0870dcccd14803c6847a47f6aac006b11ebb882199c",
+        "declarationDigest": "sha256:e8f3c3c543bb6ad69d6974d9a4c90c409346697b377311628269718e2341f377",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TextareaProps",

@@ -2,7 +2,8 @@ import { X } from "lucide-preact";
 import type { HTMLAttributes } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import { classNames } from "./classNames.js";
-import { text, trapTabKey, useBodyScrollLock, useEscape } from "./internal.js";
+import { listenDrawerEscape } from "./modal-layer.js";
+import { text, trapTabKey, useBodyScrollLock, useOverlayEffect } from "./internal.js";
 import type { ComponentChildren, TargetedKeyboardEvent } from "./runtime.js";
 import { useValue } from "./signals.js";
 import type { MaybeSignal } from "./signals.js";
@@ -37,7 +38,9 @@ export function Drawer({
   const panelRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   useBodyScrollLock(open);
-  useEscape(open, onClose);
+  useOverlayEffect(() => {
+    if (open && panelRef.current && onClose) return listenDrawerEscape(panelRef.current, onClose);
+  }, [open, onClose]);
   useEffect(() => {
     if (!open) return;
     const opener = document.activeElement;
