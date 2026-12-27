@@ -188,6 +188,33 @@ const render = (
 
 const tintOf = (svg: string): string | undefined => /\bfill="(color-mix\(in srgb, [^"]*\)")/.exec(svg)?.[1];
 
+it.each([390, 1440])("paints the complete subtitles in a vertical process at %i px", (targetWidth) => {
+  const base = workflow();
+  const subtitles = {
+    "entity:qualify": "revue par deux spécialistes",
+    "entity:decide": "acceptation du dossier",
+  };
+  const document = {
+    ...base,
+    entities: Object.fromEntries(Object.entries(base.entities).map(([id, step]) => [
+      id,
+      id in subtitles
+        ? { ...step, attributes: { ...step.attributes, subtitle: text(subtitles[id as keyof typeof subtitles]) } }
+        : step,
+    ])),
+    extensions: [createProcessFlowExtension({ direction: "TB" })],
+  };
+  const rendered = render(document, { targetWidth });
+  expect(rendered.result.status).toBe("laid-out");
+  for (const [id, subtitle] of Object.entries(subtitles)) {
+    const box = rendered.scene.nodes.find((node) => node.entity === id)?.processBox;
+    expect(box?.direction).toBe("top-to-bottom");
+    expect(box?.subtitleLines.join(" ")).toBe(subtitle);
+    expect(box?.width).toBe((box?.height ?? 0) * 16 / 9);
+    for (const line of box!.subtitleLines) expect(rendered.svg).toContain(`>${line}</text>`);
+  }
+});
+
 /** A step card measured from scratch, no document plumbing: the painter's own input. */
 const cardModel = (
   variant: ProcessBoxVariant,
