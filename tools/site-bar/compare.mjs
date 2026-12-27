@@ -3,7 +3,8 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {resolve,dirname} from 'node:path'
 import {fileURLToPath} from 'node:url'
 const base=resolve(dirname(fileURLToPath(import.meta.url)),'../../../../ds-lane')
-const dir=resolve(base,'maquette/captures')
+const dir=resolve(base,'maquette/captures-2',process.argv.includes('cards')?'cartes':'.')
+const approved=name=>read(resolve(base,'maquette/captures-2/approved',name))
 const read=file=>PNG.sync.read(readFileSync(file+'.png'))
 const from=name=>read(resolve(dir,name))
 const save=(name,png)=>writeFileSync(resolve(dir,name+'.png'),PNG.sync.write(png))
@@ -32,7 +33,7 @@ for(const [mode,y] of [['light',0],['dark',460]]){
   copy(from('menu-desktop-'+mode),menu,752,y,320,440,0,80)
 }
 save('comparaison-menu',menu)
-const top=make(1460,547)
+const top=make(1510,547)
 copy(header,top,0,0,144,68,0,0,5/3)
 copy(header,top,148,0,497,68,574,0,5/3)
 copy(header,top,663,0,444,68,1759,0,5/3)
@@ -44,8 +45,69 @@ for(const [index,mode] of ['light','dark'].entries()){
     copy(png,top,0,row,160,80,10,0)
     copy(png,top,164,row,471,80,491,0)
     copy(png,top,640,row,467,80,961,0)
-    copy(from(site+'-phone-'+mode),top,1117,row,343,64,0,0)
-    copy(from(site+'-phone-'+mode),top,1396,row,64,64,326,0)
+    copy(from(site+'-phone-'+mode),top,1117,row,390,64)
   }
 }
 save('comparaison-barres',top)
+const phone=make(1116,318)
+copy(read(resolve(base,'maquette/owner-phone-bar')),phone,0,0,390,109,17,14,1.833)
+copy(from('remote-phone-light'),phone,404,0,390,109)
+copy(from('pages-phone-light'),phone,404,118,390,64)
+copy(from('remote-phone360-dark'),phone,0,118,360,109)
+copy(from('pages-phone360-dark'),phone,0,240,360,64)
+copy(read(resolve(base,'maquette/owner-REFERENCE-sections-repliables')),phone,808,0,308,119,0,0,1.65)
+copy(from('folded-desktop-light'),phone,808,135,308,120,0,80)
+save('comparaison-mobile',phone)
+
+// The reference chat is scaled by the 16px message text and 42.7px send button.
+const chatRef=read(resolve(base,'maquette/owner-REFERENCE-chat'))
+const chat=make(1412,502)
+const ratio=4/3
+copy(chatRef,chat,0,0,686,96,0,74,ratio)
+copy(chatRef,chat,686,0,200,96,chatRef.width-200*ratio,74,ratio)
+copy(chatRef,chat,0,102,686,68,0,chatRef.height-68*ratio,ratio)
+copy(chatRef,chat,686,102,200,68,chatRef.width-200*ratio,chatRef.height-68*ratio,ratio)
+for(const [i,mode] of ['light','dark'].entries()){
+  const y=182+i*164
+  const screen=from('remote-desktop-'+mode)
+  copy(screen,chat,0,y,840,72,460,123)
+  copy(screen,chat,0,y+72,840,80,460,813)
+  const mobile=from('remote-phone360-'+mode)
+  copy(mobile,chat,915,y,360,79,0,109)
+  copy(mobile,chat,915,y+79,360,80,0,713)
+}
+save('comparaison-chat',chat)
+
+// Compare the unchanged pixels against the actual approved HTML rendered by the same browser.
+const differences=[]
+function check(tag,a,b,x,y,w,h,skip=()=>false){
+  let changed=0,maxDelta=0,aboveTwo=0
+  for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){
+    if(skip(i,j))continue
+    const offset=4*(j*a.width+i)
+    if(a.data.readUInt32LE(offset)!==b.data.readUInt32LE(offset)){
+      changed++
+      let delta=0
+      for(let c=0;c<4;c++)delta=Math.max(delta,Math.abs(a.data[offset+c]-b.data[offset+c]))
+      maxDelta=Math.max(maxDelta,delta)
+      if(delta>2)aboveTwo++
+    }
+  }
+  differences.push({tag,changed,maxDelta,aboveTwo})
+}
+for(const device of ['desktop','phone','phone360'])for(const mode of ['light','dark']){
+  const tag=device+'-'+mode,desktop=device==='desktop'
+  const pages=from('pages-'+tag),prev=approved('pages-'+tag)
+  const head=desktop?80:64
+  check(tag+' Pages',pages,prev,0,0,pages.width,pages.height,(x,y)=>!desktop&&y<head&&x>pages.width-120)
+  const menu=from('menu-'+tag),old=approved('menu-'+tag)
+  const w=desktop?320:menu.width-26,treeTop=head+87
+  const split=Math.round(head+(menu.height-head)*.7)-14
+  check(tag+' bar',menu,old,0,0,desktop?menu.width:150,head)
+  check(tag+' tools',menu,old,0,head,w,47)
+  check(tag+' tree',menu,old,0,treeTop,w,split-treeTop,
+    (x,y)=>x>=w-49&&x<w-31&&[7,9,10].some(row=>Math.abs(y-treeTop-row*30-15)<=8))
+}
+writeFileSync(resolve(dir,'pixels.json'),JSON.stringify(differences,null,2)+'\n')
+console.log('Differences',differences.filter(row=>row.changed))
+if(differences.some(row=>row.aboveTwo))process.exitCode=1
