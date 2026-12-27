@@ -51,6 +51,7 @@
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { gzipSync } from "node:zlib";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
@@ -122,6 +123,7 @@ const datavizVueManifest = readJson("packages/dataviz-vue/package.json");
 const datavizAngularManifest = readJson("packages/dataviz-angular/package.json");
 const reviewCoreName = "@sentropic/design-system-review-core";
 const citationCoreName = "@sentropic/design-system-citation-core";
+const sceneName = "@sentropic/scene";
 
 // LAZY, and that is load-bearing. In CI this script runs per shard, and a shard
 // builds only its own workspaces — so a package outside the selection has no
@@ -190,6 +192,20 @@ const datavizVueLibFiles = () => distFilesRecursiveLazy("packages/dataviz-vue", 
 const datavizAngularLibFiles = () => distFilesRecursiveLazy("packages/dataviz-angular", "js");
 
 const packages = [
+  {
+    name: sceneName,
+    get requiredFiles() {
+      const { exports } = readJson("packages/scene/package.json");
+      return [
+        "LICENSE", "LICENSE.THIRD-PARTY.md", "LICENSE.STP-GAMES-MIT", "LICENSE.CC0-1.0", "PROVENANCE.md",
+        ...Object.values(exports).flatMap((entry) => [entry.import.slice(2), entry.types.slice(2)]),
+      ];
+    },
+    absentPatterns: [
+      "^package/(?!dist/|package\\.json$|README\\.md$|LICENSE(?:\\.|$)|PROVENANCE\\.md$)",
+      "^package/dist/(?![\\w-]+(?:\\.d\\.ts|\\.js)$)",
+    ],
+  },
   {
     name: "@sentropic/design-system-tokens",
     requiredFiles: ["dist/index.js", "dist/index.d.ts"],
@@ -727,6 +743,44 @@ function closureTarballs(rootNames) {
   return walked;
 }
 
+async function verifySceneTarball(tarball) {
+  const unpacked = join(tmp, "scene");
+  mkdirSync(unpacked);
+  run("tar", ["-xf", tarball, "-C", unpacked, "--strip-components=1"], { capture: true });
+
+  run(process.execPath, ["--input-type=module", "--eval", `
+    import assert from "node:assert/strict";
+    import { readFileSync } from "node:fs";
+
+    const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+    assert.equal(pkg.license, "Apache-2.0");
+    for (const field of ["dependencies", "optionalDependencies", "peerDependencies"]) {
+      assert.deepEqual(Object.keys(pkg[field] ?? {}), [], field);
+    }
+    for (const entry of Object.keys(pkg.exports)) await import(pkg.name + entry.slice(1));
+  `], { cwd: unpacked });
+
+  const { build } = await import("vite");
+  const { output } = await build({
+    configFile: false,
+    logLevel: "silent",
+    build: {
+      write: false,
+      minify: "oxc",
+      rolldownOptions: {
+        input: join(unpacked, "dist/renderer.js"),
+        preserveEntrySignatures: "strict",
+      },
+    },
+  });
+  const [renderer] = output;
+  assert(output.length === 1 && renderer.type === "chunk" && renderer.imports.length === 0,
+    "The shared scene renderer must bundle as one self-contained chunk");
+  const bytes = gzipSync(renderer.code).length;
+  assert(bytes <= 20_000, `The shared scene renderer is ${bytes} bytes gzip (limit: 20,000)`);
+  console.log(`OK ${sceneName} exports and shared renderer (${bytes} bytes gzip)`);
+}
+
 function listTarball(tarball) {
   const result = run("tar", ["-tf", tarball], { capture: true });
   return result.stdout.split(/\r?\n/).filter(Boolean);
@@ -858,6 +912,7 @@ try {
   for (const pkg of selectedPackages) {
     const tarball = ensureTarball(pkg);
     verifyTarball(pkg, tarball);
+    if (pkg.name === sceneName) await verifySceneTarball(tarball);
     tarballs.push(tarball);
     console.log(`OK packed ${pkg.name}`);
   }
