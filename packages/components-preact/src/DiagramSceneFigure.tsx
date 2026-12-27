@@ -1,5 +1,5 @@
 import { useImperativeHandle, useMemo, useRef } from "preact/hooks";
-import { Maximize2, Minimize2, Minus, Phone, Plus, Scan } from "lucide-preact";
+import { Maximize2, Minimize2, Minus, Phone, Plus, Scan, Smartphone } from "lucide-preact";
 import {
   archimateEdgeFragments,
   archimateHeadLayer,
@@ -147,6 +147,7 @@ const CONTROL_GLYPH_SIZE = `var(--st-component-diagramScene-controlIconSize, ${G
 function SceneFigure({ figure, handle }: { figure: ResolvedSceneFigureProps; handle: ForwardedRef<DiagramSceneFigureHandle> }) {
   const state = useDiagramScene(figure);
   const { strings, scene, layout, pending, placement, zoom, readout, fit, animating, eased } = state;
+  const PortraitGlyph = scene?.processConnectors ? Phone : Smartphone;
   const { setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, getCamera } = state;
   useImperativeHandle(handle, () => ({ setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, getCamera }));
 
@@ -234,7 +235,7 @@ function SceneFigure({ figure, handle }: { figure: ResolvedSceneFigureProps; han
         </Button>
         {strings.portrait === undefined ? null : (
           <Button size="sm" variant="secondary" className="st-diagramSceneFigure-portrait" aria-pressed={state.portraitActive} onClick={state.togglePortrait}>
-            <Phone size={CONTROL_GLYPH_SIZE} aria-hidden="true" />
+            <PortraitGlyph size={CONTROL_GLYPH_SIZE} aria-hidden="true" />
             <span>{strings.portrait}</span>
           </Button>
         )}

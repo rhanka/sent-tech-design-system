@@ -2,7 +2,7 @@
   import { createLiveFoldLayout } from "@sentropic/diagram-canvas/liveFoldLayout";
   import { getDiagramGlyph } from "./diagram-icons/registry.js";
   import { tick, untrack } from "svelte";
-  import { Maximize2, Minimize2, Minus, Phone, Plus, Scan } from "./lucide/index.js";
+  import { Maximize2, Minimize2, Minus, Phone, Plus, Scan, Smartphone } from "./lucide/index.js";
   import { getProfilePainter } from "@sentropic/diagram-canvas/profile-painters";
   import {
     drawElement,
@@ -1698,8 +1698,9 @@
       <span>{strings.viewAll}</span>
     </Button>
     {#if strings.portrait !== undefined}
+      {@const PortraitGlyph = isFlowScene ? Phone : Smartphone}
       <Button size="sm" variant="secondary" class="st-diagramSceneFigure-portrait" aria-pressed={portraitActive} onclick={() => { portrait = !portraitActive; }}>
-        <Phone size="var(--st-component-diagramScene-controlIconSize, var(--st-component-button-anatomy-density-sm-fontSize))" aria-hidden="true" />
+        <PortraitGlyph size="var(--st-component-diagramScene-controlIconSize, var(--st-component-button-anatomy-density-sm-fontSize))" aria-hidden="true" />
         <span>{strings.portrait}</span>
       </Button>
     {/if}

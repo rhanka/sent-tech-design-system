@@ -513,12 +513,15 @@ export interface CardMeasuredText {
   readonly lineHeight?: number;
 }
 
-export type CardLineMeasure = (
+export type CardLineMeasure = ((
   text: string,
   role: "kicker" | "title" | "body" | "footer",
   availableWidth: number,
   allocatedLines: number,
-) => CardMeasuredText;
+) => CardMeasuredText) & {
+  /** Mounted scene hosts can measure the connector face at its base size. */
+  readonly edgeLabel?: (text: string, availableWidth: number, allocatedLines: number) => CardMeasuredText;
+};
 
 /** The same deterministic wrapper with widths supplied by a mounted host. */
 export function createCardMeasure(
@@ -561,11 +564,12 @@ export function createCardMeasure(
 export function sceneCardMeasure(measure: CardLineMeasure): CardLineMeasure {
   const version = (measure as { readonly version?: string }).version;
   if (version?.endsWith(":scene-wrap") || measure("Mm09", "body", 1000, 1).lineWidths === undefined) return measure;
-  return createCardMeasure((text, role) => {
+  const wrapped = createCardMeasure((text, role) => {
     const measured = measure(text, role, Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER);
     const width = Math.max(0, ...(measured.lineWidths ?? [text.length * CARD_GEOMETRY[role].size]));
     return measure === defaultCardMeasure ? (width === 0 ? 0 : (width - 2) * CARD_FALLBACK_WIDTH_FACTOR + 2) : width;
   }, `${version ?? "inter-fallback-1.12-v2"}:scene-wrap`, true, role => measure("Mg", role, 1000, 1).lineHeight);
+  return measure.edgeLabel === undefined ? wrapped : Object.assign(wrapped, { edgeLabel: measure.edgeLabel });
 }
 
 /**
@@ -885,11 +889,9 @@ export interface CardLineLayout {
  * widest emitted line, `height` the line count at the role's line box, and
  * `overflow` reports a too-wide line or a line-count overflow.
  *
- * The edge label has its own size (`EDGE_LABEL_GEOMETRY`, 18 px on 22 px):
- * it is the body face scaled by 18/24. The injected measure only knows the
- * four card roles, so the label is wrapped as body text in a width scaled up
- * by 24/18 and its line widths are scaled back down — advances are linear in
- * the font size, so this is the 18 px measurement.
+ * The edge label has its own size (`EDGE_LABEL_GEOMETRY`, 18 px on 22 px).
+ * Without mounted connector metrics, scale the pinned 24 px body measurement
+ * to that size. Flow badges continue to use the body face.
  */
 export function cardLineMeasurer(
   measure: CardLineMeasure = defaultCardMeasure,
@@ -902,8 +904,11 @@ export function cardLineMeasurer(
     if (request.role === "edge-label" || request.role === "flow-badge") {
       const labelSize = request.role === "flow-badge" ? FLOW_BADGE_GEOMETRY.size : EDGE_LABEL_GEOMETRY.size;
       const labelHeight = request.role === "flow-badge" ? FLOW_BADGE_GEOMETRY.lineHeight : EDGE_LABEL_GEOMETRY.lineHeight;
-      const scale = labelSize / CARD_GEOMETRY.body.size;
-      const label = measure(request.text, "body", request.availableWidth / scale, request.allocatedLines);
+      const edgeMeasure = request.role === "edge-label" ? measure.edgeLabel : undefined;
+      const scale = edgeMeasure === undefined ? labelSize / CARD_GEOMETRY.body.size : 1;
+      const label = edgeMeasure === undefined
+        ? measure(request.text, "body", request.availableWidth / scale, request.allocatedLines)
+        : edgeMeasure(request.text, request.availableWidth, request.allocatedLines);
       return {
         lines: label.lines,
         width:

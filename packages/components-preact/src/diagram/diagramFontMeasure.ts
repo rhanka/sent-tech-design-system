@@ -1,5 +1,5 @@
 /** Browser-only font read; the layout/cache still own geometry. */
-import { CARD_GEOMETRY, createCardMeasure,
+import { CARD_GEOMETRY, EDGE_LABEL_GEOMETRY, createCardMeasure,
   type CardLineMeasure } from './diagramCardModel.js';
 import type { SceneModel } from '@sentropic/diagram-canvas/diagramSceneModel';
 
@@ -44,7 +44,30 @@ export function measureRenderedSceneFont(frame: HTMLElement, scene: SceneModel, 
     const metrics = context.measureText('Mg');
     return [role, (metrics.fontBoundingBoxAscent ?? 0) + (metrics.fontBoundingBoxDescent ?? 0)];
   })) as Record<keyof typeof selectors, number>;
-  const measured = createCardMeasure(widthOf, version + ':' + JSON.stringify(heights), true, role => heights[role]);
+  const cardVersion = version + ':' + JSON.stringify(heights);
+  if (!scene.r7Connectors || scene.processConnectors) {
+    return createCardMeasure(widthOf, cardVersion, true, role => heights[role]);
+  }
+  const label = frame.querySelector<HTMLElement>('.st-diagramSceneFigure-edgeLabel, .st-diagramSceneFigure-legendLabel');
+  const labelStyle = label === null ? undefined : getComputedStyle(label);
+  // Layout scales this base measurement for the scene's label size. A folded
+  // card's body can already be 18 px, so measuring it and scaling by 18/24
+  // would shrink the connector text a second time.
+  const labelFont = (labelStyle?.fontWeight || EDGE_LABEL_GEOMETRY.weight) + ' ' +
+    EDGE_LABEL_GEOMETRY.size + 'px ' + (labelStyle?.fontFamily || root.fontFamily || 'Inter, system-ui, sans-serif');
+  const labelSpacing = parseFloat(labelStyle?.letterSpacing ?? '') || 0;
+  const labelWidth = (text: string) => {
+    context.font = labelFont;
+    return context.measureText(text).width + text.length * labelSpacing + 2;
+  };
+  const labelProbeWidth = labelWidth('Mm09 É—');
+  const labelMetrics = context.measureText('Mg');
+  const labelHeight = (labelMetrics.fontBoundingBoxAscent ?? 0) + (labelMetrics.fontBoundingBoxDescent ?? 0);
+  const labelVersion = cardVersion + ':edge-label:' + JSON.stringify([labelFont, labelSpacing, labelProbeWidth, labelHeight]);
+  const measured = createCardMeasure(widthOf, labelVersion, true, role => heights[role]);
+  const measureLabel = createCardMeasure(labelWidth, labelVersion, true, () => labelHeight);
   // A14 uses the loaded face for ellipses even when line counts do not change.
-  return measured;
+  return Object.assign(measured, {
+    edgeLabel: (text: string, width: number, lines: number) => measureLabel(text, 'body', width, lines),
+  });
 }
