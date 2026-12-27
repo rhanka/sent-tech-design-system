@@ -226,6 +226,12 @@
       "vue": "match",
       "angular": "match"
     },
+    "level-map": {
+      "svelte": "source-of-truth",
+      "react": "match",
+      "vue": "match",
+      "angular": "missing"
+    },
     "pagination-nav": {
       "svelte": "source-of-truth",
       "react": "match",
@@ -1398,6 +1404,16 @@
     }
   },
   "gaps": [
+    {
+      "componentId": "level-map",
+      "parity": {
+        "svelte": "source-of-truth",
+        "react": "match",
+        "vue": "match",
+        "angular": "missing"
+      },
+      "reason": "LevelMap is available in Preact, Svelte, React and Vue. The LevelMap specification covers the Preact and Svelte ports."
+    },
     {
       "componentId": "url-sync",
       "parity": {

@@ -1,7 +1,7 @@
 {
   "componentId": "chat-terminal-output",
   "contractSource": "derived",
-  "digest": "sha256:bd7f08eb251520c647c5d35369512bbc02745daa0810fac397351a0d26c7bcdb",
+  "digest": "sha256:06ab960682aa52feb1605a9d731d8678cda646df53b311788f7e32ede8f19a1a",
   "entryDigest": "sha256:fe8879bdecc83ad73ac33800c13337a2525422d50a6802b2ffc706e86048fe08",
   "format": "component-contract/v1",
   "frameworks": {
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:35452d7c80aa5f5753636078c66fe91a02a6d7042c92ec2c13c3d024b1d3a406",
+        "declarationDigest": "sha256:ab8a2b269a37206e0ee8406ad230968c402aeadc7330b411dc5cd74de2410a64",
         "declarationPath": "packages/components-react/dist/ChatTerminalOutput.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ChatTerminalOutputProps",
@@ -164,7 +164,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:8700d1ad177bc600d2cfa7011589359f5fd2224da0b0613641a710fc8b28ae8a",
+        "declarationDigest": "sha256:9b5c4fa038213447a9693c44111f54c56c8562feb113007abe938272bbe9a45a",
         "declarationPath": "packages/components-vue/dist/ChatTerminalOutput.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatTerminalOutputProps",

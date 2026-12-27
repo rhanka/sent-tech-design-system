@@ -1758,6 +1758,21 @@
     "status": "complete"
    }
   },
+  "level-map": {
+   "svelte": {
+    "status": "partial"
+   },
+   "react": {
+    "status": "partial"
+   },
+   "vue": {
+    "status": "partial"
+   },
+   "angular": {
+    "status": "none",
+    "reason": "absent: \"LevelMap\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)"
+   }
+  },
   "loading-state": {
    "svelte": {
     "status": "complete"

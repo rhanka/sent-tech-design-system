@@ -1,7 +1,7 @@
 {
   "componentId": "composer-editor",
   "contractSource": "derived",
-  "digest": "sha256:a2b8d4325df79839a500b1380f028b3763790ce416b06e86172332fdb559a0f0",
+  "digest": "sha256:10e7261331f7e6118ffa6b0696c9288ba48fa57c2e3c984018f45bb62a94246d",
   "entryDigest": "sha256:6991abac7e899acd91088afdf6b5aee0a83501b21fe8f247d7800fea4db0c243",
   "format": "component-contract/v1",
   "frameworks": {
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:35452d7c80aa5f5753636078c66fe91a02a6d7042c92ec2c13c3d024b1d3a406",
+        "declarationDigest": "sha256:ab8a2b269a37206e0ee8406ad230968c402aeadc7330b411dc5cd74de2410a64",
         "declarationPath": "packages/components-react/dist/ComposerEditor.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ComposerEditorProps",

@@ -583,6 +583,14 @@ jobs:
           npm --workspace @sentropic/design-system-svelte run build
           npm --workspace @sentropic/design-system-svelte run test:browser
 
+      - name: Browser contract for LevelMap
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-svelte')
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome-svelte-frame.outputs.chrome-path }}
+        run: |
+          node scripts/ensure-theme-dists.mjs --workspaces=@sentropic/design-system-svelte,@sentropic/design-system-preact,@sentropic/design-system-react,@sentropic/design-system-vue
+          npm --workspace @sentropic/design-system-preact run test:browser:level-map
+
       # Fold-click witness (Diagram Canvas): the workspace `npm test` runs
       # vitest only, which excludes *.browser.test.mjs, so this real Chromium
       # run — both live hosts, click-to-feedback and click-to-geometry on the

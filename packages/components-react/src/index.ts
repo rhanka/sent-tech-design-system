@@ -282,6 +282,8 @@ export { OverflowMenu } from "./OverflowMenu.js";
 export type { OverflowMenuProps, OverflowMenuItem } from "./OverflowMenu.js";
 export { Pagination } from "./Pagination.js";
 export type { PaginationProps } from "./Pagination.js";
+export { LevelMap } from "./LevelMap.js";
+export type { LevelMapChapter, LevelMapLabels, LevelMapLevel, LevelMapProps, LevelMapReward } from "./LevelMap.js";
 export { PaginationNav } from "./PaginationNav.js";
 export type { PaginationNavProps } from "./PaginationNav.js";
 export { PasswordInput } from "./PasswordInput.js";

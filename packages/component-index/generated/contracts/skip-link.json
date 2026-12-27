@@ -1,7 +1,7 @@
 {
   "componentId": "skip-link",
   "contractSource": "derived",
-  "digest": "sha256:ff882c91bb44e89a282999e050e7ba15a99cfb9401da6cb5e0f58c4c9005c2cf",
+  "digest": "sha256:70a494383e559929239ca1c2e68e84b81ffa5b607c1268cde29fa35f9d933368",
   "entryDigest": "sha256:ae7913788730fcc03acae1de529eecfa94654ce537310dc2cf8fc3d1bfca3c24",
   "format": "component-contract/v1",
   "frameworks": {
@@ -64,7 +64,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
+        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SkipLinkProps",

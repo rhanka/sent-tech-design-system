@@ -546,14 +546,24 @@ export const COMPONENTS: ComponentEntry[] = [
     }
   },
   {
+    name: "LevelMap",
+    slug: "level-map",
+    status: "documented",
+    category: "navigation",
+    description: {
+      fr: "Carte de niveaux accessible par chapitre, avec progression, récompenses et navigation finie ou continue.",
+      en: "Accessible chapter-based level selection with progress, rewards and finite or endless navigation."
+    }
+  },
+  {
     name: "PaginationNav",
     slug: "pagination-nav",
     status: "documented",
     category: "navigation",
     groupSlug: "pagination-nav",
     description: {
-      fr: "Pagination étendue avec page numérotée et ellipses.",
-      en: "Extended pagination with numbered pages and ellipses."
+      fr: "Pagination avec pages numérotées et ellipses ou navigation par flèches.",
+      en: "Pagination with numbered pages and ellipses or arrow-only navigation."
     }
   },
   {

@@ -1,7 +1,7 @@
 {
   "componentId": "hero",
   "contractSource": "derived",
-  "digest": "sha256:737f6d536b4a44c606b6bd57190afbeb62544489158202664785ea7dea3d7e45",
+  "digest": "sha256:9bf8a3c5774be3e2d36953e8e6fd628b3d591116a5e74dcca2327cabcf9846cc",
   "entryDigest": "sha256:c1d2f18e2a0ccc152a416f37d46d79af543d6fdc33b1535960246cd5386e8561",
   "format": "component-contract/v1",
   "frameworks": {
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:35452d7c80aa5f5753636078c66fe91a02a6d7042c92ec2c13c3d024b1d3a406",
+        "declarationDigest": "sha256:ab8a2b269a37206e0ee8406ad230968c402aeadc7330b411dc5cd74de2410a64",
         "declarationPath": "packages/components-react/dist/Hero.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "HeroProps",
@@ -179,7 +179,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:8700d1ad177bc600d2cfa7011589359f5fd2224da0b0613641a710fc8b28ae8a",
+        "declarationDigest": "sha256:9b5c4fa038213447a9693c44111f54c56c8562feb113007abe938272bbe9a45a",
         "declarationPath": "packages/components-vue/dist/Hero.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HeroProps",

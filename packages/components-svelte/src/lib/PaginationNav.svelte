@@ -1,10 +1,13 @@
 <script lang="ts">
+  import Icon from "./Icon.svelte";
   import type { HTMLAttributes } from "svelte/elements";
   import { ChevronLeft, ChevronRight, Ellipsis } from "./lucide/index.js";
 
   type PaginationNavProps = Omit<HTMLAttributes<HTMLElement>, "class"> & {
     page: number;
-    pageCount: number;
+    pageCount?: number;
+    /** Render only previous and next. Without a count this mode has no upper bound. */
+    mode?: "numbered" | "adjacent";
     siblings?: number;
     locale?: string;
     label?: string;
@@ -17,6 +20,7 @@
   let {
     page = $bindable(1),
     pageCount,
+    mode = "numbered",
     siblings = 1,
     locale = "fr-FR",
     label = "Pagination",
@@ -33,10 +37,13 @@
 
   type Slot = number | "ellipsis-start" | "ellipsis-end";
 
-  const classes = () => ["st-paginationNav", className].filter(Boolean).join(" ");
+  const adjacent = $derived(mode === "adjacent");
+  const pages = $derived(pageCount ?? (adjacent ? Infinity : 1));
+  const classes = () => ["st-paginationNav", adjacent && "st-paginationNav--adjacent", className].filter(Boolean).join(" ");
 
   const slots = $derived.by<Slot[]>(() => {
-    const total = Math.max(0, Math.floor(pageCount));
+    if (adjacent) return [];
+    const total = Math.max(0, Math.floor(pages));
     if (total <= 0) return [];
 
     const current = Math.min(Math.max(1, Math.floor(page)), total);
@@ -79,9 +86,9 @@
   });
 
   function go(target: number) {
-    const total = Math.max(0, Math.floor(pageCount));
+    const total = Math.max(0, Math.floor(pages));
     if (target < 1 || target > total || target === page) return;
-    page = target;
+    if (!adjacent) page = target;
     onPageChange?.(target);
   }
 </script>
@@ -93,10 +100,10 @@
         type="button"
         class="st-paginationNav__nav"
         aria-label={resolvedPreviousLabel}
-        disabled={page <= 1 || pageCount <= 0}
+        disabled={page <= 1 || pages <= 0}
         onclick={() => go(page - 1)}
       >
-        <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
+        <Icon glyph={ChevronLeft} size={16} strokeWidth={2} />
       </button>
     </li>
     {#each slots as slot, index (typeof slot === "number" ? `p-${slot}` : `${slot}-${index}`)}
@@ -124,10 +131,10 @@
         type="button"
         class="st-paginationNav__nav"
         aria-label={resolvedNextLabel}
-        disabled={page >= pageCount || pageCount <= 0}
+        disabled={page >= pages || pages <= 0}
         onclick={() => go(page + 1)}
       >
-        <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
+        <Icon glyph={ChevronRight} size={16} strokeWidth={2} />
       </button>
     </li>
   </ul>
@@ -164,6 +171,14 @@
     justify-content: center;
     min-width: 2.25rem;
     padding: 0 0.5rem;
+  }
+
+  .st-paginationNav--adjacent .st-paginationNav__nav {
+    box-sizing: border-box;
+    block-size: 44px;
+    inline-size: 44px;
+    min-block-size: 44px;
+    min-inline-size: 44px;
   }
 
   .st-paginationNav__page:hover:not(:disabled),

@@ -218,6 +218,15 @@
       "renderable": true
     },
     {
+      "module": "LevelMap",
+      "file": "src/LevelMap.tsx",
+      "reactSource": "components-react/src/LevelMap.tsx",
+      "category": "navigation",
+      "lot": "P8",
+      "hardSet": false,
+      "renderable": true
+    },
+    {
       "module": "Link",
       "file": "src/Link.tsx",
       "reactSource": "components-react/src/catalog.tsx",
