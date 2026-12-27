@@ -240,6 +240,7 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
 
   const laidOut = layout.status === "laid-out" ? layout : undefined;
   const narrowCards = laidOut?.fit.narrowCards === true;
+  const stackedHeader = !narrowCards && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth);
   const architecture = useMemo(() => architectureLinks(source, view, hints, presentation), [source, view, contentKey, portraitActive, presentation]);
   const r7Mode = architecture || isR7ConnectorPresentation(presentation, view, source);
 
@@ -740,7 +741,7 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
   return {
     figureRef, controlsRef, frameRef, viewportRef, instance, strings,
     scene, layout, pending, architecture, metrics, edgeCornerRadius, measures, resolveGlyph,
-    narrowCards, portraitActive, fullscreen, fallbackFullscreen: state.fallbackFullscreen,
+    narrowCards, stackedHeader, portraitActive, fullscreen, fallbackFullscreen: state.fallbackFullscreen,
     fullscreenMode: state.nativeFullscreen ? "native" : state.fallbackFullscreen ? "fallback" : undefined,
     viewAll, fit, zoom, readout, placement, viewportStyle,
     animating, eased, displayed, origin,
