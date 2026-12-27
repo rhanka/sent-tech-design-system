@@ -27,6 +27,9 @@
   const labels=name=>strings[name]
   const models=$derived(modelsForTool[session.toolId])
   const model=$derived(models.find(m=>m.model_id===preferences[key]?.modelId)??models[0])
+  // Size the closed native control to its current label. An unselected long
+  // label should not move the reasoning control in an existing conversation.
+  const modelWidth=$derived(computeModelSelectorWidthCh([],models,model.provider_id,model.model_id))
   const groups=$derived(groupModelsByProvider([{
     provider_id:model.provider_id, label:labels('chat.model.selector.label'), status:'ready'
   }],models))
@@ -161,7 +164,7 @@
       {#snippet renderLeftControls()}
         {#key locale}
           <ModelSelector compact {models} {groups} {labels}
-            widthCh={computeModelSelectorWidthCh(groups,models,model.provider_id,model.model_id)}
+            widthCh={modelWidth}
             value={formatModelSelectionKey(model.provider_id,model.model_id)}
             onChange={({modelId})=>preferences[key]={modelId,level}}/>
           <ReasoningSelector compact {labels} levels={model.levels} value={level}
