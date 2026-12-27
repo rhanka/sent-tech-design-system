@@ -12,7 +12,7 @@ const headOf = (card: Card) => (card.kicker ? G.headKicker : G.head);
 
 export function measureRows(card: Card): Size {
   const width = Math.max(300, textWidth(card.title, "title", G.title) + 100, ...(card.rows ?? []).map((row) => textWidth(label(row), "body", G.size) + 2 * G.pad + 10));
-  return { width: Math.ceil(Math.min(width, 470)), height: headOf(card) + sections(card).reduce((sum, rows) => sum + rows.length * G.line + 2 * G.gap, 0) };
+  return { width: Math.ceil(width), height: headOf(card) + sections(card).reduce((sum, rows) => sum + rows.length * G.line + 2 * G.gap, 0) };
 }
 export interface RowPaint { readonly shell: (box: Size) => readonly Shape[]; readonly ink: string; readonly muted: string; readonly rule: string; readonly font: string; readonly inset: number; readonly marker?: ((x: number, y: number, size: number) => Shape | undefined) | undefined }
 /** Header, then one block of rows per compartment. The notation only gives its shell and its inks. */
@@ -38,5 +38,11 @@ export const measureTable = (card: Card, folded: boolean): Size => { const { wid
 /** erd@1, unchanged: the engine paints the table, the plan only carries its shapes. */
 export function tablePlan(card: Card, toggle: PlanContext["toggle"]): CardPlan {
   const drawn = erd(card, toggle?.collapsed === true);
-  return { width: drawn.width, height: drawn.height, shapes: parseShapes(renderErdCardSvg(drawn, { live: true })), text: [], rules: [], outline: "rect", toggle: toggle && { x: drawn.width - 34, y: 2, size: 32, kind: "button" } };
+  const format = card.pins?.fieldCount as ((count: number) => string) | undefined;
+  const localize = (s: Shape): Shape => {
+    if (s.attrs["data-erd-field-count"] !== undefined && format) return { ...s, content: format(drawn.fieldCount) };
+    return s.children ? { ...s, children: s.children.map(localize) } : s;
+  };
+  const shapes = parseShapes(renderErdCardSvg(drawn, { live: true })).map(localize);
+  return { width: drawn.width, height: drawn.height, shapes, text: [], rules: [], outline: "rect", toggle: toggle && { x: drawn.width - 34, y: 2, size: 32, kind: "button" } };
 }

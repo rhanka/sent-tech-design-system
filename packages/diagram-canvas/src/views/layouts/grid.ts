@@ -26,6 +26,14 @@ export const grid = (options: GridOptions = {}): Layout => ({
     const cards = graph.cards.filter((card) => !h.open(card) && card.attach === undefined);
     const rank = ranksOf(cards, graph.links);
     const cells = new Map(cards.map((card) => [card.id, options.cell?.(card, rank) ?? { col: rank.get(card.id)!, row: card.order ?? 0 }]));
+    // Assign a free row when two unpositioned tables have the same graph rank.
+    const taken = new Set<string>();
+    for (const [id, cell] of cells) {
+      let { col, row } = cell;
+      while (taken.has(col + "/" + row)) row++;
+      cells.set(id, { col, row });
+      taken.add(col + "/" + row);
+    }
     const groups = graph.cards.filter(h.open);
     const pad = options.pad ?? 26;
     const at = (link: Link) => ({ a: cells.get(link.from), b: cells.get(link.to) });

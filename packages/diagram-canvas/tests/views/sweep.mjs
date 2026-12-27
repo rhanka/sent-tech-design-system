@@ -33,7 +33,7 @@ try {
     const svg = proto && await proto.evaluate(([id, notation]) => {
       const stage = DOSSIER.stages.find(s => s.host.dataset.content === id);
       if (!stage) return;
-      stage.set({ notation, layout: id === "order" ? "workflow" : id });
+      stage.set({ notation: id === "erd" ? "atlas" : notation, layout: id === "order" ? "workflow" : id });
       return stage.markup();
     }, [id, mode]);
     for (const width of [1440,390]) {

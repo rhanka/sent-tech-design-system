@@ -3,6 +3,7 @@ import type { DiagramSceneFigureLabels } from "../presentation/diagramSceneTypes
 
 export interface ViewLabels extends Partial<DiagramSceneFigureLabels> {
   linkCount?: string;
+  fieldCount?: (n: number) => string;
   layerNames?: Readonly<Record<string, string>>;
   gatewayNames?: Readonly<Record<string, string>>;
 }
@@ -27,6 +28,7 @@ export function viewLabels(locale?: string, overrides?: ViewLabels) {
       const form = n === 1 ? "one" : "other";
       return (labels.memberCount?.[form] ?? (n === 1 ? "{n} element" : "{n} elements")).replace("{n}", String(n));
     },
+    fieldCount: overrides?.fieldCount ?? ((n: number) => String(n) + (fr ? n === 1 ? " champ" : " champs" : n === 1 ? " field" : " fields")),
     links: (n: number) => (overrides?.linkCount ?? (fr ? "{n} liens" : "{n} links")).replace("{n}", String(n)),
     gateway: (type: string) => overrides?.gatewayNames?.[type] ?? gateways[type] ?? "",
     element: (type: string) => overrides?.archimateElementTypes?.[type] ?? (fr ? frenchTypes[type] : type.replaceAll("-", " ").replace(/^./, c => c.toUpperCase())),

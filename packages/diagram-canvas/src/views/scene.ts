@@ -74,7 +74,8 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   for (const card of folded.cards) if (card.attach) attached.set(card.attach, [...(attached.get(card.attach) ?? []), card]);
   const cards: Card[] = folded.cards.filter((card) => !card.attach).map(marked).map(item => {
     const named = item.title ? item : { ...item, title: labels.gateway(item.type) };
-    const card = adapter.prepare?.(named) ?? named;
+    const base = adapter.prepare?.(named) ?? named;
+    const card = tables.has(base.id) ? { ...base, pins: { ...base.pins, fieldCount: labels.fieldCount } } : base;
     const mine = attached.get(card.id);
     if (!mine) return card;
     return adapter.hang ? { ...card, pins: { ...card.pins, hung: true } } : { ...card, footer: card.footer ?? mine.map((item) => item.title).join(", ") };

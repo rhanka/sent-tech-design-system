@@ -31,19 +31,22 @@ export function projectGraph({ document, view }: DocumentSource): Graph {
     const kind = attr(relation, "kind");
     links.push({
       id, from, to, type: relation.type === "message" ? kind ?? "message" : relation.type,
+      ends: relation.profile === "erd@1" ? [attr(relation, "fromCardinality") ?? "1", attr(relation, "toCardinality") ?? "1"] : undefined,
       label: attr(relation, "label") ?? (relation.profile === "state@1" ? stateTransitionLabel(relation) : undefined),
     });
   }
   const cards: Card[] = [];
   const steps: Record<string, string> = { task: "task", start: "event-start", end: "event-end", decision: "choice", subprocess: "subprocess" };
+  let table = 0;
+  const cols = Math.ceil(Math.sqrt(entities.length));
   for (const { id, entity } of entities.sort((a, b) => compare("order")(a.entity, b.entity))) {
     if (entity.profile === "sequence@1" && entity.type !== "participant") continue;
     const number = attr(entity, "stepNumber"), icon = attr(entity, "icon");
     cards.push({
       id, type: entity.type === "step" ? steps[attr(entity, "kind") ?? "task"] ?? "task" : entity.type, title: attr(entity, "name") ?? entity.id, parent: parents.get(id),
       subtitle: attr(entity, "subtitle") ?? attr(entity, "format") ?? attr(entity, "description"), kicker: attr(entity, "kicker"),
-      order: order(entity, "order"), tone: attr(entity, "tone"),
-      pins: entity.profile === "state@1" ? { mark: attr(entity, "kind") } : undefined,
+      ...(entity.profile === "erd@1" ? { rank: table % cols, order: Math.floor(table++ / cols) } : { order: order(entity, "order") }), tone: attr(entity, "tone"),
+      pins: entity.profile === "erd@1" ? { document, entity: entity.id } : entity.profile === "state@1" ? { mark: attr(entity, "kind") } : undefined,
       marker: number ? { kind: "number", value: number } : icon ? { kind: "icon", name: icon } : undefined,
     });
   }

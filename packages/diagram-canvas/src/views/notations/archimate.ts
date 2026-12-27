@@ -6,6 +6,8 @@ import { archimateSparxIconPath } from "../../presentation/archimate-symbols.js"
 import { LINK_STROKE } from "../../presentation/connectorStyle.js";
 import type { ArrowPlan, Card, CardPlan, Link, NotationAdapter, PlanContext, Shape, Size, TextLine } from "../model.js";
 import { cardMeasure, textWidth, tightest, wrapText } from "../text.js";
+import { isTable, measureTable, tablePlan, measureRows, rowsPlan } from "./rows.js";
+import { plainLabel, plainStyle } from "./links.js";
 import { drawArrows, parseShapes, path, rule } from "./shared.js";
 
 const FONT = "var(--st-component-diagramArchimate-fontFamily, var(--st-font-sans, system-ui, sans-serif))";
@@ -197,12 +199,12 @@ const specOf = (link: Link) => {
 };
 
 export function archimate(labels: ReturnType<typeof import("../labels.js").viewLabels>): NotationAdapter {
-  const named = (card: Card): Card => card.pins?.document || card.pins?.dated ? card :
+  const named = (card: Card): Card => card.rows || card.pins?.document || card.pins?.dated ? card :
     { ...card, kicker: labels.element(ELEMENT[card.type] ?? card.type) ?? card.kicker };
   return {
   prepare: named,
   id: "archimate", gap: 18,
-  measure: (card, folded) => (isJunction(card) ? { width: 20, height: 20 } : card.pins?.band === true && !folded && !card.pins?.size ? { width: 260, height: 96, elastic: true } : (card.pins?.size as Size | undefined) ?? cardSize(card, folded)),
+  measure: (card, folded) => isTable(card) ? measureTable(card, folded) : card.rows && !folded ? measureRows(card) : (isJunction(card) ? { width: 20, height: 20 } : card.pins?.band === true && !folded && !card.pins?.size ? { width: 260, height: 96, elastic: true } : (card.pins?.size as Size | undefined) ?? cardSize(card, folded)),
   /** A junction has no room for text: the question of a decision sits next to it. */
   outside(card) {
     if (!isJunction(card) || card.title === "") return undefined;
@@ -216,7 +218,13 @@ export function archimate(labels: ReturnType<typeof import("../labels.js").viewL
     return { top: 72, right: 0, bottom: 0, left: 0, least: Math.ceil(text + 2 * (g.inset + g.icon + g.dogear + CARD_GEOMETRY.toggleBoxSize) + g.tabPadding) };
   },
   plan(source, box, { headerSide, toggle }) {
+    if (isTable(source)) return tablePlan(source, toggle);
     const card = source, s = subject(card);
+    if (card.rows && !toggle) {
+      const paint = archimateLayerPaint(s.visual.layer);
+      const { shapes, glyph } = leaf(card, box, s, undefined);
+      return { ...rowsPlan(card, box, { ink: paint.ink, muted: paint.icon, rule: paint.border, inset: 0, font: FONT, shell: () => shapes }), glyph };
+    }
     if (s.visual.operator !== undefined) return junction(s.visual.operator, box);
     // A grouping without children is still a frame. It has no toggle.
     if (card.container !== true) return s.visual.grouping ? open(card, box, s, undefined) : leaf(card, box, s, undefined);
@@ -224,6 +232,7 @@ export function archimate(labels: ReturnType<typeof import("../labels.js").viewL
     return headerSide === "left" ? side(card, box, s, toggle) : open(card, box, s, toggle);
   },
   arrows(links) {
+    if (links.every(({link}) => link.ends)) return drawArrows(links, ({link}) => plainStyle(link));
     if (links.length > 0 && links.every(({ heads }) => heads === "none")) return drawArrows(links, () => ({ stroke: LINK_STROKE, width: 2, radius: 9 }));
     const edges = links.map(({ link, points }) => ({ occurrence: link.id, points, spec: specOf(link), radius: 9, ink: LINK_STROKE }));
     const shafts = renderArchimateShaftsByOccurrence(edges as never, undefined);
@@ -240,6 +249,6 @@ export function archimate(labels: ReturnType<typeof import("../labels.js").viewL
     return rows.length > 1 ? rows : [];
   },
   // As in the engine: the pill follows the theme here, and stays white for atlas.
-  label: () => ({ surface: "var(--st-semantic-surface-default, #ffffff)", border: LINK_STROKE, borderWidth: 2, ink: "var(--st-semantic-text-primary, #172033)" }),
+  label: link => link.ends ? plainLabel(link) : ({ surface: "var(--st-semantic-surface-default, #ffffff)", border: LINK_STROKE, borderWidth: 2, ink: "var(--st-semantic-text-primary, #172033)" }),
 };
 }

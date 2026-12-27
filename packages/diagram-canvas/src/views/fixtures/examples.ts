@@ -81,3 +81,87 @@ export const agentRun: Graph = {
   ],
   legend: [{ tone: "category6", label: "attente" }, { tone: "category3", label: "échec ou arrêt" }, { tone: "category5", label: "succès" }],
 };
+export const cacheMiss: Graph = {
+  cards: [
+    card("user", "actor", "Utilisateur", { subtitle: "navigateur", marker: icon("user") }), card("web", "component", "Site web", { subtitle: "page rendue", marker: icon("web") }), card("api", "component", "API", { subtitle: "commandes", marker: icon("api") }), card("auth", "service", "Identité", { subtitle: "jetons", marker: icon("identity") }),
+    card("redis", "store", "Cache", { subtitle: "60 secondes", marker: icon("join") }), card("db", "store", "Base", { subtitle: "PostgreSQL", marker: icon("postgres") }), card("trace", "component", "Journal", { subtitle: "traces", marker: icon("document") }),
+  ],
+  links: [
+    link("user", "web", "ouvre la page"), link("web", "api", "GET /tableau"), link("api", "auth", "vérifie le jeton"), link("auth", "api", "jeton valide", "return"), link("api", "redis", "lit le cache"), link("redis", "api", "absent", "return"),
+    link("api", "db", "lit le profil"), link("db", "api", "lignes", "return"), link("api", "redis", "remplit le cache", "async"), link("api", "trace", "journalise", "async"), link("api", "web", "200 JSON", "return"), link("web", "user", "affiche", "return"),
+  ],
+  phases: [{ label: "Demande", from: 0, to: 3 }, { label: "Repli sur la base", from: 4, to: 7 }, { label: "Réponse", from: 8, to: 11 }],
+};
+
+export const paymentTypes: Graph = {
+  cards: [
+    card("service", "class", "ServiceCommande", { rank: 0, order: 0, rows: [{ name: "− passerelle", type: "PasserellePaiement", section: "a" }, { name: "+ créer(panier)", type: "Commande", section: "m" }, { name: "+ encaisser(commande)", type: "Reçu", section: "m" }] }),
+    card("gateway", "class", "PasserellePaiement", { rank: 0, order: 1.5, kicker: "«interface»", tone: "category1", rows: [{ name: "+ payer(montant)", type: "Résultat", section: "m" }] }),
+    card("order", "class", "Commande", { rank: 1, order: 0, rows: [{ name: "+ id", type: "IdCommande", section: "a" }, { name: "+ montant", type: "Montant", section: "a" }, { name: "+ état", type: "État", section: "a" }, { name: "+ marquerPayée()", section: "m" }] }),
+    card("card", "class", "PaiementCarte", { rank: 1, order: 1, rows: [{ name: "+ payer(montant)", type: "Résultat", section: "m" }] }),
+    card("wallet", "class", "PaiementCompte", { rank: 1, order: 2, rows: [{ name: "+ payer(montant)", type: "Résultat", section: "m" }] }),
+  ],
+  links: [link("service", "gateway", "paie par", "creates"), link("service", "order", "crée", "creates"), link("card", "gateway", undefined, "implements"), link("wallet", "gateway", undefined, "implements")],
+};
+
+const person = (id: string, name: string, role: string, parent: string, tone: string): Card => card(id, "person", name, { parent, subtitle: role, kicker: "Personne", tone, marker: { kind: "avatar", initials: name.split(" ").map((part) => part[0]).join("") } });
+export const organisation: Graph = {
+  cards: [
+    card("platform", "org", "Plateforme de paiement", { container: true, subtitle: "6 personnes", kicker: "Direction", marker: icon("base") }),
+    card("orders", "org", "Commandes", { container: true, parent: "platform", subtitle: "2 personnes", kicker: "Équipe", tone: "category1", marker: icon("people") }),
+    card("payments", "org", "Paiements", { container: true, parent: "platform", subtitle: "2 personnes", kicker: "Équipe", tone: "category5", marker: icon("people") }),
+    card("operations", "org", "Opérations", { container: true, parent: "platform", subtitle: "2 personnes", kicker: "Équipe", tone: "category2", marker: icon("people") }),
+    person("p1", "Nadia Roche", "création", "orders", "category1"), person("p2", "Yanis Colin", "annulation", "orders", "category1"),
+    person("p3", "Léa Morel", "carte bancaire", "payments", "category5"), person("p4", "Omar Diallo", "compte client", "payments", "category5"),
+    person("p5", "Inès Faure", "remboursements", "operations", "category2"), person("p6", "Paul Giraud", "rapprochement", "operations", "category2"),
+  ],
+  links: [],
+};
+
+export const incident: Graph = {
+  axis: { unit: "clock", base: 600 },
+  cards: [
+    card("release", "lane", "Mise en production", { container: true, marker: icon("release") }), card("monitoring", "lane", "Surveillance", { container: true, marker: icon("graph") }), card("response", "lane", "Réponse", { container: true, marker: icon("people") }),
+    card("deploy", "milestone", "Version 2.4 déployée", { parent: "release", start: 0, when: "10:00", subtitle: "elle reçoit les paiements", tone: "category1", marker: icon("release") }),
+    card("alert", "milestone", "Alerte paiement", { parent: "monitoring", start: 5, when: "10:05", subtitle: "taux d’erreur trop haut", tone: "category3", marker: icon("shield") }),
+    card("rollback", "milestone", "Retour arrière", { parent: "response", start: 10, when: "10:10", subtitle: "l’astreinte revient à 2.3", tone: "category2", marker: icon("user") }),
+    card("recovered", "milestone", "Mesures normales", { parent: "monitoring", start: 15, when: "10:15", subtitle: "les paiements repassent", tone: "category5", marker: icon("check") }),
+    card("closed", "milestone", "Incident clos", { parent: "response", start: 20, when: "10:20", subtitle: "stabilité confirmée", tone: "category2", marker: icon("document") }),
+  ],
+  links: [],
+  legend: [{ tone: "category1", label: "changement" }, { tone: "category3", label: "alerte" }, { tone: "category2", label: "action" }, { tone: "category5", label: "retour à la normale" }],
+};
+
+// ---- erd@1: a document of the engine, grouped by domain
+interface Column { readonly name: string; readonly type: string; readonly key?: "pk" | "fk" | "uk"; readonly to?: string; readonly nullable?: boolean }
+const tables: Record<string, readonly Column[]> = {
+  client: [{ name: "id", type: "bigint", key: "pk" }, { name: "courriel", type: "varchar(255)", key: "uk" }, { name: "nom", type: "varchar(120)" }, { name: "cree_le", type: "timestamptz" }],
+  commande: [{ name: "id", type: "bigint", key: "pk" }, { name: "client_id", type: "bigint", key: "fk", to: "client" }, { name: "etat", type: "varchar(32)" }, { name: "total", type: "numeric(12,2)" }, { name: "passee_le", type: "timestamptz" }],
+  paiement: [{ name: "id", type: "bigint", key: "pk" }, { name: "commande_id", type: "bigint", key: "fk", to: "commande" }, { name: "moyen", type: "varchar(32)" }, { name: "montant", type: "numeric(12,2)" }, { name: "paye_le", type: "timestamptz", nullable: true }],
+  stock: [{ name: "id", type: "bigint", key: "pk" }, { name: "produit_id", type: "bigint", key: "fk", to: "produit" }, { name: "entrepot", type: "varchar(16)" }, { name: "quantite", type: "int" }],
+  produit: [{ name: "id", type: "bigint", key: "pk" }, { name: "reference", type: "varchar(64)", key: "uk" }, { name: "libelle", type: "varchar(160)" }, { name: "prix", type: "numeric(12,2)" }, { name: "actif", type: "boolean" }],
+  ligne: [{ name: "id", type: "bigint", key: "pk" }, { name: "commande_id", type: "bigint", key: "fk", to: "commande" }, { name: "produit_id", type: "bigint", key: "fk", to: "produit" }, { name: "quantite", type: "int" }, { name: "prix_unitaire", type: "numeric(12,2)" }],
+};
+const relations = [["client", "commande", "passe", "1..1", "0..n"], ["commande", "paiement", "règle", "1..1", "0..n"], ["commande", "ligne", "contient", "1..1", "1..n"], ["produit", "ligne", "figure dans", "1..1", "0..n"], ["produit", "stock", "disponible", "1..1", "0..n"]] as const;
+const text = (value: string) => ({ kind: "text" as const, value });
+const flag = (value: boolean) => ({ kind: "boolean" as const, value });
+export const erdDocument = {
+  documentId: "document:orders", schemaVersion: { major: 1, minor: 1 }, revision: 0, profileRefs: ["erd@1"], typeDefinitions: {}, resources: {}, extensions: [],
+  entities: Object.fromEntries(Object.keys(tables).map((name) => [`entity:${name}`, { id: `entity:${name}`, profile: "erd@1", type: "entity", attributes: { name: text(name) } }])),
+  ports: Object.fromEntries(Object.entries(tables).flatMap(([owner, columns]) => columns.map((column, ordinal) => [`port:${owner}.${column.name}`, {
+    id: `port:${owner}.${column.name}`, owner: `entity:${owner}`, type: "field", name: column.name, direction: "bidirectional", labels: [],
+    attributes: { dataType: text(column.type), ordinal: { kind: "number", value: ordinal }, nullable: flag(column.nullable === true), ...(column.key === "pk" ? { pk: flag(true) } : {}), ...(column.key === "uk" ? { uk: flag(true) } : {}), ...(column.key === "fk" ? { fk: { kind: "reference", target: `port:${column.to}.id` } } : {}) },
+  }]))),
+  relations: Object.fromEntries(relations.map(([from, to, label, a, b]) => [`relation:${from}-${to}`, {
+    id: `relation:${from}-${to}`, profile: "erd@1", type: "relationship", endpoints: [{ role: "from", target: `entity:${from}` }, { role: "to", target: `entity:${to}` }],
+    attributes: { name: text(label), label: text(label), fromCardinality: { kind: "enum", value: a === "1..1" ? "1" : a }, toCardinality: { kind: "enum", value: b } },
+  }])),
+};
+const table = (name: string, parent: string, rank: number, order: number): Card => card(`t-${name}`, "entity", name, { parent, rank, order, pins: { document: erdDocument, entity: `entity:${name}` } });
+export const orderTables: Graph = {
+  cards: [
+    card("accounts", "group", "Comptes", { container: true, kicker: "Domaine", marker: icon("people"), tone: "category4" }), card("sales", "group", "Vente", { container: true, kicker: "Domaine", marker: icon("document"), tone: "category1" }), card("catalog", "group", "Catalogue", { container: true, kicker: "Domaine", marker: icon("base"), tone: "category2" }), card("lines", "group", "Lignes", { container: true, kicker: "Domaine", marker: icon("check"), tone: "category5" }),
+    table("client", "accounts", 0, 0), table("commande", "sales", 1, 0), table("paiement", "sales", 2, 0), table("stock", "catalog", 0, 1), table("produit", "catalog", 1, 1), table("ligne", "lines", 2, 1),
+  ],
+  links: relations.map(([from, to, label, a, b]) => ({ id: `r-${from}-${to}`, from: `t-${from}`, to: `t-${to}`, type: "relationship", label, ends: [a === "1..1" ? "1" : a, b] as const })),
+};

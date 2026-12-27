@@ -67,3 +67,13 @@ The graph's `rank` and `order` supply stage and position. `parent` alone defines
 containment. The layout selects each open frame's `headerSide` before the
 adapter measures the available room. The host receives fully placed shapes.
 Replan from the original source on every fold so the initial order survives.
+
+For `sequence`, provide participants in order and links in message order.
+Phase bounds are inclusive message indices. A self-call loops on its lifeline.
+For `tree`, containment becomes a family of branches, so every displayed node
+is a leaf. For `timeline`, group dated cards under their rows and supply
+`start` in minutes relative to the axis base. For `class`, use row sections
+for attributes and operations and `implements` for a shared contract trunk.
+For `erd`, group table cards under domain cards. Each table uses its existing
+engine document and entity reference in `pins`. The table and domain fold
+independently. A collapsed table keeps its measured frame and header detail.

@@ -43,3 +43,44 @@ it("places a lifecycle exception below the main path, with separate outbound and
   expect(facts.links).toHaveLength(4);
   expect(facts.links[2]!.points).not.toEqual([...facts.links[3]!.points].reverse());
 });
+
+it("draws a message on each sequence row, including a self-call", async () => {
+  const graph: Graph = {
+    cards: [{ id: "one", type: "participant", title: "One" }, { id: "two", type: "participant", title: "Two" }],
+    links: [
+      { id: "a", from: "one", to: "two", label: "Call", type: "sync" },
+      { id: "b", from: "two", to: "two", label: "Retry", type: "sync" },
+      { id: "c", from: "two", to: "one", label: "Return", type: "return" },
+    ],
+  };
+  const plan = await planView(graph, { ...options, layout: "sequence" });
+  expect(plan.facts.lifelines).toBe(true);
+  expect(plan.facts.links.map(l => l.points.length)).toEqual([2,4,2]);
+  expect(plan.facts.links[1]!.points[0]!.y).toBeGreaterThan(plan.facts.links[0]!.points[0]!.y);
+});
+
+it("keeps the timeline axis stable when the first row folds", async () => {
+  const graph = example("timeline");
+  const draw = (collapsed: string[]) => planView(graph, { ...options, layout: "timeline", collapsed });
+  const ticks = (p: Awaited<ReturnType<typeof draw>>) => p.root.children?.filter(node => node.attrs["data-guide"] === "tick");
+  expect(ticks(await draw(["release"]))).toEqual(ticks(await draw([])));
+});
+
+it("joins class implementations and draws a tree without arrowheads", async () => {
+  const classes = await planView(example("class"), { ...options, layout: "class" });
+  expect(classes.facts.links.some(edge => edge.joined)).toBe(true);
+  const tree = await planView(example("tree"), { ...options, layout: "tree" });
+  expect(tree.containers).toEqual([]);
+  expect(tree.root.children?.some(n => n.attrs["data-head"])).toBe(false);
+  expect(tree.facts.links.length).toBe(tree.facts.boxes.length - 1);
+});
+
+it("keeps the engine table in a domain and collapses the table separately", async () => {
+  const draw = (collapsed: string[]) => planView(example("erd"), { ...options, layout: "erd", collapsed });
+  const height = async (ids: string[]) => (await draw(ids)).facts.boxes.find(b => b.id === "t-client")?.rect.height;
+  const closed = (await draw(["t-client"])).root.children?.find(n => n.attrs["data-card"] === "t-client");
+  expect(JSON.stringify(closed)).toContain("data-erd-field-count");
+  expect(JSON.stringify(closed)).not.toContain('"data-erd-field":');
+  expect(await height(["accounts"])).toBeUndefined();
+  expect(JSON.stringify((await draw([])).root)).toContain("data-erd-marker");
+});

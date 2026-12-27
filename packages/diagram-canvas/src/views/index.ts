@@ -9,6 +9,11 @@ export { projectGraph };
 export { serializeView } from "../presentation/renderSceneSvg.js";
 
 const layouts = {
+  sequence: async () => (await import("./layouts/sequence.js")).sequence,
+  class: async () => (await import("./layouts/classes.js")).classes,
+  tree: async () => (await import("./layouts/tree.js")).tree,
+  timeline: async () => (await import("./layouts/timeline.js")).timeline,
+  erd: async () => (await import("./layouts/grid.js")).grid({ rowGap: 92, columnGap: 150, pad: 28 }),
   workflow: async () => (await import("./layouts/workflow.js")).workflow,
   dataflow: async () => (await import("./layouts/dataflow.js")).dataflow,
   lifecycle: async () => (await import("./layouts/lifecycle.js")).lifecycle,
@@ -36,7 +41,7 @@ function defaults(profiles: readonly string[]): { notation: NotationId; layout: 
   const profile = profiles[0] ?? "";
   const notation = profile === "archimate@2" ? "archimate"
     : ["process@1", "dataflow@1", "state@1", "sequence@1"].includes(profile) ? "simple" : "atlas";
-  const layout = profile === "process@1" ? "workflow" : profile === "state@1" ? "lifecycle" : profile === "dataflow@1" ? "dataflow" : "architecture";
+  const layout = profile === "erd@1" ? "erd" : profile === "sequence@1" ? "sequence" : profile === "process@1" ? "workflow" : profile === "state@1" ? "lifecycle" : profile === "dataflow@1" ? "dataflow" : "architecture";
   return { notation, layout };
 }
 
