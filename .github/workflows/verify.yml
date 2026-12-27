@@ -259,6 +259,20 @@ jobs:
       - name: Build declarations for contract guards
         run: node scripts/ensure-theme-dists.mjs
 
+      - name: Capture the generated diagram figure contract for PR 552
+        run: |
+          npm run build -w @sentropic/design-system-component-index
+          node packages/component-index/dist/generator/main.js --root "$RUNNER_TEMP/diagram-figure-regeneration"
+
+      - name: Upload the diagram figure contract and index for PR 552
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: diagram-figure-regeneration
+          path: |
+            ${{ runner.temp }}/diagram-figure-regeneration/generated/contracts/diagram-scene-figure.json
+            ${{ runner.temp }}/diagram-figure-regeneration/generated/component-contract-index.json
+          if-no-files-found: error
+
       # The repository-level guards — layering, provenance invariants, theme
       # shape and theme invariants, the licensing gate's own defect tests — were
       # held by the root `npm test` only, and no workflow ran them: measured on
