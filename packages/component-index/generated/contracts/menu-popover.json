@@ -1,7 +1,7 @@
 {
   "componentId": "menu-popover",
   "contractSource": "derived",
-  "digest": "sha256:d1121da638ae183c2d70e8bdbcdb83a4adf5b476d50cfcccee2bc8550de3cadc",
+  "digest": "sha256:3a1590de8c33c86eef43ac4ea65be1b9140455c558907d6c00ef15095e9785ad",
   "entryDigest": "sha256:f5d11806afc3004187cc64047252a1524a3b983bfa54ed800285e863352932ff",
   "format": "component-contract/v1",
   "frameworks": {
@@ -501,7 +501,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:f763f992cde55cedb4e103dce3d140a7bc6ed2a8589aa21140097cc6c2a913c2",
+        "declarationDigest": "sha256:ccadc568a0a5614dd0d1a0870dcccd14803c6847a47f6aac006b11ebb882199c",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "MenuPopoverProps",
@@ -926,7 +926,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:21c5df06d2c4c37e83e73dd4efb5714b9e485fe20ed7c822fd1aa2879cc65057",
+        "declarationDigest": "sha256:8083610a409eec78f902a985ee54071175aa41604bd23de6a40cfdc21453d854",
         "declarationPath": "packages/components-vue/dist/MenuPopover.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "MenuPopoverProps",

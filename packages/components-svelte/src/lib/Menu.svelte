@@ -687,6 +687,14 @@
 
   function onLevelKeyDown(event: KeyboardEvent, depth: number) {
     if (!hasCascade) {
+      // Handle Escape inside a drawer before its window listener can close
+      // both layers. A second Escape on the trigger belongs to the drawer.
+      if (event.key === "Escape" && hostContext && host?.closest('[aria-modal="true"]')) {
+        event.preventDefault();
+        event.stopPropagation();
+        hostContext.requestClose({ focusTrigger: true });
+        return;
+      }
       // H05c: a flat host menu that opted in closes on Tab (and Shift+Tab)
       // through the host; focus keeps moving on (no preventDefault, no trap).
       if (event.key === "Tab" && hostContext?.flatKeyboardClose === true) {
@@ -1102,6 +1110,7 @@
       tabindex="-1"
       data-menu-level="0"
       style={overflowPanelStyle()}
+      onkeydown={(event) => onLevelKeyDown(event, 0)}
     >
       {@render overflowrows(items, 0)}
     </ul>

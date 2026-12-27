@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:42fc1d07cc1e37b821afecbcb136e40f14c01f9797437aa5016b087836518c07",
+      "digest": "sha256:627280fd0d975becc8868849142a07edb4107cdb71e9e8d2f8f2025e3f7165b6",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/AppChrome.svelte",
@@ -40,7 +40,7 @@
     "en": "Full, parameterized navigation shell: brand, nav, controls (theme, color mode, language, GitHub, identity) and mobile drawer.",
     "fr": "Coque de navigation complète et paramétrable : marque, nav, contrôles (thème, mode couleur, langue, GitHub, identité) et tiroir mobile."
   },
-  "digest": "sha256:3de791b60d49031d800ffa611deb12980473808b13b2f9b5ab83d82be52f8c33",
+  "digest": "sha256:cb6441f90cc22e09991a89db56db3110cf4b26dc5b2647a26733b78574b0206f",
   "displayName": "AppChrome",
   "format": "component-entry/v1",
   "frameworks": [

@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppChrome } from "./AppChrome.js";
 import { IdentityMenu } from "./IdentityMenu.js";
+import { OverflowMenu } from "./OverflowMenu.js";
 import { Modal } from "./Modal.js";
 import { NavRail } from "./NavRail.js";
 import { PanelStack } from "./PanelStack.js";
@@ -45,10 +46,12 @@ describe("Site bar and workspace", () => {
 
   it("keeps independent bodies mounted, including when every section is closed", () => {
     const changed = vi.fn();
-    const { container } = render(<PanelStack shape="independent" defaultOpenSections={["a", "b"]} onOpenSectionsChange={changed}>
+    const { container } = render(<PanelStack banded shape="independent" defaultOpenSections={["a", "b"]} onOpenSectionsChange={changed}>
       <PanelSection id="a" label="First" compact><input /></PanelSection>
       <PanelSection id="b" label="Second" basis="30%">Second body</PanelSection>
     </PanelStack>);
+    expect(container.querySelectorAll(".st-panelSection__header--banded .st-panelSection__disclosure")).toHaveLength(2);
+    expect(container.querySelector(".st-panelSection__icon")).toBeNull();
     const field = container.querySelector("input");
     expect(container.querySelectorAll(".st-panelSection--scrollOwner")).toHaveLength(2);
     const second = screen.getByRole("button", { name: "Second" });
@@ -63,16 +66,38 @@ describe("Site bar and workspace", () => {
   });
 
   it("names icon-only links and buttons and exposes compact input styles", () => {
+    const select = vi.fn();
     const { container } = render(<NavShell flush>
-      <NavRail iconOnly items={[{ id: "a", label: "Inbox", icon: "I", href: "/" },
+      <NavRail iconOnly onItemSelect={select} items={[{ id: "a", label: "Inbox", icon: "I", href: "/" },
         { id: "b", label: "Tasks", description: "Waiting", indicator: "*", icon: "T" }]} />
       <Textarea bare /><CodeSnippet code="example" compact copyable={false} />
     </NavShell>);
     expect(screen.getByRole("link", { name: "Inbox" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Tasks", description: "Waiting" })).toBeTruthy();
     expect(container.querySelector(".st-navRail__label")).toBeNull();
+    expect(container.querySelectorAll(".st-iconButton--sm.st-iconButton--ghost")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Tasks" }), { detail: 0 });
+    expect(select).toHaveBeenCalledWith("b", expect.objectContaining({ detail: 0 }));
     expect(container.querySelector(".st-navShell--flush .st-textarea--bare")).toBeTruthy();
     expect(container.querySelector(".st-codeSnippet.compact")).toBeTruthy();
+  });
+
+  it("dismisses the flat menu before the enclosing drawer", () => {
+    render(<div aria-modal="true"><OverflowMenu label="Options" items={[{ label: "Expand", value: "all" }]} /></div>);
+    const trigger = screen.getByRole("button", { name: "Options" });
+    fireEvent.click(trigger);
+    const item = screen.getByRole("menuitem", { name: "Expand" });
+    item.focus();
+    const drawer = vi.fn();
+    window.addEventListener("keydown", drawer);
+    try {
+      fireEvent.keyDown(item, { key: "Escape" });
+    } finally {
+      window.removeEventListener("keydown", drawer);
+    }
+    expect(drawer).not.toHaveBeenCalled();
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
   });
 
   it("keeps backdrop dismissal opt-in and supports a mandatory, unlocked dialog", () => {

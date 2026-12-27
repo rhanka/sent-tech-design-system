@@ -36,6 +36,8 @@
     shape?: PanelStackShape;
     /** Independent disclosures. Bind to preserve the open sections across remounts. */
     openSections?: string[];
+    /** Give every collapsible header a full-width band and a leading disclosure triangle. */
+    banded?: boolean;
     /** Accessible name for the stack region. */
     label?: string;
     /** sticky-item, controlled: id of the expanded section. */
@@ -72,6 +74,7 @@
   export const PANEL_STACK_KEY = Symbol("st-panel-stack");
 
   export type PanelStackContext = {
+    readonly banded: boolean;
     /** Is this section the (non-collapsible) primary of a split-primary stack? */
     isPrimary: (id: string) => boolean;
     /** Is this section currently expanded (body visible, content-sized or scrolling)? */
@@ -101,6 +104,7 @@
   let {
     shape = "sticky-item",
     openSections = $bindable([]),
+    banded = false,
     label,
     expanded,
     defaultExpanded = null,
@@ -476,6 +480,7 @@
   }
 
   setContext<PanelStackContext>(PANEL_STACK_KEY, {
+    get banded() { return banded; },
     isPrimary,
     isExpanded,
     isScrollOwner,

@@ -678,7 +678,14 @@ export function Menu({ items, dense = false, submenuSide = "auto", onSelect, cla
   }
 
   function onLevelKeyDown(event: TargetedKeyboardEvent<HTMLDivElement>, depth: number) {
-    if (!hasCascade) return;
+    if (!hasCascade) {
+      if (event.key === "Escape" && hostContext && event.currentTarget.closest('[aria-modal="true"]')) {
+        event.preventDefault();
+        event.stopPropagation();
+        hostContext.requestClose({ focusTrigger: true });
+      }
+      return;
+    }
     if (event.key === "Escape") {
       if (depth >= 1) {
         // Esc closes the deepest open level only, one level per press,
@@ -886,6 +893,10 @@ export function Menu({ items, dense = false, submenuSide = "auto", onSelect, cla
         role={role ?? "menu"}
         id={rootId}
         data-menu-level="0"
+        onKeyDown={(event) => {
+          rest.onKeyDown?.(event);
+          if (!event.defaultPrevented) onLevelKeyDown(event, 0);
+        }}
       >
         {renderRows(rows0, 0)}
       </div>

@@ -1,7 +1,7 @@
 {
   "componentId": "autosave",
   "contractSource": "derived",
-  "digest": "sha256:105ff07dc38b87938e92c571d4ef0c02a7a32e951d21f8bf18f310c8725a187c",
+  "digest": "sha256:4a436ff21a0b6d4443bd381838d8bc54b3a98cfdc678da761c5acfa78c9348c3",
   "entryDigest": "sha256:ff1b15087af727752a5c2a4e9075305525e052fb6cc16a7785599867cfbff01d",
   "format": "component-contract/v1",
   "frameworks": {
@@ -187,7 +187,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:f763f992cde55cedb4e103dce3d140a7bc6ed2a8589aa21140097cc6c2a913c2",
+        "declarationDigest": "sha256:ccadc568a0a5614dd0d1a0870dcccd14803c6847a47f6aac006b11ebb882199c",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "AutosaveProps",

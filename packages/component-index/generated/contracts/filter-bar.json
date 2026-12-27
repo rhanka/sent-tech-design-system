@@ -1,7 +1,7 @@
 {
   "componentId": "filter-bar",
   "contractSource": "derived",
-  "digest": "sha256:a06e7cc60badae34cc3e03e161cd59812067063bcc1545845de18a7df7e635f0",
+  "digest": "sha256:afed21dd14c85db9954805df632e450b5bfcceff60aca0fb70121c5f1ccf1dc8",
   "entryDigest": "sha256:214ca62a206efcd92f4939d39032d355152feb159c2d025a573e88e1e812858d",
   "format": "component-contract/v1",
   "frameworks": {
@@ -89,7 +89,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:f763f992cde55cedb4e103dce3d140a7bc6ed2a8589aa21140097cc6c2a913c2",
+        "declarationDigest": "sha256:ccadc568a0a5614dd0d1a0870dcccd14803c6847a47f6aac006b11ebb882199c",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "FilterBarProps",

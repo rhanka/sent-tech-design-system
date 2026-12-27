@@ -1,7 +1,7 @@
 {
   "componentId": "aspect-ratio",
   "contractSource": "derived",
-  "digest": "sha256:fb6f260f41f617b708537a719b0c0b49b1453a47dd74bd16122cbade74a4e047",
+  "digest": "sha256:6c68d1186e6570df4f1eef40fb2beb2059af46da1b9de3234f2fc68bcf1f2848",
   "entryDigest": "sha256:a43d8556e3904665d129e36a832d04150734c7b2932a682ddf5537022e2e139d",
   "format": "component-contract/v1",
   "frameworks": {
@@ -78,7 +78,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:f763f992cde55cedb4e103dce3d140a7bc6ed2a8589aa21140097cc6c2a913c2",
+        "declarationDigest": "sha256:ccadc568a0a5614dd0d1a0870dcccd14803c6847a47f6aac006b11ebb882199c",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "AspectRatioProps",

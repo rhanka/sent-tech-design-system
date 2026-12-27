@@ -20,6 +20,7 @@ export type PanelStackProps = {
       the others are content-sized disclosures. */
   shape?: PanelStackShape;
   openSections?: string[];
+  banded?: boolean;
   defaultOpenSections?: string[];
   onOpenSectionsChange?: (ids: string[]) => void;
   /** Accessible name for the stack region. */
@@ -56,6 +57,7 @@ export type PanelStackProps = {
  * to touch.
  */
 export type PanelStackContextValue = {
+  readonly banded: boolean;
   /** Is this section the (non-collapsible) primary of a split-primary stack? */
   isPrimary: (id: string) => boolean;
   /** Is this section currently expanded (body visible, content-sized or scrolling)? */
@@ -145,6 +147,7 @@ const PRIMARY_MIN_BLOCK_SIZE_PX = 160;
 export function PanelStack({
   shape = "sticky-item",
   openSections,
+  banded = false,
   defaultOpenSections = [],
   onOpenSectionsChange,
   label,
@@ -508,12 +511,13 @@ export function PanelStack({
   // RECENT render, via `latestRef` — those closures are cheap to recreate
   // every render and freely read the current render's props directly, no
   // prop-mirroring refs needed.
-  const latestRef = React.useRef<PanelStackContextValue>({ isPrimary, isExpanded, isScrollOwner, toggle, register });
-  latestRef.current = { isPrimary, isExpanded, isScrollOwner, toggle, register };
+  const latestRef = React.useRef<PanelStackContextValue>({ banded, isPrimary, isExpanded, isScrollOwner, toggle, register });
+  latestRef.current = { banded, isPrimary, isExpanded, isScrollOwner, toggle, register };
 
   const contextObjRef = React.useRef<PanelStackContextValue | null>(null);
   if (!contextObjRef.current) {
     contextObjRef.current = {
+      get banded() { return latestRef.current.banded; },
       isPrimary: (id) => latestRef.current.isPrimary(id),
       isExpanded: (id) => latestRef.current.isExpanded(id),
       isScrollOwner: (id) => latestRef.current.isScrollOwner(id),
@@ -547,10 +551,10 @@ export function PanelStack({
   }, [primary, shape]);
 
   // Memoized children also need to read the new disclosure state.
-  const previous = React.useRef(sections);
+  const previous = React.useRef({ sections, banded });
   const sectionVersion = React.useRef(0);
-  if (previous.current !== sections) {
-    previous.current = sections;
+  if (previous.current.sections !== sections || previous.current.banded !== banded) {
+    previous.current = { sections, banded };
     sectionVersion.current++;
   }
   const classes = classNames("st-panelStack", className);

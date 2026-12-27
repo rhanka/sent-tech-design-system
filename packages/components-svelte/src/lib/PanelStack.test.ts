@@ -84,6 +84,30 @@ function fireResize(target: Element, height: number) {
 }
 
 describe("PanelStack — independent sections", () => {
+  it("opts every disclosure into a leading marker and keeps header actions separate", async () => {
+    const { container, rerender } = render(PanelStackFixture, {
+      props: {
+        shape: "independent",
+        sections: [{ ...sections[0], action: "More" }, sections[1]],
+        openSections: ["a"]
+      }
+    });
+    expect(container.querySelectorAll(".st-panelSection__icon")).toHaveLength(2);
+    await rerender({ banded: true });
+    for (const id of ["a", "b"]) {
+      expect(sectionHeaderEl(container, id)?.classList.contains("st-panelSection__header--banded")).toBe(true);
+      const marker = trigger(container, id)?.firstElementChild;
+      expect(marker?.classList.contains("st-panelSection__disclosure")).toBe(true);
+      expect(marker?.getAttribute("aria-hidden")).toBe("true");
+    }
+    expect(container.querySelector(".st-panelSection__icon")).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: "More" }));
+    expect(trigger(container, "a")?.getAttribute("aria-expanded")).toBe("true");
+    await fireEvent.click(screen.getByRole("button", { name: "Alpha" }));
+    expect(trigger(container, "a")?.getAttribute("aria-expanded")).toBe("false");
+    expect(scrollOwnerBodies(container)).toHaveLength(0);
+  });
+
   it("keeps the same content mounted across all four disclosure states", async () => {
     const { container } = render(PanelStackFixture, {
       props: { shape: "independent", sections: sections.slice(0, 2), openSections: ["a", "b"] }

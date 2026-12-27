@@ -4,6 +4,7 @@ import { h, nextTick } from "vue";
 import AppChrome from "./AppChrome.vue";
 import IdentityMenu from "./IdentityMenu.vue";
 import Drawer from "./Drawer.vue";
+import OverflowMenu from "./OverflowMenu.vue";
 import Modal from "./Modal.vue";
 import NavRail from "./NavRail.vue";
 import AgentRow from "./AgentRow.vue";
@@ -47,10 +48,12 @@ it("keeps shortcuts outside the drawer and routes the service and account action
 
 it("keeps mounted sections when both collapse and accepts a new controlled selection", async () => {
   const w = mount(PanelStack, {
-    props: { shape: "independent", defaultOpenSections: ["a", "b"] },
+    props: { banded: true, shape: "independent", defaultOpenSections: ["a", "b"] },
     slots: { default: () => [h(PanelSection, { id: "a", label: "First", compact: true }, () => h("input")),
       h(PanelSection, { id: "b", label: "Second", basis: "30%" })] }
   });
+  expect(w.findAll(".st-panelSection__header--banded .st-panelSection__disclosure")).toHaveLength(2);
+  expect(w.find(".st-panelSection__icon").exists()).toBe(false);
   const input = w.get("input").element;
   expect(w.findAll(".st-panelSection--scrollOwner")).toHaveLength(2);
   for (const trigger of w.findAll("button")) await trigger.trigger("click");
@@ -63,9 +66,14 @@ it("keeps mounted sections when both collapse and accepts a new controlled selec
 
 it("labels the rail, compact agent activity and the scoped decision", async () => {
   const rail = mount(NavRail, { props: { iconOnly: true, items: [
-    { id: "tasks", label: "Tasks", description: "Waiting", indicator: "*", icon: "T" }
+    { id: "tasks", label: "Tasks", description: "Waiting", indicator: "*", icon: "T" },
+    { id: "home", label: "Home", icon: "H", href: "#home" }
   ] } });
   expect(rail.get("button").attributes("aria-label")).toBe("Tasks");
+  expect(rail.findAll(".st-iconButton--sm.st-iconButton--ghost")).toHaveLength(2);
+  expect(rail.get("a").attributes("href")).toBe("#home");
+  await rail.get("button").trigger("click");
+  expect(rail.emitted("itemSelect")?.[0]).toEqual(["tasks", expect.objectContaining({ detail: 0 })]);
   expect(rail.get("[hidden]").text()).toBe("Waiting");
   expect(rail.find(".st-navRail__label").exists()).toBe(false);
   const row = mount(AgentRow, { props: { compact: true, activity: "loop", name: "Writer" }, slots: { tool: "Tool" } });
@@ -131,4 +139,23 @@ it("retains the default Escape and scroll policies and opts into outside clicks"
   await backdrop.trigger("keydown", { key: "Escape" });
   expect(modal.find("button").exists()).toBe(false);
   expect(modal.emitted("close")).toHaveLength(2);
+});
+
+it("returns focus to the flat menu trigger without dismissing the drawer", async () => {
+  const menu = mount(OverflowMenu, { attachTo: document.body, attrs: { "aria-modal": "true" },
+    props: { label: "Options", items: [{ label: "Expand", value: "all" }] } });
+  const trigger = menu.get("button");
+  await trigger.trigger("click");
+  const item = menu.get<HTMLElement>("[role=menuitem]");
+  item.element.focus();
+  const drawer = vi.fn();
+  window.addEventListener("keydown", drawer);
+  try {
+    await item.trigger("keydown", { key: "Escape" });
+  } finally {
+    window.removeEventListener("keydown", drawer);
+  }
+  expect(drawer).not.toHaveBeenCalled();
+  expect(menu.find("[role=menu]").exists()).toBe(false);
+  expect(document.activeElement).toBe(trigger.element);
 });

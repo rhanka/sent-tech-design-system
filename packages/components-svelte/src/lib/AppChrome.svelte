@@ -891,6 +891,17 @@
     color: var(--st-semantic-text-on-emphasis, var(--st-semantic-surface-default));
   }
 
+  /* On touch screens :hover can stick to the opener after the drawer takes
+     focus. Only keyboard focus should leave a ring on these shortcuts. */
+  @media (hover: none) {
+    .st-appChrome__phoneActions .st-appHeader__control[aria-haspopup="dialog"]:hover:not(:focus-visible) {
+      background: var(--st-semantic-surface-default);
+      border-color: var(--st-semantic-border-subtle);
+      box-shadow: none;
+      color: var(--st-semantic-text-secondary);
+    }
+  }
+
   @media (max-width: 767px) {
     .st-appChrome__utilityNav {
       display: none;

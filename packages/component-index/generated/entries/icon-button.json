@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:5037f22dcfd8904c9972610a80f21d4fbe5644b0dc48897779e768de039094a2",
+      "digest": "sha256:ab05b0403e74a9695ef6d1a947ab4810cef9ffb1b085c24f1ebde3a18ab04507",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/IconButton.svelte",
@@ -21,7 +21,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:68e8a267a7214619b2f6523966cccd8b0146c2ec81f91a3442a1e1d90aaa9a2e",
+      "digest": "sha256:baf68a8f0871b39a60934f1b94035f53fecc5ea86be8d027cca6982947a79299",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/IconButton.vue",
@@ -40,7 +40,7 @@
     "en": "Compact 32-36 px icon-only button, mandatory aria-label, Lucide.",
     "fr": "Bouton icône compact 32-36 px, aria-label obligatoire, Lucide."
   },
-  "digest": "sha256:5a98d38d28bc4afe0f2d8da89869a57fffa857ff48ccae676a5b3f0390c1b052",
+  "digest": "sha256:049b0b3ce2565898a287679751a8ad85c69e7af8aab9e912c700d6cb50aedbe5",
   "displayName": "IconButton",
   "format": "component-entry/v1",
   "frameworks": [

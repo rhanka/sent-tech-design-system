@@ -9,6 +9,7 @@
 
   let {
     shape = "sticky-item",
+    banded,
     openSections = $bindable([]),
     label = "Fixture stack",
     expanded,
@@ -20,6 +21,7 @@
     class: className
   }: {
     shape?: PanelStackShape;
+    banded?: boolean;
     openSections?: string[];
     label?: string;
     expanded?: string | null;
@@ -34,6 +36,7 @@
 
 <PanelStack
   {shape}
+  {banded}
   bind:openSections
   {label}
   {expanded}

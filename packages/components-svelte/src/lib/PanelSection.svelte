@@ -51,6 +51,7 @@
   const regionId = $derived(`st-panelSection-region-${id}`);
 
   const isPrimary = $derived(stack?.isPrimary(id) ?? false);
+  const banded = $derived(stack?.banded && !isPrimary);
   const expanded = $derived(stack?.isExpanded(id) ?? true);
   const scrollOwner = $derived(stack?.isScrollOwner(id) ?? true);
 
@@ -77,7 +78,7 @@
 <div class={rootClasses} data-panel-section-id={id} bind:this={rootEl}
   class:st-panelSection--compact={compact}
   style:flex={expanded && basis ? `0 1 ${basis}` : undefined}>
-  <div class="st-panelSection__header" bind:this={headerEl}>
+  <div class="st-panelSection__header" class:st-panelSection__header--banded={banded} bind:this={headerEl}>
     <h3 class="st-panelSection__heading">
       {#if isPrimary}
         <span class="st-panelSection__title st-panelSection__title--primary" id={triggerId}>
@@ -93,14 +94,19 @@
           id={triggerId}
           onclick={onTriggerClick}
         >
+          {#if banded}
+            <span class="st-panelSection__disclosure" aria-hidden="true"></span>
+          {/if}
           <span class="st-panelSection__title">{label}</span>
-          <span
-            class="st-panelSection__icon"
-            class:st-panelSection__icon--expanded={expanded}
-            aria-hidden="true"
-          >
-            <ChevronDown size={18} strokeWidth={2.25} />
-          </span>
+          {#if !banded}
+            <span
+              class="st-panelSection__icon"
+              class:st-panelSection__icon--expanded={expanded}
+              aria-hidden="true"
+            >
+              <ChevronDown size={18} strokeWidth={2.25} />
+            </span>
+          {/if}
         </button>
       {/if}
     </h3>
@@ -275,4 +281,55 @@
     padding: 0;
   }
   .st-panelSection--compact > .st-panelSection__body--collapsed { display: none; }
+
+  .st-panelSection > .st-panelSection__header--banded {
+    position: relative;
+    /* Keep the full band clickable where the shell's resize handle overlaps its edge. */
+    --band-layer: calc(var(--st-component-appShell-resizeHandle-zIndex, 5) + 1);
+    padding-block-start: var(--st-spacing-0, 0);
+    background: color-mix(in srgb, var(--st-semantic-surface-subtle), var(--st-semantic-text-secondary) 8%);
+    transition: background-color var(--st-motion-fast, 120ms) var(--st-motion-easing, ease);
+  }
+  @media (hover: hover) {
+    .st-panelSection__header--banded:has(.st-panelSection__trigger:hover) {
+      background: color-mix(in srgb, var(--st-semantic-surface-subtle), var(--st-semantic-text-secondary) 16%);
+    }
+  }
+  .st-panelSection__header--banded .st-panelSection__trigger {
+    background: transparent;
+    user-select: none;
+  }
+  /* Stretch the native button's hit area and focus ring across the band.
+     Trailing controls sit above it, leaving even their outer margins clickable. */
+  .st-panelSection__header--banded .st-panelSection__trigger::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: var(--band-layer);
+  }
+  .st-panelSection__header--banded .st-panelSection__trigger:focus-visible {
+    outline: none;
+  }
+  .st-panelSection__header--banded .st-panelSection__trigger:focus-visible::after {
+    outline: 2px solid var(--st-semantic-border-focus, var(--st-semantic-border-interactive));
+    outline-offset: -2px;
+  }
+  .st-panelSection > .st-panelSection__header--banded .st-panelSection__actions {
+    position: relative;
+    z-index: calc(var(--band-layer) + 1);
+    padding-inline-end: var(--st-spacing-0, 0);
+    margin-inline-end: .625rem;
+  }
+  .st-panelSection__disclosure {
+    flex: none;
+    inline-size: .75rem;
+    block-size: .75rem;
+    color: var(--st-semantic-text-secondary);
+    background: currentColor;
+    clip-path: polygon(14% 6%, 96% 50%, 14% 94%);
+    transition: transform var(--st-motion-fast, 120ms) var(--st-motion-easing, ease);
+  }
+  .st-panelSection__trigger[aria-expanded="true"] .st-panelSection__disclosure {
+    transform: rotate(90deg);
+  }
 </style>

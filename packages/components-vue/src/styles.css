@@ -3327,6 +3327,10 @@
   }
 }
 
+a.st-iconButton {
+  text-decoration: none;
+}
+
 .st-iconButton {
     align-items: center;
     background: transparent;
@@ -17695,6 +17699,10 @@
 .st-appShell__topChrome { grid-row: 1; }
 .st-appShell__bottomPanel { grid-row: 3; }
 
+.st-appShell__primaryRail:has(> .st-navRail--icons) {
+  inline-size: var(--st-component-navRail-iconOnlyWidth, 3rem);
+}
+
 .st-appShell__primaryRail {
   order: 10;
   flex: 0 0 auto;
@@ -17922,7 +17930,7 @@
   overflow-y: auto;
 }
 
-.st-navRail__item {
+.st-navRail__item:where(:not(.st-iconButton)) {
   align-items: center;
   background: transparent;
   border: 1px solid transparent;
@@ -17941,7 +17949,7 @@
   text-decoration: none;
 }
 
-.st-navRail__item:hover,
+.st-navRail__item:where(:not(.st-iconButton)):hover,
 .st-navRail__item--active {
   background: var(--st-component-navRail-activeBackground, var(--st-semantic-surface-subtle));
   color: var(--st-semantic-text-primary);
@@ -17951,7 +17959,7 @@
   border-color: var(--st-component-navRail-activeBorder, var(--st-semantic-border-strong));
 }
 
-.st-navRail__item:disabled {
+.st-navRail__item:where(:not(.st-iconButton)):disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
@@ -19618,6 +19626,17 @@
 .st-appChrome--siteBar .st-appChrome__menuWrap { display: inline-flex; }
 .st-appChrome--siteBar .st-appChrome__menu { width: max-content; }
 .st-appChrome--siteBar .st-appChrome__identity { display: flex; }
+/* On touch screens :hover can stick to the opener after the drawer takes
+   focus. Only keyboard focus should leave a ring on these shortcuts. */
+@media (hover: none) {
+  .st-appChrome__phoneActions .st-appHeader__control[aria-haspopup="dialog"]:hover:not(:focus-visible) {
+    background: var(--st-semantic-surface-default);
+    border-color: var(--st-semantic-border-subtle);
+    box-shadow: none;
+    color: var(--st-semantic-text-secondary);
+  }
+}
+
 .st-appChrome__phoneActions { display: none; align-items: center; gap: var(--st-spacing-2, .5rem); }
 .st-appChrome__indicator { position: absolute; display: flex; inset-block-start: -1px; inset-inline-end: -2px; }
 .st-appChrome__documentTitle { color: var(--st-semantic-text-primary); font-weight: 650; line-height: 1; }
@@ -19782,9 +19801,35 @@ button.st-appChrome__drawerLink {
   font-size: .8125rem;
 }
 
-.st-navRail--icons .st-navRail__item { justify-content: center; }
+.st-navRail--icons {
+  inline-size: var(--st-component-navRail-iconOnlyWidth, 3rem);
+  padding: 0;
+}
+
+.st-navRail--icons .st-navRail__items,
+.st-navRail--icons .st-navRail__footer {
+  gap: var(--st-spacing-1, .25rem);
+  padding-block: .4375rem;
+}
+
+/* Keep targets disjoint. A touch screen (including a hybrid laptop) needs
+   44px between centres. A mouse-only rail can use the denser 36px pitch. */
+@media (any-pointer: coarse) {
+  .st-navRail--icons .st-navRail__items,
+  .st-navRail--icons .st-navRail__footer {
+    gap: .75rem;
+  }
+}
+@media not (any-pointer: coarse) {
+  .st-navRail--icons .st-navRail__item::before {
+    min-height: calc(var(--st-component-iconButton-smSize, 2rem) + var(--st-spacing-1, .25rem));
+  }
+}
+
 .st-navRail--icons .st-navRail__icon { display: flex; }
+.st-navRail--icons .st-navRail__icon svg { inline-size: 1rem; block-size: 1rem; }
 .st-navRail__indicator { position: absolute; inset-block-start: .375rem; inset-inline-end: .25rem; display: flex; }
+.st-navRail--icons .st-navRail__indicator { inset-block-start: -3px; inset-inline-end: -4px; }
 
 .st-panelSection--compact > .st-panelSection__header {
   block-size: 2.5rem;
@@ -19814,6 +19859,57 @@ button.st-appChrome__drawerLink {
   padding: 0;
 }
 .st-panelSection--compact > .st-panelSection__body--collapsed { display: none; }
+
+.st-panelSection > .st-panelSection__header--banded {
+  position: relative;
+  /* Keep the full band clickable where the shell's resize handle overlaps its edge. */
+  --band-layer: calc(var(--st-component-appShell-resizeHandle-zIndex, 5) + 1);
+  padding-block-start: var(--st-spacing-0, 0);
+  background: color-mix(in srgb, var(--st-semantic-surface-subtle), var(--st-semantic-text-secondary) 8%);
+  transition: background-color var(--st-motion-fast, 120ms) var(--st-motion-easing, ease);
+}
+@media (hover: hover) {
+  .st-panelSection__header--banded:has(.st-panelSection__trigger:hover) {
+    background: color-mix(in srgb, var(--st-semantic-surface-subtle), var(--st-semantic-text-secondary) 16%);
+  }
+}
+.st-panelSection__header--banded .st-panelSection__trigger {
+  background: transparent;
+  user-select: none;
+}
+/* Stretch the native button's hit area and focus ring across the band.
+   Trailing controls sit above it, leaving even their outer margins clickable. */
+.st-panelSection__header--banded .st-panelSection__trigger::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: var(--band-layer);
+}
+.st-panelSection__header--banded .st-panelSection__trigger:focus-visible {
+  outline: none;
+}
+.st-panelSection__header--banded .st-panelSection__trigger:focus-visible::after {
+  outline: 2px solid var(--st-semantic-border-focus, var(--st-semantic-border-interactive));
+  outline-offset: -2px;
+}
+.st-panelSection > .st-panelSection__header--banded .st-panelSection__actions {
+  position: relative;
+  z-index: calc(var(--band-layer) + 1);
+  padding-inline-end: var(--st-spacing-0, 0);
+  margin-inline-end: .625rem;
+}
+.st-panelSection__disclosure {
+  flex: none;
+  inline-size: .75rem;
+  block-size: .75rem;
+  color: var(--st-semantic-text-secondary);
+  background: currentColor;
+  clip-path: polygon(14% 6%, 96% 50%, 14% 94%);
+  transition: transform var(--st-motion-fast, 120ms) var(--st-motion-easing, ease);
+}
+.st-panelSection__trigger[aria-expanded="true"] .st-panelSection__disclosure {
+  transform: rotate(90deg);
+}
 
 .st-navShell--flush {
   box-sizing: border-box;
