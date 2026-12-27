@@ -1244,7 +1244,7 @@ it.each([
   const { scene } = renderSceneSvg({
     ...fixture, registry: m3ProfileRegistry, bindings: shippedExecutorBindings, measureLines, collapsed: [],
   });
-  const document = { ...doc, profileRefs: ["archimate@2"], relations: {
+  const document: SemanticDocument = { ...doc, profileRefs: ["archimate@2"], relations: {
     [rel.id]: { ...rel, profile: "archimate@2", type, attributes: {} },
   } };
   expect(sceneTextRows(scene, document, resolveSceneLabels("en"))).toContain("Alpha → Gamma · " + en);
