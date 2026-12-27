@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:d0d3408bb9b6d8b8e2c3f74bd597ab7ff1857580e50e1661a07b3aa9af073aab",
+      "digest": "sha256:8dc35fb435a64d27d2042d5be32efe6baf9684a9beac83806799535b6d5998c3",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Rating.svelte",
@@ -21,7 +21,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:b8096c698df40da5649269aa088894a909902bc9b293dcc0dbccac1a795fc093",
+      "digest": "sha256:fa04ce108b4289a87777ec016e4ca0c1bc1ef2b10890f101b2b07f914ef70d1b",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Rating.vue",
@@ -40,7 +40,7 @@
     "en": "Star rating, read-only or interactive, with half-stars.",
     "fr": "Note par étoiles, lecture seule ou interactive, demi-étoiles."
   },
-  "digest": "sha256:f3764f9aaf524eb9219586d33c326297f62d0ae8eb54b9cc30ac89cad42dd237",
+  "digest": "sha256:f1d0036a01178c11a703e8580ad68f420d93f4a523c9521c8dd9dec50979e31e",
   "displayName": "Rating",
   "format": "component-entry/v1",
   "frameworks": [

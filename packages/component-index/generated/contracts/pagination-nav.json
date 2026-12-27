@@ -1,8 +1,8 @@
 {
   "componentId": "pagination-nav",
   "contractSource": "derived",
-  "digest": "sha256:25c16d2c62b8a3ac2f01447cc1c3caad45d47c6cb31ce1279a8fc68353e5a154",
-  "entryDigest": "sha256:0d87ad129d1fb07fb5b9a18166027874d59c1b7bd966565b37f9cd1b5f420127",
+  "digest": "sha256:85232b045515cc4719014d5923ae9e76af51eac85b34dd34ded9e005645b7a24",
+  "entryDigest": "sha256:2220622633f0dc826531a372adf4166b1e2652013e4fc00fae3e1fb5f9c30557",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -89,6 +89,13 @@
           "locale": {
             "type": "string"
           },
+          "mode": {
+            "description": "Render only previous and next. Without a count this mode has no upper bound.",
+            "enum": [
+              "numbered",
+              "adjacent"
+            ]
+          },
           "nextHref": {
             "type": "string"
           },
@@ -120,7 +127,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:7bef467911635b36692358195bc015db4ba4cceea02b3412297aa7f87689e076",
+        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "PaginationNavProps",
@@ -164,6 +171,13 @@
           "locale": {
             "type": "string"
           },
+          "mode": {
+            "description": "Render only previous and next. Without a count this mode has no upper bound.",
+            "enum": [
+              "numbered",
+              "adjacent"
+            ]
+          },
           "nextLabel": {
             "type": "string"
           },
@@ -181,15 +195,14 @@
           }
         },
         "required": [
-          "page",
-          "pageCount"
+          "page"
         ],
         "type": "object"
       },
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:468491da0871cb31c70a84e8f2a091537024c7cafe524e55b565a50de4ae8a08",
+        "declarationDigest": "sha256:9eb52cefbed5d4d2295214b032909a3fc1a95160faccaab96894003a6a493489",
         "declarationPath": "packages/components-svelte/dist/PaginationNav.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PaginationNavProps",
@@ -229,6 +242,13 @@
           "label": {
             "type": "string"
           },
+          "mode": {
+            "description": "Render only previous and next. Without a count this mode has no upper bound.",
+            "enum": [
+              "numbered",
+              "adjacent"
+            ]
+          },
           "nextHref": {
             "type": "string"
           },
@@ -259,7 +279,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d902c9a445b330c6107004c591219fc7f3e2ed15212e2ab84b4b8fea2af90b13",
+        "declarationDigest": "sha256:895fe650e68a85da3ff5dd8dd78477e2b172be37aaef669824c1e7394c329e58",
         "declarationPath": "packages/components-vue/dist/PaginationNav.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PaginationNavProps",

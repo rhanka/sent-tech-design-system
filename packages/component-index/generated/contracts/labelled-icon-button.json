@@ -1,7 +1,7 @@
 {
   "componentId": "labelled-icon-button",
   "contractSource": "derived",
-  "digest": "sha256:2184c8b420bf08df275cd71a008da24fc64d41af8fb7c7d6178d666f7ef29d6b",
+  "digest": "sha256:c254f3691b2dfd4a3a6f887035d18497093c8d986147f03b187c051b4a80ccc6",
   "entryDigest": "sha256:341378f9626b02d9e7245acd09849edde9d601eb8b066d3234b8997bddc08fda",
   "format": "component-contract/v1",
   "frameworks": {
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:35452d7c80aa5f5753636078c66fe91a02a6d7042c92ec2c13c3d024b1d3a406",
+        "declarationDigest": "sha256:ab8a2b269a37206e0ee8406ad230968c402aeadc7330b411dc5cd74de2410a64",
         "declarationPath": "packages/components-react/dist/LabelledIconButton.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "LabelledIconButtonProps",

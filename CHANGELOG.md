@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — LevelMap
+
+- Preact, Svelte, React and Vue export a controlled chapter map for star and tiered scoring. It supports finite and endless chapter navigation, replay, localized reward names, keyboard grid navigation and a dock for small viewports.
+- `PaginationNav` adds an adjacent mode for icon-only Previous and Next controls. `Rating` adds compact inline rendering for read-only stars. Both modes are available in the LevelMap frameworks.
+- The bilingual docs demonstrate the game host's progress and focus behavior with an original synthetic chapter map.
+
 ## Unreleased — Button labels
 
 - Keep visible Button labels to 15 characters. Angular, Preact, React (including Preact's React build), Svelte and Vue warn in development when a rendered label exceeds 15 characters. The label stays intact.
