@@ -238,6 +238,7 @@ export interface LayoutOptions {
       readonly layerLegend?: boolean;
       readonly concept?: string;
       readonly surfaceTint?: boolean;
+      readonly completeTitle?: boolean;
     } & AnatomyPinned & AlignPinned & DepthPinned & TitlePriorityPinned & LegacyFooterCaption>>;
     /**
      * Word-addressed connector styles keyed by relation occurrence id or
