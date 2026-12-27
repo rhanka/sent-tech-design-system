@@ -24,6 +24,39 @@ export const repos = [
  ['sent-tech-design-system','ds'], ['engram','graph'], ['sentbase','base']
 ]
 export const initialBranches=['p-team','r-ds','ds']
+
+export function questionForSession(key,t) {
+  if(key==='ds') return {
+    title:t('Présentation du volet','Pane layout'),
+    fields:[
+      {fieldId:'show',type:'single-choice',prompt:t('Que montrer à l’ouverture ?','What should appear first?'),required:true,
+        options:[
+          {optionId:'chat',label:t('La dernière conversation','Last conversation'),recommended:true,
+            description:t('Reprendre la lecture au même endroit.','Pick up where you left off.')},
+          {optionId:'menu',label:t('Les portefeuilles','Portfolios')}
+        ]},
+      {fieldId:'shortcuts',type:'multiple-choice',required:true,
+        prompt:t('Quels raccourcis garder dans la barre ?','Which shortcuts should stay in the bar?'),
+        options:[
+          {optionId:'portfolios',label:t('Portefeuilles et conversations','Portfolios and conversations')},
+          {optionId:'decisions',label:t('Décisions et suivi','Decisions and tracking')}
+        ]},
+      {fieldId:'note',type:'text',prompt:t('Commentaire','Note')}
+    ]
+  }
+  // Single question from Remote's tests/browser-gate/phone.browser.ts.
+  if(key==='base') return {
+    title:t('Vérification','Verification'),
+    fields:[{fieldId:'database',type:'single-choice',required:true,
+      prompt:t('Quelle base utiliser pour les tests ?','Which database should the tests use?'),
+      options:[
+        {optionId:'pg',label:'PostgreSQL',recommended:true,
+          description:t('La base du site ajoute deux minutes aux tests.','The site database adds two minutes to the tests.')},
+        {optionId:'sqlite',label:'SQLite',description:t('Rien à installer.','Nothing to install.')},
+        {optionId:'none',label:t('Aucune','None')}
+      ]}]
+  }
+}
 export const states = (t)=>({
   halted:t('Attend ta réponse','Waiting for your answer'),
   blocking:t('Une partie du travail dépend de ta réponse','Part of the work needs your answer'),
