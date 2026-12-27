@@ -1,0 +1,62 @@
+import { viewLabels, type ViewLabels } from "./labels.js";
+import { projectGraph, type DocumentSource } from "./project.js";
+import { planScene, type ViewPlan } from "./scene.js";
+import type { Graph, Layout, NotationAdapter } from "./model.js";
+export type * from "./model.js";
+export type { ViewPlan, SceneFacts } from "./scene.js";
+export type { ViewLabels, DocumentSource };
+export { projectGraph };
+export { serializeView } from "../presentation/renderSceneSvg.js";
+
+const layouts = {
+  architecture: async () => (await import("./layouts/architecture.js")).architecture,
+};
+const notations = {
+  simple: async () => (await import("./notations/simple.js")).simple,
+  atlas: async () => (await import("./notations/atlas.js")).atlas,
+  archimate: async (labels: ReturnType<typeof viewLabels>) => (await import("./notations/archimate.js")).archimate(labels),
+};
+export type NotationId = keyof typeof notations;
+export type LayoutId = keyof typeof layouts;
+export interface ViewOptions {
+  readonly notation?: NotationId;
+  readonly layout?: LayoutId;
+  readonly title: string;
+  readonly prefix: string;
+  readonly collapsed?: readonly string[];
+  readonly label?: number;
+  readonly locale?: string;
+  readonly labels?: ViewLabels;
+}
+
+function defaults(profiles: readonly string[]): { notation: NotationId; layout: LayoutId } {
+  const profile = profiles[0] ?? "";
+  const notation = profile === "archimate@2" ? "archimate"
+    : ["process@1", "dataflow@1", "state@1", "sequence@1"].includes(profile) ? "simple" : "atlas";
+  return { notation, layout: "architecture" };
+}
+
+function validate(graph: Graph) {
+  const byId = new Map(graph.cards.map(card => [card.id, card]));
+  if (byId.size !== graph.cards.length || new Set(graph.links.map(link => link.id)).size !== graph.links.length) throw new Error("Duplicate diagram id");
+  for (const card of graph.cards) {
+    const seen = new Set<string>();
+    for (let at = card.id; at;) {
+      if (seen.has(at)) throw new Error("Cyclic diagram containment");
+      seen.add(at);
+      const node = byId.get(at);
+      at = node?.attach ?? node?.parent ?? "";
+    }
+  }
+}
+
+/** The opt-in view boundary. No changes to the semantic document or to the persisted view schema. */
+export async function planView(source: Graph | DocumentSource, view: ViewOptions): Promise<ViewPlan> {
+  const graph = "document" in source ? projectGraph(source) : source;
+  validate(graph);
+  const fallback = defaults("document" in source ? source.document.profileRefs : []);
+  const labels = viewLabels(view.locale, view.labels);
+  const adapter: NotationAdapter = await notations[view.notation ?? fallback.notation](labels);
+  const layout: Layout = await layouts[view.layout ?? fallback.layout]();
+  return planScene(graph, { adapter, layout, labels, title: view.title, prefix: view.prefix, label: view.label, collapsed: new Set(view.collapsed) });
+}

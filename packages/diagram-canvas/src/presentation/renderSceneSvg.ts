@@ -302,3 +302,13 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewX} ${viewY} ${viewWidth} ${viewHeight}" width="${viewWidth*fit.zoom}" height="${viewHeight*fit.zoom}" data-viewport-width="${viewportWidth}"${scene.locale === undefined ? "" : ` lang="${scene.locale}"`} data-display-scale="${fit.zoom}"${fit.pans?' data-pans="true"':''} role="img" aria-label="${escape(options.title??input.document.documentId)}" font-family="Inter, system-ui, sans-serif"><title>${escape(options.title??input.document.documentId)}</title><style>@font-face{font-family:Inter;src:local('Inter');font-weight:100 900}svg:root{--st-font-sans:Inter,system-ui,sans-serif;--st-semantic-surface-raised:#fff;--st-semantic-surface-subtle:#f8fafc;--st-component-diagramZone-surface1:#fff;--st-component-diagramZone-surface2:#e9ebed;--st-semantic-text-primary:#172033;--st-semantic-text-secondary:#475569;--st-semantic-border-strong:#64748b;--st-semantic-border-subtle:#cbd5e1;${scene.r7Connectors ? `--st-semantic-border-interactive:#2563eb;--st-semantic-feedback-info:#2563eb;--st-component-diagramScene-edgeStroke:#64748b;--st-component-diagramScene-linkStroke:${LINK_STROKE_FALLBACK};--st-component-diagramScene-linkStrokeWidth:3.5px;--st-component-diagramScene-linkRelatedStrokeWidth:3.5px;--st-component-diagramScene-linkPrimaryStrokeWidth:3.5px;--st-component-diagramScene-linkEmphasisStroke:${LINK_EMPHASIS_STROKE_FALLBACK};--st-component-diagramScene-linkEmphasisStrokeWidth:5px;--st-component-diagramScene-linkDashDashed:8 6;--st-component-diagramScene-linkDashDotted:2 5;--st-component-diagramScene-edgeCornerRadius:16px;--st-component-diagramScene-edgeLabelSize:18px;${diagramToneCssDefaults()}}` : `--st-semantic-feedback-info:#2563eb${erdPaint?";"+erdStyleTokens:""}}`}${toggleCss}</style><defs>${markerDefs}${maskDef}</defs>${paint}</svg>`;
   return {svg,result,scene};
 }
+
+/** Static output of the same ordered shapes consumed by interactive hosts. */
+export function serializeView(plan: import("../views/scene.js").ViewPlan): string {
+  const print = (shape: import("../views/model.js").Shape): string => {
+    const open = `<${shape.tag}${attributes(shape.attrs)}`;
+    if (!shape.children && shape.content === undefined) return open + "/>";
+    return open + ">" + escape(shape.content ?? "") + (shape.children ?? []).map(print).join("") + `</${shape.tag}>`;
+  };
+  return print(plan.root);
+}

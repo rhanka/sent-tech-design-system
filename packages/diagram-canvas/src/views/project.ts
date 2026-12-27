@@ -1,0 +1,50 @@
+import type { Entity, Relation, SemanticDocument, ViewDocument } from "@sentropic/diagram-core";
+import { stateTransitionLabel } from "../presentation/lifecycle.js";
+import type { Card, Graph, Link } from "./model.js";
+
+const attr = (item: Entity | Relation, key: string) => {
+  const a = item.attributes[key];
+  return a?.kind === "text" || a?.kind === "enum" || a?.kind === "quantity" ? String(a.value) : undefined;
+};
+const order = (item: Entity | Relation, key: string) => Number(attr(item, key)) || 0;
+const compare = (key: string) => (a: Entity | Relation, b: Entity | Relation) =>
+  order(a, key) - order(b, key) || (a.id < b.id ? -1 : a.id === b.id ? 0 : 1);
+
+export interface DocumentSource {
+  readonly document: SemanticDocument;
+  readonly view?: ViewDocument;
+}
+
+/** Project the selected occurrences. Resolve endpoints by role even when stored in reverse order. */
+export function projectGraph({ document, view }: DocumentSource): Graph {
+  const parents = new Map<string, string>(), links: Link[] = [];
+  const entities = view ? Object.values(view.entityOccurrences).map(o => ({ id: String(o.id), entity: document.entities[o.entity]! }))
+    : Object.values(document.entities).map(entity => ({ id: String(entity.id), entity }));
+  const relations = view ? Object.values(view.relationOccurrences).map(o => ({ id: String(o.id), relation: document.relations[o.relation]!, ends: o.endpoints.map(e => ({ role: e.role, target: String(e.occurrence) })) }))
+    : Object.values(document.relations).map(relation => ({ id: String(relation.id), relation, ends: relation.endpoints }));
+  for (const { id, relation, ends } of relations.sort((a, b) => compare("step")(a.relation, b.relation))) {
+    const end = (...roles: string[]) => ends.find(e => roles.includes(e.role))?.target;
+    const parent = end("parent", "lane", "container"), child = end("child", "step", "member");
+    if (parent && child) { parents.set(child, parent); continue; }
+    const from = end("source", "from"), to = end("target", "to");
+    if (!from || !to) continue;
+    const kind = attr(relation, "kind");
+    links.push({
+      id, from, to, type: relation.type === "message" ? kind ?? "message" : relation.type,
+      label: attr(relation, "label") ?? (relation.profile === "state@1" ? stateTransitionLabel(relation) : undefined),
+    });
+  }
+  const cards: Card[] = [];
+  const steps: Record<string, string> = { task: "task", start: "event-start", end: "event-end", decision: "choice", subprocess: "subprocess" };
+  for (const { id, entity } of entities.sort((a, b) => compare("order")(a.entity, b.entity))) {
+    if (entity.profile === "sequence@1" && entity.type !== "participant") continue;
+    const number = attr(entity, "stepNumber"), icon = attr(entity, "icon");
+    cards.push({
+      id, type: entity.type === "step" ? steps[attr(entity, "kind") ?? "task"] ?? "task" : entity.type, title: attr(entity, "name") ?? entity.id, parent: parents.get(id),
+      subtitle: attr(entity, "subtitle") ?? attr(entity, "format") ?? attr(entity, "description"), kicker: attr(entity, "kicker"),
+      order: order(entity, "order"), tone: attr(entity, "tone"),
+      marker: number ? { kind: "number", value: number } : icon ? { kind: "icon", name: icon } : undefined,
+    });
+  }
+  return { cards, links };
+}

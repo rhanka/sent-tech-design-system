@@ -1354,3 +1354,6 @@ export function renderArchimateHeadLayer(edges: readonly ArchimateEdgePaint[]): 
 export function renderArchimateEdgeSvg(edge: ArchimateEdgePaint): string {
   return renderArchimateShaftSvg(edge) + renderArchimateHeadLayer([edge]);
 }
+
+// Internal geometry reused by the opt-in view adapter.
+export { silhouette, layoutCardText, layoutZoneText };

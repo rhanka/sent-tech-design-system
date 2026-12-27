@@ -23,6 +23,14 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./views": {
+      "types": "./dist/views/index.d.ts",
+      "import": "./dist/views/index.js"
+    },
+    "./views/fixtures": {
+      "types": "./dist/views/fixtures/index.d.ts",
+      "import": "./dist/views/fixtures/index.js"
+    },
     "./r7-scene": {
       "types": "./dist/r7Scene.d.ts",
       "import": "./dist/r7Scene.js"
