@@ -82,16 +82,17 @@ function contains(dialog: HTMLElement, node: Element | null): boolean {
 }
 
 function tabStops(dialog: HTMLElement) {
+  const view = dialog.ownerDocument.defaultView!;
   const stops: HTMLElement[] = [];
   function visit(element: Element) {
     if (element.matches("[hidden],[inert]")) return;
-    const style = dialog.ownerDocument.defaultView!.getComputedStyle(element);
+    const style = view.getComputedStyle(element);
     if (style.display === "none" || style.contentVisibility === "hidden") return;
-    if (element instanceof dialog.ownerDocument.defaultView!.HTMLElement &&
+    if (element instanceof view.HTMLElement &&
         (element.tabIndex >= 0 || element.matches('[contenteditable]:not([contenteditable="false"]):not([tabindex])')) &&
         !element.matches(":disabled,input[type=hidden]") && style.visibility === "visible" &&
         element.checkVisibility?.({ visibilityProperty: true }) !== false) stops.push(element);
-    const assigned = element instanceof dialog.ownerDocument.defaultView!.HTMLSlotElement
+    const assigned = element instanceof view.HTMLSlotElement
       ? element.assignedElements({ flatten: true }) : [];
     for (const child of assigned.length ? assigned : Array.from((element.shadowRoot ?? element).children)) visit(child);
   }
@@ -131,7 +132,12 @@ export function enterModal(dialog: HTMLElement, dismiss: () => void, lockScroll:
   const view = doc.defaultView!;
   if (!doc[stackKey]) {
     const observer = new view.MutationObserver(records => {
-      if (doc[stackKey]) sync(doc, doc[stackKey], records);
+      const current = doc[stackKey];
+      const top = current?.layers.at(-1);
+      // Content updates inside the active dialog cannot change its sibling branches.
+      if (current && top && records.some(record => !top.dialog.contains(record.target))) {
+        sync(doc, current, records);
+      }
     });
     doc[stackKey] = { layers: [], previous: new Map(), observer, listener: onKey };
     view.addEventListener("keydown", onKey, true);

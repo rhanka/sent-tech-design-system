@@ -1,7 +1,7 @@
 {
   "componentId": "menu",
   "contractSource": "derived",
-  "digest": "sha256:1de7310689b1ab0e908cef79ed23485e53823a1363e3dbd01e3bb4015bfdac28",
+  "digest": "sha256:fc6f9543a14e443cb73fb20a1ace75522b3dd0440a9c792e7977940fc1452cef",
   "entryDigest": "sha256:2e69f882c19a0eb6a33114ab32b8abd12cac1f93be55d3ecf53500dbe040b7af",
   "format": "component-contract/v1",
   "frameworks": {
@@ -856,7 +856,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:87f6b8f0cfa6b8d715d22f2c7099d4d81d17e97b58ad34255798cb015d623c0f",
+        "declarationDigest": "sha256:b577d49943e757f5406ee5f569341174d011045e3430ef27f7a25f3e715c2048",
         "declarationPath": "packages/components-vue/dist/Menu.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "MenuProps",

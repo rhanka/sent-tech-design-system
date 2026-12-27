@@ -90,8 +90,12 @@ const dialog = mountModal(document.querySelector("#dialogs"), {
 
 document.querySelector("#review").onclick = () => dialog.open()
 confirm.onclick = () => {
-  dialog.update({ body: "Stopping…", preventDismiss: true, footer: undefined })
-  stopSession().then(() => dialog.close())
+  confirm.disabled = true
+  dialog.update({ preventDismiss: true })
+  stopSession().then(() => dialog.close()).finally(() => {
+    confirm.disabled = false
+    dialog.update({ preventDismiss: false })
+  })
 }
 // When the host is removed, await dialog.unmount()
 ```

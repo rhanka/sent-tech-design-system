@@ -19,6 +19,10 @@ try {
     const { mountModal } = await import(url);
     URL.revokeObjectURL(url);
     const action = document.createElement("button");
+    const original = document.createElement("div");
+    original.id = "origin";
+    original.append(action);
+    document.body.append(original);
     window.action = action;
     action.id = "confirm";
     action.textContent = "Confirm";
@@ -49,6 +53,7 @@ try {
   };
   await page.click("#launch");
   assert.equal(await focused(), "Close");
+  assert.equal(await page.evaluate(() => window.action === document.querySelector("#host #confirm")), true);
   assert.equal(await page.$eval(".st-modal__backdrop", node => getComputedStyle(node).position), "fixed");
   await page.evaluate(() => {
     const late = document.createElement("button");
@@ -79,6 +84,7 @@ try {
   await buttons(["Close", "Confirm"]);
   await page.keyboard.press("Escape");
   await restored();
+  assert.equal(await page.evaluate(() => window.action.isConnected || document.querySelector("#origin").hasChildNodes()), false);
 
   await page.click("#launch");
   assert.equal(await page.$eval("body", node => node.style.overflow), "hidden");
@@ -93,6 +99,7 @@ try {
       <div id="announcers">
         <div role="alert">Offline</div><div role="status">Ready</div>
         <div role="log">Log</div><div aria-live="polite">Progress</div>
+        <div aria-live="off"><button>Silent</button></div>
         <div data-st-modal-allow><button>Nested</button></div><button>Other</button>
       </div>`);
   });
@@ -103,6 +110,8 @@ try {
   for (const message of ["Offline", "Ready", "Log", "Progress"]) {
     assert.ok(tree.nodes.some(n => !n.ignored && n.name?.value === message), message);
   }
+  await page.$eval("#toast", node => node.removeAttribute("data-st-modal-allow"));
+  await buttons(["Nested", "Close", "Confirm"]);
   await page.evaluate(() => {
     document.querySelector("#toast").remove();
     document.querySelector("#announcers").remove();
@@ -113,6 +122,8 @@ try {
   await page.keyboard.press("Escape");
   await buttons(["Confirm"]);
   await page.evaluate(() => {
+    // Exercise the visibility fallback on engines without checkVisibility.
+    Element.prototype.checkVisibility = undefined;
     const host = document.createElement("div");
     host.id = "shadow";
     host.attachShadow({ mode: "open" }).innerHTML = '<button>Shadow</button>';
@@ -128,13 +139,19 @@ try {
   await page.keyboard.up("Shift");
   assert.equal(await focused(), "edit");
   await page.evaluate(() => {
-    document.querySelector("aside").setAttribute("inert", "host");
+    document.querySelector("aside").setAttribute("inert", "changed");
+  });
+  // A later mutation must not overwrite the new restoration value.
+  await page.evaluate(() => {
+    document.querySelector("header").setAttribute("inert", "host");
     document.querySelector("#next").removeAttribute("inert");
     window.first.close();
   });
-  assert.equal(await page.$eval("aside", n => n.getAttribute("inert")), "host");
+  assert.equal(await page.$eval("aside", n => n.getAttribute("inert")), "changed");
+  assert.equal(await page.$eval("header", n => n.getAttribute("inert")), "host");
   assert.equal(await page.$eval("#next", n => n.hasAttribute("inert")), false);
   await page.evaluate(() => {
+    document.querySelector("header").removeAttribute("inert");
     document.querySelector("aside").setAttribute("inert", "prior");
     document.querySelector("#next").setAttribute("inert", "sleeping");
     document.querySelector("#launch").focus();
