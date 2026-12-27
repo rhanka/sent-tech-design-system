@@ -235,7 +235,7 @@ describe('ArchiMate Vue/Svelte parity and unit contracts', () => {
     try {
       await nextTick();
       const tabAttr = view.element.querySelector('[data-archimate-tab]')?.getAttribute('data-archimate-tab');
-      const toggle = view.element.querySelector<HTMLElement>('.st-diagramArchimate-toggle')!;
+      const toggle = (view.element as Element).querySelector<HTMLElement>('.st-diagramArchimate-toggle')!;
       expect(tabAttr).toBeDefined();
       expect(toggle.matches('button.st-iconButton--sm.st-iconButton--ghost')).toBe(true);
       expect(toggle.querySelector('.lucide-minus')).not.toBeNull();
@@ -363,7 +363,7 @@ describe('ArchiMate Vue/Svelte parity and unit contracts', () => {
       await nextTick();
       // Active flow navigator proves steps.length > 0, so captureClick is active!
       expect(view.element.querySelector('.st-diagramSceneFigure-flowNavigator')).not.toBeNull();
-      const toggle = view.element.querySelector<HTMLButtonElement>('.st-diagramArchimate-toggle')!;
+      const toggle = (view.element as Element).querySelector<HTMLButtonElement>('.st-diagramArchimate-toggle')!;
       expect(toggle).not.toBeNull();
       expect(toggle.getAttribute('aria-expanded')).toBe('true');
 
@@ -373,7 +373,7 @@ describe('ArchiMate Vue/Svelte parity and unit contracts', () => {
       expect(onFoldChange.mock.calls[0]![1]).toEqual({ occurrence: 'occurrence:e.grp', collapsed: true });
       expect(onSelect).toHaveBeenCalledTimes(0);
 
-      const collapsedToggle = view.element.querySelector<HTMLButtonElement>('.st-diagramArchimate-toggle')!;
+      const collapsedToggle = (view.element as Element).querySelector<HTMLButtonElement>('.st-diagramArchimate-toggle')!;
       expect(collapsedToggle.getAttribute('aria-expanded')).toBe('false');
       expect(collapsedToggle.querySelector('.lucide-plus')).not.toBeNull();
       expect(view.element.querySelector('[data-archimate-zone="collapsed"][data-archimate-card]')).not.toBeNull();
@@ -383,7 +383,7 @@ describe('ArchiMate Vue/Svelte parity and unit contracts', () => {
       expect(onFoldChange.mock.calls[1]![1]).toEqual({ occurrence: 'occurrence:e.grp', collapsed: false });
 
       // Clicking the ArchiMate card emits selection exactly once.
-      view.element.querySelector<HTMLElement>('[data-scene-occurrence="occurrence:e.app"] .st-diagramArchimate-svg')!.click();
+      (view.element as Element).querySelector<HTMLElement>('[data-scene-occurrence="occurrence:e.app"] .st-diagramArchimate-svg')!.click();
       await nextTick();
       expect(onSelect).toHaveBeenCalledExactlyOnceWith({ entityId: 'entity:app' });
     } finally {
@@ -416,7 +416,8 @@ it("resolves the page language for automatic ArchiMate labels across Svelte and 
   try {
     await tick();
     await nextTick();
-    for (const figure of [svelteView.container, vueStandard.element, vueNumbered.element]) {
+    const figures: readonly Element[] = [svelteView.container, vueStandard.element, vueNumbered.element];
+    for (const figure of figures) {
       const kicker = (id: string) => Array.from(
         figure.querySelectorAll(`[data-scene-occurrence="occurrence:e.${id}"] [data-archimate-role="kicker"]`), (node) => node.textContent,
       ).join(" ");
@@ -433,7 +434,7 @@ it("resolves the page language for automatic ArchiMate labels across Svelte and 
     await svelteView.rerender({ ...props, locale: "en-GB" });
     await vueStandard.setProps({ locale: "en-GB" });
     await vueNumbered.setProps({ locale: "en-GB" });
-    for (const figure of [svelteView.container, vueStandard.element, vueNumbered.element]) {
+    for (const figure of figures) {
       expect(figure.querySelector('[aria-label="Zoom in"]')).toBeTruthy();
       expect(figure.querySelector('[aria-label="Zoom avant"]')).toBeNull();
     }

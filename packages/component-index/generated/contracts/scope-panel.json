@@ -1,7 +1,7 @@
 {
   "componentId": "scope-panel",
   "contractSource": "derived",
-  "digest": "sha256:22475af69381a2e10e8de63ee55a95307c74c7160642e413630775fab9ff4612",
+  "digest": "sha256:f04ae258f072dfdcb5134cadb9318940edb06bd24ea722e3ea2a2e50e99b1d22",
   "entryDigest": "sha256:d54b25d62801d90eb991b767ec0606bf37933a62c12c7bb412422bde85a5121e",
   "format": "component-contract/v1",
   "frameworks": {
@@ -196,8 +196,8 @@
           "sourceState": {
             "description": "Source availability; an empty `ready` list is distinct from `unavailable`.",
             "enum": [
-              "ready",
-              "unavailable"
+              "unavailable",
+              "ready"
             ]
           },
           "tracking": {
@@ -413,8 +413,8 @@
           "sourceState": {
             "description": "Source availability; an empty `ready` list is distinct from `unavailable`.",
             "enum": [
-              "ready",
-              "unavailable"
+              "unavailable",
+              "ready"
             ]
           },
           "tracking": {
