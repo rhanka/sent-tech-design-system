@@ -9,14 +9,14 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ChatPermissionRequest.svelte",
-      "version": "0.75.1"
+      "version": "0.75.2"
     }
   ],
   "description": {
     "en": "Tool permission request with configurable choices, keyboard and focus managed.",
     "fr": "Demande d’autorisation d’outil avec choix configurables, clavier et focus gérés."
   },
-  "digest": "sha256:1df5142125edcd670b2cd9a822b6174d57c385d3f1c68a933c07f4610ed6f7c6",
+  "digest": "sha256:fe2e2aaddbc0cdd7c1cc08cb7b37b1245f1f0ec45355cd9ac8150dc1c0af27ac",
   "displayName": "ChatPermissionRequest",
   "format": "component-entry/v1",
   "frameworks": [

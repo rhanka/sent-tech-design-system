@@ -190,7 +190,7 @@
             "Votre tronc commun est complété. Vous pouvez envoyer vos réponses maintenant ou choisir les thèmes à approfondir.",
           deepMilestoneLabel: "Choisissez les thèmes à approfondir",
           deepMilestoneSubmitNow: "Envoyer déjà mes réponses",
-          deepMilestoneContinue: "Continuer l’approfondissement",
+          deepMilestoneContinue: "Approfondir",
           themeQuestionsCount: (n: number) => `${n} question${n > 1 ? "s" : ""}`,
           emailTitle: "Accéder au sondage",
           emailIntro:
@@ -202,8 +202,8 @@
           emailError: "Veuillez saisir une adresse e-mail valide.",
           offlineLinkError: "Connexion requise pour envoyer votre lien de connexion.",
           requestLinkError: "Impossible d’envoyer le lien de connexion. Veuillez réessayer.",
-          sendLinkBtn: "Recevoir mon lien",
-          startSurveyBtn: "Commencer le sondage",
+          sendLinkBtn: "Obtenir le lien",
+          startSurveyBtn: "Commencer",
           resumeTitle: "Brouillon actif retrouvé",
           resumeMsg: (n: number, tot: number, rem: string) =>
             `${n}/${tot} réponses enregistrées en brouillon (temps restant : ${rem}).`,
@@ -213,13 +213,13 @@
           linkSentTitle: "Un lien vient de partir",
           linkSentMsg: (addr: string) =>
             `Un lien de connexion a été envoyé par ${authIssuer} à ${addr}. Aucune double authentification n’est exigée.`,
-          changeEmailBtn: "Changer d’e-mail",
-          openPollBtn: "Ouvrir le sondage",
+          changeEmailBtn: "Changer",
+          openPollBtn: "Ouvrir",
           draftBadge: (rem: string) => `Brouillon · ${rem}`,
           draftExpiredTitle: "Brouillon expiré",
           draftExpiredMsg:
             "La fenêtre de 30 minutes est écoulée. Rien n’a été envoyé automatiquement.",
-          restartDraftBtn: "Relancer la fenêtre",
+          restartDraftBtn: "Relancer",
           restoredTitle: "Brouillon restauré",
           restoredMsg: "Vos réponses précédentes ont été retrouvées.",
           offlineTitle: "Hors ligne — brouillon conservé localement",
@@ -251,7 +251,7 @@
           navAriaLabel: "Navigation du sondage",
           prevBtn: "Précédent",
           nextBtn: "Suivant",
-          submitAllBtn: "Envoyer mes réponses",
+          submitAllBtn: "Envoyer le tout",
           submitPartialBtn: (n: number, tot: number) => `Envoyer seulement celles-ci (${n}/${tot})`,
           leaveBtn: "Quitter et reprendre plus tard",
           partialModalTitle: "Envoyer vos réponses partielles ?",
@@ -321,7 +321,7 @@
             "Your core questions are complete. You can submit your answers now or pick themes to explore further.",
           deepMilestoneLabel: "Choose themes to explore",
           deepMilestoneSubmitNow: "Submit my answers now",
-          deepMilestoneContinue: "Continue deep dive",
+          deepMilestoneContinue: "Explore further",
           themeQuestionsCount: (n: number) => `${n} question${n > 1 ? "s" : ""}`,
           emailTitle: "Open the survey",
           emailIntro:
@@ -350,7 +350,7 @@
           draftExpiredTitle: "Draft expired",
           draftExpiredMsg:
             "The 30-minute window elapsed. Nothing was submitted automatically.",
-          restartDraftBtn: "Renew draft window",
+          restartDraftBtn: "Renew draft",
           restoredTitle: "Draft restored",
           restoredMsg: "Your previous answers were restored.",
           offlineTitle: "Offline — draft saved locally",
@@ -382,7 +382,7 @@
           navAriaLabel: "Survey navigation",
           prevBtn: "Previous",
           nextBtn: "Next",
-          submitAllBtn: "Submit my answers",
+          submitAllBtn: "Submit answers",
           submitPartialBtn: (n: number, tot: number) => `Submit only these (${n}/${tot})`,
           leaveBtn: "Leave and resume later",
           partialModalTitle: "Submit partial answers?",
@@ -1869,11 +1869,12 @@
                   size="lg"
                   type="button"
                   onclick={resetToEnrollment}
+                  aria-label={lang === "fr" ? "Changer d’e-mail" : "Change email"}
                 >
                   {copy.changeEmailBtn}
                 </Button>
                 {#if allowSimulatedLinkOpen}
-                  <Button variant="primary" size="lg" type="button" onclick={handleOpenFromLink}>
+                  <Button variant="primary" size="lg" type="button" onclick={handleOpenFromLink} aria-label={lang === "fr" ? "Ouvrir le sondage" : "Open survey"}>
                     {copy.openPollBtn}
                   </Button>
                 {/if}
@@ -2056,7 +2057,7 @@
                   message={copy.draftExpiredMsg}
                 >
                   {#snippet actions()}
-                    <Button variant="secondary" size="lg" type="button" onclick={handleRenewDraft}>
+                    <Button variant="secondary" size="lg" type="button" onclick={handleRenewDraft} aria-label={lang === "fr" ? "Relancer la fenêtre de réponse" : "Renew draft window"}>
                       {copy.restartDraftBtn}
                     </Button>
                   {/snippet}

@@ -202,13 +202,13 @@
       La légende est une prop (<code>legend</code>) : « right » l'ancre au bord droit,
       « none » la supprime. Elle ne change ni le document ni la disposition.
     </p>
-    <p><button type="button" class="sceneButton" onclick={toggleLegend}>Légende : {legend === "right" ? "masquer" : "afficher"}</button></p>
+    <p><button type="button" class="sceneButton" onclick={toggleLegend} aria-label={legend === "right" ? "Cacher la légende" : undefined}>{legend === "right" ? "Cacher" : "Voir la légende"}</button></p>
 
     <h3>Mode étroit (téléphone)</h3>
     <p>
       Sous 480 px de cadre, la scène passe à une colonne et la disposition se recalcule.<br />
       <button type="button" class="sceneButton" onclick={togglePhone}>
-        {phone ? "Revenir à la largeur bureau" : "Simuler un cadre de téléphone"}
+        {phone ? "Mode bureau" : "Mode téléphone"}
       </button>
     </p>
 

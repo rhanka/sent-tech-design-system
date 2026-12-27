@@ -74,7 +74,7 @@ for(const a of document.querySelectorAll("article")){
   function resize(read) {
     a.classList.toggle("read",read);
     zoom.setAttribute("aria-pressed",String(read));
-    zoom.textContent = read ? "Vue entière" : "Taille de lecture";
+    zoom.textContent = read ? "Vue entière" : "Agrandir";
     pan.scrollLeft=0;
     jump();
   }

@@ -115,9 +115,10 @@
         class="gap-rail__report-btn"
         disabled
         aria-disabled="true"
+        aria-label="Signaler un écart"
         title="Signalement disponible en Lot 3"
       >
-        ⚑ Signaler un gap
+        Signaler
       </button>
     </div>
   {/if}

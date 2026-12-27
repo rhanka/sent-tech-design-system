@@ -85,7 +85,7 @@
                     { comp: "Badge", props: { tone: "success" }, children: [fr ? "Actif" : "Active"] }
                   ]
                 },
-                { comp: "Button", props: { variant: "secondary", size: "sm" }, children: [fr ? "Modifier le profil" : "Edit profile"] }
+                { comp: "Button", props: { variant: "secondary", size: "sm", "aria-label": fr ? "Modifier le profil" : "Edit profile" }, children: [fr ? "Modifier" : "Edit profile"] }
               ]
             }
           ]

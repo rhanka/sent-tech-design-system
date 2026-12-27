@@ -107,8 +107,8 @@
               el: "div",
               props: { class: "wt-actions" },
               children: [
-                { comp: "Button", props: { variant: "secondary", size: "sm" }, children: [fr ? "Ajouter un article" : "Add item"] },
-                { comp: "Button", props: { variant: "primary", size: "sm" }, children: [fr ? "Valider la préparation" : "Confirm picking"] }
+                { comp: "Button", props: { variant: "secondary", size: "sm", "aria-label": fr ? "Ajouter un article" : "Add item" }, children: [fr ? "Ajouter" : "Add item"] },
+                { comp: "Button", props: { variant: "primary", size: "sm" }, children: [fr ? "Valider" : "Confirm picking"] }
               ]
             }
           ]
@@ -124,7 +124,7 @@
               el: "div",
               props: { class: "wt-actions" },
               children: [
-                { comp: "Button", props: { variant: "primary", size: "sm" }, children: [fr ? "Valider l'expédition" : "Confirm shipment"] }
+                { comp: "Button", props: { variant: "primary", size: "sm", "aria-label": fr ? "Valider l’envoi" : "Confirm shipment" }, children: [fr ? "Valider l’envoi" : "Confirm"] }
               ]
             }
           ]

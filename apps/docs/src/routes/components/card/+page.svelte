@@ -44,7 +44,7 @@
       cardBodyB: "Elevation and lift on hover.",
       planTitle: "Team plan",
       planBody: "Shared monthly quota, unlimited seats, priority support.",
-      planAction: "Choose this plan"
+      planAction: "Choose plan"
     }
   } as const;
 

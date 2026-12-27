@@ -44,7 +44,7 @@
     </p>
     <div class="sceneControls">
       <button type="button" class="sceneButton" onclick={() => (phone = !phone)}>
-        {phone ? "Revenir à la largeur bureau" : "Simuler un cadre de téléphone"}
+        {phone ? "Mode bureau" : "Mode téléphone"}
       </button>
     </div>
     <div class="sceneFrame" class:sceneFrame--phone={phone} data-sequence-frame>
@@ -125,7 +125,7 @@
       colonne étroite 9:16 portent les mêmes lignes de vie, les mêmes messages et les
       mêmes frames, jamais une variante tronquée.
       <button type="button" class="sceneButton" onclick={() => (phone = !phone)}>
-        {phone ? "Revenir à la largeur bureau" : "Simuler un cadre de téléphone"}
+        {phone ? "Mode bureau" : "Mode téléphone"}
       </button>
     </p>
 

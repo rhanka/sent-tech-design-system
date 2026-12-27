@@ -235,14 +235,14 @@
       Cette scène n'a aucune légende d'auteur ; la légende automatique des liens est une
       prop. Trois liens partagent le même style, d'où son intérêt.
     </p>
-    <p><button type="button" class="sceneButton" onclick={toggleLegend}>Légende : {legend === "right" ? "masquer" : "afficher"}</button></p>
+    <p><button type="button" class="sceneButton" onclick={toggleLegend} aria-label={legend === "right" ? "Cacher la légende" : undefined}>{legend === "right" ? "Cacher" : "Voir la légende"}</button></p>
 
     <h3>Mode étroit (téléphone)</h3>
     <p>
       Sous 480 px de cadre, la scène passe en portrait : cartes étroites, zoom au plancher
       de lisibilité, défilement dans le cadre.
       <button type="button" class="sceneButton" onclick={togglePhone}>
-        {phone ? "Revenir à la largeur bureau" : "Simuler un cadre de téléphone"}
+        {phone ? "Mode bureau" : "Mode téléphone"}
       </button>
     </p>
 

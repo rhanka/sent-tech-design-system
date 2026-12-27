@@ -21,22 +21,22 @@ export const loginLabels: Record<LoginLocale, LoginLabels> = {
   fr: {
     title: "Connexion",
     subtitle: "Utilisez votre passkey ou biométrie",
-    passkey: "Se connecter avec WebAuthn",
+    passkey: "Utiliser la clé",
     busy: "Connexion…",
     lostDevice: "J'ai perdu mon appareil",
     register: "Pas encore de compte ? S'inscrire",
     divider: "ou",
-    provider: "Continuer avec {label}"
+    provider: "Choisir {label}"
   },
   en: {
     title: "Sign in",
     subtitle: "Use a passkey to continue.",
-    passkey: "Sign in with passkey",
+    passkey: "Use a passkey",
     busy: "Signing in…",
     lostDevice: "Lost your device?",
     register: "Don't have an account? Sign up",
     divider: "or",
-    provider: "Continue with {label}"
+    provider: "Use {label}"
   }
 };
 

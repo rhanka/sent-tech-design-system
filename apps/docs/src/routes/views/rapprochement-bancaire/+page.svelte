@@ -63,7 +63,7 @@
               props: { class: "rb-actions" },
               children: [
                 { comp: "Button", props: { variant: "secondary", size: "sm" }, children: [fr ? "Exporter" : "Export"] },
-                { comp: "Button", props: { variant: "primary", size: "sm" }, children: [fr ? "Valider le rapprochement" : "Validate reconciliation"] }
+                { comp: "Button", props: { variant: "primary", size: "sm" }, children: [fr ? "Valider" : "Validate"] }
               ]
             }
           ]

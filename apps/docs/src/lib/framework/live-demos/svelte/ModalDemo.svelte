@@ -14,8 +14,8 @@
 </script>
 
 <div class="ld-row">
-  <Button onclick={() => (confirmOpen = true)}>{fr("Ouvrir le dialogue", "Open dialog")}</Button>
-  <Button variant="secondary" onclick={() => (footerOpen = true)}>{fr("Ouvrir avec actions", "Open with actions")}</Button>
+  <Button aria-label={fr("Ouvrir le dialogue", "Open dialog")} onclick={() => (confirmOpen = true)}>{fr("Ouvrir", "Open dialog")}</Button>
+  <Button variant="secondary" onclick={() => (footerOpen = true)}>{fr("Voir les choix", "Show actions")}</Button>
 
   <Modal
     open={confirmOpen}

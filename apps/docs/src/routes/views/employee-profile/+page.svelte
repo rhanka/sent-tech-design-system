@@ -83,7 +83,7 @@
               props: { class: "ep-header-actions" },
               children: [
                 { comp: "Button", props: { variant: "secondary", size: "sm" }, children: [fr ? "Modifier" : "Edit"] },
-                { comp: "Button", props: { variant: "primary", size: "sm" }, children: [fr ? "Nouvelle demande" : "New request"] }
+                { comp: "Button", props: { variant: "primary", size: "sm", "aria-label": fr ? "Créer une demande" : "New request" }, children: [fr ? "Créer" : "New request"] }
               ]
             }
           ]

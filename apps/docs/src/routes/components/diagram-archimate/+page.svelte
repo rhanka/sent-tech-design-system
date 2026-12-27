@@ -176,8 +176,8 @@
       prop. Les dix relations ont des styles voisins, d'où son intérêt.
     </p>
     <p>
-      <button type="button" class="sceneButton" onclick={scene.toggleLegend}>
-        Légende : {scene.legend === "right" ? "masquer" : "afficher"}
+      <button type="button" class="sceneButton" onclick={scene.toggleLegend} aria-label={scene.legend === "right" ? "Cacher la légende" : undefined}>
+        {scene.legend === "right" ? "Cacher" : "Voir la légende"}
       </button>
     </p>
 
@@ -186,7 +186,7 @@
       Sous 480 px de cadre, la scène passe en portrait : cartes étroites, zoom au plancher
       de lisibilité, défilement dans le cadre.
       <button type="button" class="sceneButton" onclick={scene.togglePhone}>
-        {scene.phone ? "Revenir à la largeur bureau" : "Simuler un cadre de téléphone"}
+        {scene.phone ? "Mode bureau" : "Mode téléphone"}
       </button>
     </p>
 
