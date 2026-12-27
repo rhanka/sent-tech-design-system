@@ -1,7 +1,7 @@
 {
   "componentId": "status-matrix-timeline",
   "contractSource": "derived",
-  "digest": "sha256:240b6d53f814744c23071cfc8d315a17fc7255f0d35376ba408fc481baf18d40",
+  "digest": "sha256:d0fb4e9b25a6d6dd34df6b0ea553ed5a78a16b725aa2f4f259616022d9d2f496",
   "entryDigest": "sha256:7596b3e0bf4d3ace1c88df417c14eb374f23468dc5daa7b455c3ef20d5d857b5",
   "format": "component-contract/v1",
   "frameworks": {
@@ -16,7 +16,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationDigest": "sha256:4e2e7c97b0a59bda8b579b811ec37a5dcd319e521e5da9d3d77a41cbe7a643e6",
         "declarationPath": "packages/components-angular/dist/StatusMatrixTimeline.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "StatusMatrixTimelineProps",

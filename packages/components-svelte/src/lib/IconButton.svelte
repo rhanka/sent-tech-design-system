@@ -1,4 +1,5 @@
 <script lang="ts">
+  import "./icon-link.css";
   import type { Snippet } from "svelte";
   import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";
 
@@ -11,24 +12,28 @@
    * prefer {@link LabelledIconButton} so the tooltip and accessible name stay
    * paired.
    */
-  type IconButtonProps = {
+  interface IconButtonBase {
     "aria-label": string;
     size?: "sm" | "md" | "lg" | "touch";
     variant?: "ghost" | "secondary" | "danger";
     class?: string;
     children: Snippet;
-  } & (
-    | (Omit<HTMLButtonAttributes, "class" | "type" | "aria-label"> & {
-        href?: never;
-        type?: "button" | "submit" | "reset";
-        disabled?: boolean;
-      })
-    | (Omit<HTMLAnchorAttributes, "class" | "type" | "aria-label"> & {
-        href: string;
-        type?: never;
-        disabled?: never;
-      })
-  );
+  }
+
+  // Svelte forwards data-* through the spread. Including the open-ended key
+  // in both native sets makes Component's keyof constraint exceed TS2590.
+  type OwnKey = `data-${string}` | keyof IconButtonBase | "type" | "disabled" | "href";
+  interface ButtonProps extends IconButtonBase, Omit<HTMLButtonAttributes, OwnKey> {
+    href?: never;
+    type?: "button" | "submit" | "reset";
+    disabled?: boolean;
+  }
+  interface LinkProps extends IconButtonBase, Omit<HTMLAnchorAttributes, OwnKey> {
+    href: string;
+    type?: never;
+    disabled?: never;
+  }
+  type IconButtonProps = ButtonProps | LinkProps;
 
   let {
     "aria-label": ariaLabel,
@@ -52,8 +57,8 @@
     {@render children()}
   </a>
 {:else}
-  {@const { href, ...button } = rest}
-  <button {...button} class={classes()} {type} aria-label={ariaLabel}>
+  {@const { href, disabled = false, ...button } = rest}
+  <button {...button} class={classes()} {type} {disabled} aria-label={ariaLabel}>
     {@render children()}
   </button>
 {/if}
@@ -76,10 +81,6 @@
       background-color var(--st-motion-fast, 120ms) var(--st-motion-easing, ease),
       border-color var(--st-motion-fast, 120ms) var(--st-motion-easing, ease),
       color var(--st-motion-fast, 120ms) var(--st-motion-easing, ease);
-  }
-
-  a.st-iconButton {
-    text-decoration: none;
   }
 
   .st-iconButton::before {

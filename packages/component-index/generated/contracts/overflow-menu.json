@@ -1,8 +1,8 @@
 {
   "componentId": "overflow-menu",
   "contractSource": "derived",
-  "digest": "sha256:7c6346db80be1f8f7180189e1c17dbc8da293d21d114f43e25dbd911dda2ec6a",
-  "entryDigest": "sha256:77e28bfdaf422e92051aab9b4223bd06824a02a8dc3d1d1f871bb196ed8ac06e",
+  "digest": "sha256:ddf0c06540ed22380199955120711677853112391a20e8dd5bfe69401845b1ea",
+  "entryDigest": "sha256:cf6feb90518c910f5c25a07fcfddd2c9b514a78007821b0a0eb052fa933787c6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -16,6 +16,12 @@
         }
       ],
       "events": [
+        {
+          "name": "openChange",
+          "payload": {
+            "type": "boolean"
+          }
+        },
         {
           "name": "select",
           "payload": {
@@ -224,7 +230,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6008e77fb1a81b86ce3c03fda0c65d81401c2c90740d493c0f6dc7683cf3befb",
+        "declarationDigest": "sha256:00549d33a750a7b054a2721a6fae5f5be03d1180c5e3adcffae1d9000baef1f7",
         "declarationPath": "packages/components-angular/dist/OverflowMenu.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "OverflowMenuProps",

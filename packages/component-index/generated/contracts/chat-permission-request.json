@@ -1,7 +1,7 @@
 {
   "componentId": "chat-permission-request",
   "contractSource": "derived",
-  "digest": "sha256:01f5ec08641d483760a7b2bd9388182fc54761a3b3de9d0caf3604e772356300",
+  "digest": "sha256:0f80cadb183943d7c6c88267c1f6c8a5c40d69c542740a142181b0af16509f46",
   "entryDigest": "sha256:ac8c1abd7f0cb141aff1887a843c9e838cb870c6445059bd7255e0ac8bf74089",
   "format": "component-contract/v1",
   "frameworks": {
@@ -16,7 +16,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationDigest": "sha256:4e2e7c97b0a59bda8b579b811ec37a5dcd319e521e5da9d3d77a41cbe7a643e6",
         "declarationPath": "packages/components-angular/dist/ChatPermissionRequest.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ChatPermissionRequestProps",
@@ -643,7 +643,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a3b756d24bbf7d7e2f00203b3cd69627d8075b5fea9fc4057c34142c33ebbd7d",
+        "declarationDigest": "sha256:78dafbdd572ab0ca9eb720368fdf4cef04ce1e88655a545024766c9625c71538",
         "declarationPath": "packages/components-vue/dist/ChatPermissionRequest.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatPermissionRequestProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "decision-dossier",
   "contractSource": "derived",
-  "digest": "sha256:ed002f68ba5e09847f3431dfeafde43cbd609a7153be2ea7b7070a47374f7db0",
+  "digest": "sha256:832bab6db6dd96fd92c20501c2daf8a226c5a4996fa452a3ccf1ee9514b5d322",
   "entryDigest": "sha256:fc9edf22ae5e64d20c9a2e737d10a68e240376e4e4855a789429994f5bc421bb",
   "format": "component-contract/v1",
   "frameworks": {
@@ -16,7 +16,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationDigest": "sha256:4e2e7c97b0a59bda8b579b811ec37a5dcd319e521e5da9d3d77a41cbe7a643e6",
         "declarationPath": "packages/components-angular/dist/DecisionDossier.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DecisionDossierProps",
@@ -692,7 +692,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a3b756d24bbf7d7e2f00203b3cd69627d8075b5fea9fc4057c34142c33ebbd7d",
+        "declarationDigest": "sha256:78dafbdd572ab0ca9eb720368fdf4cef04ce1e88655a545024766c9625c71538",
         "declarationPath": "packages/components-vue/dist/DecisionDossier.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DecisionDossierProps",

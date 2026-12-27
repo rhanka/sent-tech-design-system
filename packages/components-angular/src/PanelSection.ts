@@ -15,6 +15,8 @@ export type PanelSectionProps = {
    * actions markup with `slot="actions"` and set this to `true`.
    */
   actions?: boolean;
+  compact?: boolean;
+  basis?: string;
   class?: string;
 };
 
@@ -48,9 +50,10 @@ export type PanelSectionProps = {
     "[attr.data-st-component]": "componentName",
     "[attr.data-panel-section-id]": "id",
     "[class]": "hostClass",
+    "[style.flex]": "expanded && basis ? '0 1 ' + basis : null",
   },
   template: `
-    <div class="st-panelSection__header" #headerEl>
+    <div class="st-panelSection__header" [class.st-panelSection__header--banded]="banded" #headerEl>
       <h3 class="st-panelSection__heading">
         @if (isPrimary) {
           <span class="st-panelSection__title st-panelSection__title--primary" [id]="triggerId">{{ label }}</span>
@@ -63,10 +66,13 @@ export type PanelSectionProps = {
             [id]="triggerId"
             (click)="onTriggerClick()"
           >
+            @if (banded) { <span class="st-panelSection__disclosure" aria-hidden="true"></span> }
             <span class="st-panelSection__title">{{ label }}</span>
-            <span [class]="iconClass" aria-hidden="true">
-              <st-icon name="chevron-down" [size]="18"></st-icon>
-            </span>
+            @if (!banded) {
+              <span [class]="iconClass" aria-hidden="true">
+                <st-icon name="chevron-down" [size]="18"></st-icon>
+              </span>
+            }
           </button>
         }
       </h3>
@@ -92,6 +98,9 @@ export class PanelSection {
 
   @NgInput() id!: string;
   @NgInput() label!: string;
+  banded = false;
+  @NgInput() compact = false;
+  @NgInput() basis?: string;
   @NgInput() actions?: boolean;
   @NgInput("class") classInput?: string;
 
@@ -147,7 +156,7 @@ export class PanelSection {
   }
 
   get hostClass(): string {
-    return classNames("st-panelSection", this.scrollOwner ? "st-panelSection--scrollOwner" : null, this.classInput);
+    return classNames("st-panelSection", this.compact && "st-panelSection--compact", this.scrollOwner ? "st-panelSection--scrollOwner" : null, this.classInput);
   }
 
   get bodyClasses(): string {
@@ -163,6 +172,10 @@ export class PanelSection {
 
   get iconClass(): string {
     return classNames("st-panelSection__icon", this.expanded ? "st-panelSection__icon--expanded" : null);
+  }
+
+  focus(): void {
+    this.headerElement?.querySelector<HTMLButtonElement>(".st-panelSection__trigger")?.focus({ preventScroll: true });
   }
 
   onTriggerClick(): void {

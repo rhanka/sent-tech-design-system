@@ -1,4 +1,5 @@
-import { Component, EventEmitter, Input as NgInput, Output } from "@angular/core";
+import { listenDrawerEscape, trapDialogTab } from "./modal-layer.js";
+import { Component, ElementRef, ViewChild, EventEmitter, Input as NgInput, Output } from "@angular/core";
 
 import { classNames } from "./classNames.js";
 
@@ -13,6 +14,8 @@ export type DrawerProps = {
   description?: string;
   side?: DrawerSide;
   closeLabel?: string;
+  siteBar?: boolean;
+  fullBleed?: boolean;
   class?: string;
 };
 
@@ -27,29 +30,37 @@ export type DrawerProps = {
         role="presentation"
         (click)="onBackdropClick($event)"
       >
-        <aside
+        <aside #panel tabindex="-1"
           [attr.data-st-component]="componentName"
           [class]="hostClass"
           role="dialog"
           aria-modal="true"
           [attr.aria-label]="title || 'Drawer'"
         >
-          <header class="st-drawer__header">
-            <div>
-              @if (title) {
-                <h2 class="st-drawer__title">{{ title }}</h2>
-              }
-              @if (description) {
-                <p class="st-drawer__description">{{ description }}</p>
-              }
-            </div>
-            <button
-              type="button"
-              class="st-drawer__close"
-              [attr.aria-label]="closeLabel || 'Close'"
-              (click)="close.emit()"
-            ><span aria-hidden="true">&#x2715;</span></button>
-          </header>
+          @if (!fullBleed) {
+            <header class="st-drawer__header">
+              <div>
+                @if (title) {
+                  <h2 class="st-drawer__title">{{ title }}</h2>
+                }
+                @if (description) {
+                  <p class="st-drawer__description">{{ description }}</p>
+                }
+              </div>
+              <button
+                type="button"
+                class="st-drawer__close"
+                [attr.aria-label]="closeLabel || 'Close'"
+                (click)="close.emit()"
+              >
+                @if (siteBar) {
+                  <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M18 6 6 18M6 6l12 12" />
+                  </svg>
+                } @else { <span aria-hidden="true">&#x2715;</span> }
+              </button>
+            </header>
+          }
           <div class="st-drawer__body">
             <ng-content></ng-content>
           </div>
@@ -72,6 +83,8 @@ export class Drawer {
   @NgInput() description?: string;
   @NgInput() side?: DrawerSide;
   @NgInput() closeLabel?: string;
+  @NgInput() siteBar = false;
+  @NgInput() fullBleed = false;
   @NgInput() footer?: unknown;
   @NgInput("class") classInput?: string;
 
@@ -81,8 +94,35 @@ export class Drawer {
     return classNames(
       "st-drawer",
       `st-drawer--${this.side ?? "right"}`,
+      this.fullBleed && "st-drawer--fullBleed",
       this.classInput,
     );
+  }
+
+  private dispose?: () => void;
+
+  @ViewChild("panel") set panel(ref: ElementRef<HTMLElement> | undefined) {
+    this.dispose?.();
+    this.dispose = undefined;
+    const panel = ref?.nativeElement;
+    const doc = panel?.ownerDocument;
+    if (!panel || !doc?.defaultView || !panel.focus) return;
+    const opener = doc.activeElement;
+    const stopEscape = listenDrawerEscape(panel, () => this.close.emit());
+    const onTab = (event: KeyboardEvent) => {
+      if (event.key === "Tab" && !event.defaultPrevented && !panel.closest("[inert]")) trapDialogTab(event, panel);
+    };
+    doc.addEventListener("keydown", onTab);
+    (panel.querySelector<HTMLElement>(".st-drawer__close") ?? panel).focus();
+    this.dispose = () => {
+      stopEscape();
+      doc.removeEventListener("keydown", onTab);
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }
+
+  ngOnDestroy(): void {
+    this.dispose?.();
   }
 
   onBackdropClick(event: MouseEvent): void {

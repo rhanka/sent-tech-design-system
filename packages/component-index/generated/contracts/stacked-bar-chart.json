@@ -1,7 +1,7 @@
 {
   "componentId": "stacked-bar-chart",
   "contractSource": "derived",
-  "digest": "sha256:754db9fd01cb0ee35a07482b12d52d5b5fb090820c4a9da482ea0d74bb561518",
+  "digest": "sha256:ca4aed83bf9783d81f669c331d971380b5fd764afd46b1d288cbfc01f87aa579",
   "entryDigest": "sha256:c62468a71a5f32e017e39d82dd9298fda3d5787111a761d71ed65d2d2ae2f670",
   "format": "component-contract/v1",
   "frameworks": {
@@ -100,11 +100,11 @@
                   "position": {
                     "description": "Placement hint; each chart picks a sensible default when omitted.",
                     "enum": [
+                      "center",
                       "auto",
                       "inside",
                       "outside",
-                      "top",
-                      "center"
+                      "top"
                     ]
                   }
                 },

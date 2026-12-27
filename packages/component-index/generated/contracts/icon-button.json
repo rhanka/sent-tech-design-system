@@ -1,8 +1,8 @@
 {
   "componentId": "icon-button",
   "contractSource": "derived",
-  "digest": "sha256:9d2f5b9939075484045559998435086c91d5575900cde9d5278ea09c9d815323",
-  "entryDigest": "sha256:29426301a21cbcb41fde52d5277078c1900c8c42f22e9f0031650d1bb9822b41",
+  "digest": "sha256:a5079809cdefea84ca3b26a8d4b53309c75e4af674c01b624932bb266724c3fc",
+  "entryDigest": "sha256:f2ce1551af33b1b3fc756a4a1ea7aac9fe152c37f3c230ce740e52741fa61da2",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -15,6 +15,18 @@
       "props": {
         "additionalProperties": false,
         "properties": {
+          "aria-current": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "aria-describedby": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "aria-label": {
             "type": "string"
           },
@@ -24,12 +36,18 @@
           "disabled": {
             "type": "boolean"
           },
+          "href": {
+            "type": "string"
+          },
           "size": {
             "enum": [
               "sm",
               "md",
               "lg"
             ]
+          },
+          "title": {
+            "type": "string"
           },
           "type": {
             "enum": [
@@ -55,7 +73,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:cdb961c5a09b3060dd83d334b6fa0b77e2853bbe8ca012fb2b67aa85212a9f7d",
+        "declarationDigest": "sha256:8e5a3db4153ab9f18bb6bee63b23ac1316a90a9a26d55f1621b46ef9ae594534",
         "declarationPath": "packages/components-angular/dist/IconButton.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "IconButtonProps",
@@ -125,9 +143,15 @@
       "passthrough": {
         "base": "HTMLButtonAttributes | HTMLAnchorAttributes",
         "omitted": [
+          "`data-${string}`",
           "aria-label",
+          "children",
           "class",
-          "type"
+          "disabled",
+          "href",
+          "size",
+          "type",
+          "variant"
         ]
       },
       "props": {
@@ -181,7 +205,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:905cc20e35d9066b419554f4369142c6c54b0400712a59cfd3cb348711725565",
+        "declarationDigest": "sha256:a61839fbfcddce7a6f88d60b5e82f490406f1559f6729de564dbc49c7e5986b1",
         "declarationPath": "packages/components-svelte/dist/IconButton.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "IconButtonProps",

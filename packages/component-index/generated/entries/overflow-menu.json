@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:3859619d886ce2e4f177a8de3730341258c5029f6630a69890fb74a32c65309d",
+      "digest": "sha256:98b6a661acfbe5ed41541e0f14b07739ff5d5bbabdf85d468cf487a6a89740f1",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/OverflowMenu.ts",
@@ -40,7 +40,7 @@
     "en": "Secondary actions menu accessible through a compact trigger.",
     "fr": "Menu d’actions secondaires accessibles via un déclencheur compact."
   },
-  "digest": "sha256:77e28bfdaf422e92051aab9b4223bd06824a02a8dc3d1d1f871bb196ed8ac06e",
+  "digest": "sha256:cf6feb90518c910f5c25a07fcfddd2c9b514a78007821b0a0eb052fa933787c6",
   "displayName": "OverflowMenu",
   "format": "component-entry/v1",
   "frameworks": [

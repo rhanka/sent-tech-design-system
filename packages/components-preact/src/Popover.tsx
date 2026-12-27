@@ -46,9 +46,7 @@ export function Popover({
   }, [open, setOpen]);
 
   // The consumer `onClick` runs after the host opens, so both fire once per
-  // click (CopyButton precedent). The hand-written twin drops the consumer
-  // handler here; preserving it is a recorded behaviour change
-  // (`consumer-handler-preserved` in coverage-manifest.json).
+  // click, just as in the standalone React package.
   const handleClick = (event: TargetedMouseEvent<HTMLElement>) => {
     setOpen(true);
     onClick?.(event);

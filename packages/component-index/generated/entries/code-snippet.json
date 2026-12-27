@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:9d1df0259fd093bff3d461d888366b4c5118ffaae8e153c2bc4cad7ea70a76af",
+      "digest": "sha256:9d9acd3e7e4382dc8ddd69113492a53dea21bebe0b1e2c4d5606d76b9ab1c651",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/CodeSnippet.ts",
@@ -40,7 +40,7 @@
     "en": "Inline or block code snippet, with copy.",
     "fr": "Extrait de code inline ou bloc, avec copie."
   },
-  "digest": "sha256:b7580d1406d45ba45d778f35db32892b6ed37f59025ae8b196050a492df92a66",
+  "digest": "sha256:fa682950d9a39046b23fbf145ca63d599ff36068f11eb5f47a0418aa61d60f26",
   "displayName": "CodeSnippet",
   "format": "component-entry/v1",
   "frameworks": [

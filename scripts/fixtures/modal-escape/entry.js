@@ -1,3 +1,4 @@
+import { show as showAngular } from "./angular.js";
 import { mount } from "svelte";
 import { createApp } from "vue";
 import React from "react";
@@ -36,6 +37,7 @@ function fixture(create, { useState, useRef }, components, drawer) {
 
 export function show(framework, drawer) {
   const target = document.querySelector("main");
+  if (framework === "Angular") return showAngular(target, drawer);
   if (framework === "Svelte") mount(SvelteDialog, { target, props: { drawer } });
   if (framework === "Vue") createApp(VueDialog, { drawer }).mount(target);
   if (framework === "React") createRoot(target).render(fixture(React.createElement, React, react, drawer));

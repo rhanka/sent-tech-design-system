@@ -17734,7 +17734,7 @@ a.st-iconButton {
 .st-appShell__topChrome { grid-row: 1; }
 .st-appShell__bottomPanel { grid-row: 3; }
 
-.st-appShell__primaryRail:has(> .st-navRail--icons) {
+.st-appShell__primaryRail:has(> .st-navRail--icons, > .st-appShell__panelRegion > st-nav-rail > .st-navRail--icons) {
   inline-size: var(--st-component-navRail-iconOnlyWidth, 3rem);
 }
 

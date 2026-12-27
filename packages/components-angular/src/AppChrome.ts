@@ -1,4 +1,7 @@
-import { Component, HostListener, Input as NgInput } from "@angular/core";
+import { NgTemplateOutlet } from "@angular/common";
+import { Drawer } from "./Drawer.js";
+import { Menu, type MenuActionItem } from "./Menu.js";
+import { Component, TemplateRef, HostListener, Input as NgInput } from "@angular/core";
 
 import { classNames } from "./classNames.js";
 
@@ -7,6 +10,7 @@ export interface AppChromeNavItem {
   href: string;
   /** Marqué actif (souligné, aria-current=page). */
   active?: boolean;
+  titleOnly?: boolean;
   /** Roles autorisés à voir l'item. Vide/undefined = visible par tous. */
   roles?: string[];
   /** Alias pratique pour un seul rôle autorisé. */
@@ -28,7 +32,27 @@ export type AppChromeColorMode = "light" | "dark" | "auto";
 
 export type AppChromeLocale = "fr" | "en";
 
+export interface ChromeAction {
+  label: string;
+  icon: string | TemplateRef<unknown>;
+  count?: number;
+  mobileBar?: boolean;
+  indicator?: string | TemplateRef<unknown>;
+  description?: string;
+  opensDialog?: boolean;
+  onClick?: () => void;
+  items?: ChromeAction[];
+}
+
 export type AppChromeProps = {
+  siteBar?: boolean;
+  services?: ChromeAction[];
+  mobileIdentity?: TemplateRef<unknown>;
+  identity?: TemplateRef<unknown>;
+  extraSelectors?: TemplateRef<unknown>;
+  navAlign?: "start" | "center";
+  modeLabel?: string;
+  closeLabel?: string;
   brandName?: string;
   productName?: string;
   logoSrc?: string;
@@ -64,11 +88,40 @@ let appChromeIdCounter = 0;
 @Component({
   selector: "st-app-chrome",
   standalone: true,
+  imports: [Drawer, Menu, NgTemplateOutlet],
   styles: [":host { display: contents; }"],
   template: `
+    <ng-template #glyph let-value>
+      @if (typeof value === "string") { {{ value }} }
+      @else { <ng-container [ngTemplateOutlet]="value"></ng-container> }
+    </ng-template>
+    <ng-template #serviceControl let-action let-id="id">
+      <div class="st-appChrome__service st-appChrome__menuWrap">
+        <button #trigger type="button" class="st-appHeader__control" [class.st-appChrome__iconControl]="!action.count"
+          [title]="action.label" [attr.aria-label]="actionName(action)"
+          [attr.aria-describedby]="action.description ? id : null"
+          [attr.aria-haspopup]="action.opensDialog ? 'dialog' : null"
+          [attr.aria-expanded]="action.items ? serviceMenu === action.label : null"
+          (click)="toggleService(action)">
+          <ng-container [ngTemplateOutlet]="glyph" [ngTemplateOutletContext]="{ $implicit: action.icon }"></ng-container>{{ action.count || '' }}
+          @if (action.indicator != null) {
+            <span class="st-appChrome__indicator" aria-hidden="true"><ng-container [ngTemplateOutlet]="glyph" [ngTemplateOutletContext]="{ $implicit: action.indicator }"></ng-container></span>
+          }
+          @if (action.description) { <span hidden [id]="id">{{ action.description }}</span> }
+        </button>
+        @if (action.items && serviceMenu === action.label) {
+          <div class="st-appChrome__menu">
+            @for (entry of action.items; track entry.label) {
+              <button type="button" class="st-appChrome__menuItem"
+                (click)="trigger.focus(); serviceMenu = ''; entry.onClick?.()"><ng-container [ngTemplateOutlet]="glyph" [ngTemplateOutletContext]="{ $implicit: entry.icon }"></ng-container>{{ entry.label }}</button>
+            }
+          </div>
+        }
+      </div>
+    </ng-template>
     <div [attr.data-st-component]="componentName" [class]="hostClass">
-      <header class="st-appHeader st-appChrome__header">
-        <div class="st-appHeader__bar">
+      <header class="st-appHeader st-appChrome__header" [class.st-appHeader--siteBar]="bar">
+        <div class="st-appHeader__bar" [class.st-appHeader__bar--navCenter]="centered">
           <!-- ── Marque (logo SENT à GAUCHE + sous-titre) ───────────────── -->
           <div class="st-appHeader__logo">
             <a class="st-appChrome__brand" [href]="brandHref" [attr.aria-label]="resolvedBrandLabel">
@@ -94,9 +147,11 @@ let appChromeIdCounter = 0;
           </div>
 
           <!-- ── Nav principale ─────────────────────────────────────────── -->
-          <nav class="st-appHeader__nav" aria-label="Primary">
+          <nav class="st-appHeader__nav" [class.st-appHeader__nav--center]="centered" [attr.aria-label]="navLabel">
             @for (item of nav; track item.href) {
-              @if (canShowNavItem(item)) {
+              @if (canShowNavItem(item) && item.titleOnly) {
+                <span class="st-appChrome__documentTitle">{{ item.label }}</span>
+              } @else if (canShowNavItem(item)) {
                 <a
                   [class]="navLinkClass(item, 'st-appChrome__navLink st-appHeader__navLink')"
                   [attr.href]="item.disabled ? null : item.href"
@@ -114,6 +169,13 @@ let appChromeIdCounter = 0;
           <!-- ── Actions (zone utilitaire + burger) ─────────────────────── -->
           <div class="st-appHeader__actions">
             <div class="st-appChrome__utilityNav">
+              @for (action of services; track action.label) {
+                <ng-container [ngTemplateOutlet]="serviceControl"
+                  [ngTemplateOutletContext]="{ $implicit: action, id: drawerId + '-action-' + $index }"></ng-container>
+              }
+              @if (bar && extraSelectors) {
+                <div class="st-appChrome__extraSelectors"><ng-container [ngTemplateOutlet]="extraSelectors"></ng-container></div>
+              }
               <!-- Sélecteur de thème -->
               @if (showThemeSelector) {
                 <div class="st-appChrome__themeWrap st-appChrome__menuWrap">
@@ -160,7 +222,7 @@ let appChromeIdCounter = 0;
               @if (showColorMode) {
                 <button
                   type="button"
-                  class="st-appChrome__control st-appChrome__iconControl st-appHeader__control"
+                  class="st-appChrome__control st-appChrome__iconControl st-appHeader__control st-appChrome__colorMode"
                   (click)="cycleColorMode()"
                   [attr.aria-label]="colorModeAriaLabel"
                 >
@@ -189,6 +251,7 @@ let appChromeIdCounter = 0;
                     type="button"
                     class="st-appChrome__control st-appHeader__control"
                     (click)="toggleLocale()"
+                    [style.min-width]="bar ? '4.8rem' : null" [style.justify-content]="bar ? 'center' : null"
                     [attr.aria-expanded]="isLocaleOpen"
                     aria-haspopup="true"
                     [attr.aria-label]="localeLabel"
@@ -237,29 +300,49 @@ let appChromeIdCounter = 0;
                   </svg>
                 </a>
               }
+              @if (identity) {
+                <div class="st-appChrome__identity"><ng-container [ngTemplateOutlet]="identity"></ng-container></div>
+              }
+              @if (!bar && extraSelectors) {
+                <div class="st-appChrome__extraSelectors"><ng-container [ngTemplateOutlet]="extraSelectors"></ng-container></div>
+              }
             </div>
 
-            <!-- Burger mobile -->
-            <button
-              type="button"
-              class="st-appChrome__burgerTrigger"
-              (click)="toggleMobileMenu()"
-              [attr.aria-expanded]="mobileMenuOpen"
-              [attr.aria-controls]="drawerId"
-              [attr.aria-label]="menuLabel"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                <line x1="4" x2="20" y1="6" y2="6" />
-                <line x1="4" x2="20" y1="12" y2="12" />
-                <line x1="4" x2="20" y1="18" y2="18" />
-              </svg>
-            </button>
+            <ng-template #burger>
+              <button
+                type="button"
+                class="st-appChrome__burgerTrigger" [class.st-appHeader__control]="bar" [class.st-appHeader__control--icon]="bar"
+                (click)="toggleMobileMenu()"
+                [attr.aria-expanded]="mobileMenuOpen"
+                [attr.aria-controls]="drawerId"
+                [attr.aria-label]="menuLabel"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <line x1="4" x2="20" y1="6" y2="6" />
+                  <line x1="4" x2="20" y1="12" y2="12" />
+                  <line x1="4" x2="20" y1="18" y2="18" />
+                </svg>
+              </button>
+            </ng-template>
+            @if (bar) {
+              <div class="st-appChrome__phoneActions">
+                @for (action of services; track action.label) {
+                  @if (action.mobileBar) {
+                    <ng-container [ngTemplateOutlet]="serviceControl"
+                      [ngTemplateOutletContext]="{ $implicit: action, id: drawerId + '-phone-' + $index }"></ng-container>
+                  }
+                }
+                <ng-container [ngTemplateOutlet]="burger"></ng-container>
+              </div>
+            } @else {
+              <ng-container [ngTemplateOutlet]="burger"></ng-container>
+            }
           </div>
         </div>
       </header>
 
       <!-- ── Tiroir mobile ──────────────────────────────────────────────── -->
-      @if (mobileMenuOpen) {
+      <ng-template #drawerContent>
         <nav [id]="drawerId" class="st-appChrome__drawer" [attr.aria-label]="navLabel">
           <div class="st-appChrome__drawerSection">
             @for (item of nav; track item.href) {
@@ -275,6 +358,10 @@ let appChromeIdCounter = 0;
                   (click)="handleNavClick($event, item, true)"
                 >{{ item.label }}</a>
               }
+            }
+            @for (entry of drawerServices; track entry.label) {
+              <button type="button" class="st-appChrome__drawerLink"
+                (click)="toggleMobileMenu(); entry.onClick?.()"><ng-container [ngTemplateOutlet]="glyph" [ngTemplateOutletContext]="{ $implicit: entry.icon }"></ng-container>{{ actionName(entry) }}</button>
             }
           </div>
 
@@ -294,7 +381,12 @@ let appChromeIdCounter = 0;
             </div>
           }
 
-          @if (showColorMode) {
+          @if (showColorMode && bar) {
+            <div class="st-appChrome__drawerSection">
+              <span class="st-appChrome__drawerLabel">{{ modeLabel }}</span>
+              <st-menu [attr.aria-label]="modeLabel" [items]="modeItems"></st-menu>
+            </div>
+          } @else if (showColorMode) {
             <div class="st-appChrome__drawerSection">
               <span class="st-appChrome__drawerLabel">{{ colorModeLabels.light }} / {{ colorModeLabels.dark }}</span>
               <div class="st-appChrome__drawerSwitcher">
@@ -310,7 +402,12 @@ let appChromeIdCounter = 0;
             </div>
           }
 
-          @if (showLocaleSelector) {
+          @if (showLocaleSelector && bar) {
+            <div class="st-appChrome__drawerSection">
+              <span class="st-appChrome__drawerLabel">{{ localeLabel }}</span>
+              <st-menu [attr.aria-label]="localeLabel" [items]="localeItems"></st-menu>
+            </div>
+          } @else if (showLocaleSelector) {
             <div class="st-appChrome__drawerSection">
               <span class="st-appChrome__drawerLabel">{{ localeLabel }}</span>
               <div class="st-appChrome__drawerSwitcher">
@@ -331,7 +428,21 @@ let appChromeIdCounter = 0;
               <a class="st-appChrome__drawerLink" [href]="githubHref" rel="noreferrer" target="_blank">{{ githubLabel }}</a>
             </div>
           }
+          @if (!bar && identity) {
+            <div class="st-appChrome__identity"><ng-container [ngTemplateOutlet]="identity"></ng-container></div>
+          }
         </nav>
+      </ng-template>
+      @if (mobileMenuOpen) {
+        @if (bar) {
+          <st-drawer [siteBar]="true" [open]="true" [title]="menuLabel" [closeLabel]="closeLabel"
+            [footer]="mobileIdentity ?? identity" (close)="toggleMobileMenu()">
+            <ng-container [ngTemplateOutlet]="drawerContent"></ng-container>
+            <ng-container slot="footer" [ngTemplateOutlet]="mobileIdentity ?? identity ?? null"></ng-container>
+          </st-drawer>
+        } @else {
+          <ng-container [ngTemplateOutlet]="drawerContent"></ng-container>
+        }
       }
     </div>
   `,
@@ -339,6 +450,14 @@ let appChromeIdCounter = 0;
 export class AppChrome {
   static readonly stComponentName = "AppChrome";
   readonly componentName = "AppChrome";
+  @NgInput() siteBar = false;
+  @NgInput() services?: ChromeAction[];
+  @NgInput() mobileIdentity?: TemplateRef<unknown>;
+  @NgInput() identity?: TemplateRef<unknown>;
+  @NgInput() extraSelectors?: TemplateRef<unknown>;
+  @NgInput() navAlign?: "start" | "center";
+  @NgInput() modeLabel = "Appearance";
+  @NgInput() closeLabel = "Close";
   @NgInput() brandName?: string = "Sentropic";
   @NgInput() productName?: string;
   @NgInput() logoSrc?: string;
@@ -374,11 +493,47 @@ export class AppChrome {
   readonly localeOptions: AppChromeLocale[] = ["fr", "en"];
   readonly colorModeOptions: AppChromeColorMode[] = ["light", "dark", "auto"];
 
+  serviceMenu = "";
   isThemeOpen = false;
   isLocaleOpen = false;
 
+  get bar(): boolean {
+    return this.siteBar || this.services != null || this.mobileIdentity != null;
+  }
+
+  get centered(): boolean {
+    return this.navAlign === "center" || (this.navAlign == null && this.bar);
+  }
+
+  get drawerServices(): ChromeAction[] {
+    return this.services?.filter(action => !action.mobileBar).flatMap(action => action.items ?? [action]) ?? [];
+  }
+
+  actionName(action: ChromeAction): string {
+    return action.label + (action.count ? " (" + action.count + ")" : "");
+  }
+
+  toggleService(action: ChromeAction): void {
+    this.serviceMenu = action.items && this.serviceMenu !== action.label ? action.label : "";
+    action.onClick?.();
+  }
+
+  get modeItems(): MenuActionItem[] {
+    return this.colorModeOptions.map(value => ({
+      value, label: this.colorModeLabels[value], selected: this.colorMode === value,
+      icon: this.colorMode === value ? "✓" : undefined, onClick: () => this.selectColorMode(value),
+    }));
+  }
+
+  get localeItems(): MenuActionItem[] {
+    return this.localeOptions.map(value => ({
+      value, label: value === "fr" ? "Français" : "English", selected: this.locale === value,
+      icon: this.locale === value ? "✓" : undefined, onClick: () => this.onLocaleChange?.(value),
+    }));
+  }
+
   get hostClass(): string {
-    return classNames("st-appChrome", this.classInput);
+    return classNames("st-appChrome", this.bar && "st-appChrome--siteBar", this.classInput);
   }
 
   get resolvedBrandLabel(): string | null {
@@ -482,6 +637,7 @@ export class AppChrome {
   @HostListener("document:click", ["$event"])
   onDocumentClick(e: MouseEvent): void {
     const target = e.target as Element | null;
+    if (!target?.closest(".st-appChrome__service")) this.serviceMenu = "";
     if (this.isThemeOpen && target && !target.closest(".st-appChrome__themeWrap")) this.isThemeOpen = false;
     if (this.isLocaleOpen && target && !target.closest(".st-appChrome__localeWrap")) this.isLocaleOpen = false;
   }
@@ -489,6 +645,10 @@ export class AppChrome {
   @HostListener("document:keydown", ["$event"])
   onDocumentKeydown(e: KeyboardEvent): void {
     if (e.key === "Escape") {
+      if (this.serviceMenu && e.target instanceof Element) {
+        e.target.closest(".st-appChrome__service")?.querySelector<HTMLButtonElement>("button[aria-expanded]")?.focus();
+        this.serviceMenu = "";
+      }
       this.isThemeOpen = false;
       this.isLocaleOpen = false;
     }

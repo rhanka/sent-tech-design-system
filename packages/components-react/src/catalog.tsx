@@ -1213,7 +1213,10 @@ export function Drawer({ open = false, title, description, footer, placement = "
         aria-modal="true"
         aria-label={text(title) || "Drawer"}
         tabIndex={-1}
-        onKeyDown={(event) => trapTabKey(event, panelRef.current)}
+        onKeyDown={(event) => {
+          trapTabKey(event, panelRef.current);
+          rest.onKeyDown?.(event);
+        }}
       >
         {!fullBleed && <div className="st-drawer__header">
           {title ? <h2 className="st-drawer__title">{title}</h2> : null}
@@ -5681,7 +5684,10 @@ export function Popover({ trigger, content, open: controlledOpen, onOpenChange, 
   }, [open, setOpen]);
 
   return (
-    <span {...rest} ref={hostRef} className={classNames("st-popover-host", className)} onClick={() => setOpen(true)}>
+    <span {...rest} ref={hostRef} className={classNames("st-popover-host", className)} onClick={(event) => {
+      setOpen(true);
+      rest.onClick?.(event);
+    }}>
       {triggerNode}
       {open ? (
         <section className={classNames("st-popover", `st-popover--${placement}`)} role="dialog" aria-label={label}>

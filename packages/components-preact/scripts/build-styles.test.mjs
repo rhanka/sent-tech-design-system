@@ -53,12 +53,27 @@ test("a component that imports a stylesheet composes it as its baseline", () => 
       "/* the rules a dev server reads from disk */\n:where(.st-linked) {\n  color: red;\n}",
     ]);
     assert.match(composeStyles(work, ["Linked"]), /where\(\.st-linked\) \{\n  color: red;/);
+    const mixed = readFileSync(join(work, "Linked.svelte"), "utf8") + "<style>.local { display: flex; }</style>";
+    assert.deepEqual(styleBlocks(mixed, "Linked.svelte", work), [
+      ".local { display: flex; }",
+      "/* the rules a dev server reads from disk */\n:where(.st-linked) {\n  color: red;\n}",
+    ]);
     // A missing stylesheet still fails loudly rather than composing nothing.
     rmSync(join(work, "linked.css"));
     assert.throws(() => composeStyles(work, ["Linked"]), /ENOENT/);
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
+});
+
+test("Checkbox keeps the React first-line offset after the Radio baseline", () => {
+  const css = readFileSync(resolve(packageDir, "src/styles.css"), "utf8");
+  const react = readFileSync(resolve(packageDir, "../components-react/src/styles.css"), "utf8");
+  const marker = "/* --- Checkbox vertical centring";
+  const start = css.indexOf(marker);
+  assert.ok(start > css.lastIndexOf("/* --- Radio:"));
+  const expected = react.slice(react.indexOf(marker), react.indexOf("/* LevelMap */")).trimEnd();
+  assert.equal(css.slice(start).trimEnd(), expected);
 });
 
 test("the two screens carry their own layout rules", () => {

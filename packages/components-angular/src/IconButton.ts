@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from "@angular/common";
 import { Component, Input as NgInput } from "@angular/core";
 
 import { classNames } from "./classNames.js";
@@ -18,7 +19,11 @@ export type IconButtonProps = {
   size?: IconButtonSize;
   variant?: IconButtonVariant;
   type?: "button" | "submit" | "reset";
+  href?: string;
   disabled?: boolean;
+  "aria-current"?: string;
+  "aria-describedby"?: string;
+  title?: string;
   "aria-label"?: string;
   class?: string;
 };
@@ -26,16 +31,24 @@ export type IconButtonProps = {
 @Component({
   selector: "st-icon-button",
   standalone: true,
+  imports: [NgTemplateOutlet],
+  styles: [":host { display: contents; }"],
   template: `
-    <button
-      [attr.data-st-component]="componentName"
-      [class]="hostClass"
-      [type]="typeInput ?? 'button'"
-      [disabled]="disabled ?? false"
-      [attr.aria-label]="ariaLabel ?? null"
-    >
-      <ng-content></ng-content>
-    </button>
+    <ng-template #icon><ng-content></ng-content></ng-template>
+    @if (href !== undefined && !disabled) {
+      <a [attr.data-st-component]="componentName" [class]="hostClass" [href]="href"
+        [attr.title]="title" [attr.aria-label]="ariaLabel"
+        [attr.aria-current]="ariaCurrent" [attr.aria-describedby]="ariaDescribedby">
+        <ng-container [ngTemplateOutlet]="icon"></ng-container>
+      </a>
+    } @else {
+      <button [attr.data-st-component]="componentName" [class]="hostClass"
+        [type]="typeInput ?? 'button'" [disabled]="disabled ?? false"
+        [attr.title]="title" [attr.aria-label]="ariaLabel"
+        [attr.aria-current]="ariaCurrent" [attr.aria-describedby]="ariaDescribedby">
+        <ng-container [ngTemplateOutlet]="icon"></ng-container>
+      </button>
+    }
   `,
 })
 export class IconButton {
@@ -44,6 +57,10 @@ export class IconButton {
   @NgInput() size: IconButtonSize = "md";
   @NgInput() variant: IconButtonVariant = "ghost";
   @NgInput("type") typeInput?: "button" | "submit" | "reset";
+  @NgInput() href?: string;
+  @NgInput() title?: string;
+  @NgInput("aria-current") ariaCurrent?: string | null;
+  @NgInput("aria-describedby") ariaDescribedby?: string | null;
   @NgInput() disabled?: boolean;
   @NgInput("aria-label") ariaLabel?: string;
   @NgInput("class") classInput?: string;

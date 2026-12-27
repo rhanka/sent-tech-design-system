@@ -292,6 +292,12 @@
       "vue": "match",
       "angular": "missing"
     },
+    "pane-sign": {
+      "svelte": "source-of-truth",
+      "react": "missing",
+      "vue": "match",
+      "angular": "missing"
+    },
     "scope-panel": {
       "svelte": "source-of-truth",
       "react": "missing",
@@ -1505,6 +1511,16 @@
       "reason": "Svelte and Vue implementations are available (portfolio pane lane); React and Angular counterparts remain outside this port."
     },
     {
+      "componentId": "pane-sign",
+      "parity": {
+        "svelte": "source-of-truth",
+        "react": "missing",
+        "vue": "match",
+        "angular": "missing"
+      },
+      "reason": "Svelte and Vue implementations are available (portfolio pane lane); React and Angular counterparts remain outside this port."
+    },
+    {
       "componentId": "scope-panel",
       "parity": {
         "svelte": "source-of-truth",
@@ -1704,7 +1720,6 @@
       "OrphanList",
       "PANEL_STACK_MAX_SECTIONS",
       "PERMISSION_LABELS_FR",
-      "PaneSign",
       "PanelStack",
       "REVIEW_LABELS_FR",
       "ReviewModeToggle",
@@ -1849,7 +1864,6 @@
       "NavShell",
       "ObjectPage",
       "PANEL_STACK_MAX_SECTIONS",
-      "PaneSign",
       "PanelStack",
       "SELECTABLE_LIST_KEY",
       "ThemeProvider",

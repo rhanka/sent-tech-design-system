@@ -1,8 +1,8 @@
 {
   "componentId": "popover",
   "contractSource": "derived",
-  "digest": "sha256:5ab6243cf7ae5cc7d6053b3198de8cddabbf338f52c1f4c233f5814f3a7cf5d6",
-  "entryDigest": "sha256:8b9b7e732a065b1b7e1cac75a068b3fb01711a01f945465566399d0489022d9f",
+  "digest": "sha256:e4dd9518e9e23c4309bb2e818fa4ff00d7284cff66afde86f946a4928d2773c7",
+  "entryDigest": "sha256:6ecfad817050ad986dfe3272eb8cdec5063aafc67c4b7bcaac9d821845a309cf",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -11,6 +11,12 @@
       "events": [
         {
           "name": "close"
+        },
+        {
+          "name": "openChange",
+          "payload": {
+            "type": "boolean"
+          }
         }
       ],
       "limitations": [
@@ -61,7 +67,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:8d9b9a8779fac1b66f6530a35a91f72e13c6fd73ae2cbf471ffc2fdcfd3a8cf4",
+        "declarationDigest": "sha256:247610a520aedcf4a14f1b5cd8141e8acbd741c067029944bc1513bfd70c4da1",
         "declarationPath": "packages/components-angular/dist/Popover.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "PopoverProps",

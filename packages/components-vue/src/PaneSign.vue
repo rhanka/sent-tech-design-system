@@ -38,7 +38,13 @@ export interface PaneSignLabels extends DecisionSignLabels {
 <script setup lang="ts">
 import { computed } from 'vue';
 
-const props = defineProps<{ compact?: boolean; state: PaneSignState; labels?: PaneSignLabels }>();
+export type PaneSignProps = {
+  compact?: boolean;
+  state: PaneSignState;
+  labels?: PaneSignLabels;
+};
+
+const props = defineProps<PaneSignProps>();
 const sign = computed(() => SIGNS[props.state]);
 const label = computed(() => props.labels?.[props.state]?.trim() || (props.compact && props.state === "awaiting" ? "Réponse demandée" : sign.value.label));
 </script>

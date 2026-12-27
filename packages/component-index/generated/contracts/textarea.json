@@ -1,8 +1,8 @@
 {
   "componentId": "textarea",
   "contractSource": "derived",
-  "digest": "sha256:f416165c803e14410ce88f930a5dc1acaf674284a33922dad941d5ff5d2def61",
-  "entryDigest": "sha256:f9c2966ce045b9e9a1df024036a95bc83bc4e4697bf90088ccbae11f12067575",
+  "digest": "sha256:778876215277b815e8d79b7bae3606239be79890858625d186d4d5561464abfc",
+  "entryDigest": "sha256:4041b92afddf5b595fa2e182dbb13ea9fc17ca7c42fa72b0e066e4ca14ffb1a0",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -38,6 +38,9 @@
         "properties": {
           "aria-label": {
             "type": "string"
+          },
+          "bare": {
+            "type": "boolean"
           },
           "class": {
             "type": "string"
@@ -91,7 +94,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:aef303dba4a41cf6458b4f81db52c7ada5fce7b438ec60cb21134226bc1cc9dd",
+        "declarationDigest": "sha256:5e65ec903e6d538ddf53c3a67ee518b9097e6ac79a2c5585699495fbeabdf2cf",
         "declarationPath": "packages/components-angular/dist/Textarea.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "TextareaProps",

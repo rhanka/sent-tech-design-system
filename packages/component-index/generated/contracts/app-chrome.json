@@ -1,8 +1,8 @@
 {
   "componentId": "app-chrome",
   "contractSource": "derived",
-  "digest": "sha256:0bf0a988dd052ee321b672c794726121832bd1641d0b665bd18252fe344c1847",
-  "entryDigest": "sha256:cb6441f90cc22e09991a89db56db3110cf4b26dc5b2647a26733b78574b0206f",
+  "digest": "sha256:7e4ddb771be062a714ab17e91748fcbd5bddd82d3a78d1b035c904c71d865b30",
+  "entryDigest": "sha256:19f04da15207ab6cc89e81d699cb086bd182764a16f43d88baba5e6022f0e121",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -13,6 +13,42 @@
           "name": "AppChromeNavItem.onClick",
           "reason": "function surface has no JSON Schema form",
           "sourceType": "(event: MouseEvent) => void"
+        },
+        {
+          "kind": "node",
+          "name": "ChromeAction.icon",
+          "reason": "renderable-node surface has no JSON Schema form",
+          "sourceType": "TemplateRef<unknown>"
+        },
+        {
+          "kind": "node",
+          "name": "ChromeAction.indicator",
+          "reason": "renderable-node surface has no JSON Schema form",
+          "sourceType": "TemplateRef<unknown>"
+        },
+        {
+          "kind": "function",
+          "name": "ChromeAction.onClick",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
+        },
+        {
+          "kind": "node",
+          "name": "extraSelectors",
+          "reason": "renderable-node surface has no JSON Schema form",
+          "sourceType": "TemplateRef<unknown>"
+        },
+        {
+          "kind": "node",
+          "name": "identity",
+          "reason": "renderable-node surface has no JSON Schema form",
+          "sourceType": "TemplateRef<unknown>"
+        },
+        {
+          "kind": "node",
+          "name": "mobileIdentity",
+          "reason": "renderable-node surface has no JSON Schema form",
+          "sourceType": "TemplateRef<unknown>"
         },
         {
           "kind": "function",
@@ -81,6 +117,9 @@
               },
               "target": {
                 "type": "string"
+              },
+              "titleOnly": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -104,6 +143,36 @@
               "label"
             ],
             "type": "object"
+          },
+          "ChromeAction": {
+            "additionalProperties": false,
+            "properties": {
+              "count": {
+                "type": "number"
+              },
+              "description": {
+                "type": "string"
+              },
+              "items": {
+                "items": {
+                  "$ref": "#/$defs/ChromeAction"
+                },
+                "type": "array"
+              },
+              "label": {
+                "type": "string"
+              },
+              "mobileBar": {
+                "type": "boolean"
+              },
+              "opensDialog": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "label"
+            ],
+            "type": "object"
           }
         },
         "additionalProperties": false,
@@ -118,6 +187,9 @@
             "type": "string"
           },
           "class": {
+            "type": "string"
+          },
+          "closeLabel": {
             "type": "string"
           },
           "colorMode": {
@@ -174,17 +246,35 @@
           "mobileMenuOpen": {
             "type": "boolean"
           },
+          "modeLabel": {
+            "type": "string"
+          },
           "nav": {
             "items": {
               "$ref": "#/$defs/AppChromeNavItem"
             },
             "type": "array"
           },
+          "navAlign": {
+            "enum": [
+              "start",
+              "center"
+            ]
+          },
           "navLabel": {
             "type": "string"
           },
           "productName": {
             "type": "string"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/$defs/ChromeAction"
+            },
+            "type": "array"
+          },
+          "siteBar": {
+            "type": "boolean"
           },
           "theme": {
             "type": "string"
@@ -210,7 +300,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:4176e66e657aaf59cb4ad3f34363c10a676205be59ac86dcf4c79df572743bfd",
+        "declarationDigest": "sha256:eb8153cdc28ee03f1182245bf5f1f0990d35a07ed57405eeb872157bf115e48b",
         "declarationPath": "packages/components-angular/dist/AppChrome.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "AppChromeProps",

@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:b045e99839b61e39c97744068e43222e617c184c3d64643d5bc30b92f1f9501c",
+      "digest": "sha256:f00237032724f23e423ad0b273363aedf4690100fa3ac22439cc1d5f60da411f",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/Textarea.ts",
@@ -40,7 +40,7 @@
     "en": "Multi-line text field.",
     "fr": "Champ texte multi-ligne."
   },
-  "digest": "sha256:f9c2966ce045b9e9a1df024036a95bc83bc4e4697bf90088ccbae11f12067575",
+  "digest": "sha256:4041b92afddf5b595fa2e182dbb13ea9fc17ca7c42fa72b0e066e4ca14ffb1a0",
   "displayName": "Textarea",
   "format": "component-entry/v1",
   "frameworks": [

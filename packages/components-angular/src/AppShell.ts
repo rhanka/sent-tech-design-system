@@ -6,7 +6,7 @@ import { Icon } from "./Icon.js";
 export type AppShellVariant = "site" | "workspace";
 export type AppShellUtilityMode = "reserve" | "overlay" | "floating";
 export type AppShellUtilitySide = "left" | "right" | "bottom";
-export type AppShellPanelCollapse = "stack" | "accordion";
+export type AppShellPanelCollapse = "stack" | "accordion" | "none";
 export type AppShellPanelKey = "navigationPanel" | "contextPanel" | "utilityPanel";
 
 // CSS custom property each resizable panel is sized by (see the
@@ -70,6 +70,8 @@ export type AppShellProps = {
   utilityPanelLabel?: string;
   /** Enables drag-to-resize handles on side panels above 48rem. Default false — zero regression. */
   panelResize?: boolean;
+  panelResizeStep?: number;
+  navigationResizeLabel?: string;
   /** Controlled panel widths in px. When provided the component never mutates width itself. */
   panelWidths?: Partial<Record<AppShellPanelKey, number>>;
   /** Seeds uncontrolled widths in px. */
@@ -176,7 +178,7 @@ export type AppShellProps = {
                   [attr.aria-valuenow]="displayWidth('navigationPanel')"
                   [attr.aria-valuemin]="panelMinWidth"
                   [attr.aria-valuemax]="panelMaxWidth"
-                  [attr.aria-label]="'Resize ' + navigationLabel"
+                  [attr.aria-label]="navigationResizeLabel ?? ('Resize ' + navigationLabel)"
                   (pointerdown)="onHandlePointerDown($event, 'navigationPanel', true)"
                   (pointermove)="onHandlePointerMove($event)"
                   (pointerup)="onHandlePointerUp($event)"
@@ -313,6 +315,8 @@ export class AppShell {
   @NgInput() utilityPanelLabel?: string;
   @NgInput("class") classInput?: string;
   @NgInput() panelResize = false;
+  @NgInput() panelResizeStep = 16;
+  @NgInput() navigationResizeLabel?: string;
   @NgInput() panelWidths?: Partial<Record<AppShellPanelKey, number>>;
   @NgInput() defaultPanelWidths?: Partial<Record<AppShellPanelKey, number>>;
   @NgInput() onPanelResize?: (key: AppShellPanelKey, width: number) => void;
@@ -508,10 +512,10 @@ export class AppShell {
     let next: number;
     switch (event.key) {
       case "ArrowLeft":
-        next = current + (positive ? -16 : 16);
+        next = current + (positive ? -this.panelResizeStep : this.panelResizeStep);
         break;
       case "ArrowRight":
-        next = current + (positive ? 16 : -16);
+        next = current + (positive ? this.panelResizeStep : -this.panelResizeStep);
         break;
       case "Home":
         next = this.panelMinWidth;

@@ -10,6 +10,7 @@ export type CodeSnippetProps = {
   copyable?: boolean;
   copyLabel?: string;
   copiedLabel?: string;
+  compact?: boolean;
   class?: string;
 };
 
@@ -46,6 +47,7 @@ export class CodeSnippet {
   @NgInput() copyable?: boolean;
   @NgInput() copyLabel?: string;
   @NgInput() copiedLabel?: string;
+  @NgInput() compact = false;
   @NgInput("class") classInput?: string;
 
   get resolvedCopyable(): boolean {
@@ -57,6 +59,6 @@ export class CodeSnippet {
   }
 
   get blockClass(): string {
-    return classNames("st-codeSnippet", this.classInput);
+    return classNames("st-codeSnippet", this.compact && "compact", this.classInput);
   }
 }

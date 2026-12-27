@@ -1,8 +1,8 @@
 {
   "componentId": "code-snippet",
   "contractSource": "derived",
-  "digest": "sha256:881f025801db44362ea11fee0ecbeb93ff9ba2f0850e759e970260ab7d9e62d8",
-  "entryDigest": "sha256:b7580d1406d45ba45d778f35db32892b6ed37f59025ae8b196050a492df92a66",
+  "digest": "sha256:52d0ed89343b1ebfa50e830107db1e30df74d9ffe7be41c4912fc40fbc6aa1cf",
+  "entryDigest": "sha256:fa682950d9a39046b23fbf145ca63d599ff36068f11eb5f47a0418aa61d60f26",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -20,6 +20,9 @@
           },
           "code": {
             "type": "string"
+          },
+          "compact": {
+            "type": "boolean"
           },
           "copiedLabel": {
             "type": "string"
@@ -46,7 +49,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:5232f80151f6e6c6fd387e7338672419f12e859cb54df179e1b1c7f2e939e22f",
+        "declarationDigest": "sha256:5f20cf26dc44aca3efe63aa00713c2a63b955355494afa9203a050ad1ea93bab",
         "declarationPath": "packages/components-angular/dist/CodeSnippet.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "CodeSnippetProps",
