@@ -1,7 +1,7 @@
 {
   "componentId": "time-series-line-chart",
   "contractSource": "derived",
-  "digest": "sha256:238eda17397bcce6878ba1e00dbba7d1f4efc7641b5425b89d40cc5c2141c200",
+  "digest": "sha256:31597f305ec1ba31228a0ca90cc8a755ae99ced65017bda954fac9957a5012ce",
   "entryDigest": "sha256:360c124ae6ea84d8ba8de60c28fc93d9fdb5e90331c944cacea5260d07003411",
   "format": "component-contract/v1",
   "frameworks": {
@@ -410,7 +410,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:3ae8c274736b287ab3ddaf82dd62a2e1c54919cc4fc28af175b3aa7e3f150e42",
+        "declarationDigest": "sha256:114da1504f0331c0c1937618d00d86155ee0b0da7061538ce610bf269b11c6e0",
         "declarationPath": "packages/components-svelte/dist/TimeSeriesLineChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TimeSeriesLineChartProps",
@@ -433,7 +433,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:8700d1ad177bc600d2cfa7011589359f5fd2224da0b0613641a710fc8b28ae8a",
+        "declarationDigest": "sha256:9b5c4fa038213447a9693c44111f54c56c8562feb113007abe938272bbe9a45a",
         "declarationPath": "packages/components-vue/dist/TimeSeriesLineChart.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TimeSeriesLineChartProps",

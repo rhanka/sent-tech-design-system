@@ -1,7 +1,7 @@
 {
   "componentId": "chat-tool-call",
   "contractSource": "derived",
-  "digest": "sha256:e3c4c2c3db7d0df929b8897044d12b588ad7edadb8f31b936b35f32ed4d89021",
+  "digest": "sha256:c6fd526af0b2d54253257719933dfc1d1fa1c5e468e8a24939098e8f9464f86a",
   "entryDigest": "sha256:d8aed5064ce8952750cf221ac215016d2bcc42d6c613f1c4b832402a3a92b52d",
   "format": "component-contract/v1",
   "frameworks": {
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:35452d7c80aa5f5753636078c66fe91a02a6d7042c92ec2c13c3d024b1d3a406",
+        "declarationDigest": "sha256:ab8a2b269a37206e0ee8406ad230968c402aeadc7330b411dc5cd74de2410a64",
         "declarationPath": "packages/components-react/dist/ChatToolCall.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ChatToolCallProps",
@@ -200,7 +200,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:8700d1ad177bc600d2cfa7011589359f5fd2224da0b0613641a710fc8b28ae8a",
+        "declarationDigest": "sha256:9b5c4fa038213447a9693c44111f54c56c8562feb113007abe938272bbe9a45a",
         "declarationPath": "packages/components-vue/dist/ChatToolCall.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatToolCallProps",

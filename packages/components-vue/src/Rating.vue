@@ -16,6 +16,8 @@ export type RatingProps = {
   onChange?: (value: number) => void;
   /** Affichage seul : ni clic ni clavier n'émettent. */
   readonly?: boolean;
+  /** Compact inline presentation for read-only ratings. */
+  compact?: boolean;
   /** Autorise les demi-étoiles (sélection au demi-point). */
   allowHalf?: boolean;
   size?: RatingSize;
@@ -28,7 +30,7 @@ export type RatingProps = {
 
 defineOptions({ name: 'Rating', inheritAttrs: false });
 const props = withDefaults(defineProps<RatingProps>(), {
-  value: undefined, max: 5, onChange: undefined, readonly: false, allowHalf: false,
+  value: undefined, max: 5, onChange: undefined, readonly: false, compact: false, allowHalf: false,
   size: 'md', name: undefined, label: undefined, class: undefined,
 });
 const emit = defineEmits<{
@@ -42,13 +44,14 @@ const radioRefs = ref<Record<number, HTMLElement | null>>({});
 
 const current = computed(() => props.value ?? internal.value);
 const max = computed(() => props.max);
-const iconSize = computed(() => (props.size === 'sm' ? 16 : props.size === 'lg' ? 28 : 22));
+const inline = computed(() => props.readonly && props.compact);
+const iconSize = computed(() => (inline.value ? 12 : props.size === 'sm' ? 16 : props.size === 'lg' ? 28 : 22));
 const stars = computed(() => Array.from({ length: max.value }, (_, i) => i + 1));
 // L'étoile « focusable » (tabindex 0) suit la valeur ; à 0 c'est la première.
 const focusedStar = computed(() => (current.value > 0 ? Math.ceil(current.value) : 1));
 const valueText = computed(() => `${current.value} / ${max.value}`);
 const baseClass = computed(() =>
-  classNames('st-rating', `st-rating--${props.size}`, props.readonly && 'st-rating--readonly', props.class),
+  classNames('st-rating', `st-rating--${props.size}`, props.readonly && 'st-rating--readonly', inline.value && 'st-rating--compact', props.class),
 );
 const readonlyLabel = computed(() =>
   props.label ? `${props.label} : ${valueText.value}` : valueText.value,
@@ -159,7 +162,8 @@ function onSliderKeyDown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <div
+  <component
+    :is="inline ? 'span' : 'div'"
     v-if="props.readonly"
     v-bind="{ ...($attrs), class: (baseClass) }"
 
@@ -202,7 +206,7 @@ function onSliderKeyDown(event: KeyboardEvent) {
         <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
       </svg>
     </span>
-  </div>
+  </component>
   <div
     v-else-if="props.allowHalf"
     v-bind="{ ...($attrs), class: (baseClass) }"
