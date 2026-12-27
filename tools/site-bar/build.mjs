@@ -19,7 +19,9 @@ function mark(name, i, size, color){
 }
 const definitions = {
   __MARK__: data(resolve(docs,'SENT-logo-squared.svg')),
-  __TOOLS__: [mark('anthropic',0,257,'#d97757'),mark('openai',0,24,'#2582db'), '', mark('gemini',7,65,'#4888f2'), ''],
+  // Each SVG is an isolated image, so repeated gradient and mask IDs never share a document.
+  __TOOLS__: [mark('anthropic',0,257,'#d97757'), mark('openai',0,24,'#2582db'),
+    ...['muse','agy','vibe'].map(name=>data(resolve(maquette,'logos',name+'.svg')))],
 }
 const components = 'AgentRow Badge StatusDot PaneSign Drawer NavShell PanelSection PanelStack ScopePanel Input Switch OverflowMenu'.split(' ')
 const result = await build({
@@ -55,8 +57,7 @@ const html = `<!doctype html><html lang="fr" data-st-theme="sent-tech" data-colo
 })()
 </script></body></html>`
 if(Buffer.byteLength(html)>=3000000) throw Error('Output too large')
-const output=resolve(maquette,'remote.next.html')
+const output=resolve(maquette,process.argv.includes('cards')?'remote-cartes.html':'remote.next.html')
 writeFileSync(output+'.tmp',html)
 renameSync(output+'.tmp',output)
 console.log(statSync(output).size,'bytes')
-if(process.argv.includes('--publish-local')) renameSync(output,resolve(maquette,'remote.html'))
