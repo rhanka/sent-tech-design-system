@@ -124,7 +124,7 @@ export const DEFAULT_SCENE_LABELS: ResolvedLabels = Object.freeze({
 });
 
 const FRENCH_SCENE_LABELS: ResolvedLabels = Object.freeze({
-  navigator: "Navigation du parcours",
+  "navigator": "Navigation du parcours",
   step: "Étape",
   scenario: "Scénario",
   count: "{n}",
