@@ -395,33 +395,34 @@
 {/snippet}
 
 <!-- ── Zone de contrôles utilitaires (droite) ─────────────────────────────── -->
-{#snippet serviceControl(service: ChromeAction)}
-      <div class="st-appChrome__service st-appChrome__menuWrap">
-        <button type="button" class="st-appHeader__control" class:st-appChrome__iconControl={!service.count}
-          title={service.label} aria-label={service.label + (service.count ? " (" + service.count + ")" : "")}
-          aria-description={service.description}
-          aria-haspopup={service.opensDialog ? "dialog" : undefined}
-          aria-expanded={service.items ? serviceMenu === service.label : undefined}
-          onclick={() => { serviceMenu = service.items && serviceMenu !== service.label ? service.label : ""; service.onclick?.(); }}>
-          <service.icon size={16} aria-hidden="true" />
-          {#if service.count}{service.count}{/if}
-          {#if service.indicator}<span class="st-appChrome__indicator" aria-hidden="true">{@render service.indicator()}</span>{/if}
-        </button>
-        {#if service.items && serviceMenu === service.label}
-          <div class="st-appChrome__menu">
-            {#each service.items as entry}
-              <button type="button" class="st-appChrome__menuItem" onclick={() => { serviceMenu = ""; entry.onclick?.(); }}>
-                <entry.icon size={16} aria-hidden="true" />{entry.label}
-              </button>
-            {/each}
-          </div>
-        {/if}
+{#snippet serviceControl(service: ChromeAction, descriptionId: string)}
+  <div class="st-appChrome__service st-appChrome__menuWrap">
+    <button type="button" class="st-appHeader__control" class:st-appChrome__iconControl={!service.count}
+      title={service.label} aria-label={service.label + (service.count ? " (" + service.count + ")" : "")}
+      aria-describedby={service.description ? descriptionId : undefined}
+      aria-haspopup={service.opensDialog ? "dialog" : undefined}
+      aria-expanded={service.items ? serviceMenu === service.label : undefined}
+      onclick={() => { serviceMenu = service.items && serviceMenu !== service.label ? service.label : ""; service.onclick?.(); }}>
+      <service.icon size={16} aria-hidden="true" />
+      {#if service.count}{service.count}{/if}
+      {#if service.indicator}<span class="st-appChrome__indicator" aria-hidden="true">{@render service.indicator()}</span>{/if}
+      {#if service.description}<span hidden id={descriptionId}>{service.description}</span>{/if}
+    </button>
+    {#if service.items && serviceMenu === service.label}
+      <div class="st-appChrome__menu">
+        {#each service.items as entry}
+          <button type="button" class="st-appChrome__menuItem" onclick={() => { serviceMenu = ""; entry.onclick?.(); }}>
+            <entry.icon size={16} aria-hidden="true" />{entry.label}
+          </button>
+        {/each}
       </div>
+    {/if}
+  </div>
 {/snippet}
 {#snippet utilityNav()}
   <div class="st-appChrome__utilityNav">
-    {#each services as service (service.label)}
-      {@render serviceControl(service)}
+    {#each services as service, index (service.label)}
+      {@render serviceControl(service, drawerId + "-action-" + index)}
     {/each}
     {#if extraSelectors}<div class="st-appChrome__extraSelectors">{@render extraSelectors()}</div>{/if}
     {#if showThemeSelector}{@render themeSelector()}{/if}
@@ -436,19 +437,19 @@
 {#snippet actions()}
   {@render utilityNav()}
   <div class="st-appChrome__phoneActions">
-  {#each services.filter(entry => entry.mobileBar) as service (service.label)}
-    {@render serviceControl(service)}
-  {/each}
-  <button
-    type="button"
-    class="st-appChrome__burgerTrigger st-appHeader__control st-appHeader__control--icon"
-    onclick={onMobileMenuToggle}
-    aria-expanded={mobileMenuOpen}
-    aria-controls={drawerId}
-    aria-label={menuLabel}
-  >
-    <Menu size={20} aria-hidden="true" />
-  </button>
+    {#each services.filter(entry => entry.mobileBar) as service, index (service.label)}
+      {@render serviceControl(service, drawerId + "-phone-" + index)}
+    {/each}
+    <button
+      type="button"
+      class="st-appChrome__burgerTrigger st-appHeader__control st-appHeader__control--icon"
+      onclick={onMobileMenuToggle}
+      aria-expanded={mobileMenuOpen}
+      aria-controls={drawerId}
+      aria-label={menuLabel}
+    >
+      <Menu size={20} aria-hidden="true" />
+    </button>
   </div>
 {/snippet}
 

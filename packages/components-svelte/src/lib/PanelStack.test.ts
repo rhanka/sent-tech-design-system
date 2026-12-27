@@ -83,9 +83,26 @@ function fireResize(target: Element, height: number) {
   });
 }
 
+describe("PanelStack — independent sections", () => {
+  it("keeps the same content mounted across all four disclosure states", async () => {
+    const { container } = render(PanelStackFixture, {
+      props: { shape: "independent", sections: sections.slice(0, 2), openSections: ["a", "b"] }
+    });
+    const initial = bodies(container);
+    expect(scrollOwnerBodies(container)).toEqual(initial);
+    for (const [id, a, b] of [["a", false, true], ["b", false, false], ["a", true, false], ["b", true, true]] as const) {
+      await fireEvent.click(trigger(container, id)!);
+      expect(trigger(container, "a")!.getAttribute("aria-expanded")).toBe(String(a));
+      expect(trigger(container, "b")!.getAttribute("aria-expanded")).toBe(String(b));
+      expect(body(container, "a")).toBe(initial[0]);
+      expect(body(container, "b")).toBe(initial[1]);
+      expect(scrollOwnerBodies(container)).toHaveLength(Number(a) + Number(b));
+    }
+  });
+});
+
 // ---------------------------------------------------------------------------
-// The invariant this whole component pair exists to guarantee: AT ANY MOMENT,
-// IN ANY STATE, EXACTLY ONE element inside the stack has `overflow: auto`, and
+// For sticky-item and split-primary, exactly one body owns the scroll and
 // the stack container itself never scrolls. We check this two ways: (1) at the
 // CSS-source level — there is only one place in either file that can ever set
 // `overflow: auto`, and the stack root is unconditionally `overflow: hidden` —

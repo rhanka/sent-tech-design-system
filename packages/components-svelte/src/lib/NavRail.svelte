@@ -39,6 +39,7 @@
 
   const classes = $derived(["st-navRail", className].filter(Boolean).join(" "));
   let rail: HTMLElement;
+  const uid = $props.id();
   export function focusItem(id: string) {
     const index = items.findIndex(item => item.id === id);
     rail.querySelectorAll<HTMLElement>(".st-navRail__item")[index]?.focus();
@@ -57,6 +58,7 @@
   {#if item.icon}<span class="st-navRail__icon">{@render item.icon()}</span>{/if}
   {#if !iconOnly}<span class="st-navRail__label">{item.label}</span>{/if}
   {#if item.indicator}<span class="st-navRail__indicator" aria-hidden="true">{@render item.indicator()}</span>{/if}
+  {#if item.description}<span hidden id={`${uid}-state-${item.id}`}>{item.description}</span>{/if}
   {#if item.badge != null}<span class="st-navRail__badge">{item.badge}</span>{/if}
 {/snippet}
 <nav bind:this={rail} class={classes} class:st-navRail--icons={iconOnly} aria-label={label}>
@@ -64,12 +66,12 @@
     {#each items as item (item.id)}
       {#if item.href && !item.disabled}
         <a class="st-navRail__item" class:st-navRail__item--active={isActive(item)} href={item.href} aria-current={isActive(item) ? "page" : undefined} title={item.label} onclick={() => selectItem(item)}
-          aria-label={iconOnly ? item.label : undefined} aria-description={item.description}>
+          aria-label={iconOnly ? item.label : undefined} aria-describedby={item.description ? `${uid}-state-${item.id}` : undefined}>
           {@render content(item)}
         </a>
       {:else}
         <button class="st-navRail__item" class:st-navRail__item--active={isActive(item)} type="button" disabled={item.disabled} aria-current={isActive(item) ? "page" : undefined} title={item.label} onclick={() => selectItem(item)}
-          aria-label={iconOnly ? item.label : undefined} aria-description={item.description}>
+          aria-label={iconOnly ? item.label : undefined} aria-describedby={item.description ? `${uid}-state-${item.id}` : undefined}>
           {@render content(item)}
         </button>
       {/if}
