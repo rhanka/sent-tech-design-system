@@ -180,13 +180,21 @@ export function linkStyleKey(style: LinkLegendStyleKey): string {
   return `${style.strokeStyle}:${style.arrowhead}:${style.emphasis}`;
 }
 
-/** Infer legend locale (`"fr"` or `"en"`) from an explicit override or French heading hint. */
-export function inferLegendLocale(title?: string, explicitLocale?: LegendLocale): LegendLocale {
-  if (explicitLocale !== undefined) return explicitLocale;
-  if (title !== undefined && /\bl[ée]gende\b|\bpointill|\bpropos[ée]|\bnon orient[ée]/i.test(title)) {
-    return "fr";
-  }
-  return "en";
+/** An explicit figure locale precedes a recognizable heading and the host language. */
+export function inferLegendLocale(title?: string, explicitLocale?: LegendLocale, hostLocale?: LegendLocale): LegendLocale {
+  return explicitLocale ?? legendTitleLanguage(title) ?? hostLocale ?? "en";
+}
+
+export function legendTitleLanguage(title?: string): LegendLocale | undefined {
+  if (title === undefined) return undefined;
+  if (/\bl[ée]gende\b|\bpointill|\bpropos[ée]|\bnon orient[ée]/i.test(title)) return "fr";
+  if (/\blegend\b/i.test(title)) return "en";
+}
+
+export function localizeLegendTitle(title: string | undefined, explicitLocale?: LegendLocale): string | undefined {
+  return explicitLocale !== undefined && /^(?:legend|l[ée]gende)$/i.test(title ?? "")
+    ? defaultLegendTitle(explicitLocale)
+    : title;
 }
 
 /** Default localized legend heading (`"Legend"` / `"Légende"`). */
@@ -205,7 +213,7 @@ export function defaultLinkStyleLabel(style: LinkLegendStyleKey, locale: LegendL
   const parts: string[] = [];
   if (style.emphasis === "emphasis") parts.push(locale === "fr" ? "Principal" : "Emphasis");
   if (style.strokeStyle === "dashed") {
-    parts.push(locale === "fr" ? "Proposé (pointillés)" : "Proposed (dashed)");
+    parts.push(locale === "fr" ? "Proposé (tirets)" : "Proposed (dashed)");
   } else if (style.strokeStyle === "dotted") {
     parts.push(locale === "fr" ? "Pointillés" : "Dotted");
   } else if (parts.length === 0) {

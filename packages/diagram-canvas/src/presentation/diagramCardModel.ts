@@ -418,6 +418,7 @@ export type CardResolveResult =
   | { readonly kind: "label" };
 
 export interface ProjectCardOptions {
+  readonly profile?: string | undefined;
   readonly entityId: string;
   readonly toggle?: DiagramCardToggle;
   readonly resolveGlyph?: (name: string) => DiagramGlyphPaths | undefined;
@@ -467,7 +468,8 @@ export function projectCardProps(
         : { kicker: presentation.text.kicker }),
       title,
       body: bodyLines,
-      ...(presentation.completeTitle ? { completeTitle: true } : {}),
+      ...((presentation.completeTitle ?? (opts.profile === "generic@2" && !presentation.fixedComponent
+        && !presentation.titlePriority && !presentation.legacyFooterCaption)) ? { completeTitle: true } : {}),
       ...(presentation.fixedComponent ? { preferAtomic: true } : {}),
       ...(detailCount === 0 ? {} : { detailCount }),
       ...(presentation.text.footer === undefined || presentation.text.footer === ""

@@ -1,12 +1,13 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { measureRenderedSceneFont as svelteMeasure } from '../../components-svelte/src/lib/diagramFontMeasure.js';
 import { measureRenderedSceneFont as vueMeasure } from './diagramFontMeasure.js';
+import { measureRenderedSceneFont as preactMeasure } from '../../components-preact/src/diagram/diagramFontMeasure.js';
 import type { SceneModel } from '@sentropic/diagram-canvas/diagramSceneModel';
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from '@sentropic/diagram-canvas/diagramCardModel';
 import { hCondInput } from '../../diagram-canvas/tests/layout/dc2a/h-cond.js';
 import { layoutScene, resolveScene } from '@sentropic/diagram-canvas/diagramSceneModel';
 afterEach(() => vi.restoreAllMocks());
-for (const [host, measure] of [['Svelte', svelteMeasure], ['Vue', vueMeasure]] as const) {
+for (const [host, measure] of [['Svelte', svelteMeasure], ['Vue', vueMeasure], ['Preact', preactMeasure]] as const) {
   it(`should size ${host} rel-arch-16 from the font line box, including the probe's 2px overshoot`, () => {
     const input = hCondInput('architecture', true), result = layoutScene(input);
     if (result.status !== 'laid-out') throw new Error('refused');
@@ -31,6 +32,15 @@ for (const [host, measure] of [['Svelte', svelteMeasure], ['Vue', vueMeasure]] a
     if (refit.status !== 'laid-out') throw new Error('refused');
     const rendered = resolveScene(refit, { ...input, measureLines: cardLineMeasurer(measured) });
     expect(rendered.labels.find(l => l.occurrence === label.occurrence)?.box.height).toBeGreaterThanOrEqual(24);
+  });
+  it(`measures a ${host} theme override at the painted edge-label size`, () => {
+    const frame = document.createElement('div');
+    frame.innerHTML = '<div class="st-diagramCard"></div><span class="st-diagramSceneFigure-edgeLabel" style="font:600 20px Inter"></span>';
+    const context = { font: '', measureText: vi.fn(() => ({ width: 100 })) };
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never);
+    const scene = { nodes: [], labels: [], r7Connectors: true } as unknown as SceneModel;
+    measure(frame, scene, sceneCardMeasure(defaultCardMeasure))?.edgeLabel?.('Link', 500, 1);
+    expect(context.font).toContain('20px');
   });
   it(`should measure missing ${host} slots at their rendered role sizes rather than the inherited 16px font (Carbon B2)`, () => {
     const frame = document.createElement('div');

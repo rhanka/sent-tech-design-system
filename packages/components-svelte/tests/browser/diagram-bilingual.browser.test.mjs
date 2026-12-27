@@ -55,6 +55,17 @@ try {
                 && rect.top >= bounds.top - tolerance && rect.bottom <= bounds.bottom + tolerance,
             };
           }
+          const title = [...document.querySelectorAll(".st-diagramCard-title")]
+            .filter((line) => line.closest(".st-diagramCard")?.getAttribute("aria-label")?.startsWith("Coordination interservices"))
+            .map((line) => ({
+              ...measure(line, line.closest(".st-diagramCard")),
+              lineBox: line.getBoundingClientRect().toJSON(),
+              lines: (() => {
+                const range = document.createRange();
+                range.selectNodeContents(line);
+                return range.getClientRects().length;
+              })(),
+            }));
           const pills = [...document.querySelectorAll("[data-scene-label] > span")]
             .map((text) => measure(text, text.parentElement));
           const legend = document.querySelector("[data-scene-legend]");
@@ -65,6 +76,7 @@ try {
             }));
           const portrait = document.querySelector(".st-diagramSceneFigure-portrait");
           return {
+            title,
             pills,
             rows,
             portraitScreen: Boolean(portrait?.querySelector("svg.lucide-smartphone rect")),
@@ -74,10 +86,18 @@ try {
         });
         assert.ok(result.portraitScreen, `${name} portrait button should show a screen`);
         if (scene === "atlas") {
+          assert.equal(result.title.map((line) => line.text).join(" "), "Coordination interservices des demandes urgentes");
+          for (const line of result.title) {
+            if (line.lines !== 1 || !line.fits) failures.push(`${name} title line ${JSON.stringify(line)}`);
+          }
+          for (const [index, line] of result.title.entries()) {
+            const previous = result.title[index - 1];
+            if (previous && line.lineBox.top < previous.lineBox.bottom - 0.5) failures.push(`${name} title lines overlap`);
+          }
           assert.deepEqual(result.pills.map((pill) => pill.text).sort(),
             lang === "fr" ? ["proposé", "vérification"] : ["audit", "proposed"], name);
           assert.deepEqual(result.rows.map((row) => row.text), lang === "fr"
-            ? ["Proposé (pointillés)", "Pointillés", "Proposé", "Zone repliée [+]"]
+            ? ["Proposé (tirets)", "Pointillés", "Proposé", "Zone repliée [+]"]
             : ["Proposed (dashed)", "Dotted", "Proposed", "Folded zone [+]"], name);
           for (const pill of result.pills) {
             if (!pill.fits) failures.push(`${name} pill ${JSON.stringify(pill)}`);

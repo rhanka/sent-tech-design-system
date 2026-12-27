@@ -11,18 +11,18 @@ export function measureRenderedSceneFont(frame: HTMLElement, scene: SceneModel, 
   const root = getComputedStyle(card);
   const selectors = { kicker: '.st-diagramCard-kicker', title: '.st-diagramCard-title',
     body: '.st-diagramCard-line, .st-diagramZone-subtitle', footer: '.st-diagramCard-footer, .st-diagramZone-footer' };
-  // A folded container can paint its title at 24px. Complete leaf titles
-  // wrap at the card's base size before layout applies a smaller type size.
-  const completeTitle = scene.nodes.some((node) => node.presentation?.completeTitle === true);
+  // A folded container can paint at 24px. Leaf layout starts at the
+  // card's theme size and scales its own probes for smaller title retries.
+  const leafTitle = frame.querySelector<HTMLElement>('[data-scene-kind="card"] .st-diagramCard-title');
   const fonts = Object.fromEntries(Object.entries(selectors).map(([role, selector]) => {
-    const element = frame.querySelector<HTMLElement>(selector);
+    const element = (role === "title" ? leafTitle : null) ?? frame.querySelector<HTMLElement>(selector);
     const geometry = CARD_GEOMETRY[role as keyof typeof selectors];
     if (element === null) return [role, {
       font: geometry.weight + ' ' + geometry.size + 'px ' + (root.fontFamily || 'Inter, system-ui, sans-serif'),
       spacing: role === 'kicker' ? 0.04 * geometry.size : 0,
     }];
     const style = getComputedStyle(element);
-    const baseTitleSize = role === 'title' && completeTitle
+    const baseTitleSize = role === 'title' && leafTitle !== null
       ? style.getPropertyValue('--st-component-diagramCard-titleFontSize').trim() || geometry.size + 'px'
       : undefined;
     const actualFont = baseTitleSize !== undefined && baseTitleSize !== style.fontSize
@@ -50,19 +50,20 @@ export function measureRenderedSceneFont(frame: HTMLElement, scene: SceneModel, 
   }
   const label = frame.querySelector<HTMLElement>('.st-diagramSceneFigure-edgeLabel, .st-diagramSceneFigure-legendLabel');
   const labelStyle = label === null ? undefined : getComputedStyle(label);
-  // Layout scales this base measurement for the scene's label size. A folded
-  // card's body can already be 18 px, so measuring it and scaling by 18/24
-  // would shrink the connector text a second time.
+  // Read the painted font, including overrides and overview enlargement.
+  // The layout scales edge-label metrics from its reference size.
+  const labelSize = parseFloat(labelStyle?.fontSize ?? '') || EDGE_LABEL_GEOMETRY.size;
+  const referenceScale = EDGE_LABEL_GEOMETRY.size / labelSize;
   const labelFont = (labelStyle?.fontWeight || EDGE_LABEL_GEOMETRY.weight) + ' ' +
-    EDGE_LABEL_GEOMETRY.size + 'px ' + (labelStyle?.fontFamily || root.fontFamily || 'Inter, system-ui, sans-serif');
+    labelSize + 'px ' + (labelStyle?.fontFamily || root.fontFamily || 'Inter, system-ui, sans-serif');
   const labelSpacing = parseFloat(labelStyle?.letterSpacing ?? '') || 0;
   const labelWidth = (text: string) => {
     context.font = labelFont;
-    return context.measureText(text).width + text.length * labelSpacing + 2;
+    return (context.measureText(text).width + text.length * labelSpacing) * referenceScale + 2;
   };
   const labelProbeWidth = labelWidth('Mm09 É—');
   const labelMetrics = context.measureText('Mg');
-  const labelHeight = (labelMetrics.fontBoundingBoxAscent ?? 0) + (labelMetrics.fontBoundingBoxDescent ?? 0);
+  const labelHeight = ((labelMetrics.fontBoundingBoxAscent ?? 0) + (labelMetrics.fontBoundingBoxDescent ?? 0)) * referenceScale;
   const labelVersion = cardVersion + ':edge-label:' + JSON.stringify([labelFont, labelSpacing, labelProbeWidth, labelHeight]);
   const measured = createCardMeasure(widthOf, labelVersion, true, role => heights[role]);
   const measureLabel = createCardMeasure(labelWidth, labelVersion, true, () => labelHeight);
