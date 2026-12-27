@@ -943,6 +943,7 @@
           class:st-menu__item--selected={selected}
           type="button"
           role="menuitem"
+          aria-current={item.selected ? "true" : undefined}
           data-item-index={index}
           aria-disabled={item.disabled ? "true" : undefined}
           disabled={item.disabled}

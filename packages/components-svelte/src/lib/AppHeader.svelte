@@ -325,8 +325,8 @@
     flex: 1 1 auto;
     flex-wrap: wrap;
     font-size: 0.875rem;
-    font-weight: 500;
-    gap: var(--st-spacing-4, 1rem);
+    font-weight: 400;
+    gap: var(--st-spacing-2, .5rem);
     min-width: 0;
   }
 
@@ -348,7 +348,7 @@
     align-items: center;
     background: transparent;
     border: 0;
-    border-radius: var(--st-radius-sm, 0.375rem);
+    border-radius: var(--st-radius-md, 0.375rem);
     color: var(--st-semantic-text-primary);
     cursor: pointer;
     display: inline-flex;
@@ -392,7 +392,7 @@
   }
 
   .st-appHeader__brand:focus-visible {
-    border-radius: var(--st-radius-sm, 0.375rem);
+    border-radius: var(--st-radius-md, 0.375rem);
     box-shadow: 0 0 0 2px var(--st-semantic-border-interactive);
     outline: none;
   }
@@ -428,7 +428,7 @@
   .st-appHeader__brandIconWrap {
     align-items: center;
     background: var(--st-semantic-surface-subtle);
-    border-radius: var(--st-radius-sm, 0.375rem);
+    border-radius: var(--st-radius-md, 0.375rem);
     display: inline-flex;
     flex: 0 0 auto;
     height: 2rem;
@@ -471,12 +471,14 @@
 
   :global(.st-appHeader__navLink:hover),
   :global(.st-appHeader__navLink:focus-visible) {
+    background: var(--st-semantic-surface-subtle);
+    border-bottom-color: var(--st-semantic-action-primary);
     color: var(--st-semantic-text-primary);
     text-decoration: none;
   }
 
   :global(.st-appHeader__navLink[aria-current="page"]) {
-    border-bottom-color: var(--st-semantic-border-interactive);
+    border-bottom-color: var(--st-semantic-action-primary);
     color: var(--st-semantic-text-primary);
     font-weight: 650;
   }
@@ -495,7 +497,7 @@
     align-items: center;
     background: var(--st-semantic-surface-default);
     border: 1px solid var(--st-semantic-border-subtle);
-    border-radius: var(--st-radius-sm, 0.375rem);
+    border-radius: var(--st-radius-md, 0.375rem);
     color: var(--st-semantic-text-secondary);
     cursor: pointer;
     display: inline-flex;
@@ -517,7 +519,8 @@
   :global(.st-appHeader__control:focus-visible),
   :global(.st-appHeader__control[aria-expanded="true"]) {
     background: var(--st-semantic-surface-subtle);
-    border-color: var(--st-semantic-border-interactive);
+    border-color: var(--st-semantic-action-primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--st-semantic-action-primary) 14%, transparent);
     color: var(--st-semantic-text-primary);
     outline: none;
   }

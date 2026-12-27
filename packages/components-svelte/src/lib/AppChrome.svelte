@@ -7,6 +7,8 @@
     href: string;
     /** Marqué actif (souligné, aria-current=page). */
     active?: boolean;
+    /** A document title in the centre of the bar. Keep the link in the phone menu. */
+    titleOnly?: boolean;
     /** Roles autorisés à voir l'item. Vide/undefined = visible par tous. */
     roles?: string[];
     /** Alias pratique pour un seul rôle autorisé. */
@@ -28,7 +30,19 @@
   export type AppChromeColorMode = "light" | "dark" | "auto";
   export type AppChromeLocale = "fr" | "en";
 
+  export type ChromeAction = {
+    label: string;
+    icon: import("svelte").Component<any>;
+    count?: number;
+    onclick?: () => void;
+    items?: ChromeAction[];
+  };
+
   export interface AppChromeProps {
+    services?: ChromeAction[];
+    mobileIdentity?: Snippet;
+    closeLabel?: string;
+    modeLabel?: string;
     // ── Marque ──────────────────────────────────────────────────────────────
     /** Nom de marque (défaut « Sentropic »). */
     brandName?: string;
@@ -113,6 +127,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import {
+    Check,
     ChevronDown,
     Github,
     Globe,
@@ -121,9 +136,15 @@
     Palette,
     Sun,
   } from "./lucide/index.js";
+  import Drawer from "./Drawer.svelte";
+  import ChoiceMenu from "./Menu.svelte";
   import AppHeader from "./AppHeader.svelte";
 
   let {
+    services = [],
+    mobileIdentity,
+    closeLabel = "Close",
+    modeLabel = "Appearance",
     brandName = "Sentropic",
     productName,
     logoSrc,
@@ -132,7 +153,7 @@
     brandLabel,
     nav = [],
     navLabel = "Primary",
-    navAlign = "start",
+    navAlign = "center",
     userRoles = [],
     themes = [],
     theme,
@@ -154,6 +175,7 @@
     class: className,
   }: AppChromeProps = $props();
 
+  let serviceMenu = $state("");
   let isThemeOpen = $state(false);
   let isLocaleOpen = $state(false);
 
@@ -210,6 +232,7 @@
 
   function closeMenus(target: EventTarget | null) {
     const el = target as Element | null;
+    if (el && !el.closest(".st-appChrome__service")) serviceMenu = "";
     if (isThemeOpen && el && !el.closest(".st-appChrome__themeWrap")) isThemeOpen = false;
     if (isLocaleOpen && el && !el.closest(".st-appChrome__localeWrap")) isLocaleOpen = false;
   }
@@ -219,6 +242,7 @@
   onclick={(e) => closeMenus(e.target)}
   onkeydown={(e) => {
     if (e.key === "Escape") {
+      serviceMenu = "";
       isThemeOpen = false;
       isLocaleOpen = false;
     }
@@ -243,6 +267,9 @@
 <!-- ── Nav principale ─────────────────────────────────────────────────────── -->
 {#snippet navContent()}
   {#each visibleNav as item (item.href)}
+    {#if item.titleOnly}
+    <span class="st-appChrome__documentTitle">{item.label}</span>
+    {:else}
     <a
       class="st-appChrome__navLink st-appHeader__navLink"
       class:st-appChrome__navLink--disabled={item.disabled}
@@ -256,6 +283,7 @@
     >
       {item.label}
     </a>
+    {/if}
   {/each}
 {/snippet}
 
@@ -304,7 +332,7 @@
     {#if colorMode === "dark"}
       <Moon size={16} strokeWidth={2} aria-hidden="true" />
     {:else if colorMode === "light"}
-      <Sun size={16} strokeWidth={2} aria-hidden="true" />
+      <Sun size={16} strokeWidth={1.5} aria-hidden="true" style="opacity:0.65" />
     {:else}
       <Sun size={16} strokeWidth={1.5} aria-hidden="true" style="opacity:0.65" />
     {/if}
@@ -320,11 +348,13 @@
       onclick={() => (isLocaleOpen = !isLocaleOpen)}
       aria-expanded={isLocaleOpen}
       aria-haspopup="true"
+      style:min-width="4.8rem"
+      style:justify-content="center"
       aria-label={localeLabel}
     >
       <Globe size={14} aria-hidden="true" />
       <span>{locale?.toUpperCase()}</span>
-      <ChevronDown size={12} class="st-appChrome__chevron {isLocaleOpen ? 'is-rotated' : ''}" aria-hidden="true" />
+      <ChevronDown size={12} strokeWidth={2.35} class="st-appChrome__chevron {isLocaleOpen ? 'is-rotated' : ''}" aria-hidden="true" />
     </button>
     {#if isLocaleOpen}
       <div class="st-appChrome__menu" role="menu">
@@ -361,12 +391,32 @@
 <!-- ── Zone de contrôles utilitaires (droite) ─────────────────────────────── -->
 {#snippet utilityNav()}
   <div class="st-appChrome__utilityNav">
+    {#each services as service (service.label)}
+      <div class="st-appChrome__service st-appChrome__menuWrap">
+        <button type="button" class="st-appHeader__control" class:st-appChrome__iconControl={!service.count}
+          title={service.label} aria-label={service.label + (service.count ? " (" + service.count + ")" : "")}
+          aria-expanded={service.items ? serviceMenu === service.label : undefined}
+          onclick={() => { serviceMenu = service.items && serviceMenu !== service.label ? service.label : ""; service.onclick?.(); }}>
+          <service.icon size={16} aria-hidden="true" />
+          {#if service.count}{service.count}{/if}
+        </button>
+        {#if service.items && serviceMenu === service.label}
+          <div class="st-appChrome__menu">
+            {#each service.items as entry}
+              <button type="button" class="st-appChrome__menuItem" onclick={() => { serviceMenu = ""; entry.onclick?.(); }}>
+                <entry.icon size={16} aria-hidden="true" />{entry.label}
+              </button>
+            {/each}
+          </div>
+        {/if}
+      </div>
+    {/each}
+    {#if extraSelectors}<div class="st-appChrome__extraSelectors">{@render extraSelectors()}</div>{/if}
     {#if showThemeSelector}{@render themeSelector()}{/if}
     {#if showColorMode}{@render colorModeToggle()}{/if}
     {#if showLocaleSelector}{@render localeSelector()}{/if}
     {#if showGithub}{@render githubLink()}{/if}
     {#if identity}<div class="st-appChrome__identity">{@render identity()}</div>{/if}
-    {#if extraSelectors}<div class="st-appChrome__extraSelectors">{@render extraSelectors()}</div>{/if}
   </div>
 {/snippet}
 
@@ -375,7 +425,7 @@
   {@render utilityNav()}
   <button
     type="button"
-    class="st-appChrome__burgerTrigger"
+    class="st-appChrome__burgerTrigger st-appHeader__control st-appHeader__control--icon"
     onclick={onMobileMenuToggle}
     aria-expanded={mobileMenuOpen}
     aria-controls={drawerId}
@@ -396,8 +446,10 @@
     actions={actions}
   />
 
-  {#if mobileMenuOpen}
+  <Drawer open={mobileMenuOpen} side="right" title={menuLabel} {closeLabel} onclose={onMobileMenuToggle}>
+    {#snippet children()}
     <nav id={drawerId} class="st-appChrome__drawer" aria-label={navLabel}>
+      {#if visibleNav.length || services.length}
       <div class="st-appChrome__drawerSection">
         {#each visibleNav as item (item.href)}
           <a
@@ -414,7 +466,13 @@
             {item.label}
           </a>
         {/each}
+        {#each services.flatMap(service => service.items ?? [service]) as entry}
+          <button class="st-appChrome__drawerLink" type="button" onclick={() => { onMobileMenuToggle?.(); entry.onclick?.(); }}>
+            <entry.icon size={17} aria-hidden="true" />{entry.label + (entry.count ? " (" + entry.count + ")" : "")}
+          </button>
+        {/each}
       </div>
+      {/if}
 
       {#if showThemeSelector}
         <div class="st-appChrome__drawerSection">
@@ -436,50 +494,39 @@
 
       {#if showColorMode}
         <div class="st-appChrome__drawerSection">
-          <span class="st-appChrome__drawerLabel">{colorModeLabels.light} / {colorModeLabels.dark}</span>
-          <div class="st-appChrome__drawerSwitcher">
-            {#each colorModeChoices as mode (mode)}
-              <button
-                type="button"
-                class="st-appChrome__drawerBtn"
-                class:is-active={colorMode === mode}
-                onclick={() => onColorModeChange?.(mode)}
-              >
-                {mode === "light" ? colorModeLabels.light : mode === "dark" ? colorModeLabels.dark : colorModeLabels.auto}
-              </button>
-            {/each}
-          </div>
+          <span class="st-appChrome__drawerLabel">{modeLabel}</span>
+          <ChoiceMenu
+            label={modeLabel}
+            items={colorModeChoices.map(value => ({
+              label: colorModeLabels[value], value, selected: colorMode === value,
+              icon: colorMode === value ? Check : undefined
+            }))}
+            onselect={value => onColorModeChange?.(value as AppChromeColorMode)}
+          />
         </div>
       {/if}
 
       {#if showLocaleSelector}
         <div class="st-appChrome__drawerSection">
           <span class="st-appChrome__drawerLabel">{localeLabel}</span>
-          <div class="st-appChrome__drawerSwitcher">
-            {#each localeChoices as value (value)}
-              <button
-                type="button"
-                class="st-appChrome__drawerBtn"
-                class:is-active={locale === value}
-                onclick={() => { onLocaleChange?.(value); onMobileMenuToggle?.(); }}
-              >
-                {value === "fr" ? "Français" : "English"}
-              </button>
-            {/each}
-          </div>
+          <ChoiceMenu
+            label={localeLabel}
+            items={localeChoices.map(value => ({
+              label: value === "fr" ? "Français" : "English", value, selected: locale === value,
+              icon: locale === value ? Check : undefined
+            }))}
+            onselect={value => onLocaleChange?.(value as AppChromeLocale)}
+          />
         </div>
       {/if}
 
-      {#if showGithub || identity}
-        <div class="st-appChrome__drawerSection">
-          {#if showGithub}
-            <a class="st-appChrome__drawerLink" href={githubHref} rel="noreferrer" target="_blank">{githubLabel}</a>
-          {/if}
-          {#if identity}<div class="st-appChrome__identity">{@render identity()}</div>{/if}
-        </div>
-      {/if}
+      {#if showGithub}<a class="st-appChrome__drawerLink" href={githubHref} rel="noreferrer" target="_blank">{githubLabel}</a>{/if}
     </nav>
-  {/if}
+    {/snippet}
+    {#snippet footer()}
+      {#if mobileIdentity}{@render mobileIdentity()}{:else if identity}{@render identity()}{/if}
+    {/snippet}
+  </Drawer>
 </div>
 
 <style>
@@ -487,6 +534,7 @@
      react/vue : la source de vérité du CSS est le bloc publié (styles.css).
      Ce <style> scoped ne fait que rendre la démo Svelte autonome. */
   .st-appChrome {
+    --st-component-drawer-width: min(24rem, calc(100vw - 26px));
     position: sticky;
     top: 0;
     width: 100%;
@@ -496,7 +544,7 @@
   :global(.st-appChrome__header .st-appHeader__bar) {
     background: color-mix(in srgb, var(--st-semantic-surface-default) 96%, transparent);
     backdrop-filter: blur(8px);
-    height: 5rem;
+    height: calc(5rem - 1px);
     max-width: none;
     padding: 0 var(--st-spacing-6, 1.5rem);
   }
@@ -538,18 +586,25 @@
     font-size: 0.75rem;
     font-weight: 650;
   }
+  .st-appChrome__documentTitle {
+    color: var(--st-semantic-text-primary);
+    font-weight: 650;
+    line-height: 1;
+  }
 
   .st-appChrome__utilityNav {
     align-items: center;
     display: flex;
-    gap: var(--st-spacing-1, 0.25rem);
+    gap: var(--st-spacing-2, 0.5rem);
   }
 
   .st-appChrome__menuWrap {
-    display: inline-block;
+    display: inline-flex;
     position: relative;
   }
 
+  .st-appChrome__identity { display: flex; }
+  :global([data-color-mode="dark"]) .st-appChrome__brandMark { filter: brightness(0) invert(1); }
   .st-appChrome__control {
     font-size: 0.75rem;
   }
@@ -577,6 +632,7 @@
     flex-direction: column;
     gap: 0.1rem;
     min-width: 8.5rem;
+    width: max-content;
     padding: 0.25rem;
     position: absolute;
     right: 0;
@@ -622,43 +678,53 @@
   }
 
   .st-appChrome__burgerTrigger {
-    align-items: center;
+    display: none;
+    position: relative;
+  }
+  .st-appChrome__burgerTrigger::after { content: ""; position: absolute; inset: -5px; }
+  .st-appChrome__drawer {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    font-size: .875rem;
+    --st-component-menu-fontSize: .875rem;
+    --st-component-selectableRow-selectedBackground: transparent;
+    --st-component-selectableRow-selectedText: var(--st-semantic-text-primary);
+  }
+  .st-appChrome__drawer :global(.st-menu) {
     background: transparent;
     border: 0;
-    border-radius: var(--st-radius-xs, 0.25rem);
-    color: var(--st-semantic-text-secondary);
+    border-radius: 0;
+    box-shadow: none;
+    max-width: none;
+    padding: 0;
+  }
+  .st-appChrome__drawer :global(.st-menu__item) {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    min-height: 2.25rem;
+    padding: .375rem 0;
+    border-radius: 0;
+  }
+  .st-appChrome__drawer :global(.st-menu__itemLabel) {
+    flex: 1;
+  }
+  .st-appChrome__drawer :global(.st-menu__item:focus-visible) {
+    outline: 2px solid var(--st-semantic-border-interactive);
+    outline-offset: -2px;
+  }
+  button.st-appChrome__drawerLink {
+    border: 0;
+    background: transparent;
+    padding: 0;
     cursor: pointer;
-    display: none;
-    height: 2.25rem;
-    justify-content: center;
-    width: 2.25rem;
+    min-height: 2.25rem;
+    font: inherit;
   }
-
-  .st-appChrome__burgerTrigger:hover {
-    background: var(--st-semantic-surface-subtle);
-    color: var(--st-semantic-text-primary);
-  }
-
-  .st-appChrome__extraSelectors {
-    align-items: center;
-    display: flex;
-    gap: var(--st-spacing-1, 0.25rem);
-  }
-
-  .st-appChrome__drawer {
-    background: var(--st-semantic-surface-default);
-    border-bottom: 1px solid var(--st-semantic-border-subtle);
-    box-shadow: var(--st-shadow-medium, 0 10px 20px rgb(15 23 42 / 0.05));
-    display: none;
-    flex-direction: column;
-    gap: var(--st-spacing-5, 1.25rem);
-    padding: var(--st-spacing-5, 1.25rem);
-  }
-
   .st-appChrome__drawerSection {
     display: flex;
     flex-direction: column;
-    gap: var(--st-spacing-2, 0.5rem);
+    gap: .125rem;
   }
 
   .st-appChrome__drawerLabel {
@@ -674,7 +740,7 @@
     border-bottom: 1px solid var(--st-semantic-border-subtle);
     color: var(--st-semantic-text-primary);
     display: inline-flex;
-    font-size: 1rem;
+    font-size: .875rem;
     font-weight: 650;
     gap: 0.45rem;
     padding: 0.45rem 0;
@@ -719,11 +785,17 @@
       display: inline-flex;
     }
 
-    .st-appChrome__drawer {
-      display: flex;
+    :global(.st-appChrome__header .st-appHeader__bar) {
+      height: calc(4rem - 1px);
+      padding: 0 1rem;
     }
+    :global(.st-appChrome__header .st-appHeader__nav) { display: none; }
   }
 
+  @media (min-width: 768px) and (max-width: 1100px) {
+    :global(.st-appChrome__header .st-appHeader__nav--center) { position: static; transform: none; flex: 1; justify-content: center; min-width: 0; }
+    .st-appChrome__navLink { display: block; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  }
   @media (min-width: 768px) {
     .st-appChrome__burgerTrigger {
       display: none;
