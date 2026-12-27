@@ -16,6 +16,7 @@ import type {
 } from "@sentropic/diagram-core";
 
 import { DEFAULT_EDGE_LABEL_SIZE } from "../camera.js";
+import { expandRect, polylineIntersectsRect } from "../geometry.js";
 import type { LineMeasurer } from "../layout/measure.js";
 import type { LayoutMetrics } from "../layout/types.js";
 import type { Rect, Vec2 } from "../transform.js";
@@ -86,6 +87,7 @@ export const LINK_LEGEND_FONT_SIZE = DEFAULT_EDGE_LABEL_SIZE;
 export interface LinkLegendEdgeInput {
   readonly markers?: string;
   readonly directed?: boolean;
+  readonly archimate?: object;
   readonly strokeStyle?: StrokeStyle;
   readonly arrowhead?: "arrow" | CanonicalArrowheadKind;
   readonly emphasis?: LinkEmphasis;
@@ -182,8 +184,12 @@ export function linkStyleKey(style: LinkLegendStyleKey): string {
   return `${style.strokeStyle}:${style.arrowhead}:${style.emphasis}`;
 }
 
-/** Recover an authored label from a bundle only if every member has it. */
-export function bundledLegendLabel(bundle: { readonly members: readonly string[]; readonly relations?: readonly string[] }): string | undefined {
+/** Resolve a connector's authored label, including unanimous labels on a bundle. */
+export function authoredLinkLabel(label: string | undefined, bundle?: {
+  readonly members: readonly string[];
+  readonly relations?: readonly string[];
+}): string | undefined {
+  if (bundle === undefined) return label;
   const { members, relations } = bundle;
   return relations?.length === members.length && relations.every((label) => label === relations[0])
     ? relations[0]
@@ -297,7 +303,7 @@ export function collectLinkLegendStyles(
 ): readonly Readonly<LegendStyleCount>[] {
   const counts = new Map<string, LegendStyleCount>();
   for (const edge of edges) {
-    if (edge.markers !== undefined || edge.directed === true) continue;
+    if (edge.markers !== undefined || edge.directed === true || edge.archimate !== undefined) continue;
     const strokeStyle: StrokeStyle = edge.strokeStyle ?? "solid";
     const arrowhead: CanonicalArrowheadKind = connectorMarkerKind(edge.arrowhead);
     const emphasis: LinkEmphasis = edge.emphasis === "emphasis" ? "emphasis" : "default";
@@ -379,16 +385,12 @@ export function measureLegendProbe(
   locale: LegendLocale = "en",
   marks?: Readonly<Partial<Record<LegendEntityMarkKind, string>>>,
 ): readonly number[] {
-  const resolvedTitle = title ?? defaultLegendTitle(locale);
   return [
-    measureLegendLineWidth(measureLines, resolvedTitle),
-    ...ALL_LINK_LEGEND_STYLES.map((style) => {
-      const label = labels?.[style.key] ?? defaultLinkStyleLabel(style, locale);
-      return label === undefined ? 0 : measureLegendLineWidth(measureLines, label);
-    }),
+    title ?? defaultLegendTitle(locale),
+    ...ALL_LINK_LEGEND_STYLES.map((style) => labels?.[style.key] ?? defaultLinkStyleLabel(style, locale)),
     ...(["proposed", "folded-zone"] as const).map((kind) =>
-      measureLegendLineWidth(measureLines, marks?.[kind] ?? defaultLegendMarkLabel(kind, locale))),
-  ];
+      marks?.[kind] ?? defaultLegendMarkLabel(kind, locale)),
+  ].map((label) => label === undefined ? 0 : measureLegendLineWidth(measureLines, label));
 }
 
 /**
@@ -399,64 +401,39 @@ export function measureLegendProbe(
 export function measureSceneLinkLegend(input: MeasureSceneLinkLegendInput): MeasuredSceneLinkLegend | undefined {
   const collected = collectLinkLegendStyles(input.edges);
   const locale = inferLegendLocale(input.title, input.locale);
+  const linkRows = collected.flatMap(({ authoredLabel, ...item }) => {
+    // The standard connector is a reference swatch alongside other styles.
+    const standardOnly = item.key === "solid:arrow:default" && collected.length === 1;
+    const meaning = input.labels?.[item.key] ?? (standardOnly ? undefined : defaultLinkStyleLabel(item, locale));
+    const label = meaning ?? (authoredLabel?.trim()
+      && !/(?:^|[^\p{L}])(?:dashed|dotted|tirets?|pointill[ée]s?)(?:$|[^\p{L}])/iu.test(authoredLabel) ? authoredLabel : undefined);
+    return label === undefined ? [] : [{ ...item, label }];
+  });
+  // The fold affordance can accompany the key when the diagram needs one.
+  const marks = input.entityMarks ?? [];
+  if (linkRows.length === 0 && !marks.some((mark) => mark.kind === "proposed")) return undefined;
+
   const title = input.title ?? defaultLegendTitle(locale);
   const fontSize = input.fontSize ?? LINK_LEGEND_FONT_SIZE;
   const scale = fontSize > 0 && Number.isFinite(fontSize) ? fontSize / LINK_LEGEND_FONT_SIZE : 1;
-  const headerHeight = scale === 1 ? LINK_LEGEND_HEADER_HEIGHT : Math.ceil(LINK_LEGEND_HEADER_HEIGHT * scale);
-  const headerGap = scale === 1 ? LINK_LEGEND_HEADER_GAP : Math.ceil(LINK_LEGEND_HEADER_GAP * scale);
-  const rowHeight = Math.max(
-    LINK_LEGEND_SWATCH_HEIGHT,
-    scale === 1 ? LINK_LEGEND_ROW_HEIGHT : Math.ceil(LINK_LEGEND_ROW_HEIGHT * scale),
-  );
-  const rowGap = scale === 1 ? LINK_LEGEND_ROW_GAP : Math.ceil(LINK_LEGEND_ROW_GAP * scale);
+  const headerHeight = Math.ceil(LINK_LEGEND_HEADER_HEIGHT * scale);
+  const headerGap = Math.ceil(LINK_LEGEND_HEADER_GAP * scale);
+  const rowHeight = Math.max(LINK_LEGEND_SWATCH_HEIGHT, Math.ceil(LINK_LEGEND_ROW_HEIGHT * scale));
+  const rowGap = Math.ceil(LINK_LEGEND_ROW_GAP * scale);
+  const firstRowY = LINK_LEGEND_PADDING + headerHeight + headerGap;
+  const rowStride = rowHeight + rowGap;
   const measureWidth = (text: string): number => measureLegendLineWidth(input.measureLines, text) * scale;
   const scaledTitleWidth = measureWidth(title);
 
   let maxLabelWidth = 0;
-  const entries: LinkLegendEntry[] = [];
-  for (const { authoredLabel, ...item } of collected) {
-    const { key } = item;
-    // The standard connector is a useful reference swatch alongside other
-    // styles. A figure of only standard connectors needs no generic key.
-    const defaultLabel = key === "solid:arrow:default" && collected.length === 1
-      ? undefined
-      : defaultLinkStyleLabel(item, locale);
-    const label = input.labels?.[key] ?? defaultLabel ?? (
-      item.strokeStyle === "dotted" && authoredLabel?.trim()
-        && !/(?:^|[^\p{L}])(?:dashed|dotted|tirets?|pointill[ée]s?)(?:$|[^\p{L}])/iu.test(authoredLabel)
-        ? authoredLabel
-        : undefined
-    );
-    if (label === undefined) continue;
-    const scaledWidth = measureWidth(label);
-    if (scaledWidth > maxLabelWidth) maxLabelWidth = scaledWidth;
-    const rowY =
-      LINK_LEGEND_PADDING +
-      headerHeight +
-      headerGap +
-      entries.length * (rowHeight + rowGap);
-    entries.push({ ...item, label, rowY, rowHeight });
-  }
-
-  // The fold affordance can accompany the key when the diagram needs one.
-  const marks = input.entityMarks ?? [];
-  if (entries.length === 0 && !marks.some((mark) => mark.kind === "proposed")) return undefined;
-  const entityMarks: LegendEntityMark[] = marks.map((mark, idx) => {
-    const label = mark.label ?? defaultLegendMarkLabel(mark.kind, locale);
-    const scaledWidth = measureWidth(label);
-    if (scaledWidth > maxLabelWidth) maxLabelWidth = scaledWidth;
-    const rowY =
-      LINK_LEGEND_PADDING +
-      headerHeight +
-      headerGap +
-      (entries.length + idx) * (rowHeight + rowGap);
-    return {
-      kind: mark.kind,
-      label,
-      rowY,
-      rowHeight,
-    };
-  });
+  const rowGeometry = (label: string, index: number) => {
+    maxLabelWidth = Math.max(maxLabelWidth, measureWidth(label));
+    return { rowY: firstRowY + index * rowStride, rowHeight };
+  };
+  const entries = linkRows.map((entry, index) => ({ ...entry, ...rowGeometry(entry.label, index) }));
+  const entityMarks = marks.map(({ kind, label = defaultLegendMarkLabel(kind, locale) }, index) =>
+    ({ kind, label, ...rowGeometry(label, entries.length + index) }),
+  );
 
   const totalRows = entries.length + entityMarks.length;
   const contentWidth = Math.max(
@@ -464,12 +441,7 @@ export function measureSceneLinkLegend(input: MeasureSceneLinkLegendInput): Meas
     LINK_LEGEND_SWATCH_WIDTH + LINK_LEGEND_SWATCH_GAP + maxLabelWidth,
   );
   const width = Math.ceil(Math.max(LINK_LEGEND_MIN_WIDTH, 2 * LINK_LEGEND_PADDING + contentWidth));
-  const height =
-    2 * LINK_LEGEND_PADDING +
-    headerHeight +
-    headerGap +
-    totalRows * rowHeight +
-    Math.max(0, totalRows - 1) * rowGap;
+  const height = firstRowY + totalRows * rowStride - rowGap + LINK_LEGEND_PADDING;
 
   return {
     title,
@@ -498,38 +470,6 @@ function rectsOverlapWithClearance(a: Rect, b: Rect, clearance: number): boolean
   );
 }
 
-function segmentIntersectsRectWithClearance(a: Vec2, b: Vec2, rect: Rect, clearance: number): boolean {
-  const left = rect.x - clearance;
-  const top = rect.y - clearance;
-  const right = rect.x + rect.width + clearance;
-  const bottom = rect.y + rect.height + clearance;
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  let t0 = 0;
-  let t1 = 1;
-  const tests: readonly [number, number][] = [
-    [-dx, a.x - left],
-    [dx, right - a.x],
-    [-dy, a.y - top],
-    [dy, bottom - a.y],
-  ];
-  for (const [p, q] of tests) {
-    if (Math.abs(p) <= 1e-9) {
-      if (q < 0) return false;
-    } else {
-      const r = q / p;
-      if (p < 0) {
-        if (r > t1) return false;
-        if (r > t0) t0 = r;
-      } else {
-        if (r < t0) return false;
-        if (r < t1) t1 = r;
-      }
-    }
-  }
-  return t0 <= t1;
-}
-
 /**
  * Find the first empty corner pocket inside `contentBounds` clear of all nodes,
  * labels, and connector segments by `clearance` world units (`24` px default).
@@ -541,41 +481,17 @@ export function findLegendPocket(
   routes: readonly (readonly Vec2[])[],
   clearance = LINK_LEGEND_POCKET_CLEARANCE,
 ): Rect | undefined {
-  if (size.width > contentBounds.width || size.height > contentBounds.height) return undefined;
-  const candidates: readonly Rect[] = [
-    { x: contentBounds.x, y: contentBounds.y, width: size.width, height: size.height },
-    {
-      x: contentBounds.x + contentBounds.width - size.width,
-      y: contentBounds.y + contentBounds.height - size.height,
-      width: size.width,
-      height: size.height,
-    },
-    {
-      x: contentBounds.x,
-      y: contentBounds.y + contentBounds.height - size.height,
-      width: size.width,
-      height: size.height,
-    },
-    {
-      x: contentBounds.x + contentBounds.width - size.width,
-      y: contentBounds.y,
-      width: size.width,
-      height: size.height,
-    },
-  ];
-  for (const candidate of candidates) {
+  const { x, y } = contentBounds;
+  const { width, height } = size;
+  if (width > contentBounds.width || height > contentBounds.height) return undefined;
+  const right = x + contentBounds.width - width;
+  const bottom = y + contentBounds.height - height;
+  for (const [left, top] of [[x, y], [right, bottom], [x, bottom], [right, y]] as const) {
+    const candidate = { x: left, y: top, width, height };
     if (blockers.some((blocker) => rectsOverlapWithClearance(candidate, blocker, clearance))) continue;
-    let hitsRoute = false;
-    for (const points of routes) {
-      for (let i = 1; i < points.length; i += 1) {
-        if (segmentIntersectsRectWithClearance(points[i - 1]!, points[i]!, candidate, clearance)) {
-          hitsRoute = true;
-          break;
-        }
-      }
-      if (hitsRoute) break;
-    }
-    if (!hitsRoute) return candidate;
+    const padded = expandRect(candidate, clearance);
+    if (padded.width < 0 || padded.height < 0 ||
+      !routes.some((points) => points.length >= 2 && polylineIntersectsRect(points, padded))) return candidate;
   }
   return undefined;
 }
@@ -625,8 +541,8 @@ export function placeSceneLinkLegend(
 /**
  * Compute the automatic link-style legend and its anchored world rectangle
  * (trying empty corner pockets first when `anchor === "auto"`, else outside
- * `contentBounds`). Returns `undefined` when suppressed or when fewer than
- * two distinct styles are drawn.
+ * `contentBounds`). Returns `undefined` when suppressed or there are no
+ * meaningful rows.
  */
 export function buildSceneLinkLegend(input: BuildSceneLinkLegendInput): SceneLinkLegend | undefined {
   const anchor = input.anchor ?? "auto";
@@ -685,30 +601,20 @@ export function linkLegendSwatchGeometry(
   const strokeWidth = connectorStrokeWidth(style, widths);
   const dashArray = connectorDashArray(style.strokeStyle);
   const tipX = LINK_LEGEND_SWATCH_WIDTH - 2;
-  const lineEnd = style.arrowhead === "none" ? tipX : tipX - 8;
+  const hasArrow = style.arrowhead !== "none";
+  const lineEnd = hasArrow ? tipX - 8 : tipX;
   const linePath = `M2 8H${lineEnd}`;
   const arrowBaseX = tipX - 10;
 
-  if (style.arrowhead === "none") {
-    return {
-      viewBox: `0 0 ${LINK_LEGEND_SWATCH_WIDTH} ${LINK_LEGEND_SWATCH_HEIGHT}`,
-      width: LINK_LEGEND_SWATCH_WIDTH,
-      height: LINK_LEGEND_SWATCH_HEIGHT,
-      linePath,
-      stroke,
-      strokeWidth,
-      ...(dashArray === undefined ? {} : { dashArray }),
-    };
-  }
   return {
     viewBox: `0 0 ${LINK_LEGEND_SWATCH_WIDTH} ${LINK_LEGEND_SWATCH_HEIGHT}`,
     width: LINK_LEGEND_SWATCH_WIDTH,
     height: LINK_LEGEND_SWATCH_HEIGHT,
     linePath,
-    arrowPath: `M${arrowBaseX} 3L${tipX} 8L${arrowBaseX} 13Z`,
+    ...(hasArrow ? { arrowPath: `M${arrowBaseX} 3L${tipX} 8L${arrowBaseX} 13Z` } : {}),
     stroke,
     strokeWidth,
     ...(dashArray === undefined ? {} : { dashArray }),
-    arrowFill: stroke,
+    ...(hasArrow ? { arrowFill: stroke } : {}),
   };
 }

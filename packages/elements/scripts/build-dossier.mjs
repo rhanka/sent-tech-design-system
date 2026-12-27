@@ -180,8 +180,15 @@ async function buildDossier(input, outDir, entryFileNames, { lazyPainters = fals
         transform(source, id) {
           if (lazyPainters && id.endsWith("/CommentLayer.svelte")) return withoutFramedPage(source);
           if (!id.endsWith("/DiagramSceneFigure.svelte")) return;
+          if (lazyPainters) {
+            // The prepared dossier layout always supplies a LineMeasurer.
+            // Keep the default browser font probe in the mount and library builds.
+            const browserProbe = "const useBrowserMeasure = measureLines === undefined && measure === defaultCardMeasure;";
+            if (source.split(browserProbe).length !== 2) throw new Error("Could not specialize the Focus kit font measurement");
+            source = withoutFigureEditor(source).replace(browserProbe, "const useBrowserMeasure = false;");
+          }
           // Keep the kit on the synchronous layout path without a separate worker asset.
-          return (lazyPainters ? withoutFigureEditor(source) : source)
+          return source
             .replace('typeof Worker !== "undefined"', "false")
             .replace(
               'new Worker(new URL("./diagramLayout.worker.js", import.meta.url), { type: "module" })',
@@ -301,6 +308,9 @@ function verifyEmittedGraph(chunk, emittedPath, label, { forbidLazyPainters = fa
     // pinned adapter source out of the base while retaining it for editing.
     if (renderedModules.some(([id]) => normalizePath(id).endsWith("/presentation-pinned-adapter.js"))) {
       throw new Error("The dossier kit includes the unused presentation adapter source");
+    }
+    if (renderedModules.some(([id]) => normalizePath(id).endsWith("/diagramFontMeasure.js"))) {
+      throw new Error("The dossier kit includes the default browser font probe");
     }
     const authoredModules = renderedModules.filter(([id]) =>
       /\/diagram-canvas\/dist\/(?:r7Scene|layout\/authored)\.js$/.test(normalizePath(id)));

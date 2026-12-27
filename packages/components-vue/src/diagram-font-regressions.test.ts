@@ -42,6 +42,20 @@ for (const [host, measure] of [['Svelte', svelteMeasure], ['Vue', vueMeasure], [
     measure(frame, scene, sceneCardMeasure(defaultCardMeasure))?.edgeLabel?.('Link', 500, 1);
     expect(context.font).toContain('20px');
   });
+  it(`uses the ${host} leaf title font only when the figure opts in`, () => {
+    const frame = document.createElement('div');
+    frame.innerHTML = `<div class="st-diagramCard"><span class="st-diagramCard-title" style="font:700 24px Inter">Zone</span></div>
+      <div class="st-diagramCard" data-scene-kind="card"><span class="st-diagramCard-title" style="font:700 20px Inter">Leaf</span></div>`;
+    const optedIn = frame.cloneNode(true) as HTMLElement;
+    optedIn.querySelector<HTMLElement>('.st-diagramCard')!.style.setProperty('--st-diagramScene-measureLeafTitle', '1');
+    const context = { font: '', measureText: () => ({ width: 100 }) };
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never);
+    const scene = {} as SceneModel;
+    measure(frame, scene, defaultCardMeasure)?.('Title', 'title', 1000, 1);
+    expect(context.font).toContain('24px');
+    measure(optedIn, scene, defaultCardMeasure)?.('Title', 'title', 1000, 1);
+    expect(context.font).toContain('32px');
+  });
   it(`should measure missing ${host} slots at their rendered role sizes rather than the inherited 16px font (Carbon B2)`, () => {
     const frame = document.createElement('div');
     frame.innerHTML = '<div class="st-diagramCard" style="font:400 16px Inter"><span class="st-diagramCard-title" style="font:700 32px Inter">Title</span></div>';

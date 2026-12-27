@@ -125,7 +125,7 @@ describe("projected model chain E1 fold", () => {
 
     expect(unfolded.linkLegend).toBeDefined();
     expect(unfolded.linkLegend!.entries).toHaveLength(3);
-    expect(folded.linkLegend).toBeUndefined();
+    expect(folded.linkLegend?.entries.map((entry) => entry.label)).toEqual(["hands off"]);
   });
 
   it("should enforce zero route-spacing conflicts and valid views across every fold state", () => {

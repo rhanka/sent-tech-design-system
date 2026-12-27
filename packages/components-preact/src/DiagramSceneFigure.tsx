@@ -195,7 +195,7 @@ function SceneFigure({ figure, handle }: { figure: ResolvedSceneFigureProps; han
     pinch.current = undefined;
   }
 
-  const rows = useMemo(() => (scene === undefined ? [] : sceneTextRows(scene, figure.document, strings)), [scene, figure.document, strings.contains, strings.relationTypes, strings.archimateRelationshipTypes, strings.archimateRelationship]);
+  const rows = useMemo(() => (scene === undefined ? [] : sceneTextRows(scene, figure.document, figure.labels)), [scene, figure.document, figure.labels]);
 
   return (
     <figure

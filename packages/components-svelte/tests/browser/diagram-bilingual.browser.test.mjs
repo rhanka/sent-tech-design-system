@@ -9,7 +9,7 @@ import { build, preview } from "vite";
 
 const root = fileURLToPath(new URL("fixtures/diagram-bilingual/", import.meta.url));
 const outDir = await mkdtemp(join(tmpdir(), "st-diagram-bilingual-"));
-const config = { root, configFile: false, logLevel: "error", build: { outDir } };
+const config = { root, configFile: false, envDir: false, logLevel: "error", build: { outDir } };
 const captureDir = process.env.DIAGRAM_CAPTURE_DIR;
 const failures = [];
 let browser;
@@ -108,6 +108,7 @@ try {
         }
         if (scene === "archimate") {
           assert.ok(result.kickers.some((kicker) => kicker.includes(lang === "fr" ? "MÉTIER" : "BUSINESS")), name);
+          assert.deepEqual(result.rows, [], name);
         }
         if (captureDir) {
           await page.screenshot({ path: join(captureDir, `${name}.png`) });

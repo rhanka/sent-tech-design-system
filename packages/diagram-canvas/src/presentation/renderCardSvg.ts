@@ -26,6 +26,7 @@ import {
   type CardPresentationInput,
   type DiagramCardProps,
   type DiagramGlyphPaths,
+  type ProjectCardOptions,
 } from "./diagramCardModel.js";
 import {
   resolveDirectDiagramTone,
@@ -291,10 +292,11 @@ export function renderCardSvg(
  */
 export function renderCardSvgFromPresentation(
   presentation: CardPresentationInput | undefined,
-  opts: { entityId: string; toggle?: DiagramCardProps["toggle"]; measure?: CardLineMeasure },
+  opts: Pick<ProjectCardOptions, "entityId" | "toggle" | "profile"> & { measure?: CardLineMeasure },
 ): { kind: "card"; result: CardSvgResult } | { kind: "label" } {
   const resolved = projectCardProps(presentation, {
     entityId: opts.entityId,
+    profile: opts.profile,
     ...(opts.toggle === undefined ? {} : { toggle: opts.toggle }),
     resolveGlyph: getDiagramGlyph,
   });

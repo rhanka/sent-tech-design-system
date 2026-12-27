@@ -1273,7 +1273,7 @@ function layoutCardAt(
   anatomy: DiagramAnatomy | undefined,
   align: "left" | "center",
   originSlot = false,
-  completeTitle?: { readonly bodyLines: number; readonly size: number },
+  titleRetry?: { readonly size: number; readonly fittedBodyLines?: number },
 ): CardLayout {
   const icon = props.icon ?? "base";
   const suppressed = icon === "none";
@@ -1288,8 +1288,8 @@ function layoutCardAt(
     // Two body lines and two origin lines fit beneath the 70-unit header.
     base = { ...base, body: { ...base.body, size: 18 }, footer: { ...base.footer, size: 18 } };
   }
-  if (completeTitle !== undefined && completeTitle.size !== base.title.size) {
-    base = { ...base, title: { ...base.title, size: completeTitle.size } };
+  if (titleRetry !== undefined && titleRetry.size !== base.title.size) {
+    base = { ...base, title: { ...base.title, size: titleRetry.size } };
   }
   if (base !== normal) {
     const original = measure;
@@ -1408,7 +1408,7 @@ function layoutCardAt(
     }
     titleBudget = budgetWith(reservedBodyLines - yieldedBodyLines, kickerTexts.length - yieldedKickerLines);
   }
-  const titleTexts = completeTitle === undefined
+  const titleTexts = titleRetry === undefined
     ? fitSlot(props.title, "title", headerTextWidth, titleBudget)
     : wrapCompleteSlot(props.title, "title", headerTextWidth, measure);
   // Re-fit the yielding slots against their reduced budgets so they ellipsize
@@ -1464,8 +1464,9 @@ function layoutCardAt(
   }
   const bodySlot = subtitleMode ? "collapsed-subtitle" : "body";
   const bodySourceText = props.body.join("\n");
-  const completeBody = !collapsed && props.completeText ? wrapCompleteSlot(bodySourceText, "body", bodyWidth, measure) : undefined;
-  const completeHeight = bodyY + (completeBody?.length ?? completeTitle?.bodyLines ?? 0) * bodyHeight
+  const completeBody = !collapsed && (props.completeText || (titleRetry !== undefined && titleRetry.fittedBodyLines === undefined))
+    ? wrapCompleteSlot(bodySourceText, "body", bodyWidth, measure) : undefined;
+  const completeHeight = bodyY + (completeBody?.length ?? titleRetry?.fittedBodyLines ?? 0) * bodyHeight
     + (props.footer === undefined
       ? g.borderWidth + g.padding
       : footerReserve + extraFooterLines * footerHeight);
@@ -1473,7 +1474,7 @@ function layoutCardAt(
     ? contentTop + headerBlockHeight + g.padding + g.borderWidth
     : fixedSize?.height ?? (props.completeText
       ? Math.max(g.height, props.height ?? 0, completeHeight)
-      : Math.max(g.height + extraFooterLines * footerHeight, completeTitle === undefined ? 0 : Math.ceil(completeHeight)));
+      : Math.max(g.height + extraFooterLines * footerHeight, titleRetry === undefined ? 0 : Math.ceil(completeHeight)));
   const footerBottom = height - g.borderWidth - g.footerBottomInset;
   // Footer: wrapped as measured (never joined back), pinned bottom-up — the
   // last line's box bottom sits at footerBottom; the rule stays ruleMargin
@@ -1587,21 +1588,20 @@ export function layoutCard(props: DiagramCardProps, measure: CardLineMeasure): C
   if (!props.completeTitle || (supportsAuthoredGeometry && props.fixedSize)
     || !layout.diagnostics.some((diagnostic) => diagnostic.slot === "title" && diagnostic.reason === "truncated")) return layout;
 
-  // Keep the ordinary compact-to-full fallback and the space for any body
-  // lines it painted. Fit slightly smaller type before growing a card, since
-  // changing its footprint can reflow the diagram and move its routes.
+  // Keep the ordinary compact-to-full fallback. Try the existing footprint
+  // with the ordinary body budget first. A card that has to grow reserves
+  // space for the body wrapping from the recovered layout.
   const anatomy = layout.anatomyFallback ?? props.anatomy;
   const align = layout.anatomyFallback ? "left" : resolveDiagramAlign(anatomy, props.align);
-  const atSize = (size: number) => layoutCardAt(props, measure, anatomy, align, false, { bodyLines: layout.body.length, size });
-  let complete = atSize(anatomyCardGeometry(anatomy).title.size);
-  if (complete.box.height > layout.box.height || complete.headerBlockHeight > layout.headerBlockHeight) {
-    for (const size of [28, 24, 20, 16]) {
-      const candidate = atSize(size);
-      if (candidate.box.height > layout.box.height || candidate.headerBlockHeight > layout.headerBlockHeight) continue;
-      complete = candidate;
-      break;
-    }
+  const titleSize = anatomyCardGeometry(anatomy).title.size;
+  let complete: CardLayout | undefined;
+  for (const size of [titleSize, 28, 24, 20, 16]) {
+    const candidate = layoutCardAt(props, measure, anatomy, align, false, { size, fittedBodyLines: layout.body.length });
+    if (candidate.box.height > layout.box.height || candidate.headerBlockHeight > layout.headerBlockHeight) continue;
+    complete = candidate;
+    break;
   }
+  complete ??= layoutCardAt(props, measure, anatomy, align, false, { size: titleSize });
   return layout.anatomyFallback ? { ...complete, anatomyFallback: layout.anatomyFallback } : complete;
 }
 

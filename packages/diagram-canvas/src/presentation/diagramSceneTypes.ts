@@ -112,7 +112,7 @@ import type { SceneDocument, SceneView, ScenePresentation, SceneOccurrenceRef, S
     strictIcons?: boolean;
     /** Selectable start parity for alternating zone depth surfaces (`0` default, `1` flipped). */
     depthParityStart?: 0 | 1;
-    /** Automatic link-style legend anchor (`"right"` default; `"none"` suppresses; single-style scenes never emit one). */
+    /** Placement of the automatic legend. Use `"none"` to hide it. */
     legend?: LinkLegendAnchor;
     /** Optional custom labels for automatic link-style legend entries, keyed by `linkStyleKey(...)`. */
     legendLabels?: Readonly<Record<string, string>>;

@@ -67,6 +67,8 @@ With neither prop, a browser figure reads `<html lang>` after mounting. The serv
 
 Automatic legend rows use the figure locale first, then a recognizable supplied or authored legend title, then the host or browser page language, then English. Authored names and custom label strings remain caller-supplied.
 
+For figures where folded zones and leaf cards use different title sizes, set `--st-diagramScene-measureLeafTitle: 1` on the figure or an ancestor before mounting to base the browser’s title measurement on a leaf card.
+
 ## `DiagramSceneFigure` props (`@sentropic/design-system-svelte`)
 
 Scene inputs — `document` (the scene), `view` (optional retained source view

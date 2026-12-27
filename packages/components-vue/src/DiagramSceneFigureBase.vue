@@ -468,7 +468,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
         </div>
       </div>
     </div>
-  <DiagramSceneFallback :scene="scene" :document="props.document" :labels="strings" />
+  <DiagramSceneFallback :scene="scene" :document="props.document" :labels="props.labels" />
   <div v-if="sequenceTable !== ''" class="st-diagramSequence-fallback" v-html="sequenceTable" />
   </figure>
 </template>

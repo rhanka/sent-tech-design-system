@@ -13,6 +13,7 @@ import { CURRENT_SCHEMA_VERSION, DIAGRAM_PRESENTATION_CONTRACT_PIN, DIAGRAM_PRES
 import { shippedSceneBindings, shippedSceneRegistry } from '@sentropic/diagram-canvas/diagramSceneModel';
 
 import { flowFixture, flowMeasure } from '../../diagram-canvas/test-support/flowFixture.js';
+import { legendWordLocales, legendWordsCases } from '../../diagram-canvas/test-support/legendWordsFixture.js';
 import {
   PROJECTED_CHAIN_TARGET_WIDTH,
   PROJECTED_CHAIN_WINDOW_HEIGHT,
@@ -41,6 +42,21 @@ function mount(component: VaporComponent, props: Record<string, unknown>, intero
   if (interop) app.use(vaporInteropPlugin);
   apps.push(app);
   const vm = app.mount(root); return { root, vm };
+}
+
+for (const locale of legendWordLocales) {
+  it.each(legendWordsCases(locale))(`${locale} Vue Vapor: $name`, async ({ props, rows, authored }) => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+    const { root } = mount(DiagramSceneFigure, props);
+    await nextTick();
+    const legend = root.querySelector(authored ? '[data-authored-legend]' : '[data-scene-legend]');
+    expect(Array.from(legend?.querySelectorAll('.st-diagramSceneFigure-legendLabel') ?? [], (row) => row.textContent)).toEqual(rows);
+    expect(Boolean(legend)).toBe(rows.length > 0);
+    if (authored) {
+      expect(root.querySelector('.st-diagramSceneFigure-legendKey')?.textContent).toBe('Core Services');
+      expect(root.querySelector('[data-scene-legend]')).toBeNull();
+    }
+  });
 }
 
 it('warns on a long rendered Button label in native Vapor', async () => {

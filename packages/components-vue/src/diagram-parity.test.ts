@@ -932,7 +932,7 @@ describe('scene host DOM and camera/fold behavior', () => {
         { id: 'ext' },
       ],
       [
-        { from: 'a', to: 'b', label: 'dotted-open' },
+        { from: 'a', to: 'b', label: 'observes' },
         { from: 'b', to: 'ext', label: 'emphasis-none' },
         { from: 'a', to: 'ext', label: 'proposed-emphasis' },
       ],

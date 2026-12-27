@@ -206,7 +206,9 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
     containerPadding:input.metrics?.containerPadding,r7Connectors:scene.r7Connectors,resolveGlyph:input.resolveGlyph??getDiagramGlyph,
   };
   const drawNode=(node:SceneNodeModel)=>{
-    const authoredLegendAttr=scene.r7Connectors&&node.presentation?.form==='legend'?' data-authored-legend=""'+legendLang:'';
+    const authoredLegendAttr=scene.r7Connectors&&node.presentation?.form==='legend'
+      ? ' data-authored-legend=""'+(scene.locale === undefined && input.legendTitle === undefined ? '' : legendLang)
+      : '';
     const placed=(content:string)=>`<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${content}</g>`;
     const element=sceneElement(node,()=>node.rect,elements);
     if(element.role==='label'){

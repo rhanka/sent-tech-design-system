@@ -438,6 +438,22 @@ it("resolves the page language for automatic ArchiMate labels across Svelte and 
     for (const figure of figures) {
       expect(figure.querySelector('[aria-label="Zoom in"]')).toBeTruthy();
       expect(figure.querySelector('[aria-label="Zoom avant"]')).toBeNull();
+      expect(figure.querySelector(".st-diagramSceneFigure-fallback")?.textContent).toContain("Realization");
+    }
+    document.documentElement.lang = "";
+    await svelteView.rerender({ ...props, locale: undefined });
+    await vueStandard.setProps({ locale: undefined });
+    await vueNumbered.setProps({ locale: undefined });
+    await tick();
+    await nextTick();
+    for (const figure of figures) {
+      expect(figure.querySelector(".st-diagramSceneFigure-fallback")?.textContent).toContain("realization");
+    }
+    document.documentElement.lang = "en-CA";
+    await tick();
+    await nextTick();
+    for (const figure of figures) {
+      expect(figure.querySelector(".st-diagramSceneFigure-fallback")?.textContent).toContain("Realization");
     }
   } finally {
     svelteView.unmount();

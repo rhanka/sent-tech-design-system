@@ -87,7 +87,11 @@ export function fixture(name) {
     return { ...common, ...r7AuthoredLegendFixture(false) };
   }
   if (name === 'r7-category-tone') {
-    return { ...common, ...r7CategoryToneFixture({ folded: false }) };
+    return {
+      ...common, ...r7CategoryToneFixture({ folded: false }),
+      // Preserve the wording in the approved R7 brand artwork.
+      legendLabels: { 'dashed:arrow:default': 'Proposé (pointillés)' },
+    };
   }
   if (name === 'r7-nested-styles') {
     return { ...common, ...r7NestedStylesFixture() };

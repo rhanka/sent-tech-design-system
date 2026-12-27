@@ -60,7 +60,8 @@ for (const locale of legendWordLocales) {
     expect(legend?.all().filter((node) => node.attributes.class === "st-diagramSceneFigure-legendLabel").map(text) ?? []).toEqual(rows);
     expect(Boolean(legend)).toBe(rows.length > 0);
     if (authored) {
-      expect(text(legend!)).toContain("Core Services");
+      const category = nodes.find((node) => node.attributes.class?.includes("st-diagramSceneFigure-legendKeyText"));
+      expect(category && text(category)).toBe("Core Services");
       expect(nodes.some((node) => "data-scene-legend" in node.attributes)).toBe(false);
     }
   });
