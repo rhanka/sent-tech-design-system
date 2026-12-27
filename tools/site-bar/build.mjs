@@ -32,7 +32,11 @@ const result = await build({
     svelte({configFile:false, compilerOptions:{dev:false}, onwarn(warn,handler){ if(warn.code==='compiler_error') handler(warn) }})
   ],
   define: Object.fromEntries(Object.entries(definitions).map(([k,v])=>[k,JSON.stringify(v)])),
-  resolve: { alias:{'@ds':ds,'@chat':chat}, dedupe:['svelte'] },
+  resolve: { alias:{
+    '@ds':ds,'@chat':chat,
+    '@sentropic/chat-ui/utils/model-selection':resolve(chat,'utils/model-selection.ts'),
+    '@catalog':resolve(repo,'../header-mobile/packages/llm-mesh/src/catalog.ts')
+  }, dedupe:['svelte'] },
   build: { write:false, target:'es2022', minify:true, cssMinify:true, cssCodeSplit:false,
     lib: {entry: resolve(here,'main.js'), formats:['iife'], name:'Demo'}, assetsInlineLimit:1000000 }
 })
