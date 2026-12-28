@@ -16,7 +16,8 @@
     "déclare : l'amont (`upstream`), le paquet installé qui le porte (`package`,",
     "version épinglée par `package-lock.json`), les paquets publiables concernés",
     "(`for`, par nom de manifeste), les préfixes `dist/browser/` couverts",
-    "(`assets`, sans le hash vite), le ou les textes de notice relus à chaque",
+    "(`assets`, sans le hash vite) ou des fichiers publiés (`distFiles`),",
+    "le ou les textes de notice relus à chaque",
     "génération depuis l'amont installé (`licenseFrom`, tableau accepté), et les",
     "aiguilles (`needles`, sous-chaînes exactes) que la garde du tarball exige",
     "dans les notices embarquées. Le générateur ne mesure pas la présence dans",
@@ -62,6 +63,21 @@
     }
   ],
   "bundled": [
+    {
+      "id": "generated-bpmn-profile",
+      "upstream": "bpmn-moddle",
+      "package": "bpmn-moddle",
+      "for": ["@sentropic/diagram-core"],
+      "distFiles": ["dist/profiles/generated/bpmn.js", "dist/profiles/generated/bpmn.d.ts"],
+      "spdx": "MIT",
+      "licenseFrom": "node_modules/bpmn-moddle/LICENSE",
+      "needles": ["camunda Services GmbH", "Permission is hereby granted"],
+      "holders": ["camunda Services GmbH"],
+      "homepage": "https://github.com/bpmn-io/bpmn-moddle",
+      "what": "Le profil bpmn@2 généré par tools/diagram-profile-gen/bpmn.mjs à partir du descripteur BPMN.",
+      "why": "Le paquet publie les données dérivées du descripteur sans installer bpmn-moddle chez le consommateur.",
+      "obligation": "La licence MIT exige la conservation de la notice de droit d’auteur et de la permission ci-dessous."
+    },
     {
       "id": "modal-svelte",
       "upstream": "Svelte",

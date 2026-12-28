@@ -34,12 +34,14 @@ The five framework packages expose `DiagramView` through `./diagram-view`. The e
 
 | Order | Release | Direct requirements |
 | --- | --- | --- |
-| 1 | `diagram-canvas-v0.38.0` | Diagram Core 0.23.0 |
-| 2 | `svelte-v0.77.0` | Canvas 0.38.0 |
-| 3 | `react-v0.43.0` | Canvas 0.38.0 |
-| 4 | `preact-v0.4.0` | Canvas 0.38.0 and React 0.43.0 for the build checks |
-| 5 | `angular-v0.43.0` | Canvas 0.38.0 and Preact 0.4.0 |
-| 6 | `vue-v0.70.0-next.0` on `next` | Canvas 0.38.0 and the optional Elements 0.27.0 peer |
+| 1 | `diagram-core-v0.24.0` | — |
+| 2 | `diagram-canvas-v0.38.0` | Diagram Core 0.24.0 |
+| 3 | `svelte-v0.77.0` | Canvas 0.38.0 |
+| 4 | `react-v0.43.0` | Canvas 0.38.0 |
+| 5 | `preact-v0.4.0` | Canvas 0.38.0 and React 0.43.0 for the build checks |
+| 6 | `angular-v0.43.0` | Canvas 0.38.0 and Preact 0.4.0 |
+| 7 | `elements-v0.28.0` | Canvas 0.38.0 and Svelte 0.77.0 |
+| 8 | `vue-v0.70.0-next.0` on `next` | Canvas 0.38.0 and the optional Elements 0.28.0 peer |
 
 The other workspaces take the updated pins on their next release. Citation Svelte adds `^0.77.0` to its existing peer ranges.
 

@@ -22,6 +22,43 @@ Ce qui n'a **pas** été cherché : tout amont non déclaré dans
 de ces données-là, et non un constat d'absence générale de code tiers dans
 ce paquet.
 
+### bpmn-moddle — groupé depuis `bpmn-moddle` 10.3.1 — MIT
+
+**Ce qui est groupé.** Le profil bpmn@2 généré par tools/diagram-profile-gen/bpmn.mjs à partir du descripteur BPMN.
+
+**Présence déclarée.** Fichiers publiés : `dist/profiles/generated/bpmn.js`, `dist/profiles/generated/bpmn.d.ts`.
+
+**Pourquoi c'est une redistribution.** Le paquet publie les données dérivées du descripteur sans installer bpmn-moddle chez le consommateur.
+
+**Obligation.** La licence MIT exige la conservation de la notice de droit d’auteur et de la permission ci-dessous.
+
+**Titulaires.** camunda Services GmbH.
+**Amont.** https://github.com/bpmn-io/bpmn-moddle
+
+**Notice intégrale**, telle que publiée par l'amont dans `node_modules/bpmn-moddle/LICENSE` :
+
+> The MIT License (MIT)
+>
+> Copyright (c) 2014 camunda Services GmbH
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in
+> all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+> THE SOFTWARE.
+
 ## 2. Dépendances installées avec ce paquet
 
 Aucune. Ce paquet ne déclare aucune dépendance tierce : installer ce paquet

@@ -5,7 +5,8 @@
 - DiagramView is available in Svelte, React, Preact, Vue and Angular. Choose Simple, Atlas, ArchiMate or BPMN for architecture, workflow, data flow, sequence, lifecycle, tables, classes, trees and timelines. The file layout keeps the positions of an imported BPMN diagram.
 - The optional editor opens over the drawing for retained Atlas and ArchiMate architecture views. BPMN diagrams are read-only.
 - At 100%, DiagramView, DiagramSceneFigure and the static SVG renderers use the Atlas reference card as their display limit. A theme can lower the limit. Fit and fullscreen keep small drawings centred.
-- Canvas 0.38.0, Svelte 0.77.0, React 0.43.0, Preact 0.4.0, Angular 0.43.0 and Vue 0.70.0-next.0 ship together. Vue remains on the next channel.
+- Diagram Core 0.24.0 adds the generated `bpmn@2` profile, its registry entries and its binding.
+- Core 0.24.0, Canvas 0.38.0, Svelte 0.77.0, React 0.43.0, Preact 0.4.0, Angular 0.43.0, Elements 0.28.0 and Vue 0.70.0-next.0 ship together. Elements includes the updated dossier and Focus diagram readers. Vue remains on the next channel.
 
 ## Unreleased — Bilingual diagrams and complete Atlas titles
 

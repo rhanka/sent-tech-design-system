@@ -622,7 +622,7 @@ function renderBundled(rootDir, bundled, manifestName) {
   const out = [];
   const applicable = bundled.filter(({ entry }) => (entry.for ?? []).includes(manifestName));
   if (applicable.length === 0) return out;
-  out.push(
+  if (applicable.some(({ entry }) => entry.assets)) out.push(
     "Le contenu ci-dessous n'est pas une dépendance : il est **groupé dans le",
     "`dist/` publié** (binaires et données embarqués par le build navigateur).",
     "Nous en distribuons donc une copie, et les notices qui l'accompagnent",
@@ -637,9 +637,9 @@ function renderBundled(rootDir, bundled, manifestName) {
     out.push("");
     out.push(`**Ce qui est groupé.** ${entry.what}`);
     out.push("");
-    out.push(
-      `**Présence déclarée.** Préfixes \`dist/browser/\` couverts : ${entry.assets.map((prefix) => `\`${prefix}\``).join(", ")}.`,
-    );
+    const paths = entry.distFiles ?? entry.assets;
+    const location = entry.distFiles ? "Fichiers publiés" : "Préfixes `dist/browser/` couverts";
+    out.push(`**Présence déclarée.** ${location} : ${paths.map((path) => `\`${path}\``).join(", ")}.`);
     out.push("");
     out.push(`**Pourquoi c'est une redistribution.** ${entry.why}`);
     out.push("");
