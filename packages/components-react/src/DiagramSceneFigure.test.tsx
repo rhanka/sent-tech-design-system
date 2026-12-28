@@ -3,6 +3,13 @@ import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { legendWordLocales, legendWordsCases } from "../../diagram-canvas/test-support/legendWordsFixture.js";
 import { DiagramSceneFigure } from "./index.js";
+import { atlasTitles, expectAtlasTitles } from "../../diagram-canvas/tests/host-support/atlasTitles.js";
+
+it.each(legendWordLocales)("%s React keeps the Atlas title size", locale => {
+  const props = atlasTitles(locale);
+  const { container } = render(<DiagramSceneFigure {...props} />);
+  expectAtlasTitles(container, props);
+});
 
 afterEach(() => {
   cleanup();

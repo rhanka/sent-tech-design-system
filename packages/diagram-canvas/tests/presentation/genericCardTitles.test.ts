@@ -9,9 +9,73 @@ import {
   text,
   type SemanticDocument,
 } from "@sentropic/diagram-core";
-import { cardLineMeasurer, type CardLayout } from "../../src/presentation/diagramCardModel.js";
+import {
+  CARD_GEOMETRY, COMPLETE_CARD_GEOMETRY, cardLineMeasurer, lineBoxHeight, type CardLayout,
+} from "../../src/presentation/diagramCardModel.js";
 import { renderCardSvgFromPresentation } from "../../src/presentation/renderCardSvg.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
+import { atlasTitles } from "../../test-support/atlasTitles.js";
+
+function expectFullSize(card: CardLayout) {
+  const height = lineBoxHeight(CARD_GEOMETRY.title.size);
+  for (const [index, line] of card.title.entries()) {
+    expect(line.size).toBe(32);
+    if (index > 0) expect(line.baseline - card.title[index - 1]!.baseline).toBe(height);
+  }
+  expect(card.title.at(-1)!.baseline + height - 32).toBeLessThanOrEqual(card.bodyArea.top);
+  expect(card.bodyBottom).toBeLessThanOrEqual(card.bodyArea.bottom);
+}
+
+it("uses the free height of the original Atlas card for three full-size lines", () => {
+  const title = "Coordination interservices des demandes urgentes";
+  const output = renderCardSvgFromPresentation({ form: "card", anatomy: "v2", text: { title } },
+    { entityId: "entity:coordination", profile: "generic@2" });
+  if (output.kind !== "card" || output.result.kind !== "rendered") throw new Error("Expected a rendered card");
+  const { layout } = output.result;
+  expect(layout.box).toEqual({ width: 460, height: 200 });
+  expect(layout.title.map(line => line.text)).toEqual(["Coordination", "interservices des", "demandes urgentes"]);
+  expectFullSize(layout);
+});
+
+it("uses one width increment when both the heading and the description overflow", () => {
+  const title = "Route registre MCP par app (cible)";
+  const card = { form: "card", text: {
+    kicker: "Service", title, body: "Portée de lecture\nAccès délégué", detail: "Audit des accès", footer: "MCP",
+  } } as const;
+  const output = renderCardSvgFromPresentation(card, { entityId: "entity:route", profile: "generic@2" });
+  if (output.kind !== "card" || output.result.kind !== "rendered") throw new Error("Expected a rendered card");
+  const { layout } = output.result;
+  expect(layout.title.map(line => line.text).join(" ")).toBe(title);
+  expectFullSize(layout);
+  expect(layout.box.width).toBe(CARD_GEOMETRY.width + COMPLETE_CARD_GEOMETRY.widthStep);
+  expect(layout.box.height).toBeGreaterThan(CARD_GEOMETRY.height);
+  expect(layout.body).toHaveLength(CARD_GEOMETRY.allocatedLines.body);
+  expect(layout.bodyBottom).toBeLessThan(layout.ruleY!);
+});
+
+for (const locale of ["fr", "en"] as const) {
+  it.each([320, 390, 1440])(`keeps the ${locale} cluster-mesh titles whole at 32 px in SVG at %i`, targetWidth => {
+    const input = atlasTitles(locale);
+    const seen: string[] = [];
+    const { svg, scene } = renderSceneSvg({ ...input, targetWidth }, {
+      onComponentLayout(node, card) {
+        if (!("title" in card)) throw new Error("Expected a card");
+        const { title, body, footer } = input.presentation.entities[node.occurrence]!.text;
+        seen.push(node.occurrence);
+        expect(card.title.map(line => line.text).join(" ")).toBe(title);
+        expect(card.title.length).toBeLessThanOrEqual(2);
+        expectFullSize(card);
+        expect(card.box).toMatchObject({ width: node.rect.width, height: node.rect.height });
+        expect(card.body.map(line => line.text).join(" ")).toBe(body);
+        expect(card.footerLines.map(line => line.text).join(" ")).toBe(footer);
+        expect(card.bodyBottom).toBeLessThan(card.ruleY!);
+      },
+    });
+    expect(seen.sort()).toEqual(Object.keys(input.presentation.entities).sort());
+    expect(scene.nodes.some(node => node.rect.height > CARD_GEOMETRY.height)).toBe(true);
+    expect(svg).toContain('font-size="32"');
+  });
+}
 
 it.each([
   ["Coordination interservices des demandes urgentes", " "],
@@ -43,6 +107,7 @@ it.each([
   expect(rendered.result.status).toBe("laid-out");
   expect(rendered.result.view?.presentation?.diagram?.entities["occurrence:e.coordination"]).not.toHaveProperty("completeTitle");
   expect(card?.title.map((line) => line.text).join(separator)).toBe(title);
+  expectFullSize(card!);
   for (const line of card!.title) expect(rendered.svg).toContain(`>${line.text}</text>`);
   expect(card?.body.map((line) => line.text).join(" ")).toBe("Délai de réponse");
   expect(card?.footerLines.map((line) => line.text).join(" ")).toBe("Suivi");
@@ -90,6 +155,7 @@ it("gives the rewrapped body room between a recovered title and the footer in di
   const recovered = render("generic@2");
   expect(original.diagnostics).toContainEqual(expect.objectContaining({ slot: "title", reason: "truncated" }));
   expect(recovered.layout.headerBlockHeight).toBeGreaterThan(original.layout.headerBlockHeight);
+  expectFullSize(recovered.layout);
   expect(recovered.layout.body.length).toBeGreaterThan(original.layout.body.length);
   expect(recovered.layout.title.map(({ text }) => text).join("")).toBe(title);
   expect(recovered.layout.body.map(({ text }) => text).join(" ")).toBe(body);
