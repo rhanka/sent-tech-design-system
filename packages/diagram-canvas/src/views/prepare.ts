@@ -26,7 +26,7 @@ export function prepareView(source: ViewSource, view: ViewOptions) {
   const labels = viewLabels(view.locale, view.labels);
   const selected = view.notation ?? (file ? "bpmn" : fallback.notation);
   const positioned = file && file.positions.boxes.size > 0;
-  const folded = new Set(view.collapsed ?? file?.closed);
+  const folded = new Set(view.collapsed ?? ("closed" in source ? source.closed : undefined));
   const opening = !!file && folded.size === file.closed.length && file.closed.every(id => folded.has(id));
   const initial = file ? (selected === "bpmn" && positioned ? "file" : "workflow") : fallback.layout;
   const id = view.layout === "file" && selected !== "bpmn" && file ? "workflow" : view.layout ?? initial;

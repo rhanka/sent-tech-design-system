@@ -49,6 +49,10 @@
       "types": "./dist/editor/index.d.ts",
       "import": "./dist/editor/index.js"
     },
+    "./editor/controller": {
+      "types": "./dist/editor/controller.d.ts",
+      "import": "./dist/editor/controller.js"
+    },
     "./editor/core": {
       "types": "./dist/editor/core/index.d.ts",
       "import": "./dist/editor/core/index.js"

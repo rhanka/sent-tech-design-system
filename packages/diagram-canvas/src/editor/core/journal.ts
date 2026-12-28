@@ -137,7 +137,7 @@ export function sameEditorHead(a: EditorHead, b: EditorHead): boolean {
   return true;
 }
 
-function decodeJournal(
+export function decodeJournal(
   raw: string | null,
   initial: EditorProjectV1,
   authorizedProfile: ProfileId,

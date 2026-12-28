@@ -1,4 +1,4 @@
-import type { Entity, Relation, SemanticDocument, ViewDocument } from "@sentropic/diagram-core";
+import type { DiagramPlacement, DiagramState, Entity, Relation, SemanticDocument, ViewDocument } from "@sentropic/diagram-core";
 import { stateTransitionLabel } from "../presentation/lifecycle.js";
 import type { Card, Graph, Link } from "./model.js";
 
@@ -13,6 +13,19 @@ const compare = (key: string) => (a: Entity | Relation, b: Entity | Relation) =>
 export interface DocumentSource {
   readonly document: SemanticDocument;
   readonly view?: ViewDocument;
+  /** Explicit opt-in to retained coordinates. Other sources keep computed placement. */
+  readonly authored?: { readonly placement?: DiagramPlacement | undefined };
+  readonly closed?: readonly string[];
+}
+
+export function sourceForView(state: DiagramState & {
+  readonly placements?: Readonly<Record<string, DiagramPlacement>>;
+  readonly folds?: Readonly<Record<string, readonly string[]>>;
+}, id: string) {
+  const view = state.views[id];
+  if (!view || view.viewId !== id || view.semanticDocumentId !== state.document.documentId)
+    throw Error("Unknown diagram view");
+  return { document: state.document, view, authored: { placement: state.placements?.[id] }, closed: state.folds?.[id] ?? [] };
 }
 
 /** Project the selected occurrences. Resolve endpoints by role even when stored in reverse order. */

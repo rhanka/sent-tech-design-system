@@ -24,17 +24,49 @@ import { archimate } from "./notations/archimate.js";
 import type { LayoutId, Shape, ViewOptions, ViewPlan } from "./index.js";
 export type { Shape };
 export { jsxStyle } from "./jsxStyle.js";
+export { sourceForView } from "./project.js";
 
 const layouts = { sequence, class: classes, tree, timeline, workflow, dataflow, lifecycle, architecture,
   erd };
 
 export interface DiagramViewProps extends Omit<ViewOptions, "title" | "containerWidth"> {
+  readonly editing?: import("../editor/controller.js").ViewEditingCapability;
   readonly scene: ViewSource | string;
   readonly title?: string;
   readonly selected?: string | null;
   readonly onCollapsedChange?: (ids: readonly string[]) => void;
   readonly onSelect?: (id: string) => void;
   readonly onNavigate?: (id: string) => void;
+}
+
+/** Cheap eligibility check before a host offers Edit or calls its loader.
+ * Only retained, occurrence-bound sources can be handed off. No editor import. */
+export function editingFor({ scene, editing, layout, notation }: DiagramViewProps) {
+  if (editing?.enabled && matchesView(scene, editing.binding, layout, notation)) return editing;
+}
+
+export function matchesView(scene: DiagramViewProps["scene"], b: import("../editor/controller.js").ViewBinding,
+  layout?: LayoutId, notation?: ViewOptions["notation"]) {
+  if (typeof scene === "string" || "positions" in scene || !("document" in scene) || !scene.view || !scene.authored) return false;
+  const p = b.project, v = scene.view;
+  const expected = b.profile === "generic@2" ? "atlas" : b.profile === "archimate@2" ? "archimate" : undefined;
+  if (!expected || (notation && notation !== expected) || (layout && layout !== "architecture") ||
+      p.profile !== b.profile || p.document.profileRefs.length !== 1 || p.document.profileRefs[0] !== b.profile ||
+      p.projectId !== b.projectId || b.documentId !== p.document.documentId || v.semanticDocumentId !== b.documentId ||
+      p.document !== scene.document || b.activeViewId !== v.viewId || p.views[v.viewId] !== v ||
+      scene.authored.placement !== p.placements[v.viewId] ||
+      (b.coverage !== "complete" && b.coverage !== "local-only") ||
+      !b.allowedActions.some(a => ["move", "fold", "remove", "undo", "redo"].includes(a) ||
+        (b.coverage === "complete" && ["add", "connect", "edit-label", "retype"].includes(a)))) return false;
+  if ("settings" in p) {
+    const settings = p.settings[v.viewId];
+    if (settings?.layout !== "architecture" || settings.notation !== expected) return false;
+  }
+  for (const link of Object.values(v.relationOccurrences)) {
+    if (!p.document.relations[link.relation] || link.endpoints.some(end => end.semanticTarget ||
+        !(v.entityOccurrences[end.occurrence] || v.portOccurrences[end.occurrence]))) return false;
+  }
+  return true;
 }
 
 type Command = "out" | "in" | "fit" | "actual" | "fold" | "layout";
@@ -111,6 +143,10 @@ interface Target {
  * renders can never replace the committed scene, handlers or focus. */
 export class DiagramViewHost {
   private current?: ViewFrame;
+  private echo: ViewSource | undefined;
+
+  /** Mark only the exact accepted source as a continuation of this mount. */
+  acceptScene(scene: ViewSource) { this.echo = scene; }
   private diagramIndex: number | undefined;
   private folds: readonly string[] | undefined;
   private placement: LayoutId | undefined;
@@ -128,7 +164,7 @@ export class DiagramViewHost {
     const labels = viewLabels(props.locale, props.labels);
     const title = props.title ?? labels.viewport;
     const previous = this.current?.props;
-    const same = previous?.scene === props.scene;
+    const same = !!previous && (previous.scene === props.scene || props.scene === this.echo);
     const placement = same && previous.layout === props.layout && previous.notation === props.notation ? this.placement : undefined;
     try {
       const cached = same ? this.current?.file : undefined;
@@ -136,7 +172,8 @@ export class DiagramViewHost {
       const source = cached && (index === undefined || index === cached.diagramIndex) ? cached
         : typeof props.scene === "string" ? readBpmn(props.scene, index)
         : "positions" in props.scene && index !== undefined ? readBpmn(props.scene.xml, index) : props.scene;
-      const collapsed = props.collapsed ?? (same ? this.folds : undefined) ?? ("closed" in source ? source.closed : []);
+      const collapsed = props.collapsed ?? (same && props.scene !== this.echo ? this.folds : undefined)
+        ?? ("closed" in source ? source.closed : undefined) ?? [];
       const options = { ...props, containerWidth: this.containerWidth, title, collapsed, ...(placement && { layout: placement }) };
       const plan = drawing(source, options, props.selected === undefined && same ? this.selected : props.selected);
       const controls: Control[] = [];
@@ -159,7 +196,9 @@ export class DiagramViewHost {
 
   commit(frame: ViewFrame, surface: Surface, focus: (id: string) => void) {
     const prev = this.current?.props;
-    if (prev?.scene !== frame.props.scene || this.current?.file?.diagramIndex !== frame.file?.diagramIndex) {
+    const replaced = !prev || (prev.scene !== frame.props.scene && frame.props.scene !== this.echo);
+    this.echo = undefined;
+    if (replaced || this.current?.file?.diagramIndex !== frame.file?.diagramIndex) {
       this.diagramIndex = frame.file?.diagramIndex;
       if (this.drag && surface.hasPointerCapture(this.drag.pointerId))
         surface.releasePointerCapture(this.drag.pointerId);
@@ -168,7 +207,7 @@ export class DiagramViewHost {
       this.scale = this.selected = this.focusId = undefined;
       surface.scrollLeft = surface.scrollTop = 0;
     }
-    if (prev?.scene !== frame.props.scene || prev.layout !== frame.props.layout || prev.notation !== frame.props.notation)
+    if (replaced || prev.layout !== frame.props.layout || prev.notation !== frame.props.notation)
       this.placement = undefined;
     this.current = frame;
     if (!frame.error) this.folds = frame.collapsed;

@@ -29,6 +29,13 @@ import {
 
 export const EDITOR_GEOMETRY_LIMIT = 100_000 as const;
 
+/** Verify the shipped row for the single authorized profile on every validation.
+ * A gesture need not hash the declarations for unrelated document types. */
+export function editorBindings(profile: ProfileId): ExecutorProfileBindings {
+  return { schemaVersion: shippedExecutorBindings.schemaVersion,
+    rows: shippedExecutorBindings.rows.filter(row => row.profileId === profile) };
+}
+
 export const LEGACY_COOPERATION_SCHEMAS = [
   "ds:cooperation-constraints/1",
   "ds:cooperation-constraints/2",

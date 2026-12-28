@@ -34,6 +34,7 @@ import {
 } from "../../core/contracts.js";
 import { archimateLegalEnds, archimateRelationKinds } from "./relations.js";
 import { archimateRetypes } from "./retypes.js";
+import { editorBindings } from "../../core/project.js";
 
 export const ARCHIMATE_PACK_VERSION = "archimate-pack/1" as const;
 
@@ -200,7 +201,7 @@ function validateContext(context: EditorPackContext): readonly EditorReason[] {
   // Full Core validation on top of the pack-level derived checks.
   for (const diagnostic of validateDocument(context.document, {
     registry: allProfilesRegistry,
-    bindings: shippedExecutorBindings,
+    bindings: editorBindings(ARCHIMATE2_PROFILE_ID),
   })) {
     reasons.push({
       code: diagnostic.code,
