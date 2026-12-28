@@ -47,7 +47,7 @@ The other workspaces take the updated pins on their next release. Citation Svelt
 
 ### Bilingual diagrams and complete Atlas titles
 
-These minor versions add language inputs and deliver complete card titles across the five frameworks. Finish the site controls releases first, including Elements 0.26.0. Publish from the merged commit in the order below. Wait for each post-publish check and registry propagation before continuing.
+These published versions added language inputs and complete card titles across the five frameworks. The table records their release order.
 
 | Order | Release | Direct requirements for this group |
 | --- | --- | --- |
