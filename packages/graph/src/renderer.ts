@@ -159,11 +159,7 @@ function isWebGL2(context: GraphContext): context is WebGL2RenderingContext {
   return typeof (context as WebGL2RenderingContext).drawArraysInstanced === "function";
 }
 
-function acquireContext(
-  canvas: GraphCanvasLike | null,
-  options: GraphRendererOptions,
-  wantInstancedShapes: boolean,
-): GraphContext | null {
+function acquireContext(canvas: GraphCanvasLike | null, options: GraphRendererOptions): GraphContext | null {
   if (!canvas) {
     return null;
   }
@@ -175,7 +171,7 @@ function acquireContext(
       // golden harness's synchronous gl.readPixels right after render(); keep
       // the buffer alive for that path so the read is reliable across runners
       // (plan §4.2 / R18). The default (legacy/users) keeps the lean `false`.
-      preserveDrawingBuffer: wantInstancedShapes,
+      preserveDrawingBuffer: resolveInstancedShapes(options),
     };
     return (
       (canvas.getContext("webgl2", contextOptions) as GraphContext | null) ??
@@ -1186,8 +1182,7 @@ export function createGraphRenderer(
   options: GraphRendererOptions = {},
 ): GraphRenderer {
   const requestedBackend = options.backend ?? "auto";
-  const wantInstancedShapes = resolveInstancedShapes(options);
-  const context = requestedBackend === "canvas2d" ? null : acquireContext(canvas, options, wantInstancedShapes);
+  const context = requestedBackend === "canvas2d" ? null : acquireContext(canvas, options);
   const fallbackContext = context || requestedBackend === "webgl" ? null : acquire2DContext(canvas);
   const resources = context ? createRenderResources(context) : null;
   const pixelRatio = Math.max(Number.EPSILON, options.pixelRatio ?? 1);
@@ -1205,6 +1200,7 @@ export function createGraphRenderer(
   // node shapes are drawn by the instanced-shape renderer (radius-as-radius). The
   // legacy point-sprite path stays for the default (flag off), so users on the
   // unchanged canvas2d/point-sprite path see no difference.
+  const wantInstancedShapes = resolveInstancedShapes(options);
   const shapeRenderer: WebGLShapeRenderer | null =
     wantInstancedShapes && context && isWebGL2(context) ? createWebGLShapeRenderer(context) : null;
   const usesInstancedShapes = shapeRenderer !== null;

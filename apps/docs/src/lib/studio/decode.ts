@@ -1,7 +1,6 @@
 import type { Candidate, Citation, Graph, StudioDataset } from "@sentropic/graph/studio";
 
-// Remove when Engram publishes its bundle again.
-const QUEUE_SCHEMA = "graphify_ontology_reconciliation_candidates_response_v1";
+const QUEUE_SCHEMA = "ontology_reconciliation_candidates_response_v1";
 const id = (x: unknown): x is string => typeof x === "string" && x.trim().length > 0;
 const list = (x: unknown) => x === undefined || (Array.isArray(x) && x.every(id));
 
@@ -9,7 +8,8 @@ const list = (x: unknown) => x === undefined || (Array.isArray(x) && x.every(id)
 export function decodeQueue(input: unknown, ids?: Set<string>): StudioDataset["queue"] {
   if (!input || typeof input !== "object") return undefined;
   const q = input as Record<string, unknown>;
-  if (q.schema !== QUEUE_SCHEMA || !Array.isArray(q.items)
+  if (typeof q.schema !== "string" || (q.schema !== QUEUE_SCHEMA && !q.schema.endsWith("_" + QUEUE_SCHEMA))
+    || !Array.isArray(q.items)
     || typeof q.total !== "number" || !Number.isSafeInteger(q.total) || q.total < q.items.length
     || (q.offset !== undefined && (typeof q.offset !== "number" || !Number.isSafeInteger(q.offset)
       || q.offset < 0 || q.offset > q.total - q.items.length))

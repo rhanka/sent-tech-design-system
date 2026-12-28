@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased — Graph 0.5.1
+## Unreleased — Graph 0.6.0
 
-- `@sentropic/graph` reads `ENGRAM_RENDER_BACKEND` once per renderer to select the WebGL instancing canary.
+- Renamed Graph settings: `ENGRAM_RENDER_BACKEND` selects the WebGL render backend, `ENGRAM_LAYOUT` selects the scene layout, and `ENGRAM_FAST_LAYOUT` enables the copied fast layout. The DS adapter now reads only `SENTROPIC_FAST_LAYOUT`. The former setting names are no longer read.
 
 ## Unreleased — Scene 0.1.1
 

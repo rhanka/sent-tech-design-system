@@ -16,8 +16,11 @@
  *     `computeHierarchyAwarePositions` directly through `register.ts`.
  */
 
-// `sentropicFastLayoutEnabled` reports the SENTROPIC_FAST_LAYOUT switch used
-// by the registered "force-fa2" adapter.
+// `fastLayoutEnabled` from the frozen copy is DELIBERATELY not re-exported. It
+// answers about a switch the adapter does not obey: with ENGRAM_FAST_LAYOUT=true
+// it returns true while "force-fa2" still runs its full iteration budget. The
+// switch the adapter honours is SENTROPIC_FAST_LAYOUT, reported by
+// `sentropicFastLayoutEnabled` from ./register.js.
 export {
   attachLayoutPositions,
   computeLayout,

@@ -3,12 +3,10 @@
 
 export const TAXONOMY_MIN_COVERAGE = 0.5;
 export const CLASS_HIERARCHIES_SCHEMA = "ontology_class_hierarchies_v1";
-export const SCENE_HIERARCHIES_SCHEMA = "engram_scene_hierarchies_v1";
-function declaresClassSchema(doc) {
+export const SCENE_HIERARCHIES_SCHEMA = "scene_hierarchies_v1";
+function declaresSchema(doc, expected) {
   const declared = doc?.schema;
-  // The pinned Studio bundle predates the class hierarchy schema rename.
-  return declared == null || typeof declared === "string" &&
-    (declared === CLASS_HIERARCHIES_SCHEMA || declared.endsWith("_" + CLASS_HIERARCHIES_SCHEMA));
+  return declared == null || typeof declared === "string" && (declared === expected || declared.endsWith("_" + expected));
 }
 
 function isForestEntry(h) {
@@ -46,8 +44,7 @@ export function selectTaxonomyHierarchy(hierarchies, countByType, total) {
 }
 
 export function buildForestList(sceneHierarchies) {
-  const schema = sceneHierarchies?.schema;
-  if (schema != null && schema !== SCENE_HIERARCHIES_SCHEMA) return [];
+  if (!declaresSchema(sceneHierarchies, SCENE_HIERARCHIES_SCHEMA)) return [];
   const hs = sceneHierarchies?.hierarchies;
   if (!hs || typeof hs !== "object") return [];
   return Object.entries(hs)
@@ -64,7 +61,7 @@ export function buildForestList(sceneHierarchies) {
 }
 
 export function buildOntologyTree(typeList, classHierarchies, forestList = [], rootOrder = []) {
-  if (!declaresClassSchema(classHierarchies)) return null;
+  if (!declaresSchema(classHierarchies, CLASS_HIERARCHIES_SCHEMA)) return null;
   const countByType = new Map(typeList.map((t) => [t.key, t.count]));
   const total = typeList.reduce((n, t) => n + t.count, 0);
   const h = selectTaxonomyHierarchy(classHierarchies?.hierarchies, countByType, total);

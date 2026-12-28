@@ -49,7 +49,7 @@
       "gitBlob": "ace049eeddcc4467ac0e103cde9466d7eb0805aa",
       "sha256": "2e336ec40b2a4febb1b1cef53ca2e411fb6817fbb55ba9fe99ace6db83949092",
       "status": "adapted-gd-m2-processing",
-      "destinationSha256": "0663e2e63752daa199590de47263749160a393d7b9db23b23bc3766eddbed6cd",
+      "destinationSha256": "48de77a9da027026e4800e2342464a3ce401d10e8792bd6a8be47c28db2f8d9e",
       "note": "GD-M2-PROCESSING: LayoutOutcome/toPositions/force-fa2/hierarchy-aware adaptation; prior M1 source hash kept in sha256; diagram-vue: add engine and presentation public entry points. GL-0 reserves version 0.4.0. GL-3 reserves 0.5.0. Studio S1. Expose scene, studio, studio/canvas and the Studio stylesheet."
     },
     {
@@ -181,8 +181,8 @@
       "gitBlob": "caa60b9f6b9f5bdae225b46eaacfdba64c21da08",
       "sha256": "d32e89a41928677776bee5db2f316ebef033092754e83bb004539f681b8da0c3",
       "status": "adapted-engram-rename",
-      "destinationSha256": "402b535916b4219e97bcaa629b470a522124d0b2bd4b001c823e525f20bdf7a0",
-      "note": "Use the Engram renderer backend flag and resolve it once per renderer."
+      "destinationSha256": "fbeca51f6963aac071ecbc8afa7eb61cdc968b2f96c9dd9b3119178f2ea908ae",
+      "note": "Use the Engram renderer backend flag."
     },
     {
       "repository": "engram",
@@ -365,7 +365,7 @@
       "gitBlob": "dc320285ef09d91fce072ba9163cd407dee0fb1c",
       "sha256": "ca4a1f8229389677f87061383aaad47ef213966b0595ea97b5c1211e4f33276e",
       "status": "adapted-explicit-skip-gate",
-      "destinationSha256": "b19df95400721bda25cc6971464f4e8d9a8e78e3af705f73f8aedb86f8dfe9c1",
+      "destinationSha256": "a4f4efa66fa1c0eb40c5de32cf1aad9b2f4acb336b15b3a8b4958a585adafd5c",
       "note": "A vitest test body that returns early is reported PASSED, not skipped (measured on vitest 4.1.11), so these two CDP suites went green on a Chrome-less runner without asserting anything. The guards now call ctx.skip(); no substantive assertion changed. Upstream M1 source hash kept in sha256."
     },
     {
@@ -8708,7 +8708,7 @@
       "sha256": "58a6951fb7e06a779c2702ebb7afaa1df86dc35a3e896552b57937624b362134",
       "status": "adapted-engram-rename",
       "note": "GD-M2-PROCESSING: pinned to engram origin/main (not 58feb61e). Spec section 2.1 claimed byte-identity with 58feb61e; measured drift at main: graph-layout.ts and scene-layout.ts read Engram environment settings with legacy aliases via src/env.ts, hierarchy-layout.ts renames one comment word. env.ts copied alongside because the main revisions import ./env.js.",
-      "destinationSha256": "89ace10844822c1725bd683e62057843fd3263d5a264117a9b01d6977cc6830a"
+      "destinationSha256": "3f88cab89cb1810e63dde98460eb3877200d849f2a869c40fcc606a8b9b629b5"
     },
     {
       "repository": "engram",
@@ -8741,13 +8741,13 @@
     {
       "destination": "packages/graph/src/processing/index.ts",
       "status": "local-monorepo-helper",
-      "sha256": "d7755dda1a0050d0fb4cc5b3c1c736c31d3c8716615f5427ad56449fbf121405",
+      "sha256": "cc5fd9f27c2f2bf3eff577a9ed5e80d9d7507a8b08f005a28d5db139a2daf3c4",
       "note": "GD-M2-PROCESSING: monorepo-authored, no upstream source; hash-pinned; the registered force-fa2 adapter exposes sentropicFastLayoutEnabled for SENTROPIC_FAST_LAYOUT"
     },
     {
       "destination": "packages/graph/tests/processing/register-adapter.test.ts",
       "status": "local-monorepo-helper",
-      "sha256": "e920c92aaca07bf93ee084d6694a21d0cc09c20125039e1aa62acc803468bdee",
+      "sha256": "f2569bbd771eac51ba195edea994e58eaa513ea82b3109053f49c3f04fff8c9a",
       "note": "GD-M2-PROCESSING: monorepo-authored, no upstream source; hash-pinned"
     },
     {
@@ -10092,7 +10092,7 @@
       "gitBlob": "03c98c48300ef44da658be0274e30e33864bacc4",
       "sha256": "48e2d736a993fc648c3b57377dd4425695f89c133a042b017167e812e33e67b5",
       "status": "adapted-studio",
-      "destinationSha256": "0b57f0cc0b88e245fb54cb95201e06198ff5697d4ee763a68d054bb948e77f2c"
+      "destinationSha256": "579194310f56a6c57dcd833b491b7214f89a8da4e84a85054445251bb1beb380"
     },
     {
       "repository": "engram",
