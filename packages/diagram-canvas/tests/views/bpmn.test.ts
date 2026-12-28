@@ -193,7 +193,7 @@ it("grows automatic cards around an indivisible name and respects narrow DI on o
   for (const plan of [await planView(graph, base), await planView(file, base), await planView(file, { ...base, layout: "file" })]) {
     const shapes = flat(plan.root);
     for (const box of plan.facts.boxes) {
-      if (box.id === "a") expect(box.rect).toEqual(file.positions.boxes.get("a"));
+      if (plan.commands[0]?.layout === "workflow") expect(box.rect).toEqual(file.positions.boxes.get("a"));
       else expect(box.rect.width).toBeGreaterThan(900);
       const card = shapes.find(s => s.attrs["data-card"] === box.id)!;
       expect(flat(card).filter(s => s.tag === "text").map(s => s.content)).toEqual([title]);

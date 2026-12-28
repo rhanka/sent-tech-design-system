@@ -48,6 +48,17 @@ export function readBpmn(xml: string, diagramIndex = 0): BpmnFile {
   const { all, elements, diagrams, diagnostics, report } = inventory(nodes);
   const diagram = diagrams[diagramIndex];
   if (!Number.isInteger(diagramIndex) || !diagram) throw new RangeError("Unknown BPMN diagram");
+  // Optional XML ids are never written back. Give anonymous projected
+  // objects distinct, local keys without colliding with an authored id.
+  const ids = new Set(all.map(el => el.id));
+  for (const el of all) {
+    if (el.id || !(Object.hasOwn(TYPE, el.localName) ||
+        ["sequenceFlow", "messageFlow", "association", "dataInputAssociation", "dataOutputAssociation"].includes(el.localName))) continue;
+    let key = "_anon_" + el.index;
+    while (ids.has(key)) key += "_";
+    report(el, "projection");
+    el.id = key;
+  }
   const colour = (el: XmlNode, local: string) => {
     const value = [...el.attributes].find(([key]) => key.endsWith(":" + local))?.[1].trim();
     // Only literal RGB. Expand shorthand so the contrast calculation sees six digits.
@@ -81,8 +92,23 @@ export function readBpmn(xml: string, diagramIndex = 0): BpmnFile {
   }
   // Never import another plane's placements. Internal IO parameters have
   // no independent glyph unless the file provides one.
-  const onPlane = (el: XmlNode) => selected.has(el.id) || (diagrams.length === 1 &&
-    !(selected.size && ["dataInput", "dataOutput", "dataInputAssociation", "dataOutputAssociation"].includes(el.localName)));
+  const subject = diagram.subject && all.find(el => el.id === diagram.subject);
+  const members = new Set<string>();
+  if (subject && subject.localName === "collaboration") {
+    members.add(subject.id);
+    for (const pool of kids(subject, "participant")) {
+      const process = attr(pool, "processRef");
+      if (process) members.add(process);
+    }
+  } else if (subject && subject.localName === "process") members.add(subject.id);
+  function onPlane(el: XmlNode) {
+    if (selected.has(el.id)) return true;
+    if (diagrams.length > 1 && selected.size) return false;
+    if (selected.size && ["dataInput", "dataOutput", "dataInputAssociation", "dataOutputAssociation"].includes(el.localName)) return false;
+    if (!members.size) return diagrams.length === 1;
+    for (let at: XmlNode | undefined = el; at; at = at.parent) if (members.has(at.id)) return true;
+    return false;
+  }
   const visible = all.filter(onPlane);
   const pools = visible.filter(el => el.localName === "participant"), lanes = visible.filter(el => el.localName === "lane");
   const inLane = new Map<string, string>(lanes.flatMap((lane) => kids(lane, "flowNodeRef").map((ref) => [ref.textContent!.trim(), lane.id] as const)));
@@ -128,7 +154,7 @@ export function readBpmn(xml: string, diagramIndex = 0): BpmnFile {
   // activity's internal parameter. Drawing endpoints are a separate choice.
   const dataAssociations: DataAssociation[] = [];
   const objects = new Map<string, string>();
-  for (const card of all) {
+  for (const card of visible) {
     const key = attr(card, "dataObjectRef");
     if (card.localName === "dataObjectReference" && key && (!objects.has(key) || boxes.has(card.id)))
       objects.set(key, card.id);
@@ -145,7 +171,7 @@ export function readBpmn(xml: string, diagramIndex = 0): BpmnFile {
         return value === undefined ? kids(el, name).map(child => child.textContent.trim()) : [value];
       };
       const sources = refs("sourceRef"), target = refs("targetRef")[0];
-      dataAssociations.push({ id: el.id, kind: el.localName, owner, sources, target });
+      dataAssociations.push({ id: attr(el, "id") ?? "", kind: el.localName, owner, sources, target });
       const endpoint = (id: string | undefined) => id && (objects.get(id) ?? id);
       const input = el.localName === "dataInputAssociation";
       if (onPlane(el)) report(el, "projection");

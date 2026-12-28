@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { planView, readBpmn, serializeView } from "../../src/views/index.js";
+import { DiagramViewHost } from "../../src/views/host.js";
 
 // R.DataObject, R.DataRoundTrip, F.bpmn.DataAssociation.sourceRef / targetRef
 it("keeps the ordered data mapping even when the visible arrow uses proxies", async () => {
@@ -89,4 +90,50 @@ it("honours authored label rectangles and a DI-only stroke ending on another rou
   expect(plan.facts.links[1]?.points).toEqual(file.positions.routes.get("stroke"));
   expect(serializeView(plan)).toContain('data-link="stroke"');
   expect(file.graph.links.map(l => l.id)).toEqual(["f"]);
+});
+
+it("keeps an unplaced called process out of the collaboration and gives anonymous tasks local keys", async () => {
+  const file = await readBpmn(`<definitions><process id="p"><task/><task/><task id="_anon_2"/></process>
+    <process id="q"><task id="private"/></process>
+    <collaboration id="c"><participant id="pool" processRef="p"/></collaboration>
+    <BPMNDiagram><BPMNPlane bpmnElement="c">${shape("pool", 0)}</BPMNPlane></BPMNDiagram></definitions>`);
+  expect(file.graph.cards).toHaveLength(4);
+  expect(new Set(file.graph.cards.map(c => c.id)).size).toBe(4);
+  expect(file.elements[2]?.attributes).toEqual({});
+  expect(file.diagnostics).toContainEqual(expect.objectContaining({ id: "private", code: "preserved" }));
+});
+
+it("shares the plane chooser and resets local navigation when changing the scene", () => {
+  const scene = `<definitions><process id="p"><task id="a"/><task id="b"/></process>
+    ${plane("one", shape("a", 10))}${plane("two", shape("b", 400))}</definitions>`;
+  const host = new DiagramViewHost(() => {});
+  const surface = { clientWidth: 900, clientHeight: 600, scrollLeft: 0, scrollTop: 0,
+    setPointerCapture() {}, style: { setProperty() {} } };
+  const show = (xml: string) => {
+    const frame = host.render({ scene: xml, prefix: "test-", locale: "fr" });
+    host.commit(frame, surface, () => {});
+    return frame;
+  };
+  const first = show(scene);
+  expect(first.chooser).toEqual({ label: "Diagramme", index: 0, names: ["1 · Sheet one", "2 · Sheet two"] });
+  expect(first.notes?.text).toContain("process");
+  host.chooseDiagram(1);
+  const second = show(scene);
+  expect(second.chooser?.index).toBe(1);
+  expect(second.plan?.facts.boxes.map(b => b.id)).toEqual(["b"]);
+  expect(show(scene).file).toBe(second.file);
+  expect(show(scene.replace("one", "new")).chooser?.index).toBe(0);
+});
+
+it("never promotes XML extension markup to a card, event handler, call URL or SVG", async () => {
+  const xml = `<definitions xmlns:v="urn:vendor"><process id="p">
+    <extensionElements><v:task id="fake" name="Invisible"/><v:script>unsafe()</v:script></extensionElements>
+    <callActivity id="a" calledElement="v:remote" name="&lt;img&gt;" v:onclick="unsafe()"/>
+    </process></definitions>`;
+  const file = await readBpmn(xml);
+  expect(file.elements.some(e => e.attributes["v:onclick"] === "unsafe()")).toBe(true);
+  const svg = serializeView(await planView(file, { title: "Safe", prefix: "safe-" }));
+  expect(svg).toContain("&lt;img&gt;");
+  expect(svg).not.toMatch(/<img|unsafe|onclick|v:remote|Invisible/);
+  await expect(readBpmn('<!DOCTYPE definitions [<!ENTITY a "b">]><definitions>&a;</definitions>')).rejects.toThrow();
 });
