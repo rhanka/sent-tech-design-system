@@ -2,6 +2,11 @@ import type { DiagramSceneFigureLabels } from "./diagramSceneTypes.js";
 import { DEFAULT_FLOW_STRINGS } from "./flowModel.js";
 import type { LegendLocale } from "./linkLegend.js";
 
+// The standalone dossier supplies only toolbar strings and the legend title.
+// Regular mounts and library consumers can override the vocabulary as well.
+declare const __ST_FOCUS_FIXED_LABELS__: boolean;
+const fixedLabels = typeof __ST_FOCUS_FIXED_LABELS__ !== "undefined" && __ST_FOCUS_FIXED_LABELS__;
+
 // Published French terms from ArchiLanguagePack-fr and the French Visual
 // Paradigm ArchiMate guides. The lane report records the source for each term.
 const frenchArchimateElements: Readonly<Record<string, string>> = Object.freeze({
@@ -84,20 +89,12 @@ const frenchArchimateRelationships: Readonly<Record<string, string>> = Object.fr
   triggering: "déclenchement",
 });
 
+// Both locales cover the same relationship IDs. Only these two English
+// captions differ from the capitalized ID.
 const englishArchimateRelationships: Readonly<Record<string, string>> = {
-  access: "Access",
-  aggregation: "Aggregation",
-  assignment: "Assignment",
-  association: "Association",
-  composition: "Composition",
-  flow: "Flow",
+  ...Object.fromEntries(Object.keys(frenchArchimateRelationships).map(id => [id, id[0]!.toUpperCase() + id.slice(1)])),
   "flow-step": "Step",
   groupingContainment: "Includes",
-  influence: "Influence",
-  realization: "Realization",
-  serving: "Serving",
-  specialization: "Specialization",
-  triggering: "Triggering",
 };
 
 type OptionalDefault = "contains" | "viewAll" | "fullscreen" | "unavailable" | "zoomReadout";
@@ -142,8 +139,8 @@ const FRENCH_SCENE_LABELS: ResolvedLabels = Object.freeze({
   viewAll: "Tout voir",
   fullscreen: "Plein écran",
   unavailable: () => "Diagramme indisponible",
-  zoomLevel: (percent: number) => `Zoom ${percent} %`,
-  zoomReadout: (percent: number) => `${percent} %`,
+  zoomLevel: DEFAULT_SCENE_LABELS.zoomLevel,
+  zoomReadout: DEFAULT_SCENE_LABELS.zoomReadout,
   viewport: "Diagramme",
   expand: (title: string) => `Déplier ${title}`,
   collapse: (title: string) => `Replier ${title}`,
@@ -175,23 +172,29 @@ export function resolveSceneLocale(
   return languageOf(explicit) ?? languageOf(pageLanguage) ?? "en";
 }
 
+type Defined<T> = { [K in keyof T]?: Exclude<T[K], undefined> };
+
+/** Omit absent options, preserving explicit false, zero and empty strings. */
+export function defined<T extends object>(options: T): Defined<T> {
+  return Object.fromEntries(Object.entries(options).filter(([, value]) => value !== undefined)) as Defined<T>;
+}
+
 export function resolveSceneLabels(locale?: LegendLocale, overrides?: Partial<DiagramSceneFigureLabels>): ResolvedLabels {
   const defaults = locale === "fr" ? FRENCH_SCENE_LABELS : locale === "en" ? ENGLISH_SCENE_LABELS : DEFAULT_SCENE_LABELS;
   if (overrides === undefined) return defaults;
+  // The dossier passes a complete set of flat overrides, including a string portrait caption.
+  if (fixedLabels) return { ...defaults, ...overrides } as ResolvedLabels;
   const { portrait, ...custom } = overrides;
-  return {
+  const resolved: ResolvedLabels = {
     ...defaults,
-    ...Object.fromEntries(Object.entries(custom).filter(([, label]) => label !== undefined)),
+    ...defined(custom),
     ...(portrait === undefined ? {} : { portrait: portrait === true ? "Portrait 9:16" : portrait }),
-    ...(overrides.memberCount === undefined ? {} : { memberCount: {
-      ...defaults.memberCount,
-      ...Object.fromEntries(Object.entries(overrides.memberCount).filter(([, label]) => label !== undefined)),
-    } }),
-    ...(overrides.containerTypes === undefined ? {} : { containerTypes: { ...defaults.containerTypes, ...overrides.containerTypes } }),
-    ...(overrides.relationTypes === undefined ? {} : { relationTypes: { ...defaults.relationTypes, ...overrides.relationTypes } }),
-    ...(overrides.archimateElementTypes === undefined ? {} : { archimateElementTypes: { ...defaults.archimateElementTypes, ...overrides.archimateElementTypes } }),
-    ...(overrides.archimateRelationshipTypes === undefined ? {} : { archimateRelationshipTypes: { ...defaults.archimateRelationshipTypes, ...overrides.archimateRelationshipTypes } }),
   };
+  if (overrides.memberCount !== undefined) resolved.memberCount = { ...defaults.memberCount, ...defined(overrides.memberCount) };
+  for (const key of ["containerTypes", "relationTypes", "archimateElementTypes", "archimateRelationshipTypes"] as const) {
+    if (overrides[key] !== undefined) resolved[key] = { ...defaults[key], ...overrides[key] };
+  }
+  return resolved;
 }
 
 export type ScenePresentationLabels = Pick<DiagramSceneFigureLabels,
@@ -202,25 +205,25 @@ export function sceneLabelOptions(
   profileRefs: readonly string[], labels: Partial<DiagramSceneFigureLabels> | undefined, locale?: string, hostLocale?: string,
 ) {
   const localizable = resolveSceneLocale(profileRefs) !== undefined;
-  const figureLanguage = localizable ? languageOf(locale) : undefined;
-  const hostLanguage = localizable ? languageOf(hostLocale) : undefined;
-  const { legend, legendMarks, memberCount, containerTypes, archimateElementTypes, archimateElement } = labels ?? {};
-  return {
-    ...(figureLanguage === undefined ? {} : { locale: figureLanguage }),
-    ...(hostLanguage === undefined ? {} : { hostLocale: hostLanguage }),
-    ...(legend === undefined ? {} : { legendTitle: legend }),
-    ...(legendMarks === undefined ? {} : { legendMarks }),
-    ...(memberCount === undefined ? {} : { memberCount }),
-    ...(containerTypes === undefined ? {} : { containerTypes }),
-    ...(archimateElementTypes === undefined ? {} : { archimateElementTypes }),
-    ...(archimateElement === undefined ? {} : { archimateElement }),
-  };
+  return defined({
+    locale: localizable ? languageOf(locale) : undefined,
+    hostLocale: localizable ? languageOf(hostLocale) : undefined,
+    legendTitle: labels?.legend,
+    ...(!fixedLabels && {
+      legendMarks: labels?.legendMarks,
+      memberCount: labels?.memberCount,
+      containerTypes: labels?.containerTypes,
+      archimateElementTypes: labels?.archimateElementTypes,
+      archimateElement: labels?.archimateElement,
+    }),
+  });
 }
 
 /** Default sizing copy for an explicitly localized scene. */
 export function presentationLabels(locale: LegendLocale | undefined, overrides: ScenePresentationLabels): ScenePresentationLabels {
   if (locale !== "fr") return overrides;
   const defaults = FRENCH_SCENE_LABELS;
+  if (fixedLabels) return defaults;
   const archimateElement = overrides.archimateElement ?? defaults.archimateElement;
   return {
     memberCount: { ...defaults.memberCount, ...overrides.memberCount },

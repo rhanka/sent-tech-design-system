@@ -15,10 +15,7 @@ import {
   parseProcessFlowExtension,
   processProfile,
   representativeOf,
-  resolveArrowhead,
   sequenceProfile,
-  resolveDashPattern,
-  resolveLinkEmphasis,
   embeddedExecutorBindings,
   stateProfile,
   STATE_PROFILE_ID,
@@ -35,7 +32,7 @@ import type { FlowArrow, FlowBundle, FlowVisibleTarget } from "../layout/flows.j
 import { rectContainsRect, rectFromPoints } from "../geometry.js";
 import { type Visible } from "./flowModel.js";
 import type { DiagramSceneFigureLabels } from "./diagramSceneTypes.js";
-import { languageOf, presentationLabels, resolveSceneLocale, resolveSceneLabels, type ScenePresentationLabels } from "./diagramSceneLabels.js";
+import { defined, languageOf, presentationLabels, resolveSceneLocale, resolveSceneLabels, type ScenePresentationLabels } from "./diagramSceneLabels.js";
 export { resolveSceneEditorLabels } from "./diagramSceneEditorLabels.js";
 export { DEFAULT_SCENE_LABELS, resolveSceneLocale, resolveSceneLabels, sceneLabelOptions } from "./diagramSceneLabels.js";
 import type { ErdCard } from "./erd.js";
@@ -105,6 +102,9 @@ import { archimateMarkFor, getArchimateGlyph, getDiagramGlyph } from "./registry
 import { anatomyZoneGeometry, lineBoxHeight, ZONE_GEOMETRY } from "./diagramCardModel.js";
 import {
   authoredLinkLabel,
+  edgeLabelOf,
+  linkStyle,
+  legendRowMetrics,
   buildSceneLinkLegend,
   collectLegendEntityMarks,
   findLegendPocket,
@@ -325,10 +325,11 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
     (entry as { readonly proposed?: unknown }).proposed !== true
       ? ({ ...entry, proposed: true } as T)
       : entry;
+  const entityIdFor = (id: string) => view?.entityOccurrences[id]?.entity ?? id.replace(/^occurrence:e\./, "entity:");
   const entities = Object.fromEntries(Object.entries(presentation.entities).map(([id, raw]) => {
     let entry = withProposedStatus(raw);
     if (entry.form !== "card" && entry.form !== "container" && entry.form !== "legend") return [id, withViewAnatomy(id, entry)];
-    const entityId = view?.entityOccurrences[id]?.entity ?? id.replace(/^occurrence:e\./, "entity:");
+    const entityId = entityIdFor(id);
     const entity = document.entities[entityId];
     const saved = view?.presentation.diagram?.entities[id] as SceneEntityPresentation | undefined;
     if (entry.form === "card" && entry.completeTitle === undefined && saved?.form === "card" && saved.completeTitle !== undefined) {
@@ -376,22 +377,13 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
       if (parent !== undefined && child !== undefined) semanticParentOf.set(child, parent);
     }
   }
+  const parentOf = (id: string) => hasViewGroups ? parentOccurrenceOf(view, id as SceneOccurrenceRef) : semanticParentOf.get(id);
   const depthOf = (id: string): number => {
-    let depth = 0;
     const seen = new Set<string>();
-    if (hasViewGroups) {
-      for (let parent = parentOccurrenceOf(view, id as SceneOccurrenceRef); parent !== undefined && !seen.has(parent); parent = parentOccurrenceOf(view, parent)) {
-        seen.add(parent);
-        depth += 1;
-      }
-      return depth;
-    }
-    const entityId = view?.entityOccurrences[id]?.entity ?? id.replace(/^occurrence:e\./, "entity:");
-    for (let parent = semanticParentOf.get(entityId); parent !== undefined && !seen.has(parent); parent = semanticParentOf.get(parent)) {
+    for (let parent = parentOf(hasViewGroups ? id : entityIdFor(id)); parent !== undefined && !seen.has(parent); parent = parentOf(parent)) {
       seen.add(parent);
-      depth += 1;
     }
-    return depth;
+    return seen.size;
   };
   /**
    * Owner 02/12 — complete wrapper boxes: a `generic@2` container carries its
@@ -405,8 +397,8 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
   const children = new Map<string, string[]>();
   if (folds.size) {
     for (const [id, child] of Object.entries(presentation.entities)) {
-      const entityId = view?.entityOccurrences[id]?.entity ?? id.replace(/^occurrence:e\./, "entity:");
-      const parent = hasViewGroups ? parentOccurrenceOf(view, id as SceneOccurrenceRef) : semanticParentOf.get(entityId);
+      const entityId = entityIdFor(id);
+      const parent = parentOf(hasViewGroups ? id : entityId);
       if (!parent) continue;
       const entity = document.entities[entityId];
       if (!entity || (view && !entityVerdict(view, entity).visible)) continue;
@@ -419,7 +411,7 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
   }
   const withDomainText = (id: string, entry: SceneEntityPresentation): SceneEntityPresentation => {
     if (entry.form !== "container") return entry;
-    const entityId = view?.entityOccurrences[id]?.entity ?? id.replace(/^occurrence:e\./, "entity:");
+    const entityId = entityIdFor(id);
     const entity = document.entities[entityId];
     if (entity?.profile !== "generic@2" && entity?.profile !== "generic@1") return entry;
     const textOf = (name: string): string | undefined => {
@@ -567,9 +559,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
     registry: input.registry,
     ...(supportsAuthoredGeometry && input.authoredGeometry !== undefined ? { authoredGeometry: input.authoredGeometry } : {}),
     ...(architecture ? { architectureLinks: true } : {}),
-    ...(input.flows === undefined ? {} : { flows: input.flows }),
-    ...(input.flowTokens === undefined ? {} : { flowTokens: input.flowTokens }),
-    ...(input.bindings === undefined ? {} : { bindings: input.bindings }),
+    ...defined({ flows: input.flows, flowTokens: input.flowTokens, bindings: input.bindings }),
     measureText: (text) => {
       const layout = input.measureLines({
         text,
@@ -583,24 +573,24 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
     presentation: resolved.presentation,
     measureLines: input.measureLines,
     collapsed: input.collapsed,
-    ...(input.hints === undefined ? {} : { hints: input.hints }),
-    ...(archimateLayoutMetrics === undefined ? {} : { metrics: archimateLayoutMetrics }),
+    ...defined({ hints: input.hints, metrics: archimateLayoutMetrics }),
     rowPack: input.rowPack ?? {},
     targetWidth: input.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
-    ...(input.minReadableScale === undefined ? {} : { minReadableScale: input.minReadableScale }),
-    ...(input.phoneKeepsWideCards === undefined ? {} : { phoneKeepsWideCards: input.phoneKeepsWideCards }),
-    ...(input.processRowWrap === undefined ? {} : { processRowWrap: input.processRowWrap }),
-    ...(input.compactPortrait === undefined ? {} : { compactPortrait: input.compactPortrait }),
-    ...(input.foldableCards === undefined ? {} : { foldableCards: input.foldableCards }),
-    ...(input.previousOrientation === undefined ? {} : { previousOrientation: input.previousOrientation }),
-    ...(input.reportSurfaceSame === undefined ? {} : { reportSurfaceSame: input.reportSurfaceSame }),
-    ...(input.conventions === undefined ? {} : { conventions: input.conventions }),
-    ...(input.hints?.composition !== undefined && input.legend !== undefined ? { legend: input.legend } : {}),
-    ...(forwardLegendMeta && legendTitle !== undefined ? { legendTitle } : {}),
-    ...(forwardLegendMeta && input.legendLabels !== undefined ? { legendLabels: input.legendLabels } : {}),
-    ...(forwardLegendMeta && explicitLocale !== undefined ? { legendLocale: explicitLocale } : {}),
-    ...(forwardLegendMeta && hostLocale !== undefined ? { legendHostLocale: hostLocale } : {}),
-    ...(forwardLegendMeta && input.legendMarks !== undefined ? { legendMarks: input.legendMarks } : {}),
+    ...defined({
+      minReadableScale: input.minReadableScale,
+      phoneKeepsWideCards: input.phoneKeepsWideCards,
+      processRowWrap: input.processRowWrap,
+      compactPortrait: input.compactPortrait,
+      foldableCards: input.foldableCards,
+      previousOrientation: input.previousOrientation,
+      reportSurfaceSame: input.reportSurfaceSame,
+      conventions: input.conventions,
+      legend: input.hints?.composition === undefined ? undefined : input.legend,
+    }),
+    ...(forwardLegendMeta && defined({
+      legendTitle, legendLabels: input.legendLabels, legendLocale: explicitLocale,
+      legendHostLocale: hostLocale, legendMarks: input.legendMarks,
+    })),
   };
   const result = input.cache !== undefined
     ? (input.view === undefined
@@ -845,16 +835,6 @@ export interface SceneModel {
 
 const byCodeUnit = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
 
-function edgeLabelOf(document: SceneDocument, relation: string): string | undefined {
-  const attributes = document.relations[relation]?.attributes as
-    | Readonly<Record<string, { readonly kind?: unknown; readonly value?: unknown }>>
-    | undefined;
-  const label = attributes?.["label"];
-  return label !== undefined && label.kind === "text" && typeof label.value === "string" && label.value !== ""
-    ? label.value
-    : undefined;
-}
-
 type SceneResolveInput = Pick<SceneLayoutInput, "legacyConnectors" | "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "locale" | "hostLocale" | "legendMarks" | "legendLabels" | "palette" | "compactPortrait" | "foldableCards" | "onRouteLabels"> & ScenePresentationLabels;
 
 /**
@@ -913,13 +893,13 @@ export function resolveSceneAtZoom(
   const visibleEdges = new Set(items.filter(item => item.kind === "edge").map(item => item.occurrence as string));
   const collapsed = new Set<string>(foldedOccurrences);
   const rawNodes = sceneNodes(frame);
-  const erdDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "erd@1";
+  const profile = input.document.profileRefs.length === 1 ? input.document.profileRefs[0] : undefined;
+  const erdDoc = profile === "erd@1";
   const r7Connectors = !erdDoc && (result.routeSpacing !== undefined || isR7ConnectorPresentation(input.presentation, input.view ?? view, input.document));
-  const isProcessDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "process@1";
-  const isDataflowDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "dataflow@1";
-  const isStateDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "state@1";
-  const architecture = input.document.profileRefs.length === 1 &&
-    (input.document.profileRefs[0] === "generic@1" || input.document.profileRefs[0] === "generic@2");
+  const isProcessDoc = profile === "process@1";
+  const isDataflowDoc = profile === "dataflow@1";
+  const isStateDoc = profile === "state@1";
+  const architecture = profile === "generic@1" || profile === "generic@2";
   const automatic = architecture && (!result.composition || result.fit.narrowCards);
   const isFlowDoc = sceneUsesFlowConnectors(input.document.profileRefs);
   const processDirection: "left-to-right" | "top-to-bottom" =
@@ -1258,15 +1238,10 @@ export function resolveSceneAtZoom(
       markers = erdPainter.renderErdMarkerSvg(erdPainter.erdText(semantic.attributes,'fromCardinality') as ErdCardinality, first, {x:second.x-first.x,y:second.y-first.y}) + erdPainter.renderErdMarkerSvg(erdPainter.erdText(semantic.attributes,'toCardinality') as ErdCardinality,last,{x:before.x-last.x,y:before.y-last.y});
     }
     const relStyle = relationPresentation?.[occurrence.id] ?? relationPresentation?.[occurrence.relation];
-    const rawStrokeStyle = occurrence.strokeStyle ?? relStyle?.strokeStyle;
-    const resolvedStrokeStyle = rawStrokeStyle === undefined ? undefined : resolveDashPattern(rawStrokeStyle)?.style;
-    const rawArrowhead = occurrence.arrowhead ?? relStyle?.arrowhead;
-    const resolvedArrowhead = rawArrowhead === undefined ? undefined : resolveArrowhead(rawArrowhead)?.canonicalKind;
+    const { strokeStyle, arrowhead, emphasis } = linkStyle(occurrence, relStyle);
     // H2.7 + Review P2 #4: fan-in draws one arrowhead on the carrier (or zero when style is "none");
     // fan-out draws one arrowhead per target (or zero when style is "none").
-    const effectiveArrowhead = combSuppressedArrowheads.has(occurrence.id) ? "none" : resolvedArrowhead;
-    const rawEmphasis = occurrence.emphasis ?? relStyle?.emphasis;
-    const resolvedEmphasis = rawEmphasis === undefined ? undefined : resolveLinkEmphasis(rawEmphasis)?.emphasis;
+    const effectiveArrowhead = combSuppressedArrowheads.has(occurrence.id) ? "none" : arrowhead;
     const isR7Edge = r7Connectors && markers === undefined && flow === undefined;
     const combCarrier = combCarriers.get(id);
     const archimateSpec = semantic?.profile === "archimate@2" ? getProfilePainter("archimate").archimateRelationOf(semantic) : undefined;
@@ -1282,12 +1257,12 @@ export function resolveSceneAtZoom(
       arrows: result.arrowBoxes?.[occurrence.id] ?? [],
       ...(flow === undefined ? {} : { flow }),
       ...(bundle === undefined ? {} : { bundle }),
-      ...(isR7Edge && resolvedStrokeStyle !== undefined && resolvedStrokeStyle !== "solid" ? { strokeStyle: resolvedStrokeStyle } : {}),
-      ...(isR7Edge && resolvedStrokeStyle === "dotted"
+      ...(isR7Edge && strokeStyle !== "solid" ? { strokeStyle } : {}),
+      ...(isR7Edge && strokeStyle === "dotted"
         ? { authoredLabel: authoredLinkLabel(edgeLabelOf(input.document, occurrence.relation), result.edgeBundles?.[id]) }
         : {}),
-      ...(archimateSpec !== undefined ? { archimate: archimateSpec, arrowhead: "none" as const } : isR7Edge && effectiveArrowhead !== undefined && effectiveArrowhead !== "arrow" ? { arrowhead: effectiveArrowhead } : {}),
-      ...(isR7Edge && resolvedEmphasis === "emphasis" ? { emphasis: resolvedEmphasis } : {}),
+      ...(archimateSpec !== undefined ? { archimate: archimateSpec, arrowhead: "none" as const } : isR7Edge && effectiveArrowhead !== "arrow" ? { arrowhead: effectiveArrowhead } : {}),
+      ...(isR7Edge && emphasis === "emphasis" ? { emphasis } : {}),
     });
     if (caption) continue;
     if (result.labelBoxes !== undefined && result.labelBoxes[id] === undefined && !unplacedLabelIds.has(id)) continue;
@@ -1320,7 +1295,7 @@ export function resolveSceneAtZoom(
   // sequence@1 paints its own time-space matrix. The view only carries the
   // participant headers and the frames, so the camera would frame the header
   // row and clip every lifeline and message under it: it frames the drawing.
-  if (input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "sequence@1") {
+  if (profile === "sequence@1") {
     bounds = { x: 0, y: 0, width: result.fit.width, height: result.fit.height };
   }
   let placements: ReadonlyMap<string, { readonly box: Rect } | undefined> = erd && result.labelBoxes === undefined ? getProfilePainter("erd").placeErdRoleLabels(entries, blockers, margin) : result.labelBoxes === undefined
@@ -1508,7 +1483,7 @@ export function resolveSceneAtZoom(
     const liveMeasure = input.measureLines.version?.startsWith("computed-font:") ? input.measureLines : undefined;
     // Only automatic grids can add lanes. Keep retained views on their
     // layout routes so overview labels do not enlarge the fitted frame.
-    const allowDetours = architecture && input.document.profileRefs[0] === "generic@2"
+    const allowDetours = profile === "generic@2"
       && input.view === undefined && !result.composition && !parallelChannel;
     const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions, liveMeasure?.version, allowDetours]);
     let memo = labelPlacementByLayout.get(result);
@@ -1782,18 +1757,12 @@ export function resolveSceneAtZoom(
   const entityMarks = r7Connectors
     ? collectLegendEntityMarks(nodes, resolved.presentation, legendLocale, input.legendMarks)
     : [];
-  const authoredCombinedMeasure =
-    r7Connectors && hasVisibleAuthoredLegend
-      ? measureSceneLinkLegend({
-          edges,
-          measureLines: input.measureLines,
-          ...(input.legendTitle === undefined ? {} : { title: input.legendTitle }),
-          ...(input.legendLabels === undefined ? {} : { labels: input.legendLabels }),
-          ...(effectiveInputLabelSize === undefined ? {} : { fontSize: effectiveInputLabelSize }),
-          ...(entityMarks.length === 0 ? {} : { entityMarks }),
-          locale: legendLocale,
-        })
-      : undefined;
+  const legendOptions = {
+    edges, measureLines: input.measureLines, entityMarks, locale: legendLocale,
+    ...defined({ title: input.legendTitle, labels: input.legendLabels, fontSize: effectiveInputLabelSize }),
+  };
+  const authoredCombinedMeasure = r7Connectors && hasVisibleAuthoredLegend
+    ? measureSceneLinkLegend(legendOptions) : undefined;
   const finalNodes: SceneNodeModel[] =
     authoredCombinedMeasure === undefined
       ? nodes
@@ -1818,31 +1787,20 @@ export function resolveSceneAtZoom(
               ? Math.max(...memberKeys.map((keyNode) => keyNode.rect.y + keyNode.rect.height - node.rect.y))
               : headerBottom;
           const topOffset = maxKeyRelBottom + authoredCombinedMeasure.headerGap + authoredCombinedMeasure.rowGap;
-          const adjustRowY = (rowY: number): number =>
-            rowY - authoredCombinedMeasure.padding - authoredCombinedMeasure.headerHeight - authoredCombinedMeasure.headerGap;
+          const adjustRow = <T extends { rowY: number }>(row: T) => ({
+            ...row, rowY: row.rowY - authoredCombinedMeasure.padding - authoredCombinedMeasure.headerHeight - authoredCombinedMeasure.headerGap,
+          });
           return {
             ...node,
             combinedLegend: {
-              entries: authoredCombinedMeasure.entries.map((entry) => ({
-                ...entry,
-                rowY: adjustRowY(entry.rowY),
-              })),
+              entries: authoredCombinedMeasure.entries.map(adjustRow),
               ...(authoredCombinedMeasure.entityMarks === undefined
                 ? {}
                 : {
-                    entityMarks: authoredCombinedMeasure.entityMarks.map((mark) => ({
-                      ...mark,
-                      rowY: adjustRowY(mark.rowY),
-                    })),
+                    entityMarks: authoredCombinedMeasure.entityMarks.map(adjustRow),
                   }),
               padding: containerInset,
-              headerGap: authoredCombinedMeasure.headerGap,
-              rowHeight: authoredCombinedMeasure.rowHeight,
-              rowGap: authoredCombinedMeasure.rowGap,
-              swatchWidth: authoredCombinedMeasure.swatchWidth,
-              swatchHeight: authoredCombinedMeasure.swatchHeight,
-              swatchGap: authoredCombinedMeasure.swatchGap,
-              fontSize: authoredCombinedMeasure.fontSize,
+              ...legendRowMetrics(authoredCombinedMeasure),
               topOffset,
             },
           };
@@ -1872,18 +1830,12 @@ export function resolveSceneAtZoom(
             })()
           : result.linkLegend)
       : buildSceneLinkLegend({
-          edges,
+          ...legendOptions,
           contentBounds: bounds,
-          measureLines: input.measureLines,
           nodes: nodes.map((n) => n.rect),
           labelBoxes: clearedLabelBoxes,
-          ...(entityMarks.length === 0 ? {} : { entityMarks }),
-          locale: legendLocale,
           anchor: effectiveLegendAnchor,
           includeArchimate: input.legend !== undefined,
-          ...(input.legendTitle === undefined ? {} : { title: input.legendTitle }),
-          ...(input.legendLabels === undefined ? {} : { labels: input.legendLabels }),
-          ...(effectiveInputLabelSize === undefined ? {} : { fontSize: effectiveInputLabelSize }),
         });
   // Keep an expanded automatic key at the top. An open portrait
   // drawing can scroll, so put the key outside its functional column.

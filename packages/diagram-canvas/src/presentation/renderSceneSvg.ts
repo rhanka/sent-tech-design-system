@@ -24,6 +24,7 @@ import {
   resolveSceneAtPaintZoom,
   sceneFit,
   sceneNodesOnPlane,
+  sceneUsesFlowConnectors,
   type SceneLayoutInput,
   type SceneNodeModel,
 } from './diagramSceneModel.js';
@@ -87,7 +88,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
     const scene=resolveSceneAtPaintZoom(result,measuredInput,{...viewport,maxDisplayScale:1},true);
     return {svg,result,scene};
   }
-  const isProcess=input.document.profileRefs.length===1&&(input.document.profileRefs[0]==='process@1'||input.document.profileRefs[0]==='dataflow@1'||input.document.profileRefs[0]==='state@1');
+  const isProcess=sceneUsesFlowConnectors(input.document.profileRefs);
   // DESIGN-r2 §6.1: the ERD grid plan commits its own scale, so the camera must
   // not fit the same drawing a second time. Pinning both the display cap and the
   // readable floor to the planned scale makes the applied zoom exactly `plan.scale`;

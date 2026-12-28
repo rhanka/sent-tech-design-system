@@ -9,10 +9,16 @@
  *
  * Pure geometry and presentation data: zero DOM, zero framework dependencies.
  */
-import type {
-  CanonicalArrowheadKind,
-  LinkEmphasis,
-  StrokeStyle,
+import {
+  resolveArrowhead,
+  resolveDashPattern,
+  resolveLinkEmphasis,
+  type CanonicalArrowheadKind,
+  type LinkEmphasis,
+  type RelationOccurrence,
+  type RelationPresentation,
+  type SemanticDocument,
+  type StrokeStyle,
 } from "@sentropic/diagram-core";
 
 import { DEFAULT_EDGE_LABEL_SIZE } from "../camera.js";
@@ -187,6 +193,20 @@ export function linkStyleKey(style: LinkLegendStyleKey): string {
   return `${style.strokeStyle}:${style.arrowhead}:${style.emphasis}`;
 }
 
+/** Bundling, layout and paint must agree on the style behind a legend row. */
+export function linkStyle(occurrence: RelationOccurrence, style?: RelationPresentation): LinkLegendStyleKey {
+  return {
+    strokeStyle: resolveDashPattern(occurrence.strokeStyle ?? style?.strokeStyle)?.style ?? "solid",
+    arrowhead: resolveArrowhead(occurrence.arrowhead ?? style?.arrowhead)?.canonicalKind ?? "arrow",
+    emphasis: resolveLinkEmphasis(occurrence.emphasis ?? style?.emphasis)?.emphasis ?? "default",
+  };
+}
+
+export function edgeLabelOf(document: SemanticDocument, relation: string): string | undefined {
+  const label = document.relations[relation]?.attributes?.["label"];
+  return label?.kind === "text" && typeof label.value === "string" && label.value !== "" ? label.value : undefined;
+}
+
 /** Resolve a connector's authored label, including unanimous labels on a bundle. */
 export function authoredLinkLabel(label: string | undefined, bundle?: {
   readonly members: readonly string[];
@@ -291,13 +311,6 @@ export function collectLegendEntityMarks(
   return marks;
 }
 
-function styleRank(style: LinkLegendStyleKey): number {
-  const stroke = LINK_LEGEND_STROKE_ORDER.indexOf(style.strokeStyle);
-  const emphasis = LINK_LEGEND_EMPHASIS_ORDER.indexOf(style.emphasis);
-  const arrowhead = LINK_LEGEND_ARROWHEAD_ORDER.indexOf(style.arrowhead);
-  return stroke * 4 + emphasis * 2 + arrowhead;
-}
-
 type LegendStyleCount = LinkLegendStyleKey & { readonly key: string; count: number; authoredLabel?: string | undefined };
 
 /** Collect distinct visible connector styles and unanimous authored labels. */
@@ -320,7 +333,7 @@ export function collectLinkLegendStyles(
       counts.set(key, { ...triple, key, count: 1, authoredLabel: edge.authoredLabel });
     }
   }
-  return [...counts.values()].sort((left, right) => styleRank(left) - styleRank(right));
+  return ALL_LINK_LEGEND_STYLES.flatMap(({ key }) => counts.get(key) ?? []);
 }
 
 export interface MeasureSceneLinkLegendInput {
@@ -522,38 +535,9 @@ export function findLegendPocket(
   return undefined;
 }
 
-/** Place a measured link-style legend at its anchored edge or inside an explicit cell / pocket rect. */
-export function placeSceneLinkLegend(
-  measured: MeasuredSceneLinkLegend,
-  anchor: SceneLinkLegendAnchor,
-  contentBounds: Rect,
-  explicitRect?: Rect,
-): SceneLinkLegend {
-  const rect: Rect =
-    (anchor === "free-cell" || anchor === "pocket") && explicitRect !== undefined
-      ? { x: explicitRect.x, y: explicitRect.y, width: measured.width, height: measured.height }
-      : anchor === "bottom"
-        ? {
-            x: contentBounds.x,
-            y: contentBounds.y + contentBounds.height + LINK_LEGEND_GAP,
-            width: measured.width,
-            height: measured.height,
-          }
-        : {
-            x: contentBounds.x + contentBounds.width + LINK_LEGEND_GAP,
-            y: contentBounds.y,
-            width: measured.width,
-            height: measured.height,
-          };
-
+/** Row metrics shared by standalone legends and legends inside an authored card. */
+export function legendRowMetrics(measured: MeasuredSceneLinkLegend) {
   return {
-    anchor: (anchor === "free-cell" || anchor === "pocket") && explicitRect === undefined ? "right" : anchor,
-    title: measured.title,
-    rect,
-    entries: measured.entries,
-    ...(measured.entityMarks === undefined ? {} : { entityMarks: measured.entityMarks }),
-    padding: measured.padding,
-    headerHeight: measured.headerHeight,
     headerGap: measured.headerGap,
     rowHeight: measured.rowHeight,
     rowGap: measured.rowGap,
@@ -561,6 +545,35 @@ export function placeSceneLinkLegend(
     swatchHeight: measured.swatchHeight,
     swatchGap: measured.swatchGap,
     fontSize: measured.fontSize,
+  };
+}
+
+/** Place a measured link-style legend at its anchored edge or inside an explicit cell / pocket rect. */
+export function placeSceneLinkLegend(
+  measured: MeasuredSceneLinkLegend,
+  anchor: SceneLinkLegendAnchor,
+  contentBounds: Rect,
+  explicitRect?: Rect,
+): SceneLinkLegend {
+  const inCell = anchor === "free-cell" || anchor === "pocket";
+  const cell = inCell ? explicitRect : undefined;
+  const { width, height } = measured;
+  const rect = {
+    x: cell?.x ?? (anchor === "bottom" ? contentBounds.x : contentBounds.x + contentBounds.width + LINK_LEGEND_GAP),
+    y: cell?.y ?? (anchor === "bottom" ? contentBounds.y + contentBounds.height + LINK_LEGEND_GAP : contentBounds.y),
+    width,
+    height,
+  };
+
+  return {
+    anchor: inCell && !cell ? "right" : anchor,
+    title: measured.title,
+    rect,
+    entries: measured.entries,
+    ...(measured.entityMarks === undefined ? {} : { entityMarks: measured.entityMarks }),
+    padding: measured.padding,
+    headerHeight: measured.headerHeight,
+    ...legendRowMetrics(measured),
   };
 }
 

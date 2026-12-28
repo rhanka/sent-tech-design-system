@@ -1270,6 +1270,10 @@ function completeCardBox(
   return { width, height: Math.max(base.height, Math.ceil(needed)) };
 }
 
+function truncated(layout: CardLayout, slot: "title" | "body"): boolean {
+  return layout.diagnostics.some(d => d.slot === slot && d.reason === "truncated");
+}
+
 function layoutCardAt(
   props: DiagramCardProps,
   measure: CardLineMeasure,
@@ -1306,7 +1310,7 @@ function layoutCardAt(
   const toggle = props.toggle !== undefined;
   // If both slots overflowed, give them one standard width increment
   // before growing vertically. A title alone uses the existing card.
-  if (recoverTitle?.diagnostics.some(d => d.slot === "body" && d.reason === "truncated")) {
+  if (recoverTitle && truncated(recoverTitle, "body")) {
     base = { ...base, width: base.width + COMPLETE_CARD_GEOMETRY.widthStep };
   }
   // Owner 02/12 — a complete box (folded container) sizes itself to hold its
@@ -1482,14 +1486,14 @@ function layoutCardAt(
       : Math.max(g.height + extraFooterLines * footerHeight, recoverTitle ? Math.ceil(completeHeight) : 0));
   // The scene passes the seated height to every painter. Keep the original
   // slot budgets so extra space cannot change the fallback anatomy or width.
-  const rowCard = props.completeTitle && !complete;
-  const height = !collapsed && !fixedSize && (props.completeText || rowCard)
+  const rowCard = props.completeTitle && !complete && !collapsed && !fixedSize;
+  const height = rowCard || (props.completeText && !collapsed && !fixedSize)
     ? Math.max(naturalHeight, props.height ?? 0) : naturalHeight;
   // Portrait already wraps every slot on its first pass. Only count growth
   // that would disappear with the title back inside its original budget.
   const extraTitleHeight = Math.min((titleTexts.length - titleBudget) * titleHeight,
     headerBlockHeight - (hasIcon ? g.iconSize : 0));
-  const grewForTitle = rowCard && !collapsed && !fixedSize && (recoverTitle
+  const grewForTitle = rowCard && (recoverTitle
     ? naturalHeight > recoverTitle.box.height
     : props.completeText && completeHeight > g.height && completeHeight - extraTitleHeight <= g.height);
   const footerBottom = height - g.borderWidth - g.footerBottomInset;
@@ -1602,36 +1606,29 @@ function layoutCardAt(
  * 0.41.5) on overflow instead of dropping slots.
  */
 export function layoutCard(props: DiagramCardProps, measure: CardLineMeasure): CardLayout {
-  const layout = layoutCardWithinAnatomy(props, measure);
-  if (!props.completeTitle || (supportsAuthoredGeometry && props.fixedSize)
-    || !layout.diagnostics.some((diagnostic) => diagnostic.slot === "title" && diagnostic.reason === "truncated")) return layout;
-
-  // The compact-to-full fallback has already used the available width.
-  // Wrap at the theme size and grow only past the card's available height.
-  const anatomy = layout.anatomyFallback ?? props.anatomy;
-  const align = layout.anatomyFallback ? "left" : resolveDiagramAlign(anatomy, props.align);
-  const complete = layoutCardAt(props, measure, anatomy, align, false, layout);
-  return layout.anatomyFallback ? { ...complete, anatomyFallback: layout.anatomyFallback } : complete;
-}
-
-function layoutCardWithinAnatomy(props: DiagramCardProps, measure: CardLineMeasure): CardLayout {
   const align = resolveDiagramAlign(props.anatomy, props.align);
   const primary = layoutCardAt(props, measure, props.anatomy, align);
   if (supportsAuthoredGeometry && props.fixedSize) return primary;
+  const overflow = (d: CardDiagnostic) => d.code === "card-overflow";
   // The Focus component gate identifies v1 by its exact 460 × 200 footprint.
   // Retry only when the original type would grow the box or lose copy.
   if (props.preferAtomic && props.anatomy === "v1" && props.footer && !props.complete && !props.legacyFooterCaption
-    && (primary.box.height > CARD_GEOMETRY.height || primary.diagnostics.some(d => d.code === "card-overflow"))) {
+    && (primary.box.height > CARD_GEOMETRY.height || primary.diagnostics.some(overflow))) {
     const compact = layoutCardAt({ ...props, completeText: true }, measure, "v1", align, true);
-    if (compact.box.height === CARD_GEOMETRY.height && !compact.diagnostics.some(d => d.code === "card-overflow")) return compact;
+    if (compact.box.height === CARD_GEOMETRY.height && !compact.diagnostics.some(overflow)) return compact;
   }
-  if (props.completeText || props.anatomy !== "v2") return primary;
+  // Spend the available width before growing vertically at the theme size.
+  if (props.completeText || props.anatomy !== "v2") {
+    return props.completeTitle && truncated(primary, "title")
+      ? layoutCardAt(props, measure, props.anatomy, align, false, primary) : primary;
+  }
+  const v2Overflows = primary.diagnostics.filter(overflow);
   if (props.complete !== undefined) {
     // Owner 02/12: a complete (folded container) v2 box stays compact only
     // when its full text fits the compact box untouched; otherwise it falls
     // back per box to the v1 complete box — never to a shortened slot.
     const fits = primary.box.width <= CARD_GEOMETRY_V2.width && primary.box.height === CARD_GEOMETRY_V2.height
-      && !primary.diagnostics.some((diagnostic) => diagnostic.code === "card-overflow");
+      && v2Overflows.length === 0;
     if (fits) return primary;
     const fallback = layoutCardAt(props, measure, "v1", "left");
     return {
@@ -1643,9 +1640,11 @@ function layoutCardWithinAnatomy(props: DiagramCardProps, measure: CardLineMeasu
       ],
     };
   }
-  const v2Overflows = primary.diagnostics.filter((diagnostic) => diagnostic.code === "card-overflow");
   if (v2Overflows.length === 0) return primary;
   const fallback = layoutCardAt(props, measure, "v1", "left");
+  if (props.completeTitle && truncated(fallback, "title")) {
+    return { ...layoutCardAt(props, measure, "v1", "left", false, fallback), anatomyFallback: "v1" };
+  }
   // A title-priority yield on the v1 box keeps the title whole: it is not a
   // blocking overflow, so the compact box's overflow still maps to the
   // informational fallback-v1 reason. Only a real truncation on v1 blocks.

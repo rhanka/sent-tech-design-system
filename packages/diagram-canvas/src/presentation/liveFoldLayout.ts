@@ -113,9 +113,9 @@ export function createLiveFoldLayout(
     const cached = measurements.get(key);
     if (cached !== undefined) return cached;
     const result = input.measureLines(request);
-    if (measured.length < 24_000) {
+    if (measurements.size < 24_000) {
       measurements.set(key, result);
-      measured.push([key, result]);
+      if (supportsWorker) measured.push([key, result]);
     }
     return result;
   }
@@ -190,12 +190,14 @@ export function createLiveFoldLayout(
     }
   }
 
-  function read(input: SceneLayoutInput, keys: readonly unknown[], reuseFoldSeed: boolean): { result: LayoutResult; pending: boolean } {
+  function read(input: SceneLayoutInput, keys: readonly unknown[], reuseSeed: boolean): { result: LayoutResult; pending: boolean } {
+    // The standalone reader always restores the first seed and has no prewarm lane.
+    const reuseFoldSeed = !supportsWorker || reuseSeed;
     if (input.measureLines !== measurer || input.measureLines.version !== measureVersion) {
       measurer = input.measureLines;
       measureVersion = measurer.version;
       measurements.clear();
-      measured.length = 0;
+      if (supportsWorker) measured.length = 0;
     }
     const narrow = isNarrowLayoutWidth(input.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH);
     if (documentId !== input.document.documentId || narrowLayout !== narrow || locale !== input.locale || hostLocale !== input.hostLocale) {
@@ -209,15 +211,17 @@ export function createLiveFoldLayout(
     }
     if (inputs === undefined || keys.length !== inputs.length || keys.some((key, i) => !Object.is(key, inputs![i]))) {
       inputs = keys;
-      revision += 1;
-      packed = undefined;
-      plans = [];
+      if (supportsWorker) {
+        revision += 1;
+        packed = undefined;
+        plans = [];
+        stopWarm();
+        close(foreground);
+        close(background);
+        foreground = background = undefined;
+      }
       wanted = "";
       currentKey = undefined;
-      stopWarm();
-      close(foreground);
-      close(background);
-      foreground = background = undefined;
       seeds.clear();
       results.clear();
     }
@@ -226,18 +230,21 @@ export function createLiveFoldLayout(
       wanted = key;
       // Keep the seed of this transition through worker completion and rerenders.
       wantedSeed = orientations;
-      stopWarm();
-      if (foreground?.id !== undefined) {
-        close(foreground);
-        foreground = undefined;
+      if (supportsWorker) {
+        stopWarm();
+        if (foreground?.id !== undefined) {
+          close(foreground);
+          foreground = undefined;
+        }
       }
     }
     const previousOrientation = reuseFoldSeed && seeds.has(key) ? seeds.get(key) : wantedSeed;
     const fold = { collapsed: input.collapsed, ...(previousOrientation === undefined ? {} : { previousOrientation }) };
-    const warmKey = key + seedKey(previousOrientation);
+    const warmKey = supportsWorker ? key + seedKey(previousOrientation) : key;
     // When restoring a previously visited fold, keep the seed used on its first visit.
     const cacheKey = reuseFoldSeed ? key : warmKey;
-    let result = (currentKey === cacheKey ? current : undefined) ?? results.get(cacheKey) ?? results.get(warmKey);
+    let result = (currentKey === cacheKey ? current : undefined) ?? results.get(cacheKey);
+    if (supportsWorker && reuseFoldSeed) result ??= results.get(warmKey);
     if (result === undefined) {
       if (!supportsWorker || !enabled || current === undefined) {
         const measureLines = Object.assign((request: MeasureRequest) => exactMeasure(input, request),
@@ -268,7 +275,7 @@ export function createLiveFoldLayout(
     }
     // Keep the first visit's orientation seed after its result is evicted.
     if (reuseFoldSeed && !seeds.has(key)) seeds.set(key, previousOrientation);
-    if (reuseFoldSeed) results.delete(warmKey);
+    if (supportsWorker && reuseFoldSeed) results.delete(warmKey);
     if (result.status === "laid-out" || results.has(cacheKey)) {
       remember(cacheKey, result);
       currentKey = cacheKey;
@@ -341,6 +348,7 @@ export function createLiveFoldLayout(
     prewarm,
     start() { if (supportsWorker) { enabled = true; changed(); } },
     dispose() {
+      if (!supportsWorker) return;
       running = false;
       stopWarm();
       close(foreground);

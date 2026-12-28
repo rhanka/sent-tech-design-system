@@ -52,8 +52,6 @@ import {
   parentOccurrenceOf,
   projectView,
   resolveArrowhead,
-  resolveDashPattern,
-  resolveLinkEmphasis,
   validateDocument,
   validateView,
   viewRef,
@@ -128,6 +126,8 @@ import { DIAGRAM_SCENE_SPACING } from "./spacing.generated.js";
 import { anatomyCardGeometry, anatomyZoneGeometry, CARD_GEOMETRY, cardMeasureFromLines, COMPLETE_CARD_GEOMETRY, ZONE_GEOMETRY, zoneDepthSurface, zoneDescriptionOf, type DiagramAnatomy } from "../presentation/diagramCardModel.js";
 import {
   authoredLinkLabel,
+  edgeLabelOf,
+  linkStyle,
   collectLegendEntityMarks,
   findLegendPocket,
   inferLegendLocale,
@@ -414,17 +414,6 @@ function slotTexts(
   if (text?.subtitle !== undefined) slots.subtitle = text.subtitle;
   if (text?.footer !== undefined) slots.footer = text.footer;
   return slots;
-}
-
-function edgeLabelOf(document: SemanticDocument, id: RelationRef): string | undefined {
-  const attributes = document.relations[id]?.attributes as
-    | Record<string, { readonly kind?: unknown; readonly value?: unknown }>
-    | undefined;
-  const label = attributes?.["label"];
-  if (label !== undefined && label.kind === "text" && typeof label.value === "string" && label.value !== "") {
-    return label.value;
-  }
-  return undefined;
 }
 
 /** Compatibility adapter: one shared line per legacy measurement. */
@@ -918,8 +907,7 @@ function layoutMeasuredPass(
   const sceneBoxCache = planCtx?.shared?.sceneBoxCache ?? new Map<string, ReturnType<typeof measureSceneBox>>();
   const sceneBoxAt = (id: OccurrenceRef, width: number | undefined, collapsed: boolean, rowHeight?: number) => {
     const foldableCard = options.foldableCards === true;
-    const baseKey = `${id}|${width}|${collapsed}|${foldableCard}`;
-    const key = rowHeight === undefined ? baseKey : `${baseKey}|${rowHeight}`;
+    const key = `${id}|${width}|${collapsed}|${foldableCard}` + (rowHeight === undefined ? "" : `|${rowHeight}`);
     let box = sceneBoxCache.get(key);
     if (box === undefined) {
       const rawEntry = presentation.entities[id];
@@ -1642,9 +1630,7 @@ function layoutMeasuredPass(
       // bundling never silently drops a strokeStyle, arrowhead, or emphasis from
       // the scene or its automatic link legend (REQ-R7-05 / REQ-R7-11 / REQ-R7-12).
       const relStyle = relationPresentationFor(presentation.relations, projectedEdge.id, projectedEdge.relation);
-      const strokeStyle = resolveDashPattern(projectedEdge.strokeStyle ?? relStyle?.strokeStyle)?.style ?? "solid";
-      const arrowhead = resolveArrowhead(projectedEdge.arrowhead ?? relStyle?.arrowhead)?.canonicalKind ?? "arrow";
-      const emphasis = resolveLinkEmphasis(projectedEdge.emphasis ?? relStyle?.emphasis)?.emphasis ?? "default";
+      const { strokeStyle, arrowhead, emphasis } = linkStyle(projectedEdge, relStyle);
       key = JSON.stringify([edge.source.entity, edge.target.entity, strokeStyle, arrowhead, emphasis]);
     } else {
       // Legacy @1 path preserves main endpoint-pair bundling regardless of strokeStyle (REQ-R7-28).
@@ -1658,10 +1644,10 @@ function layoutMeasuredPass(
   for (const pair of liftedPairs.values()) {
     if (pair.length < 2) continue;
     const first = pair[0]!;
+    const relations = pair.map(edge => edgeLabelOf(document, edge.relation)).filter(label => label !== undefined);
     edgeBundles[first.occurrence] = { members: pair.map(edge => edge.occurrence),
       label: `${pair.length} liaisons`,
-      relations: pair.map(edge => edgeLabelOf(document, edge.relation)).filter((label): label is string => label !== undefined),
-      title: pair.map(edge => edgeLabelOf(document, edge.relation)).filter((label): label is string => label !== undefined).join("\n") };
+      relations, title: relations.join("\n") };
     pair.slice(1).forEach(edge => bundled.add(edge.occurrence));
   }
   for (let index = drawnEdges.length - 1; index >= 0; index -= 1) {
@@ -1818,11 +1804,12 @@ function layoutMeasuredPass(
   const requestedLegend = composition?.legend === "host" ? options.legend : composition?.legend;
   const effectiveLegendAnchor = composition === undefined ? "none"
     : requestedLegend ?? (isArchimate ? "none" : r7Routing ? "auto" : "right");
-  const hasVisibleAuthoredLegend = [...graph.nodes.keys()].some((id) => {
+  const authoredLegend = [...graph.nodes.keys()].find((id) => {
     if (!visible(id)) return false;
     const kind = kinds.get(id);
     return kind === "legend-expanded" || kind === "legend-collapsed";
   });
+  const hasVisibleAuthoredLegend = authoredLegend !== undefined;
   const legendEdges: LinkLegendEdgeInput[] = [];
   if (effectiveLegendAnchor !== "none" || hasVisibleAuthoredLegend) {
     for (const edge of drawnEdges) {
@@ -1838,35 +1825,15 @@ function layoutMeasuredPass(
         continue;
       }
       const relStyle = presentation.relations?.[occurrence.id] ?? presentation.relations?.[occurrence.relation];
-      const rawStroke = occurrence.strokeStyle ?? relStyle?.strokeStyle;
-      const resolvedStroke = rawStroke === undefined ? undefined : resolveDashPattern(rawStroke)?.style;
-      const rawArrow = occurrence.arrowhead ?? relStyle?.arrowhead;
-      const resolvedArrow = rawArrow === undefined ? undefined : resolveArrowhead(rawArrow)?.canonicalKind;
-      const rawEmphasis = occurrence.emphasis ?? relStyle?.emphasis;
-      const resolvedEmphasis = rawEmphasis === undefined ? undefined : resolveLinkEmphasis(rawEmphasis)?.emphasis;
-      legendEdges.push({
-        ...(r7Routing && resolvedStroke !== undefined && resolvedStroke !== "solid" ? { strokeStyle: resolvedStroke } : {}),
-        ...(r7Routing && resolvedArrow !== undefined && resolvedArrow !== "arrow" ? { arrowhead: resolvedArrow } : {}),
-        ...(r7Routing && resolvedEmphasis === "emphasis" ? { emphasis: resolvedEmphasis } : {}),
-        ...(r7Routing && resolvedStroke === "dotted"
-          ? { authoredLabel: authoredLinkLabel(edgeLabelOf(document, occurrence.relation), edgeBundles[edge.occurrence]) }
-          : {}),
-      });
+      const style = linkStyle(occurrence, relStyle);
+      legendEdges.push(!r7Routing ? {} : style.strokeStyle === "dotted"
+        ? { ...style, authoredLabel: authoredLinkLabel(edgeLabelOf(document, occurrence.relation), edgeBundles[edge.occurrence]) }
+        : style);
     }
   }
   const legendLocale = inferLegendLocale(
-    legendTitleLanguage(options.legendTitle) !== undefined ? options.legendTitle :
-      (() => {
-        for (const id of graph.nodes.keys()) {
-          if (!visible(id)) continue;
-          const k = kinds.get(id);
-          if (k === "legend-expanded" || k === "legend-collapsed") {
-            return presentation.entities[representativeOf(id)]?.text.title;
-          }
-        }
-        return undefined;
-      })(),
-    options.legendLocale,
+    authoredLegend === undefined ? undefined : presentation.entities[representativeOf(authoredLegend)]?.text.title,
+    options.legendLocale ?? legendTitleLanguage(options.legendTitle),
     options.legendHostLocale,
   );
   const visibleEntityMarks = r7Routing
@@ -1888,31 +1855,22 @@ function layoutMeasuredPass(
         options.legendMarks,
       )
     : [];
-  const stateMeasuredLegend =
-    composition === undefined || effectiveLegendAnchor === "none" || hasVisibleAuthoredLegend
-      ? undefined
-      : measureSceneLinkLegend({
-          edges: legendEdges,
-          includeArchimate: requestedLegend !== undefined,
-          measureLines: measure,
-          ...(visibleEntityMarks.length === 0 ? {} : { entityMarks: visibleEntityMarks }),
-          locale: legendLocale,
-          ...(options.legendTitle === undefined ? {} : { title: options.legendTitle }),
-          ...(options.legendLabels === undefined ? {} : { labels: options.legendLabels }),
-          ...(metrics.edgeLabelSize === undefined ? {} : { fontSize: metrics.edgeLabelSize }),
-        });
-  const authoredCombinedLegendMeasure =
-    r7Routing && hasVisibleAuthoredLegend
-      ? measureSceneLinkLegend({
-          edges: legendEdges,
-          measureLines: measure,
-          ...(visibleEntityMarks.length === 0 ? {} : { entityMarks: visibleEntityMarks }),
-          locale: legendLocale,
-          ...(options.legendTitle === undefined ? {} : { title: options.legendTitle }),
-          ...(options.legendLabels === undefined ? {} : { labels: options.legendLabels }),
-          ...(metrics.edgeLabelSize === undefined ? {} : { fontSize: metrics.edgeLabelSize }),
-        })
-      : undefined;
+  // A visible authored legend replaces the automatic strip. Only the latter
+  // can request ArchiMate rows, and both use the same metrics and labels.
+  const measuredLegend = (hasVisibleAuthoredLegend ? r7Routing : effectiveLegendAnchor !== "none")
+    ? measureSceneLinkLegend({
+        edges: legendEdges,
+        includeArchimate: !hasVisibleAuthoredLegend && requestedLegend !== undefined,
+        measureLines: measure,
+        entityMarks: visibleEntityMarks,
+        locale: legendLocale,
+        ...(options.legendTitle === undefined ? {} : { title: options.legendTitle }),
+        ...(options.legendLabels === undefined ? {} : { labels: options.legendLabels }),
+        ...(metrics.edgeLabelSize === undefined ? {} : { fontSize: metrics.edgeLabelSize }),
+      })
+    : undefined;
+  const stateMeasuredLegend = hasVisibleAuthoredLegend ? undefined : measuredLegend;
+  const authoredCombinedLegendMeasure = hasVisibleAuthoredLegend ? measuredLegend : undefined;
   const resolvedLegendCell: { readonly bandId: string; readonly colId: string } | undefined =
     composition !== undefined && (effectiveLegendAnchor === "free-cell" || effectiveLegendAnchor === "auto")
       ? (planCtx?.mode === "state"
@@ -2216,14 +2174,21 @@ function layoutMeasuredPass(
     // cards. Neighbouring zones and nested groups have their own heights.
     const alignCardRow = (run: Run, shelf: readonly number[], boxes: PackBox[]) => {
       if (shelf.length < 2) return;
-      const cards = shelf.flatMap(slot => {
+      const cards = [];
+      let height = 0;
+      let grew = false;
+      for (const slot of shelf) {
         const item = run.items[slot]!;
-        if (!("entity" in item) || kinds.get(item.entity) !== "leaf" || isCollapsed(item.entity)) return [];
-        const occurrence = representativeOf(item.entity);
-        return presentation.entities[occurrence]?.form === "card" ? [{ slot, occurrence, entity: item.entity }] : [];
-      });
-      if (!cards.some(({ entity }) => cardsGrownForTitle.has(entity))) return;
-      const height = Math.max(...cards.map(({ slot }) => boxes[slot]!.height));
+        if (!("entity" in item)) continue;
+        const { entity } = item;
+        if (kinds.get(entity) !== "leaf" || isCollapsed(entity)) continue;
+        const occurrence = representativeOf(entity);
+        if (presentation.entities[occurrence]?.form !== "card") continue;
+        cards.push({ slot, occurrence, entity });
+        grew ||= cardsGrownForTitle.has(entity);
+        height = Math.max(height, boxes[slot]!.height);
+      }
+      if (!grew) return;
       for (const { slot, occurrence, entity } of cards) {
         const box = boxes[slot]!;
         if (box.height >= height) continue;
@@ -3909,10 +3874,8 @@ function layoutMeasuredPass(
         const archimateType = semantic?.profile === ARCHIMATE2_PROFILE_ID ? semantic.type : undefined;
         if (archimateType !== undefined && !ARCHIMATE_FAN_TYPES.has(archimateType)) continue;
         const relStyle = relationPresentationFor(presentation.relations, occurrence.id, occurrence.relation);
-        const resolvedStroke = resolveDashPattern(occurrence.strokeStyle ?? relStyle?.strokeStyle)?.style ?? "solid";
-        const resolvedArrow = resolveArrowhead(occurrence.arrowhead ?? relStyle?.arrowhead)?.canonicalKind ?? "arrow";
-        const resolvedEmphasis = resolveLinkEmphasis(occurrence.emphasis ?? relStyle?.emphasis)?.emphasis ?? "default";
-        const styleKey = archimateType === undefined ? linkStyleKey({ strokeStyle: resolvedStroke, arrowhead: resolvedArrow, emphasis: resolvedEmphasis }) : `archimate:${archimateType}`;
+        const style = linkStyle(occurrence, relStyle);
+        const styleKey = archimateType === undefined ? linkStyleKey(style) : `archimate:${archimateType}`;
         const sourceRole = occurrence.endpoints.find((ep) => ep.role === "source");
         const targetRole = occurrence.endpoints.find((ep) => ep.role === "target");
         const passable = new Set<EntityRef>([
@@ -3928,7 +3891,7 @@ function layoutMeasuredPass(
           source: edge.source,
           target: edge.target,
           styleKey,
-          arrowhead: resolvedArrow,
+          arrowhead: style.arrowhead,
           ...(effLabel === undefined ? {} : { label: effLabel }),
           passable,
           ...(within === undefined ? {} : { within }),
