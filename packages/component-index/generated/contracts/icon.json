@@ -1,7 +1,7 @@
 {
   "componentId": "icon",
   "contractSource": "derived",
-  "digest": "sha256:308554730fd24ae2528bbb509bfd58e25ecd0fc7755ef90b7342b15bec950e43",
+  "digest": "sha256:3fa141cf26ec10a68617ce0317a3e0541fad8bf2f58461c77f4d86297a37b26d",
   "entryDigest": "sha256:2b70ba66e48c88d3892a5ca78d4171a10f5ef6065cf0f639e6567883cb83d3dc",
   "format": "component-contract/v1",
   "frameworks": {
@@ -3975,7 +3975,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:25910806689a13e149a3cf8dff0841266a4c5863671c1757faa5b68e009124c8",
+        "declarationDigest": "sha256:380fe74401d925f9ec4be20d359fb2d529cbf03847388fc83233ef64b02fb553",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "IconProps",

@@ -12,6 +12,7 @@ type Size = "sm" | "md" | "lg";
  * than rendering an unnamed icon.
  */
 export type IconButtonProps = {
+  [key: `data-${string}`]: unknown;
   size?: Size;
   variant?: "secondary" | "danger" | "ghost";
 } & (

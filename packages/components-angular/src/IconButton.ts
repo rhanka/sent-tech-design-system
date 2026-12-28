@@ -16,6 +16,7 @@ export type IconButtonVariant = "secondary" | "danger" | "ghost";
  * than rendering an unnamed icon.
  */
 export type IconButtonProps = {
+  [key: `data-${string}`]: unknown;
   size?: IconButtonSize;
   variant?: IconButtonVariant;
   type?: "button" | "submit" | "reset";

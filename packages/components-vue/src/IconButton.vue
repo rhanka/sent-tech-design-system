@@ -13,6 +13,7 @@ export type IconButtonVariant = 'secondary' | 'danger' | 'ghost';
  * accessible name stay paired.
  */
 export type IconButtonProps = {
+  [key: `data-${string}`]: unknown;
   href?: string;
   size?: IconButtonSize;
   variant?: IconButtonVariant;

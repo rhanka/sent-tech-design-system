@@ -25,7 +25,7 @@
         "lot": "P1",
         "reactSource": "Button.tsx",
         "reactLines": 26,
-        "preactLines": 54,
+        "preactLines": 55,
         "total": 163,
         "touched": 6,
         "emissionRewrites": 2,
@@ -126,7 +126,7 @@
     ],
     "totals": {
       "reactLines": 631,
-      "preactLines": 1007,
+      "preactLines": 1008,
       "total": 3521,
       "touched": 285,
       "emissionRewrites": 17,
