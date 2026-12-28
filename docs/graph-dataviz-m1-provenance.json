@@ -8751,6 +8751,12 @@
       "note": "GD-M2-PROCESSING: monorepo-authored, no upstream source; hash-pinned"
     },
     {
+      "destination": "packages/graph/tests/processing/engram-env-push.test.ts",
+      "status": "local-monorepo-helper",
+      "sha256": "8e21d2ab4b74fce5143796a2c132121bcea4592c683cc463f8bf743487d03272",
+      "note": "Monorepo-authored for the Engram rename to test pushEngramEnv."
+    },
+    {
       "destination": "packages/graph/tests/processing/registry-compat.test.ts",
       "status": "local-monorepo-helper",
       "sha256": "ba1b88ea29a2c269366a75e6337bbeea0de102dfc5f0696f9282a90575d3144c",
