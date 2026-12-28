@@ -487,7 +487,9 @@ export function useDiagramSceneViewport(
         fittedFonts = ready;
         // A later scene can supply a card to measure within the same font load.
         if (useBrowserMeasure) {
-            browserMeasure.value = measureRenderedSceneFont(frame, current, measure.value);
+            browserMeasure.value = measureRenderedSceneFont(frame, current, measure.value, {
+                prewarm: props.foldPresets?.length ? props.presentation : undefined,
+            });
         }
         if (fontsChanged) resetToFit();
         else if (browserMeasure.value === undefined) return;

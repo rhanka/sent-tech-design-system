@@ -1043,7 +1043,9 @@
     fittedFonts = ready;
     // A later scene can supply a card to measure within the same font load.
     if (useBrowserMeasure) {
-      browserMeasure = measureRenderedSceneFont(frameEl, scene, effectiveMeasure);
+      browserMeasure = measureRenderedSceneFont(frameEl, scene, effectiveMeasure, {
+        prewarm: foldPresets.length ? effectivePresentation : undefined,
+      });
     }
     if (fontsChanged) resetToFit();
     else if (browserMeasure === undefined) return;

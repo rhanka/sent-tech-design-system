@@ -1,5 +1,4 @@
 import { m3ProfileRegistry, shippedExecutorBindings } from "@sentropic/diagram-core";
-import { CARD_GEOMETRY, createCardMeasure } from "@sentropic/diagram-canvas/diagramCardModel";
 import type { DiagramSceneFigureProps, SceneOccurrenceRef } from "@sentropic/diagram-canvas/diagramSceneModel";
 import { mount } from "svelte";
 import { createApp, h, shallowRef } from "vue";
@@ -10,20 +9,9 @@ import fixture from "../fixtures/synthetic-foldable-scene.json";
 
 const data = fixture as unknown as SyntheticSceneFile;
 const initial = data.presets.folded!;
-// Prewarm with the browser's leaf metrics from the start. Sampling a folded
-// 24px heading first would invalidate the cache when a 32px title wraps.
-const context = document.createElement("canvas").getContext("2d")!;
-const family = getComputedStyle(document.documentElement).getPropertyValue("--st-font-sans") || "Inter, system-ui, sans-serif";
-const measure = createCardMeasure((text, role) => {
-  const { size, weight } = CARD_GEOMETRY[role];
-  context.font = `${weight} ${size}px ${family}`;
-  const line = role === "kicker" ? text.toUpperCase() : text;
-  const spacing = role === "kicker" ? CARD_GEOMETRY.kicker.letterSpacingEm * size : 0;
-  return context.measureText(line).width + line.length * spacing + 2;
-}, "fold-click:" + family, true);
 const props = {
   document: data.document, view: buildSyntheticView(data), presentation: data.presentation,
-  registry: m3ProfileRegistry, bindings: shippedExecutorBindings, measure,
+  registry: m3ProfileRegistry, bindings: shippedExecutorBindings,
   hints: data.hints, depthParityStart: data.depthParityStart,
   foldPresets: [data.presets.components!, initial], targetWidth: 1440,
 } satisfies DiagramSceneFigureProps;
