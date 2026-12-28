@@ -278,10 +278,11 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
     const checked = readDossierScene("arch-g2", generic2Scene);
     const prep = prepareDossierDiagram("arch-g2", "Generic v2 Architecture", checked);
     expect(prep.expanded.scene.r7Connectors).toBe(true);
-    expect(prep.expanded.scene.linkLegend).toBeDefined();
+    expect(prep.expanded.scene.linkLegend?.anchor).toBe("right");
     expect(prep.expanded.scene.nodes.every((n) => n.rect.width === 352 && n.rect.height === 154)).toBe(true);
     expect(prep.expanded.svg).toContain('data-connector-mode="r7"');
     expect(prep.expanded.svg).toContain('data-scene-legend=""');
+    expect(prep.expanded.svg).toContain('data-legend-anchor="right"');
     expect(prep.expanded.svg).toContain('text-anchor="middle"');
     expect(prep.expanded.svg).toContain("Links");
   });
@@ -355,7 +356,7 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
     }
   });
 
-  it.each([undefined, "right"] as const)("renders an ArchiMate grouping with legend request %s", async (legend) => {
+  it.each([undefined, "right"] as const)("keeps ArchiMate notation without a generic link legend for anchor %s", async (legend) => {
     const presPayload = {
       anatomy: "v2",
       align: "center",
@@ -468,14 +469,15 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
       mounted.render(doc, { views, manifest });
       const figure = host.querySelector('[data-anchor-id="arch-a2"]')!;
       const svg = () => figure.querySelector(".st-diagramSceneFigure-world")!;
-      expect(svg().querySelectorAll('[data-scene-edge][data-connector-mode="r7"]')).toHaveLength(2);
-      const legends = svg().querySelectorAll<HTMLElement>("[data-scene-legend]");
-      expect(legends).toHaveLength(legend === undefined ? 0 : 1);
-      if (legend !== undefined) expect(legends[0]?.dataset.legendAnchor).toBe("right");
       const printImage = figure.querySelector<HTMLImageElement>("img[data-st-diagram-print]")!;
       const printed = decodeURIComponent(printImage.src.split(",")[1]!);
-      expect([...printed.matchAll(/data-scene-legend=""/g)]).toHaveLength(legend === undefined ? 0 : 1);
-      if (legend !== undefined) expect(printed).toContain('data-legend-anchor="right"');
+      // The anchor positions a legend only when there are eligible styles.
+      // ArchiMate relationships carry their own notation in both renderings.
+      for (const drawing of [svg(), new DOMParser().parseFromString(printed, "image/svg+xml")]) {
+        const edges = drawing.querySelectorAll('[data-scene-edge][data-connector-mode="r7"]');
+        expect(Array.from(edges, edge => edge.getAttribute("data-archimate-relation")).sort()).toEqual(["access", "serving"]);
+        expect(drawing.querySelector("[data-scene-legend], [data-legend-anchor]")).toBeNull();
+      }
       expect(svg().textContent).toContain("Gateway");
       const foldButton = figure.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')!;
       expect(foldButton.getAttribute("aria-label")).toContain("Replier");
