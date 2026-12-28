@@ -1,7 +1,7 @@
 {
   "componentId": "level-map",
   "contractSource": "derived",
-  "digest": "sha256:8c11e6f19fffedf1ddbf9ddcaab3a0d352ec82cc3f52612c5e1226a84978ea6f",
+  "digest": "sha256:b48998fbb45d085858f0e99997c09886953135fc34aa63a1a4a1abc61b805dbb",
   "entryDigest": "sha256:cf03fe437400443051e9e7bfc9b9444ff0d4287782ffcfbc8e81fad194ffcb90",
   "format": "component-contract/v1",
   "frameworks": {
@@ -16,7 +16,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationDigest": "sha256:4e2e7c97b0a59bda8b579b811ec37a5dcd319e521e5da9d3d77a41cbe7a643e6",
         "declarationPath": "packages/components-angular/dist/LevelMap.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "LevelMapProps",

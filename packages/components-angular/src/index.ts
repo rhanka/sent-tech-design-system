@@ -3,7 +3,7 @@ export type { AccordionItem, AccordionAlign, AccordionSize, AccordionProps } fro
 export { AppHeader } from "./AppHeader.js";
 export type { AppHeaderProps } from "./AppHeader.js";
 export { AppChrome } from "./AppChrome.js";
-export type { AppChromeNavItem, AppChromeThemeOption, AppChromeColorMode, AppChromeLocale, AppChromeProps } from "./AppChrome.js";
+export type { ChromeAction, AppChromeNavItem, AppChromeThemeOption, AppChromeColorMode, AppChromeLocale, AppChromeProps } from "./AppChrome.js";
 export { AppShell } from "./AppShell.js";
 export type {
   AppShellPanelCollapse,
@@ -26,7 +26,7 @@ export type { UtilityPanelMode, UtilityPanelProps, UtilityPanelSide } from "./Ut
 export { LanguageToggle } from "./LanguageToggle.js";
 export type { LanguageToggleLocale, LanguageToggleProps } from "./LanguageToggle.js";
 export { IdentityMenu } from "./IdentityMenu.js";
-export type { IdentityUser, IdentityMenuProps } from "./IdentityMenu.js";
+export type { IdentityAction, IdentityUser, IdentityMenuProps } from "./IdentityMenu.js";
 export { BulletChart } from "./BulletChart.js";
 export type { BulletChartDatum, BulletChartProps } from "./BulletChart.js";
 export { MarimekkoChart } from "./MarimekkoChart.js";

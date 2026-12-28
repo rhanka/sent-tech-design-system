@@ -13,6 +13,7 @@ export type TextareaProps = {
   readonly?: boolean;
   rows?: number;
   "aria-label"?: string;
+  bare?: boolean;
   class?: string;
 };
 
@@ -33,6 +34,7 @@ function nextId(): string {
         <textarea
           [id]="inputId"
           class="st-textarea st-control"
+          [class.st-textarea--bare]="bare"
           [value]="currentValue"
           [placeholder]="placeholder ?? ''"
           [disabled]="disabled ?? false"
@@ -69,6 +71,7 @@ export class Textarea {
   @NgInput() readonly?: boolean;
   @NgInput() rows?: number;
   @NgInput("aria-label") ariaLabel?: string;
+  @NgInput() bare = false;
   @NgInput("class") classInput?: string;
 
   @Output() readonly modelValueChange = new EventEmitter<string>();

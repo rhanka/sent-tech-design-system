@@ -11,6 +11,10 @@
   export type AgentRowProps = {
     /** Session title (ellipsed when long, never drops the role). */
     name: string;
+    /** Compact tree presentation keeps tool and status at the trailing edge. */
+    compact?: boolean;
+    tool?: import("svelte").Snippet;
+    activity?: "done" | "background" | "loop" | "paused" | AgentRowStatus;
     /** Declared role (`conductor`, `builder`, `archi`, `reviewer`…). Defaults to `agent`. */
     role?: string;
     /** Agent liveness tone, shown when there is no decision. */
@@ -63,10 +67,14 @@
 
 <script lang="ts">
   import Badge from "./Badge.svelte";
+  import Pin from "./lucide/pin.svelte";
   import PaneSign from "./PaneSign.svelte";
 
   let {
     name,
+    compact = false,
+    tool,
+    activity,
     role = "agent",
     status = "neutral",
     childCount = 0,
@@ -114,6 +122,8 @@
 
 <div
   class={["st-agentRow", className].filter(Boolean).join(" ")}
+  class:st-agentRow--compact={compact}
+  class:st-agentRow--leaf={compact && !showCount}
   data-decision={decision ?? undefined}
 >
   <button
@@ -133,15 +143,25 @@
     {disabled}
     onclick={activate}
   >
-    <PaneSign state={decision ?? status} labels={signLabels} />
+    {#if !compact}<PaneSign state={decision ?? status} labels={signLabels} />{/if}
     <span class="st-agentRow__role">{roleLabel}</span>
+    {#if compact}<span class="st-agentRow__separator" aria-hidden="true">·</span>{/if}
     <span class="st-agentRow__name" title={name}>{name}</span>
-    {#if showCount}
+    {#if compact && pinned}
+      <span class="st-agentRow__pin" aria-hidden="true"><Pin size={12}/></span>
+    {/if}
+    {#if showCount && compact}
+      <span class="st-agentRow__total">({childCount})</span>
+    {:else if showCount}
       <Badge shape="circle" size="sm" class="st-agentRow__count" aria-label={countLabel}>
         {childCount}
       </Badge>
     {/if}
-    {#if pinned}
+    {#if compact}
+      <span class="st-agentRow__tool">{@render tool?.()}</span>
+      <PaneSign compact state={decision ?? activity ?? status} labels={signLabels} />
+    {/if}
+    {#if pinned && !compact}
       <span class="st-agentRow__pin" role="img" aria-label={`Pinned ${name}`}>
         <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
           <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
@@ -264,7 +284,33 @@
     outline-offset: 1px;
   }
 
-  .st-agentRow__main[aria-current="true"] .st-agentRow__name {
+  .st-agentRow:not(.st-agentRow--compact) .st-agentRow__main[aria-current="true"] .st-agentRow__name {
     font-weight: 650;
   }
+  .st-agentRow--compact {
+    padding-inline: 20px 6px;
+    gap: 0;
+    min-block-size: 1.875rem;
+    border-radius: 0;
+  }
+  .st-agentRow--compact:hover { background: var(--st-component-selectableRow-hoverBackground); }
+  .st-agentRow--compact:has([aria-current=true]) { background: var(--st-component-selectableRow-selectedBackground); }
+  .st-agentRow--compact .st-agentRow__main {
+    border-radius: 0;
+    font-size: .84375rem;
+    font-weight: 400;
+    min-block-size: 1.875rem;
+    gap: 4px;
+    padding-inline-start: 15px;
+  }
+  .st-agentRow--compact .st-agentRow__role { color: inherit; font-size: .8125rem; font-weight: 620; }
+  .st-agentRow--compact .st-agentRow__name { flex: 0 1 auto; }
+  .st-agentRow--compact .st-agentRow__toggle { min-block-size: 1.875rem; border-radius: 0; }
+  .st-agentRow--compact .st-agentRow__chevron { width: 6px; height: 6px; border-width: 1.5px; opacity: .65; }
+  .st-agentRow--leaf { padding-inline-start: 42px; }
+  .st-agentRow--leaf .st-agentRow__toggle { display: none; }
+  .st-agentRow--compact button:focus-visible { outline: 2px solid var(--st-semantic-border-interactive); outline-offset: -2px; }
+  .st-agentRow__tool { display: flex; margin-inline-start: auto; align-items: center; flex: none; }
+  .st-agentRow__total { font-size: .78125rem; font-weight: 560; }
+  .st-agentRow__separator, .st-agentRow__total { color: var(--st-semantic-text-secondary); }
 </style>

@@ -1,5 +1,7 @@
-import { Component, EventEmitter, Input as NgInput, Output } from "@angular/core";
+import { listenPopoverEscape } from "./modal-layer.js";
+import { Component, ElementRef, ViewChild, ChangeDetectorRef, EventEmitter, Input as NgInput, Output } from "@angular/core";
 
+import { injectMenuDependency } from "./menu-host.js";
 import { classNames } from "./classNames.js";
 
 export type PopoverPlacement = "top" | "right" | "bottom" | "left";
@@ -20,7 +22,7 @@ export type PopoverProps = {
   selector: "st-popover",
   standalone: true,
   template: `
-    <span
+    <span #host
       [attr.data-st-component]="componentName"
       class="st-popover-host"
       (mouseenter)="onHover(true)"
@@ -34,7 +36,7 @@ export type PopoverProps = {
         <button type="button" class="st-popover__trigger">{{ triggerLabel }}</button>
       }
       @if (isOpen) {
-        <section
+        <section #popup
           [class]="popoverClass"
           role="dialog"
           [attr.aria-label]="label || content || 'Popover'"
@@ -60,6 +62,27 @@ export class Popover {
 
   @Output() readonly close = new EventEmitter<void>();
 
+  @Output() readonly openChange = new EventEmitter<boolean>();
+  @ViewChild("host", { static: true }) private host?: ElementRef<HTMLElement>;
+  private readonly detector = injectMenuDependency(ChangeDetectorRef);
+  private stopEscape?: () => void;
+
+  @ViewChild("popup") set popup(ref: ElementRef<HTMLElement> | undefined) {
+    this.stopEscape?.();
+    const host = this.host?.nativeElement;
+    if (!ref || !host?.ownerDocument.defaultView) return;
+    this.stopEscape = listenPopoverEscape(host, () => {
+      this.localOpen = this.hovered = false;
+      this.openChange.emit(false);
+      this.close.emit();
+      this.detector?.markForCheck();
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.stopEscape?.();
+  }
+
   localOpen = false;
   hovered = false;
 
@@ -75,11 +98,14 @@ export class Popover {
 
   onHover(value: boolean): void {
     this.hovered = value;
+    if (this.openOn === "hover") this.openChange.emit(value);
   }
 
   onHostClick(): void {
-    if (this.open === undefined && this.openOn !== "hover") {
-      this.localOpen = !this.localOpen;
+    if (this.openOn !== "hover") {
+      const next = !this.isOpen;
+      if (this.open === undefined) this.localOpen = next;
+      this.openChange.emit(next);
     }
   }
 }

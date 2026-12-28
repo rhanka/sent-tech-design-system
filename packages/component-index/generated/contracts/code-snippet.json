@@ -1,8 +1,8 @@
 {
   "componentId": "code-snippet",
   "contractSource": "derived",
-  "digest": "sha256:1623161d17237d8cc96ac67966a44246b06da7c968ee2eda4e08844a9355936c",
-  "entryDigest": "sha256:ef572c6b286a89c3ebed69bb632512ed81c043dbf9687e69d57581040ac8fbf6",
+  "digest": "sha256:1e7250f49453671277311651b54396bc75226fa68288d83134204a7aa9a6d22a",
+  "entryDigest": "sha256:fa682950d9a39046b23fbf145ca63d599ff36068f11eb5f47a0418aa61d60f26",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -20,6 +20,9 @@
           },
           "code": {
             "type": "string"
+          },
+          "compact": {
+            "type": "boolean"
           },
           "copiedLabel": {
             "type": "string"
@@ -46,7 +49,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:5232f80151f6e6c6fd387e7338672419f12e859cb54df179e1b1c7f2e939e22f",
+        "declarationDigest": "sha256:5f20cf26dc44aca3efe63aa00713c2a63b955355494afa9203a050ad1ea93bab",
         "declarationPath": "packages/components-angular/dist/CodeSnippet.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "CodeSnippetProps",
@@ -73,6 +76,9 @@
           "code": {
             "type": "string"
           },
+          "compact": {
+            "type": "boolean"
+          },
           "copiedLabel": {
             "type": "string"
           },
@@ -97,7 +103,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
+        "declarationDigest": "sha256:380fe74401d925f9ec4be20d359fb2d529cbf03847388fc83233ef64b02fb553",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "CodeSnippetProps",
@@ -123,6 +129,9 @@
           "code": {
             "type": "string"
           },
+          "compact": {
+            "type": "boolean"
+          },
           "copiedLabel": {
             "type": "string"
           },
@@ -147,7 +156,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d669c09b7e702406a48293e4cb09147c23efc6c7334ed693df85a0ba039e3d8d",
+        "declarationDigest": "sha256:f93acdd5a2785f3ca70b3b5e79e1565de71d463b2d5d3a455ec3d9d1ded9e90a",
         "declarationPath": "packages/components-svelte/dist/CodeSnippet.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "CodeSnippetProps",
@@ -174,6 +183,9 @@
           "code": {
             "type": "string"
           },
+          "compact": {
+            "type": "boolean"
+          },
           "copiedLabel": {
             "type": "string"
           },
@@ -198,7 +210,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:50499b9f6cf197690000c96b1a461a68eac7001afaf5cbb9cec147010d0a7e29",
+        "declarationDigest": "sha256:14b7f712c434076734f1c4df97a9ba5951bf4718e0dd0b8d288d0be65d3fab3b",
         "declarationPath": "packages/components-vue/dist/CodeSnippet.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "CodeSnippetProps",

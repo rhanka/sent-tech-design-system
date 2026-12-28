@@ -12,7 +12,7 @@ const root = new URL("../", import.meta.url);
 const lib = new URL("../../components-svelte/src/lib/", import.meta.url);
 // Shadow DOM scopes these rules: reuse the component styles without a compiler or runtime.
 const css = ["Button", "Tag", "StatusDot", "ChatSessionList", "ChatThread", "ChatMessage", "ChatToolCall",
-  "ChatTerminalOutput", "ChatPermissionRequest", "ChatQuestion", "ChatComposer"].map((name) => {
+  "ChatTerminalOutput", "ChatRequestCard", "ChatRequestActions", "ChatPermissionRequest", "ChatQuestion", "ChatComposer"].map((name) => {
   const { css } = parse(readFileSync(new URL(name + ".svelte", lib), "utf8"), { modern: true });
   return css.content.styles.replaceAll(/:global\(([^)]+)\)/g, "$1");
 });

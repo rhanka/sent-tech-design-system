@@ -1,11 +1,11 @@
 {
   "counts": {
     "byRenderable": {
-      "doc-only": 233,
+      "doc-only": 234,
       "https": 0,
       "mcp": 0
     },
-    "entries": 233
+    "entries": 234
   },
   "entries": [
     {
@@ -42,7 +42,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:aa38d065f417a969f41345fba9d916a7fe18a5a8b182c30dda42763e72fc85d0",
+      "digest": "sha256:9c73afda02f1d4288cf62082810b678cf2125ac425289186e1d4612669e7d0f3",
       "frameworks": [
         "svelte",
         "vue"
@@ -121,7 +121,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:fe5a2c67d58856604083a610e908a9708be94a3605e4c5d04ccc44165061ff1c",
+      "digest": "sha256:19f04da15207ab6cc89e81d699cb086bd182764a16f43d88baba5e6022f0e121",
       "frameworks": [
         "svelte",
         "react",
@@ -148,7 +148,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:892532f3cd4c0e8e8c05358defa9581539004b239b88d53cfd0e8761c33fc6a5",
+      "digest": "sha256:6fcf9f21dc8df0dc70f2950e98eeda10cd5237e91f980603b4c7b4546e71e8e8",
       "frameworks": [
         "svelte",
         "react",
@@ -608,7 +608,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:77badbf12324089b0c48c5a3f29ed76f0a82db9789a9482023f097268b237061",
+      "digest": "sha256:1ca75cfd9ce0a158d43d17422b757436f1ac3f718a592c92ce093e19d1bdd6ae",
       "frameworks": [
         "svelte",
         "react",
@@ -848,7 +848,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:fe2e2aaddbc0cdd7c1cc08cb7b37b1245f1f0ec45355cd9ac8150dc1c0af27ac",
+      "digest": "sha256:ac8c1abd7f0cb141aff1887a843c9e838cb870c6445059bd7255e0ac8bf74089",
       "frameworks": [
         "svelte"
       ],
@@ -872,7 +872,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:7d861f3d6e9ce280388e2dac380f75266f3c69eb04c74527946975899b36022e",
+      "digest": "sha256:0bcbe6f338ea653fe6bba934b5a37af82fc22d30dc1ab9c159a6bfc996835127",
       "frameworks": [
         "svelte"
       ],
@@ -1076,7 +1076,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:ef572c6b286a89c3ebed69bb632512ed81c043dbf9687e69d57581040ac8fbf6",
+      "digest": "sha256:fa682950d9a39046b23fbf145ca63d599ff36068f11eb5f47a0418aa61d60f26",
       "frameworks": [
         "svelte",
         "react",
@@ -1976,7 +1976,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:e66c1cf7395ed995eda95374a3d6ae2d4d79606bd61b462fa5e7c66ab2a89905",
+      "digest": "sha256:a5f8eb6258547909a0a16dd7dda590a73609d008573525487bb6211a9bf182cf",
       "frameworks": [
         "svelte",
         "react",
@@ -2864,7 +2864,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:5a98d38d28bc4afe0f2d8da89869a57fffa857ff48ccae676a5b3f0390c1b052",
+      "digest": "sha256:a8bd7fc5e504ea8f41895a251619a75b1bb2cb70533e0e78953c048829acdf4d",
       "frameworks": [
         "svelte",
         "react",
@@ -3342,7 +3342,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:1018dfc0681f96dd260f30ce298519063cf4f4c37c771a4d08d5a4daab9225c6",
+      "digest": "sha256:d46ffe5570d22acc64be1ec72f35d1f0bc895785fe6e1d28600e0587ece03c9a",
       "frameworks": [
         "svelte",
         "react",
@@ -3369,7 +3369,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:f5d11806afc3004187cc64047252a1524a3b983bfa54ed800285e863352932ff",
+      "digest": "sha256:10b472e0ac1bdd88c1476c927de827d0124a4415cc4233aeef854d887db222f3",
       "frameworks": [
         "svelte",
         "react",
@@ -3477,7 +3477,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:4177411166d6d8dccfb42d7afd1ff311c4a3896201121aff491d2382cfb1c842",
+      "digest": "sha256:46574739eb2c10bc253734d231084811b8e0615e489454c4345c976a4bbaa57b",
       "frameworks": [
         "svelte",
         "react",
@@ -3747,7 +3747,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:badcfcbe88670b221bc478c4759e5bb542321a571b08a004a5cb67a519123690",
+      "digest": "sha256:cf6feb90518c910f5c25a07fcfddd2c9b514a78007821b0a0eb052fa933787c6",
       "frameworks": [
         "svelte",
         "react",
@@ -3876,13 +3876,38 @@
       "visibility": "public"
     },
     {
+      "category": "navigation",
+      "componentId": "pane-sign",
+      "dataClass": "public-safe",
+      "deliveryChannels": [
+        "source"
+      ],
+      "digest": "sha256:eecebb6773dae5688afd18a83b228d0963fcb81a6fe749113991b11e01f4a5fe",
+      "frameworks": [
+        "svelte",
+        "vue"
+      ],
+      "parity": {
+        "angular": "missing",
+        "react": "missing",
+        "svelte": "source-of-truth",
+        "vue": "match"
+      },
+      "path": "entries/pane-sign.json",
+      "producerId": "sentropic-ds",
+      "renderable": "doc-only",
+      "scope": "generic",
+      "status": "documented",
+      "visibility": "public"
+    },
+    {
       "category": "layout",
       "componentId": "panel-section",
       "dataClass": "public-safe",
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:2079a6643acf956596ba2020d72a556c28821ba991fa6049638c813ffc8461a5",
+      "digest": "sha256:f48c27c4d7f2738cb75d26a9f4c19db7dceb96600806394d6372c93ff8a5f261",
       "frameworks": [
         "svelte",
         "react",
@@ -4044,7 +4069,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:c04f6487d9d420b2bd65339bc3eb5bbf904dc067ed3361099437fe2d7de6d3a4",
+      "digest": "sha256:6ecfad817050ad986dfe3272eb8cdec5063aafc67c4b7bcaac9d821845a309cf",
       "frameworks": [
         "svelte",
         "react",
@@ -4555,7 +4580,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:d54b25d62801d90eb991b767ec0606bf37933a62c12c7bb412422bde85a5121e",
+      "digest": "sha256:d4f6986ae814a1e8a638e321611230426d0843b15c4cb7dc7dbec7af2bb377a6",
       "frameworks": [
         "svelte",
         "vue"
@@ -5437,7 +5462,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:d662a2d1631b785248f5b06301fd8f9a1b4ac304098e37dec31b6a3272d70e03",
+      "digest": "sha256:4041b92afddf5b595fa2e182dbb13ea9fc17ca7c42fa72b0e066e4ca14ffb1a0",
       "frameworks": [
         "svelte",
         "react",
@@ -6234,6 +6259,6 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "registryRevision": "sha256:3916cd04eaf1c447575f2108b3358df456fa30553f47de499a4afedf9ee5548a",
-  "sourceCommit": "7c6fe7f6d114521b6555aaad782cdaf304f3d2fa"
+  "registryRevision": "sha256:9ca06736c1d9cf8ba3729655a284b6f6ef58c6a74b0d786d520d662ea2ac0b8f",
+  "sourceCommit": "db2ebf81d3c42fff76c28e44b28a73db42075419"
 }

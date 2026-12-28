@@ -1,6 +1,6 @@
 <script lang="ts">
   import TabbedExample from "$lib/framework/TabbedExample.svelte";
-  import { AgentRow, Badge, CodeSnippet, type AgentRowProps } from "@sentropic/design-system-svelte";
+  import { AgentRow, Badge, CodeSnippet, PaneSign, type AgentRowProps } from "@sentropic/design-system-svelte";
   import { t } from "$lib/i18n";
   import { locale } from "$lib/locale.svelte";
   import type { NodeSpec } from "$lib/framework/examples";
@@ -118,6 +118,20 @@
       )}
     </p>
     <TabbedExample nodes={rowsDemo} title={fr("Lignes d'agents", "Agent rows")} />
+  </section>
+
+  <section class="docs-section">
+    <h2>PaneSign</h2>
+    <p class="section-desc">
+      {fr(
+        "AgentRow, PaneSign et ScopePanel sont disponibles en Svelte et Vue uniquement. Pour utiliser le signe seul, choisissez un état avec state et traduisez son nom accessible avec labels. Le mode compact distingue une réponse demandée.",
+        "AgentRow, PaneSign and ScopePanel are available in Svelte and Vue only. To show an indicator on its own, set state and translate the accessible name with labels. Compact mode highlights a request for a reply."
+      )}
+    </p>
+    <div class="docs-demo">
+      <PaneSign state="awaiting" compact labels={{ awaiting: fr("Réponse demandée", "Reply requested") }} />
+      {fr("Réponse demandée", "Reply requested")}
+    </div>
   </section>
 
   <section class="docs-section">

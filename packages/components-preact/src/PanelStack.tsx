@@ -6,7 +6,7 @@ import type { ComponentChildren } from "./runtime.js";
 import { useValue } from "./signals.js";
 import type { MaybeSignal } from "./signals.js";
 
-export type PanelStackShape = "split-primary" | "sticky-item";
+export type PanelStackShape = "split-primary" | "sticky-item" | "independent";
 
 /**
  * Bound ratified by the chat consumer lane: beyond 4 sections, stacking
@@ -24,6 +24,10 @@ export type PanelStackProps = {
       "split-primary": the `primary` section is always expanded and owns the scroll;
       the others are content-sized disclosures. */
   shape?: PanelStackShape;
+  openSections?: string[];
+  banded?: boolean;
+  defaultOpenSections?: string[];
+  onOpenSectionsChange?: (ids: string[]) => void;
   /** Accessible name for the stack region. */
   label?: string;
   /** sticky-item, controlled: id of the expanded section. */
@@ -58,6 +62,7 @@ export type PanelStackProps = {
  * to touch.
  */
 export type PanelStackContextValue = {
+  readonly banded: boolean;
   /** Is this section the (non-collapsible) primary of a split-primary stack? */
   isPrimary: (id: string) => boolean;
   /** Is this section currently expanded (body visible, content-sized or scrolling)? */
@@ -146,6 +151,10 @@ const PRIMARY_MIN_BLOCK_SIZE_PX = 160;
  */
 export function PanelStack({
   shape = "sticky-item",
+  openSections,
+  banded = false,
+  defaultOpenSections = [],
+  onOpenSectionsChange,
   label,
   expanded: expandedInput,
   defaultExpanded = null,
@@ -227,6 +236,8 @@ export function PanelStack({
   const [version, setVersion] = useState(0);
   const forceRender = () => setVersion((n) => n + 1);
 
+  const [localSections, setLocalSections] = useState(defaultOpenSections);
+  const sections = openSections ?? localSections;
   const controlled = expandedInput !== undefined;
 
   // Render-time epoch: PanelSection children hold no signal subscription of
@@ -239,6 +250,8 @@ export function PanelStack({
   const propEpochRef = useRef(0);
   const prevPropsRef = useRef<{
     shape: PanelStackShape;
+    sections: string[];
+    banded: boolean;
     controlled: boolean;
     expanded: string | null | undefined;
     primary: string | undefined;
@@ -248,12 +261,14 @@ export function PanelStack({
     if (
       prev === null ||
       prev.shape !== shape ||
+      prev.sections !== sections ||
+      prev.banded !== banded ||
       prev.controlled !== controlled ||
       prev.expanded !== expanded ||
       prev.primary !== primary
     ) {
       propEpochRef.current += 1;
-      prevPropsRef.current = { shape, controlled, expanded, primary };
+      prevPropsRef.current = { shape, sections, banded, controlled, expanded, primary };
     }
   }
 
@@ -319,6 +334,7 @@ export function PanelStack({
   }
 
   function isExpanded(id: string): boolean {
+    if (shape === "independent") return sections.includes(id);
     if (shape === "split-primary") {
       if (id === computeEffectivePrimary()) return true;
       return openSecondaryRef.current.has(id) && !autoCollapsedRef.current.has(id);
@@ -327,6 +343,7 @@ export function PanelStack({
   }
 
   function isScrollOwner(id: string): boolean {
+    if (shape === "independent") return isExpanded(id);
     return shape === "split-primary" ? id === computeEffectivePrimary() : id === computeEffectiveExpandedId();
   }
 
@@ -431,6 +448,12 @@ export function PanelStack({
   }
 
   function toggle(id: string) {
+    if (shape === "independent") {
+      const next = isExpanded(id) ? sections.filter(key => key !== id) : [...sections, id];
+      if (openSections === undefined) setLocalSections(next);
+      onOpenSectionsChange?.(next);
+      return;
+    }
     if (shape === "split-primary") {
       if (id === computeEffectivePrimary()) return; // primary has no disclosure button; guard anyway.
       // Toggle acts on what's currently RENDERED (isExpanded), not the raw
@@ -528,12 +551,13 @@ export function PanelStack({
   // RECENT render, via `latestRef` — those closures are cheap to recreate
   // every render and freely read the current render's props directly, no
   // prop-mirroring refs needed.
-  const latestRef = useRef<PanelStackContextValue>({ isPrimary, isExpanded, isScrollOwner, toggle, register });
-  latestRef.current = { isPrimary, isExpanded, isScrollOwner, toggle, register };
+  const latestRef = useRef<PanelStackContextValue>({ banded, isPrimary, isExpanded, isScrollOwner, toggle, register });
+  latestRef.current = { banded, isPrimary, isExpanded, isScrollOwner, toggle, register };
 
   const contextObjRef = useRef<PanelStackContextValue | null>(null);
   if (!contextObjRef.current) {
     contextObjRef.current = {
+      get banded() { return latestRef.current.banded; },
       isPrimary: (id) => latestRef.current.isPrimary(id),
       isExpanded: (id) => latestRef.current.isExpanded(id),
       isScrollOwner: (id) => latestRef.current.isScrollOwner(id),
@@ -578,7 +602,7 @@ export function PanelStack({
   // reads via `var(--st-component-panelStack-primaryMinBlockSize, 160px)`, so
   // the two can no longer drift apart.
   const stackStyle = {
-    "--st-component-panelStack-primaryMinBlockSize": `${primaryMinHeight}px`,
+    "--st-component-panelStack-primaryMinBlockSize": shape === "independent" ? "0px" : `${primaryMinHeight}px`,
   } as unknown as CSSProperties;
 
   return (

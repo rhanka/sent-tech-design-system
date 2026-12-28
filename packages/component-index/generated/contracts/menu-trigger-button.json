@@ -1,7 +1,7 @@
 {
   "componentId": "menu-trigger-button",
   "contractSource": "derived",
-  "digest": "sha256:eec9b6e19d1632b0f6beed6abe7d6e74b868dcf8ff5577760a0b1e5bce4c189b",
+  "digest": "sha256:c5774fab63c75174c321c627ac0f3d72969ae4df72c99ed3898f7393d8ca255a",
   "entryDigest": "sha256:30e2720c498b4e2a0451aa6f8d25b9c06242c1fc53d6960567cf106ed8335ceb",
   "format": "component-contract/v1",
   "frameworks": {
@@ -103,7 +103,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
+        "declarationDigest": "sha256:380fe74401d925f9ec4be20d359fb2d529cbf03847388fc83233ef64b02fb553",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "MenuTriggerButtonProps",

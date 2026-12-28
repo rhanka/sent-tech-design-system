@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { describe, expect, it, onTestFinished } from "vitest";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -57,7 +57,9 @@ function writeFile(root: string, relative: string, text: string): void {
 /** Minimal fixture repo tree: 2 catalogue rows, 8 barrels, 11 manifests. */
 function scaffold(): MiniTree {
   const root = mkdtempSync(join(tmpdir(), "k1a-mini-root-"));
+  onTestFinished(() => rmSync(root, { recursive: true, force: true }));
   const pkg = mkdtempSync(join(tmpdir(), "k1a-mini-pkg-"));
+  onTestFinished(() => rmSync(pkg, { recursive: true, force: true }));
   writeFile(root, "apps/docs/src/lib/components-catalog.ts", CATALOGUE);
   writeFile(root, "packages/components-svelte/src/lib/index.ts", 'export { default as Widget } from "./Widget.svelte";\n');
   writeFile(root, "packages/components-svelte/src/lib/Widget.svelte", "<div>w</div>\n");

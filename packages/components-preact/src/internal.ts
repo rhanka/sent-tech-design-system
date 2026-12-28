@@ -4,7 +4,10 @@
  * only), emitted to React unchanged apart from its specifiers.
  */
 import type { CSSProperties } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useState } from "preact/hooks";
+
+// A second Escape can arrive before passive effects remove a closed popup's listener.
+export const useOverlayEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 function toKebab(prop: string): string {
   if (prop.startsWith("--")) return prop;

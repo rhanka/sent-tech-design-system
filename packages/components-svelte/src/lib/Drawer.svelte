@@ -1,4 +1,5 @@
 <script lang="ts">
+  import X from "./lucide/x.svelte";
   import { tick } from "svelte";
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
@@ -16,6 +17,9 @@
      * viewport-fixed behaviour (REQ-R7-28).
      */
     contained?: boolean;
+    /** Allow a navigation surface to supply its own heading and close control. */
+    fullBleed?: boolean;
+    siteBar?: boolean;
     closeLabel?: string;
     class?: string;
     children?: Snippet;
@@ -29,6 +33,8 @@
     description,
     side = "right",
     contained = false,
+    fullBleed = false,
+    siteBar = false,
     closeLabel = "Close",
     class: className,
     children,
@@ -118,7 +124,7 @@
   }
 
   function onWindowKeydown(event: KeyboardEvent) {
-    if (!open || event.defaultPrevented) return;
+    if (!open || event.defaultPrevented || drawerEl?.closest("[inert]")) return;
     const targetEl = event.target instanceof Element ? event.target : null;
     const activeEl = document.activeElement instanceof Element ? document.activeElement : null;
     const otherModal =
@@ -136,6 +142,9 @@
 </script>
 
 <svelte:window onkeydown={onWindowKeydown} />
+<svelte:document onkeydown={(event) => {
+  if (!event.bubbles && event.key === "Escape" && event.target === document) onWindowKeydown(event);
+}} />
 
 {#if open}
   <div
@@ -150,11 +159,13 @@
       {...rest}
       bind:this={drawerEl}
       class={classes()}
+      class:st-drawer--fullBleed={fullBleed}
       role="dialog"
       aria-modal="true"
       aria-label={title}
       tabindex="-1"
     >
+      {#if !fullBleed}
       <header class="st-drawer__header">
         <div>
           <h2 class="st-drawer__title" tabindex="-1">{title}</h2>
@@ -167,9 +178,10 @@
           aria-label={closeLabel}
           onclick={close}
         >
-          <span aria-hidden="true">x</span>
+          {#if siteBar}<X size={18} aria-hidden="true" />{:else}<span aria-hidden="true">x</span>{/if}
         </button>
       </header>
+      {/if}
       <div class="st-drawer__body">
         {@render children?.()}
       </div>
@@ -276,6 +288,9 @@
     overflow: auto;
     padding-block: var(--st-spacing-4, 1rem);
   }
+
+  .st-drawer--fullBleed { padding: 0; grid-template-rows: minmax(0,1fr) auto; }
+  .st-drawer--fullBleed .st-drawer__body { padding: 0; overflow: hidden; }
 
   .st-drawer__footer {
     display: flex;

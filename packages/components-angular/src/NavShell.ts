@@ -1,4 +1,5 @@
-import { Component, Input as NgInput } from "@angular/core";
+import { NgTemplateOutlet } from "@angular/common";
+import { Component, TemplateRef, Input as NgInput } from "@angular/core";
 
 export type NavShellVariant = "rail" | "drawer";
 export type NavShellSide = "left" | "right" | "bottom";
@@ -10,15 +11,21 @@ export type NavShellProps = {
   label?: string;
   open?: boolean;
   side?: NavShellSide;
+  flush?: boolean;
+  footer?: TemplateRef<unknown>;
   class?: string;
 };
 
 @Component({
   selector: "st-nav-shell",
   standalone: true,
+  imports: [NgTemplateOutlet],
   template: `
     <aside [attr.data-st-component]="componentName" [attr.aria-label]="label || title" [class]="hostClass">
-      <ng-content></ng-content>
+      <div class="st-navShell__body" [style.display]="flush ? null : 'contents'"><ng-content></ng-content></div>
+      @if (footer) {
+        <footer class="st-navShell__footer"><ng-container [ngTemplateOutlet]="footer"></ng-container></footer>
+      }
     </aside>
   `,
 })
@@ -31,9 +38,11 @@ export class NavShell {
   @NgInput() label?: string;
   @NgInput() open?: boolean;
   @NgInput() side: NavShellSide = "left";
+  @NgInput() flush = false;
+  @NgInput() footer?: TemplateRef<unknown>;
   @NgInput("class") classInput?: string;
 
   get hostClass(): string {
-    return ["st-navShell", `st-navShell--${this.variant}`, this.classInput].filter(Boolean).join(" ");
+    return ["st-navShell", `st-navShell--${this.variant}`, this.flush && "st-navShell--flush", this.classInput].filter(Boolean).join(" ");
   }
 }

@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:5037f22dcfd8904c9972610a80f21d4fbe5644b0dc48897779e768de039094a2",
+      "digest": "sha256:73d8bb43391da9c0c63748fc15fa7acc5f1bad106f05767f8b4773b5c3a77a5d",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/IconButton.svelte",
@@ -21,7 +21,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:68e8a267a7214619b2f6523966cccd8b0146c2ec81f91a3442a1e1d90aaa9a2e",
+      "digest": "sha256:dca23ef42dc2effbe0befe2bfb2e40b20468f6882e3a944fcfea027c9bb127b3",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/IconButton.vue",
@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:0196764c59266b482cad3cf4a45dbd5c11f997f4c0c1d15e4bd8d09a2a763453",
+      "digest": "sha256:d2a3a49d8c7b597dbf9b2395461b859edd9392026bd8475bdf33f5d32e3f354e",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/IconButton.ts",
@@ -40,7 +40,7 @@
     "en": "Compact 32-36 px icon-only button, mandatory aria-label, Lucide.",
     "fr": "Bouton icône compact 32-36 px, aria-label obligatoire, Lucide."
   },
-  "digest": "sha256:5a98d38d28bc4afe0f2d8da89869a57fffa857ff48ccae676a5b3f0390c1b052",
+  "digest": "sha256:a8bd7fc5e504ea8f41895a251619a75b1bb2cb70533e0e78953c048829acdf4d",
   "displayName": "IconButton",
   "format": "component-entry/v1",
   "frameworks": [

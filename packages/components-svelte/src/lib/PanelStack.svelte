@@ -1,7 +1,7 @@
 <script lang="ts" module>
   import type { Snippet } from "svelte";
 
-  export type PanelStackShape = "split-primary" | "sticky-item";
+  export type PanelStackShape = "split-primary" | "sticky-item" | "independent";
 
   /**
    * Bound ratified by the chat consumer lane: beyond 4 sections, stacking
@@ -31,8 +31,13 @@
   export type PanelStackProps = {
     /** "sticky-item" (default): one section expanded at a time, all headers stay visible.
         "split-primary": the `primary` section is always expanded and owns the scroll;
-        the others are content-sized disclosures. */
+        the others are content-sized disclosures.
+        "independent": each expanded section has its own viewport. All can close. */
     shape?: PanelStackShape;
+    /** Independent disclosures. Bind to preserve the open sections across remounts. */
+    openSections?: string[];
+    /** Give every collapsible header a full-width band and a leading disclosure triangle. */
+    banded?: boolean;
     /** Accessible name for the stack region. */
     label?: string;
     /** sticky-item, controlled: id of the expanded section. */
@@ -69,11 +74,12 @@
   export const PANEL_STACK_KEY = Symbol("st-panel-stack");
 
   export type PanelStackContext = {
+    readonly banded: boolean;
     /** Is this section the (non-collapsible) primary of a split-primary stack? */
     isPrimary: (id: string) => boolean;
     /** Is this section currently expanded (body visible, content-sized or scrolling)? */
     isExpanded: (id: string) => boolean;
-    /** Is this section's body THE single scroll owner right now (flex:1 1 0, overflow:auto)? */
+    /** Does this body own a scrollable viewport? */
     isScrollOwner: (id: string) => boolean;
     /** Header was activated (click / Space / Enter on the disclosure button). */
     toggle: (id: string) => void;
@@ -97,6 +103,8 @@
 
   let {
     shape = "sticky-item",
+    openSections = $bindable([]),
+    banded = false,
     label,
     expanded,
     defaultExpanded = null,
@@ -143,7 +151,8 @@
         );
       }
     });
-    const observer = ensureResizeObserver();
+    // Do not subscribe the child's registration effect to parent prop updates.
+    const observer = untrack(() => shape === "independent" ? null : ensureResizeObserver());
     observer?.observe(el);
     return () => {
       observer?.unobserve(el);
@@ -220,7 +229,7 @@
   // handling here. split-primary has its own equivalent (`effectivePrimary`)
   // and never reads `expanded` at all.
   const effectiveScrollOwnerId = $derived.by((): string | null => {
-    if (shape === "split-primary") return null; // handled by effectivePrimary instead.
+    if (shape !== "sticky-item") return null;
     if (!controlled) return effectiveExpandedId;
     if (expanded == null) return null; // deliberate "everything collapsed" — legitimate zero.
     if (entries.some((e) => e.id === expanded)) return expanded;
@@ -234,7 +243,7 @@
   // keep holding across several of those ticks before `entries` settles.
   let warnedInvalidControlledExpanded = false;
   $effect(() => {
-    if (shape === "split-primary") return; // `expanded` has no effect on that shape.
+    if (shape !== "sticky-item") return;
     if (!controlled || expanded == null) return;
     if (entries.some((e) => e.id === expanded)) return;
     if (warnedInvalidControlledExpanded) return;
@@ -323,7 +332,7 @@
   }
 
   $effect(() => {
-    if (!stackEl) return;
+    if (!stackEl || shape === "independent") return;
     const observer = ensureResizeObserver();
     if (!observer) return;
     observer.observe(stackEl);
@@ -333,6 +342,7 @@
   // Retarget the header observer whenever the primary changes (designation,
   // fallback resolution, or a section unmounting).
   $effect(() => {
+    if (shape === "independent") return;
     const primaryId = effectivePrimary;
     const nextHeaderEl = primaryId ? (entries.find((e) => e.id === primaryId)?.headerEl ?? null) : null;
     untrack(() => {
@@ -407,6 +417,7 @@
   }
 
   function isExpanded(id: string): boolean {
+    if (shape === "independent") return openSections.includes(id);
     if (shape === "split-primary") {
       if (id === effectivePrimary) return true;
       return openSecondary.has(id) && !autoCollapsed.has(id);
@@ -426,10 +437,15 @@
   }
 
   function isScrollOwner(id: string): boolean {
+    if (shape === "independent") return isExpanded(id);
     return shape === "split-primary" ? id === effectivePrimary : id === effectiveScrollOwnerId;
   }
 
   function toggle(id: string) {
+    if (shape === "independent") {
+      openSections = isExpanded(id) ? openSections.filter(key => key !== id) : [...openSections, id];
+      return;
+    }
     if (shape === "split-primary") {
       if (id === effectivePrimary) return; // primary has no disclosure button; guard anyway.
       // Toggle acts on what's currently RENDERED (isExpanded), not the raw
@@ -464,6 +480,7 @@
   }
 
   setContext<PanelStackContext>(PANEL_STACK_KEY, {
+    get banded() { return banded; },
     isPrimary,
     isExpanded,
     isScrollOwner,
@@ -479,16 +496,13 @@
   role="group"
   aria-label={label}
   bind:this={stackEl}
-  style="--st-component-panelStack-primaryMinBlockSize: {primaryMinHeight}px"
+  style:--st-component-panelStack-primaryMinBlockSize={shape === "independent" ? "0px" : primaryMinHeight + "px"}
 >
   {@render children?.()}
 </div>
 
 <style>
-  /* The stack is a plain flex column that clips its own edges — it NEVER
-     scrolls itself. Exactly one descendant (a PanelSection body) is ever the
-     scroll owner; see PanelSection.svelte for the single scrolling
-     declaration in this component pair. */
+  /* Scrolling belongs to the expanded bodies, never the stack. */
   .st-panelStack {
     block-size: 100%;
     display: flex;

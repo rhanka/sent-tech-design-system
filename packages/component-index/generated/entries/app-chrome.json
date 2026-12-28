@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:99de7f67e1e906d5596e398ce0dbcb83ca722e90d3652ad45a2dcf2a57b900f3",
+      "digest": "sha256:627280fd0d975becc8868849142a07edb4107cdb71e9e8d2f8f2025e3f7165b6",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/AppChrome.svelte",
@@ -13,7 +13,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:bd188c6c70bc8a4abd3ee60ba2a85919132948cc4c1fdace0358412f4f7f98f9",
+      "digest": "sha256:fd67b31ccb75a67e089d3e9fbe7e87022e800d4c58545826c5e361638447309f",
       "framework": "react",
       "package": "@sentropic/design-system-react",
       "path": "packages/components-react/src/AppChrome.tsx",
@@ -21,7 +21,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:e851e6d5dab613cc6e84724835a803c0ce20600cd083d0a8411863328742e653",
+      "digest": "sha256:e0a824bb0b0693b112177bc84800d33147bcccaf107126ff8832eb53e3efec5c",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/AppChrome.vue",
@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:e776ceffc4653e02ca2fdfeee38ef3dd0d695e12a1ab044a86a3d831a4a68699",
+      "digest": "sha256:9f137c564ce9406e6516a458e1f2d9fd5ccdb5e2a1a1061b1a172a14674c3906",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/AppChrome.ts",
@@ -40,7 +40,7 @@
     "en": "Full, parameterized navigation shell: brand, nav, controls (theme, color mode, language, GitHub, identity) and mobile drawer.",
     "fr": "Coque de navigation complète et paramétrable : marque, nav, contrôles (thème, mode couleur, langue, GitHub, identité) et tiroir mobile."
   },
-  "digest": "sha256:fe5a2c67d58856604083a610e908a9708be94a3605e4c5d04ccc44165061ff1c",
+  "digest": "sha256:19f04da15207ab6cc89e81d699cb086bd182764a16f43d88baba5e6022f0e121",
   "displayName": "AppChrome",
   "format": "component-entry/v1",
   "frameworks": [

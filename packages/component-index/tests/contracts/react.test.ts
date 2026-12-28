@@ -40,6 +40,16 @@ describe("K1b React extractor (spec 7.3)", () => {
     expect(propNames).toContain("count");
   });
 
+  it("separates alternative DOM bases from the control's own props", () => {
+    const body = extractReact(inputFor("Shortcut"));
+    expect(body.status).toBe("complete");
+    expect(body.passthrough).toEqual({ base: "ButtonAttributes | AnchorAttributes", omitted: ["type"] });
+    expect(body.props?.["properties"]).toEqual({
+      disabled: { type: "boolean" }, href: { type: "string" }, size: { type: "string" },
+    });
+    expect(body.props).not.toHaveProperty("required");
+  });
+
   it("uses generic defaults with a warning and stays complete", () => {
     const body = extractReact(inputFor("Box"));
     expect(body.status).toBe("complete");

@@ -1,8 +1,8 @@
 {
   "componentId": "popover",
   "contractSource": "derived",
-  "digest": "sha256:52acce8496b646c4ea1a1fcd77a360875d9b91e465012ea06e156519e6254642",
-  "entryDigest": "sha256:c04f6487d9d420b2bd65339bc3eb5bbf904dc067ed3361099437fe2d7de6d3a4",
+  "digest": "sha256:a2a1f271d1747a2c02a595de143230dbcc9524d06bdd1352a4e0f7e55582f7de",
+  "entryDigest": "sha256:6ecfad817050ad986dfe3272eb8cdec5063aafc67c4b7bcaac9d821845a309cf",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -11,6 +11,12 @@
       "events": [
         {
           "name": "close"
+        },
+        {
+          "name": "openChange",
+          "payload": {
+            "type": "boolean"
+          }
         }
       ],
       "limitations": [
@@ -61,7 +67,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:8d9b9a8779fac1b66f6530a35a91f72e13c6fd73ae2cbf471ffc2fdcfd3a8cf4",
+        "declarationDigest": "sha256:247610a520aedcf4a14f1b5cd8141e8acbd741c067029944bc1513bfd70c4da1",
         "declarationPath": "packages/components-angular/dist/Popover.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "PopoverProps",
@@ -87,7 +93,14 @@
           "sourceType": "ReactNode"
         }
       ],
-      "events": [],
+      "events": [
+        {
+          "name": "onOpenChange",
+          "payload": {
+            "type": "boolean"
+          }
+        }
+      ],
       "limitations": [
         "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
       ],
@@ -120,7 +133,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
+        "declarationDigest": "sha256:380fe74401d925f9ec4be20d359fb2d529cbf03847388fc83233ef64b02fb553",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "PopoverProps",
@@ -131,7 +144,9 @@
       "warnings": []
     },
     "svelte": {
-      "bindable": [],
+      "bindable": [
+        "open"
+      ],
       "dropped": [],
       "events": [],
       "limitations": [
@@ -186,7 +201,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:600a4c5a2aeb712056653a16c94b410a7aaafa0b7f121b65fde6149df5fd6d30",
+        "declarationDigest": "sha256:b5d95315a3b2d3e6fef5926392ab7b21a85a18cdb852600f93f4c52a2b10f095",
         "declarationPath": "packages/components-svelte/dist/Popover.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PopoverProps",

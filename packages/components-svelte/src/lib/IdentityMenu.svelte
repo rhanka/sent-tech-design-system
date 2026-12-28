@@ -8,6 +8,10 @@
   export interface IdentityMenuProps {
     /** Identité connectée (contrôlé). `null` quand anonyme. */
     user?: IdentityUser | null;
+    siteBar?: boolean;
+    actions?: { label: string; onclick: () => void; icon?: import("svelte").Component<any> }[];
+    accountLabel?: string;
+    defaultOpen?: boolean;
     /** État d'authentification (contrôlé : aucun état auth interne). */
     isAuthenticated?: boolean;
     /**
@@ -72,17 +76,22 @@
 </script>
 
 <script lang="ts">
-  import { ChevronDown } from "./lucide/index.js";
+  import { untrack } from "svelte";
+  import { ChevronDown, LogOut } from "./lucide/index.js";
 
   let {
     user = null,
+    accountLabel,
+    siteBar = false,
+    defaultOpen = false,
+    actions,
     isAuthenticated = false,
     open = $bindable(),
     onOpenChange,
     onLogin,
     onLogout,
-    devicesHref = "#",
-    settingsHref = "#",
+    devicesHref,
+    settingsHref,
     loginLabel = "Se connecter",
     devicesLabel = "Appareils",
     settingsLabel = "Paramètres",
@@ -93,12 +102,14 @@
     class: className,
   }: IdentityMenuProps = $props();
 
+  const bar = $derived(siteBar || actions != null || accountLabel != null || defaultOpen);
+  const inline = $derived(bar && variant === "accordion");
   let root: HTMLDivElement | undefined = $state();
   let triggerEl: HTMLButtonElement | undefined = $state();
 
   // Pattern contrôlé/non-contrôlé, IDENTIQUE aux 3 fw : si `open` est fourni en
   // prop, le parent contrôle ; sinon un état interne prend le relais.
-  let internalOpen = $state(false);
+  let internalOpen = $state(untrack(() => defaultOpen));
   const isOpen = $derived(open ?? internalOpen);
   // Quel item focuser à la prochaine ouverture : "first" (défaut) ou "last"
   // (ArrowUp depuis le trigger). Lu par l'$effect d'ouverture.
@@ -113,6 +124,7 @@
   const classes = () =>
     [
       "st-identityMenu",
+      bar && "st-identityMenu--siteBar",
       compact ? "st-identityMenu--compact" : null,
       // H13b : la taille touch n'existe qu'avec le mode compact.
       compact && size === "touch" ? "st-identityMenu--touch" : null,
@@ -147,6 +159,7 @@
   }
 
   function onTriggerKeydown(event: KeyboardEvent) {
+    if (inline && event.key === "Escape") return;
     if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       pendingFocus = "first";
@@ -169,6 +182,7 @@
   }
 
   function onMenuKeydown(event: KeyboardEvent) {
+    if (inline && event.key === "Escape") return;
     const items = getMenuItems();
     const current = items.indexOf(document.activeElement as HTMLElement);
     if (event.key === "ArrowDown") {
@@ -227,7 +241,7 @@
   // À l'ouverture : focus le 1er item (ou le dernier sur ArrowUp). Client-only
   // (guard typeof document). Restaure `pendingFocus` à "first" ensuite.
   $effect(() => {
-    if (isOpen && typeof document !== "undefined") {
+    if (isOpen && !inline && typeof document !== "undefined") {
       const which = pendingFocus;
       queueMicrotask(() => focusItem(which === "last" ? -1 : 0));
       pendingFocus = "first";
@@ -237,7 +251,7 @@
 
 <svelte:window
   onpointerdown={(e) => {
-    if (isOpen && root && e.target instanceof Node && !root.contains(e.target)) {
+    if (!inline && isOpen && root && e.target instanceof Node && !root.contains(e.target)) {
       // Clic extérieur : ferme ET restaure le focus sur le trigger.
       setOpen(false);
       triggerEl?.focus();
@@ -257,7 +271,7 @@
       bind:this={triggerEl}
       aria-haspopup="menu"
       aria-expanded={isOpen}
-      aria-label={`Compte de ${displayName}`}
+      aria-label={bar ? `${accountLabel ?? "Compte"} · ${displayName}` : `Compte de ${displayName}`}
       onclick={toggle}
       onkeydown={onTriggerKeydown}
     >
@@ -282,11 +296,19 @@
         class="st-identityMenu__menu"
         role="menu"
         tabindex="-1"
-        aria-label={`Menu de ${displayName}`}
+        aria-label={bar ? `${accountLabel ?? "Compte"} · ${displayName}` : `Menu de ${displayName}`}
         onkeydown={onMenuKeydown}
       >
+        {#if bar && compact}
+          <div class="st-identityMenu__summary">
+            <strong class="st-identityMenu__name">{displayName}</strong>
+            {#if user.email}<span class="st-identityMenu__email">{user.email}</span>{/if}
+          </div>
+          <div class="st-identityMenu__divider" role="separator" aria-hidden="true"></div>
+        {/if}
+        {#if !bar || devicesHref}
         <a
-          href={devicesHref}
+          href={devicesHref ?? "#"}
           class="st-identityMenu__item"
           role="menuitem"
           tabindex="-1"
@@ -295,8 +317,10 @@
         >
           {devicesLabel}
         </a>
+        {/if}
+        {#if !bar || settingsHref}
         <a
-          href={settingsHref}
+          href={settingsHref ?? "#"}
           class="st-identityMenu__item"
           role="menuitem"
           tabindex="-1"
@@ -305,15 +329,24 @@
         >
           {settingsLabel}
         </a>
-        <div class="st-identityMenu__divider" role="separator" aria-hidden="true"></div>
+        {/if}
+        {#if !bar}<div class="st-identityMenu__divider" role="separator" aria-hidden="true"></div>{/if}
+        {#each actions ?? [] as action}
+          <button type="button" class="st-identityMenu__item" role="menuitem" tabindex="-1"
+            onclick={() => { closeAndFocusTrigger(); action.onclick(); }}>
+            {#if action.icon}<action.icon size={16} aria-hidden="true" />{/if}
+            {action.label}
+          </button>
+        {/each}
         <button
           type="button"
-          class="st-identityMenu__item st-identityMenu__item--danger"
+          class="st-identityMenu__item"
           role="menuitem"
           tabindex="-1"
+          class:st-identityMenu__item--danger={!bar}
           onclick={handleLogout}
         >
-          {logoutLabel}
+          {#if bar}<LogOut size={16} aria-hidden="true" />{/if}{logoutLabel}
         </button>
       </div>
     {/if}
@@ -323,7 +356,7 @@
        la classe touch se porte donc sur le bouton lui-même. -->
   <button
     type="button"
-    class="st-identityMenu__loginCompact"
+    class="st-identityMenu__loginCompact" class:st-identityMenu--siteBar={bar}
     class:st-identityMenu--touch={size === "touch"}
     aria-label={loginLabel}
     onclick={() => onLogin?.()}
@@ -591,5 +624,30 @@
     border-color: var(--st-semantic-border-interactive);
     color: var(--st-semantic-text-primary);
     outline: none;
+  }
+
+  .st-identityMenu--siteBar .st-identityMenu__trigger,
+  .st-identityMenu--siteBar .st-identityMenu__avatar,
+  .st-identityMenu--siteBar .st-identityMenu__item,
+  .st-identityMenu__loginCompact.st-identityMenu--siteBar { border-radius: var(--st-radius-md, .375rem); }
+  .st-identityMenu--siteBar.st-identityMenu--compact .st-identityMenu__trigger:hover,
+  .st-identityMenu--siteBar.st-identityMenu--compact .st-identityMenu__trigger:focus-visible,
+  .st-identityMenu--siteBar.st-identityMenu--compact .st-identityMenu__trigger[aria-expanded="true"] {
+    border-color: var(--st-semantic-action-primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--st-semantic-action-primary) 14%, transparent);
+  }
+  .st-identityMenu--siteBar .st-identityMenu__item { display: flex; align-items: center; gap: 10px; }
+  .st-identityMenu__summary {
+    display: grid;
+    gap: 2px;
+    padding: 8px 12px;
+    font-size: .875rem;
+  }
+  .st-identityMenu--siteBar.st-identityMenu--accordion .st-identityMenu__avatar {
+    background: var(--st-semantic-surface-subtle);
+    border-radius: var(--st-radius-md);
+    color: var(--st-semantic-text-primary);
+    font-weight: 700;
+    font-size: .8125rem;
   }
 </style>

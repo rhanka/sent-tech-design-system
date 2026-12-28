@@ -70,6 +70,7 @@ export type { AlertProps } from "./Alert.js";
 export { AppChrome } from "./AppChrome.js";
 export type {
   AppChromeProps,
+  ChromeAction,
   AppChromeNavItem,
   AppChromeThemeOption,
   AppChromeColorMode,
