@@ -18,3 +18,56 @@ it("keeps the ordered data mapping even when the visible arrow uses proxies", as
     expect(file.graph.links).toMatchObject([{ from: "r", to: "t" }, { from: "t", to: "r" }]);
   }
 });
+
+const shape = (id: string, x: number) => `<BPMNShape id="s${x}" bpmnElement="${id}">
+  <Bounds x="${x}" y="10" width="90" height="60"/>
+  <BPMNLabel><Bounds x="${x}" y="20" width="80" height="20"/></BPMNLabel></BPMNShape>`;
+const plane = (id: string, body: string) => `<BPMNDiagram id="d${id}" name="Sheet ${id}">
+  <BPMNPlane id="${id}" bpmnElement="p">${body}</BPMNPlane></BPMNDiagram>`;
+
+// V.PlaneCollision
+it("keeps the same semantic key independent across named planes", async () => {
+  const xml = `<definitions><process id="p"><task id="a"/><task id="b"/></process>
+    ${plane("one", shape("a", 10))}${plane("two", shape("a", 400) + shape("b", 600))}</definitions>`;
+  const a = await readBpmn(xml), b = await readBpmn(xml, 1);
+  expect(a.graph.cards.map(c => c.id)).toEqual(["a"]);
+  expect(b.graph.cards.map(c => c.id)).toEqual(["a", "b"]);
+  expect(a.diagrams).toEqual(b.diagrams);
+  expect(a.diagrams.map(d => d.occurrences[0]?.bounds?.x)).toEqual([10, 400]);
+  expect(a.positions.boxes.get("a")?.x).toBe(22);
+  expect(b.positions.boxes.get("a")?.x).toBeCloseTo(880);
+  expect(b.diagrams[0]?.occurrences[0]?.label?.x).toBe(10);
+  await expect(readBpmn(xml, 2)).rejects.toThrow("Unknown BPMN diagram");
+});
+
+// I.Prefix, R.CallQName, R.Unresolved, V.ShortRoute and the L1b/L1e owner records
+it("retains names, qualified references, expressions, timers and opaque XML with ownership and order", async () => {
+  const xml = `<definitions xmlns:x="urn:x"><process id="p"><adHocSubProcess id="sub">
+    <task id="a" name="[Component] Alpha" x:flag="1"><standardLoopCharacteristics/></task>
+    <callActivity id="b" calledElement="x:other"/>
+    <sequenceFlow id="f" sourceRef="a" targetRef="b"><conditionExpression>i &lt; 2</conditionExpression></sequenceFlow>
+    <startEvent id="e"><timerEventDefinition><timeDuration>PT1M</timeDuration></timerEventDefinition></startEvent>
+    <extensionElements><x:task id="a">A<![CDATA[<hi>]]><task id="hidden"/>B</x:task></extensionElements>
+    <sequenceFlow id="bad" sourceRef="a" targetRef="none"/>
+    </adHocSubProcess></process><BPMNEdge bpmnElement="f"><waypoint x="1" y="2"/></BPMNEdge></definitions>`;
+  const file = await readBpmn(xml);
+  expect(file.xml).toBe(xml);
+  const find = (name: string) => file.elements.find(e => e.name === name)!;
+  expect(find("process").attributes.id).toBe("p");
+  expect(find("task").attributes["x:flag"]).toBe("1");
+  expect(file.elements[find("task").parent!]?.name).toBe("adHocSubProcess");
+  expect(file.elements[find("standardLoopCharacteristics").parent!]).toBe(find("task"));
+  expect(find("callActivity").attributes.calledElement).toBe("x:other");
+  expect(find("conditionExpression").content).toEqual(["i < 2"]);
+  expect(find("timeDuration").content).toEqual(["PT1M"]);
+  expect(find("x:task")).toMatchObject({ namespace: "urn:x", content: ["A", "<hi>", expect.any(Number), "B"] });
+  expect(file.graph.cards.map(c => c.title)).toEqual(["", "[Component] Alpha", "", ""]);
+  expect(file.graph.links.map(l => l.id)).toEqual(["f"]);
+  expect(file.diagnostics).toEqual(expect.arrayContaining([
+    expect.objectContaining({ code: "extension", name: "x:task" }),
+    expect.objectContaining({ code: "short-route" }),
+    expect.objectContaining({ code: "unresolved", id: "bad" }),
+    expect.objectContaining({ code: "projection", id: "b" }),
+  ]));
+  expect(file.diagrams[0]?.occurrences[0]?.waypoints).toEqual([{ x: 1, y: 2 }]);
+});

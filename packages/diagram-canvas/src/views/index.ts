@@ -32,7 +32,8 @@ export type NotationId = keyof typeof notations;
 export type LayoutId = keyof typeof layouts | "file";
 export type { BpmnFile, DataAssociation } from "./io/bpmn.js";
 export type { BpmnTokens } from "./notations/tokens.js";
-export async function readBpmn(xml: string) { return (await import("./io/bpmn.js")).readBpmn(xml); }
+export type { BpmnDiagram, BpmnDiagnostic, BpmnOccurrence, BpmnElement } from "./io/bpmn-coverage.js";
+export async function readBpmn(xml: string, diagramIndex = 0) { return (await import("./io/bpmn.js")).readBpmn(xml, diagramIndex); }
 export interface ViewOptions {
   readonly bpmn?: import("./notations/tokens.js").BpmnTokens;
   readonly notation?: NotationId;

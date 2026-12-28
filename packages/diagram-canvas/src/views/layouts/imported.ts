@@ -4,7 +4,13 @@ import type { Card, Layout, LayoutInput, LayoutPlan, Link, Rect, Side, Vec } fro
 import { hierarchy, PAD, ranksOf, shift } from "./tools.js";
 import { workflow } from "./workflow.js";
 
-export interface FilePositions { readonly boxes: ReadonlyMap<string, Rect>; readonly routes: ReadonlyMap<string, readonly Vec[]>; readonly ends: ReadonlyMap<string, readonly [string, string]> }
+export interface FilePositions {
+  readonly boxes: ReadonlyMap<string, Rect>;
+  readonly routes: ReadonlyMap<string, readonly Vec[]>;
+  readonly ends: ReadonlyMap<string, readonly [string, string]>;
+  readonly labels: ReadonlyMap<string, Rect>;
+  readonly drawingLinks: readonly Link[];
+}
 const centre = (box: Rect): Vec => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
 export const imported = (file: FilePositions): Layout => ({
   /** Titles under events keep the width BPMN tools give them. */
