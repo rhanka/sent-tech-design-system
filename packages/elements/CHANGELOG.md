@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **0.27.0** ships the French and English diagram labels and complete Atlas titles in dossier and Focus builds. It pins Svelte 0.76.0 and Canvas 0.37.0. Update CDN pins and integrity hashes together.
+
+## 0.26.0
+
 - **Focus kit: the unused icon barrel is stubbed out of the base kit.** The base kit `@sentropic/design-system-elements@0.26.0` no longer bundles the Svelte icon barrel's full glyph map; a bundled component that renders a glyph by name (or passes `Button`'s `icon` prop) now fails the kit build instead of shipping an empty icon. Hosts that load `dist/focus-kit/` from a CDN must move to `0.26.0` and refresh any integrity hashes together.
 
 - **r7 arrows on composed dossiers (#519).** The Focus kit, `./dossier-mount` and the static dossier SVG draw composed `generic@2` architecture scenes that have a container and complete r7 text with the r7 routes of `@sentropic/diagram-canvas` `0.35.0`: links dock on facing sides and stay clear of zone walls. The static SVG now places labels on their routes like the live figure, without mid-word splits or leaders at phone widths. Other profiles and incomplete compositions keep their output. No API change. Hosts that load `dist/dossier/` or `dist/focus-kit/` from a CDN must move the pinned version to `0.26.0` and refresh any integrity hashes together.

@@ -48,3 +48,6 @@ packages/compile-kit/reports/worker-rows.json
 
 # Verified immutable Studio assets fetched during the docs build
 /apps/docs/static/studio-data/mystery/
+
+# React build of the shared JSX diagram figure
+packages/components-react/src/diagram-port/

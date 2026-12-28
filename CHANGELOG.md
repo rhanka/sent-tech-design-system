@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Bilingual diagrams and complete Atlas titles
+
+- Atlas cards keep the complete title, including at phone widths. The figure measures title lines and link labels at their painted sizes. A saved title policy still takes precedence.
+- The diagram figure uses French or English for controls, automatically generated labels and accessible descriptions. Set `locale` to override the page, or `hostLocale` for server rendering. Authored text stays as written. Legends describe the links they identify and omit ambiguous automatic rows.
+- Canvas 0.37.0, Svelte 0.76.0, React 0.42.0, Preact 0.3.0, Angular 0.42.0, Elements 0.27.0 and Vue 0.69.0-next.0 ship together after the site controls. React and Angular now export `DiagramSceneFigure` for the same Atlas and ArchiMate scenes as Preact. Angular uses the Preact figure in the browser and renders the accessible description on the server. The Vue release remains on `next`.
+
 ## Unreleased — Angular Modal defaults
 
 - **Breaking change.** An open Angular `Modal` now locks body scrolling and ignores backdrop clicks by default, matching React, Preact and Vue. To retain the previous behavior, set `[closeOnOutsideClick]="true" [lockScroll]="false"` on `<st-modal>` and handle `(close)`.

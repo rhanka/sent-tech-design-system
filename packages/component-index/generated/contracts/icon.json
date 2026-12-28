@@ -1,8 +1,8 @@
 {
   "componentId": "icon",
   "contractSource": "derived",
-  "digest": "sha256:3fa141cf26ec10a68617ce0317a3e0541fad8bf2f58461c77f4d86297a37b26d",
-  "entryDigest": "sha256:2b70ba66e48c88d3892a5ca78d4171a10f5ef6065cf0f639e6567883cb83d3dc",
+  "digest": "sha256:88c018b15494f7854f4dab03b089eec0f4594f9fe4b430bb139af8996aa03779",
+  "entryDigest": "sha256:c799e0ffd2dd6f1cace25424625f8925cd580df29c760ebd730585200ea505a7",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -90,7 +90,7 @@
         "declarationPath": "packages/components-angular/dist/Icon.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "IconProps",
-        "version": "0.41.2"
+        "version": "0.42.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -1202,6 +1202,7 @@
                 "enum": [
                   "auto",
                   "middle",
+                  "inherit",
                   "baseline",
                   "alphabetic",
                   "hanging",
@@ -1211,8 +1212,7 @@
                   "text-before-edge",
                   "central",
                   "after-edge",
-                  "text-after-edge",
-                  "inherit"
+                  "text-after-edge"
                 ]
               },
               "allowReorder": {
@@ -1323,11 +1323,11 @@
                   false,
                   true,
                   "step",
+                  "date",
                   "true",
                   "false",
                   "page",
                   "location",
-                  "date",
                   "time"
                 ]
               },
@@ -1515,6 +1515,7 @@
               "aria-relevant": {
                 "description": "Indicates what notifications the user agent will trigger when the accessibility tree within a live region is modified.",
                 "enum": [
+                  "text",
                   "additions",
                   "additions removals",
                   "additions text",
@@ -1522,7 +1523,6 @@
                   "removals",
                   "removals additions",
                   "removals text",
-                  "text",
                   "text additions",
                   "text removals"
                 ]
@@ -1936,6 +1936,7 @@
                 "enum": [
                   "auto",
                   "middle",
+                  "inherit",
                   "alphabetic",
                   "hanging",
                   "ideographic",
@@ -1943,7 +1944,6 @@
                   "text-before-edge",
                   "central",
                   "text-after-edge",
-                  "inherit",
                   "use-script",
                   "no-change",
                   "reset-size"
@@ -3023,6 +3023,18 @@
                     "const": "none"
                   },
                   {
+                    "const": "document"
+                  },
+                  {
+                    "const": "presentation"
+                  },
+                  {
+                    "const": "note"
+                  },
+                  {
+                    "const": "application"
+                  },
+                  {
                     "const": "row"
                   },
                   {
@@ -3045,9 +3057,6 @@
                   },
                   {
                     "const": "alertdialog"
-                  },
-                  {
-                    "const": "application"
                   },
                   {
                     "const": "article"
@@ -3078,9 +3087,6 @@
                   },
                   {
                     "const": "directory"
-                  },
-                  {
-                    "const": "document"
                   },
                   {
                     "const": "feed"
@@ -3131,13 +3137,7 @@
                     "const": "navigation"
                   },
                   {
-                    "const": "note"
-                  },
-                  {
                     "const": "option"
-                  },
-                  {
-                    "const": "presentation"
                   },
                   {
                     "const": "progressbar"
@@ -3979,7 +3979,7 @@
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "IconProps",
-        "version": "0.41.2"
+        "version": "0.42.0"
       },
       "status": "partial",
       "unresolved": [
@@ -4139,7 +4139,7 @@
         "declarationPath": "packages/components-svelte/dist/Icon.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "IconProps",
-        "version": "0.75.2"
+        "version": "0.76.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -4283,7 +4283,7 @@
         "declarationPath": "packages/components-vue/dist/Icon.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "IconProps",
-        "version": "0.68.1-next.0"
+        "version": "0.69.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

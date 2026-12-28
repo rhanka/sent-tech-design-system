@@ -288,6 +288,9 @@ jobs:
           --local-sibling=@sentropic/design-system-svelte:@sentropic/diagram-canvas
           --local-sibling=@sentropic/design-system-vue:@sentropic/diagram-canvas
           --local-sibling=@sentropic/design-system-preact:@sentropic/diagram-canvas
+          --local-sibling=@sentropic/design-system-react:@sentropic/diagram-canvas
+          --local-sibling=@sentropic/design-system-angular:@sentropic/diagram-canvas
+          --local-sibling=@sentropic/design-system-angular:@sentropic/design-system-preact
 
       # A one-port change need not select component-index in the shard plan.
       - name: React, Preact and Angular public parity

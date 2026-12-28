@@ -3,7 +3,24 @@ import { CARD_GEOMETRY, EDGE_LABEL_GEOMETRY, createCardMeasure,
   type CardLineMeasure } from './diagramCardModel.js';
 import type { SceneModel } from '@sentropic/diagram-canvas/diagramSceneModel';
 
-export function measureRenderedSceneFont(frame: HTMLElement, scene: SceneModel, _previous: CardLineMeasure): CardLineMeasure | undefined {
+// A planned title line has a fixed height. If the browser wraps it again
+// after fonts load, it will paint over the next line. Retry only this case,
+// once per font measurement, keeping the metrics of unaffected scenes.
+export type BrowserCardMeasure = CardLineMeasure & {
+  refitOverflowingTitle?: (frame: HTMLElement, scene: SceneModel) => BrowserCardMeasure | undefined;
+};
+
+function refitOverflowingTitle(frame: HTMLElement, scene: SceneModel): BrowserCardMeasure | undefined {
+  for (const line of frame.querySelectorAll<HTMLElement>('[data-scene-kind="card"] .st-diagramCard-title')) {
+    if (!line.clientWidth || (line.scrollHeight <= line.clientHeight + 1 && line.scrollWidth <= line.clientWidth + 1)) continue;
+    const id = line.closest('[data-scene-occurrence]')?.getAttribute('data-scene-occurrence');
+    const entry = scene.nodes.find(node => node.occurrence === id)?.presentation;
+    if (entry?.form !== 'card' || entry.completeTitle === false || entry.fixedComponent || entry.titlePriority || entry.legacyFooterCaption) continue;
+    return measureRenderedSceneFont(frame, scene, undefined, line);
+  }
+}
+
+export function measureRenderedSceneFont(frame: HTMLElement, scene: SceneModel, _previous?: CardLineMeasure, overflow?: HTMLElement): BrowserCardMeasure | undefined {
   const card = frame.querySelector<HTMLElement>('.st-diagramCard, .st-diagramZone--expanded');
   if (card === null) return undefined;
   const context = frame.ownerDocument.createElement('canvas').getContext('2d');
@@ -13,9 +30,9 @@ export function measureRenderedSceneFont(frame: HTMLElement, scene: SceneModel, 
     body: '.st-diagramCard-line, .st-diagramZone-subtitle', footer: '.st-diagramCard-footer, .st-diagramZone-footer' };
   // A folded container can paint at 24px. Leaf layout starts at the
   // card's theme size and scales its own probes for smaller title retries.
-  const leafTitle = root.getPropertyValue('--st-diagramScene-measureLeafTitle').trim() === '1'
+  const leafTitle = overflow ?? (root.getPropertyValue('--st-diagramScene-measureLeafTitle').trim() === '1'
     ? frame.querySelector<HTMLElement>('[data-scene-kind="card"] .st-diagramCard-title')
-    : null;
+    : null);
   const fonts = Object.fromEntries(Object.entries(selectors).map(([role, selector]) => {
     const element = (role === "title" ? leafTitle : null) ?? frame.querySelector<HTMLElement>(selector);
     const geometry = CARD_GEOMETRY[role as keyof typeof selectors];
@@ -47,8 +64,9 @@ export function measureRenderedSceneFont(frame: HTMLElement, scene: SceneModel, 
     return [role, (metrics.fontBoundingBoxAscent ?? 0) + (metrics.fontBoundingBoxDescent ?? 0)];
   })) as Record<keyof typeof selectors, number>;
   const cardVersion = version + ':' + JSON.stringify(heights);
+  const retry = leafTitle ? {} : { refitOverflowingTitle };
   if (!scene.r7Connectors || scene.processConnectors) {
-    return createCardMeasure(widthOf, cardVersion, true, role => heights[role]);
+    return Object.assign(createCardMeasure(widthOf, cardVersion, true, role => heights[role]), retry);
   }
   const label = frame.querySelector<HTMLElement>('.st-diagramSceneFigure-edgeLabel, .st-diagramSceneFigure-legendLabel');
   const labelStyle = label === null ? undefined : getComputedStyle(label);
@@ -70,7 +88,7 @@ export function measureRenderedSceneFont(frame: HTMLElement, scene: SceneModel, 
   const measured = createCardMeasure(widthOf, labelVersion, true, role => heights[role]);
   const measureLabel = createCardMeasure(labelWidth, labelVersion, true, () => labelHeight);
   // A14 uses the loaded face for ellipses even when line counts do not change.
-  return Object.assign(measured, {
+  return Object.assign(measured, retry, {
     edgeLabel: (text: string, width: number, lines: number) => measureLabel(text, 'body', width, lines),
   });
 }

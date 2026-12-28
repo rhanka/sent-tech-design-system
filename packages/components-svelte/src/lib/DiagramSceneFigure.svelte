@@ -33,7 +33,7 @@
   import DiagramLinkLayer from "./DiagramLinkLayer.svelte";
   import IconButton from "./IconButton.svelte";
   import { committedWorldScale, measureRenderedBounds, shouldRefitRenderedBounds } from "./diagramRenderedBounds.js";
-  import { measureRenderedSceneFont } from "./diagramFontMeasure.js";
+  import { measureRenderedSceneFont, type BrowserCardMeasure } from "./diagramFontMeasure.js";
   import Select from "./Select.svelte";
   import { DEFAULT_FLOW_TOKENS, type FlowTokens } from "@sentropic/diagram-canvas";
   import { INITIAL_FLOW_STATE, visibleOf, effectiveTarget, highlightOf, flowStateOf, reduce, describeTarget, announce, flowHitSize, stepChange, stepsOf, type FlowState, type FlowAction, type Visible, type StepChange, type EffectiveTarget, type FlowStrings } from "@sentropic/diagram-canvas/flowModel";
@@ -530,7 +530,7 @@
   const arrowId = "diagram-arrow-" + arrowInstance;
   const markerIds = connectorMarkerIds(arrowId);
   const maskId = "diagram-connector-mask-" + arrowInstance;
-  let browserMeasure = $state.raw<CardLineMeasure>();
+  let browserMeasure = $state.raw<BrowserCardMeasure>();
   let frameWidth = $state<number>();
   /** DS-1: the phone column width the Portrait 9:16 mode lays the scene out at. */
   const PORTRAIT_LAYOUT_WIDTH = 390;
@@ -959,6 +959,8 @@
   // fading layers: no read happens while it runs, one happens when it settles.
   function readRenderedBounds(): void {
     if (frameEl === undefined || scene === undefined || animating) return;
+    const retry = browserMeasure?.refitOverflowingTitle?.(frameEl, scene);
+    if (retry) { browserMeasure = retry; return; }
     const readScale = committedWorldScale(frameEl, zoom);
     const strokeFloor = Math.min(DEFAULT_MIN_READABLE_SCALE, fit.minZoom, readScale);
     const bounds = measureRenderedBounds(frameEl, scene.bounds, zoom, strokeFloor);

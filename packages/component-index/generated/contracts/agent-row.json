@@ -1,8 +1,8 @@
 {
   "componentId": "agent-row",
   "contractSource": "derived",
-  "digest": "sha256:df956ea66e4b39be1b1730f29ab795a8cb26760799999cfe252260dba0f89034",
-  "entryDigest": "sha256:9c73afda02f1d4288cf62082810b678cf2125ac425289186e1d4612669e7d0f3",
+  "digest": "sha256:0d752f7f6314acca08742f1e5eb44dc0f83dd682c30934ee9cb7818cbdecb42f",
+  "entryDigest": "sha256:0454b5c5c083a46a7e8976bc760967373d137adda2996c2bb4b33ce43380cbb8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -16,11 +16,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:4e2e7c97b0a59bda8b579b811ec37a5dcd319e521e5da9d3d77a41cbe7a643e6",
+        "declarationDigest": "sha256:cdd33362ee17b3b86d268aaa42ac3ffb38c5d3b9c52c9e873cddcaea631b45ea",
         "declarationPath": "packages/components-angular/dist/AgentRow.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "AgentRowProps",
-        "version": "0.41.2"
+        "version": "0.42.0"
       },
       "status": "none",
       "unresolved": [],
@@ -39,11 +39,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:49276bbe0d3c7e1a0767c3cf6d33d5299dd832d30d197573ab1006a88cd63dcc",
+        "declarationDigest": "sha256:a2c4c728edd92c826610b2ca8df72e0334c1ce4fc28f85b49a33488bec4b9ea0",
         "declarationPath": "packages/components-react/dist/AgentRow.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "AgentRowProps",
-        "version": "0.41.2"
+        "version": "0.42.0"
       },
       "status": "none",
       "unresolved": [],
@@ -212,7 +212,7 @@
         "declarationPath": "packages/components-svelte/dist/AgentRow.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AgentRowProps",
-        "version": "0.75.2"
+        "version": "0.76.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -421,7 +421,7 @@
         "declarationPath": "packages/components-vue/dist/AgentRow.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AgentRowProps",
-        "version": "0.68.1-next.0"
+        "version": "0.69.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

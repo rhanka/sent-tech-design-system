@@ -623,6 +623,7 @@ export type { DiagramZoneProps } from "./DiagramZone.js";
 export { DiagramSceneFigure } from "./DiagramSceneFigure.js";
 export type {
   DiagramSceneFigureProps,
+  ResolvedSceneFigureProps,
   DiagramSceneFigureHandle,
   DiagramSceneFigureLabels,
   DiagramSceneCamera,

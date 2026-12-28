@@ -42,7 +42,24 @@ for (const [host, measure] of [['Svelte', svelteMeasure], ['Vue', vueMeasure], [
     measure(frame, scene, sceneCardMeasure(defaultCardMeasure))?.edgeLabel?.('Link', 500, 1);
     expect(context.font).toContain('20px');
   });
-  it(`uses the ${host} leaf title font only when the figure opts in`, () => {
+  it(`refits a wrapped ${host} title only once and respects explicit clipping`, () => {
+    const frame = document.createElement('div');
+    frame.innerHTML = '<div class="st-diagramCard" data-scene-kind="card" data-scene-occurrence="task"><span class="st-diagramCard-title">Coordination interservices</span></div>';
+    const title = frame.querySelector('span')!;
+    const presentation = { form: 'card', completeTitle: true };
+    const scene = { nodes: [{ occurrence: 'task', presentation }] } as unknown as SceneModel;
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ measureText: () => ({ width: 100 }) } as never);
+    Object.defineProperties(title, { clientWidth: { value: 120 }, clientHeight: { value: 20 } });
+    const first = measure(frame, scene)!;
+    expect(first.refitOverflowingTitle?.(frame, scene)).toBeUndefined();
+    Object.defineProperty(title, 'scrollHeight', { value: 40 });
+    const refitted = first.refitOverflowingTitle?.(frame, scene);
+    expect(refitted).toBeTypeOf('function');
+    expect(refitted?.refitOverflowingTitle).toBeUndefined();
+    presentation.completeTitle = false;
+    expect(first.refitOverflowingTitle?.(frame, scene)).toBeUndefined();
+  });
+  it(`uses the ${host} leaf title font when explicitly requested`, () => {
     const frame = document.createElement('div');
     frame.innerHTML = `<div class="st-diagramCard"><span class="st-diagramCard-title" style="font:700 24px Inter">Zone</span></div>
       <div class="st-diagramCard" data-scene-kind="card"><span class="st-diagramCard-title" style="font:700 20px Inter">Leaf</span></div>`;

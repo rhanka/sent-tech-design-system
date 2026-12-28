@@ -21,7 +21,6 @@ import {
   cardMeasureFromLines,
   defaultCardMeasure,
   sceneCardMeasure,
-  type CardLineMeasure,
 } from "@sentropic/diagram-canvas/diagramCardModel";
 import { getDiagramGlyph } from "@sentropic/diagram-canvas/diagram-icons";
 import {
@@ -57,7 +56,7 @@ import {
 } from "@sentropic/diagram-canvas/diagramSceneModel";
 import type { ResolvedSceneFigureProps } from "../DiagramSceneFigure.js";
 import { defined } from "./css.js";
-import { measureRenderedSceneFont } from "./diagramFontMeasure.js";
+import { measureRenderedSceneFont, type BrowserCardMeasure } from "./diagramFontMeasure.js";
 import { committedWorldScale, measureRenderedBounds, shouldRefitRenderedBounds } from "./diagramRenderedBounds.js";
 import { useLiveDiagramLayout } from "./useLiveDiagramLayout.js";
 
@@ -73,7 +72,7 @@ type Rects = ReadonlyMap<string, Rect>;
 interface CameraState {
   folds: readonly SceneOccurrenceRef[];
   portraitOverride?: boolean | undefined;
-  browserMeasure?: CardLineMeasure | undefined;
+  browserMeasure?: BrowserCardMeasure | undefined;
   tokenMetrics: Record<string, number>;
   frameWidth?: number | undefined;
   frameHeight?: number | undefined;
@@ -439,6 +438,8 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
     const { scene: current, zoom: painted, fit: range } = live.current;
     const frame = frameRef.current;
     if (frame === null || current === undefined || transition.origin !== undefined) return;
+    const retry = state.browserMeasure?.refitOverflowingTitle?.(frame, current);
+    if (retry) { update({ browserMeasure: retry }); return; }
     const scale = committedWorldScale(frame, painted);
     const next = measureRenderedBounds(frame, current.bounds, painted, Math.min(DEFAULT_MIN_READABLE_SCALE, range.minZoom, scale));
     const before = state.renderedBounds?.scene === current ? state.renderedBounds : undefined;

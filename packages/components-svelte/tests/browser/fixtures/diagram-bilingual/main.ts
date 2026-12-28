@@ -122,7 +122,6 @@ function archimate() {
 
 const target = document.querySelector("main")!;
 const archimateScene = params.get("scene") === "archimate";
-if (!archimateScene) target.style.setProperty("--st-diagramScene-measureLeafTitle", "1");
 
 mount(DiagramSceneFigure, {
   target,
@@ -130,7 +129,6 @@ mount(DiagramSceneFigure, {
     ...(archimateScene ? archimate() : atlas()),
     bindings: shippedSceneBindings,
     registry: shippedSceneRegistry,
-    locale,
     labels: { portrait: true },
   },
 });

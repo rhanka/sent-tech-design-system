@@ -1,8 +1,8 @@
 {
   "componentId": "popover",
   "contractSource": "derived",
-  "digest": "sha256:a2a1f271d1747a2c02a595de143230dbcc9524d06bdd1352a4e0f7e55582f7de",
-  "entryDigest": "sha256:6ecfad817050ad986dfe3272eb8cdec5063aafc67c4b7bcaac9d821845a309cf",
+  "digest": "sha256:bb087648ad083be95dc72480284b8f8d09fcc9d8a5df1b254f422f74832fc54b",
+  "entryDigest": "sha256:d3f433ed306871afcda9bbfdcd82f2460706642c5a28d78e02481f27216a6ca6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -39,8 +39,8 @@
           },
           "openOn": {
             "enum": [
-              "hover",
-              "manual"
+              "manual",
+              "hover"
             ]
           },
           "placement": {
@@ -71,7 +71,7 @@
         "declarationPath": "packages/components-angular/dist/Popover.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "PopoverProps",
-        "version": "0.41.2"
+        "version": "0.42.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -122,9 +122,9 @@
           "placement": {
             "enum": [
               "top",
-              "left",
               "right",
-              "bottom"
+              "bottom",
+              "left"
             ]
           }
         },
@@ -137,7 +137,7 @@
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "PopoverProps",
-        "version": "0.41.2"
+        "version": "0.42.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -205,7 +205,7 @@
         "declarationPath": "packages/components-svelte/dist/Popover.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PopoverProps",
-        "version": "0.75.2"
+        "version": "0.76.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -276,7 +276,7 @@
         "declarationPath": "packages/components-vue/dist/Popover.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PopoverProps",
-        "version": "0.68.1-next.0"
+        "version": "0.69.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

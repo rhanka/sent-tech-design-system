@@ -1,7 +1,7 @@
 /**
  * Two-origin browser witness for the Pages pinned-comments bridge PR 2.
  *
- * The parent page runs the installed `@sentropic/design-system-svelte@0.75.2`
+ * The parent page runs the installed `@sentropic/design-system-svelte@0.76.0`
  * archive (with its exact `@sentropic/design-system-review-core@0.2.1` pin)
  * under a strict parent CSP (`script-src 'self'; style-src 'self'`, no
  * `unsafe-inline`): the `CommentLayer` virtual frame source drives pins from
@@ -189,8 +189,7 @@ async function main() {
     });
   // Review-core is deliberately not packed: the workspace is 0.3.0, but
   // Svelte pins exactly 0.2.1, which is published, so it comes from npm.
-  // Themes and tokens at 0.23.3 (Svelte's pin, and themes' pin on tokens)
-  // and diagram-canvas at 0.36.0 are not on npm, so they are packed. The
+  // Pack themes, tokens and Canvas from this checkout too. The
   // remaining @sentropic pins of the packed archives — rich-text 0.1.1 and
   // graph 0.5.0 (Svelte), diagram-core 0.23.0 (diagram-canvas) — are
   // published at those versions and resolve through their parents' pins.
@@ -232,8 +231,8 @@ async function main() {
   const installedSvelte = installed[`node_modules/${components}`];
   if (installedCore?.version !== "0.2.1") fail("core-version", `expected 0.2.1, got ${installedCore?.version}`);
   else ok("one effective review-core version (0.2.1)");
-  if (installedSvelte?.version !== "0.75.2") fail("svelte-version", `expected 0.75.2, got ${installedSvelte?.version}`);
-  else ok("installed svelte archive is 0.75.2");
+  if (installedSvelte?.version !== "0.76.0") fail("svelte-version", `expected 0.76.0, got ${installedSvelte?.version}`);
+  else ok("installed svelte archive is 0.76.0");
   if (installed[`node_modules/${components}/node_modules/${core}`] !== undefined) {
     fail("core-version", "nested review-core copy under the svelte package");
   } else {
