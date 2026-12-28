@@ -177,6 +177,7 @@ function drawing(source: ViewSource, options: ViewOptions, selected?: string | n
 
 /** A scroll surface supplied by a framework. Dimensions are in CSS pixels. */
 export interface Surface {
+  readonly ownerDocument?: Document;
   readonly clientWidth: number;
   readonly clientHeight: number;
   scrollLeft: number;
@@ -195,6 +196,9 @@ export interface Target {
  * renders can never replace the committed scene, handlers or focus. */
 export class DiagramViewHost {
   private current?: ViewFrame;
+  private pageRoot: HTMLElement | undefined;
+  private pageLanguage: string | undefined;
+  private languageObserver: MutationObserver | undefined;
   private echo: ViewSource | undefined;
 
   /** Mark only the exact accepted source as a continuation of this mount. */
@@ -284,6 +288,10 @@ export class DiagramViewHost {
   }
 
   dispose() {
+    this.languageObserver?.disconnect();
+    this.languageObserver = undefined;
+    this.pageRoot = undefined;
+    this.pageLanguage = undefined;
     this.pending = undefined;
     this.tools?.dispose("disposed");
     this.drag = undefined;
@@ -291,6 +299,7 @@ export class DiagramViewHost {
 
   render(input: DiagramViewProps): ViewFrame {
     const props = { ...input };
+    if (props.locale === undefined && this.pageLanguage !== undefined) props.locale = this.pageLanguage;
     const labels = viewLabels(props.locale, props.labels);
     const title = props.title ?? labels.viewport;
     const previous = this.current?.props;
@@ -386,6 +395,7 @@ export class DiagramViewHost {
     if (replaced || prev.layout !== frame.props.layout || prev.notation !== frame.props.notation)
       this.placement = undefined;
     this.current = frame;
+    this.observePageLanguage(surface.ownerDocument, frame.props.locale);
     // A draft may be discarded. Only Save changes the reader's retained folds.
     if (!frame.error && !frame.panel) {
       this.folds = frame.collapsed;
@@ -399,6 +409,27 @@ export class DiagramViewHost {
     }
     if (this.focusId !== undefined) focus(this.focusId);
     this.focusId = undefined;
+  }
+
+  private observePageLanguage(document: Document | undefined, renderedLocale: string | undefined) {
+    const root = document?.documentElement;
+    if (root === this.pageRoot) return;
+    this.languageObserver?.disconnect();
+    this.pageRoot = root;
+    const update = () => {
+      const lang = root?.lang || undefined;
+      if (lang === this.pageLanguage) return;
+      this.pageLanguage = lang;
+      this.invalidate();
+    };
+    const Observer = document?.defaultView?.MutationObserver;
+    if (root && Observer) {
+      this.languageObserver = new Observer(update);
+      this.languageObserver.observe(root, { attributes: true, attributeFilter: ["lang"] });
+    }
+    const lang = root?.lang || undefined;
+    this.pageLanguage = lang;
+    if (lang !== undefined && renderedLocale === undefined) this.invalidate();
   }
 
   chooseDiagram(index: number) {

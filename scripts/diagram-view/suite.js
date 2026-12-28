@@ -115,6 +115,21 @@ export async function suite(mount) {
     control("Collapse all").click();
     await next();
     check(events.at(-1)[0] === "fold" && events.at(-1)[1].includes("runtime") && !main.querySelector('[data-container="folded"]'), "controlled fold");
+    const page = document.documentElement;
+    const lang = page.lang;
+    try {
+      page.lang = "fr-CA";
+      await show({ ...initial, locale: undefined });
+      await next();
+      check(control("Ajuster") && control("Tout replier"), "French page language");
+      page.lang = "en";
+      await next();
+      check(control("Fit") && control("Collapse all"), "page language changes update controls");
+      await show({ ...initial, locale: "fr" });
+      check(control("Ajuster"), "explicit locale overrides page language");
+    } finally {
+      page.lang = lang;
+    }
     const file = { scene: files.commande, title: "Commande", prefix: "one-", locale: "fr" };
     await show(file);
     control("Ranger").click();
@@ -123,11 +138,12 @@ export async function suite(mount) {
     control("Revenir au fichier").click();
     await next();
     await verify(file);
-    const previous = svg().outerHTML;
-    await show({ ...initial, scene: "<definitions>" + "<item/>".repeat(12000) + "</definitions>" });
-    check(main.querySelector("[role=alert]")?.textContent.includes("ViewLimitError") && svg().outerHTML === previous, "limit error");
+    const drawing = () => main.querySelector(".st-diagramView-stage > svg");
+    check(drawing(), "previous drawing committed");
+    await show({ ...initial, title: "Replacement", scene: "<definitions>" + "<item/>".repeat(12000) + "</definitions>" });
+    check(main.querySelector("[role=alert]")?.textContent.includes("ViewLimitError") && !drawing(), "limit error clears drawing");
     await show({ ...initial, scene: "<invalid" });
-    check(main.querySelector("[role=alert]")?.textContent.includes("Error"), "reader error");
+    check(main.querySelector("[role=alert]")?.textContent.includes("Error") && !drawing(), "reader error clears drawing");
     await show(initial);
     control("Tout replier").click();
     await next();
