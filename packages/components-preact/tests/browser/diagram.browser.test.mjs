@@ -13,12 +13,12 @@
  *            DIAGRAM_PREVIEW_DIR (optional PNG destination)
  */
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
-import { buildFixture, ensureBrowser, PageSession, serve, withThemeStylesheet } from "./lib/harness.mjs";
+import { buildFixture, cleanupBrowser, ensureBrowser, PageSession, serve, withThemeStylesheet } from "./lib/harness.mjs";
 
 const fixturesDir = fileURLToPath(new URL("./fixtures/", import.meta.url));
 const themeCss = resolve(fixturesDir, "../../../../themes/css/sent-tech.css");
@@ -129,8 +129,5 @@ try {
   assert.deepEqual(page.exceptions, []);
   console.log("Diagram parity passed (Preact build vs Svelte baseline)");
 } finally {
-  await page?.close();
-  chrome?.kill("SIGKILL");
-  server?.close();
-  rmSync(work, { recursive: true, force: true });
+  await cleanupBrowser({ session: page, server, chrome, directories: [work] });
 }

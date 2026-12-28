@@ -31,13 +31,14 @@
  * Env:       CHROME_BIN (used only when nothing listens on 9333),
  *            SMOKE_CDP_PORT (default 9333)
  */
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   PageSession,
   buildFixture,
+  cleanupBrowser,
   ensureBrowser,
   serve,
   withThemeStylesheet,
@@ -266,10 +267,9 @@ async function main() {
       console.log(`Search accessible name passed: "${EXPECTED_NAME}" before and after typing`);
     }
   } finally {
-    try { if (page !== undefined) await page.close(); } catch { /* already closed */ }
-    try { if (chrome !== undefined) chrome.kill("SIGKILL"); } catch { /* already dead */ }
-    try { if (server !== undefined) server.close(); } catch { /* already closed */ }
-    if (process.env.KEEP_PR447_WORK !== "1") rmSync(work, { recursive: true, force: true });
+    await cleanupBrowser({
+      session: page, server, chrome, directories: process.env.KEEP_PR447_WORK === "1" ? [] : [work],
+    });
   }
 }
 
