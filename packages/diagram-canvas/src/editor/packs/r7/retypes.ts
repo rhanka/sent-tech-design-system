@@ -76,9 +76,9 @@ function semanticChildren(context: EditorPackContext, entity: EntityRef): readon
 
 /** Fold-bound occurrences of this entity in any view. */
 function foldedOccurrences(context: EditorPackContext, entity: EntityRef): readonly string[] {
-  const collapsed = new Set(context.collapsed);
   const out: string[] = [];
   for (const view of Object.values(context.views)) {
+    const collapsed = new Set(context.folds ? context.folds[view.viewId] : context.collapsed);
     for (const occurrence of Object.values(view.entityOccurrences)) {
       if (occurrence.entity === entity && collapsed.has(occurrence.id)) out.push(occurrence.id);
     }

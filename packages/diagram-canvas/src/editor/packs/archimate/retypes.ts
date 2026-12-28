@@ -88,7 +88,8 @@ function foldConflict(context: EditorPackContext, entity: EntityRef, targetType:
     for (const occurrence of Object.values(view.entityOccurrences)) {
       if (occurrence.entity !== entity) continue;
       // A folded (collapsed) occurrence draws a frame; only nestable types may.
-      if (context.collapsed.includes(occurrence.id) && !nestable) {
+      const collapsed = context.folds ? context.folds[viewId] ?? [] : context.collapsed;
+      if (collapsed.includes(occurrence.id) && !nestable) {
         return {
           code: "incompatible-fold",
           message: `Occurrence ${occurrence.id} in view ${viewId} is folded; ${targetType} cannot draw a frame`,

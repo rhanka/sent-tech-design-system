@@ -163,6 +163,7 @@ export interface EditorPackContext {
   readonly activeViewId: ViewRef;
   readonly placements: Readonly<Record<string, DiagramPlacement>>;
   readonly collapsed: readonly OccurrenceRef[];
+  readonly folds?: Readonly<Record<string, readonly OccurrenceRef[]>>;
 }
 
 export type EditorSceneSubpartKind =

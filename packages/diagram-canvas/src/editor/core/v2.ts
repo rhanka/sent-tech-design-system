@@ -73,7 +73,9 @@ export function validateV2(project: EditorProjectV2) {
 export function migrateProject(input: Project): EditorProjectV2 {
   const project = cloneEditorValue(input);
   if (project.schema === PROJECT_V2) { validateV2(project); return project; }
-  assertValidEditorProject(project, { bindings: editorBindings(project.profile) });
+  // validateV2 checks the v1 contract as well. Check the discriminator before
+  // replacing it, then validate the entire candidate exactly once.
+  if (project.schema !== EDITOR_PROJECT_SCHEMA) throw Error("unknown-project-schema");
   const defaults = { layout: "architecture", notation: project.profile === "archimate@2" ? "archimate" : "atlas" } as const;
   const settings = Object.fromEntries(Object.keys(project.views).map(id =>
     [id, { ...defaults, defaults, version: 0, inactive: {} }]));
@@ -135,8 +137,7 @@ export function encodeJournal(j: JournalV2) {
 /** Verify v1 receipts against the original bytes before migrating any snapshot.
  * Never rewrite historical receipts or write to storage during activation. */
 export function readJournal(raw: string | null, initial: Project, version: string): JournalV2 {
-  const project = migrateProject(initial);
-  if (raw === null) return { schema: JOURNAL_V2, project, audit: [], legacy: [], undo: [], redo: [] };
+  if (raw === null) return { schema: JOURNAL_V2, project: migrateProject(initial), audit: [], legacy: [], undo: [], redo: [] };
   const parsed = JSON.parse(raw);
   let j: JournalV2;
   if (parsed.schema === EDITOR_JOURNAL_SCHEMA) {

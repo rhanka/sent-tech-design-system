@@ -3,7 +3,7 @@ import type { OccurrenceRef, ProfileId, ViewRef } from "@sentropic/diagram-core"
 import { matchesView, sourceForView, type DiagramViewProps } from "../views/host.js";
 import {
   EDITOR_ACTIONS, checkPackProfile, type EditorAction, type EditorAttachInput, type EditorDecision,
-  type EditorExitReason, type EditorHostBinding, type EditorPack, type EditorPackContext, type EditorSnapshot,
+  type EditorExitReason, type EditorHostBinding, type EditorPack, type EditorReason, type EditorSnapshot,
   type EditorViewportState,
 } from "./core/contracts.js";
 import { cloneEditorValue, editorDigest } from "./core/project.js";
@@ -13,7 +13,9 @@ import {
 } from "./core/v2.js";
 import { archimatePack } from "./packs/archimate/index.js";
 import { r7Pack } from "./packs/r7/index.js";
-import { reason, refuse, Refusal } from "./messages.js";
+import { localizedName, reason, refuse, Refusal } from "./messages.js";
+import { context, execute, kinds, permission, targets, type ViewAction } from "./actions.js";
+export type { ViewAction };
 
 export type ViewBinding = Omit<EditorHostBinding, "project"> & {
   readonly project: Project;
@@ -59,11 +61,6 @@ function check(binding: ViewBinding, pack: EditorPack, scene: ViewAttachInput["s
       !matchesView(scene, binding)) refuse("source");
 }
 
-function context(project: EditorProjectV2, activeViewId: ViewRef): EditorPackContext {
-  return { document: project.document, views: project.views, placements: project.placements,
-    activeViewId, collapsed: project.folds[activeViewId] ?? [] };
-}
-
 function validate(project: EditorProjectV2, viewId: ViewRef, pack: EditorPack) {
   validateV2(project);
   if (!project.views[viewId] || project.profile !== pack.profile) refuse("source");
@@ -80,6 +77,7 @@ export class ViewController {
   private viewport: EditorViewportState;
   private transient: readonly OccurrenceRef[] | undefined;
   private readonly viewId: ViewRef;
+  private connection: { type: string; from: OccurrenceRef; pointerId?: number | undefined } | undefined;
 
   private constructor(private readonly input: ViewAttachInput, private raw: string | null, private journal: JournalV2) {
     this.binding = input.binding;
@@ -95,14 +93,16 @@ export class ViewController {
       const { binding, pack, scene } = input;
       if (!input.isCurrent()) refuse("revoked");
       check(binding, pack, scene);
-      const initial = migrateProject(binding.project);
-      validate(initial, binding.activeViewId, pack);
+      const original = editorDigest(binding.project);
+      const empty = readJournal(null, binding.project, pack.version);
+      const problem = pack.validate(context(empty.project, binding.activeViewId))[0];
+      if (problem) refuse(problem.code, problem);
       const raw = await binding.storage.load();
       if (!input.isCurrent()) refuse("revoked");
       check(binding, pack, scene);
-      const journal = readJournal(raw, initial, pack.version);
-      if (editorDigest(initial) !== editorDigest(journal.project) ||
-          editorDigest(initial) !== editorDigest(migrateProject(binding.project)) ||
+      const journal = raw === null ? empty : readJournal(raw, empty.project, pack.version);
+      if (editorDigest(empty.project) !== editorDigest(journal.project) ||
+          original !== editorDigest(binding.project) ||
           (binding.baseDigest !== undefined && binding.baseDigest !== journalHead(journal, pack.version).projectDigest))
         refuse("conflict");
       return new ViewController(input, raw, journal);
@@ -156,12 +156,14 @@ export class ViewController {
         return this.dispose("replaced");
       this.binding = next;
       this.boundDigest = editorDigest(next.project);
+      if (!this.can("connect")) this.cancelGesture();
     } catch { this.dispose("revoked"); }
   }
 
   dispose(exit: EditorExitReason = "disposed") {
     if (!this.active) return;
     this.active = false;
+    this.cancelGesture();
     this.input.onDone(exit);
   }
 
@@ -198,10 +200,66 @@ export class ViewController {
         action, [...new Set(affected)], request, time);
       if (action === "fold" || action === "undo" || action === "redo") this.transient = undefined;
       const receipt = this.journal.audit.at(-1)!.receipt;
+      this.cancelGesture();
       this.notify();
       return { status: "accepted", receipt: { ...receipt } };
     } catch (error) { return this.failure(error); }
   }
+
+  private localize = (detail: EditorReason) => reason(this.input.locale, detail.code, detail);
+  private name(id: string, label: string) {
+    return localizedName(this.input.locale, this.project.profile, id, label);
+  }
+
+  palette(search = "") {
+    const query = search.trim().toLowerCase();
+    return this.input.pack.palette.map(item => ({ ...item, label: this.name(item.id, item.label) }))
+      .filter(item => [item.id, item.label, item.group, ...item.keywords ?? []].some(s => s.toLowerCase().includes(query)));
+  }
+
+  changeTypes(id: OccurrenceRef) {
+    const entity = this.project.views[this.viewId]!.entityOccurrences[id]?.entity;
+    if (!entity) return [];
+    const options = this.input.pack.retypes({ context: context(this.project, this.viewId), entity });
+    return cloneEditorValue(options.map(o => ({ ...o, label: this.name(o.targetType, o.label), reasons: o.reasons.map(this.localize) })));
+  }
+
+  relationKinds(ends: readonly OccurrenceRef[]) {
+    return kinds(this.input.pack, context(this.project, this.viewId), ends)
+      .map(o => ({ ...o, label: this.name(o.relationType, o.label), reasons: o.reasons.map(this.localize) }));
+  }
+
+  targets(type: string, selected: readonly OccurrenceRef[] = []) {
+    return targets(this.input.pack, context(this.project, this.viewId), type, selected)
+      .map(o => ({ ...o, reasons: o.reasons.map(this.localize) }));
+  }
+
+  perform(action: ViewAction): EditorDecision {
+    return this.commit(permission(action), action, () => execute(this.project, this.viewId, this.input.pack,
+      this.binding.actor, this.head.sequence + 1, action));
+  }
+
+  /** Click or keyboard picks omit pointerId. Drag must end on the pointer that started it. */
+  beginConnection(type: string, from: OccurrenceRef, pointerId?: number) {
+    try {
+      this.guard("connect");
+      if (this.connection) refuse("busy-gesture");
+      if (!this.relationKinds([]).some(o => o.relationType === type)) refuse("unsupported");
+      const option = this.targets(type).find(o => o.occurrence === from);
+      if (!option?.legal) refuse(option?.reasons[0]?.code ?? "unsupported", option?.reasons[0]);
+      this.connection = { type, from, pointerId };
+      return { status: "started" } as const;
+    } catch (error) { return this.failure(error); }
+  }
+
+  finishConnection(to: OccurrenceRef, pointerId?: number): EditorDecision {
+    const start = this.connection;
+    if (!start || start.pointerId !== pointerId) return this.failure(new Refusal("no-gesture"));
+    this.cancelGesture();
+    return this.perform({ kind: "connect", type: start.type, ends: [start.from, to] });
+  }
+
+  cancelGesture() { this.connection = undefined; }
 
   fold(ids: readonly OccurrenceRef[]): EditorDecision {
     return this.commit("fold", { ids }, () => {
