@@ -356,7 +356,11 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
     }
   });
 
-  it.each([undefined, "right"] as const)("keeps ArchiMate notation without a generic link legend for anchor %s", async (legend) => {
+  it.each([
+    [undefined, "fr", []],
+    ["right", "fr-CA", ["accès", "service"]],
+    ["right", "en", ["Access", "Serving"]],
+  ] as const)("renders an ArchiMate grouping with legend request %s in %s", async (legend, language, names) => {
     const presPayload = {
       anatomy: "v2",
       align: "center",
@@ -464,19 +468,26 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
       }],
     };
     const host = document.body.appendChild(document.createElement("main"));
+    host.lang = language;
     const mounted = mountDossier(host);
     try {
       mounted.render(doc, { views, manifest });
       const figure = host.querySelector('[data-anchor-id="arch-a2"]')!;
       const svg = () => figure.querySelector(".st-diagramSceneFigure-world")!;
+      expect(svg().querySelectorAll('[data-scene-edge][data-connector-mode="r7"]')).toHaveLength(2);
+      const legends = svg().querySelectorAll<HTMLElement>("[data-scene-legend]");
+      expect(legends).toHaveLength(legend === undefined ? 0 : 1);
+      if (legend !== undefined) expect(legends[0]?.dataset.legendAnchor).toBe("right");
       const printImage = figure.querySelector<HTMLImageElement>("img[data-st-diagram-print]")!;
       const printed = decodeURIComponent(printImage.src.split(",")[1]!);
-      // The anchor positions a legend only when there are eligible styles.
-      // ArchiMate relationships carry their own notation in both renderings.
+      expect([...printed.matchAll(/data-scene-legend=""/g)]).toHaveLength(legend === undefined ? 0 : 1);
+      if (legend !== undefined) expect(printed).toContain('data-legend-anchor="right"');
       for (const drawing of [svg(), new DOMParser().parseFromString(printed, "image/svg+xml")]) {
         const edges = drawing.querySelectorAll('[data-scene-edge][data-connector-mode="r7"]');
         expect(Array.from(edges, edge => edge.getAttribute("data-archimate-relation")).sort()).toEqual(["access", "serving"]);
-        expect(drawing.querySelector("[data-scene-legend], [data-legend-anchor]")).toBeNull();
+        const rows = drawing.querySelectorAll("[data-scene-legend] [data-legend-style]");
+        expect(Array.from(rows, row => row.textContent?.trim()).sort()).toEqual(names);
+        expect(drawing.querySelector("[data-scene-legend]")?.textContent ?? "").not.toMatch(/Proposed link|Lien proposé/);
       }
       expect(svg().textContent).toContain("Gateway");
       const foldButton = figure.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')!;

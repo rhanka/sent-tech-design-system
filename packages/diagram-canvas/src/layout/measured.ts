@@ -1814,12 +1814,9 @@ function layoutMeasuredPass(
   // `free-cell` legend contributes its measured box to its cell's tracks on
   // the very first sizing sweep — and a fold removing the second connector
   // style narrows that column on the same call, with memo on or off.
-  const effectiveLegendAnchor: "right" | "bottom" | "free-cell" | "auto" | "none" =
-    composition === undefined
-      ? "none"
-      : composition.legend === "host"
-        ? (options.legend ?? (r7Routing ? "auto" : "right"))
-        : composition.legend;
+  const requestedLegend = composition?.legend === "host" ? options.legend : composition?.legend;
+  const effectiveLegendAnchor = composition === undefined ? "none"
+    : requestedLegend ?? (isArchimate ? "none" : r7Routing ? "auto" : "right");
   const hasVisibleAuthoredLegend = [...graph.nodes.keys()].some((id) => {
     if (!visible(id)) return false;
     const kind = kinds.get(id);
@@ -1831,7 +1828,14 @@ function layoutMeasuredPass(
       const occurrence = projected.relationOccurrences[edge.occurrence];
       if (occurrence === undefined) continue;
       const semantic = document.relations[occurrence.relation];
-      if (semantic?.profile === "erd@1" || semantic?.profile === ARCHIMATE2_PROFILE_ID || semantic?.type === "flow-step") continue;
+      if (semantic?.profile === "erd@1" || semantic?.type === "flow-step") continue;
+      if (semantic?.profile === ARCHIMATE2_PROFILE_ID) {
+        if (requestedLegend && effectiveLegendAnchor !== "none" && !hasVisibleAuthoredLegend) {
+          const archimate = getProfilePainter("archimate").archimateRelationOf(semantic);
+          if (archimate) legendEdges.push({ archimate });
+        }
+        continue;
+      }
       const relStyle = presentation.relations?.[occurrence.id] ?? presentation.relations?.[occurrence.relation];
       const rawStroke = occurrence.strokeStyle ?? relStyle?.strokeStyle;
       const resolvedStroke = rawStroke === undefined ? undefined : resolveDashPattern(rawStroke)?.style;
@@ -1888,6 +1892,7 @@ function layoutMeasuredPass(
       ? undefined
       : measureSceneLinkLegend({
           edges: legendEdges,
+          includeArchimate: requestedLegend !== undefined,
           measureLines: measure,
           ...(visibleEntityMarks.length === 0 ? {} : { entityMarks: visibleEntityMarks }),
           locale: legendLocale,

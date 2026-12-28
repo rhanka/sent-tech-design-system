@@ -20,9 +20,11 @@ import { expandRect, polylineIntersectsRect } from "../geometry.js";
 import type { LineMeasurer } from "../layout/measure.js";
 import type { LayoutMetrics } from "../layout/types.js";
 import type { Rect, Vec2 } from "../transform.js";
+import type { ArchimateHeadKind, ArchimateRelationSpec } from "./archimate-sparx.js";
 import { resolveCategoryTokenToPaint } from "./categoryTone.js";
 import { connectorDashArray, connectorMarkerKind, connectorStrokeWidth, LINK_EMPHASIS_STROKE, LINK_STROKE } from "./connectorStyle.js";
 import { cardLineMeasurer } from "./diagramCardModel.js";
+import { resolveSceneLabels } from "./diagramSceneLabels.js";
 
 /** Supported locale codes for default legend labels. */
 export type LegendLocale = "en" | "fr";
@@ -87,7 +89,7 @@ export const LINK_LEGEND_FONT_SIZE = DEFAULT_EDGE_LABEL_SIZE;
 export interface LinkLegendEdgeInput {
   readonly markers?: string;
   readonly directed?: boolean;
-  readonly archimate?: object;
+  readonly archimate?: ArchimateRelationSpec;
   readonly strokeStyle?: StrokeStyle;
   readonly arrowhead?: "arrow" | CanonicalArrowheadKind;
   readonly emphasis?: LinkEmphasis;
@@ -103,8 +105,9 @@ export interface LinkLegendStyleKey {
 }
 
 export interface LinkLegendEntry extends LinkLegendStyleKey {
-  /** Deterministic key: `<strokeStyle>:<arrowhead>:<emphasis>`. */
+  /** A connector style triple or `archimate:<relationship type>`. */
   readonly key: string;
+  readonly archimate?: ArchimateRelationSpec;
   /** Human-readable label shown beside the sample swatch. */
   readonly label: string;
   /** Count of visible connectors using this style in the current fold state. */
@@ -323,6 +326,8 @@ export function collectLinkLegendStyles(
 export interface MeasureSceneLinkLegendInput {
   readonly edges: readonly LinkLegendEdgeInput[];
   readonly measureLines: LineMeasurer;
+  /** Only an explicit placement request adds ArchiMate relationships. */
+  readonly includeArchimate?: boolean;
   /** Legend heading text (defaults to `"Legend"` or localized equivalent). */
   readonly title?: string;
   /** Optional custom labels keyed by `linkStyleKey(...)`. */
@@ -401,7 +406,7 @@ export function measureLegendProbe(
 export function measureSceneLinkLegend(input: MeasureSceneLinkLegendInput): MeasuredSceneLinkLegend | undefined {
   const collected = collectLinkLegendStyles(input.edges);
   const locale = inferLegendLocale(input.title, input.locale);
-  const linkRows = collected.flatMap(({ authoredLabel, ...item }) => {
+  const linkRows: Omit<LinkLegendEntry, "rowY" | "rowHeight">[] = collected.flatMap(({ authoredLabel, ...item }) => {
     // The standard connector is a reference swatch alongside other styles.
     const standardOnly = item.key === "solid:arrow:default" && collected.length === 1;
     const meaning = input.labels?.[item.key] ?? (standardOnly ? undefined : defaultLinkStyleLabel(item, locale));
@@ -409,6 +414,25 @@ export function measureSceneLinkLegend(input: MeasureSceneLinkLegendInput): Meas
       && !/(?:^|[^\p{L}])(?:dashed|dotted|tirets?|pointill[ée]s?)(?:$|[^\p{L}])/iu.test(authoredLabel) ? authoredLabel : undefined);
     return label === undefined ? [] : [{ ...item, label }];
   });
+  if (input.includeArchimate) {
+    // Several relationships share a stroke. The notation, never the
+    // generic meaning of that stroke, identifies a row.
+    const relations = new Map<string, { spec: ArchimateRelationSpec; count: number }>();
+    for (const { archimate } of input.edges) {
+      if (!archimate) continue;
+      const prior = relations.get(archimate.type);
+      if (prior) prior.count++;
+      else relations.set(archimate.type, { spec: archimate, count: 1 });
+    }
+    const names = resolveSceneLabels(locale).archimateRelationshipTypes;
+    for (const type of [...relations.keys()].sort()) {
+      const { spec, count } = relations.get(type)!;
+      linkRows.push({
+        key: `archimate:${type}`, archimate: spec, label: names?.[type] ?? type, count,
+        strokeStyle: spec.style.line ?? "solid", arrowhead: spec.style.target ? "arrow" : "none", emphasis: "default",
+      });
+    }
+  }
   // The fold affordance can accompany the key when the diagram needs one.
   const marks = input.entityMarks ?? [];
   if (linkRows.length === 0 && !marks.some((mark) => mark.kind === "proposed")) return undefined;
@@ -547,7 +571,7 @@ export function placeSceneLinkLegend(
 export function buildSceneLinkLegend(input: BuildSceneLinkLegendInput): SceneLinkLegend | undefined {
   const anchor = input.anchor ?? "auto";
   if (anchor === "none" || input.contentBounds === undefined) return undefined;
-  const measured = measureSceneLinkLegend(input);
+  const measured = measureSceneLinkLegend({ ...input, includeArchimate: input.includeArchimate ?? (input.anchor !== undefined) });
   if (measured === undefined) return undefined;
   if (anchor === "auto") {
     const pocket = findLegendPocket(
@@ -587,13 +611,29 @@ export function linkLegendBoxStyle(legend: SceneLinkLegend, opacity?: number): s
   );
 }
 
+// Source and target glyphs in the shared 44 × 16 legend viewport. Keep
+// serving (open), triggering (filled) and specialization (hollow) distinct.
+const sourceHeads: Partial<Record<ArchimateHeadKind, string>> = {
+  "diamond-filled": "M2 8L10 3L18 8L10 13Z",
+  "diamond-hollow": "M2 8L10 3L18 8L10 13Z",
+  dot: "M2 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0",
+  "open-sm": "M10 4L2 8L10 12",
+};
+const targetHeads: Partial<Record<ArchimateHeadKind, string>> = {
+  arrow: "M31 2L42 8L31 14Z",
+  triangle: "M31 2L42 8L31 14Z",
+  open: "M31 2L42 8L31 14",
+  "open-sm": "M34 4L42 8L34 12",
+  half: "M31 2L42 8",
+};
+
 /**
  * Inline SVG swatch geometry for a legend entry. Draws the sample line and
  * arrowhead directly without `<marker>` ids so SVG, Svelte and Vue stay
  * id-collision-free and DOM-identical.
  */
 export function linkLegendSwatchGeometry(
-  style: LinkLegendStyleKey,
+  style: LinkLegendStyleKey & Pick<LinkLegendEntry, "archimate">,
   widths?: Pick<LayoutMetrics, "linkStrokeWidth" | "linkRelatedStrokeWidth" | "linkEmphasisStrokeWidth">,
 ): LinkLegendSwatchGeometry {
   const emphasized = style.emphasis === "emphasis";
@@ -601,6 +641,23 @@ export function linkLegendSwatchGeometry(
   const strokeWidth = connectorStrokeWidth(style, widths);
   const dashArray = connectorDashArray(style.strokeStyle);
   const tipX = LINK_LEGEND_SWATCH_WIDTH - 2;
+  if (style.archimate) {
+    const { source, target } = style.archimate.style;
+    const diamond = source === "diamond-filled" || source === "diamond-hollow";
+    const start = diamond ? 18 : source === "dot" ? 10 : 2;
+    const end = target === "triangle" || target === "arrow" ? tipX - 11 : tipX;
+    const heads = [source && sourceHeads[source], target && targetHeads[target]].join("");
+    return {
+      viewBox: `0 0 ${LINK_LEGEND_SWATCH_WIDTH} ${LINK_LEGEND_SWATCH_HEIGHT}`,
+      width: LINK_LEGEND_SWATCH_WIDTH, height: LINK_LEGEND_SWATCH_HEIGHT,
+      linePath: `M${start} 8H${end}`, stroke, strokeWidth,
+      ...(dashArray === undefined ? {} : { dashArray }),
+      ...(heads ? {
+        arrowPath: heads, arrowStroke: stroke, arrowStrokeWidth: 1.5,
+        arrowFill: source === "diamond-filled" || source === "dot" || target === "arrow" ? stroke : "none",
+      } : {}),
+    };
+  }
   const hasArrow = style.arrowhead !== "none";
   const lineEnd = hasArrow ? tipX - 8 : tipX;
   const linePath = `M2 8H${lineEnd}`;

@@ -42,6 +42,23 @@ import { legendWordLocales, legendWordsCases } from "../../test-support/legendWo
 
 const measureLines = cardLineMeasurer(sceneCardMeasure(defaultCardMeasure));
 
+it("counts ArchiMate relations by type and preserves open and filled arrowheads", () => {
+  const serving = { archimate: { type: "serving", style: { target: "open" } } } as const;
+  const triggering = { archimate: { type: "triggering", style: { target: "arrow" } } } as const;
+  const input = {
+    edges: [triggering, serving, serving], measureLines,
+    contentBounds: { x: 0, y: 0, width: 500, height: 300 },
+  };
+  expect(buildSceneLinkLegend(input)).toBeUndefined();
+  const rows = buildSceneLinkLegend({ ...input, anchor: "right" })!.entries;
+  expect(rows.map(row => [row.label, row.count])).toEqual([["Serving", 2], ["Triggering", 1]]);
+  const open = linkLegendSwatchGeometry(rows[0]!);
+  const filled = linkLegendSwatchGeometry(rows[1]!);
+  expect(open.arrowFill).toBe("none");
+  expect(open.arrowStroke).toBe(open.stroke);
+  expect(filled.arrowFill).toBe(filled.stroke);
+});
+
 for (const locale of legendWordLocales) {
   it(`${locale}: the full generated vocabulary uses meaning`, () => {
     const labels = [

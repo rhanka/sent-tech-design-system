@@ -3,7 +3,7 @@ import "@angular/compiler";
 import { TestBed } from "@angular/core/testing";
 import { BrowserTestingModule, platformBrowserTesting } from "@angular/platform-browser/testing";
 import { afterEach, expect, it, vi } from "vitest";
-import { legendWordsCases } from "../../diagram-canvas/test-support/legendWordsFixture.js";
+import { legendWordLocales, legendWordsCases } from "../../diagram-canvas/test-support/legendWordsFixture.js";
 import { DiagramSceneFigure } from "../dist/index.js";
 import { diagramTextRows } from "../dist/DiagramSceneFigure.js";
 
@@ -13,14 +13,20 @@ afterEach(() => {
   document.documentElement.removeAttribute("lang");
 });
 
-it.each(["fr", "en"] as const)("renders the %s legend through the Angular barrel", (locale) => {
-  const { props, rows } = legendWordsCases(locale)[0]!;
+it.each(legendWordLocales.flatMap(legendWordsCases).filter(test => !test.authored))("Angular $props.locale: $name", ({ props, rows }) => {
   const fixture = TestBed.createComponent(DiagramSceneFigure);
   for (const [key, value] of Object.entries(props)) fixture.componentRef.setInput(key, value);
   fixture.detectChanges();
   const root: HTMLElement = fixture.nativeElement;
   expect(Array.from(root.querySelectorAll(".st-diagramSceneFigure-legendLabel"), el => el.textContent)).toEqual(rows);
-  expect(diagramTextRows(props).join(" ")).toContain(rows[1]);
+  // Text rows describe the relationships. Generic status swatches are
+  // visual keys, while ArchiMate names are part of each description.
+  if (props.document.profileRefs.includes("archimate@2")) {
+    const text = diagramTextRows(props).join(" ");
+    for (const row of rows) expect(text).toContain(row);
+  } else if (rows.length > 1) {
+    expect(diagramTextRows(props).join(" ")).toContain(rows[1]);
+  }
   fixture.destroy();
   expect(root.querySelector("figure")).toBeNull();
 });

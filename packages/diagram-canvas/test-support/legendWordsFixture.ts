@@ -1,9 +1,36 @@
-import { m3ProfileRegistry, shippedExecutorBindings, type SemanticDocument } from "@sentropic/diagram-core";
+import {
+  createDocument, DIAGRAM_PRESENTATION_V2_CONTRACT_PIN, documentRef, entityRef, enumeration,
+  m3ProfileRegistry, relationRef, shippedExecutorBindings, text, type SemanticDocument,
+} from "@sentropic/diagram-core";
 import type { ScenePresentation } from "@sentropic/diagram-canvas/diagramSceneModel";
 import { flowMeasure } from "./flowFixture.js";
 import { r7AuthoredLegendFixture } from "./r7AuthoredLegendFixture.js";
 
 export const legendWordLocales = ["en", "fr"] as const;
+
+function archimateLinks() {
+  const profile = "archimate@2";
+  const components = ["Gateway", "Service", "Store"];
+  const document: SemanticDocument = {
+    ...createDocument({ documentId: documentRef("legend-relationships"), profileRefs: [profile] }),
+    entities: Object.fromEntries(components.map(name => [entityRef(name), {
+      id: entityRef(name), profile, type: "application-component",
+      attributes: { name: text(name), layer: enumeration("application"), aspect: enumeration("active") },
+    }])),
+    relations: Object.fromEntries(["flow", "serving", "triggering"].map((type, i) => [relationRef(type), {
+      id: relationRef(type), profile, type, attributes: {},
+      endpoints: [
+        { role: "source", target: entityRef(components[i]!) },
+        { role: "target", target: entityRef(components[(i + 1) % components.length]!) },
+      ],
+    }])),
+  };
+  const presentation: ScenePresentation = {
+    contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN, legends: {}, categoryTokens: [],
+    entities: Object.fromEntries(components.map(title => [`occurrence:e.${title}`, { form: "card", text: { title } }])),
+  };
+  return { document, presentation, registry: m3ProfileRegistry, bindings: shippedExecutorBindings, measureLines: flowMeasure, collapsed: [] };
+}
 
 export function legendWordsCases(locale: (typeof legendWordLocales)[number]) {
   const source = r7AuthoredLegendFixture();
@@ -66,5 +93,8 @@ export function legendWordsCases(locale: (typeof legendWordLocales)[number]) {
       rows: [], authored: false },
     { name: "authored legend row", props: input({ authored: true, override: true, labels: [audit, audit, audit, audit] }),
       rows: [authoredRow], authored: true },
+    { name: "ArchiMate without a request", props: { ...archimateLinks(), locale }, rows: [], authored: false },
+    { name: "requested ArchiMate relationships", props: { ...archimateLinks(), locale, legend: "right" as const },
+      rows: locale === "fr" ? ["flux", "service", "déclenchement"] : ["Flow", "Serving", "Triggering"], authored: false },
   ];
 }
