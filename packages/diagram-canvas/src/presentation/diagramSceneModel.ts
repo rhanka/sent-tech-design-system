@@ -2075,6 +2075,23 @@ export function sceneFit(input: SceneCameraInput): CameraFit {
   return cameraFit({ ...input, zoomQuantum: FIT_QUANTUM });
 }
 
+export function sceneViewportFit(input: SceneCameraInput, clientWidth: number | undefined, scrollbarHeight: number, legendBelow: boolean) {
+  // Fit the full frame first. Scrollbars left by a user zoom must not
+  // keep the next fit at the readability floor.
+  const frame = sceneFit(input);
+  if (!frame.pans) return { fit: frame, height: frame.fitHeight };
+  const fit = sceneFit({
+    ...input,
+    viewWidth: clientWidth ?? input.viewWidth,
+    scrollbarHeight,
+    // Keep the frame's height when accounting for its own vertical bar.
+    // Otherwise the page legend moves and can repeatedly toggle the page
+    // scrollbar, which changes the available width for the next fit.
+    ...(legendBelow ? { viewHeight: frame.fitHeight } : {}),
+  });
+  return { fit, height: fit.fitHeight + scrollbarHeight };
+}
+
 /**
  * The camera zoom for a request (Z-1, Z-7, Z-8). `undefined` means « no
  * request yet »: the camera sits at the fit. Any number lands inside the

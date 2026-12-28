@@ -79,7 +79,7 @@
     sameRects,
     scaleEdgeLabelMeasurer,
     sceneLabelPillStyle,
-    sceneFit,
+    sceneViewportFit,
     sceneNodesOnPlane,
     sceneTextRows,
     scenePlacement,
@@ -1167,13 +1167,8 @@
         ? { viewHeight: Math.max(1, cameraBounds.height * effectiveMaxDisplayScale + 16) }
         : {}),
   });
-  // Try the full width first so scrollbars from a user zoom cannot trap
-  // the next fit at the floor. If it still pans, account for the bars.
-  const frameFit = $derived(sceneFit(fitInput));
-  const fit = $derived(frameFit.pans
-    ? sceneFit({ ...fitInput, viewWidth: viewWidth ?? fitInput.viewWidth, scrollbarHeight })
-    : frameFit);
-  const viewportHeight = $derived(fit.fitHeight + (frameFit.pans ? scrollbarHeight : 0));
+  const { fit, height: viewportHeight } = $derived(sceneViewportFit(fitInput, viewWidth, scrollbarHeight,
+    !!(scene?.linkLegend?.belowFrame || scene?.processLegend?.belowFrame)));
   const zoom = $derived(resolveZoom(requestedZoom ?? committedScale, fit));
   const readout = $derived(zoomReadout(zoom, fit.maxZoom));
   const placement = $derived(scenePlacement(cameraBounds, zoom, zoom > fit.zoom
@@ -2288,16 +2283,16 @@
     min-width: 0;
     position: static;
     width: 100%;
-    font-size: 1rem;
+    font-size: var(--st-component-diagramScene-mobileLegendFontSize, 1rem);
   }
   .st-diagramSceneFigure > .st-diagramSceneFigure-legend :is(.st-diagramSceneFigure-legendItem, .st-diagramSceneFigure-legendLabel, .st-diagramSceneFigure-legendTitle) {
     height: auto;
     white-space: normal;
     overflow-wrap: anywhere;
   }
-  .st-diagramSceneFigure > .st-diagramSceneFigure-legend > details > summary { min-height: 24px; }
+  .st-diagramSceneFigure > .st-diagramSceneFigure-legend > details > summary { min-height: var(--st-spacing-6, 24px); }
   .st-diagramSceneFigure:is(.st-diagramSceneFigure--fullscreen, :fullscreen) > .st-diagramSceneFigure-legend {
-    max-height: 30dvh;
+    max-height: var(--st-component-diagramScene-fullscreenLegendMaxHeight, 30dvh);
     overflow: auto;
   }
 </style>

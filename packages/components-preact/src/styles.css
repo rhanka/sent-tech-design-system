@@ -7767,16 +7767,16 @@ button.st-appChrome__drawerLink {
   min-width: 0;
   position: static;
   width: 100%;
-  font-size: 1rem;
+  font-size: var(--st-component-diagramScene-mobileLegendFontSize, 1rem);
 }
 .st-diagramSceneFigure > .st-diagramSceneFigure-legend :is(.st-diagramSceneFigure-legendItem, .st-diagramSceneFigure-legendLabel, .st-diagramSceneFigure-legendTitle) {
   height: auto;
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.st-diagramSceneFigure > .st-diagramSceneFigure-legend > details > summary { min-height: 24px; }
+.st-diagramSceneFigure > .st-diagramSceneFigure-legend > details > summary { min-height: var(--st-spacing-6, 24px); }
 .st-diagramSceneFigure:is(.st-diagramSceneFigure--fullscreen, :fullscreen) > .st-diagramSceneFigure-legend {
-  max-height: 30dvh;
+  max-height: var(--st-component-diagramScene-fullscreenLegendMaxHeight, 30dvh);
   overflow: auto;
 }
 

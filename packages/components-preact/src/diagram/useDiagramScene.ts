@@ -43,7 +43,7 @@ import {
   sameRects,
   scaleEdgeLabelMeasurer,
   sceneContentSize,
-  sceneFit,
+  sceneViewportFit,
   scenePlacement,
   WHEEL_ZOOM_RATE,
   ZOOM_STEP_RATIO,
@@ -294,13 +294,8 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
       viewHeight: Math.ceil((bounds.height * Math.min(maxDisplayScale, (sceneFitInput.viewWidth - 2) / bounds.width) + 2) * 64) / 64,
     } : {}),
   };
-  // Try the full width first: the scrollbars of a reader zoom must not trap
-  // the next fit at the floor. If it still pans, account for the bars.
-  const frameFit = sceneFit(fitInput);
-  const fit = frameFit.pans
-    ? sceneFit({ ...fitInput, viewWidth: state.viewWidth ?? fitInput.viewWidth, scrollbarHeight: state.scrollbarHeight })
-    : frameFit;
-  const viewportHeight = fit.fitHeight + (frameFit.pans ? state.scrollbarHeight : 0);
+  const { fit, height: viewportHeight } = sceneViewportFit(fitInput, state.viewWidth, state.scrollbarHeight,
+    !!(scene?.linkLegend?.belowFrame || scene?.processLegend?.belowFrame));
   const committedScale = viewAll || fullscreen ? undefined : laidOut?.fit.erdScale;
   const zoom = resolveZoom(state.requestedZoom ?? committedScale, fit);
   const readout = zoomReadout(zoom, fit.maxZoom);

@@ -1,7 +1,7 @@
 import { computed, nextTick, onMounted, onUnmounted, shallowRef, watch, type Ref } from 'vue';
 import { clampZoom, DEFAULT_MIN_READABLE_SCALE, FIT_ASPECT, NARROW_FIT_ASPECT, isNarrowLayoutWidth, architectureLinks, isR7ConnectorPresentation, resolveMinReadableScale, sceneMaxDisplayScale, sceneNotation, zoomReadout, type LayoutHints, type Rect } from '@sentropic/diagram-canvas';
 import { sceneCardMeasure, cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, type CardLineMeasure } from './diagramCardModel.js';
-import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_SCENE_TARGET_WIDTH, parseCssLengthPx, parseScale, resolveEdgeLabelSizeToken, resolveZoom, scaleEdgeLabelMeasurer, sceneFit, scenePlacement, WHEEL_ZOOM_RATE, ZOOM_STEP_RATIO, type SceneModel } from './diagramSceneModel.js';
+import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_SCENE_TARGET_WIDTH, parseCssLengthPx, parseScale, resolveEdgeLabelSizeToken, resolveZoom, scaleEdgeLabelMeasurer, sceneViewportFit, scenePlacement, WHEEL_ZOOM_RATE, ZOOM_STEP_RATIO, type SceneModel } from './diagramSceneModel.js';
 import { committedWorldScale, measureRenderedBounds, shouldRefitRenderedBounds } from './diagramRenderedBounds.js';
 import { measureRenderedSceneFont, type BrowserCardMeasure } from './diagramFontMeasure.js';
 import type { DiagramSceneFigureProps, DiagramSceneCamera } from './DiagramSceneFigure.types.js';
@@ -278,11 +278,10 @@ export function useDiagramSceneViewport(
                 : {}),
     }));
     // Try the full width before reserving space for any scrollbar.
-    const frameFit = computed(() => sceneFit(fitInput.value));
-    const fit = computed(() => frameFit.value.pans ? sceneFit({ ...fitInput.value,
-        viewWidth: viewWidth.value ?? fitInput.value.viewWidth, scrollbarHeight: scrollbarHeight.value,
-    }) : frameFit.value);
-    const viewportHeight = computed(() => fit.value.fitHeight + (frameFit.value.pans ? scrollbarHeight.value : 0));
+    const viewport = computed(() => sceneViewportFit(fitInput.value, viewWidth.value, scrollbarHeight.value,
+        !!(scene.value?.linkLegend?.belowFrame || scene.value?.processLegend?.belowFrame)));
+    const fit = computed(() => viewport.value.fit);
+    const viewportHeight = computed(() => viewport.value.height);
     const zoom = computed(() => resolveZoom(requestedZoom.value ?? committedScale.value, fit.value));
     const readout = computed(() => zoomReadout(zoom.value, fit.value.maxZoom));
     const placement = computed(() => scenePlacement(cameraBounds.value, zoom.value, zoom.value > fit.value.zoom

@@ -426,9 +426,13 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
         </div>
       </div>
     </div>
-  <DiagramSceneLegend v-if="scene?.linkLegend?.belowFrame" :legend="scene.linkLegend" :lang="scene.legendLanguage" :metrics="effectiveMetrics" />
-  <DiagramProcessLegend v-if="scene?.processLegend?.belowFrame" :legend="scene.processLegend" />
-  <DiagramSceneFallback :scene="scene" :document="props.document" :labels="props.labels" />
+  <DiagramSceneFallback v-if="!scene?.linkLegend?.belowFrame && !scene?.processLegend?.belowFrame"
+    :scene="scene" :document="props.document" :labels="props.labels" />
+  <template v-else>
+    <DiagramSceneLegend v-if="scene?.linkLegend?.belowFrame" :legend="scene.linkLegend" :lang="scene.legendLanguage" :metrics="effectiveMetrics" />
+    <DiagramProcessLegend v-if="scene?.processLegend?.belowFrame" :legend="scene.processLegend" />
+    <DiagramSceneFallback :scene="scene" :document="props.document" :labels="props.labels" />
+  </template>
   <div v-if="sequenceTable !== ''" class="st-diagramSequence-fallback" v-html="sequenceTable" />
   </figure>
 </template>
@@ -762,16 +766,16 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     min-width: 0;
     position: static;
     width: 100%;
-    font-size: 1rem;
+    font-size: var(--st-component-diagramScene-mobileLegendFontSize, 1rem);
   }
   .st-diagramSceneFigure > .st-diagramSceneFigure-legend :is(.st-diagramSceneFigure-legendItem, .st-diagramSceneFigure-legendLabel, .st-diagramSceneFigure-legendTitle) {
     height: auto;
     white-space: normal;
     overflow-wrap: anywhere;
   }
-  .st-diagramSceneFigure > .st-diagramSceneFigure-legend > details > summary { min-height: 24px; }
+  .st-diagramSceneFigure > .st-diagramSceneFigure-legend > details > summary { min-height: var(--st-spacing-6, 24px); }
   .st-diagramSceneFigure:is(.st-diagramSceneFigure--fullscreen, :fullscreen) > .st-diagramSceneFigure-legend {
-    max-height: 30dvh;
+    max-height: var(--st-component-diagramScene-fullscreenLegendMaxHeight, 30dvh);
     overflow: auto;
   }
 </style>
