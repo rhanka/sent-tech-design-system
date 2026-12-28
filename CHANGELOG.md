@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Scene 0.1.1
+
+- `@sentropic/scene` uses native JavaScript private fields and methods for glyph caches, drawing buffers and canvas lifecycle handlers. The public `GlyphAtlas` and `GLRenderer` APIs, optional font fallbacks and caller-owned quality storage are unchanged. Keep the original instances when calling their methods.
+
 ## Unreleased — Sound 0.1.2
 
 - `@sentropic/sound` adds `engine.connectEffect(source)` for caller-owned Web Audio nodes. They share the effects volume, compressor and ceiling. The engine counts only its own voices.

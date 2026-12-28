@@ -54,6 +54,10 @@ The development warning for visible Button labels longer than 15 characters ship
 
 For external effects, the release tag is `sound-v0.1.2` on a default-branch commit whose `packages/sound/package.json` version is `0.1.2`. The workflow builds and tests Sound, checks licensing and packed imports, and installs the released version from npm to check its public entry points. Sound has no runtime dependencies.
 
+### Scene 0.1.1
+
+The renderer update uses `scene-publish.yml` and the independent tag `scene-v0.1.1` on a default-branch commit with the matching `packages/scene/package.json` version. The workflow checks the packed ESM imports and verifies every public subpath after publication.
+
 ### Scene first release
 
 Sound’s npm history shows a `0.0.0-stage` placeholder, an authenticated `0.1.1-0` prerelease on `next`, and then `0.1.1` from GitHub Actions with provenance. Scene can follow the same staged bootstrap and reserve `0.1.0` for Trusted Publishing. [Sound registry metadata](https://registry.npmjs.org/@sentropic%2fsound) · [Sound workflow run](https://github.com/rhanka/sent-tech-design-system/actions/runs/51960964274)
