@@ -55,7 +55,7 @@ const flow: Layout = {
     };
     /** One seat per step: its column, then the first free row of its lane. What a step reads or writes sits under it. */
     function seats(steps: readonly Card[], rank: ReadonlyMap<string, number>) {
-      const taken = new Set<string>(), busy = new Set<number>();
+      const taken = new Set<string>(), busy = new Set<number>(), firstFree = new Map<number, number>();
       const flowing = steps.filter((step) => !SIDE.has(step.type)), side = steps.filter((step) => SIDE.has(step.type));
       const placed = flowing.map(seat);
       const under = side.map((step) => {
@@ -70,9 +70,10 @@ const flow: Layout = {
       return [...placed, ...under];
       function seat(step: Card) {
         const col = rank.get(step.id) ?? 0;
-        let row = step.order ?? 0;
+        let row = step.order || firstFree.get(col) || 0;
         while (taken.has(`${col}:${row}`)) row += 1;
         taken.add(`${col}:${row}`);
+        if (!step.order) firstFree.set(col, row + 1);
         return { id: step.id, col, row };
       }
     }
@@ -83,7 +84,8 @@ const flow: Layout = {
 
     const bands = graph.cards.filter((card) => h.band(card));
     const inBand = (card: Card) => card.parent !== undefined && bands.some((band) => band.id === card.parent);
-    const steps = graph.cards.filter((card) => card.attach === undefined && !h.band(card) && (inBand(card) || h.roots.includes(card)) && !input.size(card.id).elastic);
+    const roots = new Set(h.roots);
+    const steps = graph.cards.filter((card) => card.attach === undefined && !h.band(card) && (inBand(card) || roots.has(card)) && !input.size(card.id).elastic);
     for (const step of steps) if (h.open(step)) inline(step);
     const rank = ranksOf(steps, graph.links);
     const lane = new Map<string, ReturnType<typeof seats>>();

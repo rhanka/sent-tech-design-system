@@ -33,12 +33,26 @@ export function ranksOf(cards: readonly Card[], links: readonly Link[]): Readonl
   const next = new Map<string, string[]>();
   for (const link of links) if (!SIDE_LINKS.has(link.type) && ids.has(link.from) && ids.has(link.to)) next.set(link.from, [...(next.get(link.from) ?? []), link.to]);
   const state = new Map<string, "open" | "done">(), order: string[] = [], back = new Set<string>();
-  const visit = (id: string) => {
-    state.set(id, "open");
-    for (const to of next.get(id) ?? []) { if (state.get(to) === "open") back.add(`${id}>${to}`); else if (!state.has(to)) visit(to); }
-    state.set(id, "done"); order.unshift(id);
-  };
-  for (const card of cards) if (!state.has(card.id)) visit(card.id);
+  // A chain can span thousands of steps in a single XML level.
+  for (const card of cards) {
+    if (state.has(card.id)) continue;
+    const stack = [{ id: card.id, index: 0 }];
+    state.set(card.id, "open");
+    while (stack.length) {
+      const frame = stack.at(-1)!;
+      const to = next.get(frame.id)?.[frame.index++];
+      if (to === undefined) {
+        state.set(frame.id, "done");
+        order.push(frame.id);
+        stack.pop();
+      } else if (state.get(to) === "open") back.add(`${frame.id}>${to}`);
+      else if (!state.has(to)) {
+        state.set(to, "open");
+        stack.push({ id: to, index: 0 });
+      }
+    }
+  }
+  order.reverse();
   const rank = new Map<string, number>(cards.map((card) => [card.id, card.rank ?? 0]));
   const fixed = new Set(cards.filter((card) => card.rank !== undefined).map((card) => card.id));
   for (const id of order) for (const to of next.get(id) ?? []) if (!back.has(`${id}>${to}`) && !fixed.has(to)) rank.set(to, Math.max(rank.get(to)!, rank.get(id)! + 1));
@@ -69,7 +83,11 @@ export function extent(input: LayoutInput, id: string): { readonly x: Slot; read
 }
 export function tracks(cells: readonly { readonly at: number; readonly extent: Slot }[]): ReadonlyMap<number, Slot> {
   const by = new Map<number, Slot[]>();
-  for (const cell of cells) by.set(cell.at, [...(by.get(cell.at) ?? []), cell.extent]);
+  for (const cell of cells) {
+    const list = by.get(cell.at);
+    if (list) list.push(cell.extent);
+    else by.set(cell.at, [cell.extent]);
+  }
   return new Map([...by.entries()].sort(([a], [b]) => a - b).map(([at, list]) => [at, slot(list)]));
 }
 /** Centres of successive tracks, and the total length. */

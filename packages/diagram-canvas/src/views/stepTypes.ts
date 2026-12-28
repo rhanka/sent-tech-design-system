@@ -1,0 +1,2 @@
+export const STEP = new Set(["task", "user-task", "service-task", "send-task", "receive-task", "manual-task", "script-task", "rule-task", "call", "subprocess", "transaction", "event-subprocess",
+  "event-start", "event-end", "event-catch", "event-throw", "event-boundary", "choice", "parallel", "inclusive", "event-gateway", "complex", "state", "milestone", "data", "data-input", "data-output", "document", "annotation"]);

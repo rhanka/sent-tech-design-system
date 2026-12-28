@@ -125,7 +125,7 @@ export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) =
 
   const APP = { font: 25, line: 30, chrome: k(31), min: k(80), margin: k(10), overlap: k(10), gap: k(4) };
   const wordWidth = (title: string, size: number, role: "title" | "body" = "body") =>
-    Math.max(...title.split(/[ \n]+/).map(word => textWidth(word, role, size)));
+    title.split(/[ \n]+/).reduce((max, word) => Math.max(max, textWidth(word, role, size)), 0);
   function appSize(name: string, host: number): Size {
     const wanted = textWidth(name, "title", APP.font) + APP.chrome;
     const width = Math.max(APP.min, Math.ceil(wordWidth(name, APP.font, "title") + APP.chrome),
@@ -280,7 +280,7 @@ export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) =
       if (card.type === "component") return appSize(card.title, k(120));
       if (card.type === "annotation") {
         const lines = wrapText(card.title, "body", NOTE.size, file ? file.width - 24 : 240);
-        const width = Math.max(file?.width ?? 0, Math.ceil(Math.max(30, ...lines.map(line => textWidth(line, "body", NOTE.size)))) + 30);
+        const width = Math.max(file?.width ?? 0, Math.ceil(lines.reduce((max, line) => Math.max(max, textWidth(line, "body", NOTE.size)), 30)) + 30);
         return { width, height: Math.max(file?.height ?? 0, wrapText(card.title, "body", NOTE.size, width - 24).length * NOTE.line + 18) };
       }
       // A closed pool and a folded lane keep the width of the drawing.
@@ -303,7 +303,7 @@ export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) =
       if (!(EVENT.has(card.type) || Object.hasOwn(GATEWAY, card.type) || PAGE.has(card.type) || card.type === "store") || card.title === "") return undefined;
       // At the positions of a file the title keeps the 90 px of BPMN tools; our layouts wrap it sooner.
       const size = font - 2, line = font + 2;
-      const wrapped = (room: number): Outside => { const lines = wrapText(card.title, "body", size, room); return { lines, size, line, weight: 400, ink: own(card).label ?? t("labelText"), width: Math.ceil(Math.max(...lines.map((text) => textWidth(text, "body", size)))), height: lines.length * line }; };
+      const wrapped = (room: number): Outside => { const lines = wrapText(card.title, "body", size, room); return { lines, size, line, weight: 400, ink: own(card).label ?? t("labelText"), width: Math.ceil(lines.reduce((max, text) => Math.max(max, textWidth(text, "body", size)), 0)), height: lines.length * line }; };
       const wide = wrapped(card.pins?.placed === true ? 226 : 190), narrow = wrapped(150);
       return narrow.lines.length > wide.lines.length && narrow.width < wide.width ? { ...wide, narrow } : wide;
     },

@@ -120,6 +120,6 @@ export function readBpmn(xml: string): BpmnFile {
     for (const card of mine) drawn[drawn.indexOf(card)] = { ...card, parent: group.id };
   }
   const graph = { cards: drawn.map(banded), links: links.filter((link) => !hosts.has(link.from) && !hosts.has(link.to)) };
-  validate(graph);
+  validate(graph, true);
   return { graph, positions: { boxes, routes: ways, ends: new Map(links.map((link) => [link.id, [link.from, link.to]])) }, closed };
 }

@@ -19,7 +19,7 @@ export interface SceneOptions {
 /** Geometry of the drawing, for the sweep. */
 export interface SceneFacts {
   readonly boxes: readonly { readonly id: string; readonly type: string; readonly rect: Rect; readonly outline: string; readonly headerSide?: "top" | "left"; readonly container: boolean; readonly folded: boolean; readonly toggle: boolean; /** Folded lane or closed pool, drawn over the whole width. */ readonly strip?: boolean; readonly parents: readonly string[]; readonly hung?: string | undefined }[];
-  readonly links: readonly { readonly id: string; readonly from: string; readonly to: string; readonly points: readonly Vec[]; readonly joined?: boolean; readonly label?: { readonly box: Rect; readonly lines: readonly string[]; readonly text: string } | undefined }[];
+  readonly links: readonly { readonly id: string; readonly from: string; readonly to: string; readonly points: readonly Vec[]; readonly joined?: boolean; readonly label?: { readonly fallback?: true; readonly box: Rect; readonly lines: readonly string[]; readonly text: string } | undefined }[];
   readonly texts: readonly { readonly id: string; readonly box: Rect; readonly side: string }[];
   /** Horizontal text of the open containers. */
   readonly headings: readonly { readonly owner: string; readonly rect: Rect }[];

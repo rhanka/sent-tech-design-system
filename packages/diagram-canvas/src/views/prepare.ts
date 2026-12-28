@@ -1,4 +1,5 @@
 import { viewLabels } from "./labels.js";
+import { STEP } from "./stepTypes.js";
 import { validate } from "./limits.js";
 import { projectGraph, type DocumentSource } from "./project.js";
 import { planScene, type ViewPlan } from "./scene.js";
@@ -14,6 +15,8 @@ function defaults(profiles: readonly string[]): { notation: NotationId; layout: 
   const layout = profile === "erd@1" ? "erd" : profile === "sequence@1" ? "sequence" : profile === "process@1" ? "workflow" : profile === "state@1" ? "lifecycle" : profile === "dataflow@1" ? "dataflow" : "architecture";
   return { notation, layout };
 }
+
+export const narrow = (width?: number) => width !== undefined && width > 0 && width < 600;
 
 export function prepareView(source: ViewSource, view: ViewOptions) {
   const file = "positions" in source ? source : undefined;
@@ -31,5 +34,10 @@ export function prepareView(source: ViewSource, view: ViewOptions) {
     if (!positioned || selected !== "bpmn") return plan;
     return { ...plan, commands: [id === "file" ? { layout: "workflow", label: labels.arrange } : { layout: "file", label: labels.restorePositions }] };
   }
-  return { graph, file, selected, labels, id, finish };
+  // Decide on the full graph. Folding a lane must never turn it into a
+  // flat step or change the layout of the remaining cards.
+  const stack = selected === "atlas" && narrow(view.containerWidth) && (id === "workflow" || id === "architecture")
+    && !graph.phases?.length && graph.cards.length > 1
+    && graph.cards.every(card => (STEP.has(card.type) || card.type === "group") && !card.attach && !card.pins?.cell);
+  return { graph, file, selected, labels, id, finish, stack };
 }

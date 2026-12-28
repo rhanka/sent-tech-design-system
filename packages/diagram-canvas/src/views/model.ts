@@ -182,6 +182,8 @@ export interface LayoutPlan {
   readonly guides: readonly Guide[];
   /** Only the links whose path belongs to the layout. The engine routes the others. */
   readonly routes?: ReadonlyMap<string, readonly Vec[]> | undefined;
+  /** DI polylines belonging to fully positioned endpoints. */
+  readonly fixedRoutes?: ReadonlySet<string>;
   /** Links drawn without a head or a label (tree). */
   readonly plain?: ReadonlySet<string> | undefined;
   /** Centre of a label on a route of the layout; by default the longest segment holds it. */

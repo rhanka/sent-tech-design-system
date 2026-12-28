@@ -2,7 +2,8 @@
 // component entries load this registry. planView retains per-module loading.
 import { clampZoom } from "../camera.js";
 import { WHEEL_ZOOM_RATE, ZOOM_STEP_RATIO } from "../presentation/diagramSceneModel.js";
-import { prepareView, type ViewSource } from "./prepare.js";
+import { steps } from "./layouts/steps.js";
+import { narrow, prepareView, type ViewSource } from "./prepare.js";
 import { viewLabels } from "./labels.js";
 import { ViewLimitError, viewLimits } from "./limits.js";
 import { readBpmn } from "./io/bpmn.js";
@@ -26,7 +27,7 @@ export type { Shape };
 const layouts = { sequence, class: classes, tree, timeline, workflow, dataflow, lifecycle, architecture,
   erd };
 
-export interface DiagramViewProps extends Omit<ViewOptions, "title"> {
+export interface DiagramViewProps extends Omit<ViewOptions, "title" | "containerWidth"> {
   readonly scene: ViewSource | string;
   readonly title?: string;
   readonly selected?: string | null;
@@ -48,10 +49,10 @@ export interface ViewFrame {
 }
 
 function drawing(source: ViewSource, options: ViewOptions, selected?: string | null): ViewPlan {
-  const { graph, selected: notation, labels, file, id, finish } = prepareView(source, options);
+  const { graph, selected: notation, labels, file, id, finish, stack } = prepareView(source, options);
   const adapter = notation === "bpmn" ? createBpmn(options.bpmn, labels.openCall)
     : notation === "archimate" ? archimate(labels) : notation === "simple" ? simple : atlas;
-  const plan = finish(adapter, id === "file" ? imported(file!.positions) : layouts[id]);
+  const plan = finish(adapter, stack ? steps : id === "file" ? imported(file!.positions) : layouts[id]);
   // Give the live drawing a navigable group instead of an atomic image.
   // Attachment cards remain passive. The export keeps its original semantics.
   const names = new Map(graph.cards.filter(c => !c.attach).map(c => [c.id, c.title || labels.gateway(c.type) || c.id]));
@@ -86,6 +87,7 @@ export class DiagramViewHost {
   private placement: LayoutId | undefined;
   private focusId: string | undefined;
   private selected: string | undefined;
+  private containerWidth: number | undefined;
   private scale: number | undefined;
   private drag: (Point & { left: number; top: number }) | undefined;
   private moved = false;
@@ -102,7 +104,7 @@ export class DiagramViewHost {
     try {
       const source = typeof props.scene === "string" ? readBpmn(props.scene) : props.scene;
       const collapsed = props.collapsed ?? (same ? this.folds : undefined) ?? ("closed" in source ? source.closed : []);
-      const options = { ...props, title, collapsed, ...(placement && { layout: placement }) };
+      const options = { ...props, containerWidth: this.containerWidth, title, collapsed, ...(placement && { layout: placement }) };
       const plan = drawing(source, options, props.selected === undefined && same ? this.selected : props.selected);
       const controls: Control[] = [];
       const add = (action: Command, label: string, text = label) => controls.push({ action, label, text });
@@ -140,6 +142,9 @@ export class DiagramViewHost {
   resize(surface: Surface) {
     const width = this.current?.plan?.width;
     if (!width || !surface.clientWidth) return;
+    const changed = narrow(this.containerWidth) !== narrow(surface.clientWidth);
+    this.containerWidth = surface.clientWidth;
+    if (changed && !this.current?.error) this.invalidate();
     surface.style.setProperty("--st-view-width", this.scale ? this.scale * width + "px" : "100%");
     surface.style.setProperty("--st-diagram-zoom", String(this.scale ?? surface.clientWidth / width));
   }

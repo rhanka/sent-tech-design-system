@@ -47,7 +47,7 @@ export async function suite(mount) {
   async function verify(props) {
     const { scene, ...options } = props;
     const source = typeof scene === "string" ? await readBpmn(scene) : scene;
-    const plan = await planView(source, options);
+    const plan = await planView(source, { ...options, containerWidth: main.querySelector(".st-diagramView-stage").clientWidth });
     const expected = new DOMParser().parseFromString(serializeView(plan), "image/svg+xml").documentElement;
     check(!main.querySelector("[role=alert]"), "unexpected error " + main.querySelector("[role=alert]")?.textContent);
     compare(svg(), expected);
@@ -100,7 +100,7 @@ export async function suite(mount) {
     await next();
     await verify(file);
     const previous = svg().outerHTML;
-    await show({ ...initial, scene: { cards: Array(513).fill({}), links: [] } });
+    await show({ ...initial, scene: "<definitions>" + "<item/>".repeat(12000) + "</definitions>" });
     check(main.querySelector("[role=alert]")?.textContent.includes("ViewLimitError") && svg().outerHTML === previous, "limit error");
     await show({ ...initial, scene: "<invalid" });
     check(main.querySelector("[role=alert]")?.textContent.includes("Error"), "reader error");
@@ -113,5 +113,25 @@ export async function suite(mount) {
     await verify(initial);
     check(aside.querySelector("svg").outerHTML === other, "instances coupled");
   }
-  window.testView = { sweep, behavior, events, show: (index, mode) => show(example(viewFixtures[index], mode)) };
+  const steps = {
+    title: "Commande", layout: "workflow", notation: "atlas", prefix: "one-", locale: "fr",
+    scene: {
+      cards: [
+        { id: "receive", type: "task", title: "Recevoir", subtitle: "Commande en ligne", marker: { kind: "number", value: "01" } },
+        { id: "send", type: "task", title: "Expédier", subtitle: "Colis suivi", marker: { kind: "number", value: "02" } },
+      ],
+      links: [{ id: "flow", from: "receive", to: "send", type: "flow" }],
+    },
+  };
+  const flat = async foldable => {
+    const props = foldable ? { ...steps, scene: { ...steps.scene, cards: [
+      steps.scene.cards[0], { ...steps.scene.cards[1], type: "subprocess" },
+      { id: "pack", parent: "send", type: "task", title: "Emballer" },
+      { id: "ship", parent: "send", type: "task", title: "Livrer" },
+    ] } } : steps;
+    await show(props);
+    await next();
+    await verify(props);
+  };
+  window.testView = { sweep, behavior, events, flat, file: () => show({ scene: files.commande, prefix: "one-", locale: "fr" }), show: (index, mode) => show(example(viewFixtures[index], mode)) };
 }

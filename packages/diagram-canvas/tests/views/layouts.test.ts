@@ -84,3 +84,39 @@ it("keeps the engine table in a domain and collapses the table separately", asyn
   expect(await height(["accounts"])).toBeUndefined();
   expect(JSON.stringify((await draw([])).root)).toContain("data-erd-marker");
 });
+
+it("stacks only narrow Atlas steps in flow order and keeps an inline process foldable", async () => {
+  const graph: Graph = {
+    cards: [
+      { id: "end", type: "task", title: "Send" },
+      { id: "check", type: "subprocess", title: "Check" },
+      { id: "start", type: "task", title: "Receive" },
+      { id: "verify", type: "task", title: "Verify", parent: "check" },
+      { id: "approve", type: "task", title: "Approve", parent: "check" },
+    ],
+    links: [
+      { id: "a", type: "flow", from: "start", to: "check" },
+      { id: "b", type: "flow", from: "check", to: "end" },
+      { id: "c", type: "flow", from: "verify", to: "approve" },
+    ],
+  };
+  const atlas = { ...options, layout: "workflow", notation: "atlas" } as const;
+  for (const containerWidth of [390, 412]) for (const collapsed of [[], ["check"]]) {
+    const { facts, containers } = await planView(graph, { ...atlas, containerWidth, collapsed });
+    expect(containers).toEqual(["check"]);
+    expect(facts.boxes.length).toBe(collapsed.length ? 3 : 5);
+    expect(facts.links.length).toBe(collapsed.length ? 2 : 3);
+    for (const link of facts.links) {
+      expect(link.points).toHaveLength(2);
+      expect(link.points[0]!.x).toBe(link.points[1]!.x);
+      expect(link.points[0]!.y).toBeLessThan(link.points[1]!.y);
+    }
+    expect(facts.boxes.find(b => b.id === "check")).toMatchObject({ toggle: true, folded: !!collapsed.length });
+  }
+  for (const [scene, view, width] of [
+    [graph, atlas, 600], [graph, { ...atlas, notation: "simple" }, 390], [example("workflow"), atlas, 390],
+  ] as const) {
+    const wide = await planView(scene, view);
+    expect((await planView(scene, { ...view, containerWidth: width })).root).toEqual(wide.root);
+  }
+});

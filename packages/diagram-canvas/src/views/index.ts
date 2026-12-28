@@ -37,6 +37,8 @@ export interface ViewOptions {
   readonly bpmn?: import("./notations/tokens.js").BpmnTokens;
   readonly notation?: NotationId;
   readonly layout?: LayoutId;
+  /** CSS width of the containing stage, if measured. */
+  readonly containerWidth?: number | undefined;
   readonly title: string;
   readonly prefix: string;
   readonly collapsed?: readonly string[];
@@ -47,8 +49,9 @@ export interface ViewOptions {
 
 /** The opt-in view boundary. Load just the requested layout and notation. */
 export async function planView(source: ViewSource, view: ViewOptions): Promise<ViewPlan> {
-  const { selected, labels, id, file, finish } = prepareView(source, view);
+  const { selected, labels, id, file, finish, stack } = prepareView(source, view);
   const adapter = await notations[selected](labels, view);
+  if (stack) return finish(adapter, (await import("./layouts/steps.js")).steps);
   const layout = id === "file" ? (await import("./layouts/imported.js")).imported(file!.positions) : await layouts[id]();
   return finish(adapter, layout);
 }

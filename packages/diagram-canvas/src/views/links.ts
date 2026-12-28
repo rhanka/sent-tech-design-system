@@ -8,9 +8,9 @@
 //   5. a label stays on its line, clear of cards, borders, other labels and other lines.
 import type { ArrowPlan, LayoutPlan, Link, NotationAdapter, Rect, Shape, Size, Vec } from "./model.js";
 import { dock, engineRoutes, seatLabel } from "./route.js";
-import { labelSize } from "./text.js";
+import { labelSize, tightest } from "./text.js";
 
-export interface Seat { readonly box: Rect; readonly lines: readonly string[] }
+export interface Seat { readonly fallback?: true; readonly box: Rect; readonly lines: readonly string[] }
 export interface Route { readonly points: readonly Vec[]; readonly label?: Seat | undefined }
 export interface Node {
   readonly id: string; readonly rect: Rect; readonly outline: "rect" | "ellipse" | "diamond";
@@ -44,13 +44,17 @@ export interface LinkOutput {
 function headBounds(shape: Shape, inherited = 0): Rect[] {
   const { attrs, children, tag } = shape;
   // ERD markers specify a theme variable with a numeric fallback.
-  const stroke = Number(String(attrs["stroke-width"] ?? inherited).replace(/^var\([^,]+,\s*([\d.]+)\)$/, "$1"));
+  const parsed = Number(String(attrs["stroke-width"] ?? inherited).replace(/^var\([^,]+,\s*([\d.]+)\)$/, "$1"));
+  const stroke = Number.isFinite(parsed) ? parsed : inherited || 1;
   if (children) return children.flatMap(child => headBounds(child, stroke));
   if (tag === "circle") {
     const r = Number(attrs.r) + stroke / 2;
     return [{ x: Number(attrs.cx) - r, y: Number(attrs.cy) - r, width: 2 * r, height: 2 * r }];
   }
-  const values = String(attrs.points ?? attrs.d).match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi)?.map(Number);
+  if (tag === "rect") return [{ x: Number(attrs.x ?? 0) - stroke / 2, y: Number(attrs.y ?? 0) - stroke / 2,
+    width: Number(attrs.width) + stroke, height: Number(attrs.height) + stroke }];
+  const coordinates = tag === "line" ? [attrs.x1 ?? 0, attrs.y1 ?? 0, attrs.x2 ?? 0, attrs.y2 ?? 0].join(" ") : attrs.points ?? attrs.d;
+  const values = String(coordinates).match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi)?.map(Number);
   if (!values?.length) return [];
   const xs = values.filter((_, i) => i % 2 === 0), ys = values.filter((_, i) => i % 2 === 1);
   const x = Math.min(...xs), y = Math.min(...ys);
@@ -255,6 +259,7 @@ export function routeLinks(input: LinkInput): LinkOutput {
 
   // ---- a link never runs along the border of an open container: it moves away with its label
   for (const [id, route] of routes) {
+    if (plan.fixedRoutes?.has(id)) continue;
     const points = route.points.map((p) => ({ ...p }));
     let label = route.label, moved = false;
     for (let i = 1; i < points.length - 2; i += 1) {
@@ -285,7 +290,7 @@ export function routeLinks(input: LinkInput): LinkOutput {
   // A shared edge leaves no route between two folded bands. Bring these
   // links around the outside, placing longer spans beyond shorter ones.
   if (input.contiguous) {
-    const pairs = links.filter(link => strip(link.from) && strip(link.to));
+    const pairs = links.filter(link => !plan.fixedRoutes?.has(link.id) && strip(link.from) && strip(link.to));
     const centre = (id: string) => { const box = at.get(id)!.rect; return box.y + box.height / 2; };
     const span = (l: Link) => Math.abs(centre(l.from) - centre(l.to));
     const tracks: Rect[] = [];
@@ -318,7 +323,7 @@ export function routeLinks(input: LinkInput): LinkOutput {
   const clearance = new Map(links.filter(link => link.label).map(link => [link.id, 12 + input.adapter.label(link).borderWidth / 2]));
   const grow = new Set(plan.grow);
   const bodies = [...solid.map((item) => item.rect), ...strips.map((node) => node.rect), ...hung.map((item) => item.rect)];
-  const fault = (id: string, box: Rect): number => {
+  const fault = (id: string, box: Rect, preferences = true): number => {
     if (heads.some(head => overlaps(head, box, clearance.get(id)))) return Infinity;
     let sum = 0;
     for (const rect of bodies) if (overlaps(rect, box, 5)) sum += 40;
@@ -327,15 +332,67 @@ export function routeLinks(input: LinkInput): LinkOutput {
       if (known.label && overlaps(known.label.box, box, 6)) sum += 30;
       if (crosses(known.points, box, 3)) sum += 12;
     }
+    // A spaced domain can give up some of its preferred padding without
+    // the pill touching the frame. Contiguous lanes need the full margin.
+    const framePad = preferences || input.contiguous ? 5 : input.adapter.label(byId.get(id)!).borderWidth / 2;
     const link = byId.get(id)!;
     const outside = strip(link.from) && strip(link.to);
     for (const node of open) {
       // The right edge of a growable lane follows the chosen label afterwards.
       const frame = grow.has(node.id) && !outside ? { ...node.rect, width: Infinity } : node.rect;
-      if (overlaps(frame, box, 5) && !within(box, frame, 5)) sum += input.contiguous ? 60 : 5;
+      if (overlaps(frame, box, framePad) && !within(box, frame, framePad)) sum += input.contiguous ? 60 : 5;
     }
     return sum;
   };
+  const boundariesOf = (id: string, { width, height }: Size, a: Vec, b: Vec, preferences = true) => {
+    const link = byId.get(id)!;
+    const outside = strip(link.from) && strip(link.to);
+    const cuts = new Set([0, 1]);
+    const cut = (start: number, end: number, at: number) => {
+      const t = (at - start) / (end - start);
+      if (t > 0 && t < 1) cuts.add(t);
+    };
+    const boundaries = (r: Rect, pad: number, inside = false) => {
+      const dx = (width / 2 + pad) * (inside ? -1 : 1);
+      const dy = (height / 2 + pad) * (inside ? -1 : 1);
+      cut(a.x, b.x, r.x - dx);
+      cut(a.x, b.x, r.x + r.width + dx);
+      cut(a.y, b.y, r.y - dy);
+      cut(a.y, b.y, r.y + r.height + dy);
+    };
+    for (const r of heads) boundaries(r, clearance.get(id)!);
+    for (const r of bodies) boundaries(r, 5);
+    for (const node of open) {
+      const frame = grow.has(node.id) && !outside ? { ...node.rect, width: Infinity } : node.rect;
+      const pad = preferences || input.contiguous ? 5 : input.adapter.label(link).borderWidth / 2;
+      boundaries(frame, pad);
+      boundaries(frame, pad, true);
+    }
+    for (const [key, other] of routes) {
+      if (key === id) continue;
+      if (other.label) boundaries(other.label.box, 6);
+      other.points.forEach((q, j) => {
+        if (!j) return;
+        const p = other.points[j - 1]!;
+        boundaries({ x: Math.min(p.x, q.x), y: Math.min(p.y, q.y), width: Math.abs(p.x - q.x), height: Math.abs(p.y - q.y) }, 3);
+      });
+    }
+    return [...cuts].sort((u, v) => u - v);
+  };
+  // On each interval the only varying part of the score is distance to
+  // the midpoint. The best grid position is next to a boundary or the
+  // midpoint. This avoids work proportional to the DI coordinate range.
+  function preferred(id: string, box: Rect, a: Vec, b: Vec, count: number, low = 0, high = 1) {
+    if (high < low) return [];
+    if (!count || high === low) return [0.5];
+    const indices = new Set<number>();
+    for (const t of [0.5, low, high, ...boundariesOf(id, box, a, b)]) {
+      const index = (t - low) * count / (high - low);
+      for (const i of [Math.ceil(index) - 1, Math.floor(index), Math.ceil(index), Math.floor(index) + 1])
+        if (i >= 0 && i <= count) indices.add(i);
+    }
+    return [...indices].sort((u, v) => u - v).map(i => i / count);
+  }
   for (let round = 0; round < 3; round += 1) for (const [id, route] of routes) {
     if (!route.label) continue;
     const original = route.label.box, now = fault(id, original);
@@ -363,8 +420,10 @@ export function routeLinks(input: LinkInput): LinkOutput {
         if (start < pad + half && end > -pad) low = Math.max(low, end + half + pad);
         if (end > length - pad - half && start < length + pad) high = Math.min(high, start - half - pad);
       }
-      for (let step = 0, count = Math.min(256, Math.max(0, Math.floor((high - low) / 12))); high >= low && step <= count; step += 1) {
-        const part = (low + ((high - low) * (count === 0 ? 0.5 : step / count))) / length;
+      if (high < low) return;
+      const count = Math.floor((high - low) / 12);
+      for (const fraction of preferred(id, box, p, q, count, low / length, high / length)) {
+        const part = (low + (high - low) * fraction) / length;
         const seat = { ...box, x: p.x + (q.x - p.x) * part - box.width / 2, y: p.y + (q.y - p.y) * part - box.height / 2 };
         const cost = fault(id, seat) + Math.abs(part - 0.5) + (1 - Math.min(1, length / 2000));
         if (cost < best.cost) best = { cost, box: seat };
@@ -375,9 +434,8 @@ export function routeLinks(input: LinkInput): LinkOutput {
     if (best.cost === Infinity || (input.contiguous && best.cost >= 10)) {
       route.points.forEach((q, i) => {
         if (!i) return;
-        const p = route.points[i - 1]!, count = Math.min(512, Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 4)));
-        for (let n = 0; n <= count; ++n) {
-          const part = n / count;
+        const p = route.points[i - 1]!, count = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 4));
+        for (const part of preferred(id, box, p, q, count)) {
           const seat = { ...box, x: p.x + (q.x - p.x) * part - box.width / 2, y: p.y + (q.y - p.y) * part - box.height / 2 };
           const cost = fault(id, seat) + Math.abs(part - 0.5);
           if (cost < best.cost) best = { cost, box: seat };
@@ -385,6 +443,41 @@ export function routeLinks(input: LinkInput): LinkOutput {
       });
     }
     if (best.box !== original) routes.set(id, { ...route, label: { ...route.label, box: best.box } });
+  }
+  // The preferred positions above preserve the usual drawing. For a
+  // remaining conflict, partition every segment by the exact boundaries
+  // of the collision tests. Inside each interval the result is constant.
+  // Check boundaries too, since even a single tangent point can be legal.
+  for (const [id, route] of routes) {
+    if (!route.label || fault(id, route.label.box, false) === 0) continue;
+    const link = byId.get(id)!;
+    const measured = sizeOf(link)!;
+    const sizes = [{ ...route.label.box, lines: route.label.lines }, measured];
+    // A single-line reservation can be too wide between two parallel
+    // routes. Try a two-line pill before taking the label off its link.
+    if (measured.lines.length === 1)
+      sizes.push(labelSize(link.label!, text, tightest(link.label!, "edge-label", text, 2)));
+    let seat: Seat | undefined;
+    for (const size of sizes) {
+      const { width, height } = size;
+      for (let i = 1; i < route.points.length && !seat; i++) {
+        const a = route.points[i - 1]!, b = route.points[i]!;
+        const sorted = boundariesOf(id, size, a, b, false);
+        for (const t of [...sorted.slice(1).map((u, j) => (sorted[j]! + u) / 2), ...sorted]) {
+          const box = { x: a.x + (b.x - a.x) * t - width / 2, y: a.y + (b.y - a.y) * t - height / 2, width, height };
+          if (fault(id, box, false) === 0) { seat = { box, lines: size.lines }; break; }
+        }
+      }
+      if (seat) break;
+    }
+    if (seat) routes.set(id, { ...route, label: seat });
+    else {
+      // Keep the text visible above the drawing, including earlier fallbacks.
+      const top = Math.min(...heads.map(r => r.y), ...bodies.map(r => r.y), ...open.map(n => n.rect.y),
+        ...[...routes.values()].map(r => Math.min(r.label?.box.y ?? Infinity, ...r.points.map(p => p.y))));
+      const box = { x: route.label.box.x, y: top - measured.height - clearance.get(id)! - 8, width: measured.width, height: measured.height };
+      routes.set(id, { ...route, label: { ...route.label, box, fallback: true } });
+    }
   }
   return { routes, repaired, arrows };
 }

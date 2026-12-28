@@ -60,9 +60,14 @@ Load `@sentropic/design-system-themes/css/sent-tech.css` for all four
 notations and `@sentropic/diagram-canvas/views/bpmn.css` for BPMN. Set
 `data-st-theme="sent-tech"` and `data-color-mode="light"` or `"dark"` on
 an ancestor. Supply Inter variable weights 100–900 as `--st-font-sans`.
-Wait for the font before comparing captures. Theme and viewport changes
-use the same plan. There is no width option or phone restacking. Keep the
-viewBox and scale the outer SVG uniformly at 390 and 1440 px.
+Wait for the font before comparing captures. Keep the viewBox and scale
+the outer SVG uniformly. For a responsive plan, pass the measured stage
+width in CSS pixels as `containerWidth`. Below 600 px an Atlas workflow
+or default architecture made entirely of steps and inline groups stacks
+in one column. Reading order follows rank, then order, then source order.
+Consecutive steps connect downwards. Open subprocesses and their folds
+use the same column. Lanes, pools, phases and authored grids retain their
+layout. An absent width selects the wide plan for export and server rendering.
 
 ```css
 main > svg { display: block; width: 100%; height: auto }
@@ -135,6 +140,10 @@ independent. The executable DOM replay is `tests/views/gallery.mjs` and
 a real click, Space and Enter, checks focus and restoration, and measures
 text, frames and link labels. Keep each pill inside the drawing with at
 least 12 world units between its painted edge and any arrowhead.
+If the preferred positions fail, test all collision boundaries and the
+intervals between them along each segment. If no seat is available, the
+label stays visible above the drawing and the corresponding entry in
+`facts.links` has `label.fallback === true`. The viewBox includes that pill.
 
 From diagram-canvas after building diagram-core, run
 `node tests/views/build.mjs <output-directory>`, then
@@ -199,22 +208,27 @@ const arranged = await planView(file, { ...options, layout: "workflow" });
   validation. A shape or edge lacking `bpmnElement` is ignored. A supported
   element without a shape or Bounds remains in the graph with its flows.
   Unplaced roots are arranged beside the file, unplaced children in their
-  frame. If a visible parent frame lacks coordinates the workflow arranges
-  the hierarchy together. DI sizes are minima for text-bearing cards.
+  frame. A missing open frame gets a workflow block for just that frame and
+  its descendants. The enclosing frame may grow. Positioned siblings and
+  other pools keep their boxes and internal routes. Links to moved steps
+  are routed again. DI sizes are minima for text-bearing cards.
 
 ## Failures
 
 Catch rejections from both async calls. Keep the last good drawing and
 present a localized error. For `error instanceof ViewLimitError` from the
 views entry, use `error.limit` as the key into the exported `viewLimits`.
+These budgets apply only when reading external BPMN XML. Graphs and
+document projections supplied by the host undergo structural validation
+without the reader budgets. A long annotation wraps and grows vertically.
 
 | Key | Maximum per input |
 | --- | --- |
 | `bytes` | 2,097,152 UTF-8 bytes |
 | `elements`, `attributesPerElement`, `xmlDepth` | 12,000 elements, 64 attributes per element, 64 levels including the root |
-| `waypoints`, `coordinate` | 4,096 points, absolute DI values up to 100,000 before scaling |
-| `cards`, `links`, `containment` | 512 cards, 1,024 links, 32 levels including the root card |
-| `labelLength` | 2,048 UTF-16 code units per card title or link label |
+| `waypoints`, `coordinate` | 12,000 points, absolute DI values up to 100,000 before scaling |
+| `cards`, `links`, `containment` | 12,000 cards, 12,000 links, 64 levels including the root card |
+| `labelLength` | 2,097,152 UTF-16 code units per card title or link label |
 
 Other failures reject with `Error`. The reader rejects malformed XML,
 DTDs, unknown entities, characters outside XML 1.0, non-finite or missing
@@ -235,7 +249,8 @@ figure and the main barrels have no import of this entry.
 
 Supply `scene` (graph, document source, parsed BPMN file or trusted XML)
 and a stable, unique `prefix` such as `orders-`. Optional `title` defaults to
-the localized viewport name. The rest of ViewOptions applies unchanged.
+the localized viewport name. The component measures `containerWidth`
+itself after mount and on resize. Other ViewOptions apply unchanged.
 Use immutable inputs. A new scene resets uncontrolled state. English is the
 fallback locale. A plain graph defaults to Atlas. Profile defaults and file
 positions follow the table above.
@@ -266,4 +281,4 @@ and diagram-canvas, run `node scripts/diagram-view/build.mjs react tmp/diagram-v
 then `node scripts/diagram-view/browser.mjs react tmp/diagram-view`. Substitute
 the framework name. For Angular, compile the partial library first with
 `ngc -p scripts/diagram-view/angular.json`. Set CHROME and INTER_FONT for local browser and font paths.
-The optional final browser argument actions, 1440 or 390 splits a long run.
+The optional final browser argument actions, mobile, 1440 or 390 splits a long run.

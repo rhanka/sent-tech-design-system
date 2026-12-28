@@ -1,4 +1,5 @@
 // atlas: the engine's own card and zone geometry, returned as a plan. No value is redefined here.
+import { STEP } from "../stepTypes.js";
 import { anatomyCardGeometry, anatomyZoneGeometry, layoutCard, layoutZone, zoneCollapsedCardProps, type DiagramCardProps, type DiagramZoneProps, type LaidOutLine } from "../../presentation/diagramCardModel.js";
 import { getDiagramGlyph } from "../../presentation/registry.js";
 import { plainLabel, plainStyle } from "./links.js";
@@ -100,8 +101,7 @@ function openPlan(card: Card, box: Size, label: string | undefined): CardPlan {
 }
 
 /** Steps of a process: the new task box of atlas. Same surface, border, accent and icon; 16:9, title centred. */
-export const STEP = new Set(["task", "user-task", "service-task", "send-task", "receive-task", "manual-task", "script-task", "rule-task", "call", "subprocess", "transaction", "event-subprocess",
-  "event-start", "event-end", "event-catch", "event-throw", "event-boundary", "choice", "parallel", "inclusive", "event-gateway", "complex", "state", "milestone", "data", "data-input", "data-output", "document", "annotation"]);
+
 const TASK = { width: 288, height: 162, icon: 38, title: 28, line: 34, sub: 21, subLine: 27, foot: 34 } as const;
 /** Lines of a step: the box grows with them, no text is ever cut. */
 function stepText(card: Card, w: number, folded: boolean) {
