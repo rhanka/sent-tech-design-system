@@ -1,8 +1,8 @@
 {
   "componentId": "table",
   "contractSource": "derived",
-  "digest": "sha256:6a25744b78fa9d9fbd837fee6eb9c19601e078016f5ca720fb99f0a7a785fe67",
-  "entryDigest": "sha256:92cd9f1a58973a37448e7b44ff50df4bdf63a84ffe908229f2ea6e91943586b0",
+  "digest": "sha256:a2202cc693be4cc39e8be0b07cc3b15057218bf7cbc027a97a9cf8f2264bb1cb",
+  "entryDigest": "sha256:b9da0703b9273019c1df73f37287bdcf8f640da9d314e3d522556a1a672e10c1",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -88,7 +88,7 @@
         "declarationPath": "packages/components-angular/dist/Table.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "TableProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -128,8 +128,8 @@
                   "start",
                   "end",
                   "center",
-                  "left",
-                  "right"
+                  "right",
+                  "left"
                 ]
               },
               "key": {
@@ -178,11 +178,11 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d13931b04d5e0fdedd3de188d28654d8199e75a225eeb9240f326bd59c329d29",
+        "declarationDigest": "sha256:d7dfad4e402e1d26edcbb7d5a224e7cb792b3e9975a91559b2cba99012ced7e5",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TableProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -273,7 +273,7 @@
         "declarationPath": "packages/components-svelte/dist/Table.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TableProps",
-        "version": "0.75.2"
+        "version": "0.77.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -392,7 +392,7 @@
         "declarationPath": "packages/components-vue/dist/Table.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TableProps",
-        "version": "0.68.1-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

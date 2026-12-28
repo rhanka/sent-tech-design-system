@@ -56,11 +56,12 @@
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { renderHtml } from "@sentropic/focus";
+import { cleanupBrowser } from "../../../../scripts/browser-cleanup.mjs";
 import { verifyLoginCsp } from "./login-csp.mjs";
 import { compareFocusMount } from "./focus-parity.mjs";
 import { verifyChatCodeCsp } from "./chat-code-csp.mjs";
@@ -3123,16 +3124,7 @@ if (failures.length > 0) {
   console.log("AC-L2 Chromium suite: all assertions green.");
 }
 } finally {
-  try {
-    await browser?.close();
-  } catch { /* already closed */ }
-  try {
-    server.close();
-  } catch { /* already closed */ }
-  try {
-    rmSync(work, { recursive: true, force: true });
-  } catch { /* already removed */ }
-  try {
-    rmSync(chromiumBase, { recursive: true, force: true });
-  } catch { /* already removed */ }
+  await cleanupBrowser({
+    session: browser, server, chrome: browser?.process(), directories: [work, chromiumBase],
+  });
 }

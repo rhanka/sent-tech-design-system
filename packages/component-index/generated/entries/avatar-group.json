@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/AvatarGroup.svelte",
-      "version": "0.75.2"
+      "version": "0.77.0"
     },
     {
       "channel": "source",
@@ -17,7 +17,7 @@
       "framework": "react",
       "package": "@sentropic/design-system-react",
       "path": "packages/components-react/src/AvatarGroup.tsx",
-      "version": "0.41.2"
+      "version": "0.43.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/AvatarGroup.vue",
-      "version": "0.68.1-next.0"
+      "version": "0.70.0-next.0"
     },
     {
       "channel": "source",
@@ -33,14 +33,14 @@
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/AvatarGroup.ts",
-      "version": "0.41.2"
+      "version": "0.43.0"
     }
   ],
   "description": {
     "en": "Overlapping avatar stack with a “+N” overflow token.",
     "fr": "Pile d'avatars avec recouvrement et jeton de débordement « +N »."
   },
-  "digest": "sha256:d817a72bfa93b03ac6fff5cd92198a7da679f6f661a77c1b77ad6c43c449ec13",
+  "digest": "sha256:83ef1472ae52fab1f6bc82f87971bc2003a1994ba177af4f1348cd41fb31ac4a",
   "displayName": "AvatarGroup",
   "format": "component-entry/v1",
   "frameworks": [

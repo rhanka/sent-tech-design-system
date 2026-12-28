@@ -1,7 +1,7 @@
 {
   "componentId": "time-series-line-chart",
   "contractSource": "derived",
-  "digest": "sha256:31597f305ec1ba31228a0ca90cc8a755ae99ced65017bda954fac9957a5012ce",
+  "digest": "sha256:b3ef89786d5b127773bf5d650bf17d279b95410e344efdd8b46c496a64bfea7f",
   "entryDigest": "sha256:360c124ae6ea84d8ba8de60c28fc93d9fdb5e90331c944cacea5260d07003411",
   "format": "component-contract/v1",
   "frameworks": {
@@ -16,11 +16,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationDigest": "sha256:cdd33362ee17b3b86d268aaa42ac3ffb38c5d3b9c52c9e873cddcaea631b45ea",
         "declarationPath": "packages/components-angular/dist/TimeSeriesLineChart.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "TimeSeriesLineChartProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "none",
       "unresolved": [],
@@ -410,11 +410,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:114da1504f0331c0c1937618d00d86155ee0b0da7061538ce610bf269b11c6e0",
+        "declarationDigest": "sha256:25fec5bb3b6347beb651c962e1a8454c81ebec582fd60f7bf21f7c83ddfb9bfe",
         "declarationPath": "packages/components-svelte/dist/TimeSeriesLineChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TimeSeriesLineChartProps",
-        "version": "0.75.2"
+        "version": "0.77.0"
       },
       "status": "none",
       "unresolved": [],
@@ -433,11 +433,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9b5c4fa038213447a9693c44111f54c56c8562feb113007abe938272bbe9a45a",
+        "declarationDigest": "sha256:78dafbdd572ab0ca9eb720368fdf4cef04ce1e88655a545024766c9625c71538",
         "declarationPath": "packages/components-vue/dist/TimeSeriesLineChart.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TimeSeriesLineChartProps",
-        "version": "0.68.1-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "none",
       "unresolved": [],

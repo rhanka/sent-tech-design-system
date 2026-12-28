@@ -1,8 +1,8 @@
 {
   "componentId": "textarea",
   "contractSource": "derived",
-  "digest": "sha256:a973b21e003eaee6ca86709f7f37444bf0e89e9a3f02ef81cbd2bb123d35768a",
-  "entryDigest": "sha256:d662a2d1631b785248f5b06301fd8f9a1b4ac304098e37dec31b6a3272d70e03",
+  "digest": "sha256:d48ea9fca3ef43ecc52ac556b731d89efd5baff3dea2cde9c54f7436692d4697",
+  "entryDigest": "sha256:fad22018587aa1628401fc4fd3fcd4ba9af330b7c8e60193d1bdbcb2388ef5bf",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -38,6 +38,9 @@
         "properties": {
           "aria-label": {
             "type": "string"
+          },
+          "bare": {
+            "type": "boolean"
           },
           "class": {
             "type": "string"
@@ -91,11 +94,11 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:aef303dba4a41cf6458b4f81db52c7ada5fce7b438ec60cb21134226bc1cc9dd",
+        "declarationDigest": "sha256:5e65ec903e6d538ddf53c3a67ee518b9097e6ac79a2c5585699495fbeabdf2cf",
         "declarationPath": "packages/components-angular/dist/Textarea.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "TextareaProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [
@@ -147,6 +150,9 @@
       "props": {
         "additionalProperties": false,
         "properties": {
+          "bare": {
+            "type": "boolean"
+          },
           "invalid": {
             "type": "boolean"
           }
@@ -156,11 +162,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d13931b04d5e0fdedd3de188d28654d8199e75a225eeb9240f326bd59c329d29",
+        "declarationDigest": "sha256:d7dfad4e402e1d26edcbb7d5a224e7cb792b3e9975a91559b2cba99012ced7e5",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TextareaProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -185,6 +191,10 @@
       "props": {
         "additionalProperties": false,
         "properties": {
+          "bare": {
+            "description": "Host supplies the surrounding input frame and focus ring.",
+            "type": "boolean"
+          },
           "class": {
             "type": "string"
           },
@@ -212,11 +222,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:2a928f87fd9b26188159dbb95d710caf8de8d97213feb91a401b495d28ab3d4b",
+        "declarationDigest": "sha256:024c11594d56d14c894bbf3a9ed7aef2908f2b707da95eda925fb896c359d269",
         "declarationPath": "packages/components-svelte/dist/Textarea.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TextareaProps",
-        "version": "0.75.2"
+        "version": "0.77.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -263,6 +273,9 @@
       "props": {
         "additionalProperties": false,
         "properties": {
+          "bare": {
+            "type": "boolean"
+          },
           "class": {
             "type": "string"
           },
@@ -330,11 +343,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:681795a3189b04add37643adfb579b2f10fc99058fc67b5184394d89b688f884",
+        "declarationDigest": "sha256:d4935ff54d809a94da5c62e190a048b938ee5f9a1b59a1219c51d7d91eb849c4",
         "declarationPath": "packages/components-vue/dist/Textarea.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TextareaProps",
-        "version": "0.68.1-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "partial",
       "unresolved": [

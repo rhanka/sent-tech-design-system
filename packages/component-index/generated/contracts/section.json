@@ -1,8 +1,8 @@
 {
   "componentId": "section",
   "contractSource": "derived",
-  "digest": "sha256:9bb24f3cb741e842d22f7f1b6cda5888c38a0ba5c1a68f9438ad446ed83a1245",
-  "entryDigest": "sha256:a943516c7493253872ad5a771807c6a6de24625f4fd7dee113dcf006d32c82fe",
+  "digest": "sha256:6241aea5dcd936e2d9f7a0fc9f242dcb9f02cfb9880e43a925fe459297ceb996",
+  "entryDigest": "sha256:3187984f0ac6dfaa31f9b4564eb7e18c16008dfc4f41b1fd4ee2c1983782f6e9",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -16,11 +16,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationDigest": "sha256:cdd33362ee17b3b86d268aaa42ac3ffb38c5d3b9c52c9e873cddcaea631b45ea",
         "declarationPath": "packages/components-angular/dist/Section.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "SectionProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "none",
       "unresolved": [],
@@ -39,11 +39,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ab8a2b269a37206e0ee8406ad230968c402aeadc7330b411dc5cd74de2410a64",
+        "declarationDigest": "sha256:a2c4c728edd92c826610b2ca8df72e0334c1ce4fc28f85b49a33488bec4b9ea0",
         "declarationPath": "packages/components-react/dist/Section.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SectionProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "none",
       "unresolved": [],
@@ -135,7 +135,7 @@
         "declarationPath": "packages/components-svelte/dist/Section.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SectionProps",
-        "version": "0.75.2"
+        "version": "0.77.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -152,11 +152,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9b5c4fa038213447a9693c44111f54c56c8562feb113007abe938272bbe9a45a",
+        "declarationDigest": "sha256:78dafbdd572ab0ca9eb720368fdf4cef04ce1e88655a545024766c9625c71538",
         "declarationPath": "packages/components-vue/dist/Section.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SectionProps",
-        "version": "0.68.1-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "none",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "range-slider",
   "contractSource": "derived",
-  "digest": "sha256:ae947ee5cd6affadd74554f75d242f48758d5fb93f93bdc559a8eedf3893de03",
-  "entryDigest": "sha256:7ead7629b618968f9ad33ba43f6ada218bf8c10ee0077518c64ca5ce2cd89416",
+  "digest": "sha256:e5d9d4479c3dd0805a7b0ce17c46dd3cdd90b29d861e4c65c5e9c2b04c3dd776",
+  "entryDigest": "sha256:4288fe566a90359117ace6c25a9f65f7528e6047d39548c08032334c4687e233",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -127,7 +127,7 @@
         "declarationPath": "packages/components-angular/dist/RangeSlider.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "RangeSliderProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -256,7 +256,7 @@
         "declarationPath": "packages/components-react/dist/RangeSlider.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "RangeSliderProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -376,7 +376,7 @@
         "declarationPath": "packages/components-svelte/dist/RangeSlider.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "RangeSliderProps",
-        "version": "0.75.2"
+        "version": "0.77.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -551,11 +551,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:e2bacd5b7fea538d62c3c7e5da74708fc6c1b944ca25688ed08e9cb072228e2a",
+        "declarationDigest": "sha256:709144c36832ffd8d80961b6c44c7310fd438e6c62c1c34dcffb6d7c31715444",
         "declarationPath": "packages/components-vue/dist/RangeSlider.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RangeSliderProps",
-        "version": "0.68.1-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

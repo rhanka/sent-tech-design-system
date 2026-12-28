@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/RoseChart.svelte",
-      "version": "0.75.2"
+      "version": "0.77.0"
     },
     {
       "channel": "source",
@@ -17,7 +17,7 @@
       "framework": "react",
       "package": "@sentropic/design-system-react",
       "path": "packages/components-react/src/RoseChart.tsx",
-      "version": "0.41.2"
+      "version": "0.43.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/RoseChart.vue",
-      "version": "0.68.1-next.0"
+      "version": "0.70.0-next.0"
     },
     {
       "channel": "source",
@@ -33,14 +33,14 @@
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/RoseChart.ts",
-      "version": "0.41.2"
+      "version": "0.43.0"
     }
   ],
   "description": {
     "en": "Nightingale polar area chart: radius scales with value, equal-angle sectors.",
     "fr": "Diagramme polaire de Nightingale : rayon proportionnel à la valeur, secteurs d'angle égal."
   },
-  "digest": "sha256:ac756b776f8654427d1e33306c7940b4c121ad153017128e841a9bb31f35ac46",
+  "digest": "sha256:90e560f9877cd4ef636e11f3b37ab1e9ecb3de70f09d3b57572fea7050227546",
   "displayName": "RoseChart",
   "format": "component-entry/v1",
   "frameworks": [

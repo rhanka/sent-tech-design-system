@@ -89,11 +89,11 @@ jobs:
       - name: Install and build
         run: |
           npm ci
-          npm --workspace @sentropic/design-system-tokens run build
-          npm --workspace @sentropic/design-system-themes run build
-          npm --workspace @sentropic/design-system-react run build
+          node scripts/ensure-theme-dists.mjs --no-hash --workspaces=@sentropic/design-system-react
       - name: Dist import closure (packed package with registry dependencies)
         run: npm run dist:import-closure -- --workspaces=@sentropic/design-system-react
+      - name: Verify runtime dependencies are published
+        run: node scripts/verify-deps-published.mjs --workspace packages/components-react --runtime
       - name: Publish React package
         run: npm publish --workspace @sentropic/design-system-react --access public
 

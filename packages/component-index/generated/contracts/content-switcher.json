@@ -1,8 +1,8 @@
 {
   "componentId": "content-switcher",
   "contractSource": "derived",
-  "digest": "sha256:828647454d832371b04fbdbd3fd89cd079d4a8672005f8945bdbb118ad69b3f2",
-  "entryDigest": "sha256:1489617fd252f376b6a883b3eb901402b8589537134ac424e8a0d73d0e089f2f",
+  "digest": "sha256:d616ff3414d057d762dd519009b026bddae8358367df6871f5d7d8fbba4abe24",
+  "entryDigest": "sha256:ab05e2e11e6cde0a5799f7c2d356350b4ae1e02bde1ad38983dba8177dd19d95",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -86,7 +86,7 @@
         "declarationPath": "packages/components-angular/dist/ContentSwitcher.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ContentSwitcherProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -171,11 +171,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d13931b04d5e0fdedd3de188d28654d8199e75a225eeb9240f326bd59c329d29",
+        "declarationDigest": "sha256:d7dfad4e402e1d26edcbb7d5a224e7cb792b3e9975a91559b2cba99012ced7e5",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ContentSwitcherProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -256,7 +256,7 @@
         "declarationPath": "packages/components-svelte/dist/ContentSwitcher.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ContentSwitcherProps",
-        "version": "0.75.2"
+        "version": "0.77.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -370,7 +370,7 @@
         "declarationPath": "packages/components-vue/dist/ContentSwitcher.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ContentSwitcherProps",
-        "version": "0.68.1-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

@@ -1,5 +1,5 @@
 import { mount, unmount } from "svelte";
-import { DEFAULT_SCENE_TARGET_WIDTH } from "@sentropic/diagram-canvas/diagramSceneModel";
+import { DEFAULT_SCENE_TARGET_WIDTH, resolveSceneLocale } from "@sentropic/diagram-canvas/diagramSceneModel";
 import { DiagramSceneFigure } from "@sentropic/design-system-svelte";
 import { canonicalJson } from "@sentropic/focus/editing";
 import { getProfilePainter, type ProfilePainterKey } from "@sentropic/diagram-canvas/profile-painters";
@@ -7,7 +7,7 @@ import type { DiagramNode } from "@sentropic/focus";
 import { diagramFallbackUrl, diagramTitle } from "../../../focus-diagrams/diagram-svg.js";
 import { prepareDossierDiagramFromViews, type DiagramCompanion } from "../../../focus-diagrams/dossier-views.js";
 
-import type { prepareDossierDiagram } from "../../../focus-diagrams/diagram-layout.js";
+import { drawDossierDiagram, type prepareDossierDiagram } from "../../../focus-diagrams/diagram-layout.js";
 import { DossierDiagramError } from "../../../focus-diagrams/diagram-source.js";
 import type { EvalLineageProjection } from "../../../focus-diagrams/eval-lineage.js";
 import { attachLineageNavigation } from "./eval-lineage-navigation.js";
@@ -72,6 +72,14 @@ export function createDossierDiagram(
     return createLineageDiagram(owner, section, diagram, lineage, language);
   }
   const { layout, expanded, title } = diagram;
+  // Validate companion coordinates in their original language above. Only a
+  // requested relationship key needs a localized print layout.
+  const legendLocale = expanded.scene.linkLegend?.entries.some(entry => entry.key.startsWith("archimate:"))
+    ? resolveSceneLocale(layout.document.profileRefs, undefined, language)
+    : undefined;
+  const print = legendLocale !== undefined && legendLocale !== (expanded.scene.legendLanguage ?? "en")
+    ? drawDossierDiagram(section.id, title, { ...layout, locale: legendLocale }, [])
+    : expanded;
 
   const root = owner.createElement("div");
   root.className = "st-dossier__diagramDrawing";
@@ -82,7 +90,7 @@ export function createDossierDiagram(
   const fallback = owner.createElement("img");
   fallback.className = "st-dossier__diagramFallback";
   fallback.setAttribute("data-st-diagram-print", section.id);
-  fallback.src = diagramFallbackUrl(expanded.svg);
+  fallback.src = diagramFallbackUrl(print.svg);
   fallback.alt = title;
   root.append(target, fallback);
 
@@ -139,6 +147,7 @@ export function createDossierDiagram(
           // Keep the live layout at the same nominal width as the SVG fallback.
           targetWidth: DEFAULT_SCENE_TARGET_WIDTH,
           ...props,
+          ...(legendLocale === undefined ? {} : { locale: legendLocale }),
           ...(flows === undefined ? {} : { flows }),
           ...(portraitDefault === undefined ? {} : { portrait: portraitDefault }),
           onRouteLabels: true,

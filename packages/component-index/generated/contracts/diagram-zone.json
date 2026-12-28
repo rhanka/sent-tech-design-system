@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-zone",
   "contractSource": "derived",
-  "digest": "sha256:8c1c62adf5082c4fd6b6b98603fb73246f12745451d58d40ecd984050949e6ba",
-  "entryDigest": "sha256:04063067cad92a26b1285716ef08112ad6e7be8a32a94df67554fa2b69a996e9",
+  "digest": "sha256:d4e91843336aa5a5fea07168786e8f2c9b0e3ebf553b54c0a18da74c651a4119",
+  "entryDigest": "sha256:20c8f8e308190970cdeea4c72e3389ad9a28a4d68ccf691a58e1c6efff32aab2",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -16,11 +16,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationDigest": "sha256:cdd33362ee17b3b86d268aaa42ac3ffb38c5d3b9c52c9e873cddcaea631b45ea",
         "declarationPath": "packages/components-angular/dist/DiagramZone.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DiagramZoneProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "none",
       "unresolved": [],
@@ -39,11 +39,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ab8a2b269a37206e0ee8406ad230968c402aeadc7330b411dc5cd74de2410a64",
+        "declarationDigest": "sha256:a2c4c728edd92c826610b2ca8df72e0334c1ce4fc28f85b49a33488bec4b9ea0",
         "declarationPath": "packages/components-react/dist/DiagramZone.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DiagramZoneProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "none",
       "unresolved": [],
@@ -418,7 +418,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramZone.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramZoneProps",
-        "version": "0.75.2"
+        "version": "0.77.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -849,7 +849,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramZone.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramZoneProps",
-        "version": "0.68.1-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

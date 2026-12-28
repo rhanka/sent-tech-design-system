@@ -1,10 +1,11 @@
 // Timeline. The position on the axis is the date; rows are the containers. A dot on the row line, a
 // short stem, the standard card under it. Two cards of a row never overlap: the earlier one drops a
 // level, so that no stem ever crosses a card.
+import { DIAGRAM_SCENE_SPACING as spacing } from "../../layout/spacing.generated.js";
 import type { Card, Guide, Layout, Rect, Side } from "../model.js";
 import { extent, hierarchy } from "./tools.js";
 
-const LINE = 36, STEM = 34, LEVEL_GAP = 20, WIDTH = 1960;
+const LINE = 36, STEM = 34, LEVEL_GAP = spacing.routeSpacing;
 const clock = (minutes: number) => `${Math.floor(minutes / 60)}:${String(Math.round(minutes % 60)).padStart(2, "0")}`;
 export function ticks(span: number, width: number, minimum: number, steps: readonly number[]): number[] {
   const step = steps.find((value) => (value / span) * width >= minimum) ?? Math.ceil(span * minimum / width);
@@ -15,10 +16,12 @@ export const timeline: Layout = {
   prepare(graph) {
     const dated = graph.cards.filter((card) => card.start !== undefined && !card.attach);
     const rows = new Set(dated.map((card) => card.parent));
+    const counts = new Map<string | undefined, number>();
+    for (const card of dated) counts.set(card.parent, (counts.get(card.parent) ?? 0) + 1);
     const dates = dated.length ? dated.map((card) => card.start!) : [0];
     return {
       ...graph, links: [], phases: undefined, axis: { unit: "clock", base: 0, ...graph.axis, first: Math.min(...dates), last: Math.max(...dates) },
-      cards: [...graph.cards.filter((card) => card.container && rows.has(card.id) && card.start === undefined).map((card) => ({ ...card, parent: undefined })), ...dated.map((card) => ({ ...card, container: undefined, kicker: card.when ?? card.kicker, pins: { ...card.pins, dated: true } }))],
+      cards: [...graph.cards.filter((card) => card.container && rows.has(card.id) && card.start === undefined).map((card) => ({ ...card, parent: undefined })), ...dated.map((card) => ({ ...card, container: undefined, kicker: card.when ?? card.kicker, pins: { ...card.pins, dated: true, rowCount: counts.get(card.parent) } }))],
     };
   },
   place(input) {
@@ -30,7 +33,10 @@ export const timeline: Layout = {
     const head = Math.max(0, ...rows.filter(h.open).map((row) => input.frame(row.id, "left").left));
     const widest = Math.max(0, ...dated.map((card) => extent(input, card.id).x.before + extent(input, card.id).x.after), ...rows.filter((row) => !h.open(row)).map((row) => input.size(row.id).width));
     const x0 = head + 34 + widest / 2;
-    const plot = Math.max(240, WIDTH - x0 - widest / 2);
+    // Keep time proportional and the axis stable across folds. Reserve a
+    // normal card pitch per interval in the busiest row, never a page width.
+    const count = Math.max(2, ...dated.map(card => Number(card.pins?.rowCount)));
+    const plot = (count - 1) * (widest + spacing.gapBase);
     const xOf = (minutes: number) => x0 + ((minutes - first) / span) * plot;
     const boxes = new Map<string, Rect>(), headers = new Map<string, Side>(), guides: Guide[] = [], marks: Guide[] = [];
     const end = xOf(first + span) + widest / 2 + 24;

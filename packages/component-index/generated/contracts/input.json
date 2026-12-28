@@ -1,8 +1,8 @@
 {
   "componentId": "input",
   "contractSource": "derived",
-  "digest": "sha256:93d1efc70b9798422e6fb2782ed59e40d7f1a6b51df502c9193a27d536f00bc8",
-  "entryDigest": "sha256:e99a1bd8a30990ad2b9fca12729ac8531547eb8abc7a27958c6693b5172696ee",
+  "digest": "sha256:cf66403cb40ead6503e5e23f6d92603bc3b6699b89a7368c7a0482b07488e4ef",
+  "entryDigest": "sha256:f382f34f75db53a41679e6918ca24381460ffb41a29bd4d485a8eed35c673fa0",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -98,7 +98,7 @@
         "declarationPath": "packages/components-angular/dist/Input.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "InputProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [
@@ -172,7 +172,7 @@
         "declarationPath": "packages/components-react/dist/Input.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "InputProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -243,7 +243,7 @@
         "declarationPath": "packages/components-svelte/dist/Input.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "InputProps",
-        "version": "0.75.2"
+        "version": "0.77.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -359,11 +359,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:f299a190ad873263b5f822d8e87f02874a98e05702cc9794f0865905b53ffa6c",
+        "declarationDigest": "sha256:7bfe82848da96f5a394ec0f0277f6ea6f07e2b96f9fc2f78c0e4a95fa68f7342",
         "declarationPath": "packages/components-vue/dist/Input.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "InputProps",
-        "version": "0.68.1-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "partial",
       "unresolved": [

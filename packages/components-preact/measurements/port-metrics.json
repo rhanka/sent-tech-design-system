@@ -25,7 +25,7 @@
         "lot": "P1",
         "reactSource": "Button.tsx",
         "reactLines": 26,
-        "preactLines": 54,
+        "preactLines": 55,
         "total": 163,
         "touched": 6,
         "emissionRewrites": 2,
@@ -51,9 +51,9 @@
         "lot": "P3",
         "reactSource": "catalog.tsx (declarations re-exported by Modal.tsx)",
         "reactLines": 47,
-        "preactLines": 69,
+        "preactLines": 85,
         "total": 408,
-        "touched": 19,
+        "touched": 63,
         "emissionRewrites": 3,
         "tests": 6,
         "testLines": 98
@@ -126,21 +126,21 @@
     ],
     "totals": {
       "reactLines": 631,
-      "preactLines": 991,
+      "preactLines": 1008,
       "total": 3521,
-      "touched": 241,
+      "touched": 285,
       "emissionRewrites": 17,
       "tests": 73,
       "testLines": 1634
     },
     "shared": {
-      "src/internal.ts": 171,
+      "src/internal.ts": 174,
       "src/classNames.ts": 22,
-      "src/index.ts": 628,
+      "src/index.ts": 630,
       "preactAdapters": 334,
       "reactTwins": 115,
       "scripts/emit-react.mjs": 174,
-      "vitest.react.config.ts": 172
+      "vitest.react.config.ts": 174
     }
   },
   "rate": {

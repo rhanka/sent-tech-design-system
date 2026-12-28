@@ -36,8 +36,8 @@ export function prepareView(source: ViewSource, view: ViewOptions) {
   if (id === "file" && !positioned) throw new Error("File positions required");
   function finish(adapter: NotationAdapter, layout: Layout): ViewPlan {
     const plan = planScene(graph, {
-      adapter, layout, labels, title: view.title, prefix: view.prefix,
-      pad: stack ? 0 : undefined, label: view.label ?? (stack ? 13 : undefined),
+      adapter, layout, labels, maxDisplayScale: view.maxDisplayScale, title: view.title, prefix: view.prefix,
+      compactSteps: !!stack, pad: stack ? 0 : undefined, label: view.label ?? (stack ? 13 : undefined),
       collapsed: folded,
     });
     if (!positioned || selected !== "bpmn") return plan;

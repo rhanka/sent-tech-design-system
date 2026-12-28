@@ -1,12 +1,13 @@
 // Links between two neighbouring columns: ports spread on the facing sides, one vertical channel per
 // link, label before the turn. Used by the layouts whose reading order is left to right.
+import { DIAGRAM_SCENE_SPACING as spacing } from "../../layout/spacing.generated.js";
 import type { LayoutInput, Link, Rect, Vec } from "../model.js";
 
 interface Turn { readonly link: Link; readonly y1: number; readonly y2: number; readonly x1: number; readonly x2: number }
-const STEP = 26;
+const STEP = spacing.routeSpacing, inset = spacing.routeBorderClearance;
 /** Room a gap needs: the widest label, then one channel per turning link, then the arrow. */
 export const channelGap = (input: LayoutInput, links: readonly Link[]): number =>
-  Math.max(0, ...links.map((link) => input.labelSize(link).width)) + 36 + STEP * Math.max(0, links.length - 1) + 52;
+  Math.max(0, ...links.map((link) => input.labelSize(link).width)) + 2 * inset + STEP * Math.max(1, links.length);
 
 export function channels(input: LayoutInput, links: readonly Link[], boxes: ReadonlyMap<string, Rect>, from: number, to: number): { readonly routes: Map<string, Vec[]>; readonly labels: Map<string, Vec> } {
   const routes = new Map<string, Vec[]>(), labels = new Map<string, Vec>();
@@ -30,11 +31,11 @@ export function channels(input: LayoutInput, links: readonly Link[], boxes: Read
     // Almost level: one straight line, on the side that has several ports.
     if (Math.abs(y1 - y2) < 30) { const y = count("from", link.from) > 1 ? y1 : count("to", link.to) > 1 ? y2 : (y1 + y2) / 2; y1 = y; y2 = y; }
     const x1 = a.x + a.width, x2 = b.x;
-    if (y1 === y2) { routes.set(link.id, [{ x: x1, y: y1 }, { x: x2, y: y1 }]); labels.set(link.id, { x: from + 18 + zone / 2, y: y1 }); continue; }
+    if (y1 === y2) { routes.set(link.id, [{ x: x1, y: y1 }, { x: x2, y: y1 }]); labels.set(link.id, { x: from + inset + zone / 2, y: y1 }); continue; }
     turns.push({ link, y1, y2, x1, x2 });
   }
   // The order of the channels that crosses the fewest lines.
-  const slots = turns.map((_, i) => Math.min(to - 46, from + 36 + zone + (turns.length === 1 ? Math.max(0, (to - 46 - from - 36 - zone) / 2) : i * Math.min(STEP * 1.6, (to - 46 - from - 36 - zone) / Math.max(1, turns.length - 1)))));
+  const slots = turns.map((_, i) => Math.min(to - STEP, from + 2 * inset + zone + (turns.length === 1 ? Math.max(0, (to - STEP - from - 2 * inset - zone) / 2) : i * Math.min(STEP * 1.6, (to - STEP - from - 2 * inset - zone) / Math.max(1, turns.length - 1)))));
   const cost = (order: readonly number[]) => {
     let sum = 0;
     turns.forEach((a, i) => turns.forEach((b, j) => {
@@ -55,7 +56,7 @@ export function channels(input: LayoutInput, links: readonly Link[], boxes: Read
   turns.forEach(({ link, x1, x2, y1, y2 }, i) => {
     const x = slots[best[i]!]!;
     routes.set(link.id, [{ x: x1, y: y1 }, { x, y: y1 }, { x, y: y2 }, { x: x2, y: y2 }]);
-    labels.set(link.id, { x: from + 18 + zone / 2, y: y1 });
+    labels.set(link.id, { x: from + inset + zone / 2, y: y1 });
   });
   return { routes, labels };
 }

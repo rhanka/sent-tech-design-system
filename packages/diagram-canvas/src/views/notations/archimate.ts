@@ -1,4 +1,5 @@
 // archimate: the engine's Sparx geometry, returned as a plan. No value is redefined here.
+import { ARCHIMATE_CARD, ARCHIMATE_MAX_DISPLAY_SCALE } from "../../layout/archimateGeometry.js";
 import { archimateFoldSide, CARD_GEOMETRY, foldToggleBox } from "../../presentation/diagramCardModel.js";
 import { archimateLayerPaint, archimateToken, archimateVisualOf } from "../../presentation/archimate.js";
 import { archimateHeadsByOwner, archimateRelationOf, ARCHIMATE_SPARX_GEOMETRY as g, layoutCardText, layoutZoneText, renderArchimateHeadLayer, renderArchimateShaftsByOccurrence, silhouette } from "../../presentation/archimate-sparx.js";
@@ -92,8 +93,18 @@ function cardText(card: Card, box: Size, s: Subject, folded: boolean) {
 /** The engine shortens a text that does not fit: the box grows by one line until all of it shows. */
 function cardSize(source: Card, folded: boolean): Size {
   const card = source, s = subject(card);
-  let box: Size = { width: 260, height: 146.25 };
-  while (box.height < 480 && cardText(card, box, s, folded).laid.overflow.some((item: { slot: string }) => item.slot !== "kicker")) box = { ...box, height: box.height + 28 };
+  let box: Size = ARCHIMATE_CARD;
+  // Each additional line grows the box, without changing the type or width.
+  // Stop if a slot cannot use extra height (e.g. a fixed label band).
+  let previous = Infinity;
+  for (;;) {
+    const missing = cardText(card, box, s, folded).laid.overflow
+      .filter(item => item.slot !== "kicker")
+      .reduce((sum, item) => sum + Math.max(0, item.neededPx - item.allocatedPx), 0);
+    if (!missing || missing >= previous) break;
+    previous = missing;
+    box = { ...box, height: box.height + missing };
+  }
   return box;
 }
 
@@ -205,7 +216,7 @@ export function archimate(labels: ReturnType<typeof import("../labels.js").viewL
     { ...card, kicker: labels.element(ELEMENT[card.type] ?? card.type) ?? card.kicker };
   return {
   prepare: named,
-  id: "archimate", gap: 18,
+  id: "archimate", gap: 18, maxDisplayScale: ARCHIMATE_MAX_DISPLAY_SCALE,
   measure: (card, folded) => isTable(card) ? measureTable(card, folded) : card.rows && !folded ? measureRows(card) : (isJunction(card) ? { width: 20, height: 20 } : card.pins?.band === true && !folded && !card.pins?.size ? { width: 260, height: 96, elastic: true } : (card.pins?.size as Size | undefined) ?? cardSize(card, folded)),
   /** A junction has no room for text: the question of a decision sits next to it. */
   outside(card) {

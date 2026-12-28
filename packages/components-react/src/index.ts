@@ -555,6 +555,7 @@ export type { AppHeaderProps } from "./AppHeader.js";
 export { AppChrome } from "./AppChrome.js";
 export type {
   AppChromeProps,
+  ChromeAction,
   AppChromeNavItem,
   AppChromeThemeOption,
   AppChromeColorMode,
@@ -607,3 +608,6 @@ export { PanelStack, PANEL_STACK_MAX_SECTIONS } from "./PanelStack.js";
 export type { PanelStackShape, PanelStackProps } from "./PanelStack.js";
 export { PanelSection } from "./PanelSection.js";
 export type { PanelSectionProps } from "./PanelSection.js";
+
+export { DiagramSceneFigure } from "./DiagramSceneFigure.js";
+export type { DiagramSceneFigureProps, DiagramSceneFigureHandle, DiagramSceneFigureLabels, DiagramSceneCamera } from "./DiagramSceneFigure.js";

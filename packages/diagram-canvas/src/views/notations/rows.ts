@@ -1,6 +1,6 @@
 // The `rows` slot of the card: class compartments, and the validated erd@1 table of the engine.
 import { cardLineMeasurer } from "../../presentation/diagramCardModel.js";
-import { measureErdCard, renderErdCardSvg, type ErdCard } from "../../presentation/erd.js";
+import { ERD_CARD_GEOMETRY, measureErdCard, renderErdCardSvg, type ErdCard } from "../../presentation/erd.js";
 import type { Card, CardPlan, PlanContext, Shape, Size, TextLine } from "../model.js";
 import { cardMeasure, textWidth } from "../text.js";
 import { parseShapes, rule } from "./shared.js";
@@ -32,7 +32,13 @@ export function rowsPlan(card: Card, box: Size, paint: RowPaint): CardPlan {
 
 // Same line measurer as the live component of the engine.
 const lines = cardLineMeasurer(cardMeasure);
-const erd = (card: Card, folded: boolean): ErdCard => measureErdCard(card.pins!.document as never, card.pins!.entity as never, folded, lines);
+function erd(card: Card, folded: boolean): ErdCard {
+  const table = measureErdCard(card.pins!.document as never, card.pins!.entity as never, folded, lines);
+  // In a view the rows determine the height. The scene grid's unused
+  // 16:9 capacity would otherwise leave a blank band under short tables.
+  const { rowHeight, bottomInset } = ERD_CARD_GEOMETRY;
+  return { ...table, height: table.headerHeight + Math.max(1, table.rows.length) * rowHeight + bottomInset };
+}
 export const isTable = (card: Card) => card.type === "entity" && card.pins?.document !== undefined;
 export const measureTable = (card: Card, folded: boolean): Size => { const { width, height } = erd(card, folded); return { width, height }; };
 /** erd@1, unchanged: the engine paints the table, the plan only carries its shapes. */

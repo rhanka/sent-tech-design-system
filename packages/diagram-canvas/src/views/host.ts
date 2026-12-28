@@ -1,10 +1,10 @@
 // Synchronous boundary for framework SSR and hydration. Only the opt-in
 // component entries load this registry. planView retains per-module loading.
-import { clampZoom } from "../camera.js";
+import { clampZoom, themedDisplayScale } from "../camera.js";
 import { WHEEL_ZOOM_RATE, ZOOM_STEP_RATIO } from "../presentation/diagramSceneModel.js";
 import { steps } from "./layouts/steps.js";
 import { narrow, prepareView, type ViewSource } from "./prepare.js";
-import { viewLabels } from "./labels.js";
+import { bpmnReadOnly, viewLabels } from "./labels.js";
 import { textWidth } from "./text.js";
 import type { EditorExitReason, ViewEditingCapability, ViewSnapshot } from "../editor/controller.js";
 import type { EditorTools, ToolPanel, EditorSurface } from "../editor/tools.js";
@@ -49,6 +49,11 @@ export interface DiagramViewProps extends Omit<ViewOptions, "title" | "container
  * Only retained, occurrence-bound sources can be handed off. No editor import. */
 export function editingFor({ scene, editing, layout, notation }: DiagramViewProps) {
   if (editing?.enabled && matchesView(scene, editing.binding, layout, notation)) return editing;
+}
+
+export function isBpmnView(scene: DiagramViewProps["scene"], notation?: ViewOptions["notation"]) {
+  return notation === "bpmn" || typeof scene === "string" || "positions" in scene ||
+    ("document" in scene && scene.document.profileRefs.some(profile => profile.startsWith("bpmn@")));
 }
 
 export function matchesView(scene: DiagramViewProps["scene"], b: import("../editor/controller.js").ViewBinding,
@@ -330,15 +335,14 @@ export class DiagramViewHost {
       const fr = props.locale?.toLowerCase().startsWith("fr");
       if (capability) {
         const loading = !!this.pending && this.pending.props.scene === props.scene;
-        const label = editor ? labels.done ?? (fr ? "Terminer" : "Done")
-          : loading ? (fr ? "Annuler" : "Cancel") : labels.edit ?? (fr ? "Modifier" : "Edit");
+        const label = editor ? labels.done : loading ? (fr ? "Annuler" : "Cancel") : labels.edit;
         frame.edit = { label, loading, camera };
         if (editor) frame.panel = editor.panel(plan);
         else if (loading) frame.notice = fr ? "Chargement de l’éditeur…" : "Loading editor…";
         else if (same && this.notice) frame.notice = this.notice;
       } else if (props.editing) {
-        frame.notice = typeof props.scene === "string" || "positions" in source
-          ? (fr ? "Lecture seule. La modification des fichiers BPMN est indisponible." : "Read only. Editing BPMN files is unavailable.")
+        frame.notice = isBpmnView(props.scene, props.notation) || props.editing.binding.profile.startsWith("bpmn@")
+          ? bpmnReadOnly(props.locale)
           : !props.editing.enabled || !props.editing.binding.allowedActions.length
           ? (fr ? "Lecture seule. Vous n’avez pas l’autorisation de modifier ce dessin." : "Read only. You do not have permission to edit this drawing.")
           : (fr ? "Lecture seule. Ouvrez la vue et le projet correspondants." : "Read only. Open the matching project and view.");
@@ -399,17 +403,31 @@ export class DiagramViewHost {
     this.invalidate();
   }
 
+  private range(surface: Surface, plan: ViewPlan) {
+    const { ownerDocument } = surface as Surface & {
+      ownerDocument?: { defaultView?: { getComputedStyle(el: Surface): { getPropertyValue(name: string): string } } };
+    };
+    const style = ownerDocument?.defaultView?.getComputedStyle(surface);
+    const token = Number(style?.getPropertyValue("--st-component-diagramScene-maxDisplayScale"));
+    const maxZoom = themedDisplayScale(plan.maxDisplayScale, token);
+    return { minZoom: Math.min(maxZoom, surface.clientWidth / plan.width), maxZoom };
+  }
+
   resize(surface: Surface) {
-    const width = this.current?.plan?.width;
-    if (!width || !surface.clientWidth) return;
+    const plan = this.current?.plan;
+    if (!plan?.width || !surface.clientWidth) return;
     const changed = this.containerWidth !== surface.clientWidth &&
       (narrow(this.containerWidth) || narrow(surface.clientWidth));
     this.containerWidth = surface.clientWidth;
     if (changed && !this.current?.error) this.invalidate();
-    surface.style.setProperty("--st-view-width", this.scale ? this.scale * width + "px" : "");
+    const range = this.range(surface, plan);
+    if (this.scale !== undefined) this.scale = clampZoom(this.scale, range);
+    const zoom = this.scale ?? range.minZoom;
+    const pinned = this.scale !== undefined || range.maxZoom < plan.maxDisplayScale;
+    surface.style.setProperty("--st-view-width", pinned ? zoom * plan.width + "px" : "");
     surface.style.setProperty("--st-view-limit", this.scale ? "var(--st-view-zoom-height)" : "");
-    surface.style.setProperty("--st-view-touch", this.scale ? "none" : "");
-    surface.style.setProperty("--st-diagram-zoom", String(this.scale ?? Math.min(1, surface.clientWidth / width)));
+    surface.style.setProperty("--st-view-touch", this.scale ? "pinch-zoom" : "");
+    surface.style.setProperty("--st-diagram-zoom", String(zoom));
     this.scroll();
   }
 
@@ -440,12 +458,12 @@ export class DiagramViewHost {
       this.invalidate();
       return;
     }
-    const fit = Math.min(1, surface.clientWidth / frame.plan.width);
+    const { minZoom: fit, maxZoom } = this.range(surface, frame.plan);
     const old = this.scale ?? fit;
     if (!old) return;
-    this.scale = action === "fit" ? undefined : action === "actual" ? 1 :
+    this.scale = action === "fit" ? undefined : action === "actual" ? maxZoom :
       clampZoom(old * (factor ?? (action === "in" ? ZOOM_STEP_RATIO : 1 / ZOOM_STEP_RATIO)),
-        { minZoom: fit, maxZoom: 4 });
+        { minZoom: fit, maxZoom });
     const ratio = (this.scale ?? fit) / old;
     const x = surface.scrollLeft + surface.clientWidth / 2, y = surface.scrollTop + surface.clientHeight / 2;
     this.resize(surface);

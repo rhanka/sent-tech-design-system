@@ -1,8 +1,8 @@
 {
   "componentId": "menu",
   "contractSource": "derived",
-  "digest": "sha256:a9034eb54bcae2a0b4b73dd909acac690a27065b7a3cedf4c4e67aacdcf2df8b",
-  "entryDigest": "sha256:1018dfc0681f96dd260f30ce298519063cf4f4c37c771a4d08d5a4daab9225c6",
+  "digest": "sha256:1a8d09541fdd97a7a69261d1ee0d5f376b01daa13fe087fc7a236baee765c081",
+  "entryDigest": "sha256:738fff2e5672fac8b684fbcc694998fa18b03d5660f61c80caca5cc26d199d63",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -207,7 +207,7 @@
         "declarationPath": "packages/components-angular/dist/Menu.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "MenuProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -377,8 +377,8 @@
             "description": "Preferred side for sub-menu panels; `auto` prefers right (D2, §2.2).",
             "enum": [
               "auto",
-              "left",
-              "right"
+              "right",
+              "left"
             ]
           }
         },
@@ -390,11 +390,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d13931b04d5e0fdedd3de188d28654d8199e75a225eeb9240f326bd59c329d29",
+        "declarationDigest": "sha256:d7dfad4e402e1d26edcbb7d5a224e7cb792b3e9975a91559b2cba99012ced7e5",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "MenuProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -587,7 +587,7 @@
         "declarationPath": "packages/components-svelte/dist/Menu.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "MenuProps",
-        "version": "0.75.2"
+        "version": "0.77.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -856,11 +856,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:b577d49943e757f5406ee5f569341174d011045e3430ef27f7a25f3e715c2048",
+        "declarationDigest": "sha256:87f6b8f0cfa6b8d715d22f2c7099d4d81d17e97b58ad34255798cb015d623c0f",
         "declarationPath": "packages/components-vue/dist/Menu.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "MenuProps",
-        "version": "0.68.1-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

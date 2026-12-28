@@ -193,8 +193,8 @@ export function Example() {
     : "Choose Library or Publishing, then Edit. Select a card to rename it, change its type or move it with Shift and the arrow keys. Press C and choose two ends to connect them. Save keeps the drawing for this visit. If you have unsaved changes, Done lets you save, discard or keep editing."}</p>
   <h2>{fr ? "Explorer le dessin" : "Explore the drawing"}</h2>
   <p>{fr
-    ? "Tab atteint les cartes et leurs commandes. Entrée ou Espace active la sélection, le repli ou l’appel. Utilisez + et − pour zoomer, les flèches pour déplacer la vue, 0 pour ajuster et 1 pour la taille réelle."
-    : "Tab to cards and controls. Enter or Space selects a card, folds a group or follows a call. Use + and − to zoom, arrows to pan, 0 to fit and 1 for actual size."}</p>
+    ? "Tab atteint les cartes et leurs commandes. Entrée ou Espace active la sélection, le repli ou l’appel. Utilisez + et − pour zoomer, les flèches pour déplacer la vue, 0 pour ajuster et 1 pour afficher à 100 %."
+    : "Tab to cards and controls. Enter or Space selects a card, folds a group or follows a call. Use + and − to zoom, arrows to pan, 0 to fit and 1 for 100%."}</p>
   <h2>{fr ? "Intégration" : "Integration"}</h2>
   <p>{fr
     ? "Chargez le thème et les styles de Button. Pour l’édition, ajoutez les styles de Icon, IconButton, Tooltip, Input et Select. Donnez à chaque vue un prefix unique, identique sur le serveur et le client. La propriété scene accepte un graphe, un document avec sa vue facultative, du XML BPMN ou le résultat de readBpmn. Atlas est la notation par défaut d’un graphe. Le profil d’un document peut définir une autre notation."

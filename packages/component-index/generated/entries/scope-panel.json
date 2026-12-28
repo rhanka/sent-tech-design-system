@@ -5,26 +5,26 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:49f385e513e14d343c1c392777f3c84a88c9db3fcc64ff23b775ad975e8c49c4",
+      "digest": "sha256:c9269704b7eba6a98698aa45aa557c40c5c19148c2e8221ff12e6bd59eba5e91",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ScopePanel.svelte",
-      "version": "0.75.2"
+      "version": "0.77.0"
     },
     {
       "channel": "source",
-      "digest": "sha256:96c13ab7afcde155d2530a43e8a4cbd581baecebacb0595e5bd43ea32b586aee",
+      "digest": "sha256:b810f4289b5fe51b5156b6f35db4e8648b327aa3dee7747f249970f25e512fe0",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ScopePanel.vue",
-      "version": "0.68.1-next.0"
+      "version": "0.70.0-next.0"
     }
   ],
   "description": {
     "en": "Scope-filtered bottom panel with Decisions and Tracking tabs, decision dots, controlled state, and an unavailable-source view.",
     "fr": "Panneau bas filtré par périmètre avec onglets Décisions et Tracking, points de décision, état contrôlé et vue pour une source indisponible."
   },
-  "digest": "sha256:d54b25d62801d90eb991b767ec0606bf37933a62c12c7bb412422bde85a5121e",
+  "digest": "sha256:0405b973acbb2700ecc07ebb460c4b099878151640e31c63e2fdf8e165d4dc0a",
   "displayName": "ScopePanel",
   "format": "component-entry/v1",
   "frameworks": [

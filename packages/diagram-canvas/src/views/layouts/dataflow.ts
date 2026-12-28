@@ -1,11 +1,12 @@
 // Data flow. Stages are columns, a stage keeps its header on top, flows cross from left to right. A
 // stage may hold containers: each one is a block of the column, with its own header.
+import { DIAGRAM_SCENE_SPACING as spacing } from "../../layout/spacing.generated.js";
 import type { Card, Layout, Rect, Side, Vec } from "../model.js";
 import { channelGap, channels } from "./channel.js";
 import { centres, extent, frozen, hierarchy, labelGap, shift, tracks } from "./tools.js";
 
 /** NEXT: the shortest gap the engine router crosses with a straight arrow. */
-const PAD = 30, ROW_GAP = 40, NEXT = 84;
+const PAD = spacing.routeSpacing, ROW_GAP = 2 * spacing.containerPadding, NEXT = spacing.gapMinBlock;
 interface Block { readonly width: number; readonly height: number; readonly boxes: ReadonlyMap<string, Rect> }
 
 export const dataflow: Layout = {
@@ -26,7 +27,7 @@ export const dataflow: Layout = {
       });
       const y = centres(tracks(parts.map((part, index) => ({ at: index, extent: { before: part.before, after: part.height - part.before } }))), (a, b) => {
         const between = graph.links.filter((link) => [[list[a]!.id, list[b]!.id], [list[b]!.id, list[a]!.id]].some(([p, q]) => inside(link.from, p!) && inside(link.to, q!)));
-        return Math.max(ROW_GAP, ...between.map((link) => Math.max(NEXT, input.labelSize(link).height + 60)));
+        return Math.max(ROW_GAP, ...between.map((link) => Math.max(NEXT, input.labelSize(link).height + 2 * spacing.routeSpacing)));
       });
       const width = Math.max(0, ...parts.map((part) => part.width)), boxes = new Map<string, Rect>();
       parts.forEach((part, index) => part.boxes.forEach((box, id) => boxes.set(id, shift(box, (width - part.width) / 2, y.at.get(index)! - part.before))));
@@ -53,7 +54,7 @@ export const dataflow: Layout = {
     const regular = crossing.every((link) => of.get(link.to) === of.get(link.from)! + 1);
     let x = around ? around.left + g : 0;
     columns.forEach((column, index) => {
-      if (index > 0) x += labelGap(input, crossing, (link) => Math.min(of.get(link.from)!, of.get(link.to)!) === index - 1, regular ? channelGap(input, crossing.filter((link) => of.get(link.from) === index - 1)) : 104, 60);
+      if (index > 0) x += labelGap(input, crossing, (link) => Math.min(of.get(link.from)!, of.get(link.to)!) === index - 1, regular ? channelGap(input, crossing.filter((link) => of.get(link.from) === index - 1)) : spacing.gapMin, 2 * spacing.routeSpacing);
       const open = h.open(column), body = bodies[index]!, width = Math.max(body.width + (open ? 2 * PAD : 0), open ? input.frame(column.id, "top").least : 0);
       for (const [id, box] of body.boxes) boxes.set(id, shift(box, x + (width - body.width) / 2, top + head + PAD + (inner - body.height) / 2));
       if (open) { headers.set(column.id, "top"); boxes.set(column.id, { x, y: top, width, height: head + inner + 2 * PAD }); }

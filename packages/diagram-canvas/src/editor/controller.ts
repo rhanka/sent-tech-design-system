@@ -3,7 +3,8 @@ import type { OccurrenceRef, Point, ProfileId, ViewRef } from "@sentropic/diagra
 import type { ViewPlan } from "../views/index.js";
 import { viewParts, visibleFocus, worldPoint } from "./scene/view-parts.js";
 export { viewportFor, type SurfaceMetrics, type ViewPart } from "./scene/view-parts.js";
-import { matchesView, sourceForView, type DiagramViewProps } from "../views/host.js";
+import { isBpmnView, matchesView, sourceForView, type DiagramViewProps } from "../views/host.js";
+import { bpmnReadOnly } from "../views/labels.js";
 import {
   EDITOR_ACTIONS, checkPackProfile, type EditorAction, type EditorAttachInput, type EditorDecision,
   type EditorExitReason, type EditorHostBinding, type EditorPack, type EditorReason, type EditorSnapshot,
@@ -56,6 +57,7 @@ export interface ViewEditingCapability extends Pick<ViewAttachInput, "now" | "cl
 export type SaveResult = { readonly status: "saved"; readonly snapshot: ViewSnapshot } | Exclude<EditorDecision, { status: "accepted" }>;
 
 function packFor(profile: ProfileId): EditorPack {
+  if (profile.startsWith("bpmn@")) throw new Error(bpmnReadOnly());
   if (profile === r7Pack.profile) return r7Pack;
   if (profile === archimatePack.profile) return archimatePack;
   return refuse("profile");
@@ -66,6 +68,7 @@ export function bundle(profile: ProfileId) {
 }
 
 function check(binding: ViewBinding, pack: EditorPack, scene: ViewAttachInput["scene"]) {
+  if (isBpmnView(scene) || binding.profile.startsWith("bpmn@")) refuse("bpmn");
   if (packFor(binding.profile) !== pack || binding.packVersion !== pack.version ||
       checkPackProfile({ pack, authorizedProfile: binding.profile, document: binding.project.document })) refuse("profile");
   if (!binding.actor.trim() || !binding.allowedActions.every(a => EDITOR_ACTIONS.includes(a)) ||
@@ -123,7 +126,9 @@ export class ViewController {
         refuse("conflict");
       return new ViewController(input, raw, journal);
     } catch (error) {
-      const localized = reason(input.locale, error instanceof Refusal ? error.code : "load");
+      const localized = error instanceof Refusal && error.code === "bpmn"
+        ? { code: error.code, message: bpmnReadOnly(input.locale) }
+        : reason(input.locale, error instanceof Refusal ? error.code : "load");
       const failure = Object.assign(new Error(localized.message), localized);
       input.onError(failure);
       throw failure;

@@ -31,14 +31,14 @@ export function libraryProject(archimate: boolean, fr: boolean, tall = false): P
       { role: a, occurrence: occurrenceRef(from) }, { role: b, occurrence: occurrenceRef(to) },
     ] };
   }
-  card("desk", fr ? "Publications" : "Publishing", archimate ? "grouping" : "container", 24, 24, 806, 340);
-  card("library", fr ? "Bibliothèque" : "Library", archimate ? "business-actor" : "node", 68, 152, 280, 154, "desk");
-  card("publisher", fr ? "Éditeur" : "Publisher", archimate ? "business-role" : "node", 500, 152, 280, 154, "desk");
+  card("desk", fr ? "Publications" : "Publishing", archimate ? "grouping" : "container", 24, 24, archimate ? 688 : 856, 300);
+  card("library", fr ? "Bibliothèque" : "Library", archimate ? "business-actor" : "node", 56, 132, archimate ? 276 : 352, 154, "desk");
+  card("publisher", fr ? "Éditeur" : "Publisher", archimate ? "business-role" : "node", archimate ? 404 : 496, 132, archimate ? 276 : 352, 154, "desk");
   connect("desk", "library", true);
   connect("desk", "publisher", true);
   connect("library", "publisher");
   if (!archimate) {
-    card("archive", "Archives", "node", 944, 152, 248, 154);
+    card("archive", "Archives", "node", 960, 132, 352, 154);
     connect("publisher", "archive");
     if (tall) {
       const shelves = fr ? ["Romans", "Essais", "Poésie", "Théâtre", "Revues", "Voyages", "Sciences", "Histoire"]

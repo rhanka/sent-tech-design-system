@@ -1,8 +1,8 @@
 {
   "componentId": "stacked-bar-chart",
   "contractSource": "derived",
-  "digest": "sha256:a17d969275f857ca0aaad8bbba0f5080561216d5f503b24b3dd1f118bea8dd53",
-  "entryDigest": "sha256:c62468a71a5f32e017e39d82dd9298fda3d5787111a761d71ed65d2d2ae2f670",
+  "digest": "sha256:fe4ac9f04fd582cf553765d522e0aa3eeee704aa383e2be52ad53dcba026b0d8",
+  "entryDigest": "sha256:df8a8495f23066f064216a1baeba62fd2b31432fbf08284185b4771058e06b19",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -100,11 +100,11 @@
                   "position": {
                     "description": "Placement hint; each chart picks a sensible default when omitted.",
                     "enum": [
+                      "center",
                       "auto",
                       "inside",
                       "outside",
-                      "top",
-                      "center"
+                      "top"
                     ]
                   }
                 },
@@ -140,7 +140,7 @@
         "declarationPath": "packages/components-angular/dist/StackedBarChart.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "StackedBarChartProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -249,10 +249,10 @@
                     "description": "Placement hint; each chart picks a sensible default when omitted.",
                     "enum": [
                       "auto",
+                      "center",
                       "inside",
                       "outside",
-                      "top",
-                      "center"
+                      "top"
                     ]
                   }
                 },
@@ -294,7 +294,7 @@
         "declarationPath": "packages/components-react/dist/StackedBarChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "StackedBarChartProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -442,7 +442,7 @@
         "declarationPath": "packages/components-svelte/dist/StackedBarChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StackedBarChartProps",
-        "version": "0.75.2"
+        "version": "0.77.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -552,10 +552,10 @@
                     "description": "Placement hint; each chart picks a sensible default when omitted.",
                     "enum": [
                       "auto",
+                      "center",
                       "inside",
                       "outside",
-                      "top",
-                      "center"
+                      "top"
                     ]
                   }
                 },
@@ -595,7 +595,7 @@
         "declarationPath": "packages/components-vue/dist/StackedBarChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StackedBarChartProps",
-        "version": "0.68.1-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

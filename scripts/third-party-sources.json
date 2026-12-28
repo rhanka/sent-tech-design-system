@@ -63,6 +63,56 @@
   ],
   "bundled": [
     {
+      "id": "modal-svelte",
+      "upstream": "Svelte",
+      "package": "svelte",
+      "for": [
+        "@sentropic/design-system-svelte"
+      ],
+      "assets": [
+        "modal-dom.js"
+      ],
+      "spdx": "MIT",
+      "licenseFrom": [
+        "node_modules/svelte/LICENSE.md"
+      ],
+      "needles": [
+        "Svelte Contributors",
+        "Permission is hereby granted"
+      ],
+      "holders": [
+        "Svelte Contributors"
+      ],
+      "what": "Le moteur de rendu de Svelte utilisé par la fenêtre modale autonome.",
+      "why": "Le module navigateur de la fenêtre modale inclut ce code pour fonctionner sans compilateur ni dépendance externe.",
+      "obligation": "La licence MIT exige la conservation de la notice de droit d’auteur et de la permission ci-dessous."
+    },
+    {
+      "id": "modal-clsx",
+      "upstream": "clsx",
+      "package": "clsx",
+      "for": [
+        "@sentropic/design-system-svelte"
+      ],
+      "assets": [
+        "modal-dom.js"
+      ],
+      "spdx": "MIT",
+      "licenseFrom": [
+        "node_modules/clsx/license"
+      ],
+      "needles": [
+        "Luke Edwards",
+        "Permission is hereby granted"
+      ],
+      "holders": [
+        "Luke Edwards"
+      ],
+      "what": "Le traitement des classes CSS utilisé par Svelte dans la fenêtre modale autonome.",
+      "why": "Le module navigateur de la fenêtre modale inclut ce code pour fonctionner sans compilateur ni dépendance externe.",
+      "obligation": "La licence MIT exige la conservation de la notice de droit d’auteur et de la permission ci-dessous."
+    },
+    {
       "id": "bpmn-font",
       "upstream": "bpmn-font",
       "package": "@sentropic/bpmn-canvas",

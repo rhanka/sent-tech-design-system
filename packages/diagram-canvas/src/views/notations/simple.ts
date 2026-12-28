@@ -1,5 +1,6 @@
 // simple: the decided box. Type in the header (optional), marker top left, title centred, subtitle
 // under it. Moderate rounding, one outline, no inner frame, no thick top band.
+import { cardDisplayScale } from "../../displayScale.js";
 import type { Card, CardPlan, Frame, NotationAdapter, PlanContext, Shape, Size, TextLine } from "../model.js";
 import { textWidth, tightest, wrapText } from "../text.js";
 import { plainLabel, plainStyle } from "./links.js";
@@ -24,39 +25,43 @@ function markerShape(card: Card, x: number, y: number, size: number): { readonly
 function surface(card: Card, box: Size): Shape {
   const tone = toneInk(card.tone);
   return rect(1.25, 1.25, box.width - 2.5, box.height - 2.5, {
-    rx: G.radius, fill: tone === undefined ? RAISED : `color-mix(in srgb, ${tone} 14%, ${RAISED})`, stroke: tone ?? BORDER, "stroke-width": G.stroke,
+    rx: G.radius, fill: tone === undefined ? RAISED : `color-mix(in srgb, ${tone} 14%, ${RAISED})`, stroke: BORDER, "stroke-width": G.stroke,
     "stroke-dasharray": card.proposed === true ? "8 6" : undefined,
   });
 }
 
 /** Lines of the box. It is 16:9 and grows when the text needs it: nothing is cut. */
 function lines(card: Card, width: number, folded: boolean) {
-  const banded = card.kicker !== undefined && card.kicker !== "", top = banded ? G.header : 0;
+  const banded = !!card.kicker;
+  const kickerX = G.inset + (card.marker ? G.marker + 8 : 2);
+  const kickers = banded ? wrapText(card.kicker!, "kicker", 18, width - kickerX - (folded ? 44 : G.inset)) : [];
+  const top = banded ? G.header + (kickers.length - 1) * 23 : 0;
   const big = card.marker?.kind === "avatar" && !banded ? 44 : G.marker, right = folded ? 40 : G.inset;
   // Without a header, the first title line must clear the marker at the left (and the toggle at the right).
   const side = banded ? 14 : card.marker || folded ? Math.max(big + G.inset + 6, right + 6) : 14, wide = width - 28, subject = card.subtitle ?? card.body;
   let size: number = G.title, titles = wrapText(titleOf(card), "title", size, width - 2 * side);
   if (titles.length > 2 || titles.some((line) => textWidth(line, "title", size) > wide)) { size = 25; titles = wrapText(titleOf(card), "title", size, width - 2 * side); }
-  const subs = subject === undefined ? [] : wrapText(subject, "body", G.sub, wide), footer = card.footer === undefined ? 0 : 36;
+  const subs = subject === undefined ? [] : wrapText(subject, "body", G.sub, wide), footers = card.footer ? wrapText(card.footer, "footer", 19, wide) : [];
+  const footer = footers.length ? 36 + (footers.length - 1) * 24 : 0;
   const total = titles.length * (size + 6) + (subs.length ? 5 + subs.length * G.subLine : 0);
-  return { banded, top, big, size, titles, subs, footer, total, height: Math.max(G.height, top + total + footer + 20) };
+  return { banded, top, big, size, titles, subs, footer, total, kickers, kickerX, footers, height: Math.max(G.height, top + total + footer + 20) };
 }
 
 /** Leaf and folded container. The header band exists only when the card has a type to show. */
 function leaf(card: Card, box: Size, toggle: PlanContext["toggle"]): CardPlan {
-  const { banded, top, big, size, titles, subs, footer, total } = lines(card, box.width, toggle !== undefined);
+  const { banded, top, big, size, titles, subs, footer, total, kickers, kickerX, footers } = lines(card, box.width, toggle !== undefined);
   const marker = markerShape(card, G.inset, banded ? (G.header - big) / 2 : G.inset, big);
   const out: TextLine[] = marker.text ? [marker.text] : [];
-  if (banded) out.push({ slot: "kicker", text: card.kicker!, x: G.inset + (card.marker ? big + 8 : 2), y: G.header / 2 + 6.5, size: 18, weight: 600, fill: TEXT_MUTED });
+  kickers.forEach((text, i) => out.push({ slot: "kicker", text, x: kickerX, y: G.header / 2 + 6.5 + i * 23, size: 18, weight: 600, fill: TEXT_MUTED }));
   const lineHeight = size + 6;
   let y = top + (box.height - top - footer - total) / 2;
   titles.forEach((line, index) => out.push({ slot: "title", text: line, x: box.width / 2, y: y + index * lineHeight + size * 0.86 + 2, size, weight: 650, anchor: "middle", fill: TEXT }));
   y += titles.length * lineHeight + 5;
   subs.forEach((line, index) => out.push({ slot: "subtitle", text: line, x: box.width / 2, y: y + index * G.subLine + G.sub * 0.9, size: G.sub, weight: 400, anchor: "middle", fill: TEXT_MUTED }));
-  if (card.footer) out.push({ slot: "footer", text: card.footer, x: box.width / 2, y: box.height - 13, size: 19, weight: 600, anchor: "middle", fill: TEXT });
+  footers.forEach((text, i) => out.push({ slot: "footer", text, x: box.width / 2, y: box.height - footer + 23 + i * 24, size: 19, weight: 600, anchor: "middle", fill: TEXT }));
   return {
     ...box, shapes: [surface(card, box)], glyph: marker.glyph, text: out,
-    rules: [...(banded ? [rule(G.inset, G.header, box.width - G.inset, G.header)] : []), ...(footer ? [rule(G.inset, box.height - footer, box.width - G.inset, box.height - footer)] : [])],
+    rules: [...(banded ? [rule(G.inset, top, box.width - G.inset, top)] : []), ...(footer ? [rule(G.inset, box.height - footer, box.width - G.inset, box.height - footer)] : [])],
     toggle: toggle && { x: box.width - 37, y: 5, size: 32, kind: "button" }, outline: "rect", font: FONT,
   };
 }
@@ -74,7 +79,7 @@ function frame(card: Card, side: PlanContext["headerSide"]): Frame {
   return { top: (card.subtitle ? 77 : 55) + headDown(card), right: 0, bottom: card.footer ? 36 : 0, left: 0, least: Math.ceil(Math.max(title, type, tightest(card.subtitle ?? "", "body", 20) + 2 * 16)) };
 }
 function open(card: Card, box: Size, side: PlanContext["headerSide"], toggle: PlanContext["toggle"]): CardPlan {
-  const shell = rect(1, 1, box.width - 2, box.height - 2, { rx: G.radius, fill: card.pins?.depth === 1 ? SUBTLE : RAISED, stroke: toneInk(card.tone) ?? BORDER, "stroke-width": 2 });
+  const shell = rect(1, 1, box.width - 2, box.height - 2, { rx: G.radius, fill: card.pins?.depth === 1 ? SUBTLE : RAISED, stroke: BORDER, "stroke-width": 2 });
   const out: TextLine[] = [];
   if (side === "left") {
     const w = G.lane;
@@ -105,17 +110,12 @@ function open(card: Card, box: Size, side: PlanContext["headerSide"], toggle: Pl
 }
 
 function measureLeaf(card: Card, folded: boolean): Size {
-  const longest = (text: string, size: number) => Math.max(0, ...text.split(/\s+/).map(word => textWidth(word, "body", size)));
-  const inset = card.kicker || (!card.marker && !folded) ? 14 : card.marker?.kind === "avatar" ? 62 : 46;
-  const width = Math.ceil(Math.max(G.width, longest(card.title, 25) + 2 * inset,
-    longest(card.subtitle ?? card.body ?? "", G.sub) + 28, textWidth(card.footer ?? "", "body", 19) + 28,
-    textWidth(card.kicker ?? "", "body", 18) * 1.06 + (card.marker ? 48 : 14) + (folded ? 44 : 12)));
-  return { width, height: lines(card, width, folded).height };
+  return { width: G.width, height: lines(card, G.width, folded).height };
 }
 
 export const simple: NotationAdapter = {
   defaultGatewayTitle: true,
-  id: "simple", gap: 18,
+  id: "simple", gap: 18, maxDisplayScale: cardDisplayScale(G.width, G.height, G.title),
   measure: (card, folded) => (card.pins?.size as Size | undefined) ?? (card.pins?.band === true && !folded ? { width: G.width, height: 92, elastic: true } : undefined) ?? (isTable(card) ? measureTable(card, folded) : card.rows && !folded ? measureRows(card) : measureLeaf(card, folded)),
   frame,
   plan: (card, box, { headerSide, toggle }) =>

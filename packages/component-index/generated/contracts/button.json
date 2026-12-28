@@ -1,8 +1,8 @@
 {
   "componentId": "button",
   "contractSource": "derived",
-  "digest": "sha256:25538d6e9a64f14f0ccb614ccc72e9e0a168eee40f460c43b90345d55ebf804e",
-  "entryDigest": "sha256:77badbf12324089b0c48c5a3f29ed76f0a82db9789a9482023f097268b237061",
+  "digest": "sha256:ab48312568dfe71afb8e96ec4041739b5e2d2029751bbf8c39427ffb2b7ac1e5",
+  "entryDigest": "sha256:42b5e6ab23497475c08ed45b3360daf29f053d8c040cfe3a395a4bcc881f4b1a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -110,11 +110,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:9e0200212c379cc91db0084086bdd242051c163e3fadae895049309f2a64e1cb",
+        "declarationDigest": "sha256:97907fb6a987f8f22172506f138901f2ff8808b02087cdbbfc46386115048b75",
         "declarationPath": "packages/components-angular/dist/Button.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ButtonProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -139,11 +139,11 @@
           "icon": {
             "description": "Optional leading decorative DS icon (spaced via `--st-component-button-anatomy-icon-gap`).",
             "enum": [
+              "target",
               "settings",
               "eye",
               "eye-off",
               "layers",
-              "target",
               "close",
               "chevron-down",
               "chevron-right",
@@ -207,11 +207,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:75f9d94444fafdf155434f53a90a8a827ff35a2fe7077e1c19210e9341b6413c",
+        "declarationDigest": "sha256:8f08ac8ff1418ab0de83c8071aa96aa69471b5864099c529bfac6b9365ab1f39",
         "declarationPath": "packages/components-react/dist/Button.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ButtonProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -386,7 +386,7 @@
         "declarationPath": "packages/components-svelte/dist/Button.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ButtonProps",
-        "version": "0.75.2"
+        "version": "0.77.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -411,6 +411,7 @@
           "icon": {
             "description": "Optional leading decorative DS icon (spaced via `--st-component-button-anatomy-icon-gap`).",
             "enum": [
+              "x",
               "settings",
               "eye",
               "eye-off",
@@ -434,7 +435,6 @@
               "arrow-up",
               "chevron-left",
               "send",
-              "x",
               "check",
               "copy",
               "upload",
@@ -495,11 +495,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:4c927f01516232ada5127f8b5e04158f16cd0de03fb7d257564dbc4617df8163",
+        "declarationDigest": "sha256:87e1a39ad15de29be2aa267ca99ccd0c180b0a23eee82282fc1923b71a41b30e",
         "declarationPath": "packages/components-vue/dist/Button.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ButtonProps",
-        "version": "0.68.1-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

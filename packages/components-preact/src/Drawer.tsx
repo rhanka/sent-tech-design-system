@@ -1,7 +1,9 @@
+import { X } from "lucide-preact";
 import type { HTMLAttributes } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import { classNames } from "./classNames.js";
-import { text, trapTabKey, useBodyScrollLock, useEscape } from "./internal.js";
+import { listenDrawerEscape } from "./modal-layer.js";
+import { text, trapTabKey, useBodyScrollLock, useOverlayEffect } from "./internal.js";
 import type { ComponentChildren, TargetedKeyboardEvent } from "./runtime.js";
 import { useValue } from "./signals.js";
 import type { MaybeSignal } from "./signals.js";
@@ -12,6 +14,8 @@ export type DrawerProps = HTMLAttributes<HTMLElement> & {
   title?: ComponentChildren;
   description?: ComponentChildren;
   footer?: ComponentChildren;
+  fullBleed?: boolean;
+  siteBar?: boolean;
   placement?: "left" | "right" | "bottom";
   onClose?: () => void;
   closeLabel?: string;
@@ -22,7 +26,7 @@ export function Drawer({
   title,
   description,
   footer,
-  placement = "right",
+  placement = "right", fullBleed = false, siteBar = false,
   onClose,
   closeLabel = "Close",
   children,
@@ -34,9 +38,14 @@ export function Drawer({
   const panelRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   useBodyScrollLock(open);
-  useEscape(open, onClose);
+  useOverlayEffect(() => {
+    if (open && panelRef.current && onClose) return listenDrawerEscape(panelRef.current, onClose);
+  }, [open, onClose]);
   useEffect(() => {
-    if (open) closeRef.current?.focus();
+    if (!open) return;
+    const opener = document.activeElement;
+    (closeRef.current ?? panelRef.current)?.focus();
+    return () => { if (opener instanceof HTMLElement && opener.isConnected) opener.focus(); };
   }, [open]);
   useEffect(() => {
     if (!open) return;
@@ -64,20 +73,20 @@ export function Drawer({
       <aside
         {...rest}
         ref={panelRef}
-        className={classNames("st-drawer", `st-drawer--${placement}`, className)}
+        className={classNames("st-drawer", `st-drawer--${placement}`, fullBleed && "st-drawer--fullBleed", className)}
         role="dialog"
         aria-modal="true"
         aria-label={text(title) || "Drawer"}
         tabIndex={-1}
         onKeyDown={handleKeyDown}
       >
-        <div className="st-drawer__header">
+        {!fullBleed && <div className="st-drawer__header">
           {title ? <h2 className="st-drawer__title">{title}</h2> : null}
           <button ref={closeRef} type="button" className="st-drawer__close" onClick={onClose} aria-label={closeLabel}>
-            x
+            {siteBar ? <X size={18} aria-hidden="true" /> : "x"}
           </button>
-        </div>
-        {description ? <p className="st-drawer__description">{description}</p> : null}
+        </div>}
+        {!fullBleed && description ? <p className="st-drawer__description">{description}</p> : null}
         <div className="st-drawer__body">{children}</div>
         {footer ? <div className="st-drawer__footer">{footer}</div> : null}
       </aside>

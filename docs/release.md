@@ -28,6 +28,22 @@ Sent Tech Design System releases public npm packages from this private workspace
 
 The release model follows Engram: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
+### Bilingual diagrams and complete Atlas titles
+
+These minor versions add language inputs and deliver complete card titles across the five frameworks. Finish the site controls releases first, including Elements 0.26.0. Publish from the merged commit in the order below. Wait for each post-publish check and registry propagation before continuing.
+
+| Order | Release | Direct requirements for this group |
+| --- | --- | --- |
+| 1 | `diagram-canvas-v0.37.0` | Diagram Core 0.23.0 is already published. |
+| 2 | `svelte-v0.76.0` | Canvas 0.37.0 |
+| 3 | `react-v0.42.0` | Canvas 0.37.0 |
+| 4 | `preact-v0.3.0` | Canvas 0.37.0 and React 0.42.0 for the build checks |
+| 5 | `angular-v0.42.0` | Canvas 0.37.0 and Preact 0.3.0 |
+| 6 | `elements-v0.27.0` | Canvas 0.37.0 and Svelte 0.76.0 |
+| 7 | `vue-v0.69.0-next.0` on `next` | Canvas 0.37.0 and the optional Elements 0.27.0 peer |
+
+Before each release run `node scripts/verify-deps-published.mjs --workspace packages/<directory> --runtime` for the corresponding workspace. Refresh integrity hashes along with any CDN pins for the dossier and Focus kit. Other consumers take the updated pins at their next release. Citation Svelte keeps the previous ranges and adds `^0.76.0`.
+
 ### Button labels
 
 The development warning for visible Button labels longer than 15 characters ships in `angular-v0.41.2`, `react-v0.41.2`, `preact-v0.2.2`, `svelte-v0.75.2` and `vue-v0.68.1-next.0` (dist-tag `next`). Publish `svelte-v0.75.2` before `elements-v0.26.0`, which pins it.

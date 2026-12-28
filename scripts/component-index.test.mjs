@@ -381,7 +381,7 @@ test("K1b: every contract and the contract index validate their v1 schemas", () 
   const validateIndex = ajv.compile(indexSchema);
   const paths = contractPaths();
   // V8 adds the two editors and LockPresenceBadge to the reviewed population.
-  // The portfolio pane lane adds AgentRow and ScopePanel.
+  // The portfolio pane lane adds AgentRow, PaneSign and ScopePanel.
   // The timeline components add StatusMatrixTimeline and SwimlaneTimeline.
   // The site marketing primitives add hero and section.
   // LoginScreen adds a Svelte contract for passkey sign-in.
@@ -390,7 +390,7 @@ test("K1b: every contract and the contract index validate their v1 schemas", () 
   // DecisionDossier has its own contract, apart from the st-decision-dossier element.
   // LevelMap adds the chapter selection contract.
   // DiagramView adds the interactive diagram contract in all four indexed frameworks.
-  assert.equal(paths.length, 232, `the reviewed population is 232 contracts, found ${paths.length}`);
+  assert.equal(paths.length, 233, `the reviewed population is 233 contracts, found ${paths.length}`);
   assert.ok(paths.includes(join(generatedDir, "contracts", "diagram-view.json")));
   for (const path of paths) {
     const document = JSON.parse(readFileSync(path, "utf8"));

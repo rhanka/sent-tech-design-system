@@ -1,8 +1,8 @@
 {
   "componentId": "line-chart",
   "contractSource": "derived",
-  "digest": "sha256:068ab378422fd54716076bafe95ef9795fe489e5a3d04f780e4db05af4efd9c2",
-  "entryDigest": "sha256:4d30d39d7af1b8dc9a0846b178fee8fb84b30b821bdc7270417f1301511dbd1a",
+  "digest": "sha256:bf9215ea4777b54cdedbcab096e81c6032e63e89b7b0c73fcfc80b3662bd196c",
+  "entryDigest": "sha256:d1ae9efc6009d0e20033e1d03d31bf9aed9b0526bfcc8e2ef1e4b58e03cde3d0",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -348,11 +348,11 @@
                   "position": {
                     "description": "Placement hint; each chart picks a sensible default when omitted.",
                     "enum": [
+                      "center",
                       "auto",
                       "inside",
                       "outside",
-                      "top",
-                      "center"
+                      "top"
                     ]
                   }
                 },
@@ -439,7 +439,7 @@
         "declarationPath": "packages/components-angular/dist/LineChart.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "LineChartProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -804,10 +804,10 @@
                     "description": "Placement hint; each chart picks a sensible default when omitted.",
                     "enum": [
                       "auto",
+                      "center",
                       "inside",
                       "outside",
-                      "top",
-                      "center"
+                      "top"
                     ]
                   }
                 },
@@ -908,7 +908,7 @@
         "declarationPath": "packages/components-react/dist/LineChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "LineChartProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -1394,7 +1394,7 @@
         "declarationPath": "packages/components-svelte/dist/LineChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LineChartProps",
-        "version": "0.75.2"
+        "version": "0.77.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -1766,10 +1766,10 @@
                     "description": "Placement hint; each chart picks a sensible default when omitted.",
                     "enum": [
                       "auto",
+                      "center",
                       "inside",
                       "outside",
-                      "top",
-                      "center"
+                      "top"
                     ]
                   }
                 },
@@ -1870,7 +1870,7 @@
         "declarationPath": "packages/components-vue/dist/LineChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LineChartProps",
-        "version": "0.68.1-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

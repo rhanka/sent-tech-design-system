@@ -2,7 +2,7 @@
    capture owner and never moves to a different parent. */
 .st-diagramView-stage[data-editing] {
   position: relative;
-  touch-action: var(--st-view-touch, pan-y);
+  touch-action: var(--st-view-touch, pan-y pinch-zoom);
 }
 .st-diagramView:has([data-action="connect"] [aria-pressed="true"]) .st-diagramView-stage { touch-action: none }
 .st-diagramView-stage .st-diagramView-handle {
@@ -132,10 +132,20 @@
 .st-diagramView-actions [data-action="remove"] { margin-inline-start: auto }
 .st-diagramView-actions button.st-button { font-size: .875rem }
 @media screen and (min-width: 1024px) {
-  .st-diagramView-controls:has(.st-diagramView-panel) .st-diagramView-camera { grid-row: 2 }
+  .st-diagramView-controls:has(.st-diagramView-panel) .st-diagramView-camera { grid-area: 2 / 1 / auto / -1 }
   .st-diagramView-tools { grid-row: 3 }
   .st-diagramView-inspector { grid-row: 4; padding-block-start: .75rem }
-  .st-diagramView-status [data-action] { display: none }
+  /* Fold the inspector out of the way to reach cards under the panel. */
+  .st-diagramView-controls:has(.st-diagramView-inspector[data-folded="true"]) {
+    grid-row: 1;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .st-diagramView-controls:has([data-folded="true"]) :is(.st-diagramView-title, .st-diagramView-tools, .st-diagramView-camera, .st-diagramView-fields, [role="status"], [role="alert"]) { display: none }
+  .st-diagramView-inspector[data-folded="true"], .st-diagramView-inspector[data-folded="true"] .st-diagramView-status { display: contents }
+  .st-diagramView-status [data-action="expand"] { grid-area: 1 / 1; justify-self: end }
 }
 @media (max-width: 1023px) {
   .st-diagramView-inspector[data-folded="true"] .st-diagramView-fields { display: none }

@@ -39,7 +39,9 @@ const props = {
 
 const host = new URLSearchParams(location.search).get("host") === "vue" ? "vue" : "svelte";
 const scene = document.querySelector("#scene")!;
-if (host === "vue") {
+if (new URLSearchParams(location.search).has("sizes")) {
+  void import("./scene-sizes.js").then(({ showSizes }) => showSizes(props.document));
+} else if (host === "vue") {
   const app = createApp({ render: () => h(VueFigure as never, props as never) });
   app.mount(scene);
 } else {

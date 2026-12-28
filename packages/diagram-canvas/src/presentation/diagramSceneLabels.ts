@@ -84,20 +84,12 @@ const frenchArchimateRelationships: Readonly<Record<string, string>> = Object.fr
   triggering: "déclenchement",
 });
 
+// Both locales cover the same relationship IDs. Only these two English
+// captions differ from the capitalized ID.
 const englishArchimateRelationships: Readonly<Record<string, string>> = {
-  access: "Access",
-  aggregation: "Aggregation",
-  assignment: "Assignment",
-  association: "Association",
-  composition: "Composition",
-  flow: "Flow",
+  ...Object.fromEntries(Object.keys(frenchArchimateRelationships).map(id => [id, id[0]!.toUpperCase() + id.slice(1)])),
   "flow-step": "Step",
   groupingContainment: "Includes",
-  influence: "Influence",
-  realization: "Realization",
-  serving: "Serving",
-  specialization: "Specialization",
-  triggering: "Triggering",
 };
 
 type OptionalDefault = "contains" | "viewAll" | "fullscreen" | "unavailable" | "zoomReadout";
@@ -175,23 +167,27 @@ export function resolveSceneLocale(
   return languageOf(explicit) ?? languageOf(pageLanguage) ?? "en";
 }
 
+type Defined<T> = { [K in keyof T]?: Exclude<T[K], undefined> };
+
+/** Omit absent options, preserving explicit false, zero and empty strings. */
+export function defined<T extends object>(options: T): Defined<T> {
+  return Object.fromEntries(Object.entries(options).filter(([, value]) => value !== undefined)) as Defined<T>;
+}
+
 export function resolveSceneLabels(locale?: LegendLocale, overrides?: Partial<DiagramSceneFigureLabels>): ResolvedLabels {
   const defaults = locale === "fr" ? FRENCH_SCENE_LABELS : locale === "en" ? ENGLISH_SCENE_LABELS : DEFAULT_SCENE_LABELS;
   if (overrides === undefined) return defaults;
   const { portrait, ...custom } = overrides;
-  return {
+  const resolved: ResolvedLabels = {
     ...defaults,
-    ...Object.fromEntries(Object.entries(custom).filter(([, label]) => label !== undefined)),
+    ...defined(custom),
     ...(portrait === undefined ? {} : { portrait: portrait === true ? "Portrait 9:16" : portrait }),
-    ...(overrides.memberCount === undefined ? {} : { memberCount: {
-      ...defaults.memberCount,
-      ...Object.fromEntries(Object.entries(overrides.memberCount).filter(([, label]) => label !== undefined)),
-    } }),
-    ...(overrides.containerTypes === undefined ? {} : { containerTypes: { ...defaults.containerTypes, ...overrides.containerTypes } }),
-    ...(overrides.relationTypes === undefined ? {} : { relationTypes: { ...defaults.relationTypes, ...overrides.relationTypes } }),
-    ...(overrides.archimateElementTypes === undefined ? {} : { archimateElementTypes: { ...defaults.archimateElementTypes, ...overrides.archimateElementTypes } }),
-    ...(overrides.archimateRelationshipTypes === undefined ? {} : { archimateRelationshipTypes: { ...defaults.archimateRelationshipTypes, ...overrides.archimateRelationshipTypes } }),
   };
+  if (overrides.memberCount !== undefined) resolved.memberCount = { ...defaults.memberCount, ...defined(overrides.memberCount) };
+  for (const key of ["containerTypes", "relationTypes", "archimateElementTypes", "archimateRelationshipTypes"] as const) {
+    if (overrides[key] !== undefined) resolved[key] = { ...defaults[key], ...overrides[key] };
+  }
+  return resolved;
 }
 
 export type ScenePresentationLabels = Pick<DiagramSceneFigureLabels,
@@ -202,19 +198,16 @@ export function sceneLabelOptions(
   profileRefs: readonly string[], labels: Partial<DiagramSceneFigureLabels> | undefined, locale?: string, hostLocale?: string,
 ) {
   const localizable = resolveSceneLocale(profileRefs) !== undefined;
-  const figureLanguage = localizable ? languageOf(locale) : undefined;
-  const hostLanguage = localizable ? languageOf(hostLocale) : undefined;
-  const { legend, legendMarks, memberCount, containerTypes, archimateElementTypes, archimateElement } = labels ?? {};
-  return {
-    ...(figureLanguage === undefined ? {} : { locale: figureLanguage }),
-    ...(hostLanguage === undefined ? {} : { hostLocale: hostLanguage }),
-    ...(legend === undefined ? {} : { legendTitle: legend }),
-    ...(legendMarks === undefined ? {} : { legendMarks }),
-    ...(memberCount === undefined ? {} : { memberCount }),
-    ...(containerTypes === undefined ? {} : { containerTypes }),
-    ...(archimateElementTypes === undefined ? {} : { archimateElementTypes }),
-    ...(archimateElement === undefined ? {} : { archimateElement }),
-  };
+  return defined({
+    locale: localizable ? languageOf(locale) : undefined,
+    hostLocale: localizable ? languageOf(hostLocale) : undefined,
+    legendTitle: labels?.legend,
+    legendMarks: labels?.legendMarks,
+    memberCount: labels?.memberCount,
+    containerTypes: labels?.containerTypes,
+    archimateElementTypes: labels?.archimateElementTypes,
+    archimateElement: labels?.archimateElement,
+  });
 }
 
 /** Default sizing copy for an explicitly localized scene. */

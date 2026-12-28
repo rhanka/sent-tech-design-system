@@ -1,8 +1,8 @@
 {
   "componentId": "icon",
   "contractSource": "derived",
-  "digest": "sha256:55248f57ac73a6cb03c7b56be9dacde7d586c6da5ec52fdf6c2259cf76422118",
-  "entryDigest": "sha256:fc6e9705a60d4f93e6afeb4e7e565253989fad60fd5553f2ebf3bf7a6bed059a",
+  "digest": "sha256:b8ac4c15e8e78cee529bda5b53b87926c4f3b26a624428081deb1dc9852147ee",
+  "entryDigest": "sha256:a096c9c6b424d6305c002fe1ebc2edf371383eed6c379cf4b00fec6b26029109",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -109,7 +109,7 @@
         "declarationPath": "packages/components-angular/dist/Icon.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "IconProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -1149,11 +1149,11 @@
           "name": {
             "description": "Canonical DS icon name.\n\nExactly one of `name` or `glyph` is expected: `glyph` wins when both\nare set, and neither renders nothing (returns null).",
             "enum": [
+              "target",
               "settings",
               "eye",
               "eye-off",
               "layers",
-              "target",
               "close",
               "chevron-down",
               "chevron-right",
@@ -1238,19 +1238,19 @@
               },
               "alignmentBaseline": {
                 "enum": [
+                  "auto",
+                  "middle",
+                  "inherit",
+                  "baseline",
                   "alphabetic",
                   "hanging",
                   "ideographic",
                   "mathematical",
-                  "auto",
-                  "baseline",
                   "before-edge",
                   "text-before-edge",
-                  "middle",
                   "central",
                   "after-edge",
-                  "text-after-edge",
-                  "inherit"
+                  "text-after-edge"
                 ]
               },
               "allowReorder": {
@@ -1360,8 +1360,8 @@
                 "enum": [
                   false,
                   true,
-                  "date",
                   "step",
+                  "date",
                   "true",
                   "false",
                   "page",
@@ -1972,16 +1972,16 @@
               },
               "dominantBaseline": {
                 "enum": [
+                  "auto",
+                  "middle",
+                  "inherit",
                   "alphabetic",
                   "hanging",
                   "ideographic",
                   "mathematical",
-                  "auto",
                   "text-before-edge",
-                  "middle",
                   "central",
                   "text-after-edge",
-                  "inherit",
                   "use-script",
                   "no-change",
                   "reset-size"
@@ -3040,6 +3040,12 @@
               "role": {
                 "anyOf": [
                   {
+                    "type": "string"
+                  },
+                  {
+                    "const": "region"
+                  },
+                  {
                     "const": "form"
                   },
                   {
@@ -3052,13 +3058,25 @@
                     "const": "button"
                   },
                   {
-                    "const": "document"
-                  },
-                  {
                     "const": "none"
                   },
                   {
+                    "const": "document"
+                  },
+                  {
+                    "const": "presentation"
+                  },
+                  {
+                    "const": "note"
+                  },
+                  {
+                    "const": "application"
+                  },
+                  {
                     "const": "tree"
+                  },
+                  {
+                    "const": "row"
                   },
                   {
                     "const": "menu"
@@ -3077,9 +3095,6 @@
                   },
                   {
                     "const": "alertdialog"
-                  },
-                  {
-                    "const": "application"
                   },
                   {
                     "const": "article"
@@ -3160,13 +3175,7 @@
                     "const": "navigation"
                   },
                   {
-                    "const": "note"
-                  },
-                  {
                     "const": "option"
-                  },
-                  {
-                    "const": "presentation"
                   },
                   {
                     "const": "progressbar"
@@ -3176,12 +3185,6 @@
                   },
                   {
                     "const": "radiogroup"
-                  },
-                  {
-                    "const": "region"
-                  },
-                  {
-                    "const": "row"
                   },
                   {
                     "const": "rowgroup"
@@ -3245,9 +3248,6 @@
                   },
                   {
                     "const": "treeitem"
-                  },
-                  {
-                    "type": "string"
                   }
                 ]
               },
@@ -3495,10 +3495,10 @@
               },
               "strokeLinecap": {
                 "enum": [
+                  "square",
                   "inherit",
                   "butt",
-                  "round",
-                  "square"
+                  "round"
                 ]
               },
               "strokeLinejoin": {
@@ -3601,10 +3601,10 @@
               },
               "textAnchor": {
                 "enum": [
+                  "start",
                   "end",
                   "middle",
-                  "inherit",
-                  "start"
+                  "inherit"
                 ]
               },
               "textDecoration": {
@@ -4013,11 +4013,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:d13931b04d5e0fdedd3de188d28654d8199e75a225eeb9240f326bd59c329d29",
+        "declarationDigest": "sha256:d7dfad4e402e1d26edcbb7d5a224e7cb792b3e9975a91559b2cba99012ced7e5",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "IconProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [
@@ -4195,7 +4195,7 @@
         "declarationPath": "packages/components-svelte/dist/Icon.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "IconProps",
-        "version": "0.75.2"
+        "version": "0.77.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -4263,6 +4263,7 @@
           },
           "name": {
             "enum": [
+              "x",
               "settings",
               "eye",
               "eye-off",
@@ -4286,7 +4287,6 @@
               "arrow-up",
               "chevron-left",
               "send",
-              "x",
               "check",
               "copy",
               "upload",
@@ -4357,7 +4357,7 @@
         "declarationPath": "packages/components-vue/dist/Icon.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "IconProps",
-        "version": "0.68.1-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

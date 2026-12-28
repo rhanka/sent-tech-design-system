@@ -41,36 +41,42 @@ function isInteractiveElement(element: Element): boolean {
   return false;
 }
 
-export const touchTargetRule: Rule = {
-  id: "touch-target-44",
-  description: "Cible trop petite pour une interaction au clic (inline style only).",
-  principle: "design align --a11y",
-  wp7Finding: "P1.2 taille de cible tactile sous 44px",
-  severity: "low",
-  evaluate(context: RuleContext): Finding[] {
-    const findings: Finding[] = [];
-    const interactive = Array.from(context.document.querySelectorAll<HTMLElement>("*"));
+function targetRule(minimum: 24 | 44): Rule {
+  const id = `touch-target-${minimum}`;
+  return {
+    id,
+    description: "Cible trop petite pour une interaction au clic (inline style only).",
+    principle: "design align --a11y",
+    wp7Finding: `P1.2 taille de cible tactile sous ${minimum}px`,
+    severity: "low",
+    evaluate(context: RuleContext): Finding[] {
+      const findings: Finding[] = [];
+      const interactive = Array.from(context.document.querySelectorAll<HTMLElement>("*"));
 
-    for (const element of interactive) {
-      if (!isInteractiveElement(element)) continue;
+      for (const element of interactive) {
+        if (!isInteractiveElement(element)) continue;
 
-      const style = element.getAttribute("style") || "";
-      const sizes = extractMinSize(style);
-      const height = sizes.minHeight ?? sizes.height;
-      const width = sizes.minWidth ?? sizes.width;
+        const style = element.getAttribute("style") || "";
+        const sizes = extractMinSize(style);
+        const height = sizes.minHeight ?? sizes.height;
+        const width = sizes.minWidth ?? sizes.width;
 
-      if (typeof height !== "number" || typeof width !== "number") continue;
-      if (height >= 44 && width >= 44) continue;
+        if (typeof height !== "number" || typeof width !== "number") continue;
+        if (height >= minimum && width >= minimum) continue;
 
-      findings.push({
-        ruleId: "touch-target-44",
-        severity: "low",
-        message: "Cible interactive trop petite (inférieure à 44px) détectée via style inline.",
-        location: `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ""}`,
-        suggestion: "Ajuster la taille/cible interactive à au moins 44px quand possible."
-      });
+        findings.push({
+          ruleId: id,
+          severity: "low",
+          message: `Cible interactive trop petite (inférieure à ${minimum}px) détectée via style inline.`,
+          location: `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ""}`,
+          suggestion: `Ajuster la taille/cible interactive à au moins ${minimum}px quand possible.`
+        });
+      }
+
+      return findings;
     }
+  };
+}
 
-    return findings;
-  }
-};
+export const touchTargetRule = targetRule(44);
+export const touchTarget24Rule = targetRule(24);

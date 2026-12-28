@@ -32,5 +32,5 @@ main.large>svg {width:auto;max-width:none;justify-self:start}
 [data-toggle]:focus-visible,[data-call]:focus-visible {outline:3px solid var(--st-semantic-feedback-info)}
 </style>
 <header><h1>Diagrammes</h1><nav><select id="example" aria-label="Exemple"></select><select id="notation" aria-label="Notation"></select>
-<button hidden id="arrange"></button><output aria-live="polite"></output><button id="fold">Tout replier</button><button id="large">Taille réelle</button><button id="theme">Clair / sombre</button></nav></header>
+<button hidden id="arrange"></button><output aria-live="polite"></output><button id="fold">Tout replier</button><button id="large">100 %</button><button id="theme">Clair / sombre</button></nav></header>
 <main></main><script>${outputFiles[0].text.replaceAll("</script", "<\\/script")}</script></html>`);

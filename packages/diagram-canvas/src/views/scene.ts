@@ -1,4 +1,5 @@
 // Content, notation, layout: the three choices meet here, and nowhere else.
+import { cardDisplayScale, themedDisplayScale } from "../displayScale.js";
 import type { Card, CardPlan, CardSize, Graph, Insets, Layout, LayoutPlan, Link, Outside, Rect, Vec } from "./model.js";
 import type { NotationAdapter, Shape } from "./model.js";
 import { viewLabels } from "./labels.js";
@@ -12,6 +13,8 @@ export interface SceneOptions {
   readonly collapsed?: ReadonlySet<string> | undefined;
   /** Prefix of the gradient ids: two drawings never share one. */
   readonly prefix: string;
+  readonly compactSteps?: boolean;
+  readonly maxDisplayScale?: number | undefined;
   readonly pad?: number | undefined;
   /** Text size of the link labels, in drawing units (18 by default). */
   readonly label?: number | undefined;
@@ -31,6 +34,8 @@ export interface SceneFacts {
   readonly lifelines?: boolean | undefined;
 }
 export interface ViewPlan {
+  /** Scale of the world at 100%. Width and height below remain in world units. */
+  readonly maxDisplayScale: number;
   readonly commands: readonly { readonly layout: "file" | "workflow"; readonly label: string }[];
   readonly root: Shape; readonly width: number; readonly height: number; readonly containers: readonly string[]; readonly facts: SceneFacts }
 
@@ -271,12 +276,24 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
     body.push(guideShape({ role: "legend", at: { x: x + pad, y: y + height + 26 }, items }));
     height += 52;
   }
+  // Retained rectangles and class/table painters can have a different
+  // footprint from the notation. Count extra lines vertically only.
+  let maxDisplayScale = adapter.maxDisplayScale;
+  if (!options.compactSteps) for (const item of drawn) {
+    const { width, height } = plan.boxes.get(item.id)!;
+    const leaf = !isOpen(item) && !stretched(item);
+    const title = Math.max(0, ...plans.get(item.id)!.text.filter(t => t.slot === "title").map(t => t.size));
+    const fixedHeight = item.authored || item.pins?.size || item.pins?.fileSize;
+    maxDisplayScale = Math.min(maxDisplayScale,
+      cardDisplayScale(leaf ? width : 0, leaf && fixedHeight ? height : 0, title));
+  }
+  maxDisplayScale = themedDisplayScale(maxDisplayScale, options.maxDisplayScale);
   const root: Shape = {
-    tag: "svg", attrs: { xmlns: "http://www.w3.org/2000/svg", viewBox: [x, y, width, height].join(" "), width, height, role: "img", "aria-label": options.title, "font-family": "var(--st-font-sans, system-ui, sans-serif)" },
+    tag: "svg", attrs: { xmlns: "http://www.w3.org/2000/svg", viewBox: [x, y, width, height].join(" "), width: width * maxDisplayScale, height: height * maxDisplayScale, role: "img", "aria-label": options.title, "font-family": "var(--st-font-sans, system-ui, sans-serif)" },
     children: [{ tag: "title", attrs: {}, content: options.title }, ...body],
   };
   return {
-    root, width, height, containers, commands: [],
+    root, width, height, maxDisplayScale, containers, commands: [],
     facts: {
       boxes: [
         ...drawn.map((item) => ({ id: item.id, type: item.type, rect: plan.boxes.get(item.id)!, outline: plans.get(item.id)!.outline, ...(isOpen(item) && { headerSide: headerSide(item.id) }), container: isOpen(item), folded: collapsed.has(item.id), toggle: plans.get(item.id)!.toggle !== undefined, strip: !isOpen(item) && stretched(item), parents: parentsOf(item.id) })),

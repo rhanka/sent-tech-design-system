@@ -1,8 +1,8 @@
 {
   "componentId": "chat-permission-request",
   "contractSource": "derived",
-  "digest": "sha256:beb7908635c73088263365c36067b8f112b4a175d9004de1ba97bfb450adc00c",
-  "entryDigest": "sha256:fe2e2aaddbc0cdd7c1cc08cb7b37b1245f1f0ec45355cd9ac8150dc1c0af27ac",
+  "digest": "sha256:4c84a8d1147890a0e2251ff9f2a01683e8b75e6b03e1cb0c420c71ad1eac44b1",
+  "entryDigest": "sha256:51aa611009f3530d9cc5da5a86832f2cd7140bcc1293a072253066548da5c4c3",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -16,11 +16,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationDigest": "sha256:cdd33362ee17b3b86d268aaa42ac3ffb38c5d3b9c52c9e873cddcaea631b45ea",
         "declarationPath": "packages/components-angular/dist/ChatPermissionRequest.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ChatPermissionRequestProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "none",
       "unresolved": [],
@@ -39,11 +39,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ab8a2b269a37206e0ee8406ad230968c402aeadc7330b411dc5cd74de2410a64",
+        "declarationDigest": "sha256:a2c4c728edd92c826610b2ca8df72e0334c1ce4fc28f85b49a33488bec4b9ea0",
         "declarationPath": "packages/components-react/dist/ChatPermissionRequest.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ChatPermissionRequestProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "none",
       "unresolved": [],
@@ -500,6 +500,10 @@
           "class": {
             "type": "string"
           },
+          "compact": {
+            "description": "Compact conversation card with a one-line receipt after delivery.",
+            "type": "boolean"
+          },
           "controlled": {
             "type": "boolean"
           },
@@ -618,11 +622,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:4e0d71d5b68dbd31e0c334f0c49c0e27616e040012fc98bd759a11146e6261d3",
+        "declarationDigest": "sha256:3cec7bb1caef76a3385a01f78c72cdde972ba823779f73048153078723ccb1a2",
         "declarationPath": "packages/components-svelte/dist/ChatPermissionRequest.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatPermissionRequestProps",
-        "version": "0.75.2"
+        "version": "0.77.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -639,11 +643,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9b5c4fa038213447a9693c44111f54c56c8562feb113007abe938272bbe9a45a",
+        "declarationDigest": "sha256:78dafbdd572ab0ca9eb720368fdf4cef04ce1e88655a545024766c9625c71538",
         "declarationPath": "packages/components-vue/dist/ChatPermissionRequest.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatPermissionRequestProps",
-        "version": "0.68.1-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "none",
       "unresolved": [],

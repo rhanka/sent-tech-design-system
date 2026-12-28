@@ -20,6 +20,9 @@ import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from "no
 import http from "node:http";
 import { homedir } from "node:os";
 import { extname, join } from "node:path";
+import { stopChrome } from "../../../../../scripts/browser-cleanup.mjs";
+
+export { cleanupBrowser } from "../../../../../scripts/browser-cleanup.mjs";
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -130,7 +133,7 @@ export async function ensureBrowser({ port, work }) {
     if (await cdpBrowserAlive(port)) return child;
     await new Promise((done) => setTimeout(done, 100));
   }
-  child.kill("SIGKILL");
+  await stopChrome(child);
   throw new Error(`Chromium did not open CDP on ${port}`);
 }
 

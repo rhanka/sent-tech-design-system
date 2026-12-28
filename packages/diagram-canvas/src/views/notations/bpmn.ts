@@ -1,3 +1,4 @@
+import { cardDisplayScale } from "../../displayScale.js";
 import { isTable, measureTable, tablePlan, measureRows, rowsPlan } from "./rows.js";
 import { plainLabel, plainStyle } from "./links.js";
 // bpmn: the customised layer of bpmn-canvas (`legend` profile) as the look of BPMN. Every value comes
@@ -21,6 +22,7 @@ export const BPMN_TOKENS = {
 } as const;
 export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) => string): NotationAdapter {
   const theme = resolveTokens(tokens);
+  const taskSize = { width: k(120), height: k(80) };
   const font = Math.max(4, Math.round(k(theme.fontSize ?? 12)));
   const t = (name: keyof typeof BPMN_TOKENS) => theme[name === "line" ? "stroke" : name] ?? `var(--st-bpmn-${name}, ${BPMN_TOKENS[name]})`;
   /** One line colour per family, as in the layer; all of them follow `line` until a host says otherwise. */
@@ -282,7 +284,7 @@ export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) =
 
   return {
     finish: (card, box, plan, cards, boxes) => bandEdges(card, box, clearTaskIcon(card, plan), cards, boxes, k(30)),
-    id: "bpmn", gap: 0,
+    id: "bpmn", gap: 0, maxDisplayScale: cardDisplayScale(taskSize.width, taskSize.height, font),
     measure(card, folded): CardSize {
       if (isTable(card)) return measureTable(card, folded);
       if (card.rows && !folded) return measureRows(card);
@@ -311,11 +313,11 @@ export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) =
       if (card.type === "stage") return { width: k(120), height: k(50) };
       // DI sets a minimum. Wrap sentences, but give an indivisible name its full width.
       const call = card.type === "call";
-      const width = Math.max(file?.width ?? k(call ? 108 : 120), Math.ceil(wordWidth(card.title, font) + k(14)));
+      const width = Math.max(file?.width ?? (call ? k(108) : taskSize.width), Math.ceil(wordWidth(card.title, font) + k(14)));
       const lines = wrapText(card.title, "body", font - 3, width - k(12)).length;
       const hung = card.pins?.hung === true ? APP.overlap : 0;
       const icon = Object.hasOwn(TASK_ICON, card.type) && lines > 2 ? 28 : 0;
-      return { width, height: Math.max(file?.height ?? k(call ? 62 : 80), lines * (font + 2) + hung + (folded ? k(20) : 0) + icon + 16) };
+      return { width, height: Math.max(file?.height ?? (call ? k(62) : taskSize.height), lines * (font + 2) + hung + (folded ? k(20) : 0) + icon + 16) };
     },
     frame(card, side) {
       // Two lines at most in a vertical strip: under the fold sign, then centred.

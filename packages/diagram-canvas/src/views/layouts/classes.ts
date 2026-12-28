@@ -2,7 +2,7 @@
 import type { Layout, Rect, Vec } from "../model.js";
 import { grid } from "./grid.js";
 
-const base = grid({ cell: (card, rank) => ({ col: card.order ?? 0, row: card.rank ?? rank.get(card.id) ?? 0 }), rowGap: 104, columnGap: 96 });
+const base = grid({ cell: (card, rank) => ({ col: card.order ?? 0, row: card.rank ?? rank.get(card.id) ?? 0 }) });
 /** A link that joins the trunk ends just after its own rounded corner. */
 const CORNER = 16;
 export const classes: Layout = {

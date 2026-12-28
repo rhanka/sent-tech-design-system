@@ -5,11 +5,11 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:62bb8daab5d33f752797de3247d0710aee0f9f453e1281ce8e864ee2653c10d0",
+      "digest": "sha256:320b78bdf548ee5f318e8402e1aaa50d89f19cdc14d0e3091c6cde1950cbd978",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/OverflowMenu.svelte",
-      "version": "0.75.2"
+      "version": "0.77.0"
     },
     {
       "channel": "source",
@@ -17,30 +17,30 @@
       "framework": "react",
       "package": "@sentropic/design-system-react",
       "path": "packages/components-react/src/OverflowMenu.tsx",
-      "version": "0.41.2"
+      "version": "0.43.0"
     },
     {
       "channel": "source",
-      "digest": "sha256:fb3689cdf58204e2bd4ed6350b3e24285ba9bffc8829a2246e1a4b35d55367a5",
+      "digest": "sha256:7b79fe309a7d41db4413477b4934ddd512b4dc607db2bb2914657b6b4211e374",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/OverflowMenu.vue",
-      "version": "0.68.1-next.0"
+      "version": "0.70.0-next.0"
     },
     {
       "channel": "source",
-      "digest": "sha256:3859619d886ce2e4f177a8de3730341258c5029f6630a69890fb74a32c65309d",
+      "digest": "sha256:98b6a661acfbe5ed41541e0f14b07739ff5d5bbabdf85d468cf487a6a89740f1",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/OverflowMenu.ts",
-      "version": "0.41.2"
+      "version": "0.43.0"
     }
   ],
   "description": {
     "en": "Secondary actions menu accessible through a compact trigger.",
     "fr": "Menu d’actions secondaires accessibles via un déclencheur compact."
   },
-  "digest": "sha256:badcfcbe88670b221bc478c4759e5bb542321a571b08a004a5cb67a519123690",
+  "digest": "sha256:1080833b3fd73570fa594d74b92298f563b7970703107a2c832e76f3381f830b",
   "displayName": "OverflowMenu",
   "format": "component-entry/v1",
   "frameworks": [

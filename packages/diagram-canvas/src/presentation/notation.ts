@@ -9,6 +9,10 @@
  */
 import type { SemanticDocument } from "@sentropic/diagram-core";
 import type { Rect } from "../transform.js";
+import { cardDisplayScale, DEFAULT_MAX_DISPLAY_SCALE, themedDisplayScale } from "../displayScale.js";
+import { PROCESS_BOX_BOUNDS } from "../layout/process.js";
+import { LIFECYCLE_GEOMETRY } from "../layout/lifecycle.js";
+import { SEQUENCE_GEOMETRY, SEQUENCE_TEXT } from "../layout/sequence.js";
 import {
   ARCHIMATE_MAX_DISPLAY_SCALE,
   ARCHIMATE_MIN_READABLE_SCALE,
@@ -165,6 +169,17 @@ const ADAPTERS: readonly NotationAdapter[] = [erd, processBoxes, state, archimat
 
 /** The notation a whole document is written in: it sets the camera bounds. */
 export const sceneNotation = (document: SemanticDocument): NotationAdapter => isArchimateDocument(document) ? archimate : atlas;
+
+/** Same camera limit for static SVG, presentation, inline and fullscreen readers. */
+export function sceneMaxDisplayScale(document: SemanticDocument, token?: number): number {
+  const profile = document.profileRefs.length === 1 ? document.profileRefs[0] : undefined;
+  const box = profile === "state@1" ? LIFECYCLE_GEOMETRY
+    : profile === "process@1" || profile === "dataflow@1" ? PROCESS_BOX_BOUNDS : undefined;
+  const limit = box ? cardDisplayScale(box.maxWidth, box.maxHeight, box.titleSize)
+    : profile === "sequence@1" ? cardDisplayScale(SEQUENCE_GEOMETRY.headerWidth, SEQUENCE_GEOMETRY.headerHeight, SEQUENCE_TEXT.headerFontSize)
+    : sceneNotation(document).scale?.max ?? DEFAULT_MAX_DISPLAY_SCALE;
+  return themedDisplayScale(limit, token);
+}
 
 const adapterOf = (node: SceneNodeModel, document: SemanticDocument) => ADAPTERS.find((adapter) => adapter.owns(node, document))!;
 

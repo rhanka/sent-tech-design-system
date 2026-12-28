@@ -1,9 +1,10 @@
 // Tree. Containment drawn as levels: the parent sits above the middle of its children, one trunk per
 // family. Nothing contains anything here, so no card has a toggle.
+import { DIAGRAM_SCENE_SPACING as spacing } from "../../layout/spacing.generated.js";
 import type { Card, Layout, Link, Rect, Vec } from "../model.js";
 import { extent } from "./tools.js";
 
-const LEVEL = 92, SIBLING = 34, COUSIN = 74;
+const LEVEL = spacing.gapMinBlock, SIBLING = 2 * spacing.containerPadding, COUSIN = spacing.gapBase;
 export const tree: Layout = {
   prepare(graph) {
     const cards = graph.cards.filter((card) => !card.attach && card.pins?.tree !== false);

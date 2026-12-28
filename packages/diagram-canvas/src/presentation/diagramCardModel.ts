@@ -336,6 +336,7 @@ export interface DiagramCardProps extends LegacyFooterCaption {
   readonly collapsed?: boolean;
   /** Legacy sizing hints; component cards keep the fixed token geometry (A14). */
   readonly autoSize?: boolean;
+  /** Measured scene height, a floor for wrapped leaf cards, never a wrapping budget. */
   readonly height?: number;
   /** Exact occurrence dimensions when the scene owns placement. */
   readonly fixedSize?: { readonly width: number; readonly height: number };
@@ -1122,6 +1123,8 @@ export function zoneDescriptionOf(text: { readonly body?: string | undefined; re
 export interface CardLayout {
   readonly icon: { readonly name: string; readonly glyph: DiagramGlyphPaths };
   readonly box: { readonly width: number; readonly height: number };
+  /** Only intrinsic title growth can ask the other cards on this row to align. */
+  readonly grewForTitle?: true;
   readonly contentTop: number;
   readonly contentRight: number;
   readonly iconBox?: { readonly x: number; readonly y: number; readonly size: number };
@@ -1267,13 +1270,17 @@ function completeCardBox(
   return { width, height: Math.max(base.height, Math.ceil(needed)) };
 }
 
+function truncated(layout: CardLayout, slot: "title" | "body"): boolean {
+  return layout.diagnostics.some(d => d.slot === slot && d.reason === "truncated");
+}
+
 function layoutCardAt(
   props: DiagramCardProps,
   measure: CardLineMeasure,
   anatomy: DiagramAnatomy | undefined,
   align: "left" | "center",
   originSlot = false,
-  titleRetry?: { readonly size: number; readonly fittedBodyLines?: number },
+  recoverTitle?: CardLayout,
 ): CardLayout {
   const icon = props.icon ?? "base";
   const suppressed = icon === "none";
@@ -1283,15 +1290,10 @@ function layoutCardAt(
   let base: CardGeometry = anatomyCardGeometry(anatomy);
   const fixedSize = supportsAuthoredGeometry ? props.fixedSize : undefined;
   if (fixedSize) base = { ...base, width: fixedSize.width, height: fixedSize.height };
-  const normal = base;
   if (originSlot) {
     // Two body lines and two origin lines fit beneath the 70-unit header.
+    const normal = base;
     base = { ...base, body: { ...base.body, size: 18 }, footer: { ...base.footer, size: 18 } };
-  }
-  if (titleRetry !== undefined && titleRetry.size !== base.title.size) {
-    base = { ...base, title: { ...base.title, size: titleRetry.size } };
-  }
-  if (base !== normal) {
     const original = measure;
     measure = (text, role, width, lines) => {
       const scale = base[role].size / normal[role].size;
@@ -1306,6 +1308,11 @@ function layoutCardAt(
   // text then starts at the content inset and no space is reserved.
   const hasIcon = !suppressed && props.icon !== undefined && props.iconGlyph !== undefined;
   const toggle = props.toggle !== undefined;
+  // If both slots overflowed, give them one standard width increment
+  // before growing vertically. A title alone uses the existing card.
+  if (recoverTitle && truncated(recoverTitle, "body")) {
+    base = { ...base, width: base.width + COMPLETE_CARD_GEOMETRY.widthStep };
+  }
   // Owner 02/12 — a complete box (folded container) sizes itself to hold its
   // full text; every other card keeps the frozen anatomy box.
   const complete = props.complete !== undefined && !fixedSize;
@@ -1408,9 +1415,9 @@ function layoutCardAt(
     }
     titleBudget = budgetWith(reservedBodyLines - yieldedBodyLines, kickerTexts.length - yieldedKickerLines);
   }
-  const titleTexts = titleRetry === undefined
-    ? fitSlot(props.title, "title", headerTextWidth, titleBudget)
-    : wrapCompleteSlot(props.title, "title", headerTextWidth, measure);
+  const titleTexts = recoverTitle
+    ? wrapCompleteSlot(props.title, "title", headerTextWidth, measure)
+    : fitSlot(props.title, "title", headerTextWidth, titleBudget);
   // Re-fit the yielding slots against their reduced budgets so they ellipsize
   // instead of overflowing into the title's lines.
   const fittedKickerTexts = yieldedKickerLines > 0
@@ -1464,17 +1471,31 @@ function layoutCardAt(
   }
   const bodySlot = subtitleMode ? "collapsed-subtitle" : "body";
   const bodySourceText = props.body.join("\n");
-  const completeBody = !collapsed && (props.completeText || (titleRetry !== undefined && titleRetry.fittedBodyLines === undefined))
+  // A normal two-line heading keeps the ordinary body allocation. For
+  // longer headings remeasure the complete body before moving the footer.
+  const completeBody = !collapsed && (props.completeText || (recoverTitle && titleTexts.length > g.allocatedLines.title))
     ? wrapCompleteSlot(bodySourceText, "body", bodyWidth, measure) : undefined;
-  const completeHeight = bodyY + (completeBody?.length ?? titleRetry?.fittedBodyLines ?? 0) * bodyHeight
+  const completeHeight = bodyY + (completeBody?.length ?? recoverTitle?.body.length ?? 0) * bodyHeight
     + (props.footer === undefined
       ? g.borderWidth + g.padding
       : footerReserve + extraFooterLines * footerHeight);
-  const height = collapsed
+  const naturalHeight = collapsed
     ? contentTop + headerBlockHeight + g.padding + g.borderWidth
     : fixedSize?.height ?? (props.completeText
-      ? Math.max(g.height, props.height ?? 0, completeHeight)
-      : Math.max(g.height + extraFooterLines * footerHeight, titleRetry === undefined ? 0 : Math.ceil(completeHeight)));
+      ? Math.max(g.height, completeHeight)
+      : Math.max(g.height + extraFooterLines * footerHeight, recoverTitle ? Math.ceil(completeHeight) : 0));
+  // The scene passes the seated height to every painter. Keep the original
+  // slot budgets so extra space cannot change the fallback anatomy or width.
+  const rowCard = props.completeTitle && !complete && !collapsed && !fixedSize;
+  const height = rowCard || (props.completeText && !collapsed && !fixedSize)
+    ? Math.max(naturalHeight, props.height ?? 0) : naturalHeight;
+  // Portrait already wraps every slot on its first pass. Only count growth
+  // that would disappear with the title back inside its original budget.
+  const extraTitleHeight = Math.min((titleTexts.length - titleBudget) * titleHeight,
+    headerBlockHeight - (hasIcon ? g.iconSize : 0));
+  const grewForTitle = rowCard && (recoverTitle
+    ? naturalHeight > recoverTitle.box.height
+    : props.completeText && completeHeight > g.height && completeHeight - extraTitleHeight <= g.height);
   const footerBottom = height - g.borderWidth - g.footerBottomInset;
   // Footer: wrapped as measured (never joined back), pinned bottom-up — the
   // last line's box bottom sits at footerBottom; the rule stays ruleMargin
@@ -1502,7 +1523,7 @@ function layoutCardAt(
   // Title priority: the body area already reflects the title's real line
   // count through headerBlockHeight; a body that yielded its reserve is
   // ellipsized into whatever area remains, with reason "title-priority".
-  const bodyBudget = collapsed ? 0 : Math.max(0, Math.floor((bodyAreaBottom - bodyY) / bodyHeight));
+  const bodyBudget = collapsed ? 0 : Math.max(0, Math.floor((bodyAreaBottom - bodyY - (height - naturalHeight)) / bodyHeight));
   const bodyTexts = collapsed ? [] : completeBody ?? fitSlot(bodySourceText, "body", bodyWidth, bodyBudget, bodySlot,
     yieldedBodyLines > 0 ? "title-priority" : "truncated");
   // The line block is centred vertically inside the remaining body area on
@@ -1551,6 +1572,7 @@ function layoutCardAt(
   return {
     icon: { name: props.icon!, glyph: props.iconGlyph! },
     box: { width: g.width, height },
+    ...(grewForTitle ? { grewForTitle: true } : {}),
     contentTop,
     contentRight,
     ...(iconBox === undefined ? {} : { iconBox }),
@@ -1584,45 +1606,29 @@ function layoutCardAt(
  * 0.41.5) on overflow instead of dropping slots.
  */
 export function layoutCard(props: DiagramCardProps, measure: CardLineMeasure): CardLayout {
-  const layout = layoutCardWithinAnatomy(props, measure);
-  if (!props.completeTitle || (supportsAuthoredGeometry && props.fixedSize)
-    || !layout.diagnostics.some((diagnostic) => diagnostic.slot === "title" && diagnostic.reason === "truncated")) return layout;
-
-  // Keep the ordinary compact-to-full fallback. Try the existing footprint
-  // with the ordinary body budget first. A card that has to grow reserves
-  // space for the body wrapping from the recovered layout.
-  const anatomy = layout.anatomyFallback ?? props.anatomy;
-  const align = layout.anatomyFallback ? "left" : resolveDiagramAlign(anatomy, props.align);
-  const titleSize = anatomyCardGeometry(anatomy).title.size;
-  let complete: CardLayout | undefined;
-  for (const size of [titleSize, 28, 24, 20, 16]) {
-    const candidate = layoutCardAt(props, measure, anatomy, align, false, { size, fittedBodyLines: layout.body.length });
-    if (candidate.box.height > layout.box.height || candidate.headerBlockHeight > layout.headerBlockHeight) continue;
-    complete = candidate;
-    break;
-  }
-  complete ??= layoutCardAt(props, measure, anatomy, align, false, { size: titleSize });
-  return layout.anatomyFallback ? { ...complete, anatomyFallback: layout.anatomyFallback } : complete;
-}
-
-function layoutCardWithinAnatomy(props: DiagramCardProps, measure: CardLineMeasure): CardLayout {
   const align = resolveDiagramAlign(props.anatomy, props.align);
   const primary = layoutCardAt(props, measure, props.anatomy, align);
   if (supportsAuthoredGeometry && props.fixedSize) return primary;
+  const overflow = (d: CardDiagnostic) => d.code === "card-overflow";
   // The Focus component gate identifies v1 by its exact 460 × 200 footprint.
   // Retry only when the original type would grow the box or lose copy.
   if (props.preferAtomic && props.anatomy === "v1" && props.footer && !props.complete && !props.legacyFooterCaption
-    && (primary.box.height > CARD_GEOMETRY.height || primary.diagnostics.some(d => d.code === "card-overflow"))) {
+    && (primary.box.height > CARD_GEOMETRY.height || primary.diagnostics.some(overflow))) {
     const compact = layoutCardAt({ ...props, completeText: true }, measure, "v1", align, true);
-    if (compact.box.height === CARD_GEOMETRY.height && !compact.diagnostics.some(d => d.code === "card-overflow")) return compact;
+    if (compact.box.height === CARD_GEOMETRY.height && !compact.diagnostics.some(overflow)) return compact;
   }
-  if (props.completeText || props.anatomy !== "v2") return primary;
+  // Spend the available width before growing vertically at the theme size.
+  if (props.completeText || props.anatomy !== "v2") {
+    return props.completeTitle && truncated(primary, "title")
+      ? layoutCardAt(props, measure, props.anatomy, align, false, primary) : primary;
+  }
+  const v2Overflows = primary.diagnostics.filter(overflow);
   if (props.complete !== undefined) {
     // Owner 02/12: a complete (folded container) v2 box stays compact only
     // when its full text fits the compact box untouched; otherwise it falls
     // back per box to the v1 complete box — never to a shortened slot.
     const fits = primary.box.width <= CARD_GEOMETRY_V2.width && primary.box.height === CARD_GEOMETRY_V2.height
-      && !primary.diagnostics.some((diagnostic) => diagnostic.code === "card-overflow");
+      && v2Overflows.length === 0;
     if (fits) return primary;
     const fallback = layoutCardAt(props, measure, "v1", "left");
     return {
@@ -1634,9 +1640,11 @@ function layoutCardWithinAnatomy(props: DiagramCardProps, measure: CardLineMeasu
       ],
     };
   }
-  const v2Overflows = primary.diagnostics.filter((diagnostic) => diagnostic.code === "card-overflow");
   if (v2Overflows.length === 0) return primary;
   const fallback = layoutCardAt(props, measure, "v1", "left");
+  if (props.completeTitle && truncated(fallback, "title")) {
+    return { ...layoutCardAt(props, measure, "v1", "left", false, fallback), anatomyFallback: "v1" };
+  }
   // A title-priority yield on the v1 box keeps the title whole: it is not a
   // blocking overflow, so the compact box's overflow still maps to the
   // informational fallback-v1 reason. Only a real truncation on v1 blocks.

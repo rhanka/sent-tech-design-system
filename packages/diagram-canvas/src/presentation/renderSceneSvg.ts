@@ -24,13 +24,14 @@ import {
   resolveSceneAtPaintZoom,
   sceneFit,
   sceneNodesOnPlane,
+  sceneUsesFlowConnectors,
   type SceneLayoutInput,
   type SceneNodeModel,
 } from './diagramSceneModel.js';
 import { PHONE_MAX_WIDTH } from '../layout/types.js';
 import { cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, sceneCardMeasure, type CardLineMeasure, type CardLayout, type ZoneLayout } from './diagramCardModel.js';
 import { renderCardSvg, toggleStyle } from './renderCardSvg.js';
-import { leaderKey, sceneElement, sceneLinks, sceneMarkers, sceneNotation, type ElementContext, type LinkPlan, type PlanAttributes } from './notation.js';
+import { leaderKey, sceneElement, sceneLinks, sceneMarkers, sceneMaxDisplayScale, sceneNotation, type ElementContext, type LinkPlan, type PlanAttributes } from './notation.js';
 import { withArchimateMetrics } from '../layout/archimateGeometry.js';
 import { renderZoneSvg } from './renderZoneSvg.js';
 import { getDiagramGlyph } from './registry.js';
@@ -58,6 +59,8 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
   title?: string;
   fitToWindow?: boolean;
   windowHeight?: number;
+  /** Optional lower diagramScene.maxDisplayScale token for a static theme. */
+  maxDisplayScale?: number;
   /** Inspect the exact component geometry used for the nested SVG. */
   onComponentLayout?: (node: SceneNodeModel, layout: CardLayout | ZoneLayout) => void;
 } = {}) {
@@ -72,7 +75,8 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
   const viewportWidth=input.targetWidth??1440;
   const architecture = architectureLinks(input.document, input.view, input.hints, input.presentation, input.legacyConnectors);
   const {scale}=sceneNotation(input.document);
-  const viewport={architecture,viewWidth:viewportWidth,windowHeight:options.windowHeight??900,fitToWindow:options.fitToWindow??false,...(scale===undefined?{}:{maxDisplayScale:scale.max,minReadableScale:scale.min}),...(result.fit.narrowCards?{portrait:true,...(input.minReadableScale===undefined||scale!==undefined?{}:{minReadableScale:input.minReadableScale})}:{})};
+  const maxDisplayScale=sceneMaxDisplayScale(input.document,options.maxDisplayScale);
+  const viewport={architecture,maxDisplayScale,viewWidth:viewportWidth,windowHeight:options.windowHeight??900,fitToWindow:options.fitToWindow??false,...(scale===undefined?{}:{minReadableScale:scale.min}),...(result.fit.narrowCards?{portrait:true,...(input.minReadableScale===undefined||scale!==undefined?{}:{minReadableScale:input.minReadableScale})}:{})};
   // sequence@1 paints its own time-space matrix: lifelines, message rows,
   // activations and frames are geometry, not routed connectors.
   if(input.document.profileRefs.length===1&&input.document.profileRefs[0]==='sequence@1'){
@@ -81,20 +85,16 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
     const sequencePainter=getProfilePainter('sequence');
     const lines=measuredInput.measureLines;
     const geometry=sequencePainter.sequenceGeometry(input.document,lines===undefined?undefined:(request)=>({width:lines(request).width}));
-    const svg=sequencePainter.renderSequenceSvg(input.document,geometry);
+    const svg=sequencePainter.renderSequenceSvg(input.document,geometry,maxDisplayScale);
     // The scene model stays part of the result for every profile: its bounds
     // are the drawing, which is what a host camera frames.
-    const scene=resolveSceneAtPaintZoom(result,measuredInput,{...viewport,maxDisplayScale:1},true);
+    const scene=resolveSceneAtPaintZoom(result,measuredInput,viewport,true);
     return {svg,result,scene};
   }
-  const isProcess=input.document.profileRefs.length===1&&(input.document.profileRefs[0]==='process@1'||input.document.profileRefs[0]==='dataflow@1'||input.document.profileRefs[0]==='state@1');
-  // DESIGN-r2 §6.1: the ERD grid plan commits its own scale, so the camera must
-  // not fit the same drawing a second time. Pinning both the display cap and the
-  // readable floor to the planned scale makes the applied zoom exactly `plan.scale`;
-  // without it the 0.62 default cap would silently unzoom a committed skeleton.
-  const erdScale=result.fit.erdScale;
-  const resolvedViewport=isProcess?{...viewport,maxDisplayScale:1}
-    :erdScale===undefined?viewport
+  const isProcess=sceneUsesFlowConnectors(input.document.profileRefs);
+  // The committed fit can lower the camera ceiling.
+  const erdScale=Math.min(result.fit.erdScale ?? maxDisplayScale,maxDisplayScale);
+  const resolvedViewport=result.fit.erdScale===undefined?viewport
     :{...viewport,maxDisplayScale:erdScale,minReadableScale:erdScale};
   // Defect B (rapport fixe + défilement): r7 heads, label clearances and
   // cutouts sized at the actual paint zoom (shared helper, also used by the

@@ -1,8 +1,8 @@
 {
   "componentId": "panel-section",
   "contractSource": "derived",
-  "digest": "sha256:42f8ceff6e3d0fd4fbd0c9118e353b9ccf74a0b05c65948aafe8c49921d017d4",
-  "entryDigest": "sha256:2079a6643acf956596ba2020d72a556c28821ba991fa6049638c813ffc8461a5",
+  "digest": "sha256:afee8b584319f84388c22bd3f61898c7be5335f7c2e50ee0b5b3f120221fe632",
+  "entryDigest": "sha256:7a0dfff6868d2eb59f2601468333f8d5f76e1b82459d59199ca860dd39c8f107",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -25,8 +25,14 @@
           "actions": {
             "type": "boolean"
           },
+          "basis": {
+            "type": "string"
+          },
           "class": {
             "type": "string"
+          },
+          "compact": {
+            "type": "boolean"
           },
           "expanded": {
             "type": "boolean"
@@ -57,11 +63,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:ca54db1d15420cd5267c84960a4a55d671cd3f2cf7ce091748a9cf9f1afbf462",
+        "declarationDigest": "sha256:41ae71bb344ff5d88d617f4209989424e6d4f8f49edc4f21609580cd2226b9cf",
         "declarationPath": "packages/components-angular/dist/PanelSection.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "PanelSectionProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -84,8 +90,14 @@
       "props": {
         "additionalProperties": false,
         "properties": {
+          "basis": {
+            "type": "string"
+          },
           "className": {
             "type": "string"
+          },
+          "compact": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
@@ -107,11 +119,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:9c5e2f7b7b4188c5f372598eb26346c68a92bb3a353c04161c088df99907c166",
+        "declarationDigest": "sha256:925a0a2e629f0615f0d24449461c4570d7dfde2073db8af8fb10d598e8f59f5b",
         "declarationPath": "packages/components-react/dist/PanelSection.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "PanelSectionProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -127,8 +139,16 @@
       "props": {
         "additionalProperties": false,
         "properties": {
+          "basis": {
+            "description": "Reserve this much space for an expanded section in a split layout.",
+            "type": "string"
+          },
           "class": {
             "type": "string"
+          },
+          "compact": {
+            "description": "Dense heading and a flush flex column for pane content.",
+            "type": "boolean"
           },
           "id": {
             "type": "string"
@@ -153,11 +173,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:b6b998930ff7aa98a9c42c5114a528c86daf8e3b1d1566fb18f4acee1161fe95",
+        "declarationDigest": "sha256:fb2816fb37914f1e3a7a6d798250dc27606497e7fb097088bc118a611954dc44",
         "declarationPath": "packages/components-svelte/dist/PanelSection.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PanelSectionProps",
-        "version": "0.75.2"
+        "version": "0.77.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -173,8 +193,14 @@
       "props": {
         "additionalProperties": false,
         "properties": {
+          "basis": {
+            "type": "string"
+          },
           "class": {
             "type": "string"
+          },
+          "compact": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
@@ -199,11 +225,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:4b19a6ecb6b4d13f24a3250e4ebb22c0b106f89eacaaa22cdf02b2b5423838ce",
+        "declarationDigest": "sha256:4d113e12f36866f38c4d69999a499cc23a6ea5c2af4484afd560bdfe75427419",
         "declarationPath": "packages/components-vue/dist/PanelSection.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PanelSectionProps",
-        "version": "0.68.1-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

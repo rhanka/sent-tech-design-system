@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
-  ARCHIMATE_MAX_DISPLAY_SCALE,
+  sceneMaxDisplayScale,
   ARCHIMATE_MIN_READABLE_SCALE,
   architectureLinks,
   clampZoom,
@@ -21,7 +21,6 @@ import {
   cardMeasureFromLines,
   defaultCardMeasure,
   sceneCardMeasure,
-  type CardLineMeasure,
 } from "@sentropic/diagram-canvas/diagramCardModel";
 import { getDiagramGlyph } from "@sentropic/diagram-canvas/diagram-icons";
 import {
@@ -57,7 +56,7 @@ import {
 } from "@sentropic/diagram-canvas/diagramSceneModel";
 import type { ResolvedSceneFigureProps } from "../DiagramSceneFigure.js";
 import { defined } from "./css.js";
-import { measureRenderedSceneFont } from "./diagramFontMeasure.js";
+import { measureRenderedSceneFont, type BrowserCardMeasure } from "./diagramFontMeasure.js";
 import { committedWorldScale, measureRenderedBounds, shouldRefitRenderedBounds } from "./diagramRenderedBounds.js";
 import { useLiveDiagramLayout } from "./useLiveDiagramLayout.js";
 
@@ -73,7 +72,7 @@ type Rects = ReadonlyMap<string, Rect>;
 interface CameraState {
   folds: readonly SceneOccurrenceRef[];
   portraitOverride?: boolean | undefined;
-  browserMeasure?: CardLineMeasure | undefined;
+  browserMeasure?: BrowserCardMeasure | undefined;
   tokenMetrics: Record<string, number>;
   frameWidth?: number | undefined;
   frameHeight?: number | undefined;
@@ -207,7 +206,7 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
 
   const metricsKey = JSON.stringify({ ...state.tokenMetrics, ...props.metrics });
   const metrics = useMemo(() => JSON.parse(metricsKey) as Record<string, number>, [metricsKey]);
-  const maxDisplayScale = archimate ? ARCHIMATE_MAX_DISPLAY_SCALE : state.maxDisplayScale;
+  const maxDisplayScale = sceneMaxDisplayScale(source, state.maxDisplayScale);
   const minReadableScale = archimate ? ARCHIMATE_MIN_READABLE_SCALE : state.minReadableScale;
   const portraitScale = isNarrowLayoutWidth(layoutWidth ?? DEFAULT_SCENE_TARGET_WIDTH) && hints?.composition === undefined
     ? resolveMinReadableScale(minReadableScale, maxDisplayScale)
@@ -292,7 +291,7 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
     ...sceneFitInput,
     ...(portraitFullHeight ? {
       fitFullWidth: true,
-      viewHeight: Math.ceil((bounds.height * Math.min(maxDisplayScale ?? 0.62, (sceneFitInput.viewWidth - 2) / bounds.width) + 2) * 64) / 64,
+      viewHeight: Math.ceil((bounds.height * Math.min(maxDisplayScale, (sceneFitInput.viewWidth - 2) / bounds.width) + 2) * 64) / 64,
     } : {}),
   };
   // Try the full width first: the scrollbars of a reader zoom must not trap
@@ -439,6 +438,8 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
     const { scene: current, zoom: painted, fit: range } = live.current;
     const frame = frameRef.current;
     if (frame === null || current === undefined || transition.origin !== undefined) return;
+    const retry = state.browserMeasure?.refitOverflowingTitle?.(frame, current);
+    if (retry) { update({ browserMeasure: retry }); return; }
     const scale = committedWorldScale(frame, painted);
     const next = measureRenderedBounds(frame, current.bounds, painted, Math.min(DEFAULT_MIN_READABLE_SCALE, range.minZoom, scale));
     const before = state.renderedBounds?.scene === current ? state.renderedBounds : undefined;
@@ -497,7 +498,9 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
     const fontsChanged = ready !== fittedFonts.current;
     if (!fontsChanged && (!useBrowser || state.browserMeasure !== undefined)) return;
     fittedFonts.current = ready;
-    if (useBrowser) update({ browserMeasure: measureRenderedSceneFont(frame, current, measure) });
+    if (useBrowser) update({ browserMeasure: measureRenderedSceneFont(frame, current, measure, {
+      prewarm: props.foldPresets?.length ? presentation : undefined,
+    }) });
     if (fontsChanged) resetToFit();
     else if (state.browserMeasure === undefined) return;
     afterCommit(readRenderedBounds);

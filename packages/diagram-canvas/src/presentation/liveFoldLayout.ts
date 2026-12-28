@@ -209,15 +209,19 @@ export function createLiveFoldLayout(
     }
     if (inputs === undefined || keys.length !== inputs.length || keys.some((key, i) => !Object.is(key, inputs![i]))) {
       inputs = keys;
-      revision += 1;
-      packed = undefined;
-      plans = [];
+      if (supportsWorker) {
+        revision += 1;
+        packed = undefined;
+        plans = [];
+      }
       wanted = "";
       currentKey = undefined;
-      stopWarm();
-      close(foreground);
-      close(background);
-      foreground = background = undefined;
+      if (supportsWorker) {
+        stopWarm();
+        close(foreground);
+        close(background);
+        foreground = background = undefined;
+      }
       seeds.clear();
       results.clear();
     }
@@ -226,10 +230,12 @@ export function createLiveFoldLayout(
       wanted = key;
       // Keep the seed of this transition through worker completion and rerenders.
       wantedSeed = orientations;
-      stopWarm();
-      if (foreground?.id !== undefined) {
-        close(foreground);
-        foreground = undefined;
+      if (supportsWorker) {
+        stopWarm();
+        if (foreground?.id !== undefined) {
+          close(foreground);
+          foreground = undefined;
+        }
       }
     }
     const previousOrientation = reuseFoldSeed && seeds.has(key) ? seeds.get(key) : wantedSeed;
@@ -341,6 +347,7 @@ export function createLiveFoldLayout(
     prewarm,
     start() { if (supportsWorker) { enabled = true; changed(); } },
     dispose() {
+      if (!supportsWorker) return;
       running = false;
       stopWarm();
       close(foreground);

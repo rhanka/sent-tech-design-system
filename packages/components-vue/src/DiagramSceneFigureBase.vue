@@ -597,7 +597,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     box-sizing: border-box;
     overflow: auto;
     position: relative;
-    touch-action: pan-x pan-y;
+    touch-action: pan-x pan-y pinch-zoom;
     width: 100%;
   }
   .st-diagramSceneFigure-viewport:focus-visible {

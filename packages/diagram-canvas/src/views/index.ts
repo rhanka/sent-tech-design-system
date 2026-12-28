@@ -36,6 +36,8 @@ export type { BpmnTokens } from "./notations/tokens.js";
 export type { BpmnDiagram, BpmnDiagnostic, BpmnOccurrence, BpmnElement } from "./io/bpmn-coverage.js";
 export async function readBpmn(xml: string, diagramIndex = 0) { return (await import("./io/bpmn.js")).readBpmn(xml, diagramIndex); }
 export interface ViewOptions {
+  /** Reference token for static output. A lower theme value can reduce the ceiling. */
+  readonly maxDisplayScale?: number;
   readonly bpmn?: import("./notations/tokens.js").BpmnTokens;
   readonly notation?: NotationId;
   readonly layout?: LayoutId;

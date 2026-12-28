@@ -1,8 +1,8 @@
 {
   "componentId": "icon-button",
   "contractSource": "derived",
-  "digest": "sha256:60093c9ca331c793884673891a97f852766356b73d4da80a0ad8213278c5bc3c",
-  "entryDigest": "sha256:958b4383c3a5856a1672fa414b3e483539db67d94fbd06fc8a56723341048ec4",
+  "digest": "sha256:cdd94216e7b350fcbd8a50cd20d4f51a9f6633bd41183d69acd7cf3b632d7465",
+  "entryDigest": "sha256:702586cf4038411761187c127e97e795461ece6ad5fd477b6afd1e085562c5d8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -15,6 +15,18 @@
       "props": {
         "additionalProperties": false,
         "properties": {
+          "aria-current": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "aria-describedby": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "aria-expanded": {
             "type": "boolean"
           },
@@ -30,12 +42,40 @@
           "disabled": {
             "type": "boolean"
           },
+          "download": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "const": false
+              },
+              {
+                "const": true
+              }
+            ]
+          },
+          "href": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "rel": {
+            "type": "string"
+          },
           "size": {
             "enum": [
               "sm",
               "md",
               "lg"
             ]
+          },
+          "target": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
           },
           "type": {
             "enum": [
@@ -61,11 +101,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:973c6d3cf762669eee588d12ad2d54aa1d42ab66d73a8617e04cf533117dfa54",
+        "declarationDigest": "sha256:ee4b4a593c800fe26f68c1e8a0944af30229cc5431aaa4d6a07f4862e0095b55",
         "declarationPath": "packages/components-angular/dist/IconButton.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "IconButtonProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -79,12 +119,18 @@
         "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
       ],
       "passthrough": {
-        "base": "React.ButtonHTMLAttributes<HTMLButtonElement>",
+        "base": "React.ButtonHTMLAttributes<HTMLButtonElement> | React.AnchorHTMLAttributes<HTMLAnchorElement>",
         "omitted": []
       },
       "props": {
         "additionalProperties": false,
         "properties": {
+          "disabled": {
+            "type": "boolean"
+          },
+          "href": {
+            "type": "string"
+          },
           "size": {
             "enum": [
               "sm",
@@ -105,11 +151,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d13931b04d5e0fdedd3de188d28654d8199e75a225eeb9240f326bd59c329d29",
+        "declarationDigest": "sha256:d7dfad4e402e1d26edcbb7d5a224e7cb792b3e9975a91559b2cba99012ced7e5",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "IconButtonProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -123,11 +169,16 @@
         "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
       ],
       "passthrough": {
-        "base": "HTMLButtonAttributes",
+        "base": "HTMLButtonAttributes | HTMLAnchorAttributes",
         "omitted": [
           "aria-label",
+          "children",
           "class",
-          "type"
+          "disabled",
+          "href",
+          "size",
+          "type",
+          "variant"
         ]
       },
       "props": {
@@ -141,6 +192,9 @@
           },
           "disabled": {
             "type": "boolean"
+          },
+          "href": {
+            "type": "string"
           },
           "size": {
             "enum": [
@@ -178,15 +232,17 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:b6c130ccddfa67aa314504d642ea42cdf03e5d9ba8f3b3cdf1b81bfae89cb6d9",
+        "declarationDigest": "sha256:6d5b32c3662b7e6137b9c7a28f08f1dde1217da085c67aba99e36c3a39c8255f",
         "declarationPath": "packages/components-svelte/dist/IconButton.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "IconButtonProps",
-        "version": "0.75.2"
+        "version": "0.77.0"
       },
       "status": "complete",
       "unresolved": [],
-      "warnings": []
+      "warnings": [
+        "generic type parameter \"Name\" of \"IconButtonProps\" instantiated with its default (string)"
+      ]
     },
     "vue": {
       "bindable": [],
@@ -203,6 +259,9 @@
           },
           "disabled": {
             "type": "boolean"
+          },
+          "href": {
+            "type": "string"
           },
           "size": {
             "enum": [
@@ -235,11 +294,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:622fe92254d983b8c2d1303ca7b0a786864704dc8fb5112241ab1469aecec091",
+        "declarationDigest": "sha256:e73f8e7e2e25838cbe2992757b0785385375fc82f46a5ed3d2772bd0c75848cf",
         "declarationPath": "packages/components-vue/dist/IconButton.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "IconButtonProps",
-        "version": "0.68.1-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

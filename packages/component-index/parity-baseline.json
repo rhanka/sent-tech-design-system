@@ -292,6 +292,12 @@
       "vue": "match",
       "angular": "missing"
     },
+    "pane-sign": {
+      "svelte": "source-of-truth",
+      "react": "missing",
+      "vue": "match",
+      "angular": "missing"
+    },
     "scope-panel": {
       "svelte": "source-of-truth",
       "react": "missing",
@@ -504,9 +510,9 @@
     },
     "diagram-scene-figure": {
       "svelte": "source-of-truth",
-      "react": "missing",
+      "react": "match",
       "vue": "match",
-      "angular": "missing"
+      "angular": "match"
     },
     "diagram-view": {
       "svelte": "source-of-truth",
@@ -1471,16 +1477,6 @@
       "reason": "Svelte and Vue implementations are available; React and Angular counterparts remain outside this port."
     },
     {
-      "componentId": "diagram-scene-figure",
-      "parity": {
-        "svelte": "source-of-truth",
-        "react": "missing",
-        "vue": "match",
-        "angular": "missing"
-      },
-      "reason": "DC-2c.1 exports Svelte and Vue scene hosts with shared behavioral and normalized DOM parity tests; React and Angular remain outside this lot."
-    },
-    {
       "componentId": "diagram-zone",
       "parity": {
         "svelte": "source-of-truth",
@@ -1502,6 +1498,16 @@
     },
     {
       "componentId": "agent-row",
+      "parity": {
+        "svelte": "source-of-truth",
+        "react": "missing",
+        "vue": "match",
+        "angular": "missing"
+      },
+      "reason": "Svelte and Vue implementations are available (portfolio pane lane); React and Angular counterparts remain outside this port."
+    },
+    {
+      "componentId": "pane-sign",
       "parity": {
         "svelte": "source-of-truth",
         "react": "missing",

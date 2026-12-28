@@ -106,10 +106,21 @@ export class OverflowMenu implements AfterViewInit, OnDestroy {
   @NgInput("class") classInput?: string;
   @NgInput() submenuSide: SubMenuSide = "auto";
 
+  @Output() readonly openChange = new EventEmitter<boolean>();
   @Output() readonly select = new EventEmitter<MenuItem>();
   @Output() readonly selectPath = new EventEmitter<MenuSelectPath>();
 
-  localOpen = false;
+  private expanded = false;
+
+  get localOpen(): boolean {
+    return this.open ?? this.expanded;
+  }
+
+  set localOpen(value: boolean) {
+    if (this.localOpen === value) return;
+    if (this.open === undefined) this.expanded = value;
+    this.openChange.emit(value);
+  }
 
   @ViewChild("host") hostRef?: ElementRef<HTMLElement>;
   @ViewChild("trigger") triggerRef?: ElementRef<HTMLElement>;
@@ -118,9 +129,11 @@ export class OverflowMenu implements AfterViewInit, OnDestroy {
   private readonly onKeyDown = (event: KeyboardEvent) => {
     if ((event as { defaultPrevented?: boolean }).defaultPrevented) return;
     if (!this.localOpen) return;
-    // Cascade-only close (§3.6) : flat menus keep their previous behaviour
-    // (Angular OverflowMenu never had a window close — AC-01).
-    if (!this.treeHasCascade(this.items)) return;
+    const host = this.hostRef?.nativeElement;
+    if (host?.closest?.("[inert]")) return;
+    const inDialog = !!host?.closest?.('[aria-modal="true"]');
+    // Outside dialogs keep the existing cascade-only shortcut.
+    if (!(inDialog && event.key === "Escape") && !this.treeHasCascade(this.items)) return;
     if (event.key === "Escape") {
       event.preventDefault();
       this.localOpen = false;
@@ -197,7 +210,8 @@ export class OverflowMenu implements AfterViewInit, OnDestroy {
     if (typeof window.addEventListener !== "function") return;
     this.listenersActive = true;
     window.addEventListener("pointerdown", this.onPointerDown);
-    window.addEventListener("keydown", this.onKeyDown);
+    // A hosted popup sees Escape after menu items but before the panel on window.
+    (window.document ?? window).addEventListener("keydown", this.onKeyDown);
   }
 
   private unregisterWindowListeners(): void {
@@ -206,6 +220,6 @@ export class OverflowMenu implements AfterViewInit, OnDestroy {
     if (typeof window === "undefined") return;
     if (typeof window.removeEventListener !== "function") return;
     window.removeEventListener("pointerdown", this.onPointerDown);
-    window.removeEventListener("keydown", this.onKeyDown);
+    (window.document ?? window).removeEventListener("keydown", this.onKeyDown);
   }
 }

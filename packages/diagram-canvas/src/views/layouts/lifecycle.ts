@@ -1,9 +1,10 @@
 // Lifecycle. The normal path on one row, the exceptions under the state they leave. The start and
 // the ends are marks of the layout, not cards.
+import { DIAGRAM_SCENE_SPACING as spacing } from "../../layout/spacing.generated.js";
 import type { Card, Guide, Layout, Link, Rect, Vec } from "../model.js";
 import { extent, labelGap, ranksOf } from "./tools.js";
 
-const BAND = new Set(["pool", "lane", "zone", "stage"]), GAP = 100, SIBLING = 56;
+const BAND = new Set(["pool", "lane", "zone", "stage"]), GAP = spacing.gapMin, SIBLING = spacing.gapBase;
 export const lifecycle: Layout = {
   /** States only: a container of states becomes one state, a lane disappears. */
   prepare(graph) {
@@ -42,7 +43,7 @@ export const lifecycle: Layout = {
     const tall = Array.from({ length: levels + 1 }, (_, level) => Math.max(...sorted.filter((card) => depth.get(card.id) === level).map((card) => { const e = extent(input, card.id).y; return e.before + e.after; })));
     const drop = Array.from({ length: levels }, (_, level) => Math.max(...[...under].filter(([host]) => depth.get(host) === level).flatMap(([host, kids]) => kids.map((kid) => {
       const links = pair(host, kid.id), high = Math.max(0, ...links.map((link) => pill(link).height));
-      return (links.length > 1 ? 2 * high + 78 : high + 62) + (kids.length > 1 ? 74 : 0);
+      return (links.length > 1 ? 2 * high + spacing.gapMinBlock : high + 2 * spacing.routeSpacing) + (kids.length > 1 ? 74 : 0);
     }))));
     const boxes = new Map<string, Rect>(), centre = new Map<string, number>(), top = tall.map((_, i) => tall.slice(0, i).reduce((sum, value) => sum + value, 0) + drop.slice(0, i).reduce((sum, value) => sum + value, 0));
     const put = (card: Card, cx: number) => {
@@ -55,7 +56,7 @@ export const lifecycle: Layout = {
     let x = 0, edge = 0;
     main.forEach((card, i) => {
       // Two neighbours share the row: their arrow needs room, their exceptions must not touch.
-      if (i > 0) x = Math.max(edge + labelGap(input, pair(main[i - 1]!.id, card.id), () => true, GAP, 56) + own(card.id) / 2, x + span(main[i - 1]!.id) / 2 + SIBLING + span(card.id) / 2);
+      if (i > 0) x = Math.max(edge + labelGap(input, pair(main[i - 1]!.id, card.id), () => true, GAP, 2 * spacing.routeSpacing) + own(card.id) / 2, x + span(main[i - 1]!.id) / 2 + SIBLING + span(card.id) / 2);
       else x = span(card.id) / 2;
       put(card, x); edge = x + own(card.id) / 2;
     });

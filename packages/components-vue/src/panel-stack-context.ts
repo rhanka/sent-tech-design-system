@@ -2,6 +2,7 @@ import type { InjectionKey } from 'vue';
 export const PANEL_STACK_KEY: InjectionKey<PanelStackContext> = Symbol("st-panel-stack");
 
 export type PanelStackContext = {
+  readonly banded: boolean;
   /** Is this section the (non-collapsible) primary of a split-primary stack? */
   isPrimary: (id: string) => boolean;
   /** Is this section currently expanded (body visible, content-sized or scrolling)? */

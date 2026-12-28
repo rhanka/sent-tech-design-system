@@ -1,14 +1,18 @@
 {
   "componentId": "app-header",
   "contractSource": "derived",
-  "digest": "sha256:75de2f07375661bab82ec5efdf505c15415c5a5e40b101827431904b6965c00a",
-  "entryDigest": "sha256:892532f3cd4c0e8e8c05358defa9581539004b239b88d53cfd0e8761c33fc6a5",
+  "digest": "sha256:06575d86dacf8b768e767f164976d41553b61492aa76819b74860082b6df39b0",
+  "entryDigest": "sha256:5e9a29a5d94ae14c3fd8ebf03da06a2607888f5123775efcfd27c27bac1370cc",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
       "bindable": [],
       "dropped": [],
-      "events": [],
+      "events": [
+        {
+          "name": "menuToggle"
+        }
+      ],
       "limitations": [
         "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
       ],
@@ -45,8 +49,20 @@
           "menuOpen": {
             "type": "boolean"
           },
+          "navAlign": {
+            "enum": [
+              "start",
+              "center"
+            ]
+          },
+          "navLabel": {
+            "type": "string"
+          },
           "productName": {
             "type": "string"
+          },
+          "siteBar": {
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -54,32 +70,34 @@
       "replaced": [],
       "slots": [
         {
-          "name": "[slot=actions]"
-        },
-        {
-          "name": "[slot=logo]"
-        },
-        {
-          "name": "[slot=navigation]"
+          "name": "actions"
         },
         {
           "name": "default"
+        },
+        {
+          "name": "drawer"
+        },
+        {
+          "name": "logo"
+        },
+        {
+          "name": "nav"
+        },
+        {
+          "name": "navigation"
         }
       ],
       "source": {
-        "declarationDigest": "sha256:feeaa2ef1611ac447735ab45664a0ce68566ab499b6809d2616221ebf5de679d",
+        "declarationDigest": "sha256:0621f07751e25697fd8290f40140efd3c80252e0054ce751fd63f140147f9702",
         "declarationPath": "packages/components-angular/dist/AppHeader.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "AppHeaderProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "complete",
       "unresolved": [],
-      "warnings": [
-        "ng-content selector recorded verbatim: [slot=actions]",
-        "ng-content selector recorded verbatim: [slot=logo]",
-        "ng-content selector recorded verbatim: [slot=navigation]"
-      ]
+      "warnings": []
     },
     "react": {
       "bindable": [],
@@ -156,6 +174,12 @@
           "menuOpen": {
             "type": "boolean"
           },
+          "navAlign": {
+            "enum": [
+              "start",
+              "center"
+            ]
+          },
           "navLabel": {
             "description": "aria-label for the primary nav element.",
             "type": "string"
@@ -163,6 +187,9 @@
           "productName": {
             "description": "Sous-titre produit affiché sous le nom (ex. « Design System », « dataviz »).",
             "type": "string"
+          },
+          "siteBar": {
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -170,11 +197,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d13931b04d5e0fdedd3de188d28654d8199e75a225eeb9240f326bd59c329d29",
+        "declarationDigest": "sha256:d7dfad4e402e1d26edcbb7d5a224e7cb792b3e9975a91559b2cba99012ced7e5",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "AppHeaderProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -248,11 +275,13 @@
             "type": "boolean"
           },
           "navAlign": {
-            "description": "Alignement de la nav desktop.\n- `\"start\"` (défaut) : la nav occupe l'espace restant et pousse les actions à droite.\n- `\"center\"` : la nav est centrée absolument entre le logo et les actions.",
             "enum": [
               "start",
               "center"
             ]
+          },
+          "navLabel": {
+            "type": "string"
           },
           "productName": {
             "description": "Sous-titre produit affiché sous le nom (ex. « Design System », « dataviz »).",
@@ -269,6 +298,10 @@
               "medium",
               "wide"
             ]
+          },
+          "siteBar": {
+            "description": "Alignement de la nav desktop.\n- `\"start\"` (défaut) : la nav occupe l'espace restant et pousse les actions à droite.\n- `\"center\"` : la nav est centrée absolument entre le logo et les actions.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -292,11 +325,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:35aa491663e7c914b238fa078f2d98b6f7c02572b53016ebd5e0a3a564076045",
+        "declarationDigest": "sha256:b5b89c62fc2bacc81ff7ea4f7adb5c2b646f0b1f7fb543f7b9c84d24a0204b72",
         "declarationPath": "packages/components-svelte/dist/AppHeader.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AppHeaderProps",
-        "version": "0.75.2"
+        "version": "0.77.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -355,9 +388,21 @@
           "menuOpen": {
             "type": "boolean"
           },
+          "navAlign": {
+            "enum": [
+              "start",
+              "center"
+            ]
+          },
+          "navLabel": {
+            "type": "string"
+          },
           "productName": {
             "description": "Sous-titre produit affiché sous le nom (ex. « Design System », « dataviz »).",
             "type": "string"
+          },
+          "siteBar": {
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -378,11 +423,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:324f74398b60ab2a4304cbd5d0e4b85c1b7dc60e58748d9828717849cca93e1b",
+        "declarationDigest": "sha256:9768ee807f5f3e1b01b6dc84de99d68405bd23d60ce639bea6a00bc567fdfb38",
         "declarationPath": "packages/components-vue/dist/AppHeader.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AppHeaderProps",
-        "version": "0.68.1-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

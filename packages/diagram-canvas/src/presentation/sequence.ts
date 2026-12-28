@@ -184,9 +184,9 @@ function renderFrameTag(frame: SequenceFrame): string {
  * is absolutely positioned and auto-sized, so a percentage would resolve
  * against nothing.
  */
-export function renderSequenceSvg(document: SemanticDocument, geometry: SequenceGeometry): string {
-  const width = Math.ceil(geometry.width);
-  const height = Math.ceil(geometry.height);
+export function renderSequenceSvg(document: SemanticDocument, geometry: SequenceGeometry, displayScale = 1): string {
+  const width = Math.ceil(geometry.width) * displayScale;
+  const height = Math.ceil(geometry.height) * displayScale;
   return `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramSequence" data-sequence-width="${geometry.width}" data-sequence-height="${geometry.height}" aria-hidden="true" width="${width}" height="${height}" viewBox="0 0 ${geometry.width} ${geometry.height}" style="font-family:var(--st-font-sans, sans-serif);color:${INK};fill:currentColor">${renderHeader(geometry)}${renderLifelines(geometry)}${geometry.frames.map(renderFrame).join("")}${geometry.rows.map(renderActivation).join("")}${geometry.rows.map(renderMessage).join("")}${geometry.frames.map(renderFrameTag).join("")}</svg>`;
 }
 

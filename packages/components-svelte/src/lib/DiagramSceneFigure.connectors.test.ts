@@ -8,6 +8,7 @@ import {
   shippedExecutorBindings,
 } from "../../../diagram-canvas/tests/scene-host-fixtures.js";
 import { expectConnectorPaint, scenePaintOrder } from "../../../diagram-canvas/tests/host-support/connectorHostContract.js";
+import { atlasTitles, expectAtlasTitles } from "../../../diagram-canvas/tests/host-support/atlasTitles.js";
 import { flowFixture, flowMeasure } from "../../../diagram-canvas/test-support/flowFixture.js";
 import { legendWordLocales, legendWordsCases } from "../../../diagram-canvas/test-support/legendWordsFixture.js";
 import { nestedZoneFixture } from "../../../diagram-canvas/test-support/nestedZoneFixture.js";
@@ -26,6 +27,13 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth; });
 
 for (const locale of legendWordLocales) {
+  it(`${locale} Svelte keeps the Atlas title size`, async () => {
+    const props = atlasTitles(locale);
+    const { container } = render(DiagramSceneFigure, props);
+    await tick();
+    expectAtlasTitles(container, props);
+  });
+
   it.each(legendWordsCases(locale))(`${locale} Svelte: $name`, async ({ props, rows, authored }) => {
     const { container } = render(DiagramSceneFigure, props);
     await tick();

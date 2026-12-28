@@ -727,7 +727,14 @@ function onItemKeyDown(
 }
 
 function onLevelKeyDown(event: KeyboardEvent, depth: number) {
-  if (!hasCascade.value) return;
+  if (!hasCascade.value) {
+    if (event.key === "Escape" && !event.defaultPrevented && hostContext && hostRef.value?.closest('[aria-modal="true"]')) {
+      event.preventDefault();
+      event.stopPropagation();
+      hostContext.requestClose({ focusTrigger: true });
+    }
+    return;
+  }
   if (event.key === "Escape") {
     if (depth >= 1) {
       // Esc closes the deepest open level only, one level per press,
@@ -944,6 +951,7 @@ const panelDepths = computed(() => [
 
     :role="props.role ?? 'menu'"
     data-menu-level="0"
+    @keydown="onLevelKeyDown($event, 0)"
   >
     <template
       v-for="row in levelRows(0)"
@@ -1141,6 +1149,7 @@ const panelDepths = computed(() => [
           :class="rowClass(row, depth)"
           type="button"
           role="menuitem"
+          :aria-current="row.action?.selected ? 'true' : undefined"
           :data-item-index="row.index"
           :aria-disabled="row.action!.disabled ? 'true' : undefined"
           :disabled="row.action!.disabled"

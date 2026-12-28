@@ -55,11 +55,26 @@ function sourceHash(pkgDir) {
     for (const e of entries) {
       if (SKIP.has(e.name) || SKIP_PREFIXES.some((prefix) => e.name.startsWith(prefix))) continue;
       const p = join(d, e.name);
+      if (p === join(root, "packages/components-react/src/diagram-port")) continue;
       if (e.isDirectory()) walk(p);
       else if (e.isFile()) files.push(p);
     }
   };
   walk(pkgDir);
+  // Both consume the shared diagram styles. The React build also emits
+  // the JSX figure from the Preact sources and its runtime adapters.
+  if (["components-react", "components-angular"].some(name => pkgDir === join(root, "packages", name))) {
+    files.push(join(root, "scripts/build-diagram-styles.mjs"), join(root, "packages/components-preact/scripts/build-styles.mjs"));
+    for (const part of ["Card", "CardHeader", "FoldToggle", "Zone", "ZoneHeader", "SceneFigure", "Drawing", "LinkLayer"]) {
+      files.push(join(root, "packages/components-svelte/src/lib/Diagram" + part + ".svelte"));
+    }
+    if (pkgDir.endsWith("components-react")) {
+      const jsx = join(root, "packages/components-preact");
+      walk(join(jsx, "src/diagram"));
+      for (const part of ["src/DiagramCard.tsx", "src/DiagramZone.tsx", "src/DiagramSceneFigure.tsx",
+        "react/runtime.ts", "react/signals.ts", "scripts/emit-react.mjs"]) files.push(join(jsx, part));
+    }
+  }
   // Vue builds share their compiler/lint implementation at repository level.
   // Include it in the content hash so a restored dist cannot bypass a gate
   // after only a shared script, compiler pin or base TS config changes.
@@ -91,6 +106,9 @@ function storedHash(pkgDir) {
 // A matching source hash cannot make an incomplete restored dist reusable.
 // Check concrete public entry points, including nested export conditions.
 function hasPublishedEntries(workspace) {
+  // The source-level parity guard also needs the emitted JSX after a cache restore.
+  if (workspace.name === "@sentropic/design-system-react" &&
+      !existsSync(join(workspace.dir, "src/diagram-port/DiagramSceneFigure.tsx"))) return false;
   const targets = [];
   const collect = (value) => {
     if (typeof value === "string") targets.push(value);

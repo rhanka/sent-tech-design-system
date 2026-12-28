@@ -1,4 +1,6 @@
 import { isNarrowLayoutWidth } from "./layout/types.js";
+import { DEFAULT_MAX_DISPLAY_SCALE } from "./displayScale.js";
+export { cardDisplayScale, DEFAULT_MAX_DISPLAY_SCALE, themedDisplayScale } from "./displayScale.js";
 
 /**
  * DC-2a camera contract, the pure half (SPEC_EVOL_DC2A §5): maximum display
@@ -11,8 +13,6 @@ import { isNarrowLayoutWidth } from "./layout/types.js";
  * `diagramScene.minReadableScale`; a host resolves the tokens and passes them.
  */
 
-/** Display scale at readout 100 % (Z-5): a 460 × 200 card renders at ≈ 285 × 124 CSS px. */
-export const DEFAULT_MAX_DISPLAY_SCALE = 0.62;
 /**
  * Hard display floor: fit scales down to it, then the viewport scrolls.
  * R7 owner decision (21/11): default to fitting the whole figure down to 30 %.
@@ -160,11 +160,12 @@ export function resolveMinReadableScale(
   minReadableScale = DEFAULT_MIN_READABLE_SCALE,
   maxDisplayScale = DEFAULT_MAX_DISPLAY_SCALE,
 ): number {
-  return Math.max(DEFAULT_MIN_READABLE_SCALE, Math.min(minReadableScale, maxDisplayScale));
+  return Math.min(maxDisplayScale, Math.max(DEFAULT_MIN_READABLE_SCALE, minReadableScale));
 }
 
 export function cameraFit(input: CameraFitInput): CameraFit {
-  const maxZoom = Math.max(DEFAULT_MIN_READABLE_SCALE, input.maxDisplayScale ?? DEFAULT_MAX_DISPLAY_SCALE);
+  const maxZoom = input.maxDisplayScale && input.maxDisplayScale > 0 && Number.isFinite(input.maxDisplayScale)
+    ? input.maxDisplayScale : DEFAULT_MAX_DISPLAY_SCALE;
   // A wide authored composition can be viewed on a phone. Preserve the
   // authored aspect for fit and overview while enforcing the phone floor.
   const phone = !input.fitFullWidth && input.architecture && (input.portrait || isNarrowLayoutWidth(input.viewWidth));

@@ -1,12 +1,13 @@
 // Nested zones, as in the architecture view of the engine: header on top, cards in rows, zones side by side.
+import { DIAGRAM_SCENE_SPACING as spacing } from "../../layout/spacing.generated.js";
 import type { Card, Layout, Rect, Side } from "../model.js";
 import { grid, seated } from "./grid.js";
 import { retained } from "./retained.js";
 import { centres, extent, frozen, hierarchy, labelGap, shift, tracks } from "./tools.js";
 
-const PAD = 34;
+const PAD = spacing.routeSpacing;
 /** Cells given by the author, as in an authored scene of the engine. */
-const authored = grid({ zones: true, pad: 30, columnGap: 104, rowGap: 96, labelRoom: 92 });
+const authored = grid({ zones: true, pad: PAD, labelRoom: spacing.gapBase });
 export const architecture: Layout = {
   prepare: (graph) => (graph.cards.some((card) => card.pins?.cell === true) ? seated(graph) : frozen(graph)),
   place(input) {
@@ -28,8 +29,8 @@ export const architecture: Layout = {
         return { card, own, col: row % 2 === 0 ? seat : across - 1 - seat, row };
       });
       const between = (link: { from: string; to: string }, axis: "col" | "row", at: number) => { const a = cells.find((cell) => inside(link.from, cell.card.id)), b = cells.find((cell) => inside(link.to, cell.card.id)); return a !== undefined && b !== undefined && a !== b && a[axis] !== b[axis] && Math.min(a[axis], b[axis]) === at; };
-      const x = centres(tracks(cells.map((cell) => ({ at: cell.col, extent: cell.own.x }))), (from) => labelGap(input, graph.links, (link) => between(link, "col", from), 104, 64));
-      const y = centres(tracks(cells.map((cell) => ({ at: cell.row, extent: cell.own.y }))), (from) => Math.max(84, ...graph.links.filter((link) => link.label && between(link, "row", from)).map((link) => input.labelSize(link).height + 72)));
+      const x = centres(tracks(cells.map((cell) => ({ at: cell.col, extent: cell.own.x }))), (from) => labelGap(input, graph.links, (link) => between(link, "col", from), spacing.gapMin, spacing.gapBase));
+      const y = centres(tracks(cells.map((cell) => ({ at: cell.row, extent: cell.own.y }))), (from) => Math.max(spacing.gapMinBlock, ...graph.links.filter((link) => link.label && between(link, "row", from)).map((link) => input.labelSize(link).height + 2 * spacing.routeSpacing)));
       const boxes = new Map<string, Rect>();
       for (const cell of cells) {
         const part = parts.get(cell.card.id), size = part ?? input.size(cell.card.id);

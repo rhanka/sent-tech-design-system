@@ -15,14 +15,23 @@ export function textWidth(text: string, role: TextRole, size: number): number {
   return Math.max(0, ...(measured.lineWidths ?? [text.length * base * 0.55])) * size / base;
 }
 
-/** Lines of a text in a width. Words are never cut; the whole text is always kept. */
+/** Prefer whole words. Wrap a single overlong identifier within the fixed card. */
 export function wrapText(text: string, role: TextRole, size: number, width: number): string[] {
   const lines: string[] = [];
   for (const paragraph of text.split("\n")) {
     let line = "";
     for (const word of paragraph.split(/ +/)) {
       const next = line === "" ? word : `${line} ${word}`;
-      if (line !== "" && textWidth(next, role, size) > width) { lines.push(line); line = word; } else line = next;
+      if (textWidth(next, role, size) <= width) { line = next; continue; }
+      if (line) lines.push(line);
+      line = word;
+      if (textWidth(word, role, size) > width) {
+        line = "";
+        for (const character of word) {
+          if (line && textWidth(line + character, role, size) > width) { lines.push(line); line = ""; }
+          line += character;
+        }
+      }
     }
     lines.push(line);
   }

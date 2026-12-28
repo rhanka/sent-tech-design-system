@@ -144,6 +144,8 @@ export interface ArrowPlan { readonly shaft: readonly Shape[]; readonly heads: r
 
 export interface NotationAdapter {
   readonly id: "atlas" | "archimate" | "bpmn" | "simple";
+  /** 100% for an ordinary card, independent of wrapping and group bounds. */
+  readonly maxDisplayScale: number;
   readonly defaultGatewayTitle?: boolean;
   prepare?(card: Card): Card;
   /** Reconcile outlines once neighbours are known, before building the ordered shape tree. */

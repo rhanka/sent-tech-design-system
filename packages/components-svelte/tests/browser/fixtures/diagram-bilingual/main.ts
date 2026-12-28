@@ -1,3 +1,4 @@
+import interUrl from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import {
   ARCHIMATE_CATALOGUE, createDocument, DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
   documentRef, entityRef, enumeration, occurrenceRef, relationRef, text,
@@ -122,7 +123,17 @@ function archimate() {
 
 const target = document.querySelector("main")!;
 const archimateScene = params.get("scene") === "archimate";
-if (!archimateScene) target.style.setProperty("--st-diagramScene-measureLeafTitle", "1");
+
+// The theme names Inter but leaves loading it to the host. Fit the first
+// frame with the same Latin face as the R7 checks, or force a system fallback
+// even on machines with Inter installed.
+if (params.get("font") === "fallback") {
+  document.documentElement.style.setProperty("--st-font-sans", '"DejaVu Sans", "Liberation Sans", Arial, sans-serif');
+} else {
+  const inter = new FontFace("Inter", `url("${interUrl}")`, { weight: "100 900" });
+  document.fonts.add(await inter.load());
+  await document.fonts.ready;
+}
 
 mount(DiagramSceneFigure, {
   target,
@@ -130,7 +141,6 @@ mount(DiagramSceneFigure, {
     ...(archimateScene ? archimate() : atlas()),
     bindings: shippedSceneBindings,
     registry: shippedSceneRegistry,
-    locale,
     labels: { portrait: true },
   },
 });

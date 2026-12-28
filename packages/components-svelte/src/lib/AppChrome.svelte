@@ -7,6 +7,8 @@
     href: string;
     /** Marqué actif (souligné, aria-current=page). */
     active?: boolean;
+    /** A document title in the centre of the bar. Keep the link in the phone menu. */
+    titleOnly?: boolean;
     /** Roles autorisés à voir l'item. Vide/undefined = visible par tous. */
     roles?: string[];
     /** Alias pratique pour un seul rôle autorisé. */
@@ -28,7 +30,25 @@
   export type AppChromeColorMode = "light" | "dark" | "auto";
   export type AppChromeLocale = "fr" | "en";
 
+  export type ChromeAction = {
+    label: string;
+    icon: import("svelte").Component<any>;
+    count?: number;
+    /** Keep this action beside the phone menu trigger, outside the drawer. */
+    mobileBar?: boolean;
+    indicator?: Snippet;
+    description?: string;
+    opensDialog?: boolean;
+    onclick?: () => void;
+    items?: ChromeAction[];
+  };
+
   export interface AppChromeProps {
+    siteBar?: boolean;
+    services?: ChromeAction[];
+    mobileIdentity?: Snippet;
+    closeLabel?: string;
+    modeLabel?: string;
     // ── Marque ──────────────────────────────────────────────────────────────
     /** Nom de marque (défaut « Sentropic »). */
     brandName?: string;
@@ -113,6 +133,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import {
+    Check,
     ChevronDown,
     Github,
     Globe,
@@ -121,9 +142,16 @@
     Palette,
     Sun,
   } from "./lucide/index.js";
+  import Drawer from "./Drawer.svelte";
+  import ChoiceMenu from "./Menu.svelte";
   import AppHeader from "./AppHeader.svelte";
 
   let {
+    siteBar = false,
+    services: providedServices,
+    mobileIdentity,
+    closeLabel = "Close",
+    modeLabel = "Appearance",
     brandName = "Sentropic",
     productName,
     logoSrc,
@@ -132,7 +160,7 @@
     brandLabel,
     nav = [],
     navLabel = "Primary",
-    navAlign = "start",
+    navAlign,
     userRoles = [],
     themes = [],
     theme,
@@ -154,6 +182,10 @@
     class: className,
   }: AppChromeProps = $props();
 
+  const bar = $derived(siteBar || providedServices != null || !!mobileIdentity);
+  const services = $derived(providedServices ?? []);
+  let serviceMenu = $state("");
+  const drawerServices = $derived(services.filter(service => !service.mobileBar));
   let isThemeOpen = $state(false);
   let isLocaleOpen = $state(false);
 
@@ -170,6 +202,14 @@
   function pickTheme(id: string) {
     onThemeChange?.(id);
     isThemeOpen = false;
+  }
+
+  function chooseMode(value: string) {
+    if (value === "auto" || value === "light" || value === "dark") onColorModeChange?.(value);
+  }
+
+  function chooseLocale(value: string) {
+    if (value === "fr" || value === "en") onLocaleChange?.(value);
   }
 
   function pickLocale(value: AppChromeLocale) {
@@ -189,7 +229,7 @@
     return colorModeLabels.light;
   }
 
-  const classes = () => ["st-appChrome", className].filter(Boolean).join(" ");
+  const classes = () => ["st-appChrome", bar && "st-appChrome--siteBar", className].filter(Boolean).join(" ");
   const visibleNav = $derived(
     nav.filter((item) => {
       const allowed = item.roles ?? (item.role ? [item.role] : []);
@@ -208,8 +248,14 @@
     if (!item.disabled && closeDrawer) onMobileMenuToggle?.();
   }
 
+  function focusServiceTrigger(target: EventTarget | null) {
+    if (!(target instanceof Element)) return;
+    target.closest(".st-appChrome__service")?.querySelector<HTMLButtonElement>("button[aria-expanded]")?.focus();
+  }
+
   function closeMenus(target: EventTarget | null) {
     const el = target as Element | null;
+    if (el && !el.closest(".st-appChrome__service")) serviceMenu = "";
     if (isThemeOpen && el && !el.closest(".st-appChrome__themeWrap")) isThemeOpen = false;
     if (isLocaleOpen && el && !el.closest(".st-appChrome__localeWrap")) isLocaleOpen = false;
   }
@@ -219,6 +265,8 @@
   onclick={(e) => closeMenus(e.target)}
   onkeydown={(e) => {
     if (e.key === "Escape") {
+      focusServiceTrigger(e.target);
+      serviceMenu = "";
       isThemeOpen = false;
       isLocaleOpen = false;
     }
@@ -243,6 +291,9 @@
 <!-- ── Nav principale ─────────────────────────────────────────────────────── -->
 {#snippet navContent()}
   {#each visibleNav as item (item.href)}
+    {#if item.titleOnly}
+    <span class="st-appChrome__documentTitle">{item.label}</span>
+    {:else}
     <a
       class="st-appChrome__navLink st-appHeader__navLink"
       class:st-appChrome__navLink--disabled={item.disabled}
@@ -256,6 +307,7 @@
     >
       {item.label}
     </a>
+    {/if}
   {/each}
 {/snippet}
 
@@ -297,14 +349,14 @@
 {#snippet colorModeToggle()}
   <button
     type="button"
-    class="st-appChrome__control st-appChrome__iconControl st-appHeader__control"
+    class="st-appChrome__control st-appChrome__iconControl st-appHeader__control st-appChrome__colorMode"
     onclick={cycleColorMode}
     aria-label={colorModeAriaLabel()}
   >
     {#if colorMode === "dark"}
       <Moon size={16} strokeWidth={2} aria-hidden="true" />
     {:else if colorMode === "light"}
-      <Sun size={16} strokeWidth={2} aria-hidden="true" />
+      <Sun size={16} strokeWidth={bar ? 1.5 : 2} aria-hidden="true" style={bar ? "opacity:0.65" : undefined} />
     {:else}
       <Sun size={16} strokeWidth={1.5} aria-hidden="true" style="opacity:0.65" />
     {/if}
@@ -320,11 +372,13 @@
       onclick={() => (isLocaleOpen = !isLocaleOpen)}
       aria-expanded={isLocaleOpen}
       aria-haspopup="true"
+      style:min-width={bar ? "4.8rem" : undefined}
+      style:justify-content={bar ? "center" : undefined}
       aria-label={localeLabel}
     >
       <Globe size={14} aria-hidden="true" />
       <span>{locale?.toUpperCase()}</span>
-      <ChevronDown size={12} class="st-appChrome__chevron {isLocaleOpen ? 'is-rotated' : ''}" aria-hidden="true" />
+      <ChevronDown size={12} strokeWidth={bar ? 2.35 : 2} class="st-appChrome__chevron {isLocaleOpen ? 'is-rotated' : ''}" aria-hidden="true" />
     </button>
     {#if isLocaleOpen}
       <div class="st-appChrome__menu" role="menu">
@@ -359,20 +413,65 @@
 {/snippet}
 
 <!-- ── Zone de contrôles utilitaires (droite) ─────────────────────────────── -->
+{#snippet serviceControl(service: ChromeAction, descriptionId: string)}
+  <div class="st-appChrome__service st-appChrome__menuWrap">
+    <button type="button" class="st-appHeader__control" class:st-appChrome__iconControl={!service.count}
+      title={service.label} aria-label={service.label + (service.count ? " (" + service.count + ")" : "")}
+      aria-describedby={service.description ? descriptionId : undefined}
+      aria-haspopup={service.opensDialog ? "dialog" : undefined}
+      aria-expanded={service.items ? serviceMenu === service.label : undefined}
+      onclick={() => { serviceMenu = service.items && serviceMenu !== service.label ? service.label : ""; service.onclick?.(); }}>
+      <service.icon size={16} aria-hidden="true" />
+      {#if service.count}{service.count}{/if}
+      {#if service.indicator}<span class="st-appChrome__indicator" aria-hidden="true">{@render service.indicator()}</span>{/if}
+      {#if service.description}<span hidden id={descriptionId}>{service.description}</span>{/if}
+    </button>
+    {#if service.items && serviceMenu === service.label}
+      <div class="st-appChrome__menu">
+        {#each service.items as entry}
+          <button type="button" class="st-appChrome__menuItem" onclick={(event) => { focusServiceTrigger(event.currentTarget); serviceMenu = ""; entry.onclick?.(); }}>
+            <entry.icon size={16} aria-hidden="true" />{entry.label}
+          </button>
+        {/each}
+      </div>
+    {/if}
+  </div>
+{/snippet}
 {#snippet utilityNav()}
   <div class="st-appChrome__utilityNav">
+    {#each services as service, index (service.label)}
+      {@render serviceControl(service, drawerId + "-action-" + index)}
+    {/each}
+    {#if bar && extraSelectors}<div class="st-appChrome__extraSelectors">{@render extraSelectors()}</div>{/if}
     {#if showThemeSelector}{@render themeSelector()}{/if}
     {#if showColorMode}{@render colorModeToggle()}{/if}
     {#if showLocaleSelector}{@render localeSelector()}{/if}
     {#if showGithub}{@render githubLink()}{/if}
     {#if identity}<div class="st-appChrome__identity">{@render identity()}</div>{/if}
-    {#if extraSelectors}<div class="st-appChrome__extraSelectors">{@render extraSelectors()}</div>{/if}
+    {#if !bar && extraSelectors}<div class="st-appChrome__extraSelectors">{@render extraSelectors()}</div>{/if}
   </div>
 {/snippet}
 
 <!-- ── Actions desktop (nav + contrôles dans une barre, burger mobile) ─────── -->
 {#snippet actions()}
   {@render utilityNav()}
+  {#if bar}
+  <div class="st-appChrome__phoneActions">
+    {#each services.filter(entry => entry.mobileBar) as service, index (service.label)}
+      {@render serviceControl(service, drawerId + "-phone-" + index)}
+    {/each}
+    <button
+      type="button"
+      class="st-appChrome__burgerTrigger st-appHeader__control st-appHeader__control--icon"
+      onclick={onMobileMenuToggle}
+      aria-expanded={mobileMenuOpen}
+      aria-controls={drawerId}
+      aria-label={menuLabel}
+    >
+      <Menu size={20} aria-hidden="true" />
+    </button>
+  </div>
+  {:else}
   <button
     type="button"
     class="st-appChrome__burgerTrigger"
@@ -383,6 +482,7 @@
   >
     <Menu size={20} aria-hidden="true" />
   </button>
+  {/if}
 {/snippet}
 
 <div class={classes()}>
@@ -392,11 +492,95 @@
     brandLabel={brandLabel}
     logo={brand}
     nav={navContent}
-    navAlign={navAlign}
+    {navLabel}
+    siteBar={bar}
+    navAlign={navAlign ?? (bar ? "center" : "start")}
     actions={actions}
   />
 
-  {#if mobileMenuOpen}
+  {#if bar}
+  <Drawer siteBar open={mobileMenuOpen} side="right" title={menuLabel} {closeLabel} onclose={onMobileMenuToggle}>
+    {#snippet children()}
+    <nav id={drawerId} class="st-appChrome__drawer" aria-label={navLabel}>
+      {#if visibleNav.length || drawerServices.length}
+      <div class="st-appChrome__drawerSection">
+        {#each visibleNav as item (item.href)}
+          <a
+            class="st-appChrome__drawerLink"
+            class:st-appChrome__navLink--disabled={item.disabled}
+            href={item.disabled ? undefined : item.href}
+            aria-current={item.active ? "page" : undefined}
+            aria-disabled={item.disabled ? "true" : undefined}
+            aria-label={item.ariaLabel}
+            target={item.disabled ? undefined : item.target}
+            rel={navRel(item)}
+            onclick={(event) => handleNavClick(event, item, true)}
+          >
+            {item.label}
+          </a>
+        {/each}
+        {#each drawerServices.flatMap(service => service.items ?? [service]) as entry}
+          <button class="st-appChrome__drawerLink" type="button" onclick={() => { onMobileMenuToggle?.(); entry.onclick?.(); }}>
+            <entry.icon size={17} aria-hidden="true" />{entry.label + (entry.count ? " (" + entry.count + ")" : "")}
+          </button>
+        {/each}
+      </div>
+      {/if}
+
+      {#if showThemeSelector}
+        <div class="st-appChrome__drawerSection">
+          <span class="st-appChrome__drawerLabel">{themeLabel}</span>
+          <div class="st-appChrome__drawerSwitcher">
+            {#each themes as option (option.id)}
+              <button
+                type="button"
+                class="st-appChrome__drawerBtn"
+                class:is-active={theme === option.id}
+                onclick={() => { onThemeChange?.(option.id); onMobileMenuToggle?.(); }}
+              >
+                {option.label}
+              </button>
+            {/each}
+          </div>
+        </div>
+      {/if}
+
+      {#if showColorMode}
+        <div class="st-appChrome__drawerSection">
+          <span class="st-appChrome__drawerLabel">{modeLabel}</span>
+          <ChoiceMenu
+            label={modeLabel}
+            items={colorModeChoices.map(value => ({
+              label: colorModeLabels[value], value, selected: colorMode === value,
+              icon: colorMode === value ? Check : undefined
+            }))}
+            onselect={chooseMode}
+          />
+        </div>
+      {/if}
+
+      {#if showLocaleSelector}
+        <div class="st-appChrome__drawerSection">
+          <span class="st-appChrome__drawerLabel">{localeLabel}</span>
+          <ChoiceMenu
+            label={localeLabel}
+            items={localeChoices.map(value => ({
+              label: value === "fr" ? "Français" : "English", value, selected: locale === value,
+              icon: locale === value ? Check : undefined
+            }))}
+            onselect={chooseLocale}
+          />
+        </div>
+      {/if}
+
+      {#if showGithub}<a class="st-appChrome__drawerLink" href={githubHref} rel="noreferrer" target="_blank">{githubLabel}</a>{/if}
+    </nav>
+    {/snippet}
+    {#snippet footer()}
+      {#if mobileIdentity}{@render mobileIdentity()}{:else if identity}{@render identity()}{/if}
+    {/snippet}
+  </Drawer>
+  {:else if mobileMenuOpen}
     <nav id={drawerId} class="st-appChrome__drawer" aria-label={navLabel}>
       <div class="st-appChrome__drawerSection">
         {#each visibleNav as item (item.href)}
@@ -483,9 +667,6 @@
 </div>
 
 <style>
-  /* Le markup, les classes et les tokens sont byte-identiques entre svelte/
-     react/vue : la source de vérité du CSS est le bloc publié (styles.css).
-     Ce <style> scoped ne fait que rendre la démo Svelte autonome. */
   .st-appChrome {
     position: sticky;
     top: 0;
@@ -710,6 +891,17 @@
     color: var(--st-semantic-text-on-emphasis, var(--st-semantic-surface-default));
   }
 
+  /* On touch screens :hover can stick to the opener after the drawer takes
+     focus. Only keyboard focus should leave a ring on these shortcuts. */
+  @media (hover: none) {
+    .st-appChrome__phoneActions .st-appHeader__control[aria-haspopup="dialog"]:hover:not(:focus-visible) {
+      background: var(--st-semantic-surface-default);
+      border-color: var(--st-semantic-border-subtle);
+      box-shadow: none;
+      color: var(--st-semantic-text-secondary);
+    }
+  }
+
   @media (max-width: 767px) {
     .st-appChrome__utilityNav {
       display: none;
@@ -728,5 +920,92 @@
     .st-appChrome__burgerTrigger {
       display: none;
     }
+  }
+  .st-appChrome--siteBar { --st-component-drawer-width: min(24rem, calc(100vw - 26px)); }
+  .st-appChrome--siteBar :global(.st-appChrome__header .st-appHeader__bar) { height: calc(5rem - 1px); }
+  .st-appChrome--siteBar .st-appChrome__utilityNav { gap: var(--st-spacing-2, .5rem); }
+  @media (any-pointer: coarse) {
+    .st-appChrome--siteBar .st-appChrome__utilityNav :global(.st-appHeader__control),
+    .st-appChrome--siteBar .st-appChrome__identity :global(.st-identityMenu__trigger),
+    .st-appChrome--siteBar .st-appChrome__identity :global(.st-identityMenu__loginCompact) { position: relative; }
+    .st-appChrome--siteBar .st-appChrome__utilityNav :global(.st-appHeader__control)::after,
+    .st-appChrome--siteBar .st-appChrome__identity :global(.st-identityMenu__trigger)::after,
+    .st-appChrome--siteBar .st-appChrome__identity :global(.st-identityMenu__loginCompact)::after {
+      content: "";
+      position: absolute;
+      inset: -5px;
+    }
+  }
+  .st-appChrome--siteBar .st-appChrome__menuWrap { display: inline-flex; }
+  .st-appChrome--siteBar .st-appChrome__menu { width: max-content; }
+  .st-appChrome--siteBar .st-appChrome__identity { display: flex; }
+  .st-appChrome__phoneActions { display: none; align-items: center; gap: var(--st-spacing-2, .5rem); }
+  .st-appChrome__indicator { position: absolute; display: flex; inset-block-start: -1px; inset-inline-end: -2px; }
+  .st-appChrome__documentTitle { color: var(--st-semantic-text-primary); font-weight: 650; line-height: 1; }
+  :global([data-color-mode="dark"]) .st-appChrome--siteBar .st-appChrome__brandMark { filter: brightness(0) invert(1); }
+  .st-appChrome--siteBar .st-appChrome__burgerTrigger {
+    position: relative;
+    background: var(--st-semantic-surface-default);
+    border: 1px solid var(--st-semantic-border-subtle);
+    border-radius: var(--st-radius-md, .375rem);
+    padding: 0;
+  }
+  .st-appChrome--siteBar .st-appChrome__drawer {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    display: flex;
+    gap: 1rem;
+    font-size: .875rem;
+    --st-component-menu-fontSize: .875rem;
+    --st-component-selectableRow-selectedBackground: transparent;
+    --st-component-selectableRow-selectedText: var(--st-semantic-text-primary);
+  }
+  .st-appChrome--siteBar .st-appChrome__drawerSection { gap: .125rem; }
+  .st-appChrome--siteBar .st-appChrome__drawerLink { font-size: .875rem; }
+
+  .st-appChrome__drawer :global(.st-menu) {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    max-width: none;
+    padding: 0;
+  }
+  .st-appChrome__drawer :global(.st-menu__item) {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    min-height: 2.25rem;
+    padding: .375rem 0;
+    border-radius: 0;
+  }
+  .st-appChrome__drawer :global(.st-menu__itemLabel) {
+    flex: 1;
+  }
+  .st-appChrome__drawer :global(.st-menu__item:focus-visible) {
+    outline: 2px solid var(--st-semantic-border-interactive);
+    outline-offset: -2px;
+  }
+  button.st-appChrome__drawerLink {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    min-height: 2.25rem;
+    font: inherit;
+  }
+  @media (max-width: 767px) {
+    .st-appChrome__phoneActions { display: inline-flex; }
+    .st-appChrome__phoneActions .st-appHeader__control::after { content: ""; position: absolute; inset: -4px; }
+    .st-appChrome__phoneActions .st-appChrome__burgerTrigger::after { inset: -5px; }
+    .st-appChrome--siteBar :global(.st-appChrome__header .st-appHeader__bar) { height: calc(4rem - 1px); padding: 0 1rem; }
+    .st-appChrome--siteBar :global(.st-appChrome__header .st-appHeader__nav) { display: none; }
+  }
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .st-appChrome--siteBar :global(.st-appChrome__header .st-appHeader__nav--center) {
+      position: static; transform: none; flex: 1; justify-content: center; min-width: 0;
+    }
+    .st-appChrome--siteBar .st-appChrome__navLink { display: block; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   }
 </style>

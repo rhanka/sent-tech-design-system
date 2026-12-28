@@ -1,4 +1,5 @@
 import {
+  ARROWHEAD_KINDS,
   CURRENT_SCHEMA_VERSION,
   DIAGRAM_PRESENTATION_CONTRACT_PIN,
   DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
@@ -31,6 +32,7 @@ import {
   LINK_LEGEND_ROW_HEIGHT,
   linkLegendSwatchGeometry,
   linkStyleKey,
+  measureSceneLinkLegend,
   rectsIntersect,
   resolveLegendKeySwatch,
 } from "../../src/index.js";
@@ -41,6 +43,23 @@ import { r7AuthoredLegendFixture } from "../../test-support/r7AuthoredLegendFixt
 import { legendWordLocales, legendWordsCases } from "../../test-support/legendWordsFixture.js";
 
 const measureLines = cardLineMeasurer(sceneCardMeasure(defaultCardMeasure));
+
+it("counts ArchiMate relations by type and preserves open and filled arrowheads", () => {
+  const serving = { archimate: { type: "serving", style: { target: "open" } } } as const;
+  const triggering = { archimate: { type: "triggering", style: { target: "arrow" } } } as const;
+  const input = {
+    edges: [triggering, serving, serving], measureLines,
+    contentBounds: { x: 0, y: 0, width: 500, height: 300 },
+  };
+  expect(buildSceneLinkLegend(input)).toBeUndefined();
+  const rows = buildSceneLinkLegend({ ...input, anchor: "right" })!.entries;
+  expect(rows.map(row => [row.label, row.count])).toEqual([["Serving", 2], ["Triggering", 1]]);
+  const open = linkLegendSwatchGeometry(rows[0]!);
+  const filled = linkLegendSwatchGeometry(rows[1]!);
+  expect(open.arrowFill).toBe("none");
+  expect(open.arrowStroke).toBe(open.stroke);
+  expect(filled.arrowFill).toBe(filled.stroke);
+});
 
 for (const locale of legendWordLocales) {
   it(`${locale}: the full generated vocabulary uses meaning`, () => {
@@ -117,6 +136,50 @@ function multiStyleFixture() {
 }
 
 describe("automatic link-style legend (DE-2 step 4)", () => {
+  it("keeps every registry arrowhead alone and preserves first appearance for tied legend rows", () => {
+    for (const arrowhead of ARROWHEAD_KINDS) {
+      const edges = [{ arrowhead }];
+      const key = `solid:${arrowhead}:default`;
+      expect(collectLinkLegendStyles(edges)).toMatchObject([{ key, count: 1 }]);
+      const legend = measureSceneLinkLegend({ edges, measureLines });
+      if (arrowhead === "arrow") expect(legend).toBeUndefined();
+      else expect(legend?.entries).toMatchObject([
+        { key, count: 1, label: arrowhead === "none" ? "Link · Undirected" : "Link" },
+      ]);
+    }
+
+    const edges = [
+      { arrowhead: "diamond-filled", strokeStyle: "dashed" },
+      { arrowhead: "none" },
+      { arrowhead: "dot-filled", emphasis: "emphasis" },
+      { arrowhead: "none", emphasis: "emphasis" },
+      { arrowhead: "diamond-hollow" },
+      { arrowhead: "arrow" },
+      { arrowhead: "triangle-hollow" },
+      { arrowhead: "arrow-open-sm" },
+      { arrowhead: "diamond-hollow" },
+      { arrowhead: "arrow-half-open" },
+      { arrowhead: "arrow-open" },
+    ] as const;
+    // A non-basic head ties with "none" from the preceding emphasis or stroke group.
+    const rows = [
+      ["solid:diamond-hollow:default", 2, "Link"],
+      ["solid:triangle-hollow:default", 1, "Link"],
+      ["solid:arrow-open-sm:default", 1, "Link"],
+      ["solid:arrow-half-open:default", 1, "Link"],
+      ["solid:arrow-open:default", 1, "Link"],
+      ["solid:arrow:default", 1, "Link"],
+      ["solid:none:default", 1, "Link · Undirected"],
+      ["solid:dot-filled:emphasis", 1, "Emphasis"],
+      ["dashed:diamond-filled:default", 1, "Proposed link"],
+      ["solid:none:emphasis", 1, "Emphasis · Undirected"],
+    ] as const;
+    expect(collectLinkLegendStyles(edges).map(({ key, count }) => [key, count]))
+      .toEqual(rows.map(([key, count]) => [key, count]));
+    expect(measureSceneLinkLegend({ edges, measureLines })?.entries.map(({ key, count, label }) => [key, count, label]))
+      .toEqual(rows);
+  });
+
   it("omits the legend for zero edges or only standard connectors", () => {
     expect(collectLinkLegendStyles([])).toEqual([]);
     expect(collectLinkLegendStyles([{}, { strokeStyle: "solid", arrowhead: "arrow" }, { arrowhead: "arrow", emphasis: "default" }]))

@@ -1,12 +1,13 @@
 // Process flow. Lanes are rows, steps advance from left to right, a lane keeps its header on its left
 // so that a link enters from above without meeting a header. A sub-process that is open is a step
 // with steps inside.
+import { DIAGRAM_SCENE_SPACING as spacing } from "../../layout/spacing.generated.js";
 import type { Card, Guide, Layout, LayoutInput, Rect, Side, Vec } from "../model.js";
 import { centres, extent, hierarchy, labelGap, PAD, ranksOf, shift, tracks, type Slot } from "./tools.js";
 
 /** Cards beside the flow: they never take a column of their own. */
 const SIDE = new Set(["data", "data-input", "data-output", "document", "annotation"]);
-const COLUMN_GAP = 84, ROOT_GAP = 104, ROW_GAP = 30;
+const COLUMN_GAP = spacing.gapMin, ROOT_GAP = spacing.zoneGutter, ROW_GAP = spacing.labelBand;
 
 interface Placed { readonly boxes: Map<string, Rect>; readonly headers: Map<string, Side> }
 

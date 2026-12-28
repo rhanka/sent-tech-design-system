@@ -1,4 +1,5 @@
 // Rows and columns: the common ground of lifecycle, class and entity views. Containers group cells.
+import { DIAGRAM_SCENE_SPACING as spacing } from "../../layout/spacing.generated.js";
 import type { Card, Graph, Guide, Layout, LayoutInput, LayoutPlan, Link, Rect, Side } from "../model.js";
 import { boxAt, centres, extent, hierarchy, labelGap, ranksOf, tracks, union } from "./tools.js";
 
@@ -37,16 +38,44 @@ export const grid = (options: GridOptions = {}): Layout => ({
     const groups = graph.cards.filter(h.open);
     const pad = options.pad ?? 26;
     const at = (link: Link) => ({ a: cells.get(link.from), b: cells.get(link.to) });
-    // A gap also holds the frame of two neighbouring groups.
-    const grouped = groups.length > 0 ? 2 * pad + input.gap + 34 : 0;
-    const head = groups.length > 0 ? Math.max(...groups.map((group) => input.frame(group.id, "top").top)) : 0;
+    // A group needs padding at its edges only. Charging every interior
+    // row for the header leaves a blank header-sized strip between cards.
+    const edges = groups.map(group => {
+      const inside = cards.filter(c => c.parent === group.id).map(c => cells.get(c.id)!);
+      return {
+        first: Math.min(...inside.map(p => p.col)), last: Math.max(...inside.map(p => p.col)),
+        top: Math.min(...inside.map(p => p.row)), bottom: Math.max(...inside.map(p => p.row)),
+        header: input.frame(group.id, "top").top,
+      };
+    });
     // On a contiguous grid, make room for both domain insets and the pill.
     const room = groups.length && input.gap === 0 ? 2 * pad + 24 : 52;
-    const cols = tracks([...cells].map(([id, cell]) => ({ at: cell.col, extent: extent(input, id).x })));
+    // A half-column represents a common superclass centred on its two
+    // children. It doesn't reserve another column in the children's row.
+    const columns = new Set([...cells.values()].map(c => c.col));
+    const between = (col: number) => !Number.isInteger(col) &&
+      columns.has(Math.floor(col)) && columns.has(Math.ceil(col));
+    const cols = tracks([...cells].filter(([, c]) => !between(c.col))
+      .map(([id, cell]) => ({ at: cell.col, extent: extent(input, id).x })));
     const rows = tracks([...cells].map(([id, cell]) => ({ at: cell.row, extent: extent(input, id).y })));
-    const x = centres(cols, (from) => Math.max(grouped, labelGap(input, graph.links, (link) => { const { a, b } = at(link); return a !== undefined && b !== undefined && a.col !== b.col && Math.min(a.col, b.col) === from; }, options.columnGap ?? 96, options.labelRoom ?? room)));
-    const y = centres(rows, (from) => Math.max(groups.length > 0 ? 2 * pad + input.gap + head + 30 : 0, options.rowGap ?? 96, ...graph.links.filter((link) => { const { a, b } = at(link); return link.label !== undefined && a !== undefined && b !== undefined && a.row !== b.row && Math.min(a.row, b.row) === from; }).map((link) => input.labelSize(link).height + 72)));
-    const boxes = new Map<string, Rect>([...cells].map(([id, cell]) => [id, boxAt(input, id, x.at.get(cell.col)!, y.at.get(cell.row)!)]));
+    const x = centres(cols, (from, to) => {
+      const borders = Number(edges.some(g => g.last === from)) + Number(edges.some(g => g.first === to));
+      return Math.max(borders * pad + (borders ? spacing.gapBase : 0), labelGap(input, graph.links, link => {
+        const { a, b } = at(link);
+        return !!a && !!b && a.col !== b.col && Math.min(a.col, b.col) === from;
+      }, options.columnGap ?? spacing.gapMin, options.labelRoom ?? room));
+    });
+    const y = centres(rows, (from, to) => {
+      const header = Math.max(0, ...edges.filter(g => g.top === to).map(g => g.header));
+      const borders = Number(edges.some(g => g.bottom === from)) + Number(header > 0);
+      return Math.max(borders * pad + header + (borders ? spacing.gapBase : 0), options.rowGap ?? spacing.gapMinBlock,
+        ...graph.links.filter(link => {
+          const { a, b } = at(link);
+          return link.label !== undefined && !!a && !!b && a.row !== b.row && Math.min(a.row, b.row) === from;
+        }).map(link => input.labelSize(link).height + 2 * spacing.routeSpacing));
+    });
+    const cx = (col: number) => x.at.get(col) ?? (x.at.get(Math.floor(col))! + x.at.get(Math.ceil(col))!) / 2;
+    const boxes = new Map<string, Rect>([...cells].map(([id, cell]) => [id, boxAt(input, id, cx(cell.col), y.at.get(cell.row)!)]));
     const headers = new Map<string, Side>();
     const wrap = (group: Card): Rect => {
       const known = boxes.get(group.id);
@@ -64,4 +93,4 @@ export const grid = (options: GridOptions = {}): Layout => ({
 });
 
 /** Domain spacing shared by lazy and synchronous view planning. */
-export const erd = grid({ rowGap: 92, columnGap: 150, pad: 28 });
+export const erd = grid({ columnGap: spacing.gapMin + 2 * spacing.routeSpacing, pad: spacing.routeSpacing });

@@ -1,3 +1,4 @@
+import { views } from "./gallery-data.js";
 import { planView, readBpmn, serializeView } from "@sentropic/diagram-canvas/views";
 import { viewFixtures, fixtureNotations, bpmnFixtures, files } from "@sentropic/diagram-canvas/views/fixtures";
 
@@ -85,7 +86,7 @@ export async function suite(mount) {
     arrow.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     check(events.slice(-2).every(e => e.join() === "navigate,payment"), "keyboard navigation");
     await show({ ...initial, locale: "en", collapsed: [], selected: "runtime", labels: { fit: "Frame" } });
-    check(control("Frame") && control("Actual size"), "English / overrides");
+    check(control("Frame") && control("100 %"), "English / overrides");
     const card = main.querySelector('[data-card="runtime"]');
     check(card.getAttribute("aria-current") === "true", "controlled selection");
     card.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
@@ -147,5 +148,12 @@ export async function suite(mount) {
     await verify({ ...props, collapsed: ["prepare"] });
   };
   const small = () => show({ scene: { cards: cards.slice(0, 1), links: [] }, prefix: "one-", locale: "fr" });
-  window.testView = { sweep, behavior, events, flat, small, file: () => show({ scene: files.commande, prefix: "one-", locale: "fr" }), show: (index, mode) => show(example(viewFixtures[index], mode)) };
+  const cases = views.flatMap(({ layout }) => (layout === "file" ? ["bpmn"] : fixtureNotations).map(n => [layout, n]));
+  const gallery = async (layout, notation) => {
+    const { title, scene } = views.find(view => view.layout === layout);
+    const props = { title, scene, layout, notation, prefix: "sizes-", locale: "fr" };
+    await show(props);
+    await verify(props);
+  };
+  window.testView = { cases, gallery, sweep, behavior, events, flat, small, file: () => show({ scene: files.commande, prefix: "one-", locale: "fr" }), show: (index, mode) => show(example(viewFixtures[index], mode)) };
 }

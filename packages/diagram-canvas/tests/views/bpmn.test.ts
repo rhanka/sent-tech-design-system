@@ -1,3 +1,4 @@
+import { DIAGRAM_SCENE_SPACING } from "../../src/layout/spacing.generated.js";
 import { expect, it } from "vitest";
 import { planView, readBpmn, serializeView, type Graph, type Shape } from "../../src/views/index.js";
 import { bpmnFixtures, files, viewFixtures } from "../../src/views/fixtures/index.js";
@@ -157,7 +158,7 @@ it("uses one shared lane edge, retains gaps for other notations, and separates p
   }
   const pools: Graph = { cards: ["first", "second"].map(id => ({ id, type: "pool", title: id })), links: [] };
   const { facts } = await planView(pools, base);
-  expect(facts.boxes[1]!.rect.y - facts.boxes[0]!.rect.height).toBeCloseTo(104);
+  expect(facts.boxes[1]!.rect.y - facts.boxes[0]!.rect.height).toBeCloseTo(DIAGRAM_SCENE_SPACING.zoneGutter);
 });
 
 for (const [name, xml] of Object.entries(files)) {

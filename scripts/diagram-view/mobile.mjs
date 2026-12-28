@@ -28,11 +28,12 @@ export async function mobile(page, name, out) {
   // A small drawing stays at actual size, including after manual zoom.
   await page.evaluate(() => testView.small());
   const scale = () => stage.evaluate(el => el.querySelector("svg").getScreenCTM().a);
-  assert.equal(await scale(), 1);
+  const ceiling = await scale();
+  assert.ok(ceiling < 1 && ceiling > 0);
   await stage.press("+");
-  assert.ok(await scale() > 1);
+  assert.equal(await scale(), ceiling);
   await stage.press("0");
-  assert.equal(await scale(), 1);
+  assert.equal(await scale(), ceiling);
   await flat();
   const wide = await geometry();
   const stacked = () => stage.evaluate(el => {

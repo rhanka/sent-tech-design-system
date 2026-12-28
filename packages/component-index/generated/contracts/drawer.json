@@ -1,8 +1,8 @@
 {
   "componentId": "drawer",
   "contractSource": "derived",
-  "digest": "sha256:a3215c9682b697887099e3eaf67b9fe3ddef4148b6ab82cf1304b728050ae753",
-  "entryDigest": "sha256:e66c1cf7395ed995eda95374a3d6ae2d4d79606bd61b462fa5e7c66ab2a89905",
+  "digest": "sha256:47d844e220b50c13e34151442eedb559f55b3feeec97600bf74eb9085206c04c",
+  "entryDigest": "sha256:7e791f0c2d1b8be0e70a77c2e4a278a940300cbf6dc057c9fd0c4806d8fe4fd1",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -29,6 +29,9 @@
             "type": "string"
           },
           "footer": {},
+          "fullBleed": {
+            "type": "boolean"
+          },
           "open": {
             "type": "boolean"
           },
@@ -38,6 +41,9 @@
               "right",
               "bottom"
             ]
+          },
+          "siteBar": {
+            "type": "boolean"
           },
           "title": {
             "type": "string"
@@ -62,11 +68,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:ebcd897150b8cb74aa3b7f5fdc0da1bbfb7a62b80e9ab28624a4a2ebaef0d189",
+        "declarationDigest": "sha256:5ec13d04bf997cee41854de505f43d34f38ecf7923e4832b6df325ed27a5f0b8",
         "declarationPath": "packages/components-angular/dist/Drawer.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DrawerProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -112,15 +118,21 @@
           "closeLabel": {
             "type": "string"
           },
+          "fullBleed": {
+            "type": "boolean"
+          },
           "open": {
             "type": "boolean"
           },
           "placement": {
             "enum": [
-              "left",
               "right",
-              "bottom"
+              "bottom",
+              "left"
             ]
+          },
+          "siteBar": {
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -128,11 +140,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d13931b04d5e0fdedd3de188d28654d8199e75a225eeb9240f326bd59c329d29",
+        "declarationDigest": "sha256:d7dfad4e402e1d26edcbb7d5a224e7cb792b3e9975a91559b2cba99012ced7e5",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DrawerProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -173,6 +185,10 @@
           "description": {
             "type": "string"
           },
+          "fullBleed": {
+            "description": "Allow a navigation surface to supply its own heading and close control.",
+            "type": "boolean"
+          },
           "open": {
             "type": "boolean"
           },
@@ -182,6 +198,9 @@
               "right",
               "bottom"
             ]
+          },
+          "siteBar": {
+            "type": "boolean"
           },
           "title": {
             "type": "string"
@@ -202,11 +221,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:ee905b5065c9d01d5cfff5c4dec77797fe42e626a3e3bd43cd3771ed897b15e8",
+        "declarationDigest": "sha256:b43c24fe874a3ed2fe8a758109ccdf3f783479b5c543e36c0042f40ddd63e79e",
         "declarationPath": "packages/components-svelte/dist/Drawer.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DrawerProps",
-        "version": "0.75.2"
+        "version": "0.77.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -242,6 +261,9 @@
           "description": {
             "type": "string"
           },
+          "fullBleed": {
+            "type": "boolean"
+          },
           "open": {
             "type": "boolean"
           },
@@ -251,6 +273,9 @@
               "right",
               "bottom"
             ]
+          },
+          "siteBar": {
+            "type": "boolean"
           },
           "title": {
             "type": "string"
@@ -268,11 +293,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:9c9b348dff6145a45770760e3a4c59a78934616b32d2ebb0f384955c01d8cb8f",
+        "declarationDigest": "sha256:335cd4790e019e2b86fe36f023b2d27c8428c1eeb410887f6553c0d05fe50363",
         "declarationPath": "packages/components-vue/dist/Drawer.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DrawerProps",
-        "version": "0.68.1-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

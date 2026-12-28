@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { measureRenderedSceneFont as svelteMeasure } from '../../components-svelte/src/lib/diagramFontMeasure.js';
 import { measureRenderedSceneFont as vueMeasure } from './diagramFontMeasure.js';
 import { measureRenderedSceneFont as preactMeasure } from '../../components-preact/src/diagram/diagramFontMeasure.js';
-import type { SceneModel } from '@sentropic/diagram-canvas/diagramSceneModel';
+import type { SceneModel, ScenePresentation } from '@sentropic/diagram-canvas/diagramSceneModel';
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from '@sentropic/diagram-canvas/diagramCardModel';
 import { hCondInput } from '../../diagram-canvas/tests/layout/dc2a/h-cond.js';
 import { layoutScene, resolveScene } from '@sentropic/diagram-canvas/diagramSceneModel';
@@ -42,7 +42,45 @@ for (const [host, measure] of [['Svelte', svelteMeasure], ['Vue', vueMeasure], [
     measure(frame, scene, sceneCardMeasure(defaultCardMeasure))?.edgeLabel?.('Link', 500, 1);
     expect(context.font).toContain('20px');
   });
-  it(`uses the ${host} leaf title font only when the figure opts in`, () => {
+  it(`refits a wrapped ${host} title only once and respects explicit clipping`, () => {
+    const frame = document.createElement('div');
+    frame.innerHTML = '<div class="st-diagramCard" data-scene-kind="card" data-scene-occurrence="task"><span class="st-diagramCard-title">Coordination interservices</span></div>';
+    const title = frame.querySelector('span')!;
+    const presentation = { form: 'card', completeTitle: true };
+    const scene = { nodes: [{ occurrence: 'task', presentation }] } as unknown as SceneModel;
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ measureText: () => ({ width: 100 }) } as never);
+    Object.defineProperties(title, { clientWidth: { value: 120 }, clientHeight: { value: 20 } });
+    const first = measure(frame, scene)!;
+    expect(first.refitOverflowingTitle?.(frame, scene)).toBeUndefined();
+    Object.defineProperty(title, 'scrollHeight', { value: 40 });
+    const refitted = first.refitOverflowingTitle?.(frame, scene);
+    expect(refitted).toBeTypeOf('function');
+    expect(refitted?.refitOverflowingTitle).toBeUndefined();
+    presentation.completeTitle = false;
+    expect(first.refitOverflowingTitle?.(frame, scene)).toBeUndefined();
+  });
+  it(`prewarms ${host} leaf titles at the theme size when only a compact zone is visible`, () => {
+    const frame = document.createElement('div');
+    frame.innerHTML = `<div data-scene-kind="zone"><div class="st-diagramCard">
+      <span class="st-diagramCard-title" style="font:700 24px Inter">Zone</span>
+    </div></div>`;
+    const context = { font: '', measureText: () => ({ width: 100 }) };
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never);
+    const cards = (completeTitle: boolean) => ({
+      entities: { leaf: { form: 'card', completeTitle, text: { title: 'Leaf' } } },
+    } as unknown as ScenePresentation);
+    const probe = (prewarm?: ScenePresentation, size?: string) => {
+      const sample = frame.cloneNode(true) as HTMLElement;
+      if (size) sample.querySelector('span')!.style.setProperty('--st-component-diagramCard-titleFontSize', size);
+      measure(sample, {} as SceneModel, undefined, { prewarm })?.('Leaf', 'title', 1000, 1);
+      return context.font;
+    };
+    expect(probe()).toContain('24px');
+    expect(probe(cards(false))).toContain('24px');
+    expect(probe(cards(true))).toContain('32px');
+    expect(probe(cards(true), '30px')).toContain('30px');
+  });
+  it(`uses the ${host} leaf title font when explicitly requested`, () => {
     const frame = document.createElement('div');
     frame.innerHTML = `<div class="st-diagramCard"><span class="st-diagramCard-title" style="font:700 24px Inter">Zone</span></div>
       <div class="st-diagramCard" data-scene-kind="card"><span class="st-diagramCard-title" style="font:700 20px Inter">Leaf</span></div>`;

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
+import { build } from 'esbuild';
 import { chromium } from 'playwright';
 import { render, scenes } from './scenes.mjs';
 import { measure, inspectPaint } from './measure.mjs';
@@ -11,6 +12,44 @@ const baseline = process.argv[3];
 if (record) assert.ok(baseline && !process.env.CI, 'Reference capture needs the a585bdc79 renders and a local review');
 const read = file => readFileSync(file, 'utf8');
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+
+// Independent of --record. Each digest comes from c35c71f99 and covers
+// every occurrence, including line text, size, weight and baseline.
+async function checkGovernance(page) {
+  const bundle = await build({
+    entryPoints: ['tools/r7-contract/governance.mjs'], bundle: true, write: false,
+    platform: 'browser', format: 'iife', globalName: 'governanceProbe', tsconfigRaw: {},
+  });
+  await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  const drawings = await page.evaluate(font => governanceProbe.measureGovernance(font), font);
+  const boxes = {
+    1440: '3133cd55abd6b23907008d2f', 390: '7050df0dd9a5b6272a8b967f',
+    320: '8f8e5f2eb6b44d2d1b4cf7d6', folded: '1abb3177babc46454b5d840e',
+  };
+  const routes = {
+    1440: 'ce78955766cfb9ed215725cd', 390: '092be76212e8cdb3185b175f',
+    320: '4375e3c46340cde552bce73b', folded: 'fbf2731a6cda36e6c62d220f',
+  };
+  // Captured in this runner with Chromium's --font-render-hinting=none.
+  const titles = {
+    wide: ['acce2143071839bf94b01ad5', '11390d5675430624d3a95528'],
+    inter: ['ce89b86e583876c46466c211', '11390d5675430624d3a95528'],
+    system: ['869742a298f028732a1610bf', '6445755e4afb056d4dc401db'],
+    fallback: ['bef6f99fec6a8105ce85a029', '6445755e4afb056d4dc401db'],
+  };
+  const digest = value => hash(JSON.stringify(value)).slice(0, 24);
+  assert.equal(drawings.length, 24);
+  for (const drawing of drawings) {
+    const { name, targetWidth, folded } = drawing;
+    const key = folded ? 'folded' : targetWidth;
+    const label = 'governance ' + name + ' ' + targetWidth + (folded ? ' folded' : ' open');
+    assert.equal(digest(drawing.boxes), boxes[key], label + ' boxes');
+    assert.equal(digest(drawing.titles), titles[name][Number(folded)], label + ' titles');
+    assert.equal(digest(drawing.routes), routes[key], label + ' routes');
+  }
+  console.log('Verified', drawings.length, 'governance layouts against c35c71f99');
+}
+
 const expected = record ? {} : JSON.parse(read(dir + '/measurements.json'));
 const output = { baseline: 'a585bdc795740c10a326bcb45963a1ff17396698', cases: {} };
 const font = readFileSync('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2').toString('base64');
@@ -67,6 +106,9 @@ const browser = await chromium.launch({ args: ['--font-render-hinting=none', '--
 const page = await browser.newPage({ deviceScaleFactor: 1 });
 const failures = [];
 try {
+  const probe = await browser.newPage();
+  await checkGovernance(probe);
+  await probe.close();
   for (const name of Object.keys(scenes)) for (const width of [1440, 390]) for (const folded of [true, false]) {
     const key = [name, width, folded ? 'folded' : 'open'].join('-');
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });

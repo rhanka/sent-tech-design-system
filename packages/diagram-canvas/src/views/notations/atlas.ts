@@ -1,4 +1,5 @@
 // atlas: the engine's own card and zone geometry, returned as a plan. No value is redefined here.
+import { DEFAULT_MAX_DISPLAY_SCALE } from "../../displayScale.js";
 import { STEP } from "../stepTypes.js";
 import { anatomyCardGeometry, anatomyZoneGeometry, layoutCard, layoutZone, zoneCollapsedCardProps, type DiagramCardProps, type DiagramZoneProps, type LaidOutLine } from "../../presentation/diagramCardModel.js";
 import { getDiagramGlyph } from "../../presentation/registry.js";
@@ -208,7 +209,7 @@ const own = (card: Card): Card => (pin(card, "native") === true ? card : { ...ca
 
 export const atlas: NotationAdapter = {
   defaultGatewayTitle: true,
-  id: "atlas", gap: 18,
+  id: "atlas", gap: 18, maxDisplayScale: DEFAULT_MAX_DISPLAY_SCALE,
   measure(card, folded) {
     if (card.junctionFor) return { width: 12, height: 12 };
     if (card.pins?.size) return card.pins.size as Size;
@@ -309,7 +310,7 @@ export function stackedAtlas(graph: Graph, width: number): NotationAdapter {
     return parent ? Math.max(120, widthOf(parent) - 2 * padding) : Math.floor(width);
   }
   return {
-    ...atlas,
+    ...atlas, maxDisplayScale: 1,
     measure(card) {
       const width = widthOf(card);
       return { width, height: compactStep(card, width).height };

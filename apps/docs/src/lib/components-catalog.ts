@@ -662,6 +662,17 @@ export const COMPONENTS: ComponentEntry[] = [
     }
   },
   {
+    name: "PaneSign",
+    slug: "pane-sign",
+    status: "documented",
+    groupSlug: "agent-row",
+    category: "navigation",
+    description: {
+      fr: "Signe d’activité ou de décision avec un libellé accessible et un mode compact.",
+      en: "Activity or decision indicator with an accessible label and a compact mode."
+    }
+  },
+  {
     name: "ScopePanel",
     slug: "scope-panel",
     status: "documented",

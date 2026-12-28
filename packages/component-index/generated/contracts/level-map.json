@@ -1,8 +1,8 @@
 {
   "componentId": "level-map",
   "contractSource": "derived",
-  "digest": "sha256:b8c6970929767e28df0b861031dab28bce7d89e8e6d7f8c3224d4ffc4ced544c",
-  "entryDigest": "sha256:cf03fe437400443051e9e7bfc9b9444ff0d4287782ffcfbc8e81fad194ffcb90",
+  "digest": "sha256:56fc244c259e657df96dd66c8ba2b95549f97596c8623b4ce50c7483f4734551",
+  "entryDigest": "sha256:d23f12380581dd58e5660a6500679d3f2b61ea806abdd7ab2c556213037381a7",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -16,11 +16,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationDigest": "sha256:cdd33362ee17b3b86d268aaa42ac3ffb38c5d3b9c52c9e873cddcaea631b45ea",
         "declarationPath": "packages/components-angular/dist/LevelMap.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "LevelMapProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "none",
       "unresolved": [],
@@ -223,7 +223,7 @@
         "declarationPath": "packages/components-react/dist/LevelMap.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "LevelMapProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -424,7 +424,7 @@
         "declarationPath": "packages/components-svelte/dist/LevelMap.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LevelMapProps",
-        "version": "0.75.2"
+        "version": "0.77.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -651,7 +651,7 @@
         "declarationPath": "packages/components-vue/dist/LevelMap.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LevelMapProps",
-        "version": "0.68.1-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

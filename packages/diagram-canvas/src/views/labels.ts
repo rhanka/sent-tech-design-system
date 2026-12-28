@@ -1,4 +1,5 @@
 import { languageOf, resolveSceneLabels } from "../presentation/diagramSceneLabels.js";
+import { resolveSceneEditorLabels } from "../presentation/diagramSceneEditorLabels.js";
 import type { BpmnDiagnostic } from "./io/bpmn-coverage.js";
 import type { DiagramSceneFigureLabels } from "../presentation/diagramSceneTypes.js";
 
@@ -18,11 +19,11 @@ export interface ViewLabels extends Partial<DiagramSceneFigureLabels> {
   gatewayNames?: Readonly<Record<string, string>>;
 }
 
-const frenchTypes: Record<string, string> = {
-  "business-process": "Proc. métier", "application-process": "Proc. applicatif", "business-function": "Fonct. métier", "business-event": "Évén. métier", "business-object": "Objet métier",
-  "business-actor": "Acteur métier", "business-role": "Rôle métier", "business-collaboration": "Collaboration", "business-service": "Service métier", meaning: "Signification", "application-component": "Composant",
-  "application-service": "Serv. applicatif", "data-object": "Donnée", node: "Nœud", grouping: "Groupement",
-};
+export function bpmnReadOnly(locale?: string) {
+  return languageOf(locale) === "fr"
+    ? "Les diagrammes BPMN sont en lecture seule. Vous ne pouvez pas les modifier."
+    : "BPMN diagrams are read-only. You cannot edit them.";
+}
 const layers = ["motivation", "strategy", "business", "application", "technology", "physical", "implementation"] as const;
 const frenchLayers = ["motivation", "stratégie", "métier", "application", "technologie", "physique", "implémentation"];
 
@@ -34,6 +35,7 @@ export function viewLabels(locale?: string, overrides?: ViewLabels) {
     : { parallel: "Parallel", choice: "Choice", inclusive: "One or more", "event-gateway": "Event-based", complex: "Complex choice" };
   return {
     ...labels,
+    ...resolveSceneEditorLabels(lang, overrides),
     diagram: overrides?.diagram ?? (fr ? "Diagramme" : "Diagram"),
     importNotes: overrides?.importNotes ?? (fr ? "Données conservées hors du dessin ou représentées autrement" : "Data kept outside the drawing or shown differently"),
     importReasons: {
@@ -46,7 +48,7 @@ export function viewLabels(locale?: string, overrides?: ViewLabels) {
       "duplicate-occurrence": fr ? "Élément placé plusieurs fois" : "Element placed more than once",
       ...overrides?.importReasons,
     },
-    realSize: overrides?.realSize ?? (fr ? "Taille réelle" : "Actual size"),
+    realSize: overrides?.realSize ?? "100 %",
     collapseAll: overrides?.collapseAll ?? (fr ? "Tout replier" : "Collapse all"),
     expandAll: overrides?.expandAll ?? (fr ? "Tout déplier" : "Expand all"),
     arrange: overrides?.arrange ?? (fr ? "Ranger" : "Arrange"),
@@ -59,7 +61,7 @@ export function viewLabels(locale?: string, overrides?: ViewLabels) {
     fieldCount: overrides?.fieldCount ?? ((n: number) => String(n) + (fr ? n === 1 ? " champ" : " champs" : n === 1 ? " field" : " fields")),
     links: (n: number) => (overrides?.linkCount ?? (fr ? "{n} liens" : "{n} links")).replace("{n}", String(n)),
     gateway: (type: string) => overrides?.gatewayNames?.[type] ?? gateways[type] ?? "",
-    element: (type: string) => overrides?.archimateElementTypes?.[type] ?? (fr ? frenchTypes[type] : type.replaceAll("-", " ").replace(/^./, c => c.toUpperCase())),
+    element: (type: string) => labels.archimateElementTypes?.[type] ?? (fr ? undefined : type.replaceAll("-", " ").replace(/^./, c => c.toUpperCase())),
     layers: layers.map((id, i) => ({ id, label: overrides?.layerNames?.[id] ?? (fr ? "couche " + frenchLayers[i] : id + " layer") })),
   };
 }

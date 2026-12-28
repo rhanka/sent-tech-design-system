@@ -18,6 +18,9 @@ type EmittedView = typeof import("../.react-emit/src/DiagramView.js");
 export type DiagramViewParity = Expect<Equal<ReactView["DiagramView"], EmittedView["DiagramView"]>>;
 
 export type PropsParity = [
+  Expect<Equal<Emitted.DiagramSceneFigureProps, HandWritten.DiagramSceneFigureProps>>,
+  Expect<Equal<Emitted.DiagramSceneFigureHandle, HandWritten.DiagramSceneFigureHandle>>,
+  Expect<Equal<typeof Emitted.DiagramSceneFigure, typeof HandWritten.DiagramSceneFigure>>,
   Expect<Equal<Emitted.ButtonProps, HandWritten.ButtonProps>>,
   Expect<Equal<Emitted.ButtonSize, HandWritten.ButtonSize>>,
   Expect<Equal<Emitted.ButtonVariant, HandWritten.ButtonVariant>>,
@@ -833,9 +836,9 @@ export type PriorityLabelsParity = [
 // internal. Type-only exports are covered by `PropsParity`: a type the
 // hand-written package does not export fails to resolve there.
 //
-// The screens (0.1.0), Hero (0.2.0) and the interactive diagram follow the Svelte baselines and
+// The screens, Hero and the standalone card and zone follow the Svelte baselines and
 // ship only from the Preact package. Require the exact difference so a new
 // export on either side forces us to revisit this list.
 export type NoExtraExport = Expect<
-  Equal<Exclude<keyof typeof Emitted, keyof typeof HandWritten>, "DiagramCard" | "DiagramSceneFigure" | "DiagramZone" | "Hero" | "ListReportPage" | "ObjectPage">
+  Equal<Exclude<keyof typeof Emitted, keyof typeof HandWritten>, "DiagramCard" | "DiagramZone" | "Hero" | "ListReportPage" | "ObjectPage">
 >;

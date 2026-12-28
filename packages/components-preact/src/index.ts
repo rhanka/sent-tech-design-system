@@ -70,6 +70,7 @@ export type { AlertProps } from "./Alert.js";
 export { AppChrome } from "./AppChrome.js";
 export type {
   AppChromeProps,
+  ChromeAction,
   AppChromeNavItem,
   AppChromeThemeOption,
   AppChromeColorMode,
@@ -622,6 +623,7 @@ export type { DiagramZoneProps } from "./DiagramZone.js";
 export { DiagramSceneFigure } from "./DiagramSceneFigure.js";
 export type {
   DiagramSceneFigureProps,
+  ResolvedSceneFigureProps,
   DiagramSceneFigureHandle,
   DiagramSceneFigureLabels,
   DiagramSceneCamera,

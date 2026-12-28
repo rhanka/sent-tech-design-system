@@ -1,3 +1,4 @@
+import { sizes } from "./sizes.mjs";
 import { mobile } from "./mobile.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
@@ -102,6 +103,7 @@ try {
       console.log(name, width, mode, count, "SVG comparisons passed");
     }
   }
+  if (!filter || filter === "sizes") await sizes(page, name);
   if (!filter || filter === "mobile") await mobile(page, name, out);
   assert.deepEqual(errors, []);
 } finally { await browser.close(); }

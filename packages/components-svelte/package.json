@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/design-system-svelte",
-  "version": "0.75.2",
+  "version": "0.77.0",
   "license": "MIT",
   "type": "module",
   "publishConfig": {
@@ -26,6 +26,10 @@
       "svelte": "./dist/index.js",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./modal": {
+      "types": "./dist/modal-mount.d.ts",
+      "import": "./dist/browser/modal-dom.js"
     },
     "./presence-badge": {
       "svelte": "./dist/presence-badge/index.js",
@@ -85,7 +89,7 @@
     "@sentropic/design-system-review-core": "0.2.1",
     "@sentropic/design-system-rich-text": "0.1.1",
     "@sentropic/design-system-themes": "0.23.3",
-    "@sentropic/diagram-canvas": "0.36.0",
+    "@sentropic/diagram-canvas": "0.38.0",
     "@sentropic/graph": "0.5.0"
   },
   "peerDependencies": {
@@ -112,6 +116,7 @@
   },
   "scripts": {
     "build": "node scripts/package-dist.mjs",
+    "test:browser:modal": "node tests/browser/modal.browser.test.mjs",
     "check": "svelte-check --tsconfig tsconfig.json && svelte-check --tsconfig tsconfig.parity.json",
     "icons:generate": "node scripts/generate-lucide-icons.mjs",
     "test": "vitest run src",
@@ -129,6 +134,7 @@
     "test:dev-mount:esbuild": "node tests/packaging/dev-mount.mjs --mode esbuild"
   },
   "devDependencies": {
+    "@fontsource-variable/inter": "5.2.8",
     "@lucide/svelte": "^0.562.0",
     "@sentropic/design-system-theme-dsfr": "0.2.2",
     "@sentropic/design-system-themes": "0.23.3",

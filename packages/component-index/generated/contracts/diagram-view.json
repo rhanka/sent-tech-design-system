@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-view",
   "contractSource": "derived",
-  "digest": "sha256:0a4b51f3bc1b0fb5315566e9eeed707cf5deb2461d943cac00cded476ef940a9",
-  "entryDigest": "sha256:bdad005c21ea1448e17d58092e65237050cad0a983ec40a99002de57cb3e6183",
+  "digest": "sha256:3a136c3e9903452e4d8af6e9a4a5ba34311960f524cc3b9008189bb53532a470",
+  "entryDigest": "sha256:28842fcdbedb2e8d30df7839f9d2710c289120e7190d523fe9f8bcef62b4722f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -1402,8 +1402,8 @@
               "align": {
                 "description": "Optional alignment (`diagram-presentation@2`, DE-1).",
                 "enum": [
-                  "left",
-                  "center"
+                  "center",
+                  "left"
                 ]
               },
               "categoryRef": {
@@ -2004,13 +2004,13 @@
               },
               "refKind": {
                 "enum": [
-                  "occurrence",
-                  "port",
+                  "document",
+                  "view",
                   "entity",
                   "relation",
-                  "document",
+                  "port",
                   "resource",
-                  "view"
+                  "occurrence"
                 ]
               },
               "targetTypes": {
@@ -2351,8 +2351,10 @@
               "arrowhead": {
                 "description": "Target arrowhead word.\nAbsent means default arrow and is preserved byte-for-byte.",
                 "enum": [
-                  "arrow",
+                  "open",
+                  "diamond",
                   "none",
+                  "arrow",
                   "arrow-open",
                   "arrow-open-sm",
                   "arrow-half-open",
@@ -2360,9 +2362,7 @@
                   "diamond-filled",
                   "diamond-hollow",
                   "dot-filled",
-                  "open",
-                  "hollow",
-                  "diamond"
+                  "hollow"
                 ]
               },
               "emphasis": {
@@ -2387,8 +2387,8 @@
               "startArrowhead": {
                 "description": "Source arrowhead registry word. Absent uses the default of no source marker.",
                 "enum": [
-                  "arrow",
                   "none",
+                  "arrow",
                   "arrow-open",
                   "arrow-open-sm",
                   "arrow-half-open",
@@ -3444,13 +3444,13 @@
                         },
                         "refKind": {
                           "enum": [
-                            "occurrence",
-                            "port",
+                            "document",
+                            "view",
                             "entity",
                             "relation",
-                            "document",
+                            "port",
                             "resource",
-                            "view"
+                            "occurrence"
                           ]
                         },
                         "required": {
@@ -4102,10 +4102,10 @@
                   "layout": {
                     "enum": [
                       "class",
+                      "erd",
                       "sequence",
                       "tree",
                       "timeline",
-                      "erd",
                       "workflow",
                       "dataflow",
                       "lifecycle",
@@ -4132,10 +4132,10 @@
               "layout": {
                 "enum": [
                   "class",
+                  "erd",
                   "sequence",
                   "tree",
                   "timeline",
-                  "erd",
                   "workflow",
                   "dataflow",
                   "lifecycle",
@@ -4211,10 +4211,10 @@
           "layout": {
             "enum": [
               "class",
+              "erd",
               "sequence",
               "tree",
               "timeline",
-              "erd",
               "workflow",
               "dataflow",
               "lifecycle",
@@ -4447,12 +4447,6 @@
           "name": "RelationEndpoint.target",
           "reason": "primitive intersection constraints (including brands) are not represented in JSON",
           "replacement": "{\"type\":\"string\"}",
-          "sourceType": "PortRef"
-        },
-        {
-          "name": "RelationEndpoint.target",
-          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
-          "replacement": "{\"type\":\"string\"}",
           "sourceType": "EntityRef"
         },
         {
@@ -4460,6 +4454,12 @@
           "reason": "primitive intersection constraints (including brands) are not represented in JSON",
           "replacement": "{\"type\":\"string\"}",
           "sourceType": "RelationRef"
+        },
+        {
+          "name": "RelationEndpoint.target",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "PortRef"
         },
         {
           "name": "SemanticDocument.documentId",
@@ -4630,7 +4630,7 @@
         "declarationPath": "packages/components-angular/dist/DiagramView.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DiagramViewProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -5242,10 +5242,10 @@
               "action": {
                 "enum": [
                   "move",
+                  "fold",
                   "select",
                   "add",
                   "connect",
-                  "fold",
                   "edit-label",
                   "retype",
                   "remove",
@@ -5997,8 +5997,8 @@
               "align": {
                 "description": "Optional alignment (`diagram-presentation@2`, DE-1).",
                 "enum": [
-                  "left",
-                  "center"
+                  "center",
+                  "left"
                 ]
               },
               "categoryRef": {
@@ -6006,9 +6006,9 @@
               },
               "form": {
                 "enum": [
+                  "legend",
                   "card",
                   "container",
-                  "legend",
                   "legend-key"
                 ]
               },
@@ -6600,12 +6600,12 @@
               "refKind": {
                 "enum": [
                   "resource",
-                  "view",
                   "document",
+                  "view",
+                  "occurrence",
                   "entity",
                   "relation",
-                  "port",
-                  "occurrence"
+                  "port"
                 ]
               },
               "targetTypes": {
@@ -6946,8 +6946,9 @@
               "arrowhead": {
                 "description": "Target arrowhead word.\nAbsent means default arrow and is preserved byte-for-byte.",
                 "enum": [
-                  "arrow",
+                  "diamond",
                   "none",
+                  "arrow",
                   "arrow-open",
                   "arrow-open-sm",
                   "arrow-half-open",
@@ -6956,8 +6957,7 @@
                   "diamond-hollow",
                   "dot-filled",
                   "open",
-                  "hollow",
-                  "diamond"
+                  "hollow"
                 ]
               },
               "emphasis": {
@@ -6982,8 +6982,8 @@
               "startArrowhead": {
                 "description": "Source arrowhead registry word. Absent uses the default of no source marker.",
                 "enum": [
-                  "arrow",
                   "none",
+                  "arrow",
                   "arrow-open",
                   "arrow-open-sm",
                   "arrow-half-open",
@@ -8040,12 +8040,12 @@
                         "refKind": {
                           "enum": [
                             "resource",
-                            "view",
                             "document",
+                            "view",
+                            "occurrence",
                             "entity",
                             "relation",
-                            "port",
-                            "occurrence"
+                            "port"
                           ]
                         },
                         "required": {
@@ -8431,10 +8431,10 @@
                     "items": {
                       "enum": [
                         "move",
+                        "fold",
                         "select",
                         "add",
                         "connect",
-                        "fold",
                         "edit-label",
                         "retype",
                         "remove",
@@ -8696,11 +8696,11 @@
                 "properties": {
                   "layout": {
                     "enum": [
+                      "erd",
                       "sequence",
                       "class",
                       "tree",
                       "timeline",
-                      "erd",
                       "workflow",
                       "dataflow",
                       "lifecycle",
@@ -8726,11 +8726,11 @@
               "inactive": {},
               "layout": {
                 "enum": [
+                  "erd",
                   "sequence",
                   "class",
                   "tree",
                   "timeline",
-                  "erd",
                   "workflow",
                   "dataflow",
                   "lifecycle",
@@ -8805,11 +8805,11 @@
           },
           "layout": {
             "enum": [
+              "erd",
               "sequence",
               "class",
               "tree",
               "timeline",
-              "erd",
               "workflow",
               "dataflow",
               "lifecycle",
@@ -9095,11 +9095,11 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d451a108a1bf537eadffb42a51ce7e1f2c53f573407ee6bcb92292306f4df196",
+        "declarationDigest": "sha256:d775cf871d0d6cd2bcb59779035e9f3089459054114ec01876be75756f42fead",
         "declarationPath": "packages/diagram-canvas/dist/views/host.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DiagramViewProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -9711,10 +9711,10 @@
               "action": {
                 "enum": [
                   "move",
+                  "fold",
                   "select",
                   "add",
                   "connect",
-                  "fold",
                   "edit-label",
                   "retype",
                   "remove",
@@ -10466,8 +10466,8 @@
               "align": {
                 "description": "Optional alignment (`diagram-presentation@2`, DE-1).",
                 "enum": [
-                  "left",
-                  "center"
+                  "center",
+                  "left"
                 ]
               },
               "categoryRef": {
@@ -10476,8 +10476,8 @@
               "form": {
                 "enum": [
                   "card",
-                  "container",
                   "legend",
+                  "container",
                   "legend-key"
                 ]
               },
@@ -11069,12 +11069,12 @@
               "refKind": {
                 "enum": [
                   "resource",
-                  "view",
                   "document",
+                  "occurrence",
                   "entity",
                   "relation",
                   "port",
-                  "occurrence"
+                  "view"
                 ]
               },
               "targetTypes": {
@@ -11415,8 +11415,10 @@
               "arrowhead": {
                 "description": "Target arrowhead word.\nAbsent means default arrow and is preserved byte-for-byte.",
                 "enum": [
-                  "arrow",
+                  "open",
+                  "diamond",
                   "none",
+                  "arrow",
                   "arrow-open",
                   "arrow-open-sm",
                   "arrow-half-open",
@@ -11424,9 +11426,7 @@
                   "diamond-filled",
                   "diamond-hollow",
                   "dot-filled",
-                  "open",
-                  "hollow",
-                  "diamond"
+                  "hollow"
                 ]
               },
               "emphasis": {
@@ -11451,8 +11451,8 @@
               "startArrowhead": {
                 "description": "Source arrowhead registry word. Absent uses the default of no source marker.",
                 "enum": [
-                  "arrow",
                   "none",
+                  "arrow",
                   "arrow-open",
                   "arrow-open-sm",
                   "arrow-half-open",
@@ -12509,12 +12509,12 @@
                         "refKind": {
                           "enum": [
                             "resource",
-                            "view",
                             "document",
+                            "occurrence",
                             "entity",
                             "relation",
                             "port",
-                            "occurrence"
+                            "view"
                           ]
                         },
                         "required": {
@@ -12900,10 +12900,10 @@
                     "items": {
                       "enum": [
                         "move",
+                        "fold",
                         "select",
                         "add",
                         "connect",
-                        "fold",
                         "edit-label",
                         "retype",
                         "remove",
@@ -13167,10 +13167,10 @@
                     "enum": [
                       "class",
                       "workflow",
+                      "erd",
                       "sequence",
                       "tree",
                       "timeline",
-                      "erd",
                       "dataflow",
                       "lifecycle",
                       "architecture",
@@ -13197,10 +13197,10 @@
                 "enum": [
                   "class",
                   "workflow",
+                  "erd",
                   "sequence",
                   "tree",
                   "timeline",
-                  "erd",
                   "dataflow",
                   "lifecycle",
                   "architecture",
@@ -13276,10 +13276,10 @@
             "enum": [
               "class",
               "workflow",
+              "erd",
               "sequence",
               "tree",
               "timeline",
-              "erd",
               "dataflow",
               "lifecycle",
               "architecture",
@@ -13568,7 +13568,7 @@
         "declarationPath": "packages/components-svelte/dist/diagram-view/DiagramView.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramViewProps",
-        "version": "0.75.2"
+        "version": "0.77.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -14220,9 +14220,9 @@
                 "enum": [
                   "move",
                   "select",
+                  "fold",
                   "add",
                   "connect",
-                  "fold",
                   "edit-label",
                   "retype",
                   "remove",
@@ -14974,8 +14974,8 @@
               "align": {
                 "description": "Optional alignment (`diagram-presentation@2`, DE-1).",
                 "enum": [
-                  "left",
-                  "center"
+                  "center",
+                  "left"
                 ]
               },
               "categoryRef": {
@@ -14983,9 +14983,9 @@
               },
               "form": {
                 "enum": [
+                  "legend",
                   "card",
                   "container",
-                  "legend",
                   "legend-key"
                 ]
               },
@@ -15576,13 +15576,13 @@
               },
               "refKind": {
                 "enum": [
-                  "view",
                   "document",
+                  "occurrence",
                   "entity",
                   "relation",
                   "port",
                   "resource",
-                  "occurrence"
+                  "view"
                 ]
               },
               "targetTypes": {
@@ -15923,8 +15923,10 @@
               "arrowhead": {
                 "description": "Target arrowhead word.\nAbsent means default arrow and is preserved byte-for-byte.",
                 "enum": [
-                  "arrow",
+                  "open",
+                  "diamond",
                   "none",
+                  "arrow",
                   "arrow-open",
                   "arrow-open-sm",
                   "arrow-half-open",
@@ -15932,9 +15934,7 @@
                   "diamond-filled",
                   "diamond-hollow",
                   "dot-filled",
-                  "open",
-                  "hollow",
-                  "diamond"
+                  "hollow"
                 ]
               },
               "emphasis": {
@@ -15959,8 +15959,8 @@
               "startArrowhead": {
                 "description": "Source arrowhead registry word. Absent uses the default of no source marker.",
                 "enum": [
-                  "arrow",
                   "none",
+                  "arrow",
                   "arrow-open",
                   "arrow-open-sm",
                   "arrow-half-open",
@@ -17016,13 +17016,13 @@
                         },
                         "refKind": {
                           "enum": [
-                            "view",
                             "document",
+                            "occurrence",
                             "entity",
                             "relation",
                             "port",
                             "resource",
-                            "occurrence"
+                            "view"
                           ]
                         },
                         "required": {
@@ -17409,9 +17409,9 @@
                       "enum": [
                         "move",
                         "select",
+                        "fold",
                         "add",
                         "connect",
-                        "fold",
                         "edit-label",
                         "retype",
                         "remove",
@@ -17673,12 +17673,12 @@
                 "properties": {
                   "layout": {
                     "enum": [
-                      "file",
                       "class",
+                      "file",
+                      "erd",
                       "sequence",
                       "tree",
                       "timeline",
-                      "erd",
                       "workflow",
                       "dataflow",
                       "lifecycle",
@@ -17703,12 +17703,12 @@
               "inactive": {},
               "layout": {
                 "enum": [
-                  "file",
                   "class",
+                  "file",
+                  "erd",
                   "sequence",
                   "tree",
                   "timeline",
-                  "erd",
                   "workflow",
                   "dataflow",
                   "lifecycle",
@@ -17782,12 +17782,12 @@
           },
           "layout": {
             "enum": [
-              "file",
               "class",
+              "file",
+              "erd",
               "sequence",
               "tree",
               "timeline",
-              "erd",
               "workflow",
               "dataflow",
               "lifecycle",
@@ -18076,7 +18076,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramView.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramViewProps",
-        "version": "0.68.1-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

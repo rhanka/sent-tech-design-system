@@ -152,14 +152,19 @@ for (const name of [...SIX, "Portal"]) {
 // imported from the public entrypoint must not pull `@preact/signals` (or an
 // unrelated signal component), while an intrinsic-SVG component must retain
 // the runtime `options.vnode` normaliser through its own side-effect import.
+// Flex accepts signals for wrap and inline. SkipLink has no signal props.
+const barrelSkipLink = await bundle("barrel.skiplink.components", barrelEntry(["SkipLink"]), { external: true, includeCode: true });
 const barrelFlex = await bundle("barrel.flex.components", barrelEntry(["Flex"]), { external: true, includeCode: true });
 const barrelFieldCard = await bundle("barrel.fieldcard.components", barrelEntry(["FieldCard"]), { external: true, includeCode: true });
 rows.push(
+  { name: barrelSkipLink.name, bytes: barrelSkipLink.bytes, gzip: barrelSkipLink.gzip },
   { name: barrelFlex.name, bytes: barrelFlex.bytes, gzip: barrelFlex.gzip },
   { name: barrelFieldCard.name, bytes: barrelFieldCard.bytes, gzip: barrelFieldCard.gzip },
 );
 const barrelFailures = [];
-if (/@preact\/signals/.test(barrelFlex.code)) barrelFailures.push("barrel { Flex } pulls @preact/signals");
+if (/@preact\/signals/.test(barrelSkipLink.code)) barrelFailures.push("barrel { SkipLink } pulls @preact/signals");
+if (!/st-skipLink/.test(barrelSkipLink.code)) barrelFailures.push("barrel { SkipLink } drops SkipLink");
+if (!/@preact\/signals/.test(barrelFlex.code)) barrelFailures.push("barrel { Flex } drops @preact/signals");
 if (/st-rating/.test(barrelFlex.code)) barrelFailures.push("barrel { Flex } retains Rating");
 if (/st-fieldCard/.test(barrelFlex.code)) barrelFailures.push("barrel { Flex } retains FieldCard");
 if (!/st-fieldCard/.test(barrelFieldCard.code)) barrelFailures.push("barrel { FieldCard } drops FieldCard");

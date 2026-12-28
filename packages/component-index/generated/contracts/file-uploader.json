@@ -1,8 +1,8 @@
 {
   "componentId": "file-uploader",
   "contractSource": "derived",
-  "digest": "sha256:2fc5f4eb4761d56f34bd5b20f885688746b2e97d280d30149cf83c932da5caac",
-  "entryDigest": "sha256:bb5897766d21dd8155f51ada433b5dc9d05783a9cc43f6306a7ff7ae572f25b7",
+  "digest": "sha256:e3ff7525cc4363a722543cc7d77dd8e50e71b6dc00152e43ba3e39e0c7555121",
+  "entryDigest": "sha256:a8ab8a364a0387e410f43d24336209e81bfb1e5a844a5cbf4bf6e0467b619622",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -69,8 +69,8 @@
                 "enum": [
                   "error",
                   "idle",
-                  "uploading",
-                  "complete"
+                  "complete",
+                  "uploading"
                 ]
               }
             },
@@ -132,7 +132,7 @@
         "declarationPath": "packages/components-angular/dist/FileUploader.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "FileUploaderProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [
@@ -242,8 +242,8 @@
                 "enum": [
                   "error",
                   "idle",
-                  "uploading",
-                  "complete"
+                  "complete",
+                  "uploading"
                 ]
               }
             },
@@ -287,11 +287,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d13931b04d5e0fdedd3de188d28654d8199e75a225eeb9240f326bd59c329d29",
+        "declarationDigest": "sha256:d7dfad4e402e1d26edcbb7d5a224e7cb792b3e9975a91559b2cba99012ced7e5",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "FileUploaderProps",
-        "version": "0.41.2"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -349,8 +349,8 @@
                 "enum": [
                   "error",
                   "idle",
-                  "uploading",
-                  "complete"
+                  "complete",
+                  "uploading"
                 ]
               }
             },
@@ -439,7 +439,7 @@
         "declarationPath": "packages/components-svelte/dist/FileUploader.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "FileUploaderProps",
-        "version": "0.75.2"
+        "version": "0.77.0"
       },
       "status": "partial",
       "unresolved": [
@@ -585,7 +585,7 @@
         "declarationPath": "packages/components-vue/dist/FileUploader.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "FileUploaderProps",
-        "version": "0.68.1-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

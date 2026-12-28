@@ -8,6 +8,7 @@
     drawElement,
     sceneElement,
     sceneNotation,
+    sceneMaxDisplayScale,
     type ElementContext,
     clampZoom,
     createLayoutCache,
@@ -33,7 +34,7 @@
   import DiagramLinkLayer from "./DiagramLinkLayer.svelte";
   import IconButton from "./IconButton.svelte";
   import { committedWorldScale, measureRenderedBounds, shouldRefitRenderedBounds } from "./diagramRenderedBounds.js";
-  import { measureRenderedSceneFont } from "./diagramFontMeasure.js";
+  import { measureRenderedSceneFont, type BrowserCardMeasure } from "./diagramFontMeasure.js";
   import Select from "./Select.svelte";
   import { DEFAULT_FLOW_TOKENS, type FlowTokens } from "@sentropic/diagram-canvas";
   import { INITIAL_FLOW_STATE, visibleOf, effectiveTarget, highlightOf, flowStateOf, reduce, describeTarget, announce, flowHitSize, stepChange, stepsOf, type FlowState, type FlowAction, type Visible, type StepChange, type EffectiveTarget, type FlowStrings } from "@sentropic/diagram-canvas/flowModel";
@@ -530,7 +531,7 @@
   const arrowId = "diagram-arrow-" + arrowInstance;
   const markerIds = connectorMarkerIds(arrowId);
   const maskId = "diagram-connector-mask-" + arrowInstance;
-  let browserMeasure = $state.raw<CardLineMeasure>();
+  let browserMeasure = $state.raw<BrowserCardMeasure>();
   let frameWidth = $state<number>();
   /** DS-1: the phone column width the Portrait 9:16 mode lays the scene out at. */
   const PORTRAIT_LAYOUT_WIDTH = 390;
@@ -588,7 +589,7 @@
   const r7Mode = $derived(architecture || isR7ConnectorPresentation(effectivePresentation, view, semanticDocument));
   let maxDisplayScale = $state<number>();
   let minReadableScale = $state<number>();
-  const effectiveMaxDisplayScale = $derived(ownsFrameHeight ? 1 : notationScale?.max ?? maxDisplayScale);
+  const effectiveMaxDisplayScale = $derived(sceneMaxDisplayScale(semanticDocument, maxDisplayScale));
   const effectiveMinReadableScale = $derived(notationScale?.min ?? minReadableScale);
 
   const narrow = $derived(isNarrowLayoutWidth(layoutWidth ?? DEFAULT_SCENE_TARGET_WIDTH));
@@ -707,20 +708,10 @@
           : undefined
       : undefined,
   );
-  // §6.1/§9: a plan commits the scale it routed at (`fit.erdScale`). The camera
-  // starts there — the fit of a planned scene is its plan scale, not a rescale of
-  // the painted bounds — and the range is only ever widened, never narrowed: the
-  // committed scale is the default request, any later user zoom replaces it, a
-  // reset returns to it, and « Tout voir » / fullscreen keep their own fit.
+  // A committed ERD fit is an initial zoom request inside the same range.
   const committedScale = $derived(!viewAll && !fullscreen && layoutResult.status === "laid-out"
     ? layoutResult.fit.erdScale
     : undefined);
-  // A committed scale above the display cap widens the cap instead of being
-  // clamped away: the camera paints the plan at the scale it routed.
-  const cameraMaxScale = $derived(committedScale !== undefined
-    && (effectiveMaxDisplayScale === undefined || effectiveMaxDisplayScale < committedScale)
-    ? committedScale
-    : effectiveMaxDisplayScale);
   const sceneFitInput = $derived({
     // Before the frame is measured (server render, hidden mount) the fit
     // box is the nominal 16:9 box of the layout target width.
@@ -730,7 +721,7 @@
     ...(narrowCardsFit ? { portrait: true } : narrowLayout ? { narrowFrame: true } : {}),
     ...(fullscreenViewHeight === undefined ? {} : { viewHeight: fullscreenViewHeight }),
     ...(viewAll ? { unconstrained: true } : {}),
-    ...(cameraMaxScale === undefined ? {} : { maxDisplayScale: cameraMaxScale }),
+    maxDisplayScale: effectiveMaxDisplayScale,
     ...(effectiveMinReadableScale === undefined ? {} : { minReadableScale: effectiveMinReadableScale }),
     ...(fitToWindow ? { fitToWindow: true } : {}),
   });
@@ -959,6 +950,8 @@
   // fading layers: no read happens while it runs, one happens when it settles.
   function readRenderedBounds(): void {
     if (frameEl === undefined || scene === undefined || animating) return;
+    const retry = browserMeasure?.refitOverflowingTitle?.(frameEl, scene);
+    if (retry) { browserMeasure = retry; return; }
     const readScale = committedWorldScale(frameEl, zoom);
     const strokeFloor = Math.min(DEFAULT_MIN_READABLE_SCALE, fit.minZoom, readScale);
     const bounds = measureRenderedBounds(frameEl, scene.bounds, zoom, strokeFloor);
@@ -1041,7 +1034,9 @@
     fittedFonts = ready;
     // A later scene can supply a card to measure within the same font load.
     if (useBrowserMeasure) {
-      browserMeasure = measureRenderedSceneFont(frameEl, scene, effectiveMeasure);
+      browserMeasure = measureRenderedSceneFont(frameEl, scene, effectiveMeasure, {
+        prewarm: foldPresets.length ? effectivePresentation : undefined,
+      });
     }
     if (fontsChanged) resetToFit();
     else if (browserMeasure === undefined) return;
@@ -1176,10 +1171,10 @@
     ...(portraitFullHeight && cameraBounds !== undefined
       ? {
           fitFullWidth: true,
-          viewHeight: Math.ceil((cameraBounds.height * Math.min(effectiveMaxDisplayScale ?? 0.62, (sceneFitInput.viewWidth - 2) / cameraBounds.width) + 2) * 64) / 64,
+          viewHeight: Math.ceil((cameraBounds.height * Math.min(effectiveMaxDisplayScale, (sceneFitInput.viewWidth - 2) / cameraBounds.width) + 2) * 64) / 64,
         }
       : ownsFrameHeight && !fullscreen && !fitToWindow && !viewAll && cameraBounds !== undefined
-        ? { viewHeight: Math.max(1, cameraBounds.height + 16) }
+        ? { viewHeight: Math.max(1, cameraBounds.height * effectiveMaxDisplayScale + 16) }
         : {}),
   });
   // Try the full width first so scrollbars from a user zoom cannot trap
@@ -2119,7 +2114,7 @@
     box-sizing: border-box;
     overflow: auto;
     position: relative;
-    touch-action: pan-x pan-y;
+    touch-action: pan-x pan-y pinch-zoom;
     width: 100%;
   }
   .st-diagramSceneFigure-viewport:focus-visible {

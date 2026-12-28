@@ -18,6 +18,7 @@
  * Run after building diagram-canvas:
  *   CHROME_BIN=/snap/bin/chromium node packages/diagram-canvas/tests/browser/sequence-host.browser.test.mjs
  */
+import { sceneSizes } from "./scene-sizes.mjs";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
@@ -115,6 +116,7 @@ try {
       await page.close();
     }
   }
+  await sceneSizes(browser, `http://127.0.0.1:${address.port}/packages/diagram-canvas/tests/browser/sequence-host.html`);
 } finally {
   await browser?.close();
   await server.close();

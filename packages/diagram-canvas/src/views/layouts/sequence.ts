@@ -1,9 +1,10 @@
 // Sequence. Participants are cards on one line, time goes down, one horizontal arrow per message.
+import { DIAGRAM_SCENE_SPACING as spacing } from "../../layout/spacing.generated.js";
 import type { Card, Guide, Layout, Rect, Vec } from "../model.js";
 import { textWidth } from "../text.js";
 import { extent } from "./tools.js";
 
-const HEAD_GAP = 46, SELF = 78;
+const HEAD_GAP = 2 * spacing.routeSpacing, SELF = spacing.gapMinBlock;
 export const sequence: Layout = {
   /** The exchange runs between cards; a container never takes part. */
   prepare: (graph) => ({ ...graph, cards: graph.cards.filter((card) => !card.container).map((card) => ({ ...card, parent: undefined })) }),
@@ -11,7 +12,7 @@ export const sequence: Layout = {
     const { graph } = input, cards = graph.cards;
     const index = new Map(cards.map((card, i) => [card.id, i]));
     const pill = Math.max(32, ...graph.links.filter((link) => link.label).map((link) => input.labelSize(link).height));
-    const ROW = pill + 34;
+    const ROW = pill + spacing.routeSpacing;
     // Centres: headers never touch, and a message is always longer than its label.
     const cx: number[] = [];
     cards.forEach((card, i) => {

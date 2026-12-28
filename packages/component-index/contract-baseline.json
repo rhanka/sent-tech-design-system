@@ -31,6 +31,22 @@
     "reason": "absent: \"AgentRow\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)"
    }
   },
+  "pane-sign": {
+   "svelte": {
+    "status": "complete"
+   },
+   "react": {
+    "status": "none",
+    "reason": "absent: \"PaneSign\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)"
+   },
+   "vue": {
+    "status": "complete"
+   },
+   "angular": {
+    "status": "none",
+    "reason": "absent: \"PaneSign\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)"
+   }
+  },
   "scope-panel": {
    "svelte": {
     "status": "complete"
@@ -485,15 +501,13 @@
     "status": "partial"
    },
    "react": {
-    "status": "none",
-    "reason": "absent: \"DiagramSceneFigure\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)"
+    "status": "partial"
    },
    "vue": {
     "status": "partial"
    },
    "angular": {
-    "status": "none",
-    "reason": "absent: \"DiagramSceneFigure\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)"
+    "status": "partial"
    }
   },
   "diagram-view": {
@@ -1919,9 +1933,12 @@
     "props": [
      "class",
      "closeLabel",
+     "closeOnOutsideClick",
      "description",
      "dismissible",
+     "lockScroll",
      "open",
+     "preventDismiss",
      "title",
      "zIndex"
     ],
@@ -1938,7 +1955,12 @@
     "status": "partial",
     "props": [
      "closeLabel",
-     "open"
+     "closeOnOutsideClick",
+     "dismissible",
+     "lockScroll",
+     "open",
+     "preventDismiss",
+     "zIndex"
     ],
     "slots": [],
     "events": [
@@ -1951,9 +1973,14 @@
     "props": [
      "class",
      "closeLabel",
+     "closeOnOutsideClick",
      "description",
+     "dismissible",
+     "lockScroll",
      "open",
-     "title"
+     "preventDismiss",
+     "title",
+     "zIndex"
     ],
     "slots": [
      "default",
@@ -1970,9 +1997,12 @@
     "props": [
      "class",
      "closeLabel",
+     "closeOnOutsideClick",
      "description",
      "dismissible",
+     "lockScroll",
      "open",
+     "preventDismiss",
      "size",
      "title",
      "zIndex"
