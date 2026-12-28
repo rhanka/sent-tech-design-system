@@ -672,6 +672,50 @@ try {
       }
     }
   }
+  // The same process fixture must show the same names and order through each
+  // public host and the standalone renderer, with no camera-scaled phone key.
+  for (const framework of ['svelte', 'vue', 'preact', 'react', 'angular', 'svg']) {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(String(error)));
+    try {
+      for (const width of [390, 1440]) {
+        await page.setViewport({ width, height: 844 });
+        await page.goto(`http://127.0.0.1:${address.port}/?framework=${framework}&scene=process-roles`, { waitUntil: 'load' });
+        if (framework === 'svg') await page.waitForSelector('svg[data-display-scale]');
+        else await settle(page);
+        assert.equal(await page.$$eval('.st-diagramProcessBox', boxes => boxes.length), 3, `${framework}: process cards`);
+        assert.equal(await page.$$eval('[data-scene-edge]', edges => edges.length), 2, `${framework}: process transitions`);
+        const phone = width === 390;
+        const actual = await page.evaluate(() => Array.from(document.querySelectorAll('[data-process-legend]'), legend => {
+          const frame = document.querySelector('.st-diagramSceneFigure-frame');
+          const title = legend.querySelector('.st-diagramSceneFigure-legendTitle, :scope > text');
+          const label = legend.querySelector('.st-diagramSceneFigure-legendLabel, [data-process-role] text');
+          const sx = label instanceof SVGElement ? label.getScreenCTM().a : 1;
+          return {
+            title: title.textContent.trim(),
+            rows: Array.from(legend.querySelectorAll('[data-process-role]'), row => [row.dataset.processRole, row.textContent.trim()]),
+            anchor: legend.dataset.legendAnchor,
+            below: frame === null ? legend.getBoundingClientRect().top >
+              Math.max(...Array.from(legend.ownerSVGElement.querySelectorAll('[data-scene-occurrence]'), node => node.getBoundingClientRect().bottom)) :
+              legend.parentElement === frame.parentElement && legend.getBoundingClientRect().top >= frame.getBoundingClientRect().bottom,
+            font: parseFloat(getComputedStyle(label).fontSize) * sx,
+          };
+        }));
+        assert.equal(actual.length, 1, `${framework} ${width}: one Roles legend`);
+        const { font, ...content } = actual[0];
+        assert.deepEqual(content, { title: 'Roles', rows: [['collect', 'Collect'], ['publish', 'Publish'], ['review', 'Review']],
+          anchor: phone ? 'bottom' : 'right', below: phone }, `${framework} ${width}: Roles legend`);
+        if (phone) assert.ok(font + epsilon >= 16, `${framework}: phone Roles text at ${font}px`);
+      }
+      console.log(`PASS ${framework} process Roles legend at 390 and 1440`);
+    } catch (error) {
+      await writeFile(join(artifacts, `process-roles-${framework}.html`), await page.content());
+      throw new Error(`${framework} process Roles legend: ${errors.join('; ')}`, { cause: error });
+    } finally {
+      await page.close();
+    }
+  }
   const expected = 2 * viewportCases.reduce((count, { scenes }) => count + scenes.length, 0);
   assert.equal(completed, expected, `All ${expected} cases must pass; failures: ${failures.join(', ')}`);
 } finally {

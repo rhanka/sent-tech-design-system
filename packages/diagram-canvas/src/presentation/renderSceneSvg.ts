@@ -142,10 +142,14 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
     }
   }
   const below = scene.linkLegend?.belowFrame ? scene.linkLegend : undefined;
+  const rolesBelow = scene.processLegend?.belowFrame ? scene.processLegend : undefined;
+  const legendGap = 12;
   const drawingWidth = svgBox.width + padWest + padEast;
   const drawingHeight = svgBox.height + padNorth + padSouth;
-  const viewWidth = below ? Math.max(drawingWidth, viewportWidth / fit.zoom) : drawingWidth;
-  const viewHeight = drawingHeight + (below ? (below.rect.height + 12) / fit.zoom : 0);
+  const linkLegendHeight = below ? below.rect.height + legendGap : 0;
+  const rolesHeight = rolesBelow ? rolesBelow.rect.height + legendGap : 0;
+  const viewWidth = below || rolesBelow ? Math.max(drawingWidth, viewportWidth / fit.zoom) : drawingWidth;
+  const viewHeight = drawingHeight + (linkLegendHeight + rolesHeight) / fit.zoom;
   const viewX = frameX - padWest - (viewWidth - drawingWidth) / 2;
   const viewY = frameY - padNorth;
   // Defect B: r7 shafts, leaders and legend swatches are world-unit geometry
@@ -271,7 +275,11 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
     const titleY=l.padding+l.headerHeight/2+l.fontSize*0.35;
     return `<g data-scene-legend="" data-legend-anchor="${escape(l.anchor)}"${mark} transform="translate(${r.x} ${r.y})"><rect width="${r.width}" height="${r.height}" rx="${LINK_LEGEND_CORNER_RADIUS}" fill="var(--st-component-diagramScene-labelSurface, #ffffff)" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)" stroke-width="1.5"/><text x="${l.padding}" y="${titleY}" font-size="${l.fontSize}" font-weight="700" fill="var(--st-component-diagramScene-labelText, #172033)">${escape(l.title)}</text><path d="M${l.padding} ${ruleY}H${r.width-l.padding}" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/>${rows}</g>`;
   };
-  const legend=(()=>{
+  const belowLegendSvg = (l: Parameters<typeof legendSvg>[0], rows: string, offset: number, mark: string) => {
+    const rect = { x: 1, y: 10, width: viewportWidth - 2, height: l.rect.height };
+    return `<g transform="translate(${viewX - westShift} ${viewY + drawingHeight + offset / fit.zoom}) scale(${1 / fit.zoom})">${legendSvg({ ...l, rect }, rows, mark)}</g>`;
+  };
+  const linkLegend=(()=>{
     // A compact scene can use 12px connector labels. Its standalone key
     // follows the live legend's 1rem reading size instead.
     const l = below ? { ...below, fontSize: Math.max(16, below.fontSize) } : scene.linkLegend;
@@ -280,10 +288,12 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
       if (!below) return legendSvg(l, rows, legendLang);
       // Reserve the extra height only after fitting. Keep the swatches and text
       // in CSS pixels even when the drawing needs a much smaller scale.
-      const rect = { x: 1, y: 10, width: viewportWidth - 2, height: l.rect.height };
-      return `<g transform="translate(${viewX - westShift} ${viewY + drawingHeight}) scale(${1 / fit.zoom})">${legendSvg({ ...l, rect }, rows, legendLang)}</g>`;
+      return belowLegendSvg(l, rows, 0, legendLang);
     }
-    const p=(scene as { processLegend?: { title: string; rect: { x: number; y: number; width: number; height: number }; anchor: string; entries: readonly { category: string; label: string; fill: string; stroke: string; rowY: number; rowHeight: number }[]; padding: number; headerHeight: number; rowHeight: number; rowGap: number; swatchWidth: number; swatchHeight: number; swatchGap: number; fontSize: number } }).processLegend;
+    return '';
+  })();
+  const processLegend=(()=>{
+    const p = rolesBelow ? { ...rolesBelow, fontSize: Math.max(16, rolesBelow.fontSize) } : scene.processLegend;
     if(p===undefined)return '';
     const rows=p.entries.map((entry)=>{
       const swatchY=entry.rowY+(entry.rowHeight-p.swatchHeight)/2;
@@ -291,7 +301,8 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
       const textY=entry.rowY+entry.rowHeight/2+p.fontSize*0.35;
       return `<g data-process-role="${escape(entry.category)}"><rect x="${p.padding}" y="${swatchY}" width="${p.swatchWidth}" height="${p.swatchHeight}" rx="4" fill="${escape(entry.fill)}" stroke="${escape(entry.stroke)}" stroke-width="1.5"/><text x="${textX}" y="${textY}" font-size="${p.fontSize}" fill="var(--st-component-diagramScene-labelText, #172033)">${escape(entry.label)}</text></g>`;
     }).join('');
-    return legendSvg(p,rows,' data-process-legend=""');
+    const mark = ' data-process-legend=""';
+    return rolesBelow ? belowLegendSvg(p, rows, linkLegendHeight, mark) : legendSvg(p, rows, mark);
   })();
   // Defect B scroll frame: a scene the readability floor cannot fit (fit pans)
   // keeps its native width inside the horizontally scrolling viewport instead
@@ -299,7 +310,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
   // for `data-pans`). `Tout voir` stays the opt-in whole-scene fit.
   // The F3 west shift wraps the paint so the translated content and the
   // viewBox origin agree; metadata attributes keep world coordinates.
-  const paintInner=`${frames}${connectors}${boxes}${labels}${legend}`;
+  const paintInner=`${frames}${connectors}${boxes}${labels}${linkLegend}${processLegend}`;
   // An ERD scene is the only family whose standalone document needs the ERD
   // paint tokens: every other family keeps its exact bytes, and the committed
   // references in tests/layout/__references__ prove it.

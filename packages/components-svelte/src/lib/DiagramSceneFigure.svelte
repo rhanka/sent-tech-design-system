@@ -90,6 +90,7 @@
     type SceneDocument,
     type AuthoredCombinedLegend,
     type SceneLinkLegend,
+    type ProcessRoleLegend,
     type SceneModel,
     type SceneNodeModel,
     type SceneOccurrenceRef,
@@ -1723,6 +1724,30 @@
   </aside>
 {/snippet}
 
+{#snippet processLegend(key: ProcessRoleLegend)}
+  <aside
+    class="st-diagramSceneFigure-legend"
+    role="region"
+    aria-label={key.title}
+    data-scene-legend=""
+    data-legend-anchor={key.anchor}
+    data-process-legend=""
+    style={linkLegendBoxStyle(key)}
+  >
+    <div class="st-diagramSceneFigure-legendTitle">{key.title}</div>
+    <ul class="st-diagramSceneFigure-legendList">
+      {#each key.entries as entry (entry.category)}
+        <li class="st-diagramSceneFigure-legendItem" data-process-role={entry.category}>
+          <svg class="st-diagramSceneFigure-legendSwatch" viewBox={`0 0 ${key.swatchWidth} ${key.swatchHeight}`} aria-hidden="true">
+            <rect x="0" y="0" width={key.swatchWidth} height={key.swatchHeight} rx="4" fill={entry.fill} stroke={entry.stroke} stroke-width="1.5" />
+          </svg>
+          <span class="st-diagramSceneFigure-legendLabel">{entry.label}</span>
+        </li>
+      {/each}
+    </ul>
+  </aside>
+{/snippet}
+
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <figure
   bind:this={figureEl}
@@ -1920,28 +1945,8 @@
               </div>
             {/each}{#if scene.linkLegend && !scene.linkLegend.belowFrame}
               {@render automaticLegend(scene.linkLegend)}
-            {/if}{#if scene.processLegend !== undefined}
-              <aside
-                class="st-diagramSceneFigure-legend"
-                role="region"
-                aria-label={scene.processLegend.title}
-                data-scene-legend=""
-                data-legend-anchor={scene.processLegend.anchor}
-                data-process-legend=""
-                style={`left:${scene.processLegend.rect.x}px;top:${scene.processLegend.rect.y}px;width:${scene.processLegend.rect.width}px;height:${scene.processLegend.rect.height}px`}
-              >
-                <div class="st-diagramSceneFigure-legendTitle">{scene.processLegend.title}</div>
-                <ul class="st-diagramSceneFigure-legendList">
-                  {#each scene.processLegend.entries as entry (entry.category)}
-                    <li class="st-diagramSceneFigure-legendItem" data-process-role={entry.category}>
-                      <svg class="st-diagramSceneFigure-legendSwatch" viewBox={`0 0 ${scene.processLegend.swatchWidth} ${scene.processLegend.swatchHeight}`} aria-hidden="true">
-                        <rect x="0" y="0" width={scene.processLegend.swatchWidth} height={scene.processLegend.swatchHeight} rx="4" fill={entry.fill} stroke={entry.stroke} stroke-width="1.5" />
-                      </svg>
-                      <span class="st-diagramSceneFigure-legendLabel">{entry.label}</span>
-                    </li>
-                  {/each}
-                </ul>
-              </aside>
+            {/if}{#if scene.processLegend && !scene.processLegend.belowFrame}
+              {@render processLegend(scene.processLegend)}
             {/if}
           {/if}
         </div>
@@ -1949,6 +1954,9 @@
     </div>
   </div>{#if scene?.linkLegend?.belowFrame}
     {@render automaticLegend(scene.linkLegend)}
+  {/if}
+  {#if scene?.processLegend?.belowFrame}
+    {@render processLegend(scene.processLegend)}
   {/if}
   {#if editorPhase !== "idle"}
     <!-- The editor attaches inside the existing figure: one camera, one input

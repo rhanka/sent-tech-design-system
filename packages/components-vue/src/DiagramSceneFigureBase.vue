@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useDiagramSceneLabels } from "./useDiagramSceneLabels.js";
+import DiagramProcessLegend from "./DiagramProcessLegend.vue";
 import DiagramSceneLegend from "./DiagramSceneLegend.vue";
 import DiagramSceneFallback from "./DiagramSceneFallback.vue";
 defineOptions({ name: 'DiagramSceneFigureBase' });
@@ -419,24 +420,14 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
                 <template v-else><template v-for="(line, index) in edgeLabel.lines" :key="index">{{ edgeLabel.spaceBefore?.[index] ? ' ' : '' }}<span>{{ line }}</span></template></template>
               </div>
               <DiagramSceneLegend v-if="scene.linkLegend && !scene.linkLegend.belowFrame" :legend="scene.linkLegend" :lang="scene.legendLanguage" :metrics="effectiveMetrics" :opacity="animating ? eased : undefined" />
-              <aside v-if="scene.processLegend !== undefined" class="st-diagramSceneFigure-legend" role="region" :aria-label="scene.processLegend.title" data-scene-legend="" :data-legend-anchor="scene.processLegend.anchor" data-process-legend=""
-                :style="`left:${scene.processLegend.rect.x}px;top:${scene.processLegend.rect.y}px;width:${scene.processLegend.rect.width}px;height:${scene.processLegend.rect.height}px`">
-                <div class="st-diagramSceneFigure-legendTitle">{{ scene.processLegend.title }}</div>
-                <ul class="st-diagramSceneFigure-legendList">
-                  <li v-for="entry in scene.processLegend.entries" :key="entry.category" class="st-diagramSceneFigure-legendItem" :data-process-role="entry.category">
-                    <svg class="st-diagramSceneFigure-legendSwatch" :viewBox="`0 0 ${scene.processLegend.swatchWidth} ${scene.processLegend.swatchHeight}`" aria-hidden="true">
-                      <rect x="0" y="0" :width="scene.processLegend.swatchWidth" :height="scene.processLegend.swatchHeight" rx="4" :fill="entry.fill" :stroke="entry.stroke" stroke-width="1.5" />
-                    </svg>
-                    <span class="st-diagramSceneFigure-legendLabel">{{ entry.label }}</span>
-                  </li>
-                </ul>
-              </aside>
+              <DiagramProcessLegend v-if="scene.processLegend && !scene.processLegend.belowFrame" :legend="scene.processLegend" />
             </template>
           </div>
         </div>
       </div>
     </div>
   <DiagramSceneLegend v-if="scene?.linkLegend?.belowFrame" :legend="scene.linkLegend" :lang="scene.legendLanguage" :metrics="effectiveMetrics" />
+  <DiagramProcessLegend v-if="scene?.processLegend?.belowFrame" :legend="scene.processLegend" />
   <DiagramSceneFallback :scene="scene" :document="props.document" :labels="props.labels" />
   <div v-if="sequenceTable !== ''" class="st-diagramSequence-fallback" v-html="sequenceTable" />
   </figure>

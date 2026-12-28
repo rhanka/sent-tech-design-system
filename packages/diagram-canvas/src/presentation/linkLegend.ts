@@ -615,11 +615,11 @@ export function buildSceneLinkLegend(input: BuildSceneLinkLegendInput): SceneLin
 }
 
 /**
- * Shared inline CSS positioning and geometry custom properties for HTML legend
- * hosts (Svelte and Vue), keeping every box, header, gap, row and swatch pixel
- * identical to `buildSceneLinkLegend` and `renderSceneSvg` at every `edgeLabelSize`.
+ * Shared positioning and geometry for link and process legends in HTML hosts.
  */
-export function linkLegendBoxStyle(legend: SceneLinkLegend, opacity?: number): string {
+export function linkLegendBoxStyle(legend: Pick<SceneLinkLegend,
+  "rect" | "belowFrame" | "padding" | "headerHeight" | "headerGap" | "rowHeight" | "rowGap" |
+  "swatchWidth" | "swatchHeight" | "swatchGap" | "fontSize">, opacity?: number): string {
   return (
     (legend.belowFrame ? "" : `left:${legend.rect.x}px;top:${legend.rect.y}px;width:${legend.rect.width}px;height:${legend.rect.height}px;`) +
     `--st-diagram-legend-padding:${legend.padding}px;` +

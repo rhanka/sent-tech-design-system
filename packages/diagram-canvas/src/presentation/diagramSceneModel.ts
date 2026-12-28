@@ -136,10 +136,12 @@ export interface ProcessRoleLegendEntry {
 export interface ProcessRoleLegend {
   readonly title: string;
   readonly rect: Rect;
-  readonly anchor: "right";
+  readonly anchor: "right" | "bottom";
+  readonly belowFrame?: true;
   readonly entries: readonly ProcessRoleLegendEntry[];
   readonly padding: number;
   readonly headerHeight: number;
+  readonly headerGap: number;
   readonly rowHeight: number;
   readonly rowGap: number;
   readonly swatchWidth: number;
@@ -1902,13 +1904,16 @@ export function resolveSceneAtZoom(
           rowHeight,
         };
       });
+      const belowFrame = isNarrowLayoutWidth(frameWidth);
       processLegend = {
         title: legendLocale === "fr" ? "Rôles" : "Roles",
         rect,
-        anchor: "right",
+        anchor: belowFrame ? "bottom" : "right",
+        ...(belowFrame ? { belowFrame: true } : {}),
         entries,
         padding,
         headerHeight,
+        headerGap,
         rowHeight,
         rowGap,
         swatchWidth,
@@ -1916,7 +1921,7 @@ export function resolveSceneAtZoom(
         swatchGap,
         fontSize,
       };
-      bounds = rectUnion(bounds, rect);
+      if (!belowFrame) bounds = rectUnion(bounds, rect);
     }
   }
   if (bounds !== undefined) {

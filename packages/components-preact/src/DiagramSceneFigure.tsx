@@ -10,6 +10,7 @@ import {
   type Rect,
 } from "@sentropic/diagram-canvas";
 import { archimateFoldSide, projectCardProps, projectZoneProps } from "@sentropic/diagram-canvas/diagramCardModel";
+import { renderProcessCardSvg } from "@sentropic/diagram-canvas/diagram-render";
 import {
   connectorDashArray,
   connectorDashPaint,
@@ -30,6 +31,7 @@ import {
   type DiagramSceneFigureProps as SceneFigureContract,
   type SceneLabelModel,
   type SceneModel,
+  type ProcessRoleLegend,
   type SceneNodeModel,
 } from "@sentropic/diagram-canvas/diagramSceneModel";
 import { Button } from "./Button.js";
@@ -84,7 +86,7 @@ export interface DiagramSceneFigureHandle {
   getCamera: () => DiagramSceneCamera;
 }
 
-const PROFILES = ["generic@2", "archimate@2"];
+const PROFILES = ["generic@2", "archimate@2", "process@1"];
 
 /** Why this port does not draw a document, or `undefined` when it does. */
 function refusalOf({ profileRefs, relations }: ResolvedSceneFigureProps["document"]): string | undefined {
@@ -95,7 +97,7 @@ function refusalOf({ profileRefs, relations }: ResolvedSceneFigureProps["documen
 /**
  * `DiagramSceneFigure` — an interactive diagram: engine layout, cards and
  * zones that fold in place, zoom, pan, full screen. Port of the Svelte
- * `DiagramSceneFigure` for `generic@2` and `archimate@2` documents: same DOM,
+ * `DiagramSceneFigure` for `generic@2`, `archimate@2` and `process@1` documents, with
  * class names, attributes and geometry, all taken from
  * `@sentropic/diagram-canvas`. Any other profile is refused with a visible
  * message.
@@ -271,6 +273,7 @@ function SceneFigure({ figure, handle }: { figure: ResolvedSceneFigureProps; han
         </div>
       </div>
       {scene?.linkLegend?.belowFrame && <SceneLegend scene={scene} metrics={state.metrics} />}
+      {scene?.processLegend?.belowFrame && <ProcessLegend legend={scene.processLegend} />}
       {scene === undefined ? null : <div className="st-diagramSceneFigure-fallback">{rows.map((row, index) => <p key={index}>{row}</p>)}</div>}
     </figure>
   );
@@ -316,6 +319,7 @@ function SceneWorld({ figure, state, scene, opacity }: SceneWorldProps) {
           className="st-diagramSceneFigure-edgeLabel"
           data-scene-label={label.occurrence}
           data-on-route={label.onRoute ? "" : undefined}
+          data-process-pill={scene.processConnectors && label.bundle === undefined ? "" : undefined}
           data-connector-mode={scene.r7Connectors ? "r7" : undefined}
           title={label.title}
           style={css(`left:${label.box.x}px;top:${label.box.y}px;width:${label.box.width}px;height:${label.box.height}px${sceneLabelPillStyle(label, architecture)}${opacity === undefined ? "" : `;opacity:${opacity}`}`)}
@@ -324,6 +328,7 @@ function SceneWorld({ figure, state, scene, opacity }: SceneWorldProps) {
         </div>
       ))}
       {scene.linkLegend && !scene.linkLegend.belowFrame && <SceneLegend scene={scene} metrics={metrics} opacity={opacity} />}
+      {scene.processLegend && !scene.processLegend.belowFrame && <ProcessLegend legend={scene.processLegend} />}
     </>
   );
 }
@@ -376,6 +381,11 @@ function nodeContent(figure: ResolvedSceneFigureProps, state: DiagramSceneState,
   const { document: source, authoredGeometry } = figure;
   const onToggle = () => toggleFold(node);
   const foldLabel = (title: string) => (node.collapsed ? strings.expand(title) : strings.collapse(title));
+
+  if (node.processBox !== undefined) {
+    return <div className="st-diagramProcess-svg" role="presentation" onClick={() => select({ entityId: node.entity })}
+      dangerouslySetInnerHTML={{ __html: renderProcessCardSvg(node.processBox) }} />;
+  }
 
   if (isArchimateNode(source, node)) {
     // The same fragment builder as `renderSceneSvg` and the Svelte host.
@@ -460,6 +470,27 @@ function nodeContent(figure: ResolvedSceneFigureProps, state: DiagramSceneState,
     );
   }
   return <div className="st-diagramSceneFigure-label" data-entity={node.entity}>{node.text}</div>;
+}
+
+function ProcessLegend({ legend }: { legend: ProcessRoleLegend }) {
+  return (
+    <aside className="st-diagramSceneFigure-legend" role="region" aria-label={legend.title}
+      data-scene-legend="" data-process-legend="" data-legend-anchor={legend.anchor}
+      style={css(linkLegendBoxStyle(legend))}>
+      <div className="st-diagramSceneFigure-legendTitle">{legend.title}</div>
+      <ul className="st-diagramSceneFigure-legendList">
+        {legend.entries.map(entry => (
+          <li key={entry.category} className="st-diagramSceneFigure-legendItem" data-process-role={entry.category}>
+            <svg className="st-diagramSceneFigure-legendSwatch" viewBox={`0 0 ${legend.swatchWidth} ${legend.swatchHeight}`} aria-hidden="true">
+              <rect x="0" y="0" width={legend.swatchWidth} height={legend.swatchHeight} rx="4"
+                fill={entry.fill} stroke={entry.stroke} strokeWidth="1.5" />
+            </svg>
+            <span className="st-diagramSceneFigure-legendLabel">{entry.label}</span>
+          </li>
+        ))}
+      </ul>
+    </aside>
+  );
 }
 
 function SceneLegend({ scene, metrics, opacity }: { scene: SceneModel; metrics: Record<string, number>; opacity?: number | undefined }) {
@@ -591,7 +622,7 @@ function SceneConnectors({ scene, radius, narrowCards, instance, bridges }: Scen
               d={bridges?.paths.get(edge.occurrence) ?? path(edge.points, head?.pullbackWorld ?? 0)}
             />,
             head === undefined ? null : (
-              <path key={`${edge.occurrence}/head`} className="st-diagramSceneFigure-edgeHead" data-connector-part="head" data-head-for={edge.occurrence} data-edge-emphasis={edge.emphasis} d={head.path} fill={edge.emphasis === "emphasis" ? EMPHASIS_STROKE : LINK_STROKE} />
+              <path key={`${edge.occurrence}/head`} className="st-diagramSceneFigure-edgeHead" data-connector-part="head" data-head-for={edge.occurrence} data-edge-emphasis={edge.emphasis} d={head.path} fill={edge.emphasis === "emphasis" ? EMPHASIS_STROKE : scene.processConnectors ? EDGE_STROKE : LINK_STROKE} />
             ),
           ];
         })}
