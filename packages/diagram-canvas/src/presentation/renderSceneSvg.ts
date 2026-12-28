@@ -272,7 +272,9 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
     return `<g data-scene-legend="" data-legend-anchor="${escape(l.anchor)}"${mark} transform="translate(${r.x} ${r.y})"><rect width="${r.width}" height="${r.height}" rx="${LINK_LEGEND_CORNER_RADIUS}" fill="var(--st-component-diagramScene-labelSurface, #ffffff)" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)" stroke-width="1.5"/><text x="${l.padding}" y="${titleY}" font-size="${l.fontSize}" font-weight="700" fill="var(--st-component-diagramScene-labelText, #172033)">${escape(l.title)}</text><path d="M${l.padding} ${ruleY}H${r.width-l.padding}" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/>${rows}</g>`;
   };
   const legend=(()=>{
-    const l=scene.linkLegend;
+    // A compact scene can use 12px connector labels. Its standalone key
+    // follows the live legend's 1rem reading size instead.
+    const l = below ? { ...below, fontSize: Math.max(16, below.fontSize) } : scene.linkLegend;
     if(l!==undefined){
       const rows = drawLegendRowsSvg(l.entries, l.entityMarks, l);
       if (!below) return legendSvg(l, rows, legendLang);

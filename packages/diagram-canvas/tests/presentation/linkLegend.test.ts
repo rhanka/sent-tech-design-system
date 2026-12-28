@@ -1378,6 +1378,9 @@ for (const locale of legendWordLocales) {
     expect(phone.scene.bounds).toEqual(render(390, "none").scene.bounds);
     expect(phone.svg).toContain('data-legend-anchor="bottom"');
     for (const label of rows) expect(phone.svg).toContain(">" + label + "</text>");
+    const compact = renderSceneSvg({ ...props, targetWidth: 390, legend: "right",
+      metrics: { edgeLabelSize: 12 } }, { fitToWindow: true });
+    expect(compact.svg.split('data-scene-legend=""')[1]).toMatch(/<text [^>]*font-size="1[6-9]"/);
     expect(render(1440, "right").scene.linkLegend?.anchor).toBe("right");
   });
 }
