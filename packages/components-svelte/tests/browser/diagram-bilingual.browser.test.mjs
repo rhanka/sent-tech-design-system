@@ -11,7 +11,26 @@ const root = fileURLToPath(new URL("fixtures/diagram-bilingual/", import.meta.ur
 const outDir = await mkdtemp(join(tmpdir(), "st-diagram-bilingual-"));
 const config = { root, configFile: false, envDir: false, logLevel: "error", build: { outDir } };
 const captureDir = process.env.DIAGRAM_CAPTURE_DIR;
+const titleSelector = '.st-diagramCard[aria-label^="Coordination interservices"] .st-diagramCard-title';
 const failures = [];
+
+// A computed font stack can still list Inter when Chrome substituted a local face.
+async function checkPaintedFont(cdp, lines, font, name) {
+  const { root } = await cdp.send("DOM.getDocument");
+  const { nodeIds } = await cdp.send("DOM.querySelectorAll", { nodeId: root.nodeId, selector: titleSelector });
+  assert.equal(nodeIds.length, lines.length, name);
+  for (const [index, nodeId] of nodeIds.entries()) {
+    const { fonts } = await cdp.send("CSS.getPlatformFontsForNode", { nodeId });
+    const context = `${name} “${lines[index]}”`;
+    assert.ok(fonts.length > 0, `${context} missing glyphs`);
+    for (const face of fonts) {
+      assert.equal(face.isCustomFont, font === "inter", `${context} painted ${face.familyName}`);
+      if (font === "inter") assert.equal(face.familyName, "Inter", context);
+      else assert.notEqual(face.familyName, "Inter", context);
+    }
+  }
+}
+
 let browser;
 let server;
 try {
@@ -22,17 +41,23 @@ try {
     args: ["--no-sandbox", "--disable-dev-shm-usage", "--disable-background-networking"],
   });
   const page = await browser.newPage();
+  const cdp = await page.createCDPSession();
+  await cdp.send("DOM.enable");
+  await cdp.send("CSS.enable");
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
-  for (const scene of ["atlas", "archimate"]) {
+  for (const [scene, font] of [
+    ["atlas", "inter"], ["atlas", "fallback"],
+    ["archimate", "inter"], ["archimate", "fallback"],
+  ]) {
     for (const lang of ["fr", "en"]) {
       for (const width of [390, 1440]) {
-        const name = `${scene}-${lang}-${width}`;
+        const name = `${scene}-${lang}-${width}${font === "fallback" ? "-fallback" : ""}`;
         await page.setViewport({ width, height: width === 390 ? 844 : 900 });
-        await page.goto(`${server.resolvedUrls.local[0]}?scene=${scene}&lang=${lang}`);
+        await page.goto(`${server.resolvedUrls.local[0]}?scene=${scene}&lang=${lang}&font=${font}`);
         await page.waitForSelector("[data-scene-occurrence]", { timeout: 2000 });
-        const result = await page.evaluate(async () => {
+        const result = await page.evaluate(async (titleSelector) => {
           await document.fonts.ready;
           const details = document.querySelector("[data-scene-legend] > details");
           if (details) details.open = true;
@@ -56,8 +81,7 @@ try {
                 && rect.top >= bounds.top - tolerance && rect.bottom <= bounds.bottom + tolerance,
             };
           }
-          const title = [...document.querySelectorAll(".st-diagramCard-title")]
-            .filter((line) => line.closest(".st-diagramCard")?.getAttribute("aria-label")?.startsWith("Coordination interservices"))
+          const title = [...document.querySelectorAll(titleSelector)]
             .map((line) => ({
               ...measure(line, line.closest(".st-diagramCard")),
               lineBox: line.getBoundingClientRect().toJSON(),
@@ -84,18 +108,20 @@ try {
             kickers: [...document.querySelectorAll('[data-archimate-role="kicker"]')]
               .map((element) => element.textContent.trim()),
           };
-        });
+        }, titleSelector);
         assert.ok(result.portraitScreen, `${name} portrait button should show a screen`);
         if (scene === "atlas") {
-          assert.equal(result.title.map((line) => line.text).join(" "), "Coordination interservices des demandes urgentes");
-          assert.ok(result.title.length >= 2 && result.title.length <= 3, name);
-          for (const line of result.title) {
+          const lines = result.title.map((line) => line.text);
+          assert.equal(lines.join(" "), "Coordination interservices des demandes urgentes", name);
+          await checkPaintedFont(cdp, lines, font, name);
+          for (const [index, line] of result.title.entries()) {
             assert.equal(line.fontSize, 32, name);
             if (line.lines !== 1 || !line.fits) failures.push(`${name} title line ${JSON.stringify(line)}`);
-          }
-          for (const [index, line] of result.title.entries()) {
             const previous = result.title[index - 1];
             if (previous && line.lineBox.top < previous.lineBox.bottom - 0.5) failures.push(`${name} title lines overlap`);
+          }
+          if (font === "inter") {
+            assert.ok(lines.length >= 2 && lines.length <= 3, `${name} Inter title has ${lines.length} lines (${lines.join(" | ")})`);
           }
           assert.deepEqual(result.pills.map((pill) => pill.text).sort(),
             lang === "fr" ? ["proposé", "vérification"] : ["audit", "proposed"], name);
@@ -122,7 +148,7 @@ try {
   }
   assert.deepEqual(pageErrors, []);
   assert.deepEqual(failures, []);
-  console.log("PASS DiagramSceneFigure pills and legend rows in French and English at 390 and 1440 px");
+  console.log("PASS DiagramSceneFigure titles with Inter and fallback, pills and legends in French and English at 390 and 1440 px");
 } finally {
   try {
     await browser?.close();
