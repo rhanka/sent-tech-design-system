@@ -45,16 +45,20 @@ try {
         if (engine.voices !== 0) throw new Error('The engine counted an external voice');
         source.start();
         if (mode === 'pause' || mode === 'close') {
-          const paused = audio.suspend(0.5);
-          const reconnect = audio.suspend(0.75);
+          const steps = [
+            () => engine[mode](), // The route belongs to the caller: it stays.
+            () => source.disconnect(),
+            () => { if (engine.connectEffect(source) !== detach) throw new Error('One route has two cleanups'); },
+            () => detach(),
+            () => { engine.connectEffect(source); detach(); }, // The old cleanup must not affect the new route.
+          ];
+          const stops = steps.map((_, i) => audio.suspend((i + 1) / 6));
           const rendering = audio.startRendering();
-          await paused;
-          engine[mode]();
-          await audio.resume();
-          await reconnect;
-          engine.connectEffect(source);
-          detach(); // The old cleanup must not affect the new route.
-          await audio.resume();
+          for (const [i, step] of steps.entries()) {
+            await stops[i];
+            step();
+            await audio.resume();
+          }
           return (await rendering).getChannelData(0);
         }
       }
@@ -65,10 +69,11 @@ try {
     const double = await render(0.02, 1, 'twice');
     const loud = await render(0.8, 1);
     const reference = await render(0.8, 1, 'built-in');
-    const cuts = [];
+    const rounds = [];
     for (const mode of ['pause', 'close']) {
       const data = await render(0.02, 1, mode);
-      cuts.push({ mode, before: peak(data, 0.2, 0.4), after: peak(data, 0.6, 0.7), reconnected: peak(data, 0.85) });
+      const [before, kept, disconnected, restored, detached, renewed] = Array.from({ length: 6 }, (_, i) => peak(data, (i + 0.4) / 6, (i + 0.9) / 6));
+      rounds.push({ mode, before, kept, disconnected, restored, detached, renewed });
     }
     const audio = context();
     const mixer = createMixer(audio);
@@ -79,15 +84,15 @@ try {
     };
     const foreign = rejected(context().createGain());
     const output = audio.createGain();
-    mixer.connectEffect(output);
-    output.disconnect(); // Web Audio throws InvalidAccessError on a second targeted disconnect.
-    mixer.hush(0);
+    const detach = mixer.connectEffect(output);
+    output.disconnect();
+    detach(); // Web Audio throws InvalidAccessError here, as nothing is connected. The cleanup must not.
     await audio.startRendering();
     return {
       foreign, closed: rejected(output),
       once: peak(quiet), twice: peak(double), muted: peak(await render(0.02, 0), 0.5),
       matches: loud.every((sample, i) => sample === reference[i]),
-      compressed: peak(loud, 0.5), overload: peak(await render(20, 1)), ceiling: CEILING, cuts,
+      compressed: peak(loud, 0.5), overload: peak(await render(20, 1)), ceiling: CEILING, rounds,
     };
   });
   console.log('OfflineAudioContext', results);
@@ -99,8 +104,10 @@ try {
   assert.ok(results.matches, 'external and built-in effects use the same audio path');
   assert.ok(results.compressed > 0 && results.compressed < 0.8);
   assert.ok(Math.abs(results.overload - results.ceiling) < 1e-6);
-  for (const { mode, before, after, reconnected } of results.cuts) {
-    assert.ok(before > 0.01 && after === 0 && reconnected > 0.01, mode);
+  for (const { mode, before, kept, disconnected, restored, detached, renewed } of results.rounds) {
+    assert.ok(before > 0.01 && kept > 0.01, `${mode} keeps the route`);
+    assert.ok(disconnected === 0 && restored > 0.01, `after ${mode}, a second call restores a route that the caller disconnected`);
+    assert.ok(detached === 0 && renewed > 0.01, `after ${mode}, an old cleanup leaves a new route alone`);
   }
 } finally {
   await browser.close();

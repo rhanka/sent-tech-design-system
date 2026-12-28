@@ -7,7 +7,8 @@
 ## Unreleased — Sound 0.1.2
 
 - `@sentropic/sound` adds `engine.connectEffect(source)` for caller-owned Web Audio nodes. They share the effects volume, compressor and ceiling. The engine counts only its own voices.
-- One node gets one route. The returned function, the source's `ended` event or a round change removes that route without stopping the source or disturbing other outputs. Reconnect after `pause`, `open`, `end` or `close`.
+- One node gets one route. It lasts until the caller uses the returned function, the source fires `ended` or the audio context closes. It stays through `pause`, `open`, `end` and `close`, so the caller silences its own voices. Removing a route neither stops the source nor disturbs its other outputs. Another call with the same node restores a route that the caller disconnected, and returns the same function.
+- Code that implements the `Engine` interface itself, such as a test double, must add the `connectEffect` method.
 
 ## Unreleased — Bilingual diagrams and complete Atlas titles
 

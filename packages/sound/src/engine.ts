@@ -50,9 +50,10 @@ export interface Engine<Name extends string = string, Id extends string = string
   setVolumes(music: number, effects: number): void;
   /**
    * Routes a node from this context through the effects volume, compressor and ceiling.
-   * The caller owns the node. Repeated calls share one route and return the same cleanup function.
-   * Cleanup, `ended`, `pause`, `open`, `end` and `close` detach only that route, immediately.
-   * Reconnect to use it again, including after `close`, while the context is open.
+   * The caller owns the node and silences it: `pause`, `open`, `end` and `close` leave its route in place.
+   * The route lasts until the returned function is called, the source fires `ended`, or the context closes.
+   * Another call with the same node connects it again if its owner disconnected it, and returns the same function.
+   * Connect a one-shot source before its `start`, not to miss its `ended`. Detach a shared output when retiring it: it never fires one.
    */
   connectEffect(source: AudioNode): () => void;
   /** Engine sounds that play or wait to play. External nodes are counted by their owner. */
@@ -93,7 +94,6 @@ export function createEngine<Name extends string, Id extends string, Long extend
     if (going) player.go();
   };
   const letGo = () => {
-    mixer.disconnectExternal();
     for (const { voice } of holding.values()) voice.leave();
     holding.clear();
   };
