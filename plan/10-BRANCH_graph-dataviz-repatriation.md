@@ -92,10 +92,12 @@
   - [ ] Gate : fixture et preuve par capacité revendiquée ; inventaire ≠ implémentation.
 
 - [ ] **M6 — Adoption**
-  - [ ] `GD-M6-GRAPHIFY` : basculer renderer/layout/workers, shims vers canonique ; retirer copies après preuve consommateur.
+  - [ ] `GD-M6-ENGRAM` : basculer renderer/layout/workers, shims vers canonique ; retirer copies après preuve consommateur.
   - [ ] `GD-M6-DATAVIZ` : apps/docs/site consomment versions DS ; filtres/bookmarks/exports/parité ; ancien audit de style ne vaut pas recette de migration.
   - [ ] `GD-M6-SENTROPIC` : auditer ports canvas/comments/ressources/live effectifs et intégrer sans dépendance inverse.
   - [ ] Gate : imports/build/types/pack/usages produits, release OIDC et versions consommées ; retrait source seulement après bascule.
+
+Le journal Track conserve son libellé d’origine et le rejeu terminé ne doit pas être relancé.
 
 ## Feedback Loop
 

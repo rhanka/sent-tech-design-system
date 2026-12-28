@@ -1,7 +1,7 @@
 # B1 Phase-0 — golden-image non-regression harness
 
 The non-regression guarantee of the Canvas2D → WebGL renderer migration
-(`/home/antoinefa/src/engram/.graphify/scratch/B1_migration_plan_v2.md`)
+(`/home/antoinefa/src/engram/.engram/scratch/B1_migration_plan_v2.md`)
 depends on this harness existing FIRST. **Phase 0 builds ONLY the harness** — it
 does not touch the renderer and does not start WebGL parity.
 

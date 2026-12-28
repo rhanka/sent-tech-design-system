@@ -73,7 +73,7 @@ Les parents permanents ont été retrouvés dans le journal ; aucun stream n’a
 | `GD-M4-CODECS` | `01M2KJTYGT602QQGBT2BTKA9GM` | S4 | créé |
 | `GD-M5-PROCESSING` | `01M2KJTYK26HHQ0G81FJ62TT34` | S4 | créé |
 | `GD-M5-APPS` | `01M2KJTYNB7V12JYDE4J0TZ2PK` | S5 | créé |
-| `GD-M6-GRAPHIFY` | `01KW860Y8HHXFHG4Z27BW58CWP` | S7 | existant enrichi |
+| `GD-M6-ENGRAM` | `01KW860Y8HHXFHG4Z27BW58CWP` | S7 | existant enrichi |
 | `GD-M6-DATAVIZ` | `01KW860YF3330RKT7BP16GFTM1` | S7 | existant enrichi |
 | `GD-M6-SENTROPIC` | `01M2KJTYW80VY3YPTNWJXQW89R` | S7 | créé |
 

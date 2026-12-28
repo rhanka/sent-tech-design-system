@@ -4,7 +4,7 @@
  * Phase 1 scope: node glyph SHAPES only (N1–N6, N10/N11). Edges, the box glyph
  * (shape 5), labels, and picking are LATER phases — this module renders shapes
  * and the caller falls back to Canvas2D for the rest. The path is gated behind
- * `GRAPHIFY_RENDER_BACKEND` and is INTERNAL-CANARY-ONLY: the studio default
+ * `ENGRAM_RENDER_BACKEND` and is INTERNAL-CANARY-ONLY: the studio default
  * stays `canvas2d`, so there is no user-facing change.
  *
  * Architecture decisions implemented here:

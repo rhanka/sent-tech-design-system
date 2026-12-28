@@ -333,7 +333,7 @@ export interface GraphRendererOptions {
    * INTERNAL CANARY (B1 migration Phase 1). When true AND the active backend is
    * WebGL2, node glyphs are drawn with the new INSTANCED-SHAPE path
    * (`webgl-shapes.ts`: instanced discs/polygons, radius-as-radius) instead of
-   * the legacy point-sprite path. Defaults to the resolved `GRAPHIFY_RENDER_BACKEND`
+   * the legacy point-sprite path. Defaults to the resolved `ENGRAM_RENDER_BACKEND`
    * flag, which is `false` (legacy) for users — so there is no user-facing
    * change. Edges, the box glyph, labels, and picking stay on the legacy /
    * Canvas2D path in Phase 1.

@@ -76,21 +76,25 @@ Sound’s npm history shows a `0.0.0-stage` placeholder, an authenticated `0.1.1
 3. **npm package owner or authorized npm maintainer.** In the package’s npm settings, add a GitHub Actions trusted publisher with organization `rhanka`, repository `sent-tech-design-system`, workflow filename `scene-publish.yml`, and a blank environment. Enable `npm publish` for that publisher. [npm package settings](https://www.npmjs.com/package/@sentropic/scene/access)
 4. **GitHub maintainer.** Once the npm owner confirms the publisher is saved, tag the SHA from step 1 with `git tag scene-v0.1.0 <merged-sha>` and push it with `git push origin refs/tags/scene-v0.1.0`. Wait for `post-publish-check` to pass. From an unauthenticated shell, confirm `npm view @sentropic/scene@latest version dist.attestations --registry=https://registry.npmjs.org` reports `0.1.0` and attestation metadata.
 
+### Graph 0.5.1
+
+Publish `graph-v0.5.1` with `graph-publish.yml` before releasing Svelte or Vue from this checkout. This patch reads `ENGRAM_RENDER_BACKEND` once per renderer. The docs app, Svelte and Vue pin `@sentropic/graph` to `0.5.1`.
+
 ### r7 arrows release train (#519)
 
 PR #519 (`01189062b`) keeps the links of wide composed dossiers off the zone walls. It merged after the `0.35.0` / `0.26.0` version bumps and before any of those versions was tagged or published, so the arrows ship in the versions already on `main`. No further bump is needed: the last published versions are Diagram Core `0.22.0`, Diagram Canvas `0.34.1`, Elements `0.25.0`, Svelte `0.74.0` and Vue `0.67.0-next.0`.
 
-The arrows live in Diagram Canvas and in the Elements dossier renderer. Svelte and Vue get them through their exact Canvas pin. Elements also pins Svelte `0.75.1`, which pins Themes `0.23.3` and Graph `0.5.0`, so those two must be published as well. Skip any tag that is already published.
+The arrows live in Diagram Canvas and in the Elements dossier renderer. Svelte and Vue get them through their exact Canvas pin. Elements also pins Svelte `0.75.1`, which pins Themes `0.23.3` and Graph `0.5.1`, so those two must be published as well. Skip any tag that is already published.
 
 | Order | Tag | Workflow | Requires on npm |
 | --- | --- | --- | --- |
 | 1 | `core-v0.23.3` | `npm-publish.yml` (Tokens, then Themes) | none |
-| 2 | `graph-v0.5.0` | `graph-publish.yml` | none |
+| 2 | `graph-v0.5.1` | `graph-publish.yml` | none |
 | 3 | `diagram-core-v0.23.0` | `diagram-core-publish.yml` | none |
 | 4 | `diagram-canvas-v0.36.0` | `diagram-canvas-publish.yml` | Diagram Core `0.23.0` |
-| 5 | `svelte-v0.75.1` | `svelte-publish.yml` | Themes `0.23.3`, Graph `0.5.0`, Diagram Canvas `0.36.0` |
+| 5 | `svelte-v0.75.1` | `svelte-publish.yml` | Themes `0.23.3`, Graph `0.5.1`, Diagram Canvas `0.36.0` |
 | 6 | `elements-v0.26.0` | `elements-publish.yml` | Diagram Canvas `0.36.0`, Svelte `0.75.1` |
-| 7 | `vue-v0.68.0-next.0` | `vue-publish.yml` (dist-tag `next`) | Themes `0.23.3`, Graph `0.5.0`, Diagram Canvas `0.36.0`, Elements `0.26.0` (optional peer) |
+| 7 | `vue-v0.68.0-next.0` | `vue-publish.yml` (dist-tag `next`) | Themes `0.23.3`, Graph `0.5.1`, Diagram Canvas `0.36.0`, Elements `0.26.0` (optional peer) |
 
 Push one tag at a time and wait for its `post-publish-check` before the next. Tags 1 to 3 have no `@sentropic/*` dependency that is missing from npm, so their order among themselves is free. `elements-publish.yml` does not run `verify-deps-published`: before pushing `elements-v0.26.0`, run `node scripts/verify-deps-published.mjs --workspace packages/elements --runtime` and stop if it reports a missing version. Diagram Codecs `0.11.1` can follow Canvas, but no arrows consumer needs it.
 
@@ -120,7 +124,7 @@ Publish `diagram-codecs-v0.11.1` (`diagram-codecs-publish.yml`) after `diagram-c
 
 ### Vue 0.68.0-next.0: ontology-studio, Portrait 9:16 and ArchiMate parity
 
-Publish `vue-v0.68.0-next.0` (`vue-publish.yml`, dist-tag `next`) after `core-v0.23.3`, `graph-v0.5.0`, `diagram-canvas-v0.36.0`, and `elements-v0.26.0` propagate. Adds `./ontology-studio`, Portrait 9:16 / foldable cards (#514), `archimate@2` Sparx painter, ERD and process parity, and `ThemeProvider` validation.
+Publish `vue-v0.68.0-next.0` (`vue-publish.yml`, dist-tag `next`) after `core-v0.23.3`, `graph-v0.5.1`, `diagram-canvas-v0.36.0`, and `elements-v0.26.0` propagate. Adds `./ontology-studio`, Portrait 9:16 / foldable cards (#514), `archimate@2` Sparx painter, ERD and process parity, and `ThemeProvider` validation.
 
 ### React 0.41.1 and Angular 0.41.1: theme validator and typography fixes
 
@@ -151,13 +155,13 @@ Superseded tags already on `origin` (do NOT re-push or move them):
 Publish order for the current workspace pins, waiting for each `post-publish-check` before the next tag (each tag verified against its workflow `tags:` trigger):
 
 0. `core-v0.23.3` (`npm-publish.yml`, trigger `core-v*`, Themes and Preact section below) — publishes Tokens 0.23.3 then Themes 0.23.3. Required by Svelte, Vue, React, Angular, and Preact.
-1. `graph-v0.5.0` (`graph-publish.yml`, trigger `graph-v*`) — no exact `@sentropic/*` pins. Required by Svelte and Vue.
+1. `graph-v0.5.1` (`graph-publish.yml`, trigger `graph-v*`) — no exact `@sentropic/*` pins. Required by Svelte and Vue.
 2. `diagram-core-v0.23.0` (`diagram-core-publish.yml`, trigger `diagram-core-v*`) — no exact `@sentropic/*` pins. Required by Diagram Canvas 0.36.0.
 3. `diagram-canvas-v0.36.0` (`diagram-canvas-publish.yml`, trigger `diagram-canvas-v*`) — requires Diagram Core 0.23.0. Required by Diagram Codecs 0.11.1, Svelte 0.75.1, Elements 0.26.0, and Vue 0.68.0-next.0.
 4. `citation-svelte-v0.1.0` (`citation-svelte-publish.yml`, trigger `citation-svelte-v*`) — first publish, bootstrap path above; its only exact `@sentropic/*` pin is citation-core 0.2.0, already on npm.
-5. `svelte-v0.75.1` (`svelte-publish.yml`, trigger `svelte-v*`) — requires Themes 0.23.3, Graph 0.5.0, and Diagram Canvas 0.36.0.
+5. `svelte-v0.75.1` (`svelte-publish.yml`, trigger `svelte-v*`) — requires Themes 0.23.3, Graph 0.5.1, and Diagram Canvas 0.36.0.
 6. `elements-v0.26.0` (`elements-publish.yml`, trigger `elements-v*`) — requires Diagram Canvas 0.36.0 and Svelte 0.75.1.
-7. `vue-v0.68.0-next.0` (`vue-publish.yml`, trigger `vue-v*`, dist-tag `next`) — requires Themes 0.23.3, Graph 0.5.0, and Diagram Canvas 0.36.0 (optional Elements peer 0.26.0).
+7. `vue-v0.68.0-next.0` (`vue-publish.yml`, trigger `vue-v*`, dist-tag `next`) — requires Themes 0.23.3, Graph 0.5.1, and Diagram Canvas 0.36.0 (optional Elements peer 0.26.0).
 8. `react-v0.41.1` (`react-publish.yml`, trigger `react-v*`), `angular-v0.41.1` (`angular-publish.yml`, trigger `angular-v*`), and `preact-v0.2.1` (`preact-publish.yml`, trigger `preact-v*`) — independent after step 0 (`Themes 0.23.3`).
 9. `diagram-codecs-v0.11.1` (`diagram-codecs-publish.yml`, trigger `diagram-codecs-v*`) — independent after step 3 (`Diagram Canvas 0.36.0`).
 

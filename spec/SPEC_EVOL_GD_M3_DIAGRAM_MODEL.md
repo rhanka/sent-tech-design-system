@@ -6,7 +6,7 @@
 | Status | Specification authored by Engram on 2026-10-27. No implementation, admission, package publication, consumer switch-over or review is claimed. |
 | Author / independent assessment | Sol 6.1 xhigh, specification author. Independent assessment belongs to Muse Wonder xhigh; the author supplies no assessment of their own text. |
 | Baseline | Copy of DS commit f6f3ba3790696754b6e08b13b62148ef3556bc4e, SHA-256 e7ca16aedeb752f7fcdc11673e4c8600450fa2b7f3b4ac224e493f718c24b9ef. |
-| Deliverable | Only /home/antoinefa/src/engram/.graphify/scratch/design/ontology-guardian/m3/SPEC_EVOL_GD_M3_DIAGRAM_MODEL-r4.md. No repository is changed. |
+| Deliverable | Only /home/antoinefa/src/engram/.engram/scratch/design/ontology-guardian/m3/SPEC_EVOL_GD_M3_DIAGRAM_MODEL-r4.md. No repository is changed. |
 | Governance | G2: Engram governs profiles, schemas, fixtures, migrations, pins and digests. The Design System owns and publishes the diagram-core executor, layout and rendering. |
 | Pivot | SemanticDocument / ViewDocument; generic@2, archimate@2, the A′ generated BPMN family and uml@2. The @1 declarations remain immutable. bpmn-canvas profile-c14n/2 remains unchanged. |
 | Scope | Shared model, typed presentation/view data, profile deltas, validation, projection, measurement, migration and qualification contracts. Rendering, interactive UI, exports and editing have their separately owned roadmap gates in §10. |
@@ -36,7 +36,7 @@ The brief also supplies the sentence « Tout diagramme est un graph et toute rep
 | G2 | /home/antoinefa/src/sentropic/.tmp/governance-unification/decisions.md:9, 731ecd6c0907332ad10ce4f7ae44e7eb812a91767ce60558fe9fb3847df7bcb8 | Engram data governance; DS executor ownership. |
 | OWNER | /home/antoinefa/src/sentropic/.tmp/governance-unification/owner-diagram-decisions-via-hcond.md, 76eee3b4e91b34027c030c8c4c48006e0d387d224ffd4bd990085b557aa2a985 | Three layers, nested/openable diagrams, own JS, offline, atomicity. |
 | REQUIREMENTS | /home/antoinefa/src/sentropic/.tmp/governance-unification/DS-DIAGRAM-MODULES-REQUIREMENTS.md, c65f5f3afc752b387d3ee2498f894fb6a8637fa7a845b9e0608b450b4325e944 | Owner-validated #711 geometry and behaviour; line 65 preserves 600 interactions and 240 stress toggles, worst interaction below 1.8 s, no idle work. |
-| G0 | /home/antoinefa/src/engram/.graphify/scratch/design/ontology-guardian/SPEC-G0-guardian-contracts.md, e6362445f87d6581ac31224c2dc44e15214b3a7debc2afff2b3d25b8b37ff8f6 | Closed record/catalog/lineage, receipts, §5.5 admission, exact preimages. |
+| G0 | /home/antoinefa/src/engram/.engram/scratch/design/ontology-guardian/SPEC-G0-guardian-contracts.md, e6362445f87d6581ac31224c2dc44e15214b3a7debc2afff2b3d25b8b37ff8f6 | Closed record/catalog/lineage, receipts, §5.5 admission, exact preimages. |
 | DS | sent-tech-design-system f6f3ba3790696754b6e08b13b62148ef3556bc4e; per-file hashes §8.5 | Read using git show revision:path. Historical M2 and A′ contracts are transcribed before extension below. |
 | PARITY | sent-tech-design-system 610c0353d899befeb59634b46b9d90f578661731 | PR #193 uniqueness order. This remains the parity baseline, never replaced by a moving main. |
 | KIT | sentropic 4138a0ecba9c5b37409abb5ac00f732d02b7dc8d:docs/governance/kit/src; file hashes §8.5 | The merged #711 bytes; scratch kit bytes are not this source. |
@@ -1373,9 +1373,9 @@ Additional raw-byte pins, measured directly or retained from the unchanged seale
 | Additional source path (under /home/antoinefa/src) | Raw SHA-256 |
 | --- | --- |
 | `sentropic/.tmp/governance-unification/evidence-astra/threads/ontology/d2d.md` | `ad956900e9ddf79e639dc26332e1380961cbce88dce878527de02d188c7a97c0` |
-| `engram/.graphify/scratch/design/ontology-guardian/m3/CONSOLIDATED-M3-r3.md` | `0a022c50f77f40acb866b6c7a793de87809538a9146063ce655e856374db414d` |
-| `engram/.graphify/scratch/design/ontology-guardian/m3/review-M3-sol-r3.out` | `3fb3bf2d22fcad2c3de3a2d83322fdab7c35c3e10021debfa150882b5ffb37a5` |
-| `engram/.graphify/scratch/design/ontology-guardian/m3/review-M3-astra-r3.out` | `eb2017236c70714e4a6691d8dbaba1c650d892700af0e237b69ab89c0b383b5e` |
+| `engram/.engram/scratch/design/ontology-guardian/m3/CONSOLIDATED-M3-r3.md` | `0a022c50f77f40acb866b6c7a793de87809538a9146063ce655e856374db414d` |
+| `engram/.engram/scratch/design/ontology-guardian/m3/review-M3-sol-r3.out` | `3fb3bf2d22fcad2c3de3a2d83322fdab7c35c3e10021debfa150882b5ffb37a5` |
+| `engram/.engram/scratch/design/ontology-guardian/m3/review-M3-astra-r3.out` | `eb2017236c70714e4a6691d8dbaba1c650d892700af0e237b69ab89c0b383b5e` |
 | `sent-tech-design-system/scratchpad/rev/dmodel-rev3.out` | `00d0571581e847181fe694e9e85e982af13e3637d8b9598b9868198f0261cd38` |
 | `bpmn-canvas/src/profile/canonical.ts` | `287d8cb87beb7384fc89a8d6141681010dcba50ee895aaadc3b31345541191ba` |
 | `bpmn-canvas/tests/fixtures/corpus/comments.bpmn` | `0f3b5609248ed3eb3cb6f63b8cf2c7f2ee8f4036fb9de8d52ff3d9732f731d30` |

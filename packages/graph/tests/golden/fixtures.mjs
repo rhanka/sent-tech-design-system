@@ -4,7 +4,7 @@
 // determinism / 3px-regression / DPR-zoom proofs. This file is the Phase-1
 // EXPANSION (test-only, no renderer change): named fixtures that exercise the
 // CURRENT canvas2d renderer across the inventory groups in
-// .graphify/scratch/B1_WEBGL2_MIGRATION_PLAN_OPUS.md §1 —
+// .engram/scratch/B1_WEBGL2_MIGRATION_PLAN_OPUS.md §1 —
 //   per-type SHAPES (N1-N6), the labelled/empty/focal BOXES + #199 pixel-fit
 //   (N7-N9, L1/L3), COMMUNITY colours (N14), NODE BORDERS (N10/N11), EDGES
 //   (E1-E6/E12, styles/curve/dash/arrow), and SELECTION/highlight (N14/N16).
