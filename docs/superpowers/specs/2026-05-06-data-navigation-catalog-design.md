@@ -12,7 +12,7 @@ Continue Component Catalog V1 with data and navigation primitives:
 - `Breadcrumb`
 - `SideNav`
 
-This follows the completed Form + Overlay slice and targets dashboard, admin, Graphify, Forge and Entropic screens.
+This follows the completed Form + Overlay slice and targets dashboard, admin, Engram, Forge and Entropic screens.
 
 ## Goals
 

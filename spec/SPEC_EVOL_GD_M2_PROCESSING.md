@@ -20,7 +20,7 @@ Cible : une PR vers `main`, branche `feat/gd-m2-processing`.
   `createLayoutEngine` (`layout-registry.ts:134-135`, `yield createPositionFrame(fn(graph, options), …)`).
   Les **sept** identifiants enregistrés (`layout-registry.ts:430-436` : `force`, `typed-layer`,
   `time-oriented`, `git-flow`, `radial`, `grid`, `metro`) rendent tous un `Float32Array`.
-- Le calcul réel vit en amont, dans `rhanka/graphify` (`origin/main`, fichiers identiques à
+- Le calcul réel vit en amont, dans `rhanka/engram` (`origin/main`, fichiers identiques à
   `8f19554c` — voir §2.1) : `src/graph-layout.ts` (433 lignes : `computeLayout` l.242,
   `defaultLayoutIterations` l.223, `fastLayoutEnabled` l.388, `attachLayoutPositions` l.410),
   `src/hierarchy-layout.ts` (506 lignes, `computeHierarchyAwarePositions` l.283),
@@ -42,7 +42,7 @@ Cible : une PR vers `main`, branche `feat/gd-m2-processing`.
 - **Aucun code applicatif à embarquer** (mesuré, ce n'est plus un risque) : `graph-layout.ts` et
   `hierarchy-layout.ts` n'ont **zéro** ligne d'`import` ; `scene-layout.ts` n'importe que
   `./graph-layout.js`. Un seul couplage d'environnement : `fastLayoutEnabled()` lit
-  `process.env.GRAPHIFY_FAST_LAYOUT` (l.388-394), consulté par `attachLayoutPositions` quand
+  `process.env.ENGRAM_FAST_LAYOUT` (l.388-394), consulté par `attachLayoutPositions` quand
   `options.iterations` est absent (l.418).
 - Les six autres mises en page du DS ont leurs suites dans `packages/graph/tests/`
   (`layout-grid`, `layout-metro`, `layout-radial`, `layout-gitflow`, `layout-typed-layer`,
@@ -58,7 +58,7 @@ provenance (dépôt, commit, chemin d'origine, sha256) comme M1 l'a fait pour le
 `node tools/graph-dataviz-provenance/verify.mjs` doit couvrir les nouveaux fichiers et rester à zéro
 écart (il rend aujourd'hui `provenance OK: 738 entries, 738 tracked files covered`).
 
-**Ancrage** : épingler le commit `origin/main` de graphify au moment de la copie, pas `8f19554c`
+**Ancrage** : épingler le commit `origin/main` de engram au moment de la copie, pas `8f19554c`
 (qui n'est pas sur `main` : 140 commits de retard, accessible seulement via
 `origin/chore/point-to-design-system`). Les quatre fichiers concernés y sont octet pour octet
 identiques à `main` — l'équivalence est consignée dans la provenance.
@@ -100,7 +100,7 @@ octet pour octet) :
 constraints?, inverse? }` où `inverse` est la correspondance origine → index de projection → résultat.
 `LayoutFn` accepte `Float32Array | LayoutOutcome` en retour ; `toPositions(x)` normalise vers
 `Float32Array` et `createLayoutEngine` continue d'envelopper le résultat avec `createPositionFrame`.
-Le nom `LayoutResult` de graphify n'est pas repris tel quel au barrel : s'il est copié, il reste
+Le nom `LayoutResult` de engram n'est pas repris tel quel au barrel : s'il est copié, il reste
 local au module de provenance et la raison est consignée.
 
 ### 2.5 Déterminisme, graine et limites
@@ -111,17 +111,17 @@ local au module de provenance et la raison est consignée.
 - Mêmes entrées → mêmes positions, à l'octet sur la sérialisation du `Float32Array` rendu, sur deux
   exécutions successives et deux processus distincts.
 - `defaultLayoutIterations` et `fastLayoutEnabled()` sont documentés avec leur effet mesuré. La
-  variable `GRAPHIFY_FAST_LAYOUT` ne peut pas vivre sous ce nom dans un paquet `@sentropic/*` : la PR
+  variable `ENGRAM_FAST_LAYOUT` ne peut pas vivre sous ce nom dans un paquet `@sentropic/*` : la PR
   retient un nom de variable du scope et son repli, ou supprime la lecture d'environnement au profit
   d'une option — la tranche est nommée et testée, et une option explicite prime toujours sur
   l'environnement.
 - Mesures à consigner dans la PR : temps de `computeLayout` à 100, 1 000, 5 000 et 20 000 nœuds, et
-  l'écart avec la ligne de base mesurée dans graphify au même commit.
+  l'écart avec la ligne de base mesurée dans engram au même commit.
 
 ## 3. Hors périmètre
 
 Les workers (`GD-M2-WORKERS`), le noyau sémantique (`GD-M2-MODEL`), le canevas, les codecs.
-**Aucune modification de `rhanka/graphify`** : l'adoption par l'amont (retirer ses copies locales,
+**Aucune modification de `rhanka/engram`** : l'adoption par l'amont (retirer ses copies locales,
 passer sa plage `@sentropic/graph` de `^0.2.0` — incompatible avec 0.3.0, vérifié sur son `main` et
 sur `8f19554c` — à la version publiée) relève de `GD-M6-SENTROPIC` et suppose une publication, donc
 un geste du propriétaire.
@@ -135,7 +135,7 @@ un geste du propriétaire.
 2. **Portes** : `npm ci`, `npm run build`, `npm run check`, `npm test`, `npm run licensing:check`,
    `npm run pack:smoke` — exit 0. Le vérifieur `pack-smoke` de `@sentropic/graph` couvre le nouveau
    sous-chemin (import depuis le tarball, pas depuis la source).
-3. **Lignes de base** : les suites copiées de graphify passent avec le même nombre de tests qu'à la
+3. **Lignes de base** : les suites copiées de engram passent avec le même nombre de tests qu'à la
    source (`tests/graph-layout.test.ts`, `tests/scene-hierarchy-aware-layout.test.ts`), comptes
    avant/après dans la PR. Un échec pour raison étrangère est consigné, pas contourné.
 4. **Provenance** : `verify.mjs` à zéro écart, nouveaux fichiers inclus, commit amont épinglé sur
@@ -162,5 +162,5 @@ un geste du propriétaire.
 - **Perte du narrowing 64→32 bits** : la hiérarchie calcule en `Float64Array` ; la sortie du DS est en
   `Float32Array`. La perte est admise, mesurée sur une fixture, et ne doit pas être présentée comme
   une équivalence.
-- **Dérive amont** : graphify garde ses copies jusqu'à M6 ; jusque-là deux exemplaires coexistent.
+- **Dérive amont** : engram garde ses copies jusqu'à M6 ; jusque-là deux exemplaires coexistent.
   La provenance et le hash sont ce qui rend la divergence détectable.

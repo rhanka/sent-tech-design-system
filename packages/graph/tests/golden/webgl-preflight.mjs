@@ -111,7 +111,7 @@ async function main() {
   const httpPort = server.address().port;
 
   const cdpPort = 9500 + Math.floor(Math.random() * 400);
-  const profile = path.join(GRAPH_PKG, ".graphify-webgl-preflight-" + process.pid + "-" + Date.now());
+  const profile = path.join(GRAPH_PKG, ".engram-webgl-preflight-" + process.pid + "-" + Date.now());
 
   const chrome = spawn(
     chromeBin,

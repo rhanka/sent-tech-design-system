@@ -15,7 +15,7 @@ export function baseGraph() {
 
 export function classHierarchies() {
   return {
-    schema: "graphify_ontology_class_hierarchies_v1",
+    schema: "engram_ontology_class_hierarchies_v1",
     generated_at: "2026-06-19T00:00:00.000Z",
     hierarchies: {
       sample: {

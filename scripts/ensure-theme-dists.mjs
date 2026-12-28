@@ -35,10 +35,10 @@ const packagesDir = join(root, "packages") + sep;
 const SKIP = new Set(["node_modules", "dist", "css", ".turbo", ".svelte-kit"]);
 
 // Throwaway Chrome profiles the graph golden tests create inside
-// packages/graph (`.graphify-cdp-prof-<pid>-<ts>`, git-ignored). They hold a
+// packages/graph (`.engram-cdp-prof-<pid>-<ts>`, git-ignored). They hold a
 // dangling `SingletonCookie` symlink once Chrome exits, which made
 // readFileSync throw ENOENT when tests ran before a build (graph-publish.yml).
-const SKIP_PREFIXES = [".graphify-cdp-prof-"];
+const SKIP_PREFIXES = [".engram-cdp-prof-"];
 
 // Deterministic hash of every source file (path + content) in the package,
 // excluding build outputs and deps. Only regular files are hashed: symlinks,

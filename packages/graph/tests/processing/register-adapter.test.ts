@@ -20,7 +20,7 @@ import {
 import { defaultLayoutIterations } from "../../src/processing/graph-layout.js";
 import { getLayout, hasLayout, listLayouts } from "../../src/index";
 
-const ENV_KEYS = ["SENTROPIC_FAST_LAYOUT", "GRAPHIFY_FAST_LAYOUT", "ENGRAM_FAST_LAYOUT"] as const;
+const ENV_KEYS = ["SENTROPIC_FAST_LAYOUT", "ENGRAM_FAST_LAYOUT"] as const;
 const savedEnv = new Map<string, string | undefined>();
 for (const key of ENV_KEYS) savedEnv.set(key, process.env[key]);
 
@@ -189,7 +189,7 @@ describe("fast-layout environment (tranche 2)", () => {
     expect(sentropicFastLayoutEnabled()).toBe(false);
   });
 
-  it("reads SENTROPIC_FAST_LAYOUT first, GRAPHIFY_FAST_LAYOUT as fallback", () => {
+  it("uses the scoped SENTROPIC_FAST_LAYOUT setting", () => {
     clearLayoutEnv();
     for (const v of ["1", "true", "on", "YES"]) {
       process.env.SENTROPIC_FAST_LAYOUT = v;
@@ -200,10 +200,7 @@ describe("fast-layout environment (tranche 2)", () => {
     expect(sentropicFastLayoutEnabled()).toBe(false);
     delete process.env.SENTROPIC_FAST_LAYOUT;
 
-    process.env.GRAPHIFY_FAST_LAYOUT = "1";
-    expect(sentropicFastLayoutEnabled()).toBe(true);
-    // The scoped name wins when both are set.
-    process.env.SENTROPIC_FAST_LAYOUT = "0";
+    process.env.ENGRAM_FAST_LAYOUT = "1";
     expect(sentropicFastLayoutEnabled()).toBe(false);
   });
 

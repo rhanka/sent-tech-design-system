@@ -18,31 +18,31 @@
       "sha256": "d7dccd1736f30eebefdb494b3908388e5dd8402a18481e7d8bd9152719a8349d"
     },
     {
-      "path": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md",
+      "path": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md",
       "sha256": "5b0981eb0b0818bcd84a384dccb119bcedecfa7bbba226891fb8adc59e25d679"
     },
     {
-      "path": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/r16-ontology-articulation.yaml",
+      "path": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/r16-ontology-articulation.yaml",
       "sha256": "b04e7699ef33801873fc26b6f19236620e12111475bfe3547c500f0990ccec95"
     },
     {
-      "path": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/r16-ontology-articulation.semantic.json",
+      "path": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/r16-ontology-articulation.semantic.json",
       "sha256": "ba2afe702d45d4540272d2752a54551517c72a914a1f2ca23d2465f3e709d2b7"
     },
     {
-      "path": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/r16-session-before.yaml",
+      "path": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/r16-session-before.yaml",
       "sha256": "e92ac9b20bfa330c92c4cd97711df1c2306475ebd05b87f8e6c0ed8bf9b32010"
     },
     {
-      "path": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/r16-session-after.yaml",
+      "path": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/r16-session-after.yaml",
       "sha256": "941ecdd2ef1f385ddead71a702f374e72ca729c72612edfae1ae104e98060dd3"
     },
     {
-      "path": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/TRIPARTY-sentropic-verdict.md",
+      "path": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/TRIPARTY-sentropic-verdict.md",
       "sha256": "f8d84d02fa58449bd099fdfe1ab44758e207e39f5585235ffed6c1dcadbc0a2c"
     },
     {
-      "path": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/H2A-MATERIAL.md",
+      "path": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/H2A-MATERIAL.md",
       "sha256": "8d63987b568d9cf114a25632163981d36858d2d13b3c21b7d665e668a16d9731"
     },
     {
@@ -54,39 +54,39 @@
       "sha256": "081d7c41e6d2c7e02de7f3fa32fe0f234771eeb281506b86fde82616559635f0"
     },
     {
-      "path": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts",
+      "path": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts",
       "sha256": "43b2ba4156cb39eb6961cec9c4b39b50cea45ba72630166ffdb896629fbdf0f9"
     },
     {
-      "path": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-cards-data.ts",
+      "path": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-cards-data.ts",
       "sha256": "a7eb51cb5c647928c2f5abf08134f2a357f93141300fc7a6be7d92797db8170e"
     },
     {
-      "path": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/diagram-document-shape.ts",
+      "path": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/diagram-document-shape.ts",
       "sha256": "8627f6550ecad314967610a6ced81ec53a71a15d19b196d7cefb8cda62e31b3a"
     },
     {
-      "path": "git:/home/antoinefa/src/graphify#origin/main:spec/SPEC_LIVE_GIT_INDEXING.md",
+      "path": "git:/home/antoinefa/src/engram#origin/main:spec/SPEC_LIVE_GIT_INDEXING.md",
       "sha256": "dfa5050f78f0a1d21ac1db033a680b96b704937e9c9f1313ca0a1ee18dae7aa9"
     },
     {
-      "path": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-profile.ts",
+      "path": "git:/home/antoinefa/src/engram#origin/main:src/ontology-profile.ts",
       "sha256": "0833fb06be812b3f2c81a19a4cf47dd28f31b32c2143b9479d82a9ba7228f48d"
     },
     {
-      "path": "git:/home/antoinefa/src/graphify#origin/main:spec/SPEC_AGENT_MEMORY_SUBSTRATE.md",
+      "path": "git:/home/antoinefa/src/engram#origin/main:spec/SPEC_AGENT_MEMORY_SUBSTRATE.md",
       "sha256": "c30bb48bda4d59a78f4c4ae4661d6faad4cd161059557bd1ea06bf97a9343190"
     },
     {
-      "path": "git:/home/antoinefa/src/graphify#origin/main:src/profile-bundle.ts",
+      "path": "git:/home/antoinefa/src/engram#origin/main:src/profile-bundle.ts",
       "sha256": "d2a1ce93b45d25581df830ebcbcc8a79ee8a6cc90c8b33d3a21708d5e91d9144"
     },
     {
-      "path": "git:/home/antoinefa/src/graphify#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md",
+      "path": "git:/home/antoinefa/src/engram#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md",
       "sha256": "aff5b0b661a84b8af5c2c0e1d601c2bce92aff0bd6945da3af687d3e8dd228db"
     },
     {
-      "path": "git:/home/antoinefa/src/graphify#docs/memory-r15-sediment:spec/memory/contracts/engram-track.md",
+      "path": "git:/home/antoinefa/src/engram#docs/memory-r15-sediment:spec/memory/contracts/engram-track.md",
       "sha256": "e5703dc0fbe5081777df1bb5e7c8cb7fd66541adbabc2d2384819bfbb144aa84"
     },
     {
@@ -166,7 +166,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             },
             {
               "name": "workspaceId",
@@ -174,7 +174,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             },
             {
               "name": "name",
@@ -182,7 +182,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:247"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:247"
             },
             {
               "name": "orgScope",
@@ -190,7 +190,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:247"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:247"
             },
             {
               "name": "coordinationMode",
@@ -198,7 +198,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:247"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:247"
             },
             {
               "name": "maxConcurrentPrs",
@@ -206,7 +206,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:247"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:247"
             },
             {
               "name": "maxComposeEnvs",
@@ -214,7 +214,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:247"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:247"
             },
             {
               "name": "trustTier",
@@ -222,7 +222,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             },
             {
               "name": "status",
@@ -230,7 +230,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             },
             {
               "name": "t",
@@ -238,7 +238,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             },
             {
               "name": "t_end",
@@ -246,7 +246,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             }
           ]
         },
@@ -290,7 +290,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:246"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:246"
             },
             {
               "name": "code",
@@ -417,7 +417,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:243"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:243"
             },
             {
               "name": "repoPath",
@@ -425,7 +425,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:243"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:243"
             },
             {
               "name": "version",
@@ -433,7 +433,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:243"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:243"
             },
             {
               "name": "contentDigest",
@@ -441,7 +441,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:243"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:243"
             },
             {
               "name": "lifecycle",
@@ -449,7 +449,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:243"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:243"
             },
             {
               "name": "ownerRoleId",
@@ -457,7 +457,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:243"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:243"
             },
             {
               "name": "trustTier",
@@ -465,7 +465,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             },
             {
               "name": "t",
@@ -473,7 +473,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             },
             {
               "name": "t_end",
@@ -481,7 +481,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             }
           ]
         },
@@ -552,7 +552,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:27"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:27"
             },
             {
               "name": "objective",
@@ -560,7 +560,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:27"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:27"
             },
             {
               "name": "scopeRoot",
@@ -568,7 +568,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:27"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:27"
             },
             {
               "name": "status",
@@ -576,7 +576,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:27"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:27"
             },
             {
               "name": "priority",
@@ -584,7 +584,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:27"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:27"
             },
             {
               "name": "trustTier",
@@ -592,7 +592,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:27"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:27"
             },
             {
               "name": "t",
@@ -600,7 +600,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:27"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:27"
             },
             {
               "name": "t_end",
@@ -608,7 +608,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:27"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:27"
             }
           ]
         },
@@ -652,7 +652,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:245"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:245"
             },
             {
               "name": "problemStatement",
@@ -660,7 +660,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:245"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:245"
             },
             {
               "name": "optionsConsidered",
@@ -668,7 +668,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:245"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:245"
             },
             {
               "name": "tradeoffSummary",
@@ -676,7 +676,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:245"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:245"
             },
             {
               "name": "ratifiedOptionId",
@@ -684,7 +684,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:245"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:245"
             },
             {
               "name": "t",
@@ -692,7 +692,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             },
             {
               "name": "t_end",
@@ -700,7 +700,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             }
           ]
         },
@@ -766,7 +766,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:244"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:244"
             },
             {
               "name": "domain",
@@ -774,7 +774,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:244"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:244"
             },
             {
               "name": "normativeRule",
@@ -782,7 +782,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:244"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:244"
             },
             {
               "name": "reversibility",
@@ -790,7 +790,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:244"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:244"
             },
             {
               "name": "accountable",
@@ -798,7 +798,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:244"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:244"
             },
             {
               "name": "responsible",
@@ -806,7 +806,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:244"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:244"
             },
             {
               "name": "writerActorId",
@@ -814,7 +814,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:244"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:244"
             },
             {
               "name": "trustTier",
@@ -822,7 +822,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             },
             {
               "name": "status",
@@ -830,7 +830,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             },
             {
               "name": "t",
@@ -838,7 +838,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             },
             {
               "name": "t_end",
@@ -846,7 +846,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             }
           ]
         },
@@ -901,7 +901,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:242"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:242"
             },
             {
               "name": "statement",
@@ -909,7 +909,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:242"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:242"
             },
             {
               "name": "verbatimQuote",
@@ -917,7 +917,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:242"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:242"
             },
             {
               "name": "priority",
@@ -925,7 +925,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:242"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:242"
             },
             {
               "name": "resolutionState",
@@ -933,7 +933,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:242"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:242"
             },
             {
               "name": "t",
@@ -941,7 +941,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             },
             {
               "name": "t_end",
@@ -949,7 +949,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             }
           ]
         },
@@ -993,7 +993,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:240"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:240"
             },
             {
               "name": "memoryKind",
@@ -1001,7 +1001,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:240"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:240"
             },
             {
               "name": "confidence",
@@ -1009,7 +1009,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:240"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:240"
             },
             {
               "name": "admissionState",
@@ -1017,7 +1017,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:240"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:240"
             },
             {
               "name": "citations",
@@ -1025,7 +1025,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:240"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:240"
             },
             {
               "name": "trustTier",
@@ -1033,7 +1033,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             },
             {
               "name": "t",
@@ -1041,7 +1041,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             },
             {
               "name": "t_end",
@@ -1049,7 +1049,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             }
           ]
         },
@@ -1071,7 +1071,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
             },
             {
               "name": "targetId",
@@ -1079,7 +1079,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
             },
             {
               "name": "targetFactId",
@@ -1142,7 +1142,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
             },
             {
               "name": "sessionId",
@@ -1150,7 +1150,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
             },
             {
               "name": "authorActorPseudoId",
@@ -1158,7 +1158,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
             },
             {
               "name": "state",
@@ -1166,7 +1166,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
             },
             {
               "name": "controlVerdict",
@@ -1174,7 +1174,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
             },
             {
               "name": "reviewStatus",
@@ -1182,7 +1182,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
             },
             {
               "name": "requiredReviewers",
@@ -1190,7 +1190,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
             },
             {
               "name": "t",
@@ -1198,7 +1198,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             },
             {
               "name": "t_end",
@@ -1206,7 +1206,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             }
           ]
         }
@@ -1223,7 +1223,7 @@
             "class": "project",
             "cardinality": "1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:27"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:27"
         },
         {
           "name": "tracksProgress",
@@ -1236,7 +1236,7 @@
             "class": "milestoneProgress",
             "cardinality": "0..1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:27"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:27"
         },
         {
           "name": "targetsSpec",
@@ -1249,7 +1249,7 @@
             "class": "spec",
             "cardinality": "0..1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:27"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:27"
         },
         {
           "name": "belongsToProject",
@@ -1262,7 +1262,7 @@
             "class": "project",
             "cardinality": "1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:246"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:246"
         },
         {
           "name": "dependsOnMilestone",
@@ -1275,7 +1275,7 @@
             "class": "milestoneProgress",
             "cardinality": "0..n"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:246"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:246"
         },
         {
           "name": "constrainsMilestone",
@@ -1288,7 +1288,7 @@
             "class": "milestoneProgress",
             "cardinality": "0..n"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:243"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:243"
         },
         {
           "name": "ratifiedByDecision",
@@ -1301,7 +1301,7 @@
             "class": "decision",
             "cardinality": "0..1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:243"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:243"
         },
         {
           "name": "supersedes",
@@ -1314,7 +1314,7 @@
             "class": "spec",
             "cardinality": "0..1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:243"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:243"
         },
         {
           "name": "governsSpec",
@@ -1327,7 +1327,7 @@
             "class": "spec",
             "cardinality": "0..n"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:244"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:244"
         },
         {
           "name": "documentedInDossier",
@@ -1340,7 +1340,7 @@
             "class": "decisionDossier",
             "cardinality": "0..1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:244"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:244"
         },
         {
           "name": "explainsDecision",
@@ -1353,7 +1353,7 @@
             "class": "decision",
             "cardinality": "1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:245"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:245"
         },
         {
           "name": "hasArchitectVisa",
@@ -1366,7 +1366,7 @@
             "class": "fact",
             "cardinality": "0..1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:244"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:244"
         },
         {
           "name": "supersedes",
@@ -1379,7 +1379,7 @@
             "class": "decision",
             "cardinality": "0..1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:244"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:244"
         },
         {
           "name": "citesEvidence",
@@ -1392,7 +1392,7 @@
             "class": "fact",
             "cardinality": "0..n"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:245"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:245"
         },
         {
           "name": "requestsAmendmentOf",
@@ -1405,7 +1405,7 @@
             "class": "spec",
             "cardinality": "0..1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:242"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:242"
         },
         {
           "name": "fulfilledByDecision",
@@ -1418,7 +1418,7 @@
             "class": "decision",
             "cardinality": "0..1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:242"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:242"
         },
         {
           "name": "spawnsMission",
@@ -1431,7 +1431,7 @@
             "class": "mission",
             "cardinality": "0..n"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:242"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:242"
         },
         {
           "name": "scopedToProject",
@@ -1444,7 +1444,7 @@
             "class": "project",
             "cardinality": "0..1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:240"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:240"
         },
         {
           "name": "supersedesFact",
@@ -1457,7 +1457,7 @@
             "class": "fact",
             "cardinality": "0..1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:240"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:240"
         },
         {
           "name": "wrapsTarget",
@@ -1470,7 +1470,7 @@
             "class": "fact",
             "cardinality": "0..1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
         },
         {
           "name": "wrapsTarget",
@@ -1483,7 +1483,7 @@
             "class": "decision",
             "cardinality": "0..1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
         },
         {
           "name": "wrapsTarget",
@@ -1496,7 +1496,7 @@
             "class": "request",
             "cardinality": "0..1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
         },
         {
           "name": "wrapsTarget",
@@ -1509,7 +1509,7 @@
             "class": "spec",
             "cardinality": "0..1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
         },
         {
           "name": "supersedesProposal",
@@ -1522,7 +1522,7 @@
             "class": "fact_proposal",
             "cardinality": "0..1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:241"
         }
       ]
     },
@@ -1694,7 +1694,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:105"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:105"
             },
             {
               "name": "headOid",
@@ -1710,7 +1710,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:spec/SPEC_LIVE_GIT_INDEXING.md:376"
+              "source": "git:/home/antoinefa/src/engram#origin/main:spec/SPEC_LIVE_GIT_INDEXING.md:376"
             },
             {
               "name": "renameHistory",
@@ -1718,7 +1718,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:spec/SPEC_LIVE_GIT_INDEXING.md:377"
+              "source": "git:/home/antoinefa/src/engram#origin/main:spec/SPEC_LIVE_GIT_INDEXING.md:377"
             },
             {
               "name": "symbolEvolution",
@@ -1726,7 +1726,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:spec/SPEC_LIVE_GIT_INDEXING.md:378"
+              "source": "git:/home/antoinefa/src/engram#origin/main:spec/SPEC_LIVE_GIT_INDEXING.md:378"
             },
             {
               "name": "diffAB",
@@ -1734,7 +1734,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:spec/SPEC_LIVE_GIT_INDEXING.md:379"
+              "source": "git:/home/antoinefa/src/engram#origin/main:spec/SPEC_LIVE_GIT_INDEXING.md:379"
             },
             {
               "name": "pinnedSearch",
@@ -1742,7 +1742,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:spec/SPEC_LIVE_GIT_INDEXING.md:380"
+              "source": "git:/home/antoinefa/src/engram#origin/main:spec/SPEC_LIVE_GIT_INDEXING.md:380"
             },
             {
               "name": "disclosureGrantRef",
@@ -1750,7 +1750,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:spec/SPEC_LIVE_GIT_INDEXING.md:395"
+              "source": "git:/home/antoinefa/src/engram#origin/main:spec/SPEC_LIVE_GIT_INDEXING.md:395"
             }
           ]
         },
@@ -1775,7 +1775,7 @@
                 "field": "sessionId"
               },
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:249"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:249"
             },
             {
               "name": "lectureGitId",
@@ -1794,7 +1794,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:249"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:249"
             },
             {
               "name": "toolName",
@@ -1802,7 +1802,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:249"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:249"
             },
             {
               "name": "queryText",
@@ -1810,7 +1810,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:98"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:98"
             },
             {
               "name": "previousStepResult",
@@ -1818,7 +1818,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:98"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:98"
             },
             {
               "name": "seedSet",
@@ -1826,7 +1826,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:165"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:165"
             },
             {
               "name": "reachability",
@@ -1834,7 +1834,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:166"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:166"
             },
             {
               "name": "temporalGuard",
@@ -1842,7 +1842,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:167"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:167"
             },
             {
               "name": "tokenBudget",
@@ -1850,7 +1850,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:98"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:98"
             },
             {
               "name": "t",
@@ -1858,7 +1858,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             }
           ]
         },
@@ -1883,7 +1883,7 @@
                 "field": "queryId"
               },
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:250"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:250"
             },
             {
               "name": "fingerprintQueryId",
@@ -1891,7 +1891,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:105"
+              "source": "git:/home/antoinefa/src/engram#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:105"
             },
             {
               "name": "roleConsciousnessSlice",
@@ -1899,7 +1899,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:106"
+              "source": "git:/home/antoinefa/src/engram#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:106"
             },
             {
               "name": "harnessEffectiveRules",
@@ -1907,7 +1907,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:112"
+              "source": "git:/home/antoinefa/src/engram#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:112"
             },
             {
               "name": "missionFocusContext",
@@ -1915,7 +1915,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:117"
+              "source": "git:/home/antoinefa/src/engram#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:117"
             },
             {
               "name": "sessionHistoryQueryMatches",
@@ -1923,7 +1923,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:126"
+              "source": "git:/home/antoinefa/src/engram#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:126"
             },
             {
               "name": "trackSlice",
@@ -1931,7 +1931,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:105"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:105"
             },
             {
               "name": "gitSlice",
@@ -1939,7 +1939,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:105"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:105"
             },
             {
               "name": "contentMode",
@@ -1947,7 +1947,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:105"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:105"
             },
             {
               "name": "storagePlacement",
@@ -1955,7 +1955,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/TRIPARTY-sentropic-verdict.md:29"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/TRIPARTY-sentropic-verdict.md:29"
             },
             {
               "name": "syncState",
@@ -1963,7 +1963,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:105"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:105"
             },
             {
               "name": "sourceStoreWatermark",
@@ -1971,7 +1971,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/TRIPARTY-sentropic-verdict.md:31"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/TRIPARTY-sentropic-verdict.md:31"
             },
             {
               "name": "latencyMs",
@@ -1979,7 +1979,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:105"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:105"
             }
           ]
         },
@@ -2028,7 +2028,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
             },
             {
               "name": "rawTextRef",
@@ -2036,7 +2036,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:40"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:40"
             },
             {
               "name": "verbatimText",
@@ -2044,7 +2044,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:40"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:40"
             },
             {
               "name": "locale",
@@ -2052,7 +2052,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:40"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:40"
             },
             {
               "name": "channel",
@@ -2060,7 +2060,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:40"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:40"
             },
             {
               "name": "containsDirective",
@@ -2068,7 +2068,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:40"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:40"
             },
             {
               "name": "sweepStatus",
@@ -2076,7 +2076,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:40"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:40"
             },
             {
               "name": "significanceClass",
@@ -2084,7 +2084,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
             },
             {
               "name": "t",
@@ -2092,7 +2092,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
             }
           ]
         },
@@ -2174,7 +2174,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:41"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:41"
             },
             {
               "name": "summaryText",
@@ -2182,7 +2182,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:41"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:41"
             },
             {
               "name": "tokenUsage",
@@ -2190,7 +2190,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:41"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:41"
             },
             {
               "name": "contextPackDigest",
@@ -2198,7 +2198,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:41"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:41"
             },
             {
               "name": "t",
@@ -2206,7 +2206,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
             }
           ]
         },
@@ -2274,7 +2274,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:42"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:42"
             },
             {
               "name": "mcpProviderId",
@@ -2282,7 +2282,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:42"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:42"
             },
             {
               "name": "argsDigest",
@@ -2290,7 +2290,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:42"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:42"
             },
             {
               "name": "argsBlobRef",
@@ -2298,7 +2298,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:42"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:42"
             },
             {
               "name": "isSidechain",
@@ -2306,7 +2306,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:42"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:42"
             },
             {
               "name": "cwd",
@@ -2314,7 +2314,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:42"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:42"
             },
             {
               "name": "t",
@@ -2322,7 +2322,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
             }
           ]
         },
@@ -2382,7 +2382,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:43"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:43"
             },
             {
               "name": "exitCode",
@@ -2390,7 +2390,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:43"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:43"
             },
             {
               "name": "artifactDigests",
@@ -2398,7 +2398,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:43"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:43"
             },
             {
               "name": "outputSummary",
@@ -2406,7 +2406,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:43"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:43"
             },
             {
               "name": "outputBlobRef",
@@ -2414,7 +2414,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:43"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:43"
             },
             {
               "name": "durationMs",
@@ -2422,7 +2422,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:43"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:43"
             },
             {
               "name": "t",
@@ -2430,7 +2430,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
             }
           ]
         },
@@ -2490,7 +2490,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:44"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:44"
             },
             {
               "name": "actorPseudoId",
@@ -2498,7 +2498,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
             },
             {
               "name": "channel",
@@ -2506,7 +2506,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:44"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:44"
             },
             {
               "name": "polarity",
@@ -2514,7 +2514,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:44"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:44"
             },
             {
               "name": "normativeStatement",
@@ -2522,7 +2522,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:44"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:44"
             },
             {
               "name": "reversibility",
@@ -2530,7 +2530,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:44"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:44"
             },
             {
               "name": "t",
@@ -2538,7 +2538,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
             }
           ]
         },
@@ -2609,7 +2609,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:45"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:45"
             },
             {
               "name": "enforcement",
@@ -2617,7 +2617,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:45"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:45"
             },
             {
               "name": "verdict",
@@ -2625,7 +2625,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:45"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:45"
             },
             {
               "name": "reasonCode",
@@ -2633,7 +2633,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:45"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:45"
             },
             {
               "name": "t",
@@ -2641,7 +2641,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
             }
           ]
         },
@@ -2738,7 +2738,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
             }
           ]
         },
@@ -2787,7 +2787,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:47"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:47"
             },
             {
               "name": "justification",
@@ -2795,7 +2795,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:47"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:47"
             },
             {
               "name": "requestedScopes",
@@ -2803,7 +2803,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:47"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:47"
             },
             {
               "name": "status",
@@ -2811,7 +2811,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:47"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:47"
             },
             {
               "name": "t",
@@ -2819,7 +2819,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
             }
           ]
         },
@@ -2874,7 +2874,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:48"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:48"
             },
             {
               "name": "extractorKind",
@@ -2882,7 +2882,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:48"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:48"
             },
             {
               "name": "emittedProposalCount",
@@ -2890,7 +2890,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:48"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:48"
             },
             {
               "name": "t",
@@ -2898,7 +2898,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
             }
           ]
         },
@@ -2942,7 +2942,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:49"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:49"
             },
             {
               "name": "externalRef",
@@ -2950,7 +2950,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:49"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:49"
             },
             {
               "name": "payloadDigest",
@@ -2958,7 +2958,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:49"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:49"
             },
             {
               "name": "t",
@@ -2966,7 +2966,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
             }
           ]
         },
@@ -3015,7 +3015,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:50"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:50"
             },
             {
               "name": "summary",
@@ -3023,7 +3023,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:50"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:50"
             },
             {
               "name": "t",
@@ -3031,7 +3031,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
             }
           ]
         },
@@ -3075,7 +3075,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:51"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:51"
             },
             {
               "name": "sourceEventIds",
@@ -3083,7 +3083,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:51"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:51"
             },
             {
               "name": "synthesizedProposalIds",
@@ -3091,7 +3091,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:51"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:51"
             },
             {
               "name": "schedulesOwnerReview",
@@ -3099,7 +3099,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:51"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:51"
             },
             {
               "name": "t",
@@ -3107,7 +3107,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:33"
             }
           ]
         }
@@ -3163,7 +3163,7 @@
             "class": "contextQuery",
             "cardinality": "1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:250"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:250"
         },
         {
           "name": "emittedInSession",
@@ -3176,7 +3176,7 @@
             "class": "session",
             "cardinality": "1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:40"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:40"
         },
         {
           "name": "emittedInSession",
@@ -3189,7 +3189,7 @@
             "class": "session",
             "cardinality": "1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:41"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:41"
         },
         {
           "name": "repliesToEvent",
@@ -3202,7 +3202,7 @@
             "class": "owner_turn",
             "cardinality": "0..1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:41"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:41"
         },
         {
           "name": "repliesToEvent",
@@ -3215,7 +3215,7 @@
             "class": "tool_result",
             "cardinality": "0..1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:41"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:41"
         },
         {
           "name": "consumesContextPack",
@@ -3228,7 +3228,7 @@
             "class": "contextAnswerPack",
             "cardinality": "0..1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:41"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:41"
         },
         {
           "name": "emittedInSession",
@@ -3241,7 +3241,7 @@
             "class": "session",
             "cardinality": "1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:42"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:42"
         },
         {
           "name": "invokedByTurn",
@@ -3254,7 +3254,7 @@
             "class": "agent_turn",
             "cardinality": "1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:42"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:42"
         },
         {
           "name": "emittedInSession",
@@ -3267,7 +3267,7 @@
             "class": "session",
             "cardinality": "1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:43"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:43"
         },
         {
           "name": "pairedWithToolCall",
@@ -3280,7 +3280,7 @@
             "class": "tool_call",
             "cardinality": "1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:43"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:43"
         },
         {
           "name": "emittedInSession",
@@ -3293,7 +3293,7 @@
             "class": "session",
             "cardinality": "1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:44"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:44"
         },
         {
           "name": "derivedFromTurn",
@@ -3306,7 +3306,7 @@
             "class": "owner_turn",
             "cardinality": "0..1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:44"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:44"
         },
         {
           "name": "emittedInSession",
@@ -3332,7 +3332,7 @@
             "class": "owner_turn",
             "cardinality": "0..1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:45"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:45"
         },
         {
           "name": "triggeredByEvent",
@@ -3345,7 +3345,7 @@
             "class": "tool_call",
             "cardinality": "0..1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:45"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:45"
         },
         {
           "name": "emittedInSession",
@@ -3358,7 +3358,7 @@
             "class": "session",
             "cardinality": "1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:46"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:46"
         },
         {
           "name": "emittedInSession",
@@ -3371,7 +3371,7 @@
             "class": "session",
             "cardinality": "1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:47"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:47"
         },
         {
           "name": "emittedInSession",
@@ -3397,7 +3397,7 @@
             "class": "owner_turn",
             "cardinality": "0..1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:48"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:48"
         },
         {
           "name": "sweepsEvent",
@@ -3410,7 +3410,7 @@
             "class": "tool_result",
             "cardinality": "0..1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:48"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:48"
         },
         {
           "name": "emittedInSession",
@@ -3423,7 +3423,7 @@
             "class": "session",
             "cardinality": "1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:49"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:49"
         },
         {
           "name": "triggersSweep",
@@ -3436,7 +3436,7 @@
             "class": "promotion_sweep",
             "cardinality": "0..1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:49"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:49"
         },
         {
           "name": "emittedInSession",
@@ -3449,7 +3449,7 @@
             "class": "session",
             "cardinality": "1"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:50"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:50"
         },
         {
           "name": "emittedInSession",
@@ -3475,7 +3475,7 @@
             "class": "owner_turn",
             "cardinality": "0..n"
           },
-          "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:51"
+          "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:51"
         }
       ]
     },
@@ -3494,7 +3494,7 @@
               "pk": true,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/diagram-document-shape.ts:37"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/diagram-document-shape.ts:37"
             },
             {
               "name": "name",
@@ -3502,7 +3502,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:33"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:33"
             },
             {
               "name": "shortName",
@@ -3510,7 +3510,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:33"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:33"
             },
             {
               "name": "role",
@@ -3518,7 +3518,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:39"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:39"
             },
             {
               "name": "form",
@@ -3526,7 +3526,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:39"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:39"
             },
             {
               "name": "lifecycle",
@@ -3534,7 +3534,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:34"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:34"
             },
             {
               "name": "evidence",
@@ -3542,7 +3542,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:28"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:28"
             },
             {
               "name": "category",
@@ -3550,7 +3550,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:31"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:31"
             }
           ]
         },
@@ -3564,7 +3564,7 @@
               "pk": true,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/diagram-document-shape.ts:37"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/diagram-document-shape.ts:37"
             },
             {
               "name": "parentSystemId",
@@ -3605,7 +3605,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:33"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:33"
             },
             {
               "name": "shortName",
@@ -3613,7 +3613,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:33"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:33"
             },
             {
               "name": "role",
@@ -3621,7 +3621,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:40"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:40"
             },
             {
               "name": "lifecycle",
@@ -3629,7 +3629,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:34"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:34"
             },
             {
               "name": "evidence",
@@ -3637,7 +3637,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:28"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:28"
             },
             {
               "name": "category",
@@ -3645,7 +3645,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:31"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:31"
             }
           ]
         },
@@ -3659,7 +3659,7 @@
               "pk": true,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/diagram-document-shape.ts:37"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/diagram-document-shape.ts:37"
             },
             {
               "name": "ownerActorId",
@@ -3678,7 +3678,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:33"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:33"
             },
             {
               "name": "shortName",
@@ -3686,7 +3686,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:33"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:33"
             },
             {
               "name": "role",
@@ -3694,7 +3694,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:41"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:41"
             },
             {
               "name": "url",
@@ -3702,7 +3702,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:41"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:41"
             },
             {
               "name": "lifecycle",
@@ -3710,7 +3710,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:34"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:34"
             },
             {
               "name": "evidence",
@@ -3718,7 +3718,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:28"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:28"
             },
             {
               "name": "category",
@@ -3726,7 +3726,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:31"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:31"
             }
           ]
         },
@@ -3740,7 +3740,7 @@
               "pk": true,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/diagram-document-shape.ts:37"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/diagram-document-shape.ts:37"
             },
             {
               "name": "parentSystemId",
@@ -3781,7 +3781,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:33"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:33"
             },
             {
               "name": "shortName",
@@ -3789,7 +3789,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:33"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:33"
             },
             {
               "name": "role",
@@ -3797,7 +3797,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:42"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:42"
             },
             {
               "name": "form",
@@ -3805,7 +3805,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:42"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:42"
             },
             {
               "name": "version",
@@ -3813,7 +3813,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:42"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:42"
             },
             {
               "name": "lifecycle",
@@ -3821,7 +3821,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:34"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:34"
             },
             {
               "name": "evidence",
@@ -3829,7 +3829,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:28"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:28"
             },
             {
               "name": "category",
@@ -3837,7 +3837,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:31"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:31"
             }
           ]
         },
@@ -3851,7 +3851,7 @@
               "pk": true,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/diagram-document-shape.ts:37"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/diagram-document-shape.ts:37"
             },
             {
               "name": "packageId",
@@ -3892,7 +3892,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:33"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:33"
             },
             {
               "name": "shortName",
@@ -3900,7 +3900,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:33"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:33"
             },
             {
               "name": "role",
@@ -3908,7 +3908,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:43"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:43"
             },
             {
               "name": "lifecycle",
@@ -3916,7 +3916,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:34"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:34"
             },
             {
               "name": "evidence",
@@ -3924,7 +3924,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:28"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:28"
             },
             {
               "name": "category",
@@ -3932,7 +3932,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:31"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:31"
             }
           ]
         },
@@ -3946,7 +3946,7 @@
               "pk": true,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/diagram-document-shape.ts:37"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/diagram-document-shape.ts:37"
             },
             {
               "name": "parentSystemId",
@@ -3998,7 +3998,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:33"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:33"
             },
             {
               "name": "shortName",
@@ -4006,7 +4006,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:33"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:33"
             },
             {
               "name": "role",
@@ -4014,7 +4014,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:44"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:44"
             },
             {
               "name": "form",
@@ -4022,7 +4022,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:44"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:44"
             },
             {
               "name": "lifecycle",
@@ -4030,7 +4030,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:34"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:34"
             },
             {
               "name": "evidence",
@@ -4038,7 +4038,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:28"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:28"
             },
             {
               "name": "category",
@@ -4046,7 +4046,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:31"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:31"
             }
           ]
         },
@@ -4060,7 +4060,7 @@
               "pk": true,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/diagram-document-shape.ts:37"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/diagram-document-shape.ts:37"
             },
             {
               "name": "parentSystemId",
@@ -4134,7 +4134,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:33"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:33"
             },
             {
               "name": "shortName",
@@ -4142,7 +4142,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:33"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:33"
             },
             {
               "name": "role",
@@ -4150,7 +4150,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:45"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:45"
             },
             {
               "name": "lifecycle",
@@ -4158,7 +4158,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:34"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:34"
             },
             {
               "name": "evidence",
@@ -4166,7 +4166,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:28"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:28"
             },
             {
               "name": "category",
@@ -4174,7 +4174,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:31"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:31"
             }
           ]
         },
@@ -4188,7 +4188,7 @@
               "pk": true,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/diagram-document-shape.ts:37"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/diagram-document-shape.ts:37"
             },
             {
               "name": "parentSystemId",
@@ -4229,7 +4229,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:33"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:33"
             },
             {
               "name": "shortName",
@@ -4237,7 +4237,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:33"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:33"
             },
             {
               "name": "role",
@@ -4245,7 +4245,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:46"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:46"
             },
             {
               "name": "form",
@@ -4253,7 +4253,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:46"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:46"
             },
             {
               "name": "access",
@@ -4261,7 +4261,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:46"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:46"
             },
             {
               "name": "lifecycle",
@@ -4269,7 +4269,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:34"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:34"
             },
             {
               "name": "evidence",
@@ -4277,7 +4277,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:28"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:28"
             },
             {
               "name": "category",
@@ -4285,7 +4285,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:31"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:31"
             }
           ]
         },
@@ -4299,7 +4299,7 @@
               "pk": true,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/diagram-document-shape.ts:37"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/diagram-document-shape.ts:37"
             },
             {
               "name": "parentSystemId",
@@ -4340,7 +4340,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:33"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:33"
             },
             {
               "name": "shortName",
@@ -4348,7 +4348,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:33"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:33"
             },
             {
               "name": "role",
@@ -4356,7 +4356,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:47"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:47"
             },
             {
               "name": "form",
@@ -4364,7 +4364,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:47"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:47"
             },
             {
               "name": "writerPolicy",
@@ -4372,7 +4372,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:47"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:47"
             },
             {
               "name": "lifecycle",
@@ -4380,7 +4380,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:34"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:34"
             },
             {
               "name": "evidence",
@@ -4388,7 +4388,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:28"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:28"
             },
             {
               "name": "category",
@@ -4396,7 +4396,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:31"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:31"
             }
           ]
         },
@@ -4410,7 +4410,7 @@
               "pk": true,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/diagram-document-shape.ts:37"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/diagram-document-shape.ts:37"
             },
             {
               "name": "packageId",
@@ -4451,7 +4451,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:33"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:33"
             },
             {
               "name": "shortName",
@@ -4459,7 +4459,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:33"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:33"
             },
             {
               "name": "role",
@@ -4467,7 +4467,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:48"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:48"
             },
             {
               "name": "form",
@@ -4475,7 +4475,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:48"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:48"
             },
             {
               "name": "lifecycle",
@@ -4483,7 +4483,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:34"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:34"
             },
             {
               "name": "evidence",
@@ -4491,7 +4491,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:28"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:28"
             },
             {
               "name": "category",
@@ -4499,7 +4499,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:31"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:31"
             }
           ]
         },
@@ -4513,7 +4513,7 @@
               "pk": true,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/diagram-document-shape.ts:37"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/diagram-document-shape.ts:37"
             },
             {
               "name": "ownerActorId",
@@ -4554,7 +4554,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:33"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:33"
             },
             {
               "name": "shortName",
@@ -4562,7 +4562,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:33"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:33"
             },
             {
               "name": "role",
@@ -4570,7 +4570,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:49"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:49"
             },
             {
               "name": "form",
@@ -4578,7 +4578,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:49"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:49"
             },
             {
               "name": "lifecycle",
@@ -4586,7 +4586,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:34"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:34"
             },
             {
               "name": "evidence",
@@ -4594,7 +4594,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:28"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:28"
             },
             {
               "name": "category",
@@ -4602,7 +4602,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:31"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:31"
             }
           ]
         }
@@ -4619,7 +4619,7 @@
             "class": "package",
             "cardinality": "1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:71"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:71"
         },
         {
           "name": "partOf",
@@ -4632,7 +4632,7 @@
             "class": "package",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:71"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:71"
         },
         {
           "name": "partOf",
@@ -4645,7 +4645,7 @@
             "class": "system",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:71"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:71"
         },
         {
           "name": "partOf",
@@ -4658,7 +4658,7 @@
             "class": "system",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:71"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:71"
         },
         {
           "name": "partOf",
@@ -4671,7 +4671,7 @@
             "class": "system",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:72"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:72"
         },
         {
           "name": "partOf",
@@ -4684,7 +4684,7 @@
             "class": "system",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:72"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:72"
         },
         {
           "name": "partOf",
@@ -4697,7 +4697,7 @@
             "class": "system",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:72"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:72"
         },
         {
           "name": "partOf",
@@ -4710,7 +4710,7 @@
             "class": "system",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:72"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:72"
         },
         {
           "name": "managedIn",
@@ -4723,7 +4723,7 @@
             "class": "repo",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:54"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:54"
         },
         {
           "name": "managedIn",
@@ -4736,7 +4736,7 @@
             "class": "repo",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:54"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:54"
         },
         {
           "name": "managedIn",
@@ -4749,7 +4749,7 @@
             "class": "repo",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:54"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:54"
         },
         {
           "name": "managedIn",
@@ -4762,7 +4762,7 @@
             "class": "repo",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:54"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:54"
         },
         {
           "name": "managedIn",
@@ -4775,7 +4775,7 @@
             "class": "repo",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:54"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:54"
         },
         {
           "name": "managedIn",
@@ -4788,7 +4788,7 @@
             "class": "repo",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:54"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:54"
         },
         {
           "name": "managedIn",
@@ -4801,7 +4801,7 @@
             "class": "repo",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:54"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:54"
         },
         {
           "name": "managedIn",
@@ -4814,7 +4814,7 @@
             "class": "repo",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:54"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:54"
         },
         {
           "name": "runsOn",
@@ -4827,7 +4827,7 @@
             "class": "host",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:55"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:55"
         },
         {
           "name": "runsOn",
@@ -4840,7 +4840,7 @@
             "class": "host",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:55"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:55"
         },
         {
           "name": "ownedBy",
@@ -4853,7 +4853,7 @@
             "class": "actor",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:56"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:56"
         },
         {
           "name": "ownedBy",
@@ -4866,7 +4866,7 @@
             "class": "actor",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:56"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:56"
         },
         {
           "name": "ownedBy",
@@ -4879,7 +4879,7 @@
             "class": "actor",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:56"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:56"
         },
         {
           "name": "ownedBy",
@@ -4892,7 +4892,7 @@
             "class": "actor",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:56"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:56"
         },
         {
           "name": "ownedBy",
@@ -4905,7 +4905,7 @@
             "class": "actor",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:56"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:56"
         },
         {
           "name": "ownedBy",
@@ -4918,7 +4918,7 @@
             "class": "actor",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:56"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:56"
         },
         {
           "name": "ownedBy",
@@ -4931,7 +4931,7 @@
             "class": "actor",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:56"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:56"
         },
         {
           "name": "ownedBy",
@@ -4944,7 +4944,7 @@
             "class": "actor",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:56"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:56"
         },
         {
           "name": "ownedBy",
@@ -4957,7 +4957,7 @@
             "class": "actor",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:56"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:56"
         },
         {
           "name": "ownedBy",
@@ -4970,7 +4970,7 @@
             "class": "actor",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:56"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:56"
         },
         {
           "name": "operatedBy",
@@ -4983,7 +4983,7 @@
             "class": "actor",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:57"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:57"
         },
         {
           "name": "operatedBy",
@@ -4996,7 +4996,7 @@
             "class": "system",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:57"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:57"
         },
         {
           "name": "operatedBy",
@@ -5009,7 +5009,7 @@
             "class": "actor",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:57"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:57"
         },
         {
           "name": "operatedBy",
@@ -5022,7 +5022,7 @@
             "class": "system",
             "cardinality": "0..1"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:57"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:57"
         },
         {
           "name": "deployedAs",
@@ -5035,7 +5035,7 @@
             "class": "runtime",
             "cardinality": "0..n"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:58"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:58"
         },
         {
           "name": "deployedAs",
@@ -5048,7 +5048,7 @@
             "class": "service",
             "cardinality": "0..n"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:58"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:58"
         },
         {
           "name": "dependsOn",
@@ -5061,7 +5061,7 @@
             "class": "package",
             "cardinality": "0..n"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:59"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:59"
         },
         {
           "name": "executedBy",
@@ -5074,7 +5074,7 @@
             "class": "runtime",
             "cardinality": "0..n"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:60"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:60"
         },
         {
           "name": "executedBy",
@@ -5087,7 +5087,7 @@
             "class": "runtime",
             "cardinality": "0..n"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:60"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:60"
         },
         {
           "name": "loadedBy",
@@ -5100,7 +5100,7 @@
             "class": "runtime",
             "cardinality": "0..n"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:61"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:61"
         },
         {
           "name": "loadedBy",
@@ -5113,7 +5113,7 @@
             "class": "runtime",
             "cardinality": "0..n"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:61"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:61"
         },
         {
           "name": "invokes",
@@ -5126,7 +5126,7 @@
             "class": "runtime",
             "cardinality": "0..n"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:62"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:62"
         },
         {
           "name": "providesApi",
@@ -5139,7 +5139,7 @@
             "class": "api",
             "cardinality": "0..n"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:63"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:63"
         },
         {
           "name": "providesApi",
@@ -5152,7 +5152,7 @@
             "class": "api",
             "cardinality": "0..n"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:63"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:63"
         },
         {
           "name": "consumesApi",
@@ -5165,7 +5165,7 @@
             "class": "api",
             "cardinality": "0..n"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:64"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:64"
         },
         {
           "name": "consumesApi",
@@ -5178,7 +5178,7 @@
             "class": "api",
             "cardinality": "0..n"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:64"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:64"
         },
         {
           "name": "consumesApi",
@@ -5191,7 +5191,7 @@
             "class": "api",
             "cardinality": "0..n"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:64"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:64"
         },
         {
           "name": "uses",
@@ -5204,7 +5204,7 @@
             "class": "runtime",
             "cardinality": "0..n"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:65"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:65"
         },
         {
           "name": "uses",
@@ -5217,7 +5217,7 @@
             "class": "service",
             "cardinality": "0..n"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:65"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:65"
         },
         {
           "name": "uses",
@@ -5230,7 +5230,7 @@
             "class": "system",
             "cardinality": "0..n"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:65"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:65"
         },
         {
           "name": "accesses",
@@ -5243,7 +5243,7 @@
             "class": "store",
             "cardinality": "0..n"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:66"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:66"
         },
         {
           "name": "accesses",
@@ -5256,7 +5256,7 @@
             "class": "store",
             "cardinality": "0..n"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:66"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:66"
         },
         {
           "name": "accesses",
@@ -5269,7 +5269,7 @@
             "class": "store",
             "cardinality": "0..n"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:66"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:66"
         },
         {
           "name": "documents",
@@ -5282,7 +5282,7 @@
             "class": "runtime",
             "cardinality": "0..n"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:67"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:67"
         },
         {
           "name": "documents",
@@ -5295,7 +5295,7 @@
             "class": "api",
             "cardinality": "0..n"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:67"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:67"
         },
         {
           "name": "documents",
@@ -5308,7 +5308,7 @@
             "class": "component",
             "cardinality": "0..n"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:67"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:67"
         },
         {
           "name": "documents",
@@ -5321,7 +5321,7 @@
             "class": "package",
             "cardinality": "0..n"
           },
-          "source": "git:/home/antoinefa/src/graphify#origin/main:src/ontology-guardian/archi-profile.ts:67"
+          "source": "git:/home/antoinefa/src/engram#origin/main:src/ontology-guardian/archi-profile.ts:67"
         }
       ]
     },
@@ -5375,7 +5375,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:89"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:89"
             },
             {
               "name": "manifestVersion",
@@ -5391,7 +5391,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             },
             {
               "name": "t_end",
@@ -5399,7 +5399,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             }
           ]
         },
@@ -5459,7 +5459,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             },
             {
               "name": "t_end",
@@ -5467,7 +5467,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             }
           ]
         },
@@ -5530,7 +5530,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:136"
+              "source": "git:/home/antoinefa/src/engram#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:136"
             },
             {
               "name": "assignedScopes",
@@ -5562,7 +5562,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             },
             {
               "name": "t_end",
@@ -5570,7 +5570,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             }
           ]
         },
@@ -5603,7 +5603,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/r16-session-after.yaml:111"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/r16-session-after.yaml:111"
             },
             {
               "name": "actorClass",
@@ -5611,7 +5611,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/r16-session-after.yaml:112"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/r16-session-after.yaml:112"
             },
             {
               "name": "typicalTools",
@@ -5619,7 +5619,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/r16-session-after.yaml:114"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/r16-session-after.yaml:114"
             },
             {
               "name": "requiredRights",
@@ -5635,7 +5635,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:108"
+              "source": "git:/home/antoinefa/src/engram#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:108"
             },
             {
               "name": "t",
@@ -5643,7 +5643,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             },
             {
               "name": "t_end",
@@ -5651,7 +5651,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             }
           ]
         },
@@ -5730,7 +5730,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             },
             {
               "name": "t_end",
@@ -5738,7 +5738,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             }
           ]
         },
@@ -5841,7 +5841,7 @@
               "pk": true,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:91"
+              "source": "git:/home/antoinefa/src/engram#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:91"
             },
             {
               "name": "issuerRoleId",
@@ -5863,7 +5863,7 @@
                 "field": "roleInstanceId"
               },
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/r16-session-after.yaml:129"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/r16-session-after.yaml:129"
             },
             {
               "name": "missionScopeId",
@@ -5874,7 +5874,7 @@
                 "field": "scopeId"
               },
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:93"
+              "source": "git:/home/antoinefa/src/engram#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:93"
             },
             {
               "name": "authorityRecordId",
@@ -5893,7 +5893,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:98"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:98"
             },
             {
               "name": "reviewRequiredTypes",
@@ -5901,7 +5901,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:98"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:98"
             },
             {
               "name": "contentAuthorization",
@@ -5909,7 +5909,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:127"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:127"
             },
             {
               "name": "transferPolicy",
@@ -5917,7 +5917,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:89"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:89"
             },
             {
               "name": "signature",
@@ -5925,7 +5925,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:94"
+              "source": "git:/home/antoinefa/src/engram#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:94"
             },
             {
               "name": "t",
@@ -5933,7 +5933,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             },
             {
               "name": "t_end",
@@ -5941,7 +5941,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             }
           ]
         }
@@ -6153,7 +6153,7 @@
             "class": "orgScope",
             "cardinality": "1"
           },
-          "source": "git:/home/antoinefa/src/graphify#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:93"
+          "source": "git:/home/antoinefa/src/engram#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:93"
         },
         {
           "name": "sealedByAuthorityRecord",
@@ -6254,7 +6254,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             },
             {
               "name": "t_end",
@@ -6262,7 +6262,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             }
           ]
         },
@@ -6327,7 +6327,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             },
             {
               "name": "t_end",
@@ -6335,7 +6335,7 @@
               "pk": false,
               "fk": null,
               "nullable": true,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:234"
             }
           ]
         },
@@ -6596,7 +6596,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:146"
+              "source": "git:/home/antoinefa/src/engram#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:146"
             },
             {
               "name": "repositoryId",
@@ -6604,7 +6604,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:147"
+              "source": "git:/home/antoinefa/src/engram#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:147"
             },
             {
               "name": "baseProfilePin",
@@ -6628,7 +6628,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#origin/main:src/profile-bundle.ts:14"
+              "source": "git:/home/antoinefa/src/engram#origin/main:src/profile-bundle.ts:14"
             },
             {
               "name": "enforcementMode",
@@ -6636,7 +6636,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "/home/antoinefa/src/graphify/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:320"
+              "source": "/home/antoinefa/src/engram/.graphify/scratch/design/memory-finalization/r16/R16-MODELLING.md:320"
             },
             {
               "name": "serializedPath",
@@ -6644,7 +6644,7 @@
               "pk": false,
               "fk": null,
               "nullable": false,
-              "source": "git:/home/antoinefa/src/graphify#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:154"
+              "source": "git:/home/antoinefa/src/engram#docs/memory-r15-sediment:spec/memory/contracts/engram-h2a.md:154"
             }
           ]
         }

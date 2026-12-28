@@ -85,22 +85,22 @@ describe("buildOntologyTree — ONE ontology with the process forests nested", (
 
 describe("F6 — artifacts are gated on their declared schema first", () => {
   it("refuses a class-shaped taxonomy that declares the SIDECAR schema", () => {
-    const misdeclared = { ...amClassTree, schema: "graphify_scene_hierarchies_v1" };
+    const misdeclared = { ...amClassTree, schema: "engram_scene_hierarchies_v1" };
     expect(buildOntologyTree(typeList, misdeclared, forests)).toBeNull();
   });
   it("still accepts the taxonomy when it declares the RIGHT schema", () => {
     const declared = {
       ...amClassTree,
-      schema: "graphify_ontology_class_hierarchies_v1",
+      schema: "engram_ontology_class_hierarchies_v1",
     };
     expect(buildOntologyTree(typeList, declared, forests)).toBeTruthy();
   });
   it("buildForestList refuses a document declaring the class-hierarchies schema", () => {
-    const misdeclared = { ...sidecar, schema: "graphify_ontology_class_hierarchies_v1" };
+    const misdeclared = { ...sidecar, schema: "engram_ontology_class_hierarchies_v1" };
     expect(buildForestList(misdeclared)).toEqual([]);
   });
   it("buildForestList keeps a correctly-declared sidecar", () => {
-    const declared = { ...sidecar, schema: "graphify_scene_hierarchies_v1" };
+    const declared = { ...sidecar, schema: "engram_scene_hierarchies_v1" };
     expect(buildForestList(declared).map((f) => f.key)).toEqual([
       "abp_process_tree",
       "process_std_process_tree",

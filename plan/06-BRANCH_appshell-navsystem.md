@@ -4,7 +4,7 @@
 
 - [x] Evolve `AppShell` into an explicit `site | workspace` shell contract without breaking current docs-site usage.
 - [x] Make the Radar/immo shell use case first-class: top chrome, primary rail, navigation panel, main canvas, context panel, utility panel, chat inset.
-- [x] Promote the NavSystem primitives needed by Radar, sentropic chat, nc-fullstack, graphify, and the DS docs site.
+- [x] Promote the NavSystem primitives needed by Radar, sentropic chat, nc-fullstack, engram, and the DS docs site.
 - [x] Keep product chat state outside the design system; the DS owns layout regions, insets, layers, focus rules, and responsive behavior.
 - [x] Deliver AppShell/NavSystem v1 now; defer generalized resizing, panel stacks, and rich accordions after the fixed workspace contract is proven.
 
@@ -37,7 +37,7 @@
 - [x] Allowed: component tests directly covering changed Svelte components.
 - [x] Conditional BR06-EX1: `packages/components-react/**` only after the Svelte API is accepted and frozen for parity.
 - [x] Conditional BR06-EX2: `packages/components-vue/**` only after the Svelte API is accepted and frozen for parity.
-- [x] Conditional BR06-EX3: `../radar-immobilier/**`, `../sentropic/**`, `../nc-fullstack/**`, `../graphify/**` only in dedicated client migration branches.
+- [x] Conditional BR06-EX3: `../radar-immobilier/**`, `../sentropic/**`, `../nc-fullstack/**`, `../engram/**` only in dedicated client migration branches.
 - [x] Conditional BR06-EX4: lockfiles only if package graph changes are required, with explicit rollback notes.
 - [x] Forbidden: `Makefile`.
 - [x] Forbidden: `docker-compose*.yml`.
@@ -182,23 +182,23 @@
 - [x] File-level verification list: `../sentropic/ui/src/routes/+layout.svelte`.
 - [x] File-level verification list: `../sentropic/ui/src/lib/components/Header.svelte`.
 
-## Lot 9 - nc-fullstack and graphify Migration Plans
+## Lot 9 - nc-fullstack and engram Migration Plans
 
 - [x] Map nc-fullstack `tabs -> rail -> drawer -> content` to `NavRail`, `NavDrawer`, and `main`.
 - [x] Map nc-fullstack docked chat to `utilityPanel`.
 - [x] Keep nc-fullstack source navigation handoff as app callbacks, not shell state mutation.
-- [x] Map graphify `WorkspaceShell` to `AppShell variant="workspace"`.
-- [x] Map graphify `LeftRail` search/large lists to `navigationPanel` without forcing expensive list remounts.
-- [x] Map graphify `SelectionPanel` and `EntityPanel` to `contextPanel`.
-- [x] Keep graphify generated HTML workspace as a separate migration branch.
+- [x] Map engram `WorkspaceShell` to `AppShell variant="workspace"`.
+- [x] Map engram `LeftRail` search/large lists to `navigationPanel` without forcing expensive list remounts.
+- [x] Map engram `SelectionPanel` and `EntityPanel` to `contextPanel`.
+- [x] Keep engram generated HTML workspace as a separate migration branch.
 - [x] Gate: both clients have migration plans that preserve their current performance and state-coupling constraints.
 - [x] File-level verification list: `../nc-fullstack/ui/src/routes/App.svelte`.
 - [x] File-level verification list: `../nc-fullstack/ui/src/routes/Rail.svelte`.
 - [x] File-level verification list: `../nc-fullstack/ui/src/routes/Drawer.svelte`.
 - [x] File-level verification list: `../nc-fullstack/ui/src/routes/Chatbot.svelte`.
-- [x] File-level verification list: `../graphify/studio/src/components/WorkspaceShell.svelte`.
-- [x] File-level verification list: `../graphify/studio/src/components/LeftRail.svelte`.
-- [x] File-level verification list: `../graphify/studio/src/components/SelectionPanel.svelte`.
+- [x] File-level verification list: `../engram/studio/src/components/WorkspaceShell.svelte`.
+- [x] File-level verification list: `../engram/studio/src/components/LeftRail.svelte`.
+- [x] File-level verification list: `../engram/studio/src/components/SelectionPanel.svelte`.
 
 ## Lot 10 - Deferred v1.1 / v2 Work
 
@@ -218,7 +218,7 @@
 - [x] BR06-D1: accept `AppShell` as the long-term name with explicit `site | workspace` variants.
 - [x] BR06-D2: choose final region names before implementation; default proposal is `topChrome`, `primaryRail`, `navigationPanel`, `main`, `contextPanel`, `utilityPanel`, `bottomPanel`.
 - [x] BR06-D3: confirm that `utilityPanel` is an occupant region and not a chat product abstraction.
-- [x] BR06-D4: confirm that Radar is the first client pilot and that sentropic/nc-fullstack/graphify follow as separate migrations.
+- [x] BR06-D4: confirm that Radar is the first client pilot and that sentropic/nc-fullstack/engram follow as separate migrations.
 - [x] BR06-D5: confirm resize/panel-stack/rich-accordion are deferred from the Radar-blocking MVP.
 - [x] BR06-B1: `plan/BRANCH_TEMPLATE.md` is missing; this file uses the harness plan structure directly.
 - [x] BR06-B2: track write/import tooling is available; BR06 is imported under one durable NavSystem/vague 3 WP after correcting an initial over-split into cancelled pseudo-WPs.

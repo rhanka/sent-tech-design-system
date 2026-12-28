@@ -8,7 +8,7 @@ Date : 2026-09-15. Worktree `feat/graph-dataviz-repatriation`, base DS `42277686
 
 Les quatre adaptations concernent uniquement la distribution :
 
-- `packages/graph/package.json` : repository DS, licence incluse au pack, devDependencies `tsup` et `typescript` auparavant héritées de la racine graphify, script `check`.
+- `packages/graph/package.json` : repository DS, licence incluse au pack, devDependencies `tsup` et `typescript` auparavant héritées de la racine engram, script `check`.
 - `packages/graph/tsconfig.json` : base du workspace DS et options effectives du compilateur d'origine (dont `noUncheckedIndexedAccess`) ; `verbatimModuleSyntax:false` conserve la sémantique de compilation source.
 - `packages/graph/PUBLISHING.md` : notice identifiant la procédure historique et le transfert de publisher encore à effectuer.
 - `packages/dataviz-core/package.json` : repository DS ; nom, version, scripts et surface exportée conservés.

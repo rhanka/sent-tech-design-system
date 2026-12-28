@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const graphRoot = process.env.GRAPHIFY_SOURCE_ROOT ?? '/home/antoinefa/src/graphify';
+const graphRoot = process.env.ENGRAM_SOURCE_ROOT ?? '/home/antoinefa/src/engram';
 const datavizRoot = process.env.DATAVIZ_SOURCE_ROOT ?? '/home/antoinefa/src/dataviz';
 const ts = require(process.env.SOURCE_MAP_TYPESCRIPT ?? path.join(datavizRoot, 'node_modules/typescript'));
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -17,7 +17,7 @@ const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 const git = (root, args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
 const fail = (message) => { throw new Error(message); };
 const packages = [
-  { root: graphRoot, repo: 'graphify', dir: 'packages/graph', trackKey: 'GD-M1-GRAPH' },
+  { root: graphRoot, repo: 'engram', dir: 'packages/graph', trackKey: 'GD-M1-GRAPH' },
   ...['core', 'svelte', 'react', 'vue', 'angular'].map((framework) => ({
     root: datavizRoot, repo: 'dataviz', dir: `packages/dataviz-${framework}`,
     trackKey: `GD-M1-DATAVIZ-${framework.toUpperCase()}`,
@@ -236,18 +236,18 @@ const capabilities = [
   ['src/graph-layout.ts', 'computeLayout; attachLayoutPositions', 'processing force Barnes-Hut + adaptateur de sortie', 'extraire le calcul générique M2 ; laisser le raccord scene.json au consommateur', 'GD-M2-PROCESSING', '315ade690067240225ca0c2aaa9b270c5da27997'],
   ['src/hierarchy-layout.ts', 'computeHierarchyAwarePositions', 'processing hierarchy-aware', 'rapatrier la math ; isoler types/projection produit', 'GD-M2-PROCESSING', 'b4d0e02099fcc1622e4d9d26d5f987a6ca84269a'],
   ['studio/src/lib/layoutWorker.js', 'worker layout', 'processing worker versionné', 'adapter sur snapshot/révision/annulation ; conserver calcul Sentropic', 'GD-M2-WORKERS', null],
-  ['studio/src/lib/forceLayoutClient.js', 'solveForce', 'client worker + fallback sync', 'rapatrier pattern worker et fallback ; remplacer alias @graphify/graph-layout', 'GD-M2-WORKERS', null],
+  ['studio/src/lib/forceLayoutClient.js', 'solveForce', 'client worker + fallback sync', 'rapatrier pattern worker et fallback ; remplacer alias @engram/graph-layout', 'GD-M2-WORKERS', null],
   ['studio/src/lib/renderBackend.js', 'choix backend; fallback; overlay texte', 'interaction/backend-adapter', 'adapter bibliothèque générique après inventaire des couplages GraphCanvas', 'GD-M2-PROCESSING', null],
-  ['src/scene-layout.ts', 'applySceneLayout; resolveSceneLayoutId; attach*Positions', 'graphify consumer wiring', 'laisser sélection produit ; déléguer aux moteurs canoniques DS', 'GD-M6-GRAPHIFY', 'e976bbe86be0c5f36782a6c8930783dae21f7b33'],
-  ['src/typed-layer-layout.ts', 'shim re-export @sentropic/graph', 'graphify compatibility shim', 'conserver délégation transitoire ; retirer après bascule vérifiée', 'GD-M6-GRAPHIFY', null],
-  ['studio/src/lib/graphRendererPayload.js', 'adaptateur scène→buffers', 'graphify consumer projection', 'adapter via API canonique ; extraire seulement transformations prouvées génériques', 'GD-M6-GRAPHIFY', null],
-  ['src/studio-render-buffers.ts', 'bridge serveur buffers', 'graphify consumer projection', 'adapter imports vers package canonique DS', 'GD-M6-GRAPHIFY', null],
-  ['studio/src/components/GraphCanvas.svelte', 'binding renderer', 'graphify consumer + futur adaptateur DS', 'conserver UI produit ; réutiliser binding par tranches de parité', 'GD-M6-GRAPHIFY', null],
-  ['studio/src/components/TypeShapeGlyph.svelte', 'binding shapeSvgPath', 'graphify consumer', 'conserver composant consommateur ; géométrie reste canonique @sentropic/graph', 'GD-M6-GRAPHIFY', null],
-  ['studio/src/lib/graphAdapter.js', 'mapping graph.json→scène', 'graphify produit', 'laisser ingestion/projection métier dans graphify', 'GD-M6-GRAPHIFY', null],
-  ['src/studio-scene.ts', 'construction scène produit', 'graphify produit', 'laisser production connaissance/evidence dans graphify', 'GD-M6-GRAPHIFY', null],
+  ['src/scene-layout.ts', 'applySceneLayout; resolveSceneLayoutId; attach*Positions', 'engram consumer wiring', 'laisser sélection produit ; déléguer aux moteurs canoniques DS', 'GD-M6-GRAPHIFY', 'e976bbe86be0c5f36782a6c8930783dae21f7b33'],
+  ['src/typed-layer-layout.ts', 'shim re-export @sentropic/graph', 'engram compatibility shim', 'conserver délégation transitoire ; retirer après bascule vérifiée', 'GD-M6-GRAPHIFY', null],
+  ['studio/src/lib/graphRendererPayload.js', 'adaptateur scène→buffers', 'engram consumer projection', 'adapter via API canonique ; extraire seulement transformations prouvées génériques', 'GD-M6-GRAPHIFY', null],
+  ['src/studio-render-buffers.ts', 'bridge serveur buffers', 'engram consumer projection', 'adapter imports vers package canonique DS', 'GD-M6-GRAPHIFY', null],
+  ['studio/src/components/GraphCanvas.svelte', 'binding renderer', 'engram consumer + futur adaptateur DS', 'conserver UI produit ; réutiliser binding par tranches de parité', 'GD-M6-GRAPHIFY', null],
+  ['studio/src/components/TypeShapeGlyph.svelte', 'binding shapeSvgPath', 'engram consumer', 'conserver composant consommateur ; géométrie reste canonique @sentropic/graph', 'GD-M6-GRAPHIFY', null],
+  ['studio/src/lib/graphAdapter.js', 'mapping graph.json→scène', 'engram produit', 'laisser ingestion/projection métier dans engram', 'GD-M6-GRAPHIFY', null],
+  ['src/studio-scene.ts', 'construction scène produit', 'engram produit', 'laisser production connaissance/evidence dans engram', 'GD-M6-GRAPHIFY', null],
 ].map(([file, exports, destination, decision, trackKey, originCommit]) => ({
-  source: { repository: 'graphify', file, exports }, destination, decision, trackKey, originCommit,
+  source: { repository: 'engram', file, exports }, destination, decision, trackKey, originCommit,
   evidence: 'inventaire-M0-conducteur-consolidé', fileAccessible: fs.existsSync(path.join(graphRoot, file)),
   originVerification: originCommit ? 'inventory-provenance' : 'unverified',
 }));
@@ -255,7 +255,7 @@ const capabilities = [
 const inventory = {
   schemaVersion: 1, auditDate: '2026-09-15', scope: 'six-library-source-public-export-map',
   provenance: [
-    { repository: 'graphify', remote: 'https://github.com/rhanka/graphify', head: git(graphRoot, ['rev-parse', 'HEAD']), branch: git(graphRoot, ['branch', '--show-current']), inventoryHead: '58feb61e292776bfd07e19d7874eb4343bedf6a9', packageFirstCommit: '0ed0fc76d3af8fc9b9f5335351a7a040d5ef1b24', scopeStatus: git(graphRoot, ['status', '--short', '--', 'packages/graph']) },
+    { repository: 'engram', remote: 'https://github.com/rhanka/engram', head: git(graphRoot, ['rev-parse', 'HEAD']), branch: git(graphRoot, ['branch', '--show-current']), inventoryHead: '58feb61e292776bfd07e19d7874eb4343bedf6a9', packageFirstCommit: '0ed0fc76d3af8fc9b9f5335351a7a040d5ef1b24', scopeStatus: git(graphRoot, ['status', '--short', '--', 'packages/graph']) },
     { repository: 'dataviz', remote: 'https://github.com/rhanka/dataviz', head: git(datavizRoot, ['rev-parse', 'HEAD']), branch: git(datavizRoot, ['branch', '--show-current']), inventoryHead: '0869ae5b59bb308be7d43fbe0de58c5487e11f25', describe: git(datavizRoot, ['describe', '--tags', '--always']), scopeStatus: git(datavizRoot, ['status', '--short', '--', 'packages']) },
   ],
   proof: {

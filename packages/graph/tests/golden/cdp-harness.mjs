@@ -195,7 +195,7 @@ export async function openOracle() {
   const { server, port: httpPort } = await startServer();
   const profile = path.join(
     GRAPH_PKG,
-    ".graphify-cdp-prof-" + process.pid + "-" + Date.now(),
+    ".engram-cdp-prof-" + process.pid + "-" + Date.now(),
   );
 
   // B1 Phase 1: the WebGL golden lane (GOLDEN_ENABLE_WEBGL=1) needs a real

@@ -30,7 +30,7 @@ Consommateurs (seed, **extensible**) :
 1. **immo** (radar-immobilier) — *en cours* : AppHeader 100% natif, besoin `MenuTriggerButton`/Dropdown (cf S1).
 2. **sentropic.sent-tech.ca** (site vitrine principal)
 3. **auth sentropic** (flux d'authentification)
-4. **graphify**
+4. **engram**
 5. **dataviz** (✅ conforme : marge + toggle alignés au DS, 2026-06-28)
 6. **docs DS** (le site documentaire lui-même)
 7. **sentech forge** (tenant)

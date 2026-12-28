@@ -53,7 +53,7 @@ npm run test -w @sentropic/ui-ontology
 ```
 
 The ordinary checks verify committed bytes, provenance and identity behavior
-offline. No runtime dependency on engram or graphify is introduced. Engram 0.27.0
+offline. The package has no runtime dependency on Engram. Engram 0.27.0
 publishes `bundleProfile`, but its parsing/normalization/validator functions are
 exposed through the full application entrypoint rather than an isolated validator
 subpath. L0 therefore uses release sources for the complete digest check and

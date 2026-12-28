@@ -18,7 +18,7 @@
   const rows = [
     { id: "forge", name: "Forge", status: "Active" },
     { id: "entropic", name: "Entropic", status: "Refactor" },
-    { id: "graphify", name: "Graphify", status: "Discovery" }
+    { id: "engram", name: "Engram", status: "Discovery" }
   ];
 </script>
 

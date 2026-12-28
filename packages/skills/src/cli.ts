@@ -419,7 +419,7 @@ function findProjectRoot(): string {
 }
 
 const EXTRACT_SKIP_DIRS = new Set([
-  "node_modules", ".git", "dist", "build", ".svelte-kit", ".graphify",
+  "node_modules", ".git", "dist", "build", ".svelte-kit", ".engram",
   "coverage", ".next", ".turbo", "out", ".cache",
 ]);
 

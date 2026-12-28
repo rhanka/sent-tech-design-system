@@ -17,7 +17,7 @@ describe("B2 — T4 community/ontology collapse PARITY (shared engine)", () => {
     });
     const og = communityGraph();
     const flatHierarchies = {
-      schema: "graphify_ontology_class_hierarchies_v1",
+      schema: "engram_ontology_class_hierarchies_v1",
       hierarchies: {
         flat: {
           root_class_ids: [peopleId, idByKey.get("Villains")],

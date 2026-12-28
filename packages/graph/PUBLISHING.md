@@ -4,24 +4,24 @@
 
 `@sentropic/graph` is the canonical renderer + layout package. It is **NOT** wired
 into CI — the tag-driven `publish` job in `.github/workflows/typescript-ci.yml`
-publishes the main `@sentropic/graphify` package only. Publishing this package is a
+publishes the main `@sentropic/engram` package only. Publishing this package is a
 **manual maintainer action**.
 
 ## Why this matters (the recurring tech-debt)
 
-`@sentropic/graphify` depends on `@sentropic/graph` and resolves the **published**
+`@sentropic/engram` depends on `@sentropic/graph` and resolves the **published**
 tarball at runtime (tsup keeps `@sentropic/graph` external). npm `latest` was stuck
 at **0.1.0**, which predates the layout-registry exports
 (`computeTypedLayerPositions`, `computeTimeOrientedPositions`, the typed-layer /
 time-oriented layouts). Because those exports were absent from the installed
-package, graphify had to **vendor** them into `src/typed-layer-layout.ts` to keep the
+package, engram had to **vendor** them into `src/typed-layer-layout.ts` to keep the
 installed CLI from crashing at import with:
 
 ```
 SyntaxError: ... does not provide an export named 'computeTypedLayerPositions'
 ```
 
-Publishing **0.2.0** (which exports the full layout surface) lets graphify import
+Publishing **0.2.0** (which exports the full layout surface) lets engram import
 them normally again and delete the vendored copy.
 
 ## Manual publish (the exact sequence)
@@ -50,17 +50,17 @@ Notes:
 Once `@sentropic/graph@0.2.0` is live on npm, **land the Part-2 un-vendor commit**
 (the second commit on the `chore/publish-graph-pkg-prep` branch / PR). That commit:
 
-1. bumps graphify's `@sentropic/graph` dependency `^0.1.0` → `^0.2.0`, and
+1. bumps engram's `@sentropic/graph` dependency `^0.1.0` → `^0.2.0`, and
 2. switches `src/scene-layout.ts` to import `computeTypedLayerPositions` /
    `computeTimeOrientedPositions` (+ the option types) from `@sentropic/graph`
    again, reducing `src/typed-layer-layout.ts` to a thin re-export shim.
 
-Do **not** merge that un-vendor commit before the publish — graphify resolves the
+Do **not** merge that un-vendor commit before the publish — engram resolves the
 **published** package at runtime, so it would re-introduce the install-time
 `SyntaxError` until 0.2.0 is actually on npm.
 
 ## Future (out of scope here)
 
 Consider adding `@sentropic/graph` to a tag-driven CI publish job (mirroring the
-`@sentropic/graphify` `publish` job) so this stops being a manual step. Tracked
+`@sentropic/engram` `publish` job) so this stops being a manual step. Tracked
 separately.

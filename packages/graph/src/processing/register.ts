@@ -27,14 +27,9 @@
  *     node ids (`stableSeed`, FNV-1a in `graph-layout.ts`) fed to `mulberry32`.
  *     Determinism therefore holds per input graph, independent of `seed`.
  *
- * Environment (tranche 2): `GRAPHIFY_FAST_LAYOUT` cannot live under that name
- * as the primary key of a `@sentropic/*` package. The DS path reads
- * `SENTROPIC_FAST_LAYOUT` first with `GRAPHIFY_FAST_LAYOUT` as the legacy
- * fallback (same truthy set as upstream: `1`/`true`/`on`/`yes`). An explicit
- * `options.iterations` ALWAYS wins over the environment — mirroring the
- * upstream posture — and is tested. The upstream `fastLayoutEnabled()` helper
- * keeps its own (`ENGRAM_FAST_LAYOUT` → `GRAPHIFY_FAST_LAYOUT`) semantics and
- * is NOT consulted on the DS path.
+ * The DS adapter reads `SENTROPIC_FAST_LAYOUT` (`1`/`true`/`on`/`yes`).
+ * An explicit `options.iterations` takes precedence. The copied
+ * `attachLayoutPositions` entry point reads Engram's `ENGRAM_FAST_LAYOUT`.
  *
  * `hierarchies` transport (tranche 3): the forest travels as
  * `LayoutOptions.hierarchies`, NOT as a dedicated `hierarchy-aware` signature.
@@ -73,14 +68,13 @@ export const HIERARCHY_AWARE_LAYOUT_ID = "hierarchy-aware";
 
 /**
  * True when the DS fast-layout opt-in is enabled: env `SENTROPIC_FAST_LAYOUT`
- * truthy (`1`/`true`/`on`/`yes`), falling back to legacy
- * `GRAPHIFY_FAST_LAYOUT`. OFF by default. Never consults `options` — an
+ * truthy (`1`/`true`/`on`/`yes`). OFF by default. An
  * explicit `options.iterations` wins over this in {@link resolveForceFa2Iterations}.
  */
 export function sentropicFastLayoutEnabled(): boolean {
   const raw =
     typeof process !== "undefined" && process.env
-      ? (process.env.SENTROPIC_FAST_LAYOUT ?? process.env.GRAPHIFY_FAST_LAYOUT)
+      ? process.env.SENTROPIC_FAST_LAYOUT
       : undefined;
   if (!raw) return false;
   const v = String(raw).trim().toLowerCase();

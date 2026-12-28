@@ -21,7 +21,7 @@ Cible : une PR vers `main`, branche `feat/gd-m2-workers`.
   les promesses en vol, qui restent éternellement non résolues ; et une réponse périmée **résout quand même sa
   promesse**, si bien qu'un appelant qui redemande reçoit les deux réponses dans l'ordre d'arrivée sans pouvoir
   distinguer la périmée. L'`id` amont est une identité de requête, pas une version d'instantané. L'amont
-  importe d'ailleurs `@graphify/graph-layout`, pas `@sentropic/graph`.
+  importe d'ailleurs `@engram/graph-layout`, pas `@sentropic/graph`.
 - Le sous-chemin `processing` est garanti **sans DOM** par trois gardes — mais elles n'interdisent que
   `document`, `window` et `navigator`, et `packages/graph/tsconfig.json` inclut déjà `DOM` dans `lib`. Un
   module référençant `Worker` derrière un `typeof Worker !== "undefined"` y passerait donc les gardes telles

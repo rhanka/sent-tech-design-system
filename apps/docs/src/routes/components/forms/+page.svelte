@@ -69,7 +69,7 @@
     { value: "", label: "Select a tenant" },
     { value: "forge", label: "Forge" },
     { value: "entropic", label: "Entropic" },
-    { value: "graphify", label: "Graphify" }
+    { value: "engram", label: "Engram" }
   ];
 
   const inputStatesDemo = $derived<NodeSpec[]>([

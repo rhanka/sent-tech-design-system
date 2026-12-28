@@ -3,7 +3,7 @@
   "audited_at": "2026-09-15",
   "source_commit": "422776869847079891a5be49a8e14313ea1c25a8",
   "scope": "Graph and dataviz DS public barrel exports; adjacent dashboard/filter/media/table presentation primitives included. Generic non-dataviz DS exports excluded. Apps DiagramAnnotator component and instance API included separately.",
-  "source_inventory_policy": "Supplied graphify/dataviz inventories reused; no new source-repository export inventory.",
+  "source_inventory_policy": "Supplied engram/dataviz inventories reused; no new source-repository export inventory.",
   "parser": "anchored explicit named re-export clauses, source module + relevant symbol families; no export-star clauses present in four DS barrels",
   "summaries": {
     "svelte": {

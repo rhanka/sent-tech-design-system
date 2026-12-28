@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sent Tech Design System · Graphify</title>
+<title>Sent Tech Design System · Engram</title>
 <script src="https://unpkg.com/vis-network@9.1.6/standalone/umd/vis-network.min.js" integrity="sha384-Ux6phic9PEHJ38YtrijhkzyJ8yQlH8i/+buBR8s3mAZOJrP1gwyvAcIYl3GWtpX1" crossorigin="anonymous"></script>
 <style>
   :root {
@@ -112,7 +112,7 @@
 <body>
 <a class="skip-link" href="#sidebar">Skip to controls</a>
 <div id="live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
-<div id="graph" aria-label="Graphify knowledge graph"></div>
+<div id="graph" aria-label="Engram knowledge graph"></div>
 <aside id="sidebar" aria-label="Graph controls">
   <div id="search-wrap">
     <label for="search" class="sr-only">Search nodes</label>
@@ -197,7 +197,7 @@ const edgesDS = new vis.DataSet(RAW_EDGES.map((e, i) => ({
 const container = document.getElementById('graph');
 container.setAttribute('role', 'application');
 container.setAttribute('tabindex', '0');
-container.setAttribute('aria-label', 'Graphify knowledge graph. Use arrow keys to pan, plus and minus to zoom, F1 for help.');
+container.setAttribute('aria-label', 'Engram knowledge graph. Use arrow keys to pan, plus and minus to zoom, F1 for help.');
 const liveRegion = document.getElementById('live-status');
 function announce(message) {
   if (liveRegion) liveRegion.textContent = message;

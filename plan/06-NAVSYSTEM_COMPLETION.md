@@ -128,22 +128,22 @@ Migration sequence:
 - Convert `RailItem` output to `NavRailItem` data without changing tab selection stores.
 - Move docked chat sizing to `utilityPanel` once the shell reserve mode is active.
 
-## Graphify migration map
+## Engram migration map
 
 Evidence read:
 
-- `/home/antoinefa/src/graphify/studio/src/components/WorkspaceShell.svelte`
-- `/home/antoinefa/src/graphify/studio/src/components/LeftRail.svelte`
-- `/home/antoinefa/src/graphify/studio/src/components/SelectionPanel.svelte`
+- `/home/antoinefa/src/engram/studio/src/components/WorkspaceShell.svelte`
+- `/home/antoinefa/src/engram/studio/src/components/LeftRail.svelte`
+- `/home/antoinefa/src/engram/studio/src/components/SelectionPanel.svelte`
 
 Mapping:
 
 - `WorkspaceShell` maps directly to `AppShell variant="workspace"`.
 - `LeftRail` maps to `navigationPanel`, not `primaryRail`, because it contains search and large selectable lists.
-- Future compact primary navigation can use `primaryRail` if graphify adds app-level route categories.
+- Future compact primary navigation can use `primaryRail` if engram adds app-level route categories.
 - Graph canvas maps to `main`.
 - `SelectionPanel` maps to `contextPanel`.
-- Search/list state, graph selection, entity cache, and focus remain graphify-owned.
+- Search/list state, graph selection, entity cache, and focus remain engram-owned.
 
 Migration sequence:
 
@@ -160,12 +160,12 @@ v1.1:
 - Keyboard-accessible resize handles with persisted app-owned `regionSizes`.
 - Better shared package for NavSystem CSS generation to avoid manual parity drift.
 - Bottom drawer parity hardening in examples across React/Vue/Angular.
-- Client-specific implementation branches for Radar, sentropic, nc-fullstack, and graphify after BR06 package publication.
+- Client-specific implementation branches for Radar, sentropic, nc-fullstack, and engram after BR06 package publication.
 
 v2:
 
 - `PanelStack` for VSCode-like stacked top/bottom/side panels.
 - Rich top/bottom collapsible accordions as shell occupants, not shell dependency.
 - Multi-utility panel orchestration.
-- Generated HTML graphify workspace migration.
+- Generated HTML engram workspace migration.
 - Formal shell acceptance harness for keyboard and responsive behavior.

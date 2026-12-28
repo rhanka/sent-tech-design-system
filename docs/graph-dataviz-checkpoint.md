@@ -4,7 +4,7 @@ Date : 2026-09-15. Branche : `feat/graph-dataviz-repatriation`. **Programme ouve
 
 ## Livré
 
-- **M0 :** 3 547 couples package/export des six bibliothèques, 1 517 exports DS + 3 entrées DiagramAnnotator. Chaque ligne a source, destination, décision et ID Track effectif. 13 capacités graphify hors package restent distinguées des exports publiés.
+- **M0 :** 3 547 couples package/export des six bibliothèques, 1 517 exports DS + 3 entrées DiagramAnnotator. Chaque ligne a source, destination, décision et ID Track effectif. 13 capacités engram hors package restent distinguées des exports publiés.
 - **Réconciliation :** WP20 reste `partial/unverified` au niveau contrat adopté. Heatmap présent DS mais non transmis ; deux DashboardGrid avec contrats différents ; hover/crosshair livré ne prouve pas nearest-X. Anciennes clôtures conservées, critères supplémentaires sur les vrais items.
 - **Architecture :** deux diagrammes Mermaid, DAG à 16 nœuds/39 arêtes sans cycles, séparation document/vues/projection/scène/sources, profils natifs, pivots et rapports de conversion, commandes/transactions/ports et frontières des packages.
 - **Couverture :** 21 algorithmes ELK, 60 groupes, 286 entrées options/279 IDs, 10 Graphviz, 186 apps/recettes JointJS, 15 entrées Sentropic. 578 références, 106 sources HTTP datées/empreintées. Ce catalogue ne constitue pas une implémentation.

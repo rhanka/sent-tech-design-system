@@ -82,7 +82,7 @@ Ce contrat est indépendant du format xyflow et du XML BPMN. Les adaptateurs eff
 | A3 — BPMN | Viewer/modeler bpmn-js encapsulé, import/export XML+DI et rapport de conversion. | Fixture BPMN importée, modifiée, exportée ; pertes ou extensions signalées. |
 | A4 — intégration quatre frameworks | Contrat identique ; pilotes adaptés au framework. | Svelte est le pilote de référence ; React/Vue/Angular ne sont déclarés équivalents qu’après scénario vertical réellement exécuté. |
 | A5 — sécurité/a11y | CSP, clavier, focus, IME, reduced motion, SSR et thèmes. | Gaps framework explicités ; aucune déclaration de parité seulement par types. |
-| A6 — docs & migration | Pages docs, recettes privées, chemin de migration graphify. | Une application consommatrice utilise l’API publique, sans importer les détails xyflow/bpmn-js. |
+| A6 — docs & migration | Pages docs, recettes privées, chemin de migration engram. | Une application consommatrice utilise l’API publique, sans importer les détails xyflow/bpmn-js. |
 
 ### CSP : condition de passage obligatoire
 
@@ -111,7 +111,7 @@ Les extractions ne commencent qu’après A0–A3. Chaque extraction doit prouve
 |---|---|---|
 | M1.1 | Finaliser les cinq packages dataviz dans le workspace, sans renommage d’API. | `@sentropic/dataviz-*` inchangés ; pins docs/lockfile synchronisés. |
 | M1.2 | Qualifier tarballs, exports, CSS, peers et SSR par framework. | Aucun rattachement à xyflow/bpmn-js. |
-| M1.3 | Rapatrier les consommateurs de `@sentropic/graph` derrière son API existante. | Graphify devient consommateur après preuve, pas avant. |
+| M1.3 | Rapatrier les consommateurs de `@sentropic/graph` derrière son API existante. | Engram devient consommateur après preuve, pas avant. |
 | M2 | Extraire les contrats validés par l’étape A vers `graph-core`/`graph-engine`. | Pas de deuxième implémentation active divergente. |
 
 ## Gates et dépendances d’exécution

@@ -921,14 +921,14 @@
       "family": "catalog-app",
       "name": "AI Mind Map Generator",
       "source": "docs/graph-dataviz-reference-catalog.json:10344",
-      "behaviour": "Catalogue application \"AI Mind Map Generator\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Graph); dia-api (Paper scale/translate); dia-api (Paper); ds-component (minimap); ds-component (palette); event (paper:pan, paper:pinch); package-api (@joint/layout-directed-graph, @joint/layout-msagl); tag:Custom properties. Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé.",
+      "behaviour": "Catalogue application \"AI Mind Map Generator\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Graph); dia-api (Paper scale/translate); dia-api (Paper); ds-component (minimap); ds-component (palette); event (paper:pan, paper:pinch); package-api (@joint/layout-directed-graph, @joint/layout-msagl); tag:Custom properties. Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé.",
       "acceptance": "Capability scenario (not a pixel clone) for \"AI Mind Map Generator\": for each mapped capability, run the corresponding family oracle from this inventory; the application counts as covered only when every mapped capability it exercises is covered. JointJS+ row (greenfield GD-M5-APPS tracking, excluded from the parity denominator): behaviour is specified from the public catalogue description only; no JointJS+ code or asset is used and exact interaction fidelity is unverified (unknown), with no differential oracle.",
       "target": "ds-component",
       "status": "partial",
       "proof": {
         "path": "docs/graph-dataviz-reference-catalog.json",
         "line": 10344,
-        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé."
+        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé."
       },
       "priority": "P3",
       "licenseMarker": "JointJS+",
@@ -1537,14 +1537,14 @@
       "family": "catalog-app",
       "name": "Corporate Organizational Chart",
       "source": "docs/graph-dataviz-reference-catalog.json:10321",
-      "behaviour": "Catalogue application \"Corporate Organizational Chart\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Graph); dia-api (Paper scale/translate); dia-api (Paper); ds-component (minimap); ds-component (palette); event (paper:pan, paper:pinch); package-api (@joint/layout-directed-graph, @joint/layout-msagl); tag:Custom properties. Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé.",
+      "behaviour": "Catalogue application \"Corporate Organizational Chart\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Graph); dia-api (Paper scale/translate); dia-api (Paper); ds-component (minimap); ds-component (palette); event (paper:pan, paper:pinch); package-api (@joint/layout-directed-graph, @joint/layout-msagl); tag:Custom properties. Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé.",
       "acceptance": "Capability scenario (not a pixel clone) for \"Corporate Organizational Chart\": for each mapped capability, run the corresponding family oracle from this inventory; the application counts as covered only when every mapped capability it exercises is covered. JointJS+ row (greenfield GD-M5-APPS tracking, excluded from the parity denominator): behaviour is specified from the public catalogue description only; no JointJS+ code or asset is used and exact interaction fidelity is unverified (unknown), with no differential oracle.",
       "target": "ds-component",
       "status": "partial",
       "proof": {
         "path": "docs/graph-dataviz-reference-catalog.json",
         "line": 10321,
-        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé."
+        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé."
       },
       "priority": "P3",
       "licenseMarker": "JointJS+",
@@ -1767,14 +1767,14 @@
       "family": "catalog-app",
       "name": "Decision Tree",
       "source": "docs/graph-dataviz-reference-catalog.json:10390",
-      "behaviour": "Catalogue application \"Decision Tree\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Graph); dia-api (Graph, Cell); ds-component (menu); ds-component (popup); package-api (@joint/layout-directed-graph, @joint/layout-msagl). Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé.",
+      "behaviour": "Catalogue application \"Decision Tree\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Graph); dia-api (Graph, Cell); ds-component (menu); ds-component (popup); package-api (@joint/layout-directed-graph, @joint/layout-msagl). Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé.",
       "acceptance": "Capability scenario (not a pixel clone) for \"Decision Tree\": for each mapped capability, run the corresponding family oracle from this inventory; the application counts as covered only when every mapped capability it exercises is covered. JointJS+ row (greenfield GD-M5-APPS tracking, excluded from the parity denominator): behaviour is specified from the public catalogue description only; no JointJS+ code or asset is used and exact interaction fidelity is unverified (unknown), with no differential oracle.",
       "target": "ds-component",
       "status": "partial",
       "proof": {
         "path": "docs/graph-dataviz-reference-catalog.json",
         "line": 10390,
-        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé."
+        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé."
       },
       "priority": "P3",
       "licenseMarker": "JointJS+",
@@ -1799,14 +1799,14 @@
       "family": "catalog-app",
       "name": "Decision Tree Analysis",
       "source": "docs/graph-dataviz-reference-catalog.json:11386",
-      "behaviour": "Catalogue application \"Decision Tree Analysis\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Element.define, Cell); dia-api (Graph); dia-api (Graph, Cell); dia-api (Link labels); ds-component (tooltip); package-api (@joint/layout-directed-graph, @joint/layout-msagl); presentation-attribute (text); shape. Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé.",
+      "behaviour": "Catalogue application \"Decision Tree Analysis\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Element.define, Cell); dia-api (Graph); dia-api (Graph, Cell); dia-api (Link labels); ds-component (tooltip); package-api (@joint/layout-directed-graph, @joint/layout-msagl); presentation-attribute (text); shape. Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé.",
       "acceptance": "Capability scenario (not a pixel clone) for \"Decision Tree Analysis\": for each mapped capability, run the corresponding family oracle from this inventory; the application counts as covered only when every mapped capability it exercises is covered. JointJS+ row (greenfield GD-M5-APPS tracking, excluded from the parity denominator): behaviour is specified from the public catalogue description only; no JointJS+ code or asset is used and exact interaction fidelity is unverified (unknown), with no differential oracle.",
       "target": "ds-component",
       "status": "partial",
       "proof": {
         "path": "docs/graph-dataviz-reference-catalog.json",
         "line": 11386,
-        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé."
+        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé."
       },
       "priority": "P3",
       "licenseMarker": "JointJS+",
@@ -2664,14 +2664,14 @@
       "family": "catalog-app",
       "name": "Fault Tree Analysis",
       "source": "docs/graph-dataviz-reference-catalog.json:10903",
-      "behaviour": "Catalogue application \"Fault Tree Analysis\" (Open source; catalogue coverage: partial). It exercises: dia-api (Element.define, Cell); dia-api (Graph); dia-api (Graph, Cell); dia-api (Graph, Element embeds); element-tool; package-api (@joint/layout-directed-graph, @joint/layout-msagl); shape. Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé.",
+      "behaviour": "Catalogue application \"Fault Tree Analysis\" (Open source; catalogue coverage: partial). It exercises: dia-api (Element.define, Cell); dia-api (Graph); dia-api (Graph, Cell); dia-api (Graph, Element embeds); element-tool; package-api (@joint/layout-directed-graph, @joint/layout-msagl); shape. Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé.",
       "acceptance": "Capability scenario (not a pixel clone) for \"Fault Tree Analysis\": for each mapped capability, run the corresponding family oracle from this inventory; the application counts as covered only when every mapped capability it exercises is covered. Open-source row: the same scenario is also run against the public demo behaviour where it can be observed without copying code; third-party dependencies named in the spec must be replaced, not shipped.",
       "target": "ds-component",
       "status": "partial",
       "proof": {
         "path": "docs/graph-dataviz-reference-catalog.json",
         "line": 10903,
-        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé."
+        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé."
       },
       "priority": "P2",
       "licenseMarker": "Open source",
@@ -2960,14 +2960,14 @@
       "family": "catalog-app",
       "name": "Force-Directed Interaction",
       "source": "docs/graph-dataviz-reference-catalog.json:11901",
-      "behaviour": "Catalogue application \"Force-Directed Interaction\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Graph); package-api (@joint/layout-directed-graph, @joint/layout-msagl). Catalogue statement of our current state: DS ForceGraph + Barnes–Hut graphify; intégration recette et force radiale dédiée non prouvées.",
+      "behaviour": "Catalogue application \"Force-Directed Interaction\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Graph); package-api (@joint/layout-directed-graph, @joint/layout-msagl). Catalogue statement of our current state: DS ForceGraph + Barnes–Hut engram; intégration recette et force radiale dédiée non prouvées.",
       "acceptance": "Capability scenario (not a pixel clone) for \"Force-Directed Interaction\": for each mapped capability, run the corresponding family oracle from this inventory; the application counts as covered only when every mapped capability it exercises is covered. JointJS+ row (greenfield GD-M5-APPS tracking, excluded from the parity denominator): behaviour is specified from the public catalogue description only; no JointJS+ code or asset is used and exact interaction fidelity is unverified (unknown), with no differential oracle.",
       "target": "ds-component",
       "status": "partial",
       "proof": {
         "path": "docs/graph-dataviz-reference-catalog.json",
         "line": 11901,
-        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS ForceGraph + Barnes–Hut graphify; intégration recette et force radiale dédiée non prouvées."
+        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS ForceGraph + Barnes–Hut engram; intégration recette et force radiale dédiée non prouvées."
       },
       "priority": "P3",
       "licenseMarker": "JointJS+",
@@ -2986,14 +2986,14 @@
       "family": "catalog-app",
       "name": "Force-Directed Layout",
       "source": "docs/graph-dataviz-reference-catalog.json:11123",
-      "behaviour": "Catalogue application \"Force-Directed Layout\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Graph); package-api (@joint/layout-directed-graph, @joint/layout-msagl). Catalogue statement of our current state: DS ForceGraph + Barnes–Hut graphify; intégration recette et force radiale dédiée non prouvées.",
+      "behaviour": "Catalogue application \"Force-Directed Layout\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Graph); package-api (@joint/layout-directed-graph, @joint/layout-msagl). Catalogue statement of our current state: DS ForceGraph + Barnes–Hut engram; intégration recette et force radiale dédiée non prouvées.",
       "acceptance": "Capability scenario (not a pixel clone) for \"Force-Directed Layout\": for each mapped capability, run the corresponding family oracle from this inventory; the application counts as covered only when every mapped capability it exercises is covered. JointJS+ row (greenfield GD-M5-APPS tracking, excluded from the parity denominator): behaviour is specified from the public catalogue description only; no JointJS+ code or asset is used and exact interaction fidelity is unverified (unknown), with no differential oracle.",
       "target": "ds-component",
       "status": "partial",
       "proof": {
         "path": "docs/graph-dataviz-reference-catalog.json",
         "line": 11123,
-        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS ForceGraph + Barnes–Hut graphify; intégration recette et force radiale dédiée non prouvées."
+        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS ForceGraph + Barnes–Hut engram; intégration recette et force radiale dédiée non prouvées."
       },
       "priority": "P3",
       "licenseMarker": "JointJS+",
@@ -3012,14 +3012,14 @@
       "family": "catalog-app",
       "name": "Force-Directed Radial Force",
       "source": "docs/graph-dataviz-reference-catalog.json:11920",
-      "behaviour": "Catalogue application \"Force-Directed Radial Force\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Graph); package-api (@joint/layout-directed-graph, @joint/layout-msagl). Catalogue statement of our current state: DS ForceGraph + Barnes–Hut graphify; intégration recette et force radiale dédiée non prouvées.",
+      "behaviour": "Catalogue application \"Force-Directed Radial Force\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Graph); package-api (@joint/layout-directed-graph, @joint/layout-msagl). Catalogue statement of our current state: DS ForceGraph + Barnes–Hut engram; intégration recette et force radiale dédiée non prouvées.",
       "acceptance": "Capability scenario (not a pixel clone) for \"Force-Directed Radial Force\": for each mapped capability, run the corresponding family oracle from this inventory; the application counts as covered only when every mapped capability it exercises is covered. JointJS+ row (greenfield GD-M5-APPS tracking, excluded from the parity denominator): behaviour is specified from the public catalogue description only; no JointJS+ code or asset is used and exact interaction fidelity is unverified (unknown), with no differential oracle.",
       "target": "ds-component",
       "status": "partial",
       "proof": {
         "path": "docs/graph-dataviz-reference-catalog.json",
         "line": 11920,
-        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS ForceGraph + Barnes–Hut graphify; intégration recette et force radiale dédiée non prouvées."
+        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS ForceGraph + Barnes–Hut engram; intégration recette et force radiale dédiée non prouvées."
       },
       "priority": "P3",
       "licenseMarker": "JointJS+",
@@ -3067,14 +3067,14 @@
       "family": "catalog-app",
       "name": "Genogram (Family Tree)",
       "source": "docs/graph-dataviz-reference-catalog.json:10792",
-      "behaviour": "Catalogue application \"Genogram (Family Tree)\" (Open source; catalogue coverage: partial). It exercises: dia-api (CellView.highlight); dia-api (Element.define, Cell); dia-api (Graph); highlighter; package-api (@joint/layout-directed-graph, @joint/layout-msagl); shape. Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé.",
+      "behaviour": "Catalogue application \"Genogram (Family Tree)\" (Open source; catalogue coverage: partial). It exercises: dia-api (CellView.highlight); dia-api (Element.define, Cell); dia-api (Graph); highlighter; package-api (@joint/layout-directed-graph, @joint/layout-msagl); shape. Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé.",
       "acceptance": "Capability scenario (not a pixel clone) for \"Genogram (Family Tree)\": for each mapped capability, run the corresponding family oracle from this inventory; the application counts as covered only when every mapped capability it exercises is covered. Open-source row: the same scenario is also run against the public demo behaviour where it can be observed without copying code; third-party dependencies named in the spec must be replaced, not shipped.",
       "target": "ds-component",
       "status": "partial",
       "proof": {
         "path": "docs/graph-dataviz-reference-catalog.json",
         "line": 10792,
-        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé."
+        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé."
       },
       "priority": "P2",
       "licenseMarker": "Open source",
@@ -3919,14 +3919,14 @@
       "family": "catalog-app",
       "name": "Mind Map",
       "source": "docs/graph-dataviz-reference-catalog.json:10298",
-      "behaviour": "Catalogue application \"Mind Map\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Graph); dia-api (Paper pointer events); dia-api (Paper); ds-component; element-tool (Connect); package-api (@joint/layout-directed-graph, @joint/layout-msagl); presentation-attribute (text); shape; vectorizer (text). Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé.",
+      "behaviour": "Catalogue application \"Mind Map\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Graph); dia-api (Paper pointer events); dia-api (Paper); ds-component; element-tool (Connect); package-api (@joint/layout-directed-graph, @joint/layout-msagl); presentation-attribute (text); shape; vectorizer (text). Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé.",
       "acceptance": "Capability scenario (not a pixel clone) for \"Mind Map\": for each mapped capability, run the corresponding family oracle from this inventory; the application counts as covered only when every mapped capability it exercises is covered. JointJS+ row (greenfield GD-M5-APPS tracking, excluded from the parity denominator): behaviour is specified from the public catalogue description only; no JointJS+ code or asset is used and exact interaction fidelity is unverified (unknown), with no differential oracle.",
       "target": "ds-component",
       "status": "partial",
       "proof": {
         "path": "docs/graph-dataviz-reference-catalog.json",
         "line": 10298,
-        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé."
+        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé."
       },
       "priority": "P3",
       "licenseMarker": "JointJS+",
@@ -4057,14 +4057,14 @@
       "family": "catalog-app",
       "name": "Multidirectional Tree",
       "source": "docs/graph-dataviz-reference-catalog.json:11209",
-      "behaviour": "Catalogue application \"Multidirectional Tree\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Cell transition); dia-api (Graph); dia-api (Paper pointer events); dia-api (Paper scale/translate); dia-api (Paper, Graph); event; event (paper:pan, paper:pinch); highlighter; package-api (@joint/layout-directed-graph, @joint/layout-msagl); util (timing, interpolate). Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé.",
+      "behaviour": "Catalogue application \"Multidirectional Tree\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Cell transition); dia-api (Graph); dia-api (Paper pointer events); dia-api (Paper scale/translate); dia-api (Paper, Graph); event; event (paper:pan, paper:pinch); highlighter; package-api (@joint/layout-directed-graph, @joint/layout-msagl); util (timing, interpolate). Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé.",
       "acceptance": "Capability scenario (not a pixel clone) for \"Multidirectional Tree\": for each mapped capability, run the corresponding family oracle from this inventory; the application counts as covered only when every mapped capability it exercises is covered. JointJS+ row (greenfield GD-M5-APPS tracking, excluded from the parity denominator): behaviour is specified from the public catalogue description only; no JointJS+ code or asset is used and exact interaction fidelity is unverified (unknown), with no differential oracle.",
       "target": "ds-component",
       "status": "partial",
       "proof": {
         "path": "docs/graph-dataviz-reference-catalog.json",
         "line": 11209,
-        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé."
+        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé."
       },
       "priority": "P3",
       "licenseMarker": "JointJS+",
@@ -4156,14 +4156,14 @@
       "family": "catalog-app",
       "name": "Organizational Chart",
       "source": "docs/graph-dataviz-reference-catalog.json:10138",
-      "behaviour": "Catalogue application \"Organizational Chart\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Element.define, Cell); dia-api (Graph); dia-api (Paper pointer events); ds-component (inspector); ds-component (popup); element-tool (Connect); package-api (@joint/layout-directed-graph, @joint/layout-msagl); shape. Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé.",
+      "behaviour": "Catalogue application \"Organizational Chart\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Element.define, Cell); dia-api (Graph); dia-api (Paper pointer events); ds-component (inspector); ds-component (popup); element-tool (Connect); package-api (@joint/layout-directed-graph, @joint/layout-msagl); shape. Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé.",
       "acceptance": "Capability scenario (not a pixel clone) for \"Organizational Chart\": for each mapped capability, run the corresponding family oracle from this inventory; the application counts as covered only when every mapped capability it exercises is covered. JointJS+ row (greenfield GD-M5-APPS tracking, excluded from the parity denominator): behaviour is specified from the public catalogue description only; no JointJS+ code or asset is used and exact interaction fidelity is unverified (unknown), with no differential oracle.",
       "target": "ds-component",
       "status": "partial",
       "proof": {
         "path": "docs/graph-dataviz-reference-catalog.json",
         "line": 10138,
-        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé."
+        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé."
       },
       "priority": "P3",
       "licenseMarker": "JointJS+",
@@ -4917,14 +4917,14 @@
       "family": "catalog-app",
       "name": "Searchable Sitemap",
       "source": "docs/graph-dataviz-reference-catalog.json:11939",
-      "behaviour": "Catalogue application \"Searchable Sitemap\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Cell embed, Graph); dia-api (Element.define, Cell); dia-api (Graph); dia-api (Graph, Element embeds); dia-api (Paper embedding options); package-api (@joint/layout-directed-graph, @joint/layout-msagl); shape; tag:Virtual rendering. Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé.",
+      "behaviour": "Catalogue application \"Searchable Sitemap\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Cell embed, Graph); dia-api (Element.define, Cell); dia-api (Graph); dia-api (Graph, Element embeds); dia-api (Paper embedding options); package-api (@joint/layout-directed-graph, @joint/layout-msagl); shape; tag:Virtual rendering. Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé.",
       "acceptance": "Capability scenario (not a pixel clone) for \"Searchable Sitemap\": for each mapped capability, run the corresponding family oracle from this inventory; the application counts as covered only when every mapped capability it exercises is covered. JointJS+ row (greenfield GD-M5-APPS tracking, excluded from the parity denominator): behaviour is specified from the public catalogue description only; no JointJS+ code or asset is used and exact interaction fidelity is unverified (unknown), with no differential oracle.",
       "target": "ds-component",
       "status": "partial",
       "proof": {
         "path": "docs/graph-dataviz-reference-catalog.json",
         "line": 11939,
-        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé."
+        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé."
       },
       "priority": "P3",
       "licenseMarker": "JointJS+",
@@ -5752,14 +5752,14 @@
       "family": "catalog-app",
       "name": "Tree Builder",
       "source": "docs/graph-dataviz-reference-catalog.json:12619",
-      "behaviour": "Catalogue application \"Tree Builder\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Graph); dia-api (Graph, Cell); dia-api (Paper pointer events); dia-api (Paper, Graph); element-tool (Connect); event; package-api (@joint/layout-directed-graph, @joint/layout-msagl). Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé.",
+      "behaviour": "Catalogue application \"Tree Builder\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Graph); dia-api (Graph, Cell); dia-api (Paper pointer events); dia-api (Paper, Graph); element-tool (Connect); event; package-api (@joint/layout-directed-graph, @joint/layout-msagl). Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé.",
       "acceptance": "Capability scenario (not a pixel clone) for \"Tree Builder\": for each mapped capability, run the corresponding family oracle from this inventory; the application counts as covered only when every mapped capability it exercises is covered. JointJS+ row (greenfield GD-M5-APPS tracking, excluded from the parity denominator): behaviour is specified from the public catalogue description only; no JointJS+ code or asset is used and exact interaction fidelity is unverified (unknown), with no differential oracle.",
       "target": "ds-component",
       "status": "partial",
       "proof": {
         "path": "docs/graph-dataviz-reference-catalog.json",
         "line": 12619,
-        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé."
+        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé."
       },
       "priority": "P3",
       "licenseMarker": "JointJS+",
@@ -5786,14 +5786,14 @@
       "family": "catalog-app",
       "name": "Tree Collapse / Expand",
       "source": "docs/graph-dataviz-reference-catalog.json:11836",
-      "behaviour": "Catalogue application \"Tree Collapse / Expand\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Graph); dia-api (Graph, Element embeds); dia-api (Paper scale/translate); event (paper:pan, paper:pinch); package-api (@joint/layout-directed-graph, @joint/layout-msagl); tag:Performance; tag:Virtual rendering. Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé.",
+      "behaviour": "Catalogue application \"Tree Collapse / Expand\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Graph); dia-api (Graph, Element embeds); dia-api (Paper scale/translate); event (paper:pan, paper:pinch); package-api (@joint/layout-directed-graph, @joint/layout-msagl); tag:Performance; tag:Virtual rendering. Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé.",
       "acceptance": "Capability scenario (not a pixel clone) for \"Tree Collapse / Expand\": for each mapped capability, run the corresponding family oracle from this inventory; the application counts as covered only when every mapped capability it exercises is covered. JointJS+ row (greenfield GD-M5-APPS tracking, excluded from the parity denominator): behaviour is specified from the public catalogue description only; no JointJS+ code or asset is used and exact interaction fidelity is unverified (unknown), with no differential oracle.",
       "target": "ds-component",
       "status": "partial",
       "proof": {
         "path": "docs/graph-dataviz-reference-catalog.json",
         "line": 11836,
-        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé."
+        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé."
       },
       "priority": "P3",
       "licenseMarker": "JointJS+",
@@ -5821,14 +5821,14 @@
       "family": "catalog-app",
       "name": "Tree Designer",
       "source": "docs/graph-dataviz-reference-catalog.json:10571",
-      "behaviour": "Catalogue application \"Tree Designer\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Graph); dia-api (Paper, Graph); diagram-core transactions (target); ds-component (inspector); ds-component (toolbar); event; mvc (Model history is application-side); package-api (@joint/layout-directed-graph, @joint/layout-msagl). Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé.",
+      "behaviour": "Catalogue application \"Tree Designer\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Graph); dia-api (Paper, Graph); diagram-core transactions (target); ds-component (inspector); ds-component (toolbar); event; mvc (Model history is application-side); package-api (@joint/layout-directed-graph, @joint/layout-msagl). Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé.",
       "acceptance": "Capability scenario (not a pixel clone) for \"Tree Designer\": for each mapped capability, run the corresponding family oracle from this inventory; the application counts as covered only when every mapped capability it exercises is covered. JointJS+ row (greenfield GD-M5-APPS tracking, excluded from the parity denominator): behaviour is specified from the public catalogue description only; no JointJS+ code or asset is used and exact interaction fidelity is unverified (unknown), with no differential oracle.",
       "target": "ds-component",
       "status": "partial",
       "proof": {
         "path": "docs/graph-dataviz-reference-catalog.json",
         "line": 10571,
-        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé."
+        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé."
       },
       "priority": "P3",
       "licenseMarker": "JointJS+",
@@ -5857,14 +5857,14 @@
       "family": "catalog-app",
       "name": "Tree graph and cycles",
       "source": "docs/graph-dataviz-reference-catalog.json:11232",
-      "behaviour": "Catalogue application \"Tree graph and cycles\" (JointJS+; catalogue coverage: partial). It exercises: anchor; dia-api (Graph); dia-api (Graph, Cell); dia-api (Paper pointer events); element-tool; element-tool (Connect); link-anchor; package-api (@joint/layout-directed-graph, @joint/layout-msagl). Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé.",
+      "behaviour": "Catalogue application \"Tree graph and cycles\" (JointJS+; catalogue coverage: partial). It exercises: anchor; dia-api (Graph); dia-api (Graph, Cell); dia-api (Paper pointer events); element-tool; element-tool (Connect); link-anchor; package-api (@joint/layout-directed-graph, @joint/layout-msagl). Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé.",
       "acceptance": "Capability scenario (not a pixel clone) for \"Tree graph and cycles\": for each mapped capability, run the corresponding family oracle from this inventory; the application counts as covered only when every mapped capability it exercises is covered. JointJS+ row (greenfield GD-M5-APPS tracking, excluded from the parity denominator): behaviour is specified from the public catalogue description only; no JointJS+ code or asset is used and exact interaction fidelity is unverified (unknown), with no differential oracle.",
       "target": "ds-component",
       "status": "partial",
       "proof": {
         "path": "docs/graph-dataviz-reference-catalog.json",
         "line": 11232,
-        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé."
+        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé."
       },
       "priority": "P3",
       "licenseMarker": "JointJS+",
@@ -5926,14 +5926,14 @@
       "family": "catalog-app",
       "name": "Tree Stencil",
       "source": "docs/graph-dataviz-reference-catalog.json:12122",
-      "behaviour": "Catalogue application \"Tree Stencil\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Element.define, Cell); dia-api (Graph); dia-api (Graph, Element embeds); dia-api (Paper); ds-component (palette); package-api (@joint/layout-directed-graph, @joint/layout-msagl); shape. Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé.",
+      "behaviour": "Catalogue application \"Tree Stencil\" (JointJS+; catalogue coverage: partial). It exercises: dia-api (Element.define, Cell); dia-api (Graph); dia-api (Graph, Element embeds); dia-api (Paper); ds-component (palette); package-api (@joint/layout-directed-graph, @joint/layout-msagl); shape. Catalogue statement of our current state: DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé.",
       "acceptance": "Capability scenario (not a pixel clone) for \"Tree Stencil\": for each mapped capability, run the corresponding family oracle from this inventory; the application counts as covered only when every mapped capability it exercises is covered. JointJS+ row (greenfield GD-M5-APPS tracking, excluded from the parity denominator): behaviour is specified from the public catalogue description only; no JointJS+ code or asset is used and exact interaction fidelity is unverified (unknown), with no differential oracle.",
       "target": "ds-component",
       "status": "partial",
       "proof": {
         "path": "docs/graph-dataviz-reference-catalog.json",
         "line": 12122,
-        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware graphify; éditeur/modèle métier de cette recette non prouvé."
+        "note": "Existing catalogue row for this application; catalogue coverage: partial. DS OrganizationChart/TreegraphChart/TreeView et hierarchy-aware engram; éditeur/modèle métier de cette recette non prouvé."
       },
       "priority": "P3",
       "licenseMarker": "JointJS+",

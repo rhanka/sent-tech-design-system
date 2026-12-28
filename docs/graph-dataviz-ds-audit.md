@@ -1,6 +1,6 @@
 # M0 — Audit des surfaces graphes et dataviz du design system
 
-Date : 2026-09-15. Base vérifiée : `422776869847079891a5be49a8e14313ea1c25a8`, branche `feat/graph-dataviz-repatriation`. Audit borné au DS et aux contrats consommateurs nécessaires pour réconcilier WP20 ; les inventaires graphify/dataviz fournis restent les entrées de référence.
+Date : 2026-09-15. Base vérifiée : `422776869847079891a5be49a8e14313ea1c25a8`, branche `feat/graph-dataviz-repatriation`. Audit borné au DS et aux contrats consommateurs nécessaires pour réconcilier WP20 ; les inventaires engram/dataviz fournis restent les entrées de référence.
 
 ## Résultat
 
@@ -123,7 +123,7 @@ Commande du rejeu Svelte, depuis `packages/components-svelte` :
 node ../../node_modules/vitest/vitest.mjs run --configLoader runner --no-cache --no-file-parallelism src/chartCrosshair.test.ts src/ForceGraph.test.ts src/ArcDiagramChart.test.ts src/ChordPackedBubbles.test.ts src/ChartAnnotations.test.ts
 ```
 
-Les **256 tests verts** (138 React/Vue + 118 Svelte) prouvent leurs assertions ciblées, pas la livraison de WP20, ni un rendu navigateur, ni la performance, ni une publication npm. Aucun build global, test Angular, publication, CI distante ou test d’adoption graphify n’a été exécuté par ce sous-audit.
+Les **256 tests verts** (138 React/Vue + 118 Svelte) prouvent leurs assertions ciblées, pas la livraison de WP20, ni un rendu navigateur, ni la performance, ni une publication npm. Aucun build global, test Angular, publication, CI distante ou test d’adoption engram n’a été exécuté par ce sous-audit.
 
 ### Couverture présente et limites des tests
 

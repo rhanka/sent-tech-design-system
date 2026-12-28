@@ -22,7 +22,7 @@
           children: [
             { el: "option", props: { value: "forge" }, children: ["Forge"] },
             { el: "option", props: { value: "entropic" }, children: ["Entropic"] },
-            { el: "option", props: { value: "graphify" }, children: ["Graphify"] }
+            { el: "option", props: { value: "engram" }, children: ["Engram"] }
           ]
         },
         { el: "h3", children: [fr("Avec option vide (placeholder)", "With empty option (placeholder)")] },

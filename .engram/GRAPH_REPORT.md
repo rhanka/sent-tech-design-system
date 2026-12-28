@@ -16,7 +16,7 @@
 - Resolved: committed (source: cli)
 - Included files: 88 · Candidates: 7165
 - Excluded: 3 untracked · 79582 ignored · 0 sensitive · 0 missing committed
-- Recommendation: Use --scope all or graphify.yaml inputs.corpus for a knowledge-base folder.
+- Recommendation: Use --scope all or engram.yaml inputs.corpus for a knowledge-base folder.
 
 ## Graph Freshness
 - Built from Git commit: `f5e6672`

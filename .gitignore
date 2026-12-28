@@ -13,12 +13,12 @@ coverage/
 # Local tool state
 packages/diagram-canvas/dist-host-support/
 .playwright-mcp/
-.graphify/.graphify_*.json
-.graphify/.graphify_node
-.graphify/.graphify_runtime_script
-.graphify/branch.json
-.graphify/worktree.json
-.graphify/cache/
+.engram/.engram_*.json
+.engram/.engram_node
+.engram/.engram_runtime_script
+.engram/branch.json
+.engram/worktree.json
+.engram/cache/
 
 # Agent & CLI states
 .gemini/
@@ -32,7 +32,7 @@ apps/docs/src/lib/compare/compare-gaps.local.json
 apps/docs/static/compare-local/**
 
 # Chromium profiles created by the graph golden tests (WebGL oracle over CDP)
-.graphify-cdp-prof-*/
+.engram-cdp-prof-*/
 
 # RE harness: generated reference bundles (build artifacts)
 tools/re-harness/bundles/

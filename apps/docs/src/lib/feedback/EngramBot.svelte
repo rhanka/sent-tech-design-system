@@ -16,12 +16,12 @@
   };
 
   /**
-   * GraphifyBot — squelette du chatbot assisté par graphify (codex 5.4 mini)
+   * EngramBot — squelette du chatbot assisté par engram (codex 5.4 mini)
    * pour les docs Sent Tech (WP17). Les réponses sont mockées pour l'instant
    * (aucune clé d'API requise) ; brancher un backend reviendra à remplacer
    * `mockReply` par un appel réseau qui consomme `systemPrompt` + l'historique.
    */
-  type GraphifyBotProps = {
+  type EngramBotProps = {
     /**
      * Contexte injecté pour la page courante (titre, composant documenté…).
      * Sert de système au futur appel modèle ; aujourd'hui il oriente le mock.
@@ -32,7 +32,7 @@
     class?: string;
   };
 
-  let { systemPrompt, maxHeight = "26rem", class: className }: GraphifyBotProps =
+  let { systemPrompt, maxHeight = "26rem", class: className }: EngramBotProps =
     $props();
 
   let messages = $state<ChatThreadMessage[]>([
@@ -40,17 +40,17 @@
       id: "greeting",
       role: "assistant",
       content:
-        "Bonjour, je suis le bot graphify des docs Sent Tech. Posez-moi une question sur le design system, un composant ou un token et je vous oriente.",
+        "Bonjour, je suis le bot engram des docs Sent Tech. Posez-moi une question sur le design system, un composant ou un token et je vous oriente.",
       status: "completed"
     }
   ]);
   let busy = $state(false);
   let pending: ReturnType<typeof setTimeout> | undefined;
 
-  const classes = () => ["graphifyBot", className].filter(Boolean).join(" ");
+  const classes = () => ["engramBot", className].filter(Boolean).join(" ");
 
   /**
-   * Réponse simulée. Remplacer par un appel au backend graphify (codex 5.4
+   * Réponse simulée. Remplacer par un appel au backend engram (codex 5.4
    * mini) qui passe `systemPrompt` en message système et l'historique
    * `messages`. La forme du retour (texte assistant) reste identique.
    */
@@ -108,19 +108,19 @@
   });
 </script>
 
-<div class={classes()} style:--graphifyBot-maxHeight={maxHeight}>
-  <header class="graphifyBot__header">
-    <span class="graphifyBot__dot" aria-hidden="true"></span>
+<div class={classes()} style:--engramBot-maxHeight={maxHeight}>
+  <header class="engramBot__header">
+    <span class="engramBot__dot" aria-hidden="true"></span>
     <div>
-      <p class="graphifyBot__title">Assistant graphify</p>
-      <p class="graphifyBot__subtitle">Réponses simulées (squelette WP17)</p>
+      <p class="engramBot__title">Assistant engram</p>
+      <p class="engramBot__subtitle">Réponses simulées (squelette WP17)</p>
     </div>
   </header>
 
   <ChatThread
-    label="Conversation avec l'assistant graphify"
+    label="Conversation avec l'assistant engram"
     {messages}
-    class="graphifyBot__thread"
+    class="engramBot__thread"
   />
 
   <ChatComposer
@@ -129,12 +129,12 @@
     submitDisabled={busy}
     onsubmit={handleSubmit}
     sendLabel="Envoyer"
-    inputAriaLabel="Question pour l'assistant graphify"
+    inputAriaLabel="Question pour l'assistant engram"
   />
 </div>
 
 <style>
-  .graphifyBot {
+  .engramBot {
     background: var(--st-semantic-surface-default, var(--st-semantic-background-default));
     border: 1px solid var(--st-semantic-border-subtle);
     border-radius: var(--st-component-chatThread-radius, 0.75rem);
@@ -144,7 +144,7 @@
     padding: 0.75rem;
   }
 
-  .graphifyBot__header {
+  .engramBot__header {
     align-items: center;
     border-bottom: 1px solid var(--st-semantic-border-subtle);
     display: flex;
@@ -152,7 +152,7 @@
     padding-bottom: 0.6rem;
   }
 
-  .graphifyBot__dot {
+  .engramBot__dot {
     background: var(--st-semantic-accent-default, var(--st-semantic-text-accent, currentColor));
     border-radius: 50%;
     flex: none;
@@ -160,19 +160,19 @@
     width: 0.6rem;
   }
 
-  .graphifyBot__title {
+  .engramBot__title {
     color: var(--st-semantic-text-primary);
     font-weight: 600;
     margin: 0;
   }
 
-  .graphifyBot__subtitle {
+  .engramBot__subtitle {
     color: var(--st-semantic-text-muted);
     font-size: 0.75rem;
     margin: 0.1rem 0 0;
   }
 
-  .graphifyBot :global(.graphifyBot__thread) {
-    max-height: var(--graphifyBot-maxHeight, 26rem);
+  .engramBot :global(.engramBot__thread) {
+    max-height: var(--engramBot-maxHeight, 26rem);
   }
 </style>

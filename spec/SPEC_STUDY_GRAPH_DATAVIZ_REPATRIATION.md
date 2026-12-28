@@ -4,7 +4,7 @@ Date : 2026-09-15. Branche : `feat/graph-dataviz-repatriation`. État : **M0 liv
 
 ## 1. Autorité et périmètre
 
-Le mandat owner du 2026-09-15 remplace l'ancienne orientation « graph reste dans Graphify ». Le dépôt DS devient la référence de `@sentropic/graph` et des cinq `@sentropic/dataviz-*`. Graphify reste propriétaire de son ingestion, indexation, connaissance, evidence et orchestration. Les applications dataviz peuvent rester dans leur dépôt comme consommateurs.
+Le mandat owner du 2026-09-15 remplace l'ancienne orientation « graph reste dans Engram ». Le dépôt DS devient la référence de `@sentropic/graph` et des cinq `@sentropic/dataviz-*`. Engram reste propriétaire de son ingestion, indexation, connaissance, evidence et orchestration. Les applications dataviz peuvent rester dans leur dépôt comme consommateurs.
 
 Les noms publiés, contrats existants, tests, licences et provenance sont conservés au rapatriement. Le déplacement précède les refactorings. ELK, Graphviz, diagram-js et JointJS sont des références de capacités : aucune nouvelle dépendance runtime ni copie de leur code n'est autorisée par cette étude. Les dépendances déjà présentes sont inventoriées, sans réécriture opportuniste.
 
@@ -15,7 +15,7 @@ Entrées reçues : mandat résumé en 11 sections et deux inventaires M0. Le tex
 | Source | Révision vérifiée | Rôle |
 |---|---|---|
 | DS, ce worktree | `422776869847079891a5be49a8e14313ea1c25a8` | exports, contrats, historique et streams |
-| graphify | `8f19554cea3a4397fd66a90c7e9fd5ea54c81626` | package graph 0.2.0 et moteurs hors package |
+| engram | `8f19554cea3a4397fd66a90c7e9fd5ea54c81626` | package graph 0.2.0 et moteurs hors package |
 | dataviz | `0869ae5b59bb308be7d43fbe0de58c5487e11f25` | les cinq packages 0.4.52 ; HEAD trois commits après tag |
 
 Voir [correspondance exhaustive](../docs/graph-dataviz-source-map.md), [audit DS](../docs/graph-dataviz-ds-audit.md), [catalogue de couverture](../docs/graph-dataviz-reference-catalog.md), [plan](../plan/10-BRANCH_graph-dataviz-repatriation.md), [décisions](SPEC_DECISIONS_GRAPH_DATAVIZ_REPATRIATION.md). Le JSON des exports distingue API exposée, identité canonique et modules d'origine : les réexports core des quatre adaptateurs ne sont pas quatre implémentations.
@@ -60,7 +60,7 @@ Une flèche `A --> B` signifie **A importe B**. `fw` représente séparément Sv
 
 ```mermaid
 flowchart TD
-  Apps[Apps Graphify, Sentropic, dataviz et recettes DS] --> DVFW[dataviz-fw]
+  Apps[Apps Engram, Sentropic, dataviz et recettes DS] --> DVFW[dataviz-fw]
   Apps --> DSFW[design-system-fw]
   Apps --> Codecs[diagram-codecs]
   Apps --> Graph[graph : façade compatible et sous-chemins]
@@ -154,7 +154,7 @@ Le registre décrit capacités d'entrée/sortie, contraintes acceptées, précis
 
 Phases composables : normalisation/validation → composantes et hiérarchie → détection/résolution des cycles pour projection → ranking/layering → minimisation croisements → placement/compaction → ports → routage → labels → packing/dé-chevauchement → validation. Un profil métier émet des contraintes ; il ne recopie pas tout le pipeline. Layered/Sugiyama, arbres, radial, force/stress, grilles et packing sont des capacités distinctes. Routes orthogonales, octilinéaires et courbes annoncent obstacles, ports, self-loops, labels et métriques réellement supportés.
 
-État source : `force` du registre graph est un passthrough. Barnes-Hut FA2 déterministe est dans `graphify/src/graph-layout.ts` ; hierarchy-aware dans `src/hierarchy-layout.ts` ; le worker studio utilise un alias Vite vers ce code. Les mathématiques de git-flow sont rapatriables, leurs producteurs agent-stats restent produit. `dataviz-core/forceGraph.ts` est un builder de données sans simulation. `metro` ne prouve pas un routage octilinéaire complet. Voir le catalogue détaillé pour le reste.
+État source : `force` du registre graph est un passthrough. Barnes-Hut FA2 déterministe est dans `engram/src/graph-layout.ts` ; hierarchy-aware dans `src/hierarchy-layout.ts` ; le worker studio utilise un alias Vite vers ce code. Les mathématiques de git-flow sont rapatriables, leurs producteurs agent-stats restent produit. `dataviz-core/forceGraph.ts` est un builder de données sans simulation. `metro` ne prouve pas un routage octilinéaire complet. Voir le catalogue détaillé pour le reste.
 
 `LayoutResult` contient bounds/rects, positions et shapes, ports, routes avec segments/control points, labels placés, identities, inputRevision, seed, métriques et diagnostics. Un adaptateur en extrait `PositionFrame` pour l'API historique ; il ne masque pas l'absence de routes dans une ancienne stratégie.
 

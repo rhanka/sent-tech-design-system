@@ -3,7 +3,7 @@
   "description": "DS adoption receipt for Engram diagram-view-schema@2 (DS share of Engram lots 3 and 4). The DS commit sha is not known before the commit: file hashes are recorded below, and the commit is left to the PR.",
   "dsCommit": "unknown-before-commit; to be recorded in the PR",
   "engramSource": {
-    "repo": "rhanka/engram (local clone /home/antoinefa/src/graphify)",
+    "repo": "rhanka/engram (local clone /home/antoinefa/src/engram)",
     "commit": "46f93dbe",
     "spec": "SPEC_ONTOLOGY_DIAGRAM_VIEW_SCHEMA_V2.md",
     "sourceFiles": [

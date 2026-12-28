@@ -6,7 +6,7 @@ Date: 2026-05-05
 
 Créer un design system Sent Tech complet, inspiré de la rigueur Carbon, avec composants Svelte, documentation bilingue FR/EN, support marque blanche, thèmes runtime par tenant, export CSS build-time, et adaptateurs de compatibilité avec des design systems externes comme Airbus.
 
-Le système doit être compatible en priorité avec `../sentech-forge` et `../entropic`, puis couvrir progressivement `../graphify`, `../spa-transpose-cv` et `../nc-fullstack`.
+Le système doit être compatible en priorité avec `../sentech-forge` et `../entropic`, puis couvrir progressivement `../engram`, `../spa-transpose-cv` et `../nc-fullstack`.
 
 ## Contexte Observé
 
@@ -20,7 +20,7 @@ Le repo cible contient seulement `PLAN.md` et n'est pas encore un repo Git initi
 
 `nc-fullstack` ajoute une UI métier legacy dense: header fixe, rail, drawer, document/PDF viewer, listes, assistant docké/flottant, Source Sans Pro, surfaces rectangulaires, style proche application industrielle.
 
-`graphify` n'est pas une app Svelte, mais impose des besoins de design pour ses exports HTML et rapports: graphe interactif sombre, panneau latéral, recherche, légende, communautés, inspecteur de noeuds, code/report typography et data-viz colors.
+`engram` n'est pas une app Svelte, mais impose des besoins de design pour ses exports HTML et rapports: graphe interactif sombre, panneau latéral, recherche, légende, communautés, inspecteur de noeuds, code/report typography et data-viz colors.
 
 ## Architecture Retenue
 
@@ -189,7 +189,7 @@ Composants incubés possibles:
 
 Ces composants vivent en `experimental/chat` ou dans un package dédié `chat-svelte` avec statut `experimental`.
 
-### Graphify Et Dataviz
+### Engram Et Dataviz
 
 La V1 doit prévoir les tokens et composants auxiliaires:
 
@@ -198,7 +198,7 @@ La V1 doit prévoir les tokens et composants auxiliaires:
 - `SearchFilterPanel`
 - `CommunityBadge`
 
-Le rendu graphe/canvas peut rester spécifique à Graphify au départ. Le design system fournit les tokens, panneaux, légendes, badges et interactions périphériques.
+Le rendu graphe/canvas peut rester spécifique à Engram au départ. Le design system fournit les tokens, panneaux, légendes, badges et interactions périphériques.
 
 ## Documentation Bilingue
 
@@ -255,7 +255,7 @@ Entropic sert de référence pour:
 - extension Chrome et VS Code webview
 - contrats Chat UI en incubation
 
-Priorité 2: `spa-transpose-cv`, `nc-fullstack`, `graphify`.
+Priorité 2: `spa-transpose-cv`, `nc-fullstack`, `engram`.
 
 Ces produits valident la marque blanche, les tenants runtime, les UIs legacy, les documents, le streaming de traitement et la dataviz.
 
@@ -297,4 +297,4 @@ Tests attendus:
 - Migration complète de tous les produits vers le design system.
 - Remplacement immédiat du Chat UI Entropic avant la fin du refactor.
 - Adoption native d'un design system externe comme dépendance obligatoire.
-- Rendu graphe complet Graphify dans le package Svelte V1.
+- Rendu graphe complet Engram dans le package Svelte V1.

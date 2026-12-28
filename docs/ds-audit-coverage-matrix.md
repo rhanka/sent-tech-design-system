@@ -15,7 +15,7 @@ Ce fichier ne modifie aucun autre track : il consolide ce qui est *prouvé par l
 - `docs/impeccable-roadmap.md` (description du skill upstream : « 7 références de domaine » + « 23 sous-commandes »).
 - `docs/ds-audit-report.md`, `docs/ds-audit-consolidated-v2.md` (findings priorisés P0/P1/P2).
 - Les 5 docs cluster : `docs/ds-audit-typography.md`, `ds-audit-color.md`, `ds-audit-spatial.md`, `ds-audit-motion.md`, `ds-audit-meta.md`.
-- La skill upstream installée **dans le repo** : `/.agents/skills/impeccable/` (et non `~/.claude`, où seule la skill `graphify` est présente — `impeccable` n'y est pas installée globalement).
+- La skill upstream installée **dans le repo** : `/.agents/skills/impeccable/` (et non `~/.claude`, où seule la skill `engram` est présente — `impeccable` n'y est pas installée globalement).
   - `reference/*.md` : **36 fichiers** de référence réels.
   - `scripts/command-metadata.json` : **23 commandes** décrites.
   - `SKILL.md` : table de **24 commandes** (les 23 + `shape`).

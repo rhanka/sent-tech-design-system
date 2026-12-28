@@ -44,7 +44,7 @@ describe("B2 — community grouping path (App groupedGraph derivation, sample-sh
   it("multi-select: 2 communities + 1 ontology class collapse together", () => {
     const graph = sampleGraph();
     const classHierarchies = {
-      schema: "graphify_ontology_class_hierarchies_v1",
+      schema: "engram_ontology_class_hierarchies_v1",
       hierarchies: {
         sample: {
           root_class_ids: ["class:Place"],

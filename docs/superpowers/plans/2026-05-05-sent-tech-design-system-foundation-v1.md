@@ -18,8 +18,8 @@ This plan implements the V1 foundation only. The full spec includes additional s
 - visual regression infrastructure
 - external design system adapters beyond the initial adapter shape
 - Entropic Chat UI components after the Entropic refactor stabilizes
-- Graphify full graph rendering
-- product migrations in `sentech-forge`, `entropic`, `spa-transpose-cv`, `nc-fullstack`, and `graphify`
+- Engram full graph rendering
+- product migrations in `sentech-forge`, `entropic`, `spa-transpose-cv`, `nc-fullstack`, and `engram`
 
 This plan still includes chat tokens and chat contracts so Entropic can refactor against a stable design-system boundary without freezing chat components too early.
 

@@ -83,7 +83,7 @@
           options={[
             { label: "Forge", value: "forge" },
             { label: "Entropic", value: "entropic" },
-            { label: "Graphify", value: "graphify" }
+            { label: "Engram", value: "engram" }
           ]}
           onselect={(value) => (selectedProduct = value)}
         />

@@ -23,7 +23,7 @@ implicites ; ni `LICENSE` ni champ `license` à la racine du dépôt.
 
 ## 2. Point de départ (vérifié le 2026-09-22)
 
-- `feat/graph-dataviz-repatriation` contient déjà `packages/graph` (graphify `8f19554c`) et `packages/dataviz-core`
+- `feat/graph-dataviz-repatriation` contient déjà `packages/graph` (engram `8f19554c`) et `packages/dataviz-core`
   (dataviz `0869ae5`), leur provenance (`docs/graph-dataviz-m1-provenance.json`), les documents d'étude, specs, plan et
   harnais `tools/*`. Les manifestes de ces deux paquets pointent déjà `repository.url` vers le dépôt DS. La branche a
   **29 commits de retard** sur `origin/main`.
@@ -79,7 +79,7 @@ conflit résolu dans le message du commit de fusion.
      `adapted-ds-api-drift`, avec le commit DS en cause.
 - **Règle des tests** (issue définie) :
   - établir la ligne de base : exécuter les suites de chaque paquet dans le dépôt source au commit `0869ae5` (dataviz) ou
-    `8f19554c` (graphify), consigner fichiers et tests passés/échoués ;
+    `8f19554c` (engram), consigner fichiers et tests passés/échoués ;
   - dans le monorepo, chaque suite doit donner au moins les mêmes succès ; un échec présent dans la ligne de base est
     **préexistant** : consigné, non corrigé, sans bloquer ;
   - toute régression par rapport à la ligne de base se corrige par les adaptations 1 à 6 ; si aucune ne suffit, **la PR est
@@ -130,7 +130,7 @@ scratchpad : le cache par défaut contient des fichiers root).
   3. `dataviz-angular` (jamais publié) : amorçage par jeton temporaire selon la checklist existante, puis déclaration de
      l'éditeur de confiance et révocation du jeton ;
   4. côté dataviz : retirer l'éditeur de confiance du dépôt `rhanka/dataviz` et geler ses tags `v*` **avant** le premier tag DS
-     (sinon un `v0.5.0` source figerait définitivement la 0.5.0 sur npm) ; côté graphify : publication manuelle
+     (sinon un `v0.5.0` source figerait définitivement la 0.5.0 sur npm) ; côté engram : publication manuelle
      (`PUBLISHING.md`), à cesser par discipline.
 
 ### 3.6 CI et monorepo
@@ -143,7 +143,7 @@ scratchpad : le cache par défaut contient des fichiers root).
 
 ## 4. Hors périmètre
 M2 et suivants (contrats document/vues/scène, refactors, dédoublonnage avec ForceGraph et consorts), intégration au site de docs,
-modifications dans les dépôts graphify et dataviz, bascule des consommateurs (M6), tout tag ou publication, la parité Angular
+modifications dans les dépôts engram et dataviz, bascule des consommateurs (M6), tout tag ou publication, la parité Angular
 au-delà de ce qu'exige la publication de son API actuelle.
 
 ## 5. Critères d'acceptation (tous exécutés et consignés)

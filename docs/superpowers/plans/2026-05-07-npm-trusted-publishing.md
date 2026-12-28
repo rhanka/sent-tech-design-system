@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Publish the Sent Tech design system packages publicly on npm with the same Trusted Publishing release pattern used by Graphify.
+**Goal:** Publish the Sent Tech design system packages publicly on npm with the same Trusted Publishing release pattern used by Engram.
 
 **Architecture:** Keep the repository root private and publish only the three package workspaces. Release is tag-driven: CI verifies, smokes the packed artifacts, guards that `vX.Y.Z` matches every publishable package version, then publishes to npm in dependency order.
 

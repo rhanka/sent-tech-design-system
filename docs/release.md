@@ -26,7 +26,7 @@ Sent Tech Design System releases public npm packages from this private workspace
 - `@sentropic/diagram-canvas` (tag `diagram-canvas-v<version>`, after `diagram-core`, before `svelte`)
 - `@sentropic/diagram-codecs` (tag `diagram-codecs-v<version>`, after `diagram-canvas`)
 
-The release model follows Graphify: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
+The release model follows Engram: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
 ### Bilingual diagrams and complete Atlas titles
 
@@ -394,7 +394,7 @@ Nothing below is automated; the owner performs each step once, before pushing `g
 1. Confirm on npm that the DS versions the adapters depend on exist: `design-system-svelte@0.35.0`, `design-system-react@0.37.0`, `design-system-vue@0.37.0`, `design-system-angular@0.37.1`, `design-system-themes@0.11.0`.
 2. For `graph`, `dataviz-core`, `-svelte`, `-react` and `-vue`: declare the DS repository and the publishing workflow as a trusted publisher on npmjs.com.
 3. For `dataviz-angular` (never published): bootstrap with a temporary token following the checklist below, then declare the trusted publisher and revoke the token.
-4. On the `rhanka/dataviz` side: remove the trusted publisher of the `rhanka/dataviz` repository and freeze its `v*` tags **before** the first DS tag (otherwise a source-side `v0.5.0` would permanently pin 0.5.0 on npm). On the graphify side, publication is manual (`PUBLISHING.md`); stop it by discipline once the DS publishes `graph`.
+4. On the `rhanka/dataviz` side: remove the trusted publisher of the `rhanka/dataviz` repository and freeze its `v*` tags **before** the first DS tag (otherwise a source-side `v0.5.0` would permanently pin 0.5.0 on npm). On the engram side, publication is manual (`PUBLISHING.md`); stop it by discipline once the DS publishes `graph`.
 
 Each package manifest must keep its `repository.url` pointed at `git+https://github.com/rhanka/sent-tech-design-system.git`; npm uses that metadata when validating GitHub trusted publishing.
 
@@ -406,7 +406,7 @@ Run from the repository root:
 npm ci
 npm run verify
 npm run pack:smoke
-graphify portable-check .graphify
+engram portable-check .engram
 git diff --check
 git status --short --branch
 ```
@@ -419,7 +419,7 @@ The gate imports every JavaScript public export and every concrete wildcard expo
 
 The diagram release repair publishes core **0.2.0**, canvas **0.2.2**, Svelte **0.41.2**, and Vue **0.41.0-next.4** (under `next`), in that dependency order (Svelte and Vue can follow canvas independently). The connector patch that follows it publishes canvas **0.2.3**, Svelte **0.41.3**, and Vue **0.41.0-next.5** (under `next`) against the same core 0.2.0, in the same order: it paints connectors above expanded zone frames and ships the fit and painted-bounds fixes merged after 0.41.2. The layout-hint vocabulary release publishes core **0.3.0** (`ds-layout-hints@1` schema, validator and pin, and `DIAGRAM_NOTATION_PIN`), then canvas **0.2.4**, Svelte **0.41.4**, and Vue **0.41.0-next.6** (under `next`), in that order: canvas, Svelte and Vue carry no code change and only move their exact pins onto core 0.3.0. Core 0.1.0 on npm lacks `flowIndex`, `validateFlows`, `relationBaseType`, `erdEntityOccurrence`, and `erdPortOccurrence`, which canvas 0.2.0 imports. The regression test installs that published canvas against registry core 0.1.0 and requires the import to fail, then checks the repaired candidate. The existing registry-presence gates still require dependencies to be published before downstream releases; local sibling allowances are explicitly pre-release verification evidence.
 
-Release commits must include the current portable `.graphify` artifacts: `graph.json`, `graph.html`, `GRAPH_REPORT.md`, `manifest.json`, `cost.json`, and `.graphify_runtime.json`. Do not commit local lifecycle files such as `.graphify/cache/`, `.graphify/branch.json`, `.graphify/worktree.json`, or `.graphify/needs_update`.
+Release commits must include the current portable `.engram` artifacts: `graph.json`, `graph.html`, `GRAPH_REPORT.md`, `manifest.json`, `cost.json`, and `.engram_runtime.json`. Do not commit local lifecycle files such as `.engram/cache/`, `.engram/branch.json`, `.engram/worktree.json`, or `.engram/needs_update`.
 
 ## Licensing Gate
 

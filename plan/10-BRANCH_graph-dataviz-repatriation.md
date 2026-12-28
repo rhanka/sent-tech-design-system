@@ -9,7 +9,7 @@
 
 - [x] Worktree autorisé `.repat-wt`, branche `feat/graph-dataviz-repatriation`, base DS `422776869847079891a5be49a8e14313ea1c25a8`.
 - [x] Exploiter les inventaires reçus ; compléter seulement exports effectifs, DS et contradictions.
-- [x] Sources externes lues ; aucune écriture dans graphify/dataviz/sentropic ni dans le checkout du conducteur.
+- [x] Sources externes lues ; aucune écriture dans engram/dataviz/sentropic ni dans le checkout du conducteur.
 - [x] Exclure `.astra-inputs/` des commits ; aucune attribution IA dans les messages de commit.
 - [x] Adapter les conventions du template harness au dépôt npm : absence de Makefile et de template local ; commandes npm, pas de conventions Docker/API étrangères.
 - [x] Track de ce worktree : writer principal Astra expressément mandaté ; autres audits sans écriture track.
@@ -69,7 +69,7 @@
 
 - [ ] **M2 — Fondations**
   - [ ] `GD-M2-MODEL` : refs/profils/vues/occurrences/transactions ; fixtures schéma/révisions/inverse et cas rejetés. Cadrage écrit : [SPEC_EVOL_GD_M2_MODEL.md](../spec/SPEC_EVOL_GD_M2_MODEL.md) (D1-A, D3-C appliquées ; paquet `@sentropic/diagram-core` privé).
-  - [ ] `GD-M2-PROCESSING` : déplacer Barnes-Hut/hierarchy avec tests existants ; adapter registre et résultats riches avec compat PositionFrame. Cadrage écrit : [SPEC_EVOL_GD_M2_PROCESSING.md](../spec/SPEC_EVOL_GD_M2_PROCESSING.md) ; le calcul FA2 vit encore dans graphify (`src/graph-layout.ts`, `src/hierarchy-layout.ts`, `src/scene-layout.ts`), l'identifiant `force` du paquet publié n'étant qu'un passe-plat rendant un `Float32Array`.
+  - [ ] `GD-M2-PROCESSING` : déplacer Barnes-Hut/hierarchy avec tests existants ; adapter registre et résultats riches avec compat PositionFrame. Cadrage écrit : [SPEC_EVOL_GD_M2_PROCESSING.md](../spec/SPEC_EVOL_GD_M2_PROCESSING.md) ; le calcul FA2 vit encore dans engram (`src/graph-layout.ts`, `src/hierarchy-layout.ts`, `src/scene-layout.ts`), l'identifiant `force` du paquet publié n'étant qu'un passe-plat rendant un `Float32Array`.
   - [ ] `GD-M2-WORKERS` : snapshot/version/cancel/fallback/rejet périmé et résolution worker dans pack. Cadrage écrit : [SPEC_EVOL_GD_M2_WORKERS.md](../spec/SPEC_EVOL_GD_M2_WORKERS.md) ; ce n'est pas un rapatriement — l'amont a 20 lignes de worker et 85 de client, sans version de snapshot, sans annulation et sans rejet du périmé, soit les quatre propriétés demandées. Motif mesuré : `computeLayout` prend 11 490 ms à 20 000 nœuds depuis #77.
   - [ ] `GD-M2-DS-PRESENTATION` : convergence du rendu et des contrats contrôlés sans remonter le store dans les composants.
   - [ ] `GD-M2-CANVAS` : commandes de sélection/édition/ports/annotations ; preview/transaction/persistence séparés.

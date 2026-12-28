@@ -25,6 +25,6 @@ Date: 2026-05-06
 
 ## Attendus
 
-- Option 1, recommended: start data/navigation next (`Table`, `Tabs`, `Pagination`, `Breadcrumb`, `SideNav`). This makes the library useful for admin dashboards and Graphify-style screens.
+- Option 1, recommended: start data/navigation next (`Table`, `Tabs`, `Pagination`, `Breadcrumb`, `SideNav`). This makes the library useful for admin dashboards and Engram-style screens.
 - Option 2: start product integration in Forge/Entropic. This validates the API against real surfaces but will slow component catalog breadth.
 - Option 3: start adapter package for Airbus-like compatibility. This strengthens white-label proof but is more abstract before data components exist.

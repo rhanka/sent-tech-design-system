@@ -3,7 +3,7 @@
   "scope": "M1: graph + dataviz-core + dataviz-svelte/react/vue/angular (six packages)",
   "files": [
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/FEATURES.md",
       "destination": "packages/graph/FEATURES.md",
@@ -12,28 +12,28 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/PUBLISHING.md",
       "destination": "packages/graph/PUBLISHING.md",
       "gitBlob": "bc5f30145507efd92bbef7e85655ccd21cfeb8e3",
       "sha256": "0582e075f38473b2ddbdf59d68da60cdf6abdb3a12f7abc2dd1bbedd66009d77",
       "status": "adapted-packaging-only",
-      "destinationSha256": "c4c8a891c6fd7ee44ca1a3fcd9a5ee416295c1258b098c65b9cadbcbe3f77896"
+      "destinationSha256": "835ff2c554e737f9798c18bb6a87ee2ecaf6a16395b6ae0138d90f5cf89cf132"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/README.md",
       "destination": "packages/graph/README.md",
       "gitBlob": "e2491261c069841e4eb8e8e55192f7bd8588a8a6",
       "sha256": "5fbf13fc479d075155b6e2bb6b0d18fabf89498a3323c4e81380b5a37aed5017",
       "status": "adapted-studio",
-      "destinationSha256": "5b9243292d63c25830150f4cf074a125175c2456f3a2565d4fc143009579668e",
+      "destinationSha256": "be0ef64cdb6e74f8b581562697c59de70a52fd29240024bc122918ea7e189dcf",
       "note": "Studio S1. Describe the scene projections, profile inputs and Studio source revision."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/bench/buffers-bench.mjs",
       "destination": "packages/graph/bench/buffers-bench.mjs",
@@ -42,7 +42,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/package.json",
       "destination": "packages/graph/package.json",
@@ -53,7 +53,7 @@
       "note": "GD-M2-PROCESSING: LayoutOutcome/toPositions/force-fa2/hierarchy-aware adaptation; prior M1 source hash kept in sha256; diagram-vue: add engine and presentation public entry points. GL-0 reserves version 0.4.0. GL-3 reserves 0.5.0. Studio S1. Expose scene, studio, studio/canvas and the Studio stylesheet."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/src/buffers.ts",
       "destination": "packages/graph/src/buffers.ts",
@@ -62,7 +62,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/src/edge-geometry.ts",
       "destination": "packages/graph/src/edge-geometry.ts",
@@ -71,7 +71,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/src/gitflow-labels.ts",
       "destination": "packages/graph/src/gitflow-labels.ts",
@@ -80,7 +80,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/src/index.ts",
       "destination": "packages/graph/src/index.ts",
@@ -89,7 +89,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/src/layout-gitflow.ts",
       "destination": "packages/graph/src/layout-gitflow.ts",
@@ -98,7 +98,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/src/layout-grid.ts",
       "destination": "packages/graph/src/layout-grid.ts",
@@ -107,7 +107,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "a5ce7397e68b2e38a83778d24592c3d78b344102",
       "source": "packages/graph/src/layout-metro.ts",
       "destination": "packages/graph/src/layout-metro.ts",
@@ -116,7 +116,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/src/layout-radial.ts",
       "destination": "packages/graph/src/layout-radial.ts",
@@ -125,7 +125,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/src/layout-registry.ts",
       "destination": "packages/graph/src/layout-registry.ts",
@@ -136,7 +136,7 @@
       "note": "GD-M2-PROCESSING: LayoutOutcome/toPositions/force-fa2/hierarchy-aware adaptation; prior M1 source hash kept in sha256"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/src/layout.ts",
       "destination": "packages/graph/src/layout.ts",
@@ -145,7 +145,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/src/mat4.ts",
       "destination": "packages/graph/src/mat4.ts",
@@ -154,7 +154,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/src/positions.ts",
       "destination": "packages/graph/src/positions.ts",
@@ -165,7 +165,7 @@
       "note": "GD-M2-PROCESSING: LayoutOutcome/toPositions/force-fa2/hierarchy-aware adaptation; prior M1 source hash kept in sha256"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "a5ce7397e68b2e38a83778d24592c3d78b344102",
       "source": "packages/graph/src/render-geometry.ts",
       "destination": "packages/graph/src/render-geometry.ts",
@@ -174,7 +174,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "a5ce7397e68b2e38a83778d24592c3d78b344102",
       "source": "packages/graph/src/renderer.ts",
       "destination": "packages/graph/src/renderer.ts",
@@ -183,7 +183,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/src/shape-geometry.ts",
       "destination": "packages/graph/src/shape-geometry.ts",
@@ -192,7 +192,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "a5ce7397e68b2e38a83778d24592c3d78b344102",
       "source": "packages/graph/src/styles.ts",
       "destination": "packages/graph/src/styles.ts",
@@ -201,7 +201,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "a5ce7397e68b2e38a83778d24592c3d78b344102",
       "source": "packages/graph/src/types.ts",
       "destination": "packages/graph/src/types.ts",
@@ -212,7 +212,7 @@
       "note": "GD-M2-PROCESSING: LayoutOutcome/toPositions/force-fa2/hierarchy-aware adaptation; engram octilinear route style (EdgeRouteStyle \"octilinear\", code 5) merged 2026-09; sha256 = engram origin/HEAD source"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/src/webgl-boxes.ts",
       "destination": "packages/graph/src/webgl-boxes.ts",
@@ -223,7 +223,7 @@
       "note": "GL-0 adds positioned frames and atlas text to the box renderer."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "a5ce7397e68b2e38a83778d24592c3d78b344102",
       "source": "packages/graph/src/webgl-edges.ts",
       "destination": "packages/graph/src/webgl-edges.ts",
@@ -234,7 +234,7 @@
       "note": "GL-3 adds positioned connector paint."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/src/webgl-shapes.ts",
       "destination": "packages/graph/src/webgl-shapes.ts",
@@ -243,7 +243,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/buffers.test.ts",
       "destination": "packages/graph/tests/buffers.test.ts",
@@ -252,7 +252,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/edge-flow-port.test.ts",
       "destination": "packages/graph/tests/edge-flow-port.test.ts",
@@ -261,7 +261,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/edge-geometry.test.ts",
       "destination": "packages/graph/tests/edge-geometry.test.ts",
@@ -270,7 +270,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/gitflow-labels.test.ts",
       "destination": "packages/graph/tests/gitflow-labels.test.ts",
@@ -279,18 +279,18 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/golden/README.md",
       "destination": "packages/graph/tests/golden/README.md",
       "gitBlob": "7c13a79269cef72a6144b6f7f3d9d79cf240b572",
       "sha256": "d255d04a29f2ae4145c28bd396af463e11b57fb844f6c7039bf1676d03dc9888",
       "status": "adapted-r7-positioned-primitives",
-      "destinationSha256": "1cf8af50f64836f5a6b48edc0fca366830963ef7e3df07efb272004c18d1af95",
+      "destinationSha256": "e5f7034d65110524de4ace62ffe9084aeeb06d4ba17fd2fa658cc7c6eb6008fe",
       "note": "GL-0 records the SVG comparison and measured tolerances. GL-3 records the connector comparison and tolerances."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/golden/boxes-golden.test.ts",
       "destination": "packages/graph/tests/golden/boxes-golden.test.ts",
@@ -301,18 +301,18 @@
       "note": "A vitest test body that returns early is reported PASSED, not skipped (measured on vitest 4.1.11), so the CDP pixel-diff test went green on a Chrome-less runner without asserting anything -- the false pass this file header says it never does. Both bail-outs now call ctx.skip(); the no-GL branch keeps its assertion. Upstream M1 source hash kept in sha256."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "a5ce7397e68b2e38a83778d24592c3d78b344102",
       "source": "packages/graph/tests/golden/cdp-harness.mjs",
       "destination": "packages/graph/tests/golden/cdp-harness.mjs",
       "gitBlob": "a0f7dd6d80e5e19721a70381cff98a2a386942d8",
       "sha256": "53f1542c2bd34156009890a55b7eaf2bf2bfe9867380d2dcfab0b006fc2f23be",
       "status": "adapted-browser-cleanup",
-      "destinationSha256": "869db01e1205b5e907f5742c090fdac23a61b05ada72e64bd936b7e966f708ab",
+      "destinationSha256": "59a077290d5daf18782a50b006aacb2e85ee932e3dd4b235f09a914d6acd1c6a",
       "note": "Wait for Chrome to close before removing its profile and retry transient filesystem errors in the shared browser test cleanup."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "a5ce7397e68b2e38a83778d24592c3d78b344102",
       "source": "packages/graph/tests/golden/cdp-port-isolation.test.ts",
       "destination": "packages/graph/tests/golden/cdp-port-isolation.test.ts",
@@ -323,7 +323,7 @@
       "note": "DS-only no-Chrome guard (absent upstream): openOracle failures call ctx.skip() like the other golden tests, instead of failing on the environment. With Chrome present the test runs as upstream. Upstream source hash kept in sha256."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/golden/diff.mjs",
       "destination": "packages/graph/tests/golden/diff.mjs",
@@ -332,7 +332,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/golden/edges-golden.test.ts",
       "destination": "packages/graph/tests/golden/edges-golden.test.ts",
@@ -343,7 +343,7 @@
       "note": "A vitest test body that returns early is reported PASSED, not skipped (measured on vitest 4.1.11), so the CDP pixel-diff test went green on a Chrome-less runner without asserting anything -- the false pass this file header says it never does. Both bail-outs now call ctx.skip(); the no-GL branch keeps its assertion. Upstream M1 source hash kept in sha256."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/golden/fixtures.mjs",
       "destination": "packages/graph/tests/golden/fixtures.mjs",
@@ -352,18 +352,18 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/golden/gitflow-golden.test.ts",
       "destination": "packages/graph/tests/golden/gitflow-golden.test.ts",
       "gitBlob": "dc320285ef09d91fce072ba9163cd407dee0fb1c",
       "sha256": "ca4a1f8229389677f87061383aaad47ef213966b0595ea97b5c1211e4f33276e",
       "status": "adapted-explicit-skip-gate",
-      "destinationSha256": "c7299f39115c4efc3fd35e60595612efeeb26d61470145e654518e33e4a48593",
+      "destinationSha256": "b19df95400721bda25cc6971464f4e8d9a8e78e3af705f73f8aedb86f8dfe9c1",
       "note": "A vitest test body that returns early is reported PASSED, not skipped (measured on vitest 4.1.11), so these two CDP suites went green on a Chrome-less runner without asserting anything. The guards now call ctx.skip(); no substantive assertion changed. Upstream M1 source hash kept in sha256."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/golden/golden-harness.test.ts",
       "destination": "packages/graph/tests/golden/golden-harness.test.ts",
@@ -374,7 +374,7 @@
       "note": "A vitest test body that returns early is reported PASSED, not skipped (measured on vitest 4.1.11), so these two CDP suites went green on a Chrome-less runner without asserting anything. The guards now call ctx.skip(); no substantive assertion changed. Upstream M1 source hash kept in sha256."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/golden/harness-page.html",
       "destination": "packages/graph/tests/golden/harness-page.html",
@@ -383,7 +383,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/golden/png.mjs",
       "destination": "packages/graph/tests/golden/png.mjs",
@@ -402,7 +402,7 @@
       "status": "local-r7-primitive-golden"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/golden/shapes-golden.test.ts",
       "destination": "packages/graph/tests/golden/shapes-golden.test.ts",
@@ -413,7 +413,7 @@
       "note": "A vitest test body that returns early is reported PASSED, not skipped (measured on vitest 4.1.11), so the CDP pixel-diff test went green on a Chrome-less runner without asserting anything -- the false pass this file header says it never does. Both bail-outs now call ctx.skip(); the no-GL branch keeps its assertion. Upstream M1 source hash kept in sha256."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/golden/smoke.mjs",
       "destination": "packages/graph/tests/golden/smoke.mjs",
@@ -422,16 +422,17 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/golden/webgl-preflight.mjs",
       "destination": "packages/graph/tests/golden/webgl-preflight.mjs",
       "gitBlob": "f892d99084ead813747c95545390db84372e540f",
       "sha256": "602482f575470795575ac770c64cd221c866f7d0af06f23b7f56f46d8469d8f6",
-      "status": "copied-byte-identical"
+      "status": "adapted-engram-rename",
+      "destinationSha256": "b337dd699c0ba24d25e2640d875a98466e1a4480201b575ab27228258f9fc407"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/layout-gitflow.test.ts",
       "destination": "packages/graph/tests/layout-gitflow.test.ts",
@@ -440,7 +441,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/layout-grid.test.ts",
       "destination": "packages/graph/tests/layout-grid.test.ts",
@@ -449,7 +450,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/layout-metro.test.ts",
       "destination": "packages/graph/tests/layout-metro.test.ts",
@@ -458,7 +459,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/layout-radial.test.ts",
       "destination": "packages/graph/tests/layout-radial.test.ts",
@@ -467,7 +468,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/layout-registry.test.ts",
       "destination": "packages/graph/tests/layout-registry.test.ts",
@@ -476,7 +477,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/layout-time-oriented.test.ts",
       "destination": "packages/graph/tests/layout-time-oriented.test.ts",
@@ -485,7 +486,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/layout-typed-layer.test.ts",
       "destination": "packages/graph/tests/layout-typed-layer.test.ts",
@@ -494,7 +495,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/mat4.test.ts",
       "destination": "packages/graph/tests/mat4.test.ts",
@@ -503,7 +504,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "a5ce7397e68b2e38a83778d24592c3d78b344102",
       "source": "packages/graph/tests/octilinear-routing.test.ts",
       "destination": "packages/graph/tests/octilinear-routing.test.ts",
@@ -512,7 +513,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/renderer-api.test.ts",
       "destination": "packages/graph/tests/renderer-api.test.ts",
@@ -521,7 +522,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/shape-geometry.test.ts",
       "destination": "packages/graph/tests/shape-geometry.test.ts",
@@ -530,7 +531,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/styles.test.ts",
       "destination": "packages/graph/tests/styles.test.ts",
@@ -539,7 +540,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/webgl-boxes.test.ts",
       "destination": "packages/graph/tests/webgl-boxes.test.ts",
@@ -548,7 +549,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/webgl-edges.test.ts",
       "destination": "packages/graph/tests/webgl-edges.test.ts",
@@ -559,7 +560,7 @@
       "note": "GL-3 adds a uniform to the WebGL test double."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tests/webgl-shapes.test.ts",
       "destination": "packages/graph/tests/webgl-shapes.test.ts",
@@ -568,7 +569,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tsconfig.json",
       "destination": "packages/graph/tsconfig.json",
@@ -576,10 +577,10 @@
       "sha256": "f315ef783b7babbfb2fd3429d864f780d3b2a54c88a331ad715319aa6c69a24f",
       "status": "adapted-gd-m2-processing",
       "destinationSha256": "8b2691a328472c5eedc1f6bbe4179af404712bdf72aa487b615ff9987288072b",
-      "note": "GD-M2-PROCESSING: noImplicitAny relaxed for the frozen upstream copies (upstream compiles strict:false); prior M1 source hash kept in sha256; noImplicitAny rationale extended with the measured line (graph-layout.ts:265) and with why a two-project split does not work: TypeScript follows imports past exclude; the upstream hash was overwritten with the local one when this entry was refreshed in #77 and is restored here, measured from graphify 58feb61e Studio S1. Include Studio JavaScript in the declaration build."
+      "note": "GD-M2-PROCESSING: noImplicitAny relaxed for the frozen upstream copies (upstream compiles strict:false); prior M1 source hash kept in sha256; noImplicitAny rationale extended with the measured line (graph-layout.ts:265) and with why a two-project split does not work: TypeScript follows imports past exclude; the upstream hash was overwritten with the local one when this entry was refreshed in #77 and is restored here, measured from engram 58feb61e Studio S1. Include Studio JavaScript in the declaration build."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/tsup.config.ts",
       "destination": "packages/graph/tsup.config.ts",
@@ -590,7 +591,7 @@
       "note": "GD-M2-PROCESSING: LayoutOutcome/toPositions/force-fa2/hierarchy-aware adaptation; prior M1 source hash kept in sha256; diagram-vue: add engine and presentation public entry points Studio S1. Build scene, studio and studio/canvas as separate entries."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "packages/graph/vitest.config.ts",
       "destination": "packages/graph/vitest.config.ts",
@@ -601,7 +602,7 @@
       "note": "GD-M2-PROCESSING: LayoutOutcome/toPositions/force-fa2/hierarchy-aware adaptation; prior M1 source hash kept in sha256 GL-3 resolves the r7 fixture's Diagram Core imports from source."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "58feb61e292776bfd07e19d7874eb4343bedf6a9",
       "source": "LICENSE",
       "destination": "packages/graph/LICENSE",
@@ -8661,58 +8662,61 @@
       "sha256": "4bfa00874ba6d40196c250564a38c19316707ac317b1ee5be124b8b462d2e6aa"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "a5ce7397e68b2e38a83778d24592c3d78b344102",
       "source": "src/graph-layout.ts",
       "destination": "packages/graph/src/processing/graph-layout.ts",
       "gitBlob": "ce1bde16245fe85b8ce360ad0e93a54741c7645a",
       "sha256": "7f75f50a6aeba6e3e6b04d818817eeb9f7644184a697dfc5f86d665277acb806",
-      "status": "copied-byte-identical",
-      "note": "GD-M2-PROCESSING: pinned to graphify origin/main (not 58feb61e). Spec section 2.1 claimed byte-identity with 58feb61e; measured drift at main: graph-layout.ts and scene-layout.ts read ENGRAM_* with GRAPHIFY_* fallback via src/env.ts, hierarchy-layout.ts renames one comment word. env.ts copied alongside because the main revisions import ./env.js."
+      "status": "adapted-engram-rename",
+      "note": "GD-M2-PROCESSING: pinned to engram origin/main (not 58feb61e). Spec section 2.1 claimed byte-identity with 58feb61e; measured drift at main: graph-layout.ts and scene-layout.ts read Engram environment settings with legacy aliases via src/env.ts, hierarchy-layout.ts renames one comment word. env.ts copied alongside because the main revisions import ./env.js.",
+      "destinationSha256": "61c0753626fc6bf5d97facb163ecf5d7415dac40fdede8efd27f383e4f683e26"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "a5ce7397e68b2e38a83778d24592c3d78b344102",
       "source": "src/hierarchy-layout.ts",
       "destination": "packages/graph/src/processing/hierarchy-layout.ts",
       "gitBlob": "04366ee1f07a7a00a54f18b9d7001d082e0853d8",
       "sha256": "692bb0fbc6f424c24368cd06fd75cd49a490ef3ea29211789d7f44e4ab07d178",
       "status": "copied-byte-identical",
-      "note": "GD-M2-PROCESSING: pinned to graphify origin/main (not 58feb61e). Spec section 2.1 claimed byte-identity with 58feb61e; measured drift at main: graph-layout.ts and scene-layout.ts read ENGRAM_* with GRAPHIFY_* fallback via src/env.ts, hierarchy-layout.ts renames one comment word. env.ts copied alongside because the main revisions import ./env.js."
+      "note": "GD-M2-PROCESSING: pinned to engram origin/main (not 58feb61e). Spec section 2.1 claimed byte-identity with 58feb61e; measured drift at main: graph-layout.ts and scene-layout.ts read Engram environment settings with legacy aliases via src/env.ts, hierarchy-layout.ts renames one comment word. env.ts copied alongside because the main revisions import ./env.js."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "a5ce7397e68b2e38a83778d24592c3d78b344102",
       "source": "src/scene-layout.ts",
       "destination": "packages/graph/src/processing/scene-layout.ts",
       "gitBlob": "42b204c805d7084c5c3afff8bb9c970e78ece675",
       "sha256": "f72f2e8f3819408d6e6fd0b6ff009f4df695eb355c1add5e8b873a53b6a04f0a",
-      "status": "copied-byte-identical",
-      "note": "GD-M2-PROCESSING: pinned to graphify origin/main (not 58feb61e). Spec section 2.1 claimed byte-identity with 58feb61e; measured drift at main: graph-layout.ts and scene-layout.ts read ENGRAM_* with GRAPHIFY_* fallback via src/env.ts, hierarchy-layout.ts renames one comment word. env.ts copied alongside because the main revisions import ./env.js."
+      "status": "adapted-engram-rename",
+      "note": "GD-M2-PROCESSING: pinned to engram origin/main (not 58feb61e). Spec section 2.1 claimed byte-identity with 58feb61e; measured drift at main: graph-layout.ts and scene-layout.ts read Engram environment settings with legacy aliases via src/env.ts, hierarchy-layout.ts renames one comment word. env.ts copied alongside because the main revisions import ./env.js.",
+      "destinationSha256": "b759050885da0117daf4a029ac07ed18612204ecdd39e55963c4f1e911805f9a"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "a5ce7397e68b2e38a83778d24592c3d78b344102",
       "source": "src/env.ts",
       "destination": "packages/graph/src/processing/env.ts",
       "gitBlob": "382bde1c1daf85841823af8dc21a75e060b2a550",
       "sha256": "58a6951fb7e06a779c2702ebb7afaa1df86dc35a3e896552b57937624b362134",
-      "status": "copied-byte-identical",
-      "note": "GD-M2-PROCESSING: pinned to graphify origin/main (not 58feb61e). Spec section 2.1 claimed byte-identity with 58feb61e; measured drift at main: graph-layout.ts and scene-layout.ts read ENGRAM_* with GRAPHIFY_* fallback via src/env.ts, hierarchy-layout.ts renames one comment word. env.ts copied alongside because the main revisions import ./env.js."
+      "status": "adapted-engram-rename",
+      "note": "GD-M2-PROCESSING: pinned to engram origin/main (not 58feb61e). Spec section 2.1 claimed byte-identity with 58feb61e; measured drift at main: graph-layout.ts and scene-layout.ts read Engram environment settings with legacy aliases via src/env.ts, hierarchy-layout.ts renames one comment word. env.ts copied alongside because the main revisions import ./env.js.",
+      "destinationSha256": "89ace10844822c1725bd683e62057843fd3263d5a264117a9b01d6977cc6830a"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "a5ce7397e68b2e38a83778d24592c3d78b344102",
       "source": "tests/graph-layout.test.ts",
       "destination": "packages/graph/tests/processing/graph-layout.test.ts",
       "gitBlob": "4a882052c11a940328bf267a5e91c29f20c9decc",
       "sha256": "48e80b648ce38861af2b65b6106b20ef50dcd00b8bc3d0ad11fed83f4a4b210b",
       "status": "adapted-import-path-only",
-      "destinationSha256": "65a3087e95d836792af677b92d67deb4b397dd7256edfcf6e906529cdf072a3d",
+      "destinationSha256": "f89810a1dc0bb342c960d8e054214df0b8fbb46d6c0577a8250614a3205b4993",
       "note": "GD-M2-PROCESSING: byte-identical to origin/main except the relative import specifiers (../src/*.js -> ../../src/processing/*.js) required by the target directory the spec names. Both suites are byte-identical between 58feb61e and main."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "a5ce7397e68b2e38a83778d24592c3d78b344102",
       "source": "tests/scene-hierarchy-aware-layout.test.ts",
       "destination": "packages/graph/tests/processing/scene-hierarchy-aware-layout.test.ts",
@@ -8725,19 +8729,19 @@
     {
       "destination": "packages/graph/src/processing/register.ts",
       "status": "local-monorepo-helper",
-      "sha256": "c0b0251be52a601a7a5cff4f705d84a09d0b97f83c2ce5958b96a16a0b50e62e",
+      "sha256": "c82d5dcb6a205665c94f321237a10b6eb684d16cbf2dfa1ed693aafa4c796e64",
       "note": "GD-M2-PROCESSING: monorepo-authored, no upstream source; hash-pinned"
     },
     {
       "destination": "packages/graph/src/processing/index.ts",
       "status": "local-monorepo-helper",
-      "sha256": "1a212be4173683bdf28c9d2fc4184908d027d519dd5cccd70e9168ed5515a2f2",
-      "note": "GD-M2-PROCESSING: monorepo-authored, no upstream source; hash-pinned; fastLayoutEnabled no longer re-exported: it reads ENGRAM_FAST_LAYOUT, writes a deprecation line naming another product, and answers about a switch this package does not obey"
+      "sha256": "d7755dda1a0050d0fb4cc5b3c1c736c31d3c8716615f5427ad56449fbf121405",
+      "note": "GD-M2-PROCESSING: monorepo-authored, no upstream source; hash-pinned; the registered force-fa2 adapter exposes sentropicFastLayoutEnabled for SENTROPIC_FAST_LAYOUT"
     },
     {
       "destination": "packages/graph/tests/processing/register-adapter.test.ts",
       "status": "local-monorepo-helper",
-      "sha256": "691c0a5216d0dbc053cf9ff9ca16106df868c35e4ca82bd75ef7ef51c253e95f",
+      "sha256": "e920c92aaca07bf93ee084d6694a21d0cc09c20125039e1aa62acc803468bdee",
       "note": "GD-M2-PROCESSING: monorepo-authored, no upstream source; hash-pinned"
     },
     {
@@ -9839,7 +9843,7 @@
       "note": "Monorepo-authored bench-charts B1 preset/math module and unit test vectors"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/groupBy.js",
       "destination": "packages/graph/src/scene/absorb.js",
@@ -9849,7 +9853,7 @@
       "destinationSha256": "778fb6138f2d8b880908f9a934e04efd8cbdb82fd6bb94b1b962d415720a2925"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/graphAdapter.js",
       "destination": "packages/graph/src/scene/adapt.js",
@@ -9859,7 +9863,7 @@
       "destinationSha256": "cdaff93071355e4cc46e903bb63a2f76b37672947d55d60a67bad3861ad9feb8"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/classNodes.js",
       "destination": "packages/graph/src/scene/anchors.js",
@@ -9869,7 +9873,7 @@
       "destinationSha256": "90dac002e9265516c671bc81695e65e45f4e40e1c56b6a4438e82666c18f163a"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/groupBy.js",
       "destination": "packages/graph/src/scene/changes.js",
@@ -9879,7 +9883,7 @@
       "destinationSha256": "cdcb508911553b4ec83c0f6f8ed61df9a72ea5d6db69212ae4b77570057cbb39"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/graphAdapter.js",
       "destination": "packages/graph/src/scene/citations.js",
@@ -9889,7 +9893,7 @@
       "destinationSha256": "6145284e109300b40b29fec5ee9bcd57671c5d65ccd84421b4c51c626ca91e15"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/classNodes.js",
       "destination": "packages/graph/src/scene/classes.js",
@@ -9899,7 +9903,7 @@
       "destinationSha256": "1f113029fb7f394872e75515bb98afd7c00c4d1ab5e97372bb45e28b64f5bc89"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/graphRendererPayload.js",
       "destination": "packages/graph/src/scene/color.js",
@@ -9909,7 +9913,7 @@
       "destinationSha256": "299341874647ebb7875a9f68f4b54fdd4f01a8d41ed02f5a8dc945d1fc5b9695"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/graphAdapter.js",
       "destination": "packages/graph/src/scene/communities.js",
@@ -9919,7 +9923,7 @@
       "destinationSha256": "bfb085a82335985e45cc2361a7718031f2ae68462ce4083883d43680c490b0d3"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/classNodes.js",
       "destination": "packages/graph/src/scene/communityNodes.js",
@@ -9929,7 +9933,7 @@
       "destinationSha256": "d9507f23d97a294482cbf34183b70776a409273d5a6598b10ef026cb4282ad34"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/graphAdapter.js",
       "destination": "packages/graph/src/scene/degree.js",
@@ -9939,7 +9943,7 @@
       "destinationSha256": "643098dc60a37c126e56d660cc23d1bdf0bfe3180890aaa81239977ebb20300a"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/graphRendererPayload.js",
       "destination": "packages/graph/src/scene/density.js",
@@ -9949,7 +9953,7 @@
       "destinationSha256": "5673e20606743143cdf302b601be8647ddf90823cea64e6b92e053d2230b7951"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/graphRendererPayload.js",
       "destination": "packages/graph/src/scene/dim.js",
@@ -9959,7 +9963,7 @@
       "destinationSha256": "29c1daeb827af8ff9befe4ea0a318d7d7b687552a752902f902e5877ce9fac0f"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/graphRendererPayload.js",
       "destination": "packages/graph/src/scene/fade.js",
@@ -9969,7 +9973,7 @@
       "destinationSha256": "82e968b32b1d3bdedbc2cb742a4929bfc8f100a32abc0e75dfd2432852a53df2"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/graphAdapter.js",
       "destination": "packages/graph/src/scene/fields.js",
@@ -9979,7 +9983,7 @@
       "destinationSha256": "a750979e453b46349c5a5454d7586fd67d14ba6bc74ac092e7a36f6ed9a0532c"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/graphAdapter.js",
       "destination": "packages/graph/src/scene/filter.js",
@@ -9989,7 +9993,7 @@
       "destinationSha256": "c7dffcb438501743899874932e1c7dee4b080724641a76f8d0fd3a31c1ff55a4"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/classNodes.js",
       "destination": "packages/graph/src/scene/fold.js",
@@ -9999,7 +10003,7 @@
       "destinationSha256": "fba5ee13382aab5a1edc3f35cf5d4269676220607586c0e3a7235bce60853733"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/groupBy.js",
       "destination": "packages/graph/src/scene/group.js",
@@ -10009,7 +10013,7 @@
       "destinationSha256": "5f976296f8abcfe5ba0962d716e5b96f687c9fc3929abd2079c17d1f6df1b075"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/graphRendererPayload.js",
       "destination": "packages/graph/src/scene/heat.js",
@@ -10019,7 +10023,7 @@
       "destinationSha256": "004dfe7dddd0f0df0f2d9e8256b548ed89e5ff134de1c703cc6b19bf4a81d8b2"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/hoverIntent.js",
       "destination": "packages/graph/src/scene/hoverIntent.js",
@@ -10035,7 +10039,7 @@
       "note": "Studio S1. Scene public entry point."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/graphAdapter.js",
       "destination": "packages/graph/src/scene/indexes.js",
@@ -10045,7 +10049,7 @@
       "destinationSha256": "bae81d730246270ea71d262457363b7a486101cc6195240130dea3ab3f49d51e"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/viewerState.js",
       "destination": "packages/graph/src/scene/keys.js",
@@ -10055,7 +10059,7 @@
       "destinationSha256": "4b735f6bec0d81e59b4915d5070744db0d5cfa8c6213b1924ff6482c95913d8a"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/graphRendererPayload.js",
       "destination": "packages/graph/src/scene/labels.js",
@@ -10065,7 +10069,7 @@
       "destinationSha256": "87e4d115e80c7451ecc66dc4a42aca5683bec7af72be541376b927ac46d5b8d3"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/graphRendererPayload.js",
       "destination": "packages/graph/src/scene/morph.js",
@@ -10075,17 +10079,17 @@
       "destinationSha256": "2989b99dfb4db15ed912cbf7c9fc84a4fbdcf2e83e2f066d194d1839292315e8"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/ontologyTree.js",
       "destination": "packages/graph/src/scene/ontologyTree.js",
       "gitBlob": "03c98c48300ef44da658be0274e30e33864bacc4",
       "sha256": "48e2d736a993fc648c3b57377dd4425695f89c133a042b017167e812e33e67b5",
       "status": "adapted-studio",
-      "destinationSha256": "579194310f56a6c57dcd833b491b7214f89a8da4e84a85054445251bb1beb380"
+      "destinationSha256": "0b57f0cc0b88e245fb54cb95201e06198ff5697d4ee763a68d054bb948e77f2c"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/graphRendererPayload.js",
       "destination": "packages/graph/src/scene/opacity.js",
@@ -10095,7 +10099,7 @@
       "destinationSha256": "3d66a424ecf6c55043e4e385bc6a13a90cf3aa59670e5f665650200df075f56c"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/graphAdapter.js",
       "destination": "packages/graph/src/scene/pair.js",
@@ -10105,7 +10109,7 @@
       "destinationSha256": "68ad702a6fe93ac6b88d5972e02f12c8a1811d7b1871a030129f1137bb080bb7"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/classNodes.js",
       "destination": "packages/graph/src/scene/parents.js",
@@ -10115,7 +10119,7 @@
       "destinationSha256": "ed51807853a2e9140f2c60b2fe0dac416f787c6bf33f2c5b2086f33a6dc2e473"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/graphRendererPayload.js",
       "destination": "packages/graph/src/scene/pick.js",
@@ -10125,7 +10129,7 @@
       "destinationSha256": "e783cdcc76a8c050350ea85e68ea330ed27c289927b05c02f6d03570ab4b7850"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/graphAdapter.js",
       "destination": "packages/graph/src/scene/placement.js",
@@ -10135,7 +10139,7 @@
       "destinationSha256": "e2e9bbc4837111a94669b9a5dad6c13d00e4f97b8d270a1eaaa580158154f702"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/renderBackend.js",
       "destination": "packages/graph/src/scene/renderBackend.js",
@@ -10145,7 +10149,7 @@
       "destinationSha256": "8d829a498bf0a8b5d00a3037c6b40c04256cbb1d3a8d575579238df2a0e9d281"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/graphAdapter.js",
       "destination": "packages/graph/src/scene/selection.js",
@@ -10155,7 +10159,7 @@
       "destinationSha256": "6b761ec5677d409a4c621182beac58300dcc4dadf21d925b5f6cc4fe2f6c97c1"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/graphAdapter.js",
       "destination": "packages/graph/src/scene/shape.js",
@@ -10165,7 +10169,7 @@
       "destinationSha256": "9c7c46010c4aaf94a067a209645378008e6cb96027bbbe51fd04798173f47d95"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "src/studio-edge-lanes.ts",
       "destination": "packages/graph/src/scene/studio-edge-lanes.ts",
@@ -10174,7 +10178,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/graphRendererPayload.js",
       "destination": "packages/graph/src/scene/style.js",
@@ -10184,7 +10188,7 @@
       "destinationSha256": "5654895e7065a572af1068492d870460e7a6e4b71206472d5916506d9b9db51a"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "src/temporal-interval.ts",
       "destination": "packages/graph/src/scene/temporal-interval.ts",
@@ -10193,7 +10197,7 @@
       "status": "copied-byte-identical"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/graphAdapter.js",
       "destination": "packages/graph/src/scene/time.js",
@@ -10203,7 +10207,7 @@
       "destinationSha256": "7659c76633e161af1c18171bd45a43f88dc0ae2b1f84a8736ebddcddf61bc8b0"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/graphRendererPayload.js",
       "destination": "packages/graph/src/scene/transition.js",
@@ -10213,7 +10217,7 @@
       "destinationSha256": "925c7adf26f4d15e50fcded31e8123aa054a5959b59492b11dbea4655cc3b6d6"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/classNodes.js",
       "destination": "packages/graph/src/scene/typeNodes.js",
@@ -10223,7 +10227,7 @@
       "destinationSha256": "e7d9137e34091a9a7f20085bb47457cbb94b327abb145f6b042730d74fa0346a"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/entityVisibility.js",
       "destination": "packages/graph/src/scene/visibility.js",
@@ -10233,7 +10237,7 @@
       "destinationSha256": "31fa41c949c12540c2b70d7b65066a28ecb66e513a213438fb040155ad616fb1"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/components/GraphCanvas.svelte",
       "destination": "packages/graph/src/studio/canvas/bindAnimateFitAndRender.js",
@@ -10243,7 +10247,7 @@
       "destinationSha256": "b65e2a70d4d61a96c46315cca0878589ccf462ecf5b8a90a0c163fe33177d382"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/components/GraphCanvas.svelte",
       "destination": "packages/graph/src/studio/canvas/bindBboxDiagonal.js",
@@ -10253,7 +10257,7 @@
       "destinationSha256": "50d7095484a3b23aead650b31ffb476b2be3e7d88bc2db0ec37d3317d4560eae"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/components/GraphCanvas.svelte",
       "destination": "packages/graph/src/studio/canvas/bindCollectInPlaceIndices.js",
@@ -10263,7 +10267,7 @@
       "destinationSha256": "28d4041b2a86a3af86caf56b7feeb1db6072ef28cadcf6a11e4a0fb1eb1f68ae"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/components/GraphCanvas.svelte",
       "destination": "packages/graph/src/studio/canvas/bindCommitForceLinks.js",
@@ -10273,7 +10277,7 @@
       "destinationSha256": "5938bcffb50edaabccfaf2eb2bc40da0465ed2b837547785ee968c43cb55d854"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/components/GraphCanvas.svelte",
       "destination": "packages/graph/src/studio/canvas/bindDragNodeTo.js",
@@ -10283,7 +10287,7 @@
       "destinationSha256": "e3689869103f656c7785b2b74d12692d1fa64c35d7b79dd756d2d7c6b3705744"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/components/GraphCanvas.svelte",
       "destination": "packages/graph/src/studio/canvas/bindHandlePointerMove.js",
@@ -10293,7 +10297,7 @@
       "destinationSha256": "571f955e329c93d9fba76765d654271d8641c71e32f343d481ce90c4eba011b8"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/components/GraphCanvas.svelte",
       "destination": "packages/graph/src/studio/canvas/bindHandlePointerUp.js",
@@ -10303,7 +10307,7 @@
       "destinationSha256": "4a4c5dea3e547c0002d8e92b94a2f470d37e094f8f01dcdb1a59cee9fd71b51f"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/components/GraphCanvas.svelte",
       "destination": "packages/graph/src/studio/canvas/bindPrefersReducedMotion.js",
@@ -10313,7 +10317,7 @@
       "destinationSha256": "75a8ff32b118491ce0871877471b922f372d464b88bda9ac9a250669f04d1435"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/components/GraphCanvas.svelte",
       "destination": "packages/graph/src/studio/canvas/bindReadPixelRatio.js",
@@ -10323,7 +10327,7 @@
       "destinationSha256": "39089a3e62261b7636b5ecd724f61f0b44c270be52b72ce8ae59f2a66e691d32"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/components/GraphCanvas.svelte",
       "destination": "packages/graph/src/studio/canvas/bindSceneChanged.js",
@@ -10333,7 +10337,7 @@
       "destinationSha256": "09aca5b0a997d4cf01e04b55f84b42a37ef0a21c64dac6130fd7360b17792125"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/components/GraphCanvas.svelte",
       "destination": "packages/graph/src/studio/canvas/bindScheduleResize.js",
@@ -10343,7 +10347,7 @@
       "destinationSha256": "1a088b3aad976731c0eaf03d768984fbac6a52f2f670586c220bee5f83c95e65"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/components/GraphCanvas.svelte",
       "destination": "packages/graph/src/studio/canvas/bindStartExpandTween.js",
@@ -10359,7 +10363,7 @@
       "note": "Studio S1. Canvas helper composition."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/components/GraphCanvas.svelte",
       "destination": "packages/graph/src/studio/canvas/initialize.js",
@@ -10393,7 +10397,7 @@
       "note": "Studio D4. Optional host export and unchanged byte delivery."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/viewerState.js",
       "destination": "packages/graph/src/studio/groups.js",
@@ -10409,7 +10413,7 @@
       "note": "Studio S1. Studio public entry point."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/markdown.js",
       "destination": "packages/graph/src/studio/markdown.js",
@@ -10425,7 +10429,7 @@
       "note": "Studio S1. Inspector and queue projections for the shared widget model."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/App.svelte",
       "destination": "packages/graph/src/studio/projection.js",
@@ -10441,7 +10445,7 @@
       "note": "Studio S1. Rail projection and bounded scene counts."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/railIndent.js",
       "destination": "packages/graph/src/studio/railIndent.js",
@@ -10451,7 +10455,7 @@
       "destinationSha256": "3a16d61311979c9d40be2342f34442eb1fd0e3072eda77d682436e1ff139f4ca"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/components/ReconciliationView.svelte",
       "destination": "packages/graph/src/studio/review.js",
@@ -10461,7 +10465,7 @@
       "destinationSha256": "f6a77a6c1566a811e9d25f10195e3e279c3e9983bab7caf03873888e13280e84"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/rowTooltip.js",
       "destination": "packages/graph/src/studio/rowTooltip.js",
@@ -10471,7 +10475,7 @@
       "destinationSha256": "f7f92a07d2cb4cec39e85f6c2de1b5cea53906ba435be2bc326bc8e1d0820de5"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/viewerState.js",
       "destination": "packages/graph/src/studio/select.js",
@@ -10487,7 +10491,7 @@
       "note": "Studio S1. Controller settings projection."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/viewerState.js",
       "destination": "packages/graph/src/studio/state.js",
@@ -10515,7 +10519,7 @@
       "note": "Studio S1. Shared view projection and subscription lifecycle."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/lib/viewerState.js",
       "destination": "packages/graph/src/studio/visibility.js",
@@ -10531,7 +10535,7 @@
       "note": "Studio S1. Framework-neutral widget descriptors."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/classNodes.test.js",
       "destination": "packages/graph/tests/scene/classNodes-1.test.ts",
@@ -10541,7 +10545,7 @@
       "destinationSha256": "c01b3d8fd369307a6aa1cad82c2f6755015145429167e3997008aa91ee4d5249"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/classNodes.test.js",
       "destination": "packages/graph/tests/scene/classNodes-2.test.ts",
@@ -10551,7 +10555,7 @@
       "destinationSha256": "93c5f5adb30d4b711601bea02421d695a9951d25c77286049065b2923fd1091f"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/classNodes.test.js",
       "destination": "packages/graph/tests/scene/classNodes-3.test.ts",
@@ -10561,17 +10565,17 @@
       "destinationSha256": "77bf8a54c18af2c092b0ea7b0af77b6809a80e9d20bdaa1428fb665d4c8b2f88"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/classNodes.test.js",
       "destination": "packages/graph/tests/scene/classNodes-4.test.ts",
       "gitBlob": "d9f921a3559cefadd0c34d0a7bea3a87bf9174ae",
       "sha256": "59a19a472c9fab8f4da645251ab83c6d574d77e04f80a8ff731911d4c3dd9407",
       "status": "adapted-studio",
-      "destinationSha256": "685f1a98b655c08c3ab4eb8c5d2f8def335bbb3eee2e812c5965c9fb205582cf"
+      "destinationSha256": "7901eddedd600363e7b4776c5e1f57ebe8ced4e46769db53216b9ac5f30386ed"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/classNodes.test.js",
       "destination": "packages/graph/tests/scene/classNodes-5.test.ts",
@@ -10581,24 +10585,24 @@
       "destinationSha256": "573eacf8be56c503b6fd99647d32e98c749417ac902e667e3e1f3b58b19a2d19"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/classNodes.test.js",
       "destination": "packages/graph/tests/scene/classNodes-fixture1.ts",
       "gitBlob": "d9f921a3559cefadd0c34d0a7bea3a87bf9174ae",
       "sha256": "59a19a472c9fab8f4da645251ab83c6d574d77e04f80a8ff731911d4c3dd9407",
       "status": "adapted-studio",
-      "destinationSha256": "977c99f2953e30c52b6c55dff78922397a9e3d81ead5012e1000fd3d5489172d"
+      "destinationSha256": "5b7eb5a2d7272adfc0148288bb7b367f7ff1c2041d3187d644cb1c080062b2bf"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/classNodes.test.js",
       "destination": "packages/graph/tests/scene/classNodes-fixture2.ts",
       "gitBlob": "d9f921a3559cefadd0c34d0a7bea3a87bf9174ae",
       "sha256": "59a19a472c9fab8f4da645251ab83c6d574d77e04f80a8ff731911d4c3dd9407",
       "status": "adapted-studio",
-      "destinationSha256": "a2b7ecfa1bf5d57ffada8a8ec6dff79414ff5ed670cc50c9478725fc52747f4d"
+      "destinationSha256": "a92b76d3412578905cc262d94471cbd79e089918d343e0230f6d5004a8d3c50d"
     },
     {
       "destination": "packages/graph/tests/scene/contract.test.ts",
@@ -10607,7 +10611,7 @@
       "note": "Studio S1. Scene contract regression tests."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/entityVisibility.test.js",
       "destination": "packages/graph/tests/scene/entityVisibility-1.test.ts",
@@ -10617,7 +10621,7 @@
       "destinationSha256": "a93239ded24657c7ab28c99dd86e472f1d9220a835e6de7c7b0912e2162ec1f8"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/entityVisibility.test.js",
       "destination": "packages/graph/tests/scene/entityVisibility-2.test.ts",
@@ -10627,7 +10631,7 @@
       "destinationSha256": "da680b489cbe4093a65fed8fe813f263aba65110c0d561f99143de08729f8847"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/entityVisibility.test.js",
       "destination": "packages/graph/tests/scene/entityVisibility-fixture1.ts",
@@ -10637,7 +10641,7 @@
       "destinationSha256": "db30ca05255dab9412ab09577976ccaabb2259ee1fb6869a7ffdd97d71b89b43"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/graphAdapter.test.js",
       "destination": "packages/graph/tests/scene/graphAdapter-1.test.ts",
@@ -10647,7 +10651,7 @@
       "destinationSha256": "e3adf938fd8d1af010c5d44187177e399ee9c1d1235ab0bb05be7311cd371c8f"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/graphAdapter.test.js",
       "destination": "packages/graph/tests/scene/graphAdapter-2.test.ts",
@@ -10657,7 +10661,7 @@
       "destinationSha256": "cf59bbdd4d557504b21c9e615e3e4aa0fc8bc11bb6b80e5cc167411f6716348c"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/graphAdapter.test.js",
       "destination": "packages/graph/tests/scene/graphAdapter-3.test.ts",
@@ -10667,7 +10671,7 @@
       "destinationSha256": "f6dc8a60323e0fb517462445b9cda1df6d63b189821c851adadbed9fa2a87551"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/graphAdapter.test.js",
       "destination": "packages/graph/tests/scene/graphAdapter-4.test.ts",
@@ -10677,7 +10681,7 @@
       "destinationSha256": "727f0743fd262ad38d69ac3674f3d25db1543c3f18d0aea07c808e5dffeeae53"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/graphAdapter.test.js",
       "destination": "packages/graph/tests/scene/graphAdapter-5.test.ts",
@@ -10687,7 +10691,7 @@
       "destinationSha256": "ab2168163827b0e9ade4191bb06adb4252c6c70fb08a0e6b08228e9d166020ed"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/graphAdapter.test.js",
       "destination": "packages/graph/tests/scene/graphAdapter-6.test.ts",
@@ -10697,7 +10701,7 @@
       "destinationSha256": "f864830aa21f3cee1b02bb0bcf7a2d51caa441a047db47c4f7f9d19fd5cec94a"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/graphAdapter.test.js",
       "destination": "packages/graph/tests/scene/graphAdapter-fixture1.ts",
@@ -10707,7 +10711,7 @@
       "destinationSha256": "7844fa45835959552dbe0c3cff7e89c4a9c19890a9eebe9c0ebeeecd9c1722cf"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/graphRendererPayload.test.js",
       "destination": "packages/graph/tests/scene/graphRendererPayload-1.test.ts",
@@ -10717,7 +10721,7 @@
       "destinationSha256": "cfbf2b9015434bd2d6fd601494fd06aa1b10553667e93f90f3189715808a6080"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/graphRendererPayload.test.js",
       "destination": "packages/graph/tests/scene/graphRendererPayload-10.test.ts",
@@ -10727,7 +10731,7 @@
       "destinationSha256": "1ce7274628abd0081fa49aaa5486324b2cfcb6626dddfbf9a9e957153dc164f7"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/graphRendererPayload.test.js",
       "destination": "packages/graph/tests/scene/graphRendererPayload-11.test.ts",
@@ -10737,7 +10741,7 @@
       "destinationSha256": "bf89260f220667fed29596b0cd27a4b932bd8aaa613ad50e60d0a626066b224d"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/graphRendererPayload.test.js",
       "destination": "packages/graph/tests/scene/graphRendererPayload-2.test.ts",
@@ -10747,7 +10751,7 @@
       "destinationSha256": "bd6675438b890b4208ccf47b8968ca0d16f0d4e6e0971fd384a83a0b545a9ba0"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/graphRendererPayload.test.js",
       "destination": "packages/graph/tests/scene/graphRendererPayload-3.test.ts",
@@ -10757,7 +10761,7 @@
       "destinationSha256": "60ef0a597aea246f7cc170e709a5e4e4cf32a0f66f9526e5058fde590412b647"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/graphRendererPayload.test.js",
       "destination": "packages/graph/tests/scene/graphRendererPayload-4.test.ts",
@@ -10767,7 +10771,7 @@
       "destinationSha256": "65725ed6cf4f23c09f821440e536263ef5a91b6f35793fb12d57910bc531b61d"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/graphRendererPayload.test.js",
       "destination": "packages/graph/tests/scene/graphRendererPayload-5.test.ts",
@@ -10777,7 +10781,7 @@
       "destinationSha256": "39e50b8ae3c52e66e42c8350da489c2ca711aaf82cd7b147d937b010e51c4856"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/graphRendererPayload.test.js",
       "destination": "packages/graph/tests/scene/graphRendererPayload-6.test.ts",
@@ -10787,7 +10791,7 @@
       "destinationSha256": "fd9de5cacf324de701411ddf542391f1ba61b3945fc004578e0effa3d59a8eda"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/graphRendererPayload.test.js",
       "destination": "packages/graph/tests/scene/graphRendererPayload-7.test.ts",
@@ -10797,7 +10801,7 @@
       "destinationSha256": "4b87cd2801dd43e10b364ad30e91db6c1615e13aeb762369f75fe502e704549e"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/graphRendererPayload.test.js",
       "destination": "packages/graph/tests/scene/graphRendererPayload-8.test.ts",
@@ -10807,7 +10811,7 @@
       "destinationSha256": "d9759a631cb09dbc9204254ec819dc625a25ce420509f2b4db4e7f87637a5377"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/graphRendererPayload.test.js",
       "destination": "packages/graph/tests/scene/graphRendererPayload-9.test.ts",
@@ -10817,7 +10821,7 @@
       "destinationSha256": "e46a970162ca5d80f23033eb17c3239874749306fbda525dfced649718f80001"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/graphRendererPayload.test.js",
       "destination": "packages/graph/tests/scene/graphRendererPayload-fixture1.ts",
@@ -10827,7 +10831,7 @@
       "destinationSha256": "33e1bc5c818eeec267752394e39333f298499c232737782784aead1d472b79d3"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/hoverIntent.test.js",
       "destination": "packages/graph/tests/scene/hoverIntent-1.test.ts",
@@ -10837,7 +10841,7 @@
       "destinationSha256": "12801b6c5cd2c8102494edbffd2d940590eccb84906db3da9854d4cef57819de"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/graphAdapter.test.js",
       "destination": "packages/graph/tests/scene/multigraph.test.ts",
@@ -10847,17 +10851,17 @@
       "destinationSha256": "c7d2f8d01b3b3a6f10e8b4dff0e9ab5c51a892e6b42f6094c69a97c216f638c8"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/ontologyTree.test.js",
       "destination": "packages/graph/tests/scene/ontologyTree-1.test.ts",
       "gitBlob": "3674bbe355982e5960cfacf135631861c9c649a2",
       "sha256": "4d62553b6cf2382aec0040118ee3e17d43da29cff38249aa3b75e1d933207b90",
       "status": "adapted-studio",
-      "destinationSha256": "8648054dc2a643d02f1a575697d668afcc076ca566bc43f0773591efb8e0deb3"
+      "destinationSha256": "9acd9fabea19c9dc92230097fe6e7ec3103a10103798fbc61cbf87b9830642df"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/ontologyTree.test.js",
       "destination": "packages/graph/tests/scene/ontologyTree-fixture1.ts",
@@ -10867,7 +10871,7 @@
       "destinationSha256": "be8eb1b51b29a299a92cad3cc3c1f47e748e7b48511db59d7b6804669d50aabd"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/pickingBackendAgnostic.test.js",
       "destination": "packages/graph/tests/scene/pickingBackendAgnostic-1.test.ts",
@@ -10877,7 +10881,7 @@
       "destinationSha256": "ba7f8d0fdc0e1eeb558dd545f07faa77af695e5de3eb5c0908c07b2cefb61e91"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/pickingBackendAgnostic.test.js",
       "destination": "packages/graph/tests/scene/pickingBackendAgnostic-fixture1.ts",
@@ -10887,7 +10891,7 @@
       "destinationSha256": "1850355c6614e36c166a9c073de7f70fdefdeee1390f0f59df5d481590ec5fcf"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/pickingBackendAgnostic.test.js",
       "destination": "packages/graph/tests/scene/pickingBackendAgnostic-fixture2.ts",
@@ -10903,17 +10907,17 @@
       "note": "Studio S1. Fixture profile for ported scene tests."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/communityGroupingPath.test.js",
       "destination": "packages/graph/tests/studio/communityGroupingPath-1.test.ts",
       "gitBlob": "65e6b2e91a7c56eb651b98f29b715aa0746814a9",
       "sha256": "76845486c1b665ce7eba04831bf0f688bb70bbd041c4a07be1b85e76c3f336fb",
       "status": "adapted-studio",
-      "destinationSha256": "a34e7661f4c1bf04ee0c2e4b0282fdf1a0583692cbde94d709946358a471dcfc"
+      "destinationSha256": "4014a773d15244fdf618e6aac7d3526b102ee90fddcf670231c90748a9f7116c"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/communityGroupingPath.test.js",
       "destination": "packages/graph/tests/studio/communityGroupingPath-fixture1.ts",
@@ -10935,7 +10939,7 @@
       "note": "Studio S1. Queue availability and windowed count regression tests."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/groupBy.test.js",
       "destination": "packages/graph/tests/studio/groupBy-1.test.ts",
@@ -10945,7 +10949,7 @@
       "destinationSha256": "82882c3d8a03cdd5361a232bca9b926e1d03fbb768065e5c6759a43ebf5c98bb"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/groupBy.test.js",
       "destination": "packages/graph/tests/studio/groupBy-2.test.ts",
@@ -10955,7 +10959,7 @@
       "destinationSha256": "a95194f000ff0233963523ec3d725175ec15ca6131feecc05e8a7d52cc3cfe4f"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/groupBy.test.js",
       "destination": "packages/graph/tests/studio/groupBy-3.test.ts",
@@ -10965,7 +10969,7 @@
       "destinationSha256": "22e094dd6740701b3579d8a7a711866a22b8b2b86bd45f0011024a03c4611179"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/groupBy.test.js",
       "destination": "packages/graph/tests/studio/groupBy-4.test.ts",
@@ -10975,17 +10979,17 @@
       "destinationSha256": "5368c1c27d7821f505b4e33f10ed97684b07a8b723b8dd1ee9597bb3889b62a8"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/groupBy.test.js",
       "destination": "packages/graph/tests/studio/groupBy-fixture1.ts",
       "gitBlob": "0a85f05e0ff17ee8b0be5de680e24dbcf4aa5577",
       "sha256": "3f77d53e2ce1141ee664d34fc7d447af272f14285ff67c15a616fec42c512609",
       "status": "adapted-studio",
-      "destinationSha256": "a59a7775dc5d3eaf7abf705ee653a7513da0a2bad455f70fa08b705a43d57704"
+      "destinationSha256": "a2305eba894810eff77ed2cec79da0a4855731b60ee9cc603d985267c84d39b0"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/railIndent.test.js",
       "destination": "packages/graph/tests/studio/railIndent-1.test.ts",
@@ -11001,7 +11005,7 @@
       "note": "Studio D1–D6. Controller tests for evidence, review, downloads and comparison findings."
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/viewerState.test.js",
       "destination": "packages/graph/tests/studio/viewerState-1.test.ts",
@@ -11011,7 +11015,7 @@
       "destinationSha256": "e9d11345830b3dab10bfe5308d6983ec2850cff5b76d8aa8b4f1c4abe789f6bb"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/viewerState.test.js",
       "destination": "packages/graph/tests/studio/viewerState-2.test.ts",
@@ -11021,7 +11025,7 @@
       "destinationSha256": "f9042bb0ed3e72bb479288a0ad934a5d200d7cde5c5f17aeca61c958f6f1d57b"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/viewerState.test.js",
       "destination": "packages/graph/tests/studio/viewerState-3.test.ts",
@@ -11031,7 +11035,7 @@
       "destinationSha256": "012d468ebd2648e8764ef4db57a6fc09abf4592ba4608be000b1611cab887e02"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/viewerState.test.js",
       "destination": "packages/graph/tests/studio/viewerState-4.test.ts",
@@ -11041,7 +11045,7 @@
       "destinationSha256": "966cd1627ed8b7a6b92adeefac7957c2d94d7629008df6b87b56effb7525948a"
     },
     {
-      "repository": "graphify",
+      "repository": "engram",
       "commit": "faea9376ce8ab48c0be1ceefcefd297f82516df1",
       "source": "studio/src/tests/viewerState.test.js",
       "destination": "packages/graph/tests/studio/viewerState-fixture1.ts",

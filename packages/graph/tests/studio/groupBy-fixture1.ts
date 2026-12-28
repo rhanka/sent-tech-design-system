@@ -25,7 +25,7 @@ export function sampleGraph() {
 
 export function sampleHierarchies() {
   return {
-    schema: "graphify_ontology_class_hierarchies_v1",
+    schema: "engram_ontology_class_hierarchies_v1",
     hierarchies: {
       sample_class_taxonomy_v1: {
         root_class_ids: ["class:People", "class:Place"],

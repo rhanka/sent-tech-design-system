@@ -31,7 +31,7 @@
   const envOptions = [
     { label: "Forge", value: "forge" },
     { label: "Entropic", value: "entropic" },
-    { label: "Graphify", value: "graphify" },
+    { label: "Engram", value: "engram" },
     { label: "Pulse", value: "pulse", disabled: true },
     { label: "Relay", value: "relay" },
     { label: "Nova", value: "nova" }
@@ -70,7 +70,7 @@
       comp: "Combobox",
       props: {
         label: locale.value === "fr" ? "Sélection stricte" : "Strict selection",
-        value: "Graphify",
+        value: "Engram",
         options: envOptions,
         placeholder: locale.value === "fr" ? "Tapez un environnement" : "Type an environment",
         allowCustomValue: false,
@@ -104,9 +104,9 @@
     <TabbedExample nodes={strictDemo} title={t(locale.value, "validation")} />
     <p class="docs-demo-note">
       {locale.value === "fr" ? "Dernière option validée" : "Last selected option"} :
-      <code>graphify</code> ·
+      <code>engram</code> ·
       {locale.value === "fr" ? "dernière saisie" : "last input"} :
-      <code>Graphify</code>
+      <code>Engram</code>
     </p>
   </section>
 
