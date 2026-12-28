@@ -477,6 +477,11 @@ async function lifecycle(page, { url, name }, lang) {
   await page.press(card("occurrence:occ-card-d"), "Enter");
   await page.fill(field("name"), "Pending second name");
   await page.click(action("add"));
+  const search = lang === "fr" ? "carte" : "card";
+  await page.fill(field("search"), search);
+  await page.click(action("connect"));
+  await page.click(action("add"));
+  assert.equal(await page.inputValue(field("search")), search);
   await page.fill(field("name"), "Unconfirmed new card");
   await page.click(action("connect"));
   await page.click(action("add"));

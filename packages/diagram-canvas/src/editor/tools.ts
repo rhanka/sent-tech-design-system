@@ -290,7 +290,7 @@ export class EditorTools {
   }
 
   private select(id?: OccurrenceRef) {
-    if (this.mode === "add") this.addDraft = this.pendingAdd;
+    if (this.mode === "add") this.addDraft = this.addFields;
     this.selected = id;
     this.confirming = false;
     this.folded = false;
