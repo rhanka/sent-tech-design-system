@@ -367,6 +367,7 @@ async function checkPageLegendRejectsHiddenContent(page) {
   for (const [content, expected] of [
     [`${legend} { max-height: 35px !important; overflow: hidden !important }`, /^clipped or covered legend item:/],
     [`${legend} .st-diagramSceneFigure-legendLabel { opacity: 0 !important }`, /^invisible legend text:/],
+    ['body::after { content: ""; position: fixed; inset: 0; z-index: 2147483647; background: white }', /^clipped or covered legend item:/],
   ]) {
     const style = await page.addStyleTag({ content });
     try {
