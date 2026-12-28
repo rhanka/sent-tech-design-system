@@ -292,6 +292,11 @@ function inspectPageLegend() {
   const initial = [scrollX, scrollY];
   const failures = [];
   const px = 1 / 64;
+  const covered = rect => {
+    const inset = Math.min(1, rect.width / 4, rect.height / 4);
+    return [rect.left + inset, rect.right - inset].some(x =>
+      [rect.top + inset, rect.bottom - inset].some(y => !legend.contains(document.elementFromPoint(x, y))));
+  };
   const scroll = y => window.scrollTo({ top: y, left: initial[0], behavior: 'instant' });
   const page = document.scrollingElement;
   const positions = () => [legend.getBoundingClientRect(), frame.getBoundingClientRect()];
@@ -307,6 +312,9 @@ function inspectPageLegend() {
     const items = legend.querySelectorAll('.st-diagramSceneFigure-legendTitle, .st-diagramSceneFigure-legendItem');
     if (items.length < 2) failures.push('legend has no readable entries');
     for (const item of items) {
+      if (!item.checkVisibility({ opacityProperty: true, visibilityProperty: true })) {
+        failures.push('invisible legend item: ' + item.textContent.trim());
+      }
       if (parseFloat(getComputedStyle(item).fontSize) < 16) {
         failures.push('legend text is smaller than 16 CSS px: ' + item.textContent.trim());
       }
@@ -327,7 +335,7 @@ function inspectPageLegend() {
       if (!ink.length || ink.some(rect => rect.width <= 0 || rect.height <= 0 ||
           rect.left < Math.max(0, visible.left) - px || rect.right > Math.min(page.clientWidth, visible.right) + px ||
           rect.top < Math.max(0, visible.top) - px || rect.bottom > Math.min(page.clientHeight, visible.bottom) + px ||
-          !legend.contains(document.elementFromPoint((rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2)))) {
+          covered(rect))) {
         failures.push('clipped or covered legend item: ' + item.textContent.trim());
       }
     }
