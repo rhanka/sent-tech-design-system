@@ -27,6 +27,27 @@ engine.setVolumes(0.4, 0.6);  // the music, the effects
 
 `mixer`, `player`, `samples` and `random` are inside, and are not entries.
 
+## External effects
+
+Since 0.1.2, a game can send a voice or a shared output through the same effects volume, compressor and ceiling as `engine.effect`.
+
+```ts
+const output = audioContext.createGain();
+const detach = engine.connectEffect(output); // once, for all the rounds
+// Connect the game's voices to output. The game starts, fades and stops them.
+detach(); // when the output is retired; safe to repeat, even after engine.close()
+```
+
+- Use the engine's own context. A different context raises `InvalidAccessError`. A closed audio context raises `InvalidStateError`.
+- A route lasts until the game calls the cleanup function, the source fires `ended`, or the audio context closes. It stays through `pause` (including a cut), `open`, `end` and `close`, so an output that the game keeps needs no new call in the next round.
+- These methods act only on the engine's own sounds. The game silences its own voices: fade or stop them along with `pause`, `open`, `end` and `close`.
+- Another call with the same node connects it again, after `output.disconnect()` for example, and returns the same cleanup function. A route that is still there is not doubled. After a cleanup, a new call makes a new route, which the old cleanup cannot remove.
+- Connect a one-shot source before its `start`, so that its `ended` event removes the route. A shared output such as a `GainNode` never fires `ended`: detach it when retiring it.
+- The engine never replaces `onended`, stops the source or disconnects its other outputs. The game counts these voices separately from `engine.voices`.
+- `close` leaves the round and keeps the engine reusable. As for built-in effects, `setVolumes(music, 0)` fades the effects bus to silence with a 20 ms time constant. It leaves the route connected.
+
+To check the rendered samples in this repository, build the workspace and run `npm --workspace @sentropic/sound run test:offline` with `CHROME_BIN` pointing to Chrome or Chromium. It uses Web Audio's `OfflineAudioContext` without speakers or audio files.
+
 ## A music
 
 A `Piece` is data: `tracks` (an instrument, its level, its pattern), `sections` (chords, and written parts as short texts), an `opening`, a `form` played again and again, and three `figures` that end it: `won`, `lost`, `done`.

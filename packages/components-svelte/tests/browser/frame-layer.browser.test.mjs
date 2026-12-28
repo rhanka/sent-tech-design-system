@@ -55,10 +55,8 @@ function needDist() {
       throw new Error("missing svelte build output");
     }
   }
-  // The packed diagram-canvas, themes and tokens archives must carry their
-  // entry points, or npm pack would ship tarballs with missing main exports.
-  // Review-core is not packed (see the install step): no local dist is read.
-  for (const workspace of ["diagram-canvas", "themes", "tokens"]) {
+  // Check that the checkout archives will include their main entry points.
+  for (const workspace of ["graph", "diagram-canvas", "themes", "tokens"]) {
     try {
       readFileSync(path.join(REPO_ROOT, "packages", workspace, "dist", "index.js"));
     } catch {
@@ -189,24 +187,24 @@ async function main() {
     });
   // Review-core is deliberately not packed: the workspace is 0.3.0, but
   // Svelte pins exactly 0.2.1, which is published, so it comes from npm.
-  // Pack themes, tokens and Canvas from this checkout too. The
-  // remaining @sentropic pins of the packed archives — rich-text 0.1.1 and
-  // graph 0.5.0 (Svelte), diagram-core 0.23.0 (diagram-canvas) — are
-  // published at those versions and resolve through their parents' pins.
+  // Pack graph, Canvas, themes and tokens from this checkout. The remaining
+  // rich-text 0.1.1 and diagram-core 0.23.0 pins resolve from npm.
+  pack("packages/graph");
   pack("packages/diagram-canvas");
   pack("packages/themes");
   pack("packages/tokens");
   pack("packages/components-svelte");
   const svelteTgz = readdirSync(work).find((name) => name.startsWith("sentropic-design-system-svelte-"));
+  const graphTgz = readdirSync(work).find((name) => name.startsWith("sentropic-graph-"));
   const canvasTgz = readdirSync(work).find((name) => name.startsWith("sentropic-diagram-canvas-"));
   const themesTgz = readdirSync(work).find((name) => name.startsWith("sentropic-design-system-themes-"));
   const tokensTgz = readdirSync(work).find((name) => name.startsWith("sentropic-design-system-tokens-"));
-  if (!svelteTgz || !canvasTgz || !themesTgz || !tokensTgz) {
+  if (!svelteTgz || !graphTgz || !canvasTgz || !themesTgz || !tokensTgz) {
     fail("pack", "workspace tarballs missing");
     process.exitCode = 1;
     return;
   }
-  ok(`packed ${svelteTgz}, ${canvasTgz}, ${themesTgz} and ${tokensTgz}`);
+  ok(`packed ${svelteTgz}, ${graphTgz}, ${canvasTgz}, ${themesTgz} and ${tokensTgz}`);
 
   const host = mkdtempSync(path.join(tmpdir(), "frame-layer-host-"));
   const tools = ["svelte", "vite", "@sveltejs/vite-plugin-svelte", "jsdom", "typescript"];
@@ -215,6 +213,7 @@ async function main() {
   const components = "@sentropic/design-system-svelte";
   dependencies[core] = "0.2.1";
   dependencies[components] = `file:${path.join(work, svelteTgz)}`;
+  dependencies["@sentropic/graph"] = `file:${path.join(work, graphTgz)}`;
   dependencies["@sentropic/diagram-canvas"] = `file:${path.join(work, canvasTgz)}`;
   dependencies["@sentropic/design-system-themes"] = `file:${path.join(work, themesTgz)}`;
   dependencies["@sentropic/design-system-tokens"] = `file:${path.join(work, tokensTgz)}`;

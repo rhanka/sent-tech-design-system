@@ -3,7 +3,7 @@
   "scenes": [
     {
       "view": "vue-globale/before",
-      "fixtureSha256": "f45a615502e3c3f67c4411ddcc76f99d8bf8ad5dce6425a7f4e677ef8b7c6754",
+      "fixtureSha256": "8583ed9fc779a03f8d857d4a458bbfd917c8a5cc2395498235cdd19ef6ebcead",
       "leafCount": 11,
       "leafArea": 1012000,
       "minimumWidth": 2812,
@@ -135,7 +135,7 @@
     },
     {
       "view": "vue-globale/intermediate",
-      "fixtureSha256": "f45a615502e3c3f67c4411ddcc76f99d8bf8ad5dce6425a7f4e677ef8b7c6754",
+      "fixtureSha256": "8583ed9fc779a03f8d857d4a458bbfd917c8a5cc2395498235cdd19ef6ebcead",
       "leafCount": 18,
       "leafArea": 1656000,
       "minimumWidth": 5107,
@@ -300,7 +300,7 @@
     },
     {
       "view": "vue-globale/after",
-      "fixtureSha256": "f45a615502e3c3f67c4411ddcc76f99d8bf8ad5dce6425a7f4e677ef8b7c6754",
+      "fixtureSha256": "8583ed9fc779a03f8d857d4a458bbfd917c8a5cc2395498235cdd19ef6ebcead",
       "leafCount": 19,
       "leafArea": 1748000,
       "minimumWidth": 4480,

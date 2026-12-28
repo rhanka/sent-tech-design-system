@@ -25,6 +25,21 @@ function setup(context: object | null) {
   return { canvas, create, onLost, onRestore };
 }
 
+it('keeps drawing state private while leaving the frame counter and timing probes intact', () => {
+  const gl = fakeContext();
+  const { canvas, create } = setup(gl);
+  const renderer = create(true);
+  expect(Reflect.get(renderer, 'canvas')).toBe(canvas);
+  expect(Reflect.get(renderer, 'gl')).toBe(gl);
+  expect(Reflect.get(renderer, 'scene')).toBeInstanceOf(SceneRenderer);
+  for (const name of ['vertices', 'atlas', 'lastShapes', 'sent', 'handleLost', 'flush']) {
+    expect(name in renderer, name).toBe(false);
+  }
+  renderer.resize(20, 20, 1);
+  expect(renderer.frame((flat) => flat.rect(1, 1, 4, 4, testTheme.raised))).toBe(true);
+  renderer.dispose();
+});
+
 it('reports a lost context, asks for its return, then reports the return', () => {
   const { canvas, create, onLost, onRestore } = setup(fakeContext());
   const renderer = create();

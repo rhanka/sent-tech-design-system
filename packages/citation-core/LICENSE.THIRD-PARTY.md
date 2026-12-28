@@ -22,7 +22,7 @@ Ce qui n'a **pas** été cherché : tout amont non déclaré dans
 de ces données-là, et non un constat d'absence générale de code tiers dans
 ce paquet.
 
-Hors de ces deux sections, et déclaré dans le dépôt lui-même : **4 fichier(s) de ce paquet sont une copie à l'identique** d'un paquet amont MIT du même propriétaire (`rhanka/sentropic`). Les fichiers, leur empreinte SHA-256 et les écarts assumés sont dans `TRANSPLANT.sha256`, vérifié à chaque exécution des tests par `scripts/citation-core-transplant.test.mjs` ; la notice MIT de l'amont est reproduite dans `LICENSE`.
+Hors de ces deux sections, et déclaré dans le dépôt lui-même : **4 fichier(s) de ce paquet proviennent** d'un paquet amont MIT du même propriétaire (`rhanka/sentropic`). 4 de ces fichiers ont été adaptés uniquement pour adopter le nom Engram. Les fichiers, leur empreinte SHA-256 et les écarts assumés sont dans `TRANSPLANT.sha256`, vérifié à chaque exécution des tests par `scripts/citation-core-transplant.test.mjs` ; la notice MIT de l'amont est reproduite dans `LICENSE`.
 
 ## 2. Dépendances installées avec ce paquet
 

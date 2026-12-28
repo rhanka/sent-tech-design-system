@@ -9,6 +9,20 @@
 - Diagram Core 0.24.0 adds the generated `bpmn@2` profile, its registry entries and its binding.
 - Core 0.24.0, Canvas 0.38.0, Svelte 0.77.0, React 0.43.0, Preact 0.4.0, Angular 0.43.0, Elements 0.28.0 and Vue 0.70.0-next.0 ship together. Elements includes the updated dossier and Focus diagram readers. Vue remains on the next channel.
 
+## Unreleased — Graph 0.6.0
+
+- Renamed Graph settings: `ENGRAM_RENDER_BACKEND` selects the WebGL render backend, `ENGRAM_LAYOUT` selects the scene layout, and `ENGRAM_FAST_LAYOUT` enables the copied fast layout. The DS adapter now reads only `SENTROPIC_FAST_LAYOUT`. The former setting names are no longer read.
+
+## Unreleased — Scene 0.1.1
+
+- `@sentropic/scene` uses native JavaScript private fields and methods for glyph caches, drawing buffers and canvas lifecycle handlers. The public `GlyphAtlas` and `GLRenderer` APIs, optional font fallbacks and caller-owned quality storage are unchanged. Keep the original instances when calling their methods.
+
+## Unreleased — Sound 0.1.2
+
+- `@sentropic/sound` adds `engine.connectEffect(source)` for caller-owned Web Audio nodes. They share the effects volume, compressor and ceiling. The engine counts only its own voices.
+- One node gets one route. It lasts until the caller uses the returned function, the source fires `ended` or the audio context closes. It stays through `pause`, `open`, `end` and `close`, so the caller silences its own voices. Removing a route neither stops the source nor disturbs its other outputs. Another call with the same node restores a route that the caller disconnected, and returns the same function.
+- Code that implements the `Engine` interface itself, such as a test double, must add the `connectEffect` method.
+
 ## Unreleased — Bilingual diagrams and complete Atlas titles
 
 - Atlas cards keep the complete title, including at phone widths. The figure measures title lines and link labels at their painted sizes. A saved title policy still takes precedence.
