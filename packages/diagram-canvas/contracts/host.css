@@ -1,0 +1,52 @@
+@import "./bpmn.css";
+
+.st-diagramView {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  font-family: var(--st-font-sans, system-ui, sans-serif);
+  color: var(--st-semantic-text-primary);
+  background: var(--st-semantic-surface-default);
+}
+.st-diagramView-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--st-spacing-1, 4px);
+  align-items: center;
+  margin-block-end: var(--st-spacing-3, 12px);
+}
+.st-diagramView .st-diagramView-controls button.st-button {
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.st-diagramView [role="alert"] { overflow-wrap: anywhere }
+.st-diagramView-stage {
+  overflow: auto;
+  max-height: 80vh;
+  overscroll-behavior: contain;
+  user-select: none;
+}
+.st-diagramView-stage > svg {
+  display: block;
+  width: var(--st-view-width, 100%);
+  height: auto;
+  max-width: none;
+}
+.st-diagramView-stage :is([data-card][tabindex], [data-toggle], [data-call]) { cursor: pointer }
+.st-diagramView-stage:focus-visible,
+.st-diagramView-stage [tabindex]:focus-visible,
+.st-diagramView-stage [aria-current="true"] {
+  outline: 3px solid var(--st-semantic-feedback-info, currentColor);
+  outline-offset: -3px;
+}
+.st-diagramView-stage :is([data-toggle], [data-call]) > rect.hit {
+  fill: transparent;
+  stroke: none;
+  width: max(44px, 44px / var(--st-diagram-zoom, 1));
+  height: max(44px, 44px / var(--st-diagram-zoom, 1));
+  transform-box: fill-box;
+  transform: translate(-50%, -50%);
+}

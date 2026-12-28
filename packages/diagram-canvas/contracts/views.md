@@ -224,3 +224,44 @@ Planning also rejects explicit file layout without positions, non-positive
 or non-finite BPMN `fontSize` or `strokeWidth`, invalid trees and unresolved
 ArchiMate elements. Use the typed layout and notation ids. Do not rely on
 English error strings as stable identifiers.
+
+## Interactive component contract
+
+Each framework package exposes the named component `DiagramView` and the
+type `DiagramViewProps` at `./diagram-view`. Import the theme, the framework's
+usual component styles and `@sentropic/diagram-canvas/views/host.css` (includes
+BPMN). Load the component entry with the page that uses it. The existing
+figure and the main barrels have no import of this entry.
+
+Supply `scene` (graph, document source, parsed BPMN file or trusted XML)
+and a stable, unique `prefix` such as `orders-`. Optional `title` defaults to
+the localized viewport name. The rest of ViewOptions applies unchanged.
+Use immutable inputs. A new scene resets uncontrolled state. English is the
+fallback locale. A plain graph defaults to Atlas. Profile defaults and file
+positions follow the table above.
+
+* With `collapsed` omitted, the component owns the folds. With an array,
+  the caller owns them. `onCollapsedChange(ids)` requests the next list in
+  either mode. The global button opens all when any are closed. Use
+  `labels.collapseAll`, `labels.expandAll` and `labels.realSize` to override
+  these additional commands.
+* `selected` is a card id or null. Omit it for local selection.
+  `onSelect(id)` receives a card id and `onNavigate(id)` a local call id.
+  All three outputs are callback props in all five bindings. The application
+  must match navigation against its own allowed ids. No URL is opened.
+* Tab reaches the toolbar, scroll region, cards, fold and call controls.
+  Enter and Space activate. Arrow keys pan. Plus and minus zoom, 0 fits
+  the width, 1 restores one CSS pixel per world unit. Drag to pan, scroll
+  on touch, use Ctrl + wheel to zoom. Fold focus follows the card.
+* The opt-in synchronous registry in `views/host` uses the same validation,
+  defaults, plans and commands as the async API. Server and client render the
+  same shapes immediately. There are no outstanding requests to cancel.
+  The live SVG uses a group role, with card names, tab stops and aria-current
+  added for selection. Call arrows also have a centred `rect.hit`.
+  The last committed plan survives a read or layout failure beside an alert.
+
+To replay the adapters, from the repository root after building diagram-core
+and diagram-canvas, run `node scripts/diagram-view/build.mjs react tmp/diagram-view`
+then `node scripts/diagram-view/browser.mjs react tmp/diagram-view`. Substitute
+the framework name. Set CHROME and INTER_FONT for local browser and font paths.
+The optional final browser argument actions, 1440 or 390 splits a long run.

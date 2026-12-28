@@ -160,7 +160,13 @@ export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) =
       gradients: call || c.fill ? undefined : [{ id: `task-${encodeURIComponent(card.id)}`, from: t("taskFill"), to: t("taskFillEnd") }],
       shapes: [
         rect(SW / 2, SW / 2, w - SW, h - SW, { rx: k(10), fill: c.fill ?? (call ? t("externalFill") : `url(#task-${encodeURIComponent(card.id)})`), stroke, "stroke-width": SW }),
-        ...(call ? [path(`M${w - k(24)} ${k(9)}h${k(9)}v${-k(3)}l${k(6)} ${k(5)}l${-k(6)} ${k(5)}v${-k(3)}h${-k(9)}Z`, { fill: "transparent", stroke, "stroke-width": SW, "data-call": String(card.pins?.calledElement ?? card.id), role: "button", tabindex: 0, "aria-label": callLabel(card.title) })] : []),
+        ...(call ? [{
+          tag: "g" as const, attrs: { "data-call": String(card.pins?.calledElement ?? card.id), role: "button", tabindex: 0, "aria-label": callLabel(card.title) },
+          children: [
+            path(`M${w - k(24)} ${k(9)}h${k(9)}v${-k(3)}l${k(6)} ${k(5)}l${-k(6)} ${k(5)}v${-k(3)}h${-k(9)}Z`, { fill: "transparent", stroke, "stroke-width": SW }),
+            { tag: "rect" as const, attrs: { class: "hit", x: w - k(16.5), y: k(11) } },
+          ],
+        }] : []),
       ],
       glyph: icon === undefined ? undefined : pictogram(icon, 14, 12, 34, stroke, card.type === "send-task"),
       text: lines.map((text, i): TextLine => ({ slot: "title", text, x: w / 2, y: top + i * lh + size * 0.93, size, weight: 400, anchor: "middle", fill: ink })),

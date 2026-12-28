@@ -23,6 +23,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./views/host": {
+      "types": "./dist/views/host.d.ts",
+      "import": "./dist/views/host.js"
+    },
+    "./views/host.css": "./contracts/host.css",
     "./views/bpmn.css": "./contracts/bpmn.css",
     "./views": {
       "types": "./dist/views/index.d.ts",

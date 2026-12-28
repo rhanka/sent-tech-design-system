@@ -2,6 +2,9 @@ import { languageOf, resolveSceneLabels } from "../presentation/diagramSceneLabe
 import type { DiagramSceneFigureLabels } from "../presentation/diagramSceneTypes.js";
 
 export interface ViewLabels extends Partial<DiagramSceneFigureLabels> {
+  realSize?: string;
+  collapseAll?: string;
+  expandAll?: string;
   linkCount?: string;
   arrange?: string;
   restorePositions?: string;
@@ -27,6 +30,9 @@ export function viewLabels(locale?: string, overrides?: ViewLabels) {
     : { parallel: "Parallel", choice: "Choice", inclusive: "One or more", "event-gateway": "Event-based", complex: "Complex choice" };
   return {
     ...labels,
+    realSize: overrides?.realSize ?? (fr ? "Taille réelle" : "Actual size"),
+    collapseAll: overrides?.collapseAll ?? (fr ? "Tout replier" : "Collapse all"),
+    expandAll: overrides?.expandAll ?? (fr ? "Tout déplier" : "Expand all"),
     arrange: overrides?.arrange ?? (fr ? "Ranger" : "Arrange"),
     restorePositions: overrides?.restorePositions ?? (fr ? "Revenir au fichier" : "Restore file positions"),
     openCall: overrides?.openCall ?? ((title: string) => (fr ? "Ouvrir " : "Open ") + title),

@@ -1,0 +1,45 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import { DiagramViewHost, type DiagramViewProps } from "@sentropic/diagram-canvas/views/host";
+  import Drawing from "./Drawing.svelte";
+  import Button from "../Button.svelte";
+
+  let props: DiagramViewProps = $props();
+  let stage: HTMLDivElement;
+  let revision = $state(0);
+  const host = new DiagramViewHost(() => revision++);
+  const frame = $derived.by(() => {
+    void revision;
+    return host.render(props);
+  });
+
+  $effect(() => host.commit(frame, stage, id =>
+    stage.querySelector<SVGElement>(`[data-card="${CSS.escape(id)}"] [data-toggle]`)?.focus()));
+  onMount(() => {
+    const observer = new ResizeObserver(() => host.resize(stage));
+    observer.observe(stage);
+    return () => observer.disconnect();
+  });
+</script>
+
+<figure class="st-diagramView" aria-label={frame.title}>
+  <div class="st-diagramView-controls">
+    {#each frame.controls as control (control.action)}
+      <Button variant="secondary" size="sm" aria-label={control.label}
+        onclick={() => host.command(stage, control.action)}>{control.text}</Button>
+    {/each}
+  </div>
+  {#if frame.error}<p role="alert">{frame.error}</p>{/if}
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (keyboard camera and delegated SVG controls) -->
+  <div class="st-diagramView-stage" bind:this={stage} role="region" tabindex="0" aria-label={frame.title}
+    onclick={e => host.activate(stage, e.target as Element, e)}
+    onkeydown={e => host.activate(stage, e.target as Element, e, e.key)}
+    onwheel={e => host.wheel(stage, e)}
+    onpointerdown={e => host.down(stage, e)}
+    onpointermove={e => host.move(stage, e)}
+    onpointerup={() => host.up()} onpointercancel={() => host.up()}>
+    {#if frame.plan}
+      <Drawing root={frame.plan.root} />
+    {/if}
+  </div>
+</figure>

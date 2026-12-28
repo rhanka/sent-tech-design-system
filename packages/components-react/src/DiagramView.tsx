@@ -1,0 +1,63 @@
+import { createElement } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { DiagramViewHost, type DiagramViewProps, type Shape } from "@sentropic/diagram-canvas/views/host";
+import { Button } from "./Button.js";
+export type { DiagramViewProps };
+
+// Preact's runtime adapter normalizes the same JSX spellings on SVG nodes.
+function node(shape: Shape, key: number): ReturnType<typeof createElement> {
+  const props: Record<string, unknown> = { key };
+  for (const [name, value] of Object.entries(shape.attrs)) {
+    if (value === undefined) continue;
+    if (name === "style") props.style = { textTransform: "uppercase" };
+    else if (name === "tabindex") props.tabIndex = value;
+    else if (name === "class") props.className = value;
+    else if (/^(aria|data)-/.test(name)) props[name] = value;
+    else props[name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())] = value;
+  }
+  return createElement(shape.tag, props, shape.content ?? shape.children?.map(node));
+}
+
+const useCommit = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+export function DiagramView(props: DiagramViewProps) {
+  const stage = useRef<HTMLDivElement>(null);
+  const [, refresh] = useState(0);
+  const [host] = useState(() => new DiagramViewHost(() => refresh(n => n + 1)));
+  const frame = host.render(props);
+  useCommit(() => {
+    const el = stage.current!;
+    host.commit(frame, el, id =>
+      el.querySelector<SVGElement>(`[data-card="${CSS.escape(id)}"] [data-toggle]`)?.focus());
+  });
+  useEffect(() => {
+    const el = stage.current!;
+    const observer = new ResizeObserver(() => host.resize(el));
+    const wheel = (e: WheelEvent) => host.wheel(el, e);
+    observer.observe(el);
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => {
+      el.removeEventListener("wheel", wheel);
+      observer.disconnect();
+    };
+  }, [host]);
+  return (
+    <figure className="st-diagramView" aria-label={frame.title}>
+      <div className="st-diagramView-controls">
+        {frame.controls.map(c => (
+          <Button key={c.action} variant="secondary" size="sm" aria-label={c.label}
+            onClick={() => host.command(stage.current!, c.action)}>{c.text}</Button>
+        ))}
+      </div>
+      {frame.error && <p role="alert">{frame.error}</p>}
+      <div className="st-diagramView-stage" ref={stage} role="region" tabIndex={0} aria-label={frame.title}
+        onClick={e => host.activate(e.currentTarget, e.target as Element, e)}
+        onKeyDown={e => host.activate(e.currentTarget, e.target as Element, e, e.key)}
+        onPointerDown={e => host.down(e.currentTarget, e)}
+        onPointerMove={e => host.move(e.currentTarget, e)}
+        onPointerUp={() => host.up()} onPointerCancel={() => host.up()}>
+        {frame.plan && node(frame.plan.root, 0)}
+      </div>
+    </figure>
+  );
+}

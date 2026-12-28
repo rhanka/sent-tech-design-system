@@ -1,0 +1,115 @@
+import { planView, readBpmn, serializeView } from "@sentropic/diagram-canvas/views";
+import { viewFixtures, fixtureNotations, bpmnFixtures, files } from "@sentropic/diagram-canvas/views/fixtures";
+
+const main = document.querySelector("main");
+const aside = document.querySelector("aside");
+const svg = () => main.querySelector("svg");
+const check = (ok, what) => { if (!ok) throw Error(what); };
+const example = ({ graph, title, layout, label }, notation = "atlas") =>
+  ({ scene: graph, title, layout, label, notation, locale: "fr", prefix: "one-" });
+const initial = example(viewFixtures[0]);
+const events = [];
+const handlers = {
+  onCollapsedChange: ids => events.push(["fold", ids]),
+  onSelect: id => events.push(["select", id]),
+  onNavigate: id => events.push(["navigate", id]),
+};
+const next = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+// Ignore framework hydration markers and the live accessibility layer.
+// Everything painted, including child order, baselines and IDs, must agree.
+function compare(live, expected, path = "svg") {
+  check(live.namespaceURI === expected.namespaceURI && live.localName === expected.localName, path + " tag");
+  const attrs = element => Object.fromEntries([...element.attributes]
+    .filter(({name}) => !(name === "style" && !element.style.cssText) && !name.startsWith("_ng") && name !== "aria-current" &&
+      !(element.hasAttribute("data-card") && ["role", "tabindex", "aria-label"].includes(name)))
+    .map(({name, value}) => [name, name === "style" ? value.replace(/[; ]/g, "") : value]));
+  const a = attrs(live), b = attrs(expected);
+  if (path === "svg") { check(a.role === "group", "interactive SVG"); delete a.role; delete b.role; }
+  for (const key of new Set([...Object.keys(a), ...Object.keys(b)]))
+    check(a[key] === b[key], path + " " + key + " " + a[key] + " vs " + b[key]);
+  check(live.children.length === expected.children.length, path + " children");
+  if (!live.children.length) check(live.textContent === expected.textContent, path + " content");
+  for (let i = 0; i < expected.children.length; ++i)
+    compare(live.children[i], expected.children[i], path + "/" + expected.children[i].localName + i);
+}
+
+export async function suite(mount) {
+  await document.fonts.load("16px Inter");
+  const size = () => [svg().getBoundingClientRect().width, svg().getBoundingClientRect().height].join(",");
+  const before = size();
+  const render = await mount(main, { ...initial, ...handlers });
+  await mount(aside, { ...initial, prefix: "two-" });
+  await next();
+  check(before === size(), "hydration changed dimensions " + before + " -> " + size());
+  const other = aside.querySelector("svg").outerHTML;
+  const show = async props => { await render({ ...props, ...handlers }); };
+  async function verify(props) {
+    const { scene, ...options } = props;
+    const source = typeof scene === "string" ? await readBpmn(scene) : scene;
+    const plan = await planView(source, options);
+    const expected = new DOMParser().parseFromString(serializeView(plan), "image/svg+xml").documentElement;
+    check(!main.querySelector("[role=alert]"), "unexpected error " + main.querySelector("[role=alert]")?.textContent);
+    compare(svg(), expected);
+    check(document.documentElement.scrollWidth <= innerWidth, "page overflow");
+    return plan;
+  }
+  await verify(initial);
+  async function sweep(folds) {
+    let count = 0;
+    const replay = async props => { await show(props); count++; return verify(props); };
+    for (const f of viewFixtures) for (const notation of fixtureNotations) {
+      const props = { ...example(f, notation), collapsed: [] };
+      const { containers } = await replay(props);
+      if (!folds || !containers.length) continue;
+      for (const id of containers) await replay({ ...props, collapsed: [id] });
+      await replay({ ...props, collapsed: containers });
+      await replay(props);
+    }
+    for (const scene of Object.values(files)) for (const layout of ["file", "workflow"])
+      await replay({ scene, prefix: "one-", layout, locale: "fr", title: "BPMN" });
+    for (const f of bpmnFixtures)
+      await replay({ ...example({ ...f, layout: "workflow", title: f.id }, "bpmn"), bpmn: f.bpmn, collapsed: f.collapsed ?? [] });
+    return count;
+  }
+  async function behavior() {
+    const control = (label) => main.querySelector(`button[aria-label="${label}"]`);
+    const call = bpmnFixtures.find(f => f.id === "open-call");
+    await show({ ...example({ ...call, layout: "workflow" }, "bpmn"), title: "Call" });
+    const arrow = main.querySelector("[data-call]");
+    check(arrow.querySelector("rect.hit").getBoundingClientRect().width >= 43.99, "call target");
+    arrow.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    check(events.at(-1).join() === "navigate,payment", "navigate");
+    await show({ ...initial, locale: "en", collapsed: [], selected: "runtime", labels: { fit: "Frame" } });
+    check(control("Frame") && control("Actual size"), "English / overrides");
+    const card = main.querySelector('[data-card="runtime"]');
+    check(card.getAttribute("aria-current") === "true", "controlled selection");
+    card.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    check(events.at(-1).join() === "select,runtime", "select");
+    control("Collapse all").click();
+    await next();
+    check(events.at(-1)[0] === "fold" && events.at(-1)[1].includes("runtime") && !main.querySelector('[data-container="folded"]'), "controlled fold");
+    const file = { scene: files.commande, title: "Commande", prefix: "one-", locale: "fr" };
+    await show(file);
+    control("Ranger").click();
+    await next();
+    await verify({ ...file, layout: "workflow" });
+    control("Revenir au fichier").click();
+    await next();
+    await verify(file);
+    const previous = svg().outerHTML;
+    await show({ ...initial, scene: { cards: Array(513).fill({}), links: [] } });
+    check(main.querySelector("[role=alert]")?.textContent.includes("ViewLimitError") && svg().outerHTML === previous, "limit error");
+    await show({ ...initial, scene: "<invalid" });
+    check(main.querySelector("[role=alert]")?.textContent.includes("Error"), "reader error");
+    await show(initial);
+    control("Tout replier").click();
+    await next();
+    check(!main.querySelector('[data-container="open"]'), "collapse all");
+    control("Tout déplier").click();
+    await next();
+    await verify(initial);
+    check(aside.querySelector("svg").outerHTML === other, "instances coupled");
+  }
+  window.testView = { sweep, behavior, events, show: (index, mode) => show(example(viewFixtures[index], mode)) };
+}

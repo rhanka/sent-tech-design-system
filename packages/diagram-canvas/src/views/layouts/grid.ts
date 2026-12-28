@@ -62,3 +62,6 @@ export const grid = (options: GridOptions = {}): Layout => ({
     return { boxes, headers, guides: options.guides?.(input, boxes) ?? [], routes: options.routes?.(input, boxes), ...(options.zones ? { zones: true } : {}) };
   },
 });
+
+/** Domain spacing shared by lazy and synchronous view planning. */
+export const erd = grid({ rowGap: 92, columnGap: 150, pad: 28 });
