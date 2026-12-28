@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:0c488040f1b2324cc602741a7aac6ee1c05cd7e58b31cc401de0c8745f1b369e",
+  "digest": "sha256:cd666ba8cea2e80b5121c109e4a5254a542587152b3e1a2fe17a159c8d760886",
   "entryDigest": "sha256:03bd08b43d3e4b535a429dba1c2fad2936951a37e5412791aff0ac290cee50c5",
   "format": "component-contract/v1",
   "frameworks": {
@@ -16,7 +16,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationDigest": "sha256:4e2e7c97b0a59bda8b579b811ec37a5dcd319e521e5da9d3d77a41cbe7a643e6",
         "declarationPath": "packages/components-angular/dist/DiagramSceneFigure.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DiagramSceneFigureProps",
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ab8a2b269a37206e0ee8406ad230968c402aeadc7330b411dc5cd74de2410a64",
+        "declarationDigest": "sha256:49276bbe0d3c7e1a0767c3cf6d33d5299dd832d30d197573ab1006a88cd63dcc",
         "declarationPath": "packages/components-react/dist/DiagramSceneFigure.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DiagramSceneFigureProps",

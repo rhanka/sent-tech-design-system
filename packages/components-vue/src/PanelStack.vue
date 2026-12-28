@@ -15,7 +15,7 @@ import {
   PANEL_STACK_KEY,
   type PanelStackContext,
 } from './panel-stack-context.js';
-export type PanelStackShape = 'split-primary' | 'sticky-item';
+export type PanelStackShape = 'split-primary' | 'sticky-item' | 'independent';
 import {
   PANEL_STACK_MAX_SECTIONS,
   PRIMARY_MIN_BLOCK_SIZE_PX,
@@ -25,6 +25,10 @@ export type PanelStackProps = {
       "split-primary": the `primary` section is always expanded and owns the scroll;
       the others are content-sized disclosures. */
   shape?: PanelStackShape;
+  openSections?: string[];
+  banded?: boolean;
+  defaultOpenSections?: string[];
+  onOpenSectionsChange?: (ids: string[]) => void;
   /** Accessible name for the stack region. */
   label?: string;
   /** sticky-item, controlled: id of the expanded section. */
@@ -59,6 +63,7 @@ function sortByDom(list: Entry[]): Entry[] {
 defineOptions({ name: 'PanelStack', inheritAttrs: false });
 const props = withDefaults(defineProps<PanelStackProps>(), {
   shape: 'sticky-item',
+  banded: false,
   label: undefined,
   expanded: undefined,
   defaultExpanded: null,
@@ -67,7 +72,13 @@ const props = withDefaults(defineProps<PanelStackProps>(), {
   primaryMinHeight: undefined,
   class: undefined,
 });
-const emit = defineEmits<{ expandedChange: [_id: string | null] }>();
+const emit = defineEmits<{
+  expandedChange: [_id: string | null];
+  openSectionsChange: [ids: string[]];
+  'update:openSections': [ids: string[]];
+}>();
+const localSections = ref(props.defaultOpenSections ?? []);
+const sections = computed(() => props.openSections ?? localSections.value);
 
 defineSlots<{ default?: () => unknown }>();
 const entries = ref<Entry[]>([]);
@@ -177,7 +188,7 @@ const stickyScrollOwnerId = computed((): string | null => {
 let hasWarnedInvalidExpanded = false;
 watch([() => props.expanded, entries, () => props.shape], () => {
   if (hasWarnedInvalidExpanded) return;
-  if (props.shape === 'split-primary') return;
+  if (props.shape !== 'sticky-item') return;
   if (!controlled.value) return;
   const id = props.expanded ?? null;
   if (id === null) return; // deliberate "everything collapsed" — not a misconfiguration.
@@ -276,6 +287,7 @@ function isPrimary(id: string): boolean {
   return props.shape === 'split-primary' && id === effectivePrimary.value;
 }
 function isExpanded(id: string): boolean {
+  if (props.shape === 'independent') return sections.value.includes(id);
   if (props.shape === 'split-primary') {
     if (id === effectivePrimary.value) return true;
     return openSecondary.value.has(id) && !autoCollapsed.value.has(id);
@@ -297,11 +309,19 @@ function isExpanded(id: string): boolean {
   return id === stickyScrollOwnerId.value;
 }
 function isScrollOwner(id: string): boolean {
+  if (props.shape === 'independent') return sections.value.includes(id);
   return props.shape === 'split-primary'
     ? id === effectivePrimary.value
     : id === stickyScrollOwnerId.value;
 }
 function toggle(id: string) {
+  if (props.shape === 'independent') {
+    const next = isExpanded(id) ? sections.value.filter(key => key !== id) : [...sections.value, id];
+    if (props.openSections === undefined) localSections.value = next;
+    emit('update:openSections', next);
+    emit('openSectionsChange', next);
+    return;
+  }
   if (props.shape === 'split-primary') {
     if (id === effectivePrimary.value) return; // primary has no disclosure button; guard anyway.
     // Toggle acts on what's currently RENDERED (isExpanded), not the raw
@@ -339,6 +359,7 @@ function toggle(id: string) {
   setExpanded(id);
 }
 provide<PanelStackContext>(PANEL_STACK_KEY, {
+  get banded() { return props.banded; },
   isPrimary,
   isExpanded,
   isScrollOwner,
@@ -351,7 +372,7 @@ provide<PanelStackContext>(PANEL_STACK_KEY, {
   <div
 
     v-bind="{ ...($attrs), style: [({
-      '--st-component-panelStack-primaryMinBlockSize': `${effectivePrimaryMinHeight}px`,
+      '--st-component-panelStack-primaryMinBlockSize': props.shape === 'independent' ? '0px' : `${effectivePrimaryMinHeight}px`,
     }), $attrs.style], class: (classNames('st-panelStack', props.class)) }"
 
     :role="'group'"

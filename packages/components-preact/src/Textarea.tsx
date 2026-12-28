@@ -7,13 +7,14 @@ import { useValue } from "./signals.js";
 import type { MaybeSignal } from "./signals.js";
 
 export type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  bare?: boolean;
   label?: ComponentChildren;
   helperText?: ComponentChildren;
   errorText?: ComponentChildren;
   invalid?: MaybeSignal<boolean>;
 };
 
-export function Textarea({ label, helperText, errorText, invalid: invalidInput, className, onChange: onChangeProp, onInput: onInputProp, ...rest }: TextareaProps) {
+export function Textarea({ bare = false, label, helperText, errorText, invalid: invalidInput, className, onChange: onChangeProp, onInput: onInputProp, ...rest }: TextareaProps) {
   const invalid = useValue(invalidInput);
   const reactId = useId();
   const inputId = `st-field-${reactId}`;
@@ -22,7 +23,7 @@ export function Textarea({ label, helperText, errorText, invalid: invalidInput, 
     <div className={classNames("st-field", className)}>
       <label className="st-field__control" htmlFor={inputId}>
         {label ? <span className="st-field__label">{label}</span> : null}
-        <textarea {...rest} {...(onChangeProp ? textChange<HTMLTextAreaElement>(onChangeProp, onInputProp) : onInputProp ? { onInput: onInputProp } : {})} id={inputId} className="st-textarea st-control" aria-invalid={isInvalid ? "true" : undefined} />
+        <textarea {...rest} {...(onChangeProp ? textChange<HTMLTextAreaElement>(onChangeProp, onInputProp) : onInputProp ? { onInput: onInputProp } : {})} id={inputId} className={classNames("st-textarea st-control", bare && "st-textarea--bare")} aria-invalid={isInvalid ? "true" : undefined} />
       </label>
       {errorText ? (
         <span className="st-field__error">{errorText}</span>

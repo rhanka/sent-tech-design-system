@@ -1,7 +1,7 @@
 {
   "componentId": "area-chart",
   "contractSource": "derived",
-  "digest": "sha256:14b1ba5bf1e5eef0200ca2bfb39861431eb91ff7354ef3be3dd9f5086daf27c7",
+  "digest": "sha256:d95b40b8b2774999f707b593eabb787d733cedbea7596cabdc8e4161736733d0",
   "entryDigest": "sha256:49f6d5a4c82450f6904fddb0fe082001f9d0f466be1001d41b0e25128ec8d8b4",
   "format": "component-contract/v1",
   "frameworks": {
@@ -269,11 +269,11 @@
                   "position": {
                     "description": "Placement hint; each chart picks a sensible default when omitted.",
                     "enum": [
+                      "center",
                       "auto",
                       "inside",
                       "outside",
-                      "top",
-                      "center"
+                      "top"
                     ]
                   }
                 },
@@ -609,10 +609,10 @@
                     "description": "Placement hint; each chart picks a sensible default when omitted.",
                     "enum": [
                       "auto",
+                      "center",
                       "inside",
                       "outside",
-                      "top",
-                      "center"
+                      "top"
                     ]
                   }
                 },
@@ -1302,10 +1302,10 @@
                     "description": "Placement hint; each chart picks a sensible default when omitted.",
                     "enum": [
                       "auto",
+                      "center",
                       "inside",
                       "outside",
-                      "top",
-                      "center"
+                      "top"
                     ]
                   }
                 },

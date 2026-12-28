@@ -1,7 +1,7 @@
 {
   "componentId": "candlestick-chart",
   "contractSource": "derived",
-  "digest": "sha256:f8111a410aa7e24e64928bbc55c3a1521ce62f3b137aaf5f98d697a46aacdba0",
+  "digest": "sha256:cb9c47143f67b4fb253c3bf8bb3c62ea6fe6fdfdc6747608eeae8deb166b82ed",
   "entryDigest": "sha256:1e861587ca7f0b9773cca3475601ed1173844582bcb2a75c7cf8882716cbdc61",
   "format": "component-contract/v1",
   "frameworks": {
@@ -267,11 +267,11 @@
                   "position": {
                     "description": "Placement hint; each chart picks a sensible default when omitted.",
                     "enum": [
+                      "center",
                       "auto",
                       "inside",
                       "outside",
-                      "top",
-                      "center"
+                      "top"
                     ]
                   }
                 },
@@ -590,10 +590,10 @@
                     "description": "Placement hint; each chart picks a sensible default when omitted.",
                     "enum": [
                       "auto",
+                      "center",
                       "inside",
                       "outside",
-                      "top",
-                      "center"
+                      "top"
                     ]
                   }
                 },
@@ -1244,10 +1244,10 @@
                     "description": "Placement hint; each chart picks a sensible default when omitted.",
                     "enum": [
                       "auto",
+                      "center",
                       "inside",
                       "outside",
-                      "top",
-                      "center"
+                      "top"
                     ]
                   }
                 },

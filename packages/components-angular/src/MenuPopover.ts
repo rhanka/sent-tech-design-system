@@ -279,9 +279,12 @@ export class MenuPopover implements AfterViewInit, OnChanges, OnDestroy {
   private readonly onKeyDown = (event: KeyboardEvent) => {
     if ((event as { defaultPrevented?: boolean }).defaultPrevented) return;
     if (!this.open) return;
+    const host = this.panel?.nativeElement;
+    if (host?.closest?.("[inert]")) return;
+    const inDialog = !!host?.closest?.('[aria-modal="true"]');
     if (event.key === "Escape" && this.closeOnEscape) {
       event.preventDefault();
-      const focus = this.hasCascade;
+      const focus = inDialog || this.hasCascade;
       this.close();
       if (focus) {
         try {
@@ -496,7 +499,8 @@ export class MenuPopover implements AfterViewInit, OnChanges, OnDestroy {
     window.addEventListener("scroll", this.onScroll, true);
     window.addEventListener("resize", this.onResize);
     window.addEventListener("pointerdown", this.onPointerDown);
-    window.addEventListener("keydown", this.onKeyDown);
+    // A hosted popup sees Escape after menu items but before the panel on window.
+    (window.document ?? window).addEventListener("keydown", this.onKeyDown);
   }
 
   private unregisterWindowListeners(): void {
@@ -506,6 +510,6 @@ export class MenuPopover implements AfterViewInit, OnChanges, OnDestroy {
     window.removeEventListener("scroll", this.onScroll, true);
     window.removeEventListener("resize", this.onResize);
     window.removeEventListener("pointerdown", this.onPointerDown);
-    window.removeEventListener("keydown", this.onKeyDown);
+    (window.document ?? window).removeEventListener("keydown", this.onKeyDown);
   }
 }

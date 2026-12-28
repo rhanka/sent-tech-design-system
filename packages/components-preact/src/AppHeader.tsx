@@ -29,6 +29,8 @@ function XIcon({ size = 20 }: { size?: number }) {
 }
 
 export type AppHeaderProps = {
+  siteBar?: boolean;
+  navAlign?: "start" | "center";
   compact?: MaybeSignal<boolean>;
   menuOpen?: MaybeSignal<boolean>;
   onMenuToggle?: () => void;
@@ -63,7 +65,7 @@ export type AppHeaderProps = {
   /** A signal is accepted in the Preact build; the React emission keeps `string`. */
   className?: MaybeSignal<string>;
 };
-export function AppHeader({ compact: compactInput = false, menuOpen: menuOpenInput = false, onMenuToggle, menuLabel = "Menu", navLabel = "Primary", drawerId, brandName, productName, logoSrc, logoAlt = "", brandHref = "/", brandLabel, logo, nav, actions, drawer, className }: AppHeaderProps) {
+export function AppHeader({ siteBar = false, navAlign = "start", compact: compactInput = false, menuOpen: menuOpenInput = false, onMenuToggle, menuLabel = "Menu", navLabel = "Primary", drawerId, brandName, productName, logoSrc, logoAlt = "", brandHref = "/", brandLabel, logo, nav, actions, drawer, className }: AppHeaderProps) {
   const compact = useValue(compactInput);
   const menuOpen = useValue(menuOpenInput);
   // Id stable du tiroir : prop fournie sinon useId (SSR-safe, sans crypto).
@@ -73,8 +75,8 @@ export function AppHeader({ compact: compactInput = false, menuOpen: menuOpenInp
   const resolvedBrandLabel = brandLabel ?? [brandName, productName].filter(Boolean).join(" ");
   return (
     <>
-      <header className={classNames("st-appHeader", className)}>
-        <div className="st-appHeader__bar">
+      <header className={classNames("st-appHeader", siteBar && "st-appHeader--siteBar", className)}>
+        <div className={classNames("st-appHeader__bar", navAlign === "center" && "st-appHeader__bar--navCenter")}>
           {logo ? (
             <div className="st-appHeader__logo">{logo}</div>
           ) : hasDefaultBrand ? (
@@ -90,7 +92,7 @@ export function AppHeader({ compact: compactInput = false, menuOpen: menuOpenInp
           ) : null}
           {!compact ? (
             <>
-              <nav className="st-appHeader__nav" aria-label={navLabel}>
+              <nav className={classNames("st-appHeader__nav", navAlign === "center" && "st-appHeader__nav--center")} aria-label={navLabel}>
                 {nav}
               </nav>
               <div className="st-appHeader__actions">{actions}</div>

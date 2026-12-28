@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { listenMenuEscape } from "./modal-layer.js";
 import type { MenuLabelSlots } from './menu-label-slots.js';
 import type { OverflowMenuPlacement } from "./OverflowMenu.js";
 import { useId, useAttrs, nextTick, onUnmounted, provide, ref, watch } from "vue";
@@ -138,27 +139,19 @@ const onPointerDown = (event: PointerEvent) => {
   if (!inside) setOpen(false);
 };
 
-const onKeyDown = (event: KeyboardEvent) => {
-  if (hostRef.value && !hostRef.value.isConnected) return;
-  // A nested menu level already consumed this key (D4).
-  if (event.defaultPrevented) return;
-  if (event.key === "Escape" && isOpen()) {
-    event.preventDefault();
-    // Keyboard closes return focus to the trigger for cascade menus
-    // only; flat menus keep their previous behaviour (§3.6, AC-01).
-    requestClose({ focusTrigger: treeHasCascade(props.items) });
+watch([hostRef, isOpen], ([host, open], _, cleanup) => {
+  if (host && open) {
+    cleanup(listenMenuEscape(host, inDialog => requestClose({ focusTrigger: inDialog || treeHasCascade(props.items) })));
   }
-};
+});
 
 watch(
   () => isOpen(),
   (open) => {
     if (open) {
       window.addEventListener("pointerdown", onPointerDown);
-      window.addEventListener("keydown", onKeyDown);
     } else {
       window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
     }
   },
   { immediate: true },
@@ -166,7 +159,6 @@ watch(
 
 onUnmounted(() => {
   window.removeEventListener("pointerdown", onPointerDown);
-  window.removeEventListener("keydown", onKeyDown);
 });
 </script>
 <template>

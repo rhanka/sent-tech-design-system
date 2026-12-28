@@ -6,6 +6,8 @@
     helperText?: string;
     errorText?: string;
     invalid?: boolean;
+    /** Host supplies the surrounding input frame and focus ring. */
+    bare?: boolean;
     value?: string | null;
     class?: string;
   };
@@ -15,6 +17,7 @@
     helperText,
     errorText,
     invalid = false,
+    bare = false,
     value = $bindable(""),
     class: className,
     ...rest
@@ -38,6 +41,7 @@
       {...rest}
       bind:value
       class="st-textarea"
+      class:st-textarea--bare={bare}
       aria-invalid={isInvalid() ? "true" : undefined}
       aria-describedby={describedBy}
     ></textarea>
@@ -147,5 +151,10 @@
     background: var(--st-component-control-disabledBackground, var(--st-semantic-surface-subtle));
     color: var(--st-component-control-disabledText, var(--st-semantic-text-muted));
     cursor: not-allowed;
+  }
+  .st-textarea.st-textarea--bare {
+    border: 0; background: transparent; padding: 0; resize: none;
+    min-height: 1.5rem; max-height: 9rem; height: auto; font: inherit;
+    field-sizing: content; box-shadow: none; outline: none;
   }
 </style>

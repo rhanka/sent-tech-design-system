@@ -46,6 +46,7 @@
 
 <script lang="ts">
   import { Ellipsis } from "./lucide/index.js";
+  import { listenMenuEscape } from "./modal-layer.js";
   import { setContext, tick } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
   import Menu from "./Menu.svelte";
@@ -193,7 +194,7 @@
   }
 
   // The inner Menu reads `overflowClasses` instead of a public prop (AC-37,
-  // B1). Esc focus return is gated on `treeHasCascade(items)` below (§3.6).
+  // B1). Inside dialogs even flat menus restore focus to the trigger.
   const hostContext: MenuHostContext = {
     rootMenuId,
     requestClose,
@@ -306,16 +307,12 @@
     close();
   }
 
-  function onWindowKeydown(event: KeyboardEvent) {
-    // A nested menu level already consumed this key (D4).
-    if (event.defaultPrevented) return;
-    if (event.key === "Escape" && open) {
-      event.preventDefault();
-      // Keyboard closes return focus to the trigger for cascade menus and
-      // for the header presentation (§3.6, AC-01, H05b).
-      requestClose({ focusTrigger: treeHasCascade(items) || presentation === "header" });
-    }
-  }
+  $effect(() => {
+    if (!open || !host) return;
+    return listenMenuEscape(host, inDialog => {
+      requestClose({ focusTrigger: inDialog || treeHasCascade(items) || presentation === "header" });
+    });
+  });
 
   function onWindowPointerDown(event: PointerEvent) {
     if (event.defaultPrevented) return;
@@ -340,7 +337,7 @@
   }
 </script>
 
-<svelte:window onkeydown={onWindowKeydown} onpointerdown={onWindowPointerDown} />
+<svelte:window onpointerdown={onWindowPointerDown} />
 
 <div {...rest} bind:this={host} class={classes()} class:st-overflowMenu--header={presentation === "header"}>
   <button

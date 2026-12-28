@@ -2,9 +2,10 @@
 import "@angular/compiler";
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { BrowserDynamicTestingModule, platformBrowserDynamicTesting } from "@angular/platform-browser-dynamic/testing";
+import { BrowserTestingModule, platformBrowserTesting } from "@angular/platform-browser/testing";
 import { describe, expect, it, vi } from "vitest";
 
+import { IconButton } from "../dist/IconButton.js";
 import { Button } from "../dist/Button.js";
 import { Checkbox } from "../dist/Checkbox.js";
 import { Input } from "../dist/Input.js";
@@ -12,7 +13,7 @@ import { NumberInput } from "../dist/NumberInput.js";
 import { Select } from "../dist/Select.js";
 import { Textarea } from "../dist/Textarea.js";
 
-TestBed.initTestEnvironment(BrowserDynamicTestingModule, platformBrowserDynamicTesting());
+TestBed.initTestEnvironment(BrowserTestingModule, platformBrowserTesting());
 
 function render<T>(host: new () => T): HTMLElement {
   const fixture = TestBed.createComponent(host);
@@ -24,6 +25,44 @@ function render<T>(host: new () => T): HTMLElement {
 // l'attribut est rendu avec la valeur fournie, absence = l'attribut n'est pas
 // rendu quand l'entrée est omise. `aria-pressed="false"` doit être rendu
 // explicitement, comme React.
+
+class IconLinkHost {}
+Component({
+  standalone: true, imports: [IconButton],
+  template: `<st-icon-button href="/files" aria-label="Files" aria-current="page" aria-describedby="status"
+    id="files" target="_blank" rel="noreferrer" download="files.csv">
+    F
+  </st-icon-button>`,
+})(IconLinkHost);
+
+it("forwards an icon shortcut's accessible name, current page and description to the native link", () => {
+  const root = render(IconLinkHost);
+  const link = root.querySelector("a");
+  expect(link?.getAttribute("aria-label")).toBe("Files");
+  expect(link?.getAttribute("aria-current")).toBe("page");
+  expect(link?.getAttribute("aria-describedby")).toBe("status");
+  expect(root.querySelectorAll("#files")).toHaveLength(1);
+  expect(link?.id).toBe("files");
+  expect(link?.target).toBe("_blank");
+  expect(link?.rel).toBe("noreferrer");
+  expect(link?.download).toBe("files.csv");
+});
+
+class DownloadHost {}
+Component({
+  standalone: true, imports: [IconButton],
+  template: `
+    <st-icon-button href="/files" aria-label="Download" [download]="true"></st-icon-button>
+    <st-icon-button href="/files" aria-label="Visit" [download]="false"></st-icon-button>
+    <st-icon-button href="/files" aria-label="Disabled" [disabled]="true" download="files.csv"></st-icon-button>`,
+})(DownloadHost);
+
+it("supports boolean download and omits link attributes from a disabled button", () => {
+  const root = render(DownloadHost);
+  expect(root.querySelector('a[aria-label="Download"]')?.getAttribute("download")).toBe("");
+  expect(root.querySelector('a[aria-label="Visit"]')?.hasAttribute("download")).toBe(false);
+  expect(root.querySelector("button:disabled:not([href]):not([download])")).toBeTruthy();
+});
 
 class ButtonLabelHost {}
 Component({ standalone: true, imports: [Button], template: `<st-button [aria-label]="'Fermer'">X</st-button>` })(ButtonLabelHost);

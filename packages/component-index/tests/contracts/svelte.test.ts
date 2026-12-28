@@ -40,6 +40,16 @@ describe("K1b Svelte extractor (spec 7.2)", () => {
     expect(body.limitations.length).toBeGreaterThan(0);
   });
 
+  it("keeps both native bases and the common props of named link and button variants", () => {
+    const body = extractSvelte(inputFor("Action"));
+    expect(body.status).toBe("complete");
+    expect(body.passthrough).toEqual({ base: "HTMLButtonAttributes | HTMLAnchorAttributes", omitted: ["`data-${string}`", "disabled", "href"] });
+    expect(body.props?.["properties"]).toEqual({
+      disabled: { type: "boolean" }, href: { type: "string" }, label: { type: "string" },
+    });
+    expect(body.props?.["required"]).toEqual(["label"]);
+  });
+
   it("fails when a bindable name is not a props member", () => {
     expect(() => extractSvelte(inputFor("Orphan"))).toThrow(/missing/);
   });

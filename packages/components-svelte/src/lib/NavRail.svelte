@@ -9,13 +9,17 @@
     disabled?: boolean;
     badge?: string | number;
     icon?: Snippet;
+    indicator?: Snippet;
+    description?: string;
   }
 
   export interface NavRailProps {
     items?: NavRailItem[];
+    iconOnly?: boolean;
     label?: string;
     activeItemId?: string;
-    onItemSelect?: (id: string) => void;
+    /** Icon shortcuts also pass the activation event for keyboard focus transfer. */
+    onItemSelect?: (id: string, event?: MouseEvent) => void;
     footer?: Snippet;
     children?: Snippet;
     class?: string;
@@ -23,8 +27,11 @@
 </script>
 
 <script lang="ts">
+  import IconButton from "./IconButton.svelte";
+
   let {
     items = [],
+    iconOnly = false,
     label = "Primary navigation",
     activeItemId,
     onItemSelect,
@@ -34,30 +41,60 @@
   }: NavRailProps = $props();
 
   const classes = $derived(["st-navRail", className].filter(Boolean).join(" "));
+  let rail: HTMLElement;
+  const uid = $props.id();
+  export function focusItem(id: string) {
+    const index = items.findIndex(item => item.id === id);
+    rail.querySelectorAll<HTMLElement>(".st-navRail__item")[index]?.focus();
+  }
 
   function isActive(item: NavRailItem) {
     return item.active === true || item.id === activeItemId;
   }
 
-  function selectItem(item: NavRailItem) {
-    if (!item.disabled) onItemSelect?.(item.id);
+  function itemAttributes(item: NavRailItem) {
+    return {
+      title: item.label,
+      "aria-current": isActive(item) ? "page" as const : undefined,
+      "aria-describedby": item.description ? `${uid}-state-${item.id}` : undefined,
+      onclick: (event: MouseEvent) => {
+        if (item.disabled) return;
+        if (iconOnly) onItemSelect?.(item.id, event);
+        else onItemSelect?.(item.id);
+      }
+    };
   }
 </script>
 
-<nav class={classes} aria-label={label}>
+{#snippet content(item: NavRailItem)}
+  {#if item.icon}<span class="st-navRail__icon">{@render item.icon()}</span>{/if}
+  {#if !iconOnly}<span class="st-navRail__label">{item.label}</span>{/if}
+  {#if item.indicator}<span class="st-navRail__indicator" aria-hidden="true">{@render item.indicator()}</span>{/if}
+  {#if item.description}<span hidden id={`${uid}-state-${item.id}`}>{item.description}</span>{/if}
+  {#if item.badge != null}<span class="st-navRail__badge">{item.badge}</span>{/if}
+{/snippet}
+<nav bind:this={rail} class={classes} class:st-navRail--icons={iconOnly} aria-label={label}>
   <div class="st-navRail__items">
     {#each items as item (item.id)}
-      {#if item.href && !item.disabled}
-        <a class="st-navRail__item" class:st-navRail__item--active={isActive(item)} href={item.href} aria-current={isActive(item) ? "page" : undefined} title={item.label} onclick={() => selectItem(item)}>
-          {#if item.icon}<span class="st-navRail__icon">{@render item.icon()}</span>{/if}
-          <span class="st-navRail__label">{item.label}</span>
-          {#if item.badge != null}<span class="st-navRail__badge">{item.badge}</span>{/if}
+      {@const attributes = itemAttributes(item)}
+      {#if iconOnly}
+        <IconButton
+          {...attributes}
+          {...item.href && !item.disabled ? { href: item.href } : { disabled: item.disabled }}
+          class="st-navRail__item"
+          size="sm"
+          variant="ghost"
+          aria-label={item.label}
+        >
+          {@render content(item)}
+        </IconButton>
+      {:else if item.href && !item.disabled}
+        <a {...attributes} class="st-navRail__item" class:st-navRail__item--active={isActive(item)} href={item.href}>
+          {@render content(item)}
         </a>
       {:else}
-        <button class="st-navRail__item" class:st-navRail__item--active={isActive(item)} type="button" disabled={item.disabled} aria-current={isActive(item) ? "page" : undefined} title={item.label} onclick={() => selectItem(item)}>
-          {#if item.icon}<span class="st-navRail__icon">{@render item.icon()}</span>{/if}
-          <span class="st-navRail__label">{item.label}</span>
-          {#if item.badge != null}<span class="st-navRail__badge">{item.badge}</span>{/if}
+        <button {...attributes} class="st-navRail__item" class:st-navRail__item--active={isActive(item)} type="button" disabled={item.disabled}>
+          {@render content(item)}
         </button>
       {/if}
     {/each}
@@ -93,7 +130,7 @@
     overflow-y: auto;
   }
 
-  .st-navRail__item {
+  .st-navRail__item:where(:not(.st-iconButton)) {
     align-items: center;
     background: transparent;
     border: 1px solid transparent;
@@ -112,7 +149,7 @@
     text-decoration: none;
   }
 
-  .st-navRail__item:hover,
+  .st-navRail__item:where(:not(.st-iconButton)):hover,
   .st-navRail__item--active {
     background: var(--st-component-navRail-activeBackground, var(--st-semantic-surface-subtle));
     color: var(--st-semantic-text-primary);
@@ -122,10 +159,39 @@
     border-color: var(--st-component-navRail-activeBorder, var(--st-semantic-border-strong));
   }
 
-  .st-navRail__item:disabled {
+  .st-navRail__item:where(:not(.st-iconButton)):disabled {
     cursor: not-allowed;
     opacity: 0.5;
   }
+  .st-navRail--icons {
+    inline-size: var(--st-component-navRail-iconOnlyWidth, 3rem);
+    padding: 0;
+  }
+
+  .st-navRail--icons .st-navRail__items,
+  .st-navRail--icons .st-navRail__footer {
+    gap: var(--st-spacing-1, .25rem);
+    padding-block: .4375rem;
+  }
+
+  /* Keep targets disjoint. A touch screen (including a hybrid laptop) needs
+     44px between centres. A mouse-only rail can use the denser 36px pitch. */
+  @media (any-pointer: coarse) {
+    .st-navRail--icons .st-navRail__items,
+    .st-navRail--icons .st-navRail__footer {
+      gap: .75rem;
+    }
+  }
+  @media not (any-pointer: coarse) {
+    .st-navRail--icons :global(.st-navRail__item)::before {
+      min-height: calc(var(--st-component-iconButton-smSize, 2rem) + var(--st-spacing-1, .25rem));
+    }
+  }
+
+  .st-navRail--icons .st-navRail__icon { display: flex; }
+  .st-navRail--icons .st-navRail__icon :global(svg) { inline-size: 1rem; block-size: 1rem; }
+  .st-navRail__indicator { position: absolute; inset-block-start: .375rem; inset-inline-end: .25rem; display: flex; }
+  .st-navRail--icons .st-navRail__indicator { inset-block-start: -3px; inset-inline-end: -4px; }
 
   .st-navRail__label {
     font-size: 0.6875rem;

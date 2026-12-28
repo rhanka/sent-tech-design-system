@@ -22,6 +22,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./modal": {
+      "types": "./dist/modal-mount.d.ts",
+      "import": "./dist/browser/modal-dom.js"
+    },
     "./presence-badge": {
       "svelte": "./dist/presence-badge/index.js",
       "types": "./dist/presence-badge/index.d.ts",
@@ -107,6 +111,7 @@
   },
   "scripts": {
     "build": "node scripts/package-dist.mjs",
+    "test:browser:modal": "node tests/browser/modal.browser.test.mjs",
     "check": "svelte-check --tsconfig tsconfig.json && svelte-check --tsconfig tsconfig.parity.json",
     "icons:generate": "node scripts/generate-lucide-icons.mjs",
     "test": "vitest run src",

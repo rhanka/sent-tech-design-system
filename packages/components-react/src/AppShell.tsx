@@ -5,7 +5,7 @@ import { classNames } from "./classNames.js";
 export type AppShellVariant = "site" | "workspace";
 export type AppShellUtilityMode = "reserve" | "overlay" | "floating";
 export type AppShellUtilitySide = "left" | "right" | "bottom";
-export type AppShellPanelCollapse = "stack" | "accordion";
+export type AppShellPanelCollapse = "stack" | "accordion" | "none";
 export type AppShellPanelKey = "navigationPanel" | "contextPanel" | "utilityPanel";
 
 // CSS custom property each resizable panel is sized by (see the
@@ -60,6 +60,8 @@ export type AppShellProps = React.HTMLAttributes<HTMLDivElement> & {
   panelCollapse?: AppShellPanelCollapse;
   /** Disclosure label for `primaryRail` when `panelCollapse="accordion"`. */
   primaryRailLabel?: string;
+  navigationResizeLabel?: string;
+  panelResizeStep?: number;
   /** Disclosure label for `navigationPanel` when `panelCollapse="accordion"`. Defaults to `navigationLabel`. */
   navigationPanelLabel?: string;
   /** Disclosure label for `contextPanel` when `panelCollapse="accordion"`. Defaults to `contextLabel`. */
@@ -145,6 +147,8 @@ export function AppShell({
   utilitySide = "right",
   panelCollapse = "stack",
   primaryRailLabel = "Primary rail",
+  navigationResizeLabel,
+  panelResizeStep = 16,
   navigationPanelLabel,
   contextPanelLabel,
   utilityPanelLabel,
@@ -264,10 +268,10 @@ export function AppShell({
     let next: number;
     switch (event.key) {
       case "ArrowLeft":
-        next = current + (positive ? -16 : 16);
+        next = current + (positive ? -panelResizeStep : panelResizeStep);
         break;
       case "ArrowRight":
-        next = current + (positive ? 16 : -16);
+        next = current + (positive ? panelResizeStep : -panelResizeStep);
         break;
       case "Home":
         next = panelMinWidth;
@@ -367,7 +371,7 @@ export function AppShell({
                 aria-valuenow={displayWidth("navigationPanel")}
                 aria-valuemin={panelMinWidth}
                 aria-valuemax={panelMaxWidth}
-                aria-label={`Resize ${navigationLabel}`}
+                aria-label={navigationResizeLabel ?? `Resize ${navigationLabel}`}
                 onPointerDown={(event) => onHandlePointerDown(event, "navigationPanel", true)}
                 onPointerMove={onHandlePointerMove}
                 onPointerUp={onHandlePointerUp}

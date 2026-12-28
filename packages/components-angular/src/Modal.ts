@@ -1,4 +1,5 @@
-import { Component, EventEmitter, Input as NgInput, Output } from "@angular/core";
+import { enterModal } from "./modal-layer.js";
+import { Component, ElementRef, ViewChild, EventEmitter, Input as NgInput, Output } from "@angular/core";
 
 import { classNames } from "./classNames.js";
 
@@ -11,6 +12,9 @@ export type ModalProps = {
   size?: ModalSize;
   class?: string;
   closeLabel?: string;
+  closeOnOutsideClick?: boolean;
+  preventDismiss?: boolean;
+  lockScroll?: boolean;
   dismissible?: boolean;
   zIndex?: number;
 };
@@ -26,7 +30,7 @@ export type ModalProps = {
         [style.z-index]="zIndex != null ? zIndex : null"
         (click)="onBackdropClick($event)"
       >
-        <section
+        <section #panel
           [attr.data-st-component]="componentName"
           [class]="hostClass"
           role="dialog"
@@ -43,12 +47,14 @@ export type ModalProps = {
                 <p class="st-modal__description">{{ description }}</p>
               }
             </div>
-            <button
-              type="button"
-              class="st-modal__close"
-              [attr.aria-label]="closeLabel || 'Close'"
-              (click)="close.emit()"
-            >&#x2715;</button>
+            @if (!preventDismiss) {
+              <button type="button" class="st-modal__close" [attr.aria-label]="closeLabel || 'Close'"
+                (click)="requestClose()">
+                <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
+            }
           </header>
           <div class="st-modal__body">
             <ng-content></ng-content>
@@ -70,7 +76,10 @@ export class Modal {
   @NgInput() description?: string;
   @NgInput() size?: ModalSize;
   @NgInput() closeLabel?: string;
-  @NgInput() dismissible?: boolean;
+  @NgInput() closeOnOutsideClick = false;
+  @NgInput() preventDismiss = false;
+  @NgInput() lockScroll = true;
+  @NgInput() dismissible = true;
   @NgInput() zIndex?: number;
   @NgInput("class") classInput?: string;
 
@@ -84,10 +93,37 @@ export class Modal {
     );
   }
 
-  onBackdropClick(event: MouseEvent): void {
-    const dismissible = this.dismissible ?? true;
-    if (dismissible && event.target === event.currentTarget) {
-      this.close.emit();
+  private layer?: ReturnType<typeof enterModal>;
+
+  @ViewChild("panel") set panel(ref: ElementRef<HTMLElement> | undefined) {
+    this.layer?.destroy();
+    this.layer = undefined;
+    if (ref?.nativeElement.ownerDocument.defaultView?.MutationObserver) {
+      this.layer = enterModal(ref.nativeElement, () => this.dismiss(), this.lockScroll);
     }
+  }
+
+  ngOnChanges(): void {
+    this.layer?.setLockScroll(this.lockScroll);
+  }
+
+  ngOnDestroy(): void {
+    this.layer?.destroy();
+  }
+
+  requestClose(): void {
+    if (this.preventDismiss) return;
+    if (this.layer) this.layer.close(() => this.close.emit());
+    else this.close.emit();
+  }
+
+  private dismiss(): boolean {
+    if (this.dismissible === false || this.preventDismiss || !this.close.observed) return false;
+    this.requestClose();
+    return true;
+  }
+
+  onBackdropClick(event: MouseEvent): void {
+    if (this.closeOnOutsideClick && event.target === event.currentTarget) this.dismiss();
   }
 }

@@ -1,58 +1,57 @@
-# Header bar policy
+# Site header bar
 
-Binding for Pages, Remote, games and sign-in.
+This contract applies to Pages, Remote, games, sign-in and the design system site.
 
-Each site has one bar, drawn by the design system. A page shown inside another site uses the bar of that site. One order, the same in the document, on screen and with the Tab key:
+Use `AppChrome` with `IdentityMenu` in [site bar mode](../site-bar-api.md). The visual reference is the bar on design-system.sent-tech.ca in the Sent Tech theme in light and dark mode. This contract also applies to the reference site.
 
-`brand → navigation → services → safety → language → identity`
+**brand → navigation → services → colour mode → language → identity**
 
+```text
+1440 px  [#] Sentropic Design System    Foundations  Components    [Search] [Stack] [Theme] [Sun] [EN ▾] [AB]
+1024 px  [#] Sentropic Pages                   Title              [3] [More] [Sun] [EN ▾] [AB]
+ 768 px  [#] Sentropic Remote                                     [Sun] [EN ▾] [AB]
+ 412 px  [#] Sentropic Remote                                     [Menu]
 ```
-1440 px  (S) Sentropic Remote                                   [siren Stop all]  [globe EN]  (FA)
- 768 px  (S) Sentropic Remote                [siren Stop all]  [globe EN]  (FA)
- 412 px  (S) Remote    [siren Stop all] [EN] (FA)
-1440 px  (S) Sentropic Pages  navigation    [message-square 3] [share] [...]  [globe EN]  (FA)
- 412 px  (S) Pages  [menu]  [message-square 3] [...] [EN] (FA)
-```
 
-| Zone | Holds | Never |
-|---|---|---|
-| Brand | logo, « Sentropic », product name; one link to the site's entry | the title of an item, a second logo |
-| Navigation | real destinations of the site; one `menu` button on a narrow screen | empty or placeholder links |
-| Services | what this page lets the reader do; also version, theme, colour mode, external links, « more » | language, account, sign-out |
-| Safety | one button that stops a real effect, only on the sites that have one | a place in a menu, a dead state, an effect without review |
-| Language | `globe` and the current code; French, English, « Browser language » | the account panel |
-| Identity | one round button | e-mail, organisation or sign-out outside its panel |
+| Zone | Content | Exclude |
+| --- | --- | --- |
+| Brand | Square mark and service name linking home | Page controls |
+| Navigation | Product links or the current document title | Page panel toggles |
+| Services | Page actions, search, version, theme, external links and More | Language, account and sign-out |
+| Colour mode | One button for light, dark or the device setting | A choice hidden in More on wide screens |
+| Language | Globe, current code and arrow opening French, English and Browser language | Country flags |
+| Identity | Framed square matching its neighbours, with initials in an inner square or a user icon when signed out | A circle, or personal details and sign-out outside the menu |
 
-**HB-1 Order.** Nothing stands right of identity. Only identity stands right of language. This holds at every width, with menus open or closed. When the bar takes two rows, they are read from top to bottom. No reordering by style. No control appears twice.
+**HB-1 Order.** From 768 px use one row in the order above. Language follows colour mode. Identity, when present, is last. Keep the same document, visual and focus order with menus open or closed. Never render a control twice in the active layout.
 
-**HB-2 Icons first.** Every action of the bar is an icon with a touch area of 44 × 44 px, a tooltip in the reader's language, and an accessible name that says the whole action (« Stop all remote control »). Keyboard focus and a long press show the tooltip and trigger nothing. Visible text in the bar: brand, navigation, language code, a count, the safety label.
+**HB-2 Size and names.** Draw each icon in a 36 × 36 px frame with radius `--st-radius-md`, a 1 px `--st-semantic-border-subtle` border and 8 px between frames. On touch screens the hit area is 44 × 44 px without enlarging the drawing. This rule applies only to bar controls. Give each action a localized tooltip and an accessible name describing the whole action. Focus or a long press reveals the tooltip without activating the action. Only the brand, navigation, language code and counts use visible text in the bar.
 
-**HB-3 Safety.** Icon and label of 1 to 3 words, at every width. One tap shows the review, from any page, menu, drawer or error, before the rest of the page has loaded. The tap never submits. Pressed again, the button returns to the review or to its progress. It is never disabled, and nothing covers it: menus open under the bar, and the review opens in the page.
+**HB-3 Stopping.** Put any stop action inside identity, including in the phone pane. Never put it directly on the bar. Use the power icon, normal text colour and a localized label naming the effect, such as “Stop Remote”. One activation opens a review explaining what stops, what continues and how to resume. Only confirmation sends the request. Use the same name for the action, review and result.
 
-**HB-4 Number.** From 1200 px: 3 services at most, « more » included. Below: 2, « more » included. « More » exists only when it holds something. Each of its lines has an icon and a text.
+**HB-4 Services.** Allow up to three services from 1200 px and two at 768–1199 px, including More. At the middle width put overflow after the first service into More. Show More only with entries, each with an icon and label. Below 768 px move services into the pane by default. A product can reserve up to two phone shortcuts next to Menu using `mobileBar`. Omit those actions from the pane.
 
-**HB-5 Identity.** One component owns sign-in, account and sign-out, with their waiting and failed states. Signed out: `user-round`; it opens the sign-in panel, passkey first, with only the methods that exist. On the sign-in site the same panel is already open in the page. A site that requires sign-in keeps sending the reader there, and back. Signed in: initials; the panel holds name, e-mail, a readable organisation when known, real links only, and sign-out last. A failed sign-out keeps the session and offers to try again. A site without accounts has no identity button, and language is last.
+**HB-5 Identity.** Keep the same button size in both states. Signed out, the user menu offers sign-in with a passkey first and only supported methods. The sign-in page already shows this panel. Keep existing redirects and return destinations. Signed in, show initials on the button. The menu contains name, email, readable organization when known, real links, the optional stop action and sign-out last in normal text colour. Show pending and failure states. A failed sign-out preserves the session and offers retry. Omit identity on sites without accounts.
 
-**HB-6 Language.** The reader's explicit choice, else the first language of the browser's list whose base tag is exactly `fr` or `en`, else French. « Browser language » clears the choice. A detected language is never saved. The same rule and one catalogue serve the page, the components, the names, the tooltips, the errors, the sign-in site and the passkey pages. A change reloads nothing and keeps the text being written, the connection and the control. The language never travels with a credential, a ticket or an address.
+**HB-6 Language.** Use the explicit choice, then the first browser language with base tag `fr` or `en`, then French. Browser language clears the choice. Never save a detected language. Share the catalogue across the page, components, names, tooltips, errors, sign-in and passkey pages. Switch without reloading, losing drafts, disconnecting or moving focus. Keep language separate from credentials, tickets and addresses.
 
-**HB-7 Narrow screens.** What gives way, in this order: services after the first, into « more »; navigation, into its button; brand words, leaving the logo and its name; the last service, into « more »; then a second row, brand and navigation above, the full rest below. Nothing is cut. Safety with its label, language and identity stay together and visible while scrolling, with text at 200 % and with the keyboard open. The bar respects the safe areas of the device.
+**HB-7 Narrow screens.** Below 768 px keep one sticky row with the brand at left, optional shortcuts and Menu at far right. Move the language code and avatar into the right pane. The pane contains navigation, services with icons and labels, colour mode, language and identity including stop and sign-out. Leave part of the page visible. Scroll the pane independently and respect device safe areas. Close with the cross, Escape or an outside tap and restore focus. A page control opens the separate page pane from the left. Opening either pane closes the other. Keep content reachable at 200% text size and with the keyboard open.
 
-**HB-8 Menus and states.** A menu closes with Escape and with a tap outside, and gives the focus back to its button. A tap on the safety button closes any menu and shows the review with that same tap. A service shows pressed, open, busy and count. A wait shows in the button that caused it.
+**HB-8 Menus and states.** Escape and outside taps close a menu and restore focus to its trigger. Expose pressed, open, busy and count states. Show pending work on the originating control.
 
-**HB-9 What a site may not do.** Show a control it has not declared. Style `st-appChrome`, `st-appHeader` or `st-identityMenu`. Change the order. Write a word outside the catalogue. Offer sign-in or sign-out elsewhere.
+**HB-9 Site responsibilities.** Declare all actions, use the shared catalogue and keep sign-in and sign-out inside identity. Use the shared components without private copies of their styles, selectors that restyle them or CSS reordering. This includes the design system site.
 
-**HB-10 Limits.** This rule covers the pages of our sites. It covers neither the windows of the browser nor the passkey sheet of the device. A need that does not fit changes this rule and its test in the design system, never one site.
+**HB-10 Scope.** This rule covers site content. Browser windows and device passkey sheets are outside its scope. Extend the design system rule and tests for new needs.
 
-**Conformance.** For each state, a site declares what its bar must contain: the names, in order, in French and in English. This list is written by hand, never read from the page. Two checks compare the page with it.
+## Conformance
 
-- *Structure*, without a browser: every control of the bar, declared or not; order in the document; missing, unknown or repeated control; account data or sign-out outside identity; text that is not allowed.
-- *Browser*: order of the visible boxes, row by row; order of Tab and Shift+Tab; 44 px; nothing cut, covered or overlapping; menus; a first tap on safety shows the review with no request sent.
+Declare localized names in expected order for each state independently of the rendered page. Check document order, missing, undeclared or duplicate controls, visible labels and the placement of personal details. In a browser check visual order, forward and reverse tabbing, frame and touch sizes, clipping, overlap, menus and the side pane. Verify that opening a stop review sends no request. Compare light and dark renderings to the reference.
 
-Widths 390, 412, 767, 768, 769, 1199, 1200 and 1440 px, in French and English, text at 100 and 200 %. States: signed out, signing in, signed in, signing out, failed, menu open. A check that cannot run fails.
+Test at 390, 412, 767, 768, 769, 1199, 1200 and 1440 px in French and English, at 100% and 200% text size. Cover signed out, signing in, signed in, signing out, failure and open menus. A skipped check cannot establish conformance.
 
-| Site | Services | Safety | Identity |
-|---|---|---|---|
-| Pages | comments with count, share, more | none | signed in or out |
-| Remote | none | Stop all | signed in |
-| Game | sound, help, or none | none | often signed out |
-| Sign-in | none | none | panel open in the page |
+| Site | Services | Stop in identity | Identity |
+| --- | --- | --- | --- |
+| Documentation | Search, framework, theme | None | Signed in or out |
+| Pages | Counted comments, share, more. Only comments stay on the phone bar | None | Signed in or out |
+| Remote | Up to two designated phone shortcuts | Stop Remote | Signed in |
+| Game | Sound, help or none | None | Often signed out |
+| Sign-in | None | None | Panel open on page |

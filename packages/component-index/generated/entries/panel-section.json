@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:17e6abf8eccba1c6611d2aa3b430c58be79f04a01d2b304755c60a1c8473f358",
+      "digest": "sha256:cd99f82748901d88107f0a9ed80b0d1b13fc3f8b18168cac033549f75e79d468",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/PanelSection.svelte",
@@ -13,7 +13,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:4b0443647ee206e9a3b8e32132614b9f6c2806874b92977af46b11b82dc05e90",
+      "digest": "sha256:4a4f7d50ebb0621b0e8cd1cf2106cfb29368d85dbc9afe2c43d1c66db3ff1c0c",
       "framework": "react",
       "package": "@sentropic/design-system-react",
       "path": "packages/components-react/src/PanelSection.tsx",
@@ -21,7 +21,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:153983446a99965b9c28d0ffa92d6d01b8af6e933d336828965128171ec3ee2d",
+      "digest": "sha256:c230171195ca7dbf2a51e050be4593fd008bc48df25b56e8fdc481cd80085de1",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/PanelSection.vue",
@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:04027a1be48b2629cd41a50132fdfd6d857386e4fdc15424609f8c5104935912",
+      "digest": "sha256:8d2a89bfa5a606483a2dad47505a74736369dcc1f6efe733ff6c08b3fa63914b",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/PanelSection.ts",
@@ -40,7 +40,7 @@
     "en": "One PanelStack section: collapsible header and scroll-owning body.",
     "fr": "Section d'un PanelStack : en-tête repliable et corps propriétaire du défilement."
   },
-  "digest": "sha256:2079a6643acf956596ba2020d72a556c28821ba991fa6049638c813ffc8461a5",
+  "digest": "sha256:f48c27c4d7f2738cb75d26a9f4c19db7dceb96600806394d6372c93ff8a5f261",
   "displayName": "PanelSection",
   "format": "component-entry/v1",
   "frameworks": [

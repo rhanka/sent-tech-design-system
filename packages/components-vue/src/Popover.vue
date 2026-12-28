@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onUnmounted, ref, watch } from 'vue';
+import { listenPopoverEscape } from './modal-layer.js';
 import { classNames } from './classNames.js';
 
 export type PopoverPlacement = 'top' | 'right' | 'bottom' | 'left';
@@ -33,29 +34,23 @@ function onMouseDown(event: MouseEvent) {
   if (target && hostRef.value && !hostRef.value.contains(target)) setOpen(false);
 }
 
-function onKeyDown(event: KeyboardEvent) {
-  if (event.key === 'Escape') {
-    event.preventDefault();
-    setOpen(false);
-  }
-}
+watch([hostRef, isOpen], ([host, open], _, cleanup) => {
+  if (host && open) cleanup(listenPopoverEscape(host, () => setOpen(false)));
+});
 
 watch(
   () => isOpen(),
   (open) => {
     if (open) {
       document.addEventListener('mousedown', onMouseDown);
-      document.addEventListener('keydown', onKeyDown);
     } else {
       document.removeEventListener('mousedown', onMouseDown);
-      document.removeEventListener('keydown', onKeyDown);
     }
   },
 );
 
 onUnmounted(() => {
   document.removeEventListener('mousedown', onMouseDown);
-  document.removeEventListener('keydown', onKeyDown);
 });
 defineSlots<{ "trigger"?: () => unknown; "default"?: () => unknown; "content"?: () => unknown }>();
 </script>

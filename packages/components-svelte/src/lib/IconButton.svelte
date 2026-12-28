@@ -1,6 +1,7 @@
-<script lang="ts">
+<script lang="ts" generics="Label extends string = string">
+  import "./icon-link.css";
   import type { Snippet } from "svelte";
-  import type { HTMLButtonAttributes } from "svelte/elements";
+  import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";
 
   /**
    * Icon-only button primitive with a mandatory `aria-label` and a >= 44 x 44 px
@@ -11,26 +12,37 @@
    * prefer {@link LabelledIconButton} so the tooltip and accessible name stay
    * paired.
    */
-  type IconButtonProps = Omit<HTMLButtonAttributes, "class" | "type" | "aria-label"> & {
-    "aria-label": string;
+  interface IconButtonBase {
     size?: "sm" | "md" | "lg" | "touch";
     variant?: "ghost" | "secondary" | "danger";
-    type?: "button" | "submit" | "reset";
-    disabled?: boolean;
     class?: string;
     children: Snippet;
-  };
+  }
+
+  // Keep the accessible name generic so the emitted component signature
+  // doesn't expand keyof across two native attribute maps including data-*.
+  type OwnKey = keyof IconButtonBase | "aria-label" | "type" | "disabled" | "href";
+  interface ButtonProps extends IconButtonBase, Omit<HTMLButtonAttributes, OwnKey> {
+    href?: never;
+    type?: "button" | "submit" | "reset";
+    disabled?: boolean;
+  }
+  interface LinkProps extends IconButtonBase, Omit<HTMLAnchorAttributes, OwnKey> {
+    href: string;
+    type?: never;
+    disabled?: never;
+  }
+  type IconButtonProps<Name extends string = string> = { "aria-label": Name } & (ButtonProps | LinkProps);
 
   let {
     "aria-label": ariaLabel,
     size = "md",
     variant = "ghost",
     type = "button",
-    disabled = false,
     class: className,
     children,
     ...rest
-  }: IconButtonProps = $props();
+  }: IconButtonProps<Label> = $props();
 
   const classes = () =>
     ["st-iconButton", `st-iconButton--${size}`, `st-iconButton--${variant}`, className]
@@ -38,15 +50,17 @@
       .join(" ");
 </script>
 
-<button
-  {...rest}
-  class={classes()}
-  {type}
-  {disabled}
-  aria-label={ariaLabel}
->
-  {@render children()}
-</button>
+{#if !rest.disabled && rest.href !== undefined}
+  {@const { disabled, ...link } = rest}
+  <a {...link} class={classes()} aria-label={ariaLabel}>
+    {@render children()}
+  </a>
+{:else}
+  {@const { href, disabled = false, ...button } = rest}
+  <button {...button} class={classes()} {type} {disabled} aria-label={ariaLabel}>
+    {@render children()}
+  </button>
+{/if}
 
 <style>
   .st-iconButton {
