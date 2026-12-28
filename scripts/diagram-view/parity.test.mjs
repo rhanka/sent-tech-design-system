@@ -17,6 +17,8 @@ test("the five public opt-in entries share one DiagramView contract", () => {
     const barrel = read(src + "diagram-view/index.ts");
     assert.match(barrel, /export \{ DiagramView[ ,}]/);
     assert.match(barrel, /DiagramViewProps/);
+    for (const type of ["ViewEditingCapability", "ViewBinding", "ViewSnapshot", "EditorExitReason"])
+      assert.match(barrel, new RegExp("export type \\{[^}]*\\b" + type + "\\b"));
     assert.doesNotMatch(read(src + "index.ts"), /\/diagram-view|\/DiagramView\.js/);
   }
   // The versioned component index has four native cells. Preact tracks
@@ -25,11 +27,15 @@ test("the five public opt-in entries share one DiagramView contract", () => {
   assert.deepEqual(row.frameworks, standard);
   const { frameworks: contracts } = JSON.parse(read("component-index/generated/contracts/diagram-view.json"));
   for (const name of standard) {
-    assert.deepEqual(contracts[name].events.map(e => e.name), ["onCollapsedChange", "onNavigate", "onSelect"]);
+    assert.deepEqual(contracts[name].events.map(e => e.name),
+      ["onCollapsedChange", "onDone", "onEditorError", "onNavigate", "onSelect", "onSnapshot"]);
+    assert.ok(contracts[name].props.properties.editing);
     assert.deepEqual(Object.keys(contracts[name].props.properties), Object.keys(contracts.svelte.props.properties));
   }
   const preact = JSON.parse(read("components-preact/coverage-manifest.json")).modules;
-  assert.equal(preact.find(m => m.module === "DiagramView").subpath, "./diagram-view");
+  const module = preact.find(m => m.module === "DiagramView");
+  assert.equal(module.subpath, "./diagram-view");
+  assert.deepEqual(module.lazyModules, ["src/diagram-view/Tools.tsx"]);
 });
 
 test("both JSX packages bind the same props, controls and handlers", () => {
@@ -37,4 +43,7 @@ test("both JSX packages bind the same props, controls and handlers", () => {
   const react = read("components-react/src/DiagramView.tsx");
   const component = code => code.slice(code.indexOf("  const props: Record<string, unknown>"));
   assert.equal(component(emitted), component(react));
+  const tools = "diagram-view/Tools.tsx";
+  assert.equal(rewriteSpecifiers(read("components-preact/src/" + tools), tools).text,
+    read("components-react/src/" + tools));
 });

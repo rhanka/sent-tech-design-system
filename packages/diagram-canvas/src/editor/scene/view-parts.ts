@@ -11,6 +11,7 @@ import { refuse } from "../messages.js";
 export interface ViewPart extends EditorSceneSubpart {
   /** CSS pixels relative to the scroll viewport. Bounds stay in world units. */
   readonly css: Rect;
+  readonly ownerOccurrence?: OccurrenceRef;
   readonly originals?: readonly OccurrenceRef[];
   readonly outline?: string;
   readonly points?: readonly Point[];
@@ -93,7 +94,8 @@ export function viewParts(plan: ViewPlan, view: ViewDocument, viewport: EditorVi
     const box = boxes.get(port.ownerOccurrence);
     if (!box) continue;
     const { x, y } = portPoint(box, port);
-    add({ occurrence: port.id, id: port.id + ":port", kind: "port", bounds: { x: x - 6, y: y - 6, width: 12, height: 12 } });
+    add({ occurrence: port.id, ownerOccurrence: port.ownerOccurrence, id: port.id + ":port", kind: "port",
+      bounds: { x: x - 6, y: y - 6, width: 12, height: 12 } });
   }
   for (const link of plan.facts.links) {
     const originals = link.originals?.map(id => view.relationOccurrences[id]!.id);

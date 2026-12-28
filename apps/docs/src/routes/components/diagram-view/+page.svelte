@@ -7,6 +7,7 @@
   import { framework, FRAMEWORKS } from "$lib/framework.svelte";
   import { locale } from "$lib/locale.svelte";
   import { mountView, type ViewFramework } from "./mount";
+  import { libraryDemo } from "./editing";
 
   const fr = $derived(locale.value === "fr");
   const tabs = [...FRAMEWORKS, { id: "preact", label: "Preact" }] as const;
@@ -20,16 +21,24 @@
     }
   }
   let example = $state("workflow");
+  const editable = $derived(example === "library" || example === "publishing");
+  const demos = $derived({ library: libraryDemo(false, fr), publishing: libraryDemo(true, fr) });
   let notation = $state<NotationId>("atlas");
   const current = $derived(viewExamples.find(f => f.id === example)!);
   const names = { atlas: "Atlas", archimate: "ArchiMate", simple: "Simple", bpmn: "BPMN" };
   let action = $state("");
-  const props = $derived<DiagramViewProps>({
-    scene: current.graph, title: current.title, layout: current.layout, label: current.label,
-    notation, locale: locale.value, prefix: "gallery-",
-    onSelect: id => action = (fr ? "Sélection · " : "Selected · ") + id,
-    onNavigate: id => action = (fr ? "Appel · " : "Call · ") + id,
-    onCollapsedChange: ids => action = (fr ? "Groupes repliés · " : "Collapsed groups · ") + ids.length,
+  const props = $derived.by<DiagramViewProps>(() => {
+    if (example === "library" || example === "publishing") {
+      void active;
+      return demos[example]();
+    }
+    return {
+      scene: current.graph, title: current.title, layout: current.layout, label: current.label,
+      notation, locale: locale.value, prefix: "gallery-",
+      onSelect: id => action = (fr ? "Sélection · " : "Selected · ") + id,
+      onNavigate: id => action = (fr ? "Appel · " : "Call · ") + id,
+      onCollapsedChange: ids => action = (fr ? "Groupes repliés · " : "Collapsed groups · ") + ids.length,
+    };
   });
 
   let host = $state<HTMLDivElement>();
@@ -56,6 +65,38 @@
   });
 
   const sample = $derived.by(() => {
+    if (editable) {
+      const setup = `import { DiagramView, type ViewEditingCapability } from "@sentropic/design-system-${active}/diagram-view";
+import { sourceForView } from "@sentropic/diagram-canvas/views/host";
+import "@sentropic/diagram-canvas/views/host.css";
+import { binding } from "./project";
+
+const scene = sourceForView(binding.project, binding.activeViewId);
+const editing: ViewEditingCapability = {
+  enabled: true, binding,
+  load: async profile => (await import("@sentropic/diagram-canvas/editor/controller")).bundle(profile)
+};`;
+      const attrs = `prefix="library-" locale="${locale.value}" title="${props.title}"`;
+      if (active === "angular") return `${setup}
+import { Component } from "@angular/core";
+@Component({
+  imports: [DiagramView],
+  template: '<st-diagram-view [scene]="scene" [editing]="editing" ${attrs} />'
+})
+export class Example { scene = scene; editing = editing; }`;
+      if (active === "vue") return `<script setup lang="ts">
+${setup}
+<\/script>
+<template><DiagramView :scene="scene" :editing="editing" ${attrs} /></template>`;
+      if (active === "svelte") return `<script lang="ts">
+${setup}
+<\/script>
+<DiagramView {scene} {editing} ${attrs} />`;
+      return `${setup}
+export function Example() {
+  return <DiagramView scene={scene} editing={editing} ${attrs} />;
+}`;
+    }
     const imports = `import { DiagramView } from "@sentropic/design-system-${active}/diagram-view";
 import { viewExamples } from "@sentropic/diagram-canvas/views/examples";
 import "@sentropic/diagram-canvas/views/host.css";`;
@@ -106,15 +147,17 @@ export function Example() {
   </section>
   <div class="choices">
     <Select label={fr ? "Exemple" : "Example"} bind:value={example}>
+      <option value="library">{fr ? "Bibliothèque · Modifier avec Atlas" : "Library · Edit with Atlas"}</option>
+      <option value="publishing">{fr ? "Publications · Modifier avec ArchiMate" : "Publishing · Edit with ArchiMate"}</option>
       {#each viewExamples as item}
         <option value={item.id}>{item.title}</option>
       {/each}
     </Select>
-    <Select label="Notation" bind:value={notation}>
+    {#if !editable}<Select label="Notation" bind:value={notation}>
       {#each Object.entries(names) as [id, name]}<option value={id}>{name}</option>{/each}
-    </Select>
+    </Select>{/if}
   </div>
-  <section class="example" aria-label={current.title}>
+  <section class="example" aria-label={props.title}>
     <ContentSwitcher size="sm" label="Framework" items={tabs.map(f => ({ value: f.id, label: f.label }))}
       value={active} onchange={choose} />
     <div class="preview" role="tabpanel" aria-label={active}>
@@ -124,7 +167,7 @@ export function Example() {
         <div bind:this={host}></div>
       {/if}
       {#if failure}<p role="alert">{failure}</p>{/if}
-      <output>{action}</output>
+      {#if !editable}<output>{action}</output>{/if}
     </div>
     <details>
       <summary>{fr ? "Voir le code" : "View code"} ({tabs.find(t => t.id === active)?.label})</summary>
@@ -132,14 +175,18 @@ export function Example() {
     </details>
   </section>
 
+  <h2>{fr ? "Modifier un dessin" : "Edit a drawing"}</h2>
+  <p>{fr
+    ? "Choisissez Bibliothèque ou Publications, puis Modifier. Sélectionnez une carte pour la renommer, changer son type ou la déplacer avec Maj et les flèches. Appuyez sur C et choisissez deux extrémités pour les relier. Enregistrer conserve le dessin pendant votre visite. Terminer ferme les outils."
+    : "Choose Library or Publishing, then Edit. Select a card to rename it, change its type or move it with Shift and the arrow keys. Press C and choose two ends to connect them. Save keeps the drawing for this visit. Done closes the tools."}</p>
   <h2>{fr ? "Explorer le dessin" : "Explore the drawing"}</h2>
   <p>{fr
     ? "Tab atteint les cartes et leurs commandes. Entrée ou Espace active la sélection, le repli ou l’appel. Utilisez + et − pour zoomer, les flèches pour déplacer la vue, 0 pour ajuster et 1 pour la taille réelle."
     : "Tab to cards and controls. Enter or Space selects a card, folds a group or follows a call. Use + and − to zoom, arrows to pan, 0 to fit and 1 for actual size."}</p>
   <h2>{fr ? "Intégration" : "Integration"}</h2>
   <p>{fr
-    ? "Chargez le thème et les styles du composant Button. Donnez à chaque vue un prefix unique, identique sur le serveur et le client. La propriété scene accepte un graphe, un document avec sa vue facultative, du XML BPMN ou le résultat de readBpmn. Atlas est la notation par défaut d’un graphe. Le profil d’un document peut définir une autre notation."
-    : "Load the theme and Button styles. Give each view a unique prefix that stays the same on server and client. The scene prop accepts a graph, a document with an optional view, BPMN XML or the result of readBpmn. A plain graph defaults to Atlas. A document profile can specify a different notation."}</p>
+    ? "Chargez le thème et les styles de Button. Pour l’édition, incluez également les styles de Input et Select. Donnez à chaque vue un prefix unique, identique sur le serveur et le client. La propriété scene accepte un graphe, un document avec sa vue facultative, du XML BPMN ou le résultat de readBpmn. Atlas est la notation par défaut d’un graphe. Le profil d’un document peut définir une autre notation."
+    : "Load the theme and Button styles. For editing, also include the Input and Select styles. Give each view a unique prefix that stays the same on server and client. The scene prop accepts a graph, a document with an optional view, BPMN XML or the result of readBpmn. A plain graph defaults to Atlas. A document profile can specify a different notation."}</p>
   <p>{fr
     ? "Pour piloter la vue, passez collapsed et selected puis appliquez les valeurs reçues par onCollapsedChange et onSelect. Omettez ces propriétés pour laisser la vue gérer son état. Vérifiez l’identifiant transmis à onNavigate dans votre liste de processus autorisés. Les libellés générés suivent locale et les substitutions de labels."
     : "To control the view, pass collapsed and selected and apply values from onCollapsedChange and onSelect. Omit these props to keep state local. Check the id from onNavigate against your allowed processes. Generated labels follow locale and the overrides in labels."}</p>

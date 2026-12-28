@@ -75,7 +75,10 @@ export function localizedName(locale: string | undefined, profile: string, id: s
 
 export function reason(locale: string | undefined, code: string, original?: EditorReason): EditorReason {
   const french = locale?.toLowerCase().startsWith("fr");
-  const message = french ? (messages[code] ?? messages.invalid)![1] : original?.message ?? (messages[code] ?? messages.invalid)![0];
+  // Pack diagnostics may include internal references. Keep them in refs,
+  // never in the message read aloud by a host.
+  const message = !french && code === "matrix-violation" && original ? original.message
+    : (messages[code] ?? messages.invalid)![french ? 1 : 0];
   return { ...original, code, message };
 }
 

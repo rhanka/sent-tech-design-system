@@ -28,6 +28,7 @@
       "import": "./dist/views/host.js"
     },
     "./views/host.css": "./contracts/host.css",
+    "./editor/controls.css": "./contracts/controls.css",
     "./views/bpmn.css": "./contracts/bpmn.css",
     "./views": {
       "types": "./dist/views/index.d.ts",
@@ -137,7 +138,7 @@
   },
   "types": "./dist/index.d.ts",
   "main": "./dist/index.js",
-  "sideEffects": false,
+  "sideEffects": ["**/*.css"],
   "dependencies": {
     "@sentropic/diagram-core": "0.23.0"
   },

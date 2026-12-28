@@ -1,13 +1,55 @@
 {
   "componentId": "diagram-view",
   "contractSource": "derived",
-  "digest": "sha256:faef4d55058f9ea7cfb6810ba4d5d546e3fcc80ccaf8fadbba57d11fb6166012",
-  "entryDigest": "sha256:549aa054f4437318d1a8419e31b5a03c4aea3c1e81a8b46d117197ef86dd0dd3",
+  "digest": "sha256:77ca263ee01105760284c067d2431803011507c58804b099a1f5ceb0d01941c1",
+  "entryDigest": "sha256:b4c831e56c22604587d768f08c86da706a01d8849246ca7360362c0f3eb9ab87",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
       "bindable": [],
       "dropped": [
+        {
+          "kind": "function",
+          "name": "EditorStorage.compareAndSwap",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(expected: string | null, next: string) => Promise<boolean>"
+        },
+        {
+          "kind": "function",
+          "name": "EditorStorage.load",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => Promise<string | null>"
+        },
+        {
+          "kind": "function",
+          "name": "ViewEditingCapability.claim",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(ids: readonly string[]) => boolean"
+        },
+        {
+          "kind": "function",
+          "name": "ViewEditingCapability.load",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(profile: `${string}@${number}`) => Promise<{ pack: EditorPack<`${string}@${number}`>; attach: (input: ViewAttachInput) => Promise<ViewController>; openTools: (entry: Entry, capability: ViewEditingCapability, bridge: Bridge, saved?: { ...; } | undefined) => Promise<...>; }>"
+        },
+        {
+          "kind": "function",
+          "name": "ViewEditingCapability.now",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => number"
+        },
+        {
+          "kind": "function",
+          "name": "ViewEditingCapability.presence",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(id: OccurrenceRef | undefined) => void"
+        },
+        {
+          "kind": "function",
+          "name": "ViewEditingCapability.release",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(ids: readonly string[]) => void"
+        },
         {
           "kind": "function",
           "name": "ViewLabels.collapse",
@@ -64,6 +106,18 @@
         },
         {
           "kind": "function",
+          "name": "onDone",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(reason: EditorExitReason) => void"
+        },
+        {
+          "kind": "function",
+          "name": "onEditorError",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(message: string) => void"
+        },
+        {
+          "kind": "function",
           "name": "onNavigate",
           "reason": "function surface has no JSON Schema form",
           "sourceType": "(id: string) => void"
@@ -73,6 +127,12 @@
           "name": "onSelect",
           "reason": "function surface has no JSON Schema form",
           "sourceType": "(id: string) => void"
+        },
+        {
+          "kind": "function",
+          "name": "onSnapshot",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(snapshot: ViewSnapshot) => void"
         }
       ],
       "events": [
@@ -86,6 +146,23 @@
           }
         },
         {
+          "name": "onDone",
+          "payload": {
+            "enum": [
+              "user",
+              "revoked",
+              "replaced",
+              "disposed"
+            ]
+          }
+        },
+        {
+          "name": "onEditorError",
+          "payload": {
+            "type": "string"
+          }
+        },
+        {
           "name": "onNavigate",
           "payload": {
             "type": "string"
@@ -95,6 +172,44 @@
           "name": "onSelect",
           "payload": {
             "type": "string"
+          }
+        },
+        {
+          "name": "onSnapshot",
+          "payload": {
+            "additionalProperties": false,
+            "properties": {
+              "canRedo": {
+                "type": "boolean"
+              },
+              "canUndo": {
+                "type": "boolean"
+              },
+              "change": {
+                "$ref": "#/$defs/Change"
+              },
+              "dirty": {
+                "type": "boolean"
+              },
+              "head": {
+                "$ref": "#/$defs/EditorHead"
+              },
+              "project": {
+                "$ref": "#/$defs/EditorProjectV2"
+              },
+              "sequence": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "canRedo",
+              "canUndo",
+              "dirty",
+              "head",
+              "project",
+              "sequence"
+            ],
+            "type": "object"
           }
         }
       ],
@@ -322,6 +437,10 @@
                 "description": "Host of an attached component (BPMN application box). It moves with it and is never routed to.",
                 "type": "string"
               },
+              "authored": {
+                "$ref": "#/$defs/Rect",
+                "description": "World rectangle of a retained occurrence. A fold never rewrites it."
+              },
               "body": {
                 "type": "string"
               },
@@ -339,6 +458,10 @@
                 "type": "string"
               },
               "id": {
+                "type": "string"
+              },
+              "junctionFor": {
+                "description": "Projection-only meeting point of a repeated-role association.",
                 "type": "string"
               },
               "kicker": {
@@ -518,6 +641,58 @@
             ],
             "type": "object"
           },
+          "Change": {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "enum": [
+                  "select",
+                  "add",
+                  "connect",
+                  "move",
+                  "fold",
+                  "edit-label",
+                  "retype",
+                  "remove",
+                  "show-existing",
+                  "undo",
+                  "redo",
+                  "review"
+                ]
+              },
+              "actor": {
+                "type": "string"
+              },
+              "affected": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "after": {
+                "$ref": "#/$defs/EditorHead"
+              },
+              "before": {
+                "$ref": "#/$defs/EditorHead"
+              },
+              "committedAt": {
+                "type": "number"
+              },
+              "receipt": {
+                "$ref": "#/$defs/EditorReceipt"
+              }
+            },
+            "required": [
+              "action",
+              "actor",
+              "affected",
+              "after",
+              "before",
+              "committedAt",
+              "receipt"
+            ],
+            "type": "object"
+          },
           "DataAssociation": {
             "additionalProperties": false,
             "properties": {
@@ -548,6 +723,68 @@
               "kind",
               "owner",
               "sources"
+            ],
+            "type": "object"
+          },
+          "DiagramPlacement": {
+            "additionalProperties": false,
+            "properties": {
+              "documentId": {
+                "type": "string"
+              },
+              "layoutMode": {
+                "enum": [
+                  "manual",
+                  "rank",
+                  "bands"
+                ]
+              },
+              "locks": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/DiagramPlacementLock"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "schema": {
+                "const": "ds:diagram-placement/1"
+              },
+              "viewId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "documentId",
+              "layoutMode",
+              "locks",
+              "schema",
+              "viewId"
+            ],
+            "type": "object"
+          },
+          "DiagramPlacementLock": {
+            "additionalProperties": false,
+            "properties": {
+              "h": {
+                "type": "number"
+              },
+              "occurrence": {
+                "type": "string"
+              },
+              "w": {
+                "type": "number"
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "occurrence",
+              "x",
+              "y"
             ],
             "type": "object"
           },
@@ -589,6 +826,28 @@
           "DocumentSource": {
             "additionalProperties": false,
             "properties": {
+              "authored": {
+                "additionalProperties": false,
+                "description": "Explicit opt-in to retained coordinates. Other sources keep computed placement.",
+                "properties": {
+                  "placement": {
+                    "$ref": "#/$defs/DiagramPlacement"
+                  },
+                  "presentation": {
+                    "$ref": "#/$defs/DiagramPresentation"
+                  },
+                  "summary": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              },
+              "closed": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "document": {
                 "$ref": "#/$defs/SemanticDocument"
               },
@@ -599,6 +858,220 @@
             "required": [
               "document"
             ],
+            "type": "object"
+          },
+          "EditorHead": {
+            "additionalProperties": false,
+            "properties": {
+              "packVersion": {
+                "type": "string"
+              },
+              "profile": {
+                "type": "string"
+              },
+              "projectDigest": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "number"
+              },
+              "sequence": {
+                "type": "number"
+              },
+              "viewHeads": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "properties": {},
+                "type": "object"
+              }
+            },
+            "required": [
+              "packVersion",
+              "profile",
+              "projectDigest",
+              "revision",
+              "sequence",
+              "viewHeads"
+            ],
+            "type": "object"
+          },
+          "EditorProjectV1": {
+            "additionalProperties": false,
+            "properties": {
+              "constraints": {
+                "additionalProperties": {},
+                "properties": {},
+                "type": "object"
+              },
+              "document": {
+                "$ref": "#/$defs/SemanticDocument"
+              },
+              "folds": {
+                "additionalProperties": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "placements": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/DiagramPlacement"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "presentations": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/DiagramPresentation"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "profile": {
+                "type": "string"
+              },
+              "projectId": {
+                "type": "string"
+              },
+              "schema": {
+                "const": "ds:diagram-editor-project/1"
+              },
+              "views": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/ViewDocument"
+                },
+                "properties": {},
+                "type": "object"
+              }
+            },
+            "required": [
+              "document",
+              "folds",
+              "placements",
+              "presentations",
+              "profile",
+              "projectId",
+              "schema",
+              "views"
+            ],
+            "type": "object"
+          },
+          "EditorProjectV2": {
+            "additionalProperties": false,
+            "properties": {
+              "constraints": {
+                "additionalProperties": {},
+                "properties": {},
+                "type": "object"
+              },
+              "document": {
+                "$ref": "#/$defs/SemanticDocument"
+              },
+              "folds": {
+                "additionalProperties": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "placements": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/DiagramPlacement"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "presentations": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/DiagramPresentation"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "profile": {
+                "type": "string"
+              },
+              "projectId": {
+                "type": "string"
+              },
+              "schema": {
+                "const": "ds:diagram-editor-project/2"
+              },
+              "settings": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/ViewSettings"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "views": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/ViewDocument"
+                },
+                "properties": {},
+                "type": "object"
+              }
+            },
+            "required": [
+              "document",
+              "folds",
+              "placements",
+              "presentations",
+              "profile",
+              "projectId",
+              "schema",
+              "settings",
+              "views"
+            ],
+            "type": "object"
+          },
+          "EditorReceipt": {
+            "additionalProperties": false,
+            "properties": {
+              "candidateDigest": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "undo",
+                  "redo",
+                  "gesture",
+                  "proposal"
+                ]
+              },
+              "opId": {
+                "type": "string"
+              },
+              "requestDigest": {
+                "type": "string"
+              },
+              "reviewedBase": {
+                "type": "string"
+              },
+              "sequence": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "candidateDigest",
+              "kind",
+              "opId",
+              "requestDigest",
+              "reviewedBase",
+              "sequence"
+            ],
+            "type": "object"
+          },
+          "EditorStorage": {
+            "additionalProperties": false,
+            "properties": {},
             "type": "object"
           },
           "Entity": {
@@ -929,8 +1402,8 @@
               "align": {
                 "description": "Optional alignment (`diagram-presentation@2`, DE-1).",
                 "enum": [
-                  "center",
-                  "left"
+                  "left",
+                  "center"
                 ]
               },
               "categoryRef": {
@@ -1099,6 +1572,39 @@
           "Link": {
             "additionalProperties": false,
             "properties": {
+              "authored": {
+                "additionalProperties": false,
+                "properties": {
+                  "bends": {
+                    "items": {
+                      "$ref": "#/$defs/Vec"
+                    },
+                    "type": "array"
+                  },
+                  "fromPort": {
+                    "$ref": "#/$defs/PortOccurrence"
+                  },
+                  "member": {
+                    "type": "number"
+                  },
+                  "originals": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "relation": {
+                    "$ref": "#/$defs/Relation"
+                  },
+                  "toPort": {
+                    "$ref": "#/$defs/PortOccurrence"
+                  }
+                },
+                "required": [
+                  "originals"
+                ],
+                "type": "object"
+              },
               "colour": {
                 "type": "string"
               },
@@ -1498,12 +2004,12 @@
               },
               "refKind": {
                 "enum": [
-                  "document",
+                  "occurrence",
+                  "port",
                   "entity",
                   "relation",
-                  "port",
+                  "document",
                   "resource",
-                  "occurrence",
                   "view"
                 ]
               },
@@ -1845,10 +2351,8 @@
               "arrowhead": {
                 "description": "Target arrowhead word.\nAbsent means default arrow and is preserved byte-for-byte.",
                 "enum": [
-                  "open",
-                  "diamond",
-                  "none",
                   "arrow",
+                  "none",
                   "arrow-open",
                   "arrow-open-sm",
                   "arrow-half-open",
@@ -1856,7 +2360,9 @@
                   "diamond-filled",
                   "diamond-hollow",
                   "dot-filled",
-                  "hollow"
+                  "open",
+                  "hollow",
+                  "diamond"
                 ]
               },
               "emphasis": {
@@ -1881,8 +2387,8 @@
               "startArrowhead": {
                 "description": "Source arrowhead registry word. Absent uses the default of no source marker.",
                 "enum": [
-                  "none",
                   "arrow",
+                  "none",
                   "arrow-open",
                   "arrow-open-sm",
                   "arrow-half-open",
@@ -2938,12 +3444,12 @@
                         },
                         "refKind": {
                           "enum": [
-                            "document",
+                            "occurrence",
+                            "port",
                             "entity",
                             "relation",
-                            "port",
+                            "document",
                             "resource",
-                            "occurrence",
                             "view"
                           ]
                         },
@@ -3314,6 +3820,96 @@
             ],
             "type": "object"
           },
+          "ViewEditingCapability": {
+            "additionalProperties": false,
+            "properties": {
+              "binding": {
+                "additionalProperties": false,
+                "properties": {
+                  "activeViewId": {
+                    "type": "string"
+                  },
+                  "actor": {
+                    "type": "string"
+                  },
+                  "allowedActions": {
+                    "items": {
+                      "enum": [
+                        "select",
+                        "add",
+                        "connect",
+                        "move",
+                        "fold",
+                        "edit-label",
+                        "retype",
+                        "remove",
+                        "show-existing",
+                        "undo",
+                        "redo",
+                        "review"
+                      ]
+                    },
+                    "type": "array"
+                  },
+                  "baseDigest": {
+                    "type": "string"
+                  },
+                  "coverage": {
+                    "enum": [
+                      "complete",
+                      "local-only"
+                    ]
+                  },
+                  "documentId": {
+                    "type": "string"
+                  },
+                  "packVersion": {
+                    "type": "string"
+                  },
+                  "profile": {
+                    "type": "string"
+                  },
+                  "project": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/EditorProjectV1"
+                      },
+                      {
+                        "$ref": "#/$defs/EditorProjectV2"
+                      }
+                    ]
+                  },
+                  "projectId": {
+                    "type": "string"
+                  },
+                  "storage": {
+                    "$ref": "#/$defs/EditorStorage"
+                  }
+                },
+                "required": [
+                  "activeViewId",
+                  "actor",
+                  "allowedActions",
+                  "coverage",
+                  "documentId",
+                  "packVersion",
+                  "profile",
+                  "project",
+                  "projectId",
+                  "storage"
+                ],
+                "type": "object"
+              },
+              "enabled": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "binding",
+              "enabled"
+            ],
+            "type": "object"
+          },
           "ViewLabels": {
             "additionalProperties": false,
             "properties": {
@@ -3497,6 +4093,80 @@
             },
             "type": "object"
           },
+          "ViewSettings": {
+            "additionalProperties": false,
+            "properties": {
+              "defaults": {
+                "additionalProperties": false,
+                "properties": {
+                  "layout": {
+                    "enum": [
+                      "sequence",
+                      "class",
+                      "tree",
+                      "timeline",
+                      "erd",
+                      "workflow",
+                      "dataflow",
+                      "lifecycle",
+                      "architecture",
+                      "file"
+                    ]
+                  },
+                  "notation": {
+                    "enum": [
+                      "bpmn",
+                      "simple",
+                      "atlas",
+                      "archimate"
+                    ]
+                  }
+                },
+                "required": [
+                  "layout",
+                  "notation"
+                ],
+                "type": "object"
+              },
+              "inactive": {},
+              "layout": {
+                "enum": [
+                  "sequence",
+                  "class",
+                  "tree",
+                  "timeline",
+                  "erd",
+                  "workflow",
+                  "dataflow",
+                  "lifecycle",
+                  "architecture",
+                  "file"
+                ]
+              },
+              "notation": {
+                "enum": [
+                  "bpmn",
+                  "simple",
+                  "atlas",
+                  "archimate"
+                ]
+              },
+              "summary": {
+                "type": "boolean"
+              },
+              "version": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "defaults",
+              "inactive",
+              "layout",
+              "notation",
+              "version"
+            ],
+            "type": "object"
+          },
           "VisualGroup": {
             "additionalProperties": false,
             "properties": {
@@ -3529,6 +4199,9 @@
             },
             "type": "array"
           },
+          "editing": {
+            "$ref": "#/$defs/ViewEditingCapability"
+          },
           "label": {
             "type": "number"
           },
@@ -3537,8 +4210,8 @@
           },
           "layout": {
             "enum": [
-              "class",
               "sequence",
+              "class",
               "tree",
               "timeline",
               "erd",
@@ -3615,6 +4288,18 @@
           "sourceType": "EntityRef"
         },
         {
+          "name": "DiagramPlacement.documentId",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "DocumentRef"
+        },
+        {
+          "name": "DiagramPlacement.locks",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/DiagramPlacementLock\"}",
+          "sourceType": "Readonly<Record<string, DiagramPlacementLock>>"
+        },
+        {
           "name": "DiagramPresentation.entities",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"$ref\":\"#/$defs/EntityPresentation\"}",
@@ -3625,6 +4310,78 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"$ref\":\"#/$defs/LegendPresentation\"}",
           "sourceType": "Readonly<Record<string, LegendPresentation>>"
+        },
+        {
+          "name": "EditorHead.viewHeads",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "Readonly<Record<string, string>>"
+        },
+        {
+          "name": "EditorProjectV1.constraints",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{}",
+          "sourceType": "Readonly<Record<string, unknown>>"
+        },
+        {
+          "name": "EditorProjectV1.folds",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"array\",\"items\":{\"type\":\"string\"}}",
+          "sourceType": "Readonly<Record<string, readonly OccurrenceRef[]>>"
+        },
+        {
+          "name": "EditorProjectV1.placements",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/DiagramPlacement\"}",
+          "sourceType": "Readonly<Record<string, DiagramPlacement>>"
+        },
+        {
+          "name": "EditorProjectV1.presentations",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/DiagramPresentation\"}",
+          "sourceType": "Readonly<Record<string, DiagramPresentation>>"
+        },
+        {
+          "name": "EditorProjectV1.views",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/ViewDocument\"}",
+          "sourceType": "Readonly<Record<string, ViewDocument>>"
+        },
+        {
+          "name": "EditorProjectV2.constraints",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{}",
+          "sourceType": "Readonly<Record<string, unknown>>"
+        },
+        {
+          "name": "EditorProjectV2.folds",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"array\",\"items\":{\"type\":\"string\"}}",
+          "sourceType": "Readonly<Record<string, readonly OccurrenceRef[]>>"
+        },
+        {
+          "name": "EditorProjectV2.placements",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/DiagramPlacement\"}",
+          "sourceType": "Readonly<Record<string, DiagramPlacement>>"
+        },
+        {
+          "name": "EditorProjectV2.presentations",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/DiagramPresentation\"}",
+          "sourceType": "Readonly<Record<string, DiagramPresentation>>"
+        },
+        {
+          "name": "EditorProjectV2.settings",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/ViewSettings\"}",
+          "sourceType": "Readonly<Record<string, ViewSettings>>"
+        },
+        {
+          "name": "EditorProjectV2.views",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/ViewDocument\"}",
+          "sourceType": "Readonly<Record<string, ViewDocument>>"
         },
         {
           "name": "FilePositions.boxes",
@@ -3651,10 +4408,58 @@
           "sourceType": "ReadonlyMap<string, readonly Vec[]>"
         },
         {
+          "name": "PortOccurrence.id",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "OccurrenceRef"
+        },
+        {
+          "name": "PortOccurrence.ownerOccurrence",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "OccurrenceRef"
+        },
+        {
+          "name": "PortOccurrence.port",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "PortRef"
+        },
+        {
           "name": "PresentationState.entityAnatomy",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"enum\":[\"v1\",\"v2\"]}",
           "sourceType": "Readonly<Record<string, DiagramAnatomyVersion>>"
+        },
+        {
+          "name": "Relation.attributes",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"text\"},\"value\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"value\"]},{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"boolean\"},\"value\":{\"type\":\"boolean\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"value\"]},{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"date\"},\"value\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"value\"]},{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"quantity\"},\"unit\":{\"type\":\"string\"},\"value\":{\"type\":\"number\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"unit\",\"value\"]},{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"enum\"},\"value\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"value\"]},{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"reference\"},\"value\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"value\"]},{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"external-reference\"},\"local\":{\"type\":\"string\"},\"namespace\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"local\",\"namespace\"]},{\"$ref\":\"#/$defs/StructAttributeValue\"},{\"type\":\"object\",\"properties\":{\"items\":{\"type\":\"array\",\"items\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"text\"},\"value\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"value\"]},{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"boolean\"},\"value\":{\"type\":\"boolean\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"value\"]},{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"date\"},\"value\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"value\"]},{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"quantity\"},\"unit\":{\"type\":\"string\"},\"value\":{\"type\":\"number\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"unit\",\"value\"]},{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"enum\"},\"value\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"value\"]},{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"reference\"},\"value\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"value\"]},{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"external-reference\"},\"local\":{\"type\":\"string\"},\"namespace\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"local\",\"namespace\"]}]}},\"kind\":{\"const\":\"collection\"}},\"additionalProperties\":false,\"required\":[\"items\",\"kind\"]}]}",
+          "sourceType": "Readonly<Record<string, AttributeValue>>"
+        },
+        {
+          "name": "Relation.id",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "RelationRef"
+        },
+        {
+          "name": "RelationEndpoint.target",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "PortRef"
+        },
+        {
+          "name": "RelationEndpoint.target",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "EntityRef"
+        },
+        {
+          "name": "RelationEndpoint.target",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "RelationRef"
         },
         {
           "name": "SemanticDocument.documentId",
@@ -3783,6 +4588,18 @@
           "sourceType": "Readonly<Record<string, string>>"
         },
         {
+          "name": "binding.activeViewId",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "ViewRef"
+        },
+        {
+          "name": "binding.documentId",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "DocumentRef"
+        },
+        {
           "name": "bpmn",
           "reason": "library type not expanded",
           "replacement": "{}",
@@ -3809,7 +4626,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:e6ee976aab2f5ce6c1c38293c1b39e14779cda663610d872b36d182eea697790",
+        "declarationDigest": "sha256:4d653707352ecfb5d105476ea88001c32ff039485fd7ecb60e4774b9624943d2",
         "declarationPath": "packages/components-angular/dist/DiagramView.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DiagramViewProps",
@@ -3824,6 +4641,48 @@
       "dropped": [
         {
           "kind": "function",
+          "name": "EditorStorage.compareAndSwap",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(expected: string | null, next: string) => Promise<boolean>"
+        },
+        {
+          "kind": "function",
+          "name": "EditorStorage.load",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => Promise<string | null>"
+        },
+        {
+          "kind": "function",
+          "name": "ViewEditingCapability.claim",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(ids: readonly string[]) => boolean"
+        },
+        {
+          "kind": "function",
+          "name": "ViewEditingCapability.load",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(profile: `${string}@${number}`) => Promise<{ pack: EditorPack<`${string}@${number}`>; attach: (input: ViewAttachInput) => Promise<ViewController>; openTools: (entry: Entry, capability: ViewEditingCapability, bridge: Bridge, saved?: { ...; } | undefined) => Promise<...>; }>"
+        },
+        {
+          "kind": "function",
+          "name": "ViewEditingCapability.now",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => number"
+        },
+        {
+          "kind": "function",
+          "name": "ViewEditingCapability.presence",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(id: OccurrenceRef | undefined) => void"
+        },
+        {
+          "kind": "function",
+          "name": "ViewEditingCapability.release",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(ids: readonly string[]) => void"
+        },
+        {
+          "kind": "function",
           "name": "ViewLabels.collapse",
           "reason": "function surface has no JSON Schema form",
           "sourceType": "(title: string) => string"
@@ -3882,6 +4741,23 @@
           }
         },
         {
+          "name": "onDone",
+          "payload": {
+            "enum": [
+              "user",
+              "revoked",
+              "replaced",
+              "disposed"
+            ]
+          }
+        },
+        {
+          "name": "onEditorError",
+          "payload": {
+            "type": "string"
+          }
+        },
+        {
           "name": "onNavigate",
           "payload": {
             "type": "string"
@@ -3891,6 +4767,44 @@
           "name": "onSelect",
           "payload": {
             "type": "string"
+          }
+        },
+        {
+          "name": "onSnapshot",
+          "payload": {
+            "additionalProperties": false,
+            "properties": {
+              "canRedo": {
+                "type": "boolean"
+              },
+              "canUndo": {
+                "type": "boolean"
+              },
+              "change": {
+                "$ref": "#/$defs/Change"
+              },
+              "dirty": {
+                "type": "boolean"
+              },
+              "head": {
+                "$ref": "#/$defs/EditorHead"
+              },
+              "project": {
+                "$ref": "#/$defs/EditorProjectV2"
+              },
+              "sequence": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "canRedo",
+              "canUndo",
+              "dirty",
+              "head",
+              "project",
+              "sequence"
+            ],
+            "type": "object"
           }
         }
       ],
@@ -4118,6 +5032,10 @@
                 "description": "Host of an attached component (BPMN application box). It moves with it and is never routed to.",
                 "type": "string"
               },
+              "authored": {
+                "$ref": "#/$defs/Rect",
+                "description": "World rectangle of a retained occurrence. A fold never rewrites it."
+              },
               "body": {
                 "type": "string"
               },
@@ -4135,6 +5053,10 @@
                 "type": "string"
               },
               "id": {
+                "type": "string"
+              },
+              "junctionFor": {
+                "description": "Projection-only meeting point of a repeated-role association.",
                 "type": "string"
               },
               "kicker": {
@@ -4314,6 +5236,58 @@
             ],
             "type": "object"
           },
+          "Change": {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "enum": [
+                  "select",
+                  "add",
+                  "connect",
+                  "move",
+                  "fold",
+                  "edit-label",
+                  "retype",
+                  "remove",
+                  "show-existing",
+                  "undo",
+                  "redo",
+                  "review"
+                ]
+              },
+              "actor": {
+                "type": "string"
+              },
+              "affected": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "after": {
+                "$ref": "#/$defs/EditorHead"
+              },
+              "before": {
+                "$ref": "#/$defs/EditorHead"
+              },
+              "committedAt": {
+                "type": "number"
+              },
+              "receipt": {
+                "$ref": "#/$defs/EditorReceipt"
+              }
+            },
+            "required": [
+              "action",
+              "actor",
+              "affected",
+              "after",
+              "before",
+              "committedAt",
+              "receipt"
+            ],
+            "type": "object"
+          },
           "DataAssociation": {
             "additionalProperties": false,
             "properties": {
@@ -4344,6 +5318,68 @@
               "kind",
               "owner",
               "sources"
+            ],
+            "type": "object"
+          },
+          "DiagramPlacement": {
+            "additionalProperties": false,
+            "properties": {
+              "documentId": {
+                "type": "string"
+              },
+              "layoutMode": {
+                "enum": [
+                  "manual",
+                  "rank",
+                  "bands"
+                ]
+              },
+              "locks": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/DiagramPlacementLock"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "schema": {
+                "const": "ds:diagram-placement/1"
+              },
+              "viewId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "documentId",
+              "layoutMode",
+              "locks",
+              "schema",
+              "viewId"
+            ],
+            "type": "object"
+          },
+          "DiagramPlacementLock": {
+            "additionalProperties": false,
+            "properties": {
+              "h": {
+                "type": "number"
+              },
+              "occurrence": {
+                "type": "string"
+              },
+              "w": {
+                "type": "number"
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "occurrence",
+              "x",
+              "y"
             ],
             "type": "object"
           },
@@ -4385,6 +5421,28 @@
           "DocumentSource": {
             "additionalProperties": false,
             "properties": {
+              "authored": {
+                "additionalProperties": false,
+                "description": "Explicit opt-in to retained coordinates. Other sources keep computed placement.",
+                "properties": {
+                  "placement": {
+                    "$ref": "#/$defs/DiagramPlacement"
+                  },
+                  "presentation": {
+                    "$ref": "#/$defs/DiagramPresentation"
+                  },
+                  "summary": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              },
+              "closed": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "document": {
                 "$ref": "#/$defs/SemanticDocument"
               },
@@ -4395,6 +5453,220 @@
             "required": [
               "document"
             ],
+            "type": "object"
+          },
+          "EditorHead": {
+            "additionalProperties": false,
+            "properties": {
+              "packVersion": {
+                "type": "string"
+              },
+              "profile": {
+                "type": "string"
+              },
+              "projectDigest": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "number"
+              },
+              "sequence": {
+                "type": "number"
+              },
+              "viewHeads": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "properties": {},
+                "type": "object"
+              }
+            },
+            "required": [
+              "packVersion",
+              "profile",
+              "projectDigest",
+              "revision",
+              "sequence",
+              "viewHeads"
+            ],
+            "type": "object"
+          },
+          "EditorProjectV1": {
+            "additionalProperties": false,
+            "properties": {
+              "constraints": {
+                "additionalProperties": {},
+                "properties": {},
+                "type": "object"
+              },
+              "document": {
+                "$ref": "#/$defs/SemanticDocument"
+              },
+              "folds": {
+                "additionalProperties": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "placements": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/DiagramPlacement"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "presentations": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/DiagramPresentation"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "profile": {
+                "type": "string"
+              },
+              "projectId": {
+                "type": "string"
+              },
+              "schema": {
+                "const": "ds:diagram-editor-project/1"
+              },
+              "views": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/ViewDocument"
+                },
+                "properties": {},
+                "type": "object"
+              }
+            },
+            "required": [
+              "document",
+              "folds",
+              "placements",
+              "presentations",
+              "profile",
+              "projectId",
+              "schema",
+              "views"
+            ],
+            "type": "object"
+          },
+          "EditorProjectV2": {
+            "additionalProperties": false,
+            "properties": {
+              "constraints": {
+                "additionalProperties": {},
+                "properties": {},
+                "type": "object"
+              },
+              "document": {
+                "$ref": "#/$defs/SemanticDocument"
+              },
+              "folds": {
+                "additionalProperties": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "placements": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/DiagramPlacement"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "presentations": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/DiagramPresentation"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "profile": {
+                "type": "string"
+              },
+              "projectId": {
+                "type": "string"
+              },
+              "schema": {
+                "const": "ds:diagram-editor-project/2"
+              },
+              "settings": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/ViewSettings"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "views": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/ViewDocument"
+                },
+                "properties": {},
+                "type": "object"
+              }
+            },
+            "required": [
+              "document",
+              "folds",
+              "placements",
+              "presentations",
+              "profile",
+              "projectId",
+              "schema",
+              "settings",
+              "views"
+            ],
+            "type": "object"
+          },
+          "EditorReceipt": {
+            "additionalProperties": false,
+            "properties": {
+              "candidateDigest": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "undo",
+                  "redo",
+                  "gesture",
+                  "proposal"
+                ]
+              },
+              "opId": {
+                "type": "string"
+              },
+              "requestDigest": {
+                "type": "string"
+              },
+              "reviewedBase": {
+                "type": "string"
+              },
+              "sequence": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "candidateDigest",
+              "kind",
+              "opId",
+              "requestDigest",
+              "reviewedBase",
+              "sequence"
+            ],
+            "type": "object"
+          },
+          "EditorStorage": {
+            "additionalProperties": false,
+            "properties": {},
             "type": "object"
           },
           "Entity": {
@@ -4725,8 +5997,8 @@
               "align": {
                 "description": "Optional alignment (`diagram-presentation@2`, DE-1).",
                 "enum": [
-                  "center",
-                  "left"
+                  "left",
+                  "center"
                 ]
               },
               "categoryRef": {
@@ -4734,9 +6006,9 @@
               },
               "form": {
                 "enum": [
-                  "legend",
                   "card",
                   "container",
+                  "legend",
                   "legend-key"
                 ]
               },
@@ -4895,6 +6167,39 @@
           "Link": {
             "additionalProperties": false,
             "properties": {
+              "authored": {
+                "additionalProperties": false,
+                "properties": {
+                  "bends": {
+                    "items": {
+                      "$ref": "#/$defs/Vec"
+                    },
+                    "type": "array"
+                  },
+                  "fromPort": {
+                    "$ref": "#/$defs/PortOccurrence"
+                  },
+                  "member": {
+                    "type": "number"
+                  },
+                  "originals": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "relation": {
+                    "$ref": "#/$defs/Relation"
+                  },
+                  "toPort": {
+                    "$ref": "#/$defs/PortOccurrence"
+                  }
+                },
+                "required": [
+                  "originals"
+                ],
+                "type": "object"
+              },
               "colour": {
                 "type": "string"
               },
@@ -5294,13 +6599,13 @@
               },
               "refKind": {
                 "enum": [
-                  "resource",
+                  "view",
                   "document",
                   "entity",
                   "relation",
                   "port",
-                  "occurrence",
-                  "view"
+                  "resource",
+                  "occurrence"
                 ]
               },
               "targetTypes": {
@@ -5641,9 +6946,8 @@
               "arrowhead": {
                 "description": "Target arrowhead word.\nAbsent means default arrow and is preserved byte-for-byte.",
                 "enum": [
-                  "diamond",
-                  "none",
                   "arrow",
+                  "none",
                   "arrow-open",
                   "arrow-open-sm",
                   "arrow-half-open",
@@ -5652,7 +6956,8 @@
                   "diamond-hollow",
                   "dot-filled",
                   "open",
-                  "hollow"
+                  "hollow",
+                  "diamond"
                 ]
               },
               "emphasis": {
@@ -5677,8 +6982,8 @@
               "startArrowhead": {
                 "description": "Source arrowhead registry word. Absent uses the default of no source marker.",
                 "enum": [
-                  "none",
                   "arrow",
+                  "none",
                   "arrow-open",
                   "arrow-open-sm",
                   "arrow-half-open",
@@ -6734,13 +8039,13 @@
                         },
                         "refKind": {
                           "enum": [
-                            "resource",
+                            "view",
                             "document",
                             "entity",
                             "relation",
                             "port",
-                            "occurrence",
-                            "view"
+                            "resource",
+                            "occurrence"
                           ]
                         },
                         "required": {
@@ -7110,6 +8415,96 @@
             ],
             "type": "object"
           },
+          "ViewEditingCapability": {
+            "additionalProperties": false,
+            "properties": {
+              "binding": {
+                "additionalProperties": false,
+                "properties": {
+                  "activeViewId": {
+                    "type": "string"
+                  },
+                  "actor": {
+                    "type": "string"
+                  },
+                  "allowedActions": {
+                    "items": {
+                      "enum": [
+                        "select",
+                        "add",
+                        "connect",
+                        "move",
+                        "fold",
+                        "edit-label",
+                        "retype",
+                        "remove",
+                        "show-existing",
+                        "undo",
+                        "redo",
+                        "review"
+                      ]
+                    },
+                    "type": "array"
+                  },
+                  "baseDigest": {
+                    "type": "string"
+                  },
+                  "coverage": {
+                    "enum": [
+                      "complete",
+                      "local-only"
+                    ]
+                  },
+                  "documentId": {
+                    "type": "string"
+                  },
+                  "packVersion": {
+                    "type": "string"
+                  },
+                  "profile": {
+                    "type": "string"
+                  },
+                  "project": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/EditorProjectV1"
+                      },
+                      {
+                        "$ref": "#/$defs/EditorProjectV2"
+                      }
+                    ]
+                  },
+                  "projectId": {
+                    "type": "string"
+                  },
+                  "storage": {
+                    "$ref": "#/$defs/EditorStorage"
+                  }
+                },
+                "required": [
+                  "activeViewId",
+                  "actor",
+                  "allowedActions",
+                  "coverage",
+                  "documentId",
+                  "packVersion",
+                  "profile",
+                  "project",
+                  "projectId",
+                  "storage"
+                ],
+                "type": "object"
+              },
+              "enabled": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "binding",
+              "enabled"
+            ],
+            "type": "object"
+          },
           "ViewLabels": {
             "additionalProperties": false,
             "properties": {
@@ -7293,6 +8688,80 @@
             },
             "type": "object"
           },
+          "ViewSettings": {
+            "additionalProperties": false,
+            "properties": {
+              "defaults": {
+                "additionalProperties": false,
+                "properties": {
+                  "layout": {
+                    "enum": [
+                      "sequence",
+                      "class",
+                      "tree",
+                      "timeline",
+                      "erd",
+                      "workflow",
+                      "dataflow",
+                      "lifecycle",
+                      "architecture",
+                      "file"
+                    ]
+                  },
+                  "notation": {
+                    "enum": [
+                      "bpmn",
+                      "simple",
+                      "atlas",
+                      "archimate"
+                    ]
+                  }
+                },
+                "required": [
+                  "layout",
+                  "notation"
+                ],
+                "type": "object"
+              },
+              "inactive": {},
+              "layout": {
+                "enum": [
+                  "sequence",
+                  "class",
+                  "tree",
+                  "timeline",
+                  "erd",
+                  "workflow",
+                  "dataflow",
+                  "lifecycle",
+                  "architecture",
+                  "file"
+                ]
+              },
+              "notation": {
+                "enum": [
+                  "bpmn",
+                  "simple",
+                  "atlas",
+                  "archimate"
+                ]
+              },
+              "summary": {
+                "type": "boolean"
+              },
+              "version": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "defaults",
+              "inactive",
+              "layout",
+              "notation",
+              "version"
+            ],
+            "type": "object"
+          },
           "VisualGroup": {
             "additionalProperties": false,
             "properties": {
@@ -7324,6 +8793,9 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "editing": {
+            "$ref": "#/$defs/ViewEditingCapability"
           },
           "label": {
             "type": "number"
@@ -7405,22 +8877,76 @@
           "sourceType": "Readonly<Record<string, unknown>>"
         },
         {
-          "name": "CategoryTokenBinding.legendRef",
-          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "name": "EditorHead.viewHeads",
+          "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"string\"}",
-          "sourceType": "EntityRef"
+          "sourceType": "Readonly<Record<string, string>>"
         },
         {
-          "name": "DiagramPresentation.entities",
+          "name": "EditorProjectV1.constraints",
           "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/EntityPresentation\"}",
-          "sourceType": "Readonly<Record<string, EntityPresentation>>"
+          "replacement": "{}",
+          "sourceType": "Readonly<Record<string, unknown>>"
         },
         {
-          "name": "DiagramPresentation.legends",
+          "name": "EditorProjectV1.folds",
           "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/LegendPresentation\"}",
-          "sourceType": "Readonly<Record<string, LegendPresentation>>"
+          "replacement": "{\"type\":\"array\",\"items\":{\"type\":\"string\"}}",
+          "sourceType": "Readonly<Record<string, readonly OccurrenceRef[]>>"
+        },
+        {
+          "name": "EditorProjectV1.placements",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/DiagramPlacement\"}",
+          "sourceType": "Readonly<Record<string, DiagramPlacement>>"
+        },
+        {
+          "name": "EditorProjectV1.presentations",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/DiagramPresentation\"}",
+          "sourceType": "Readonly<Record<string, DiagramPresentation>>"
+        },
+        {
+          "name": "EditorProjectV1.views",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/ViewDocument\"}",
+          "sourceType": "Readonly<Record<string, ViewDocument>>"
+        },
+        {
+          "name": "EditorProjectV2.constraints",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{}",
+          "sourceType": "Readonly<Record<string, unknown>>"
+        },
+        {
+          "name": "EditorProjectV2.folds",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"array\",\"items\":{\"type\":\"string\"}}",
+          "sourceType": "Readonly<Record<string, readonly OccurrenceRef[]>>"
+        },
+        {
+          "name": "EditorProjectV2.placements",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/DiagramPlacement\"}",
+          "sourceType": "Readonly<Record<string, DiagramPlacement>>"
+        },
+        {
+          "name": "EditorProjectV2.presentations",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/DiagramPresentation\"}",
+          "sourceType": "Readonly<Record<string, DiagramPresentation>>"
+        },
+        {
+          "name": "EditorProjectV2.settings",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/ViewSettings\"}",
+          "sourceType": "Readonly<Record<string, ViewSettings>>"
+        },
+        {
+          "name": "EditorProjectV2.views",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/ViewDocument\"}",
+          "sourceType": "Readonly<Record<string, ViewDocument>>"
         },
         {
           "name": "FilePositions.boxes",
@@ -7445,12 +8971,6 @@
           "reason": "library type not expanded",
           "replacement": "{}",
           "sourceType": "ReadonlyMap<string, readonly Vec[]>"
-        },
-        {
-          "name": "PresentationState.entityAnatomy",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"enum\":[\"v1\",\"v2\"]}",
-          "sourceType": "Readonly<Record<string, DiagramAnatomyVersion>>"
         },
         {
           "name": "SemanticDocument.documentId",
@@ -7487,48 +9007,6 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"$ref\":\"#/$defs/TypeDefinition\"}",
           "sourceType": "Readonly<Record<string, TypeDefinition>>"
-        },
-        {
-          "name": "ViewDocument.entityOccurrences",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/EntityOccurrence\"}",
-          "sourceType": "Readonly<Record<string, EntityOccurrence>>"
-        },
-        {
-          "name": "ViewDocument.groups",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/VisualGroup\"}",
-          "sourceType": "Readonly<Record<string, VisualGroup>>"
-        },
-        {
-          "name": "ViewDocument.portOccurrences",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/PortOccurrence\"}",
-          "sourceType": "Readonly<Record<string, PortOccurrence>>"
-        },
-        {
-          "name": "ViewDocument.relationOccurrences",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/RelationOccurrence\"}",
-          "sourceType": "Readonly<Record<string, RelationOccurrence>>"
-        },
-        {
-          "name": "ViewDocument.semanticDocumentId",
-          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
-          "replacement": "{\"type\":\"string\"}",
-          "sourceType": "DocumentRef"
-        },
-        {
-          "name": "ViewDocument.summaryLabels",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/SummaryDefinition\"}",
-          "sourceType": "Readonly<Record<string, SummaryDefinition>>"
-        },
-        {
-          "name": "ViewDocument.viewId",
-          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
-          "replacement": "{\"type\":\"string\"}",
-          "sourceType": "ViewRef"
         },
         {
           "name": "ViewLabels.archimateElementTypes",
@@ -7577,6 +9055,18 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"string\"}",
           "sourceType": "Readonly<Record<string, string>>"
+        },
+        {
+          "name": "binding.activeViewId",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "ViewRef"
+        },
+        {
+          "name": "binding.documentId",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "DocumentRef"
         },
         {
           "name": "bpmn",
@@ -7605,7 +9095,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6068498dfda1786ea7a7d4770f39b11a0eaa0f8572e5729d351932de75ce93df",
+        "declarationDigest": "sha256:451a55d6eb1e5aab9569f045d108e934554914587d747723a51027a8ad12d7e3",
         "declarationPath": "packages/diagram-canvas/dist/views/host.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DiagramViewProps",
@@ -7618,6 +9108,48 @@
     "svelte": {
       "bindable": [],
       "dropped": [
+        {
+          "kind": "function",
+          "name": "EditorStorage.compareAndSwap",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(expected: string | null, next: string) => Promise<boolean>"
+        },
+        {
+          "kind": "function",
+          "name": "EditorStorage.load",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => Promise<string | null>"
+        },
+        {
+          "kind": "function",
+          "name": "ViewEditingCapability.claim",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(ids: readonly string[]) => boolean"
+        },
+        {
+          "kind": "function",
+          "name": "ViewEditingCapability.load",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(profile: `${string}@${number}`) => Promise<{ pack: EditorPack<`${string}@${number}`>; attach: (input: ViewAttachInput) => Promise<ViewController>; openTools: (entry: Entry, capability: ViewEditingCapability, bridge: Bridge, saved?: { ...; } | undefined) => Promise<...>; }>"
+        },
+        {
+          "kind": "function",
+          "name": "ViewEditingCapability.now",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => number"
+        },
+        {
+          "kind": "function",
+          "name": "ViewEditingCapability.presence",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(id: OccurrenceRef | undefined) => void"
+        },
+        {
+          "kind": "function",
+          "name": "ViewEditingCapability.release",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(ids: readonly string[]) => void"
+        },
         {
           "kind": "function",
           "name": "ViewLabels.collapse",
@@ -7678,6 +9210,23 @@
           }
         },
         {
+          "name": "onDone",
+          "payload": {
+            "enum": [
+              "user",
+              "revoked",
+              "replaced",
+              "disposed"
+            ]
+          }
+        },
+        {
+          "name": "onEditorError",
+          "payload": {
+            "type": "string"
+          }
+        },
+        {
           "name": "onNavigate",
           "payload": {
             "type": "string"
@@ -7687,6 +9236,44 @@
           "name": "onSelect",
           "payload": {
             "type": "string"
+          }
+        },
+        {
+          "name": "onSnapshot",
+          "payload": {
+            "additionalProperties": false,
+            "properties": {
+              "canRedo": {
+                "type": "boolean"
+              },
+              "canUndo": {
+                "type": "boolean"
+              },
+              "change": {
+                "$ref": "#/$defs/Change"
+              },
+              "dirty": {
+                "type": "boolean"
+              },
+              "head": {
+                "$ref": "#/$defs/EditorHead"
+              },
+              "project": {
+                "$ref": "#/$defs/EditorProjectV2"
+              },
+              "sequence": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "canRedo",
+              "canUndo",
+              "dirty",
+              "head",
+              "project",
+              "sequence"
+            ],
+            "type": "object"
           }
         }
       ],
@@ -7914,6 +9501,10 @@
                 "description": "Host of an attached component (BPMN application box). It moves with it and is never routed to.",
                 "type": "string"
               },
+              "authored": {
+                "$ref": "#/$defs/Rect",
+                "description": "World rectangle of a retained occurrence. A fold never rewrites it."
+              },
               "body": {
                 "type": "string"
               },
@@ -7931,6 +9522,10 @@
                 "type": "string"
               },
               "id": {
+                "type": "string"
+              },
+              "junctionFor": {
+                "description": "Projection-only meeting point of a repeated-role association.",
                 "type": "string"
               },
               "kicker": {
@@ -8110,6 +9705,58 @@
             ],
             "type": "object"
           },
+          "Change": {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "enum": [
+                  "select",
+                  "add",
+                  "connect",
+                  "move",
+                  "fold",
+                  "edit-label",
+                  "retype",
+                  "remove",
+                  "show-existing",
+                  "undo",
+                  "redo",
+                  "review"
+                ]
+              },
+              "actor": {
+                "type": "string"
+              },
+              "affected": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "after": {
+                "$ref": "#/$defs/EditorHead"
+              },
+              "before": {
+                "$ref": "#/$defs/EditorHead"
+              },
+              "committedAt": {
+                "type": "number"
+              },
+              "receipt": {
+                "$ref": "#/$defs/EditorReceipt"
+              }
+            },
+            "required": [
+              "action",
+              "actor",
+              "affected",
+              "after",
+              "before",
+              "committedAt",
+              "receipt"
+            ],
+            "type": "object"
+          },
           "DataAssociation": {
             "additionalProperties": false,
             "properties": {
@@ -8140,6 +9787,68 @@
               "kind",
               "owner",
               "sources"
+            ],
+            "type": "object"
+          },
+          "DiagramPlacement": {
+            "additionalProperties": false,
+            "properties": {
+              "documentId": {
+                "type": "string"
+              },
+              "layoutMode": {
+                "enum": [
+                  "manual",
+                  "rank",
+                  "bands"
+                ]
+              },
+              "locks": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/DiagramPlacementLock"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "schema": {
+                "const": "ds:diagram-placement/1"
+              },
+              "viewId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "documentId",
+              "layoutMode",
+              "locks",
+              "schema",
+              "viewId"
+            ],
+            "type": "object"
+          },
+          "DiagramPlacementLock": {
+            "additionalProperties": false,
+            "properties": {
+              "h": {
+                "type": "number"
+              },
+              "occurrence": {
+                "type": "string"
+              },
+              "w": {
+                "type": "number"
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "occurrence",
+              "x",
+              "y"
             ],
             "type": "object"
           },
@@ -8181,6 +9890,28 @@
           "DocumentSource": {
             "additionalProperties": false,
             "properties": {
+              "authored": {
+                "additionalProperties": false,
+                "description": "Explicit opt-in to retained coordinates. Other sources keep computed placement.",
+                "properties": {
+                  "placement": {
+                    "$ref": "#/$defs/DiagramPlacement"
+                  },
+                  "presentation": {
+                    "$ref": "#/$defs/DiagramPresentation"
+                  },
+                  "summary": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              },
+              "closed": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "document": {
                 "$ref": "#/$defs/SemanticDocument"
               },
@@ -8191,6 +9922,220 @@
             "required": [
               "document"
             ],
+            "type": "object"
+          },
+          "EditorHead": {
+            "additionalProperties": false,
+            "properties": {
+              "packVersion": {
+                "type": "string"
+              },
+              "profile": {
+                "type": "string"
+              },
+              "projectDigest": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "number"
+              },
+              "sequence": {
+                "type": "number"
+              },
+              "viewHeads": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "properties": {},
+                "type": "object"
+              }
+            },
+            "required": [
+              "packVersion",
+              "profile",
+              "projectDigest",
+              "revision",
+              "sequence",
+              "viewHeads"
+            ],
+            "type": "object"
+          },
+          "EditorProjectV1": {
+            "additionalProperties": false,
+            "properties": {
+              "constraints": {
+                "additionalProperties": {},
+                "properties": {},
+                "type": "object"
+              },
+              "document": {
+                "$ref": "#/$defs/SemanticDocument"
+              },
+              "folds": {
+                "additionalProperties": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "placements": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/DiagramPlacement"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "presentations": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/DiagramPresentation"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "profile": {
+                "type": "string"
+              },
+              "projectId": {
+                "type": "string"
+              },
+              "schema": {
+                "const": "ds:diagram-editor-project/1"
+              },
+              "views": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/ViewDocument"
+                },
+                "properties": {},
+                "type": "object"
+              }
+            },
+            "required": [
+              "document",
+              "folds",
+              "placements",
+              "presentations",
+              "profile",
+              "projectId",
+              "schema",
+              "views"
+            ],
+            "type": "object"
+          },
+          "EditorProjectV2": {
+            "additionalProperties": false,
+            "properties": {
+              "constraints": {
+                "additionalProperties": {},
+                "properties": {},
+                "type": "object"
+              },
+              "document": {
+                "$ref": "#/$defs/SemanticDocument"
+              },
+              "folds": {
+                "additionalProperties": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "placements": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/DiagramPlacement"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "presentations": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/DiagramPresentation"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "profile": {
+                "type": "string"
+              },
+              "projectId": {
+                "type": "string"
+              },
+              "schema": {
+                "const": "ds:diagram-editor-project/2"
+              },
+              "settings": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/ViewSettings"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "views": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/ViewDocument"
+                },
+                "properties": {},
+                "type": "object"
+              }
+            },
+            "required": [
+              "document",
+              "folds",
+              "placements",
+              "presentations",
+              "profile",
+              "projectId",
+              "schema",
+              "settings",
+              "views"
+            ],
+            "type": "object"
+          },
+          "EditorReceipt": {
+            "additionalProperties": false,
+            "properties": {
+              "candidateDigest": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "undo",
+                  "redo",
+                  "gesture",
+                  "proposal"
+                ]
+              },
+              "opId": {
+                "type": "string"
+              },
+              "requestDigest": {
+                "type": "string"
+              },
+              "reviewedBase": {
+                "type": "string"
+              },
+              "sequence": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "candidateDigest",
+              "kind",
+              "opId",
+              "requestDigest",
+              "reviewedBase",
+              "sequence"
+            ],
+            "type": "object"
+          },
+          "EditorStorage": {
+            "additionalProperties": false,
+            "properties": {},
             "type": "object"
           },
           "Entity": {
@@ -8521,8 +10466,8 @@
               "align": {
                 "description": "Optional alignment (`diagram-presentation@2`, DE-1).",
                 "enum": [
-                  "center",
-                  "left"
+                  "left",
+                  "center"
                 ]
               },
               "categoryRef": {
@@ -8531,8 +10476,8 @@
               "form": {
                 "enum": [
                   "card",
-                  "legend",
                   "container",
+                  "legend",
                   "legend-key"
                 ]
               },
@@ -8691,6 +10636,39 @@
           "Link": {
             "additionalProperties": false,
             "properties": {
+              "authored": {
+                "additionalProperties": false,
+                "properties": {
+                  "bends": {
+                    "items": {
+                      "$ref": "#/$defs/Vec"
+                    },
+                    "type": "array"
+                  },
+                  "fromPort": {
+                    "$ref": "#/$defs/PortOccurrence"
+                  },
+                  "member": {
+                    "type": "number"
+                  },
+                  "originals": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "relation": {
+                    "$ref": "#/$defs/Relation"
+                  },
+                  "toPort": {
+                    "$ref": "#/$defs/PortOccurrence"
+                  }
+                },
+                "required": [
+                  "originals"
+                ],
+                "type": "object"
+              },
               "colour": {
                 "type": "string"
               },
@@ -9090,13 +11068,13 @@
               },
               "refKind": {
                 "enum": [
-                  "resource",
+                  "view",
                   "document",
-                  "occurrence",
                   "entity",
                   "relation",
                   "port",
-                  "view"
+                  "resource",
+                  "occurrence"
                 ]
               },
               "targetTypes": {
@@ -9437,10 +11415,8 @@
               "arrowhead": {
                 "description": "Target arrowhead word.\nAbsent means default arrow and is preserved byte-for-byte.",
                 "enum": [
-                  "open",
-                  "diamond",
-                  "none",
                   "arrow",
+                  "none",
                   "arrow-open",
                   "arrow-open-sm",
                   "arrow-half-open",
@@ -9448,7 +11424,9 @@
                   "diamond-filled",
                   "diamond-hollow",
                   "dot-filled",
-                  "hollow"
+                  "open",
+                  "hollow",
+                  "diamond"
                 ]
               },
               "emphasis": {
@@ -9473,8 +11451,8 @@
               "startArrowhead": {
                 "description": "Source arrowhead registry word. Absent uses the default of no source marker.",
                 "enum": [
-                  "none",
                   "arrow",
+                  "none",
                   "arrow-open",
                   "arrow-open-sm",
                   "arrow-half-open",
@@ -10530,13 +12508,13 @@
                         },
                         "refKind": {
                           "enum": [
-                            "resource",
+                            "view",
                             "document",
-                            "occurrence",
                             "entity",
                             "relation",
                             "port",
-                            "view"
+                            "resource",
+                            "occurrence"
                           ]
                         },
                         "required": {
@@ -10906,6 +12884,96 @@
             ],
             "type": "object"
           },
+          "ViewEditingCapability": {
+            "additionalProperties": false,
+            "properties": {
+              "binding": {
+                "additionalProperties": false,
+                "properties": {
+                  "activeViewId": {
+                    "type": "string"
+                  },
+                  "actor": {
+                    "type": "string"
+                  },
+                  "allowedActions": {
+                    "items": {
+                      "enum": [
+                        "select",
+                        "add",
+                        "connect",
+                        "move",
+                        "fold",
+                        "edit-label",
+                        "retype",
+                        "remove",
+                        "show-existing",
+                        "undo",
+                        "redo",
+                        "review"
+                      ]
+                    },
+                    "type": "array"
+                  },
+                  "baseDigest": {
+                    "type": "string"
+                  },
+                  "coverage": {
+                    "enum": [
+                      "complete",
+                      "local-only"
+                    ]
+                  },
+                  "documentId": {
+                    "type": "string"
+                  },
+                  "packVersion": {
+                    "type": "string"
+                  },
+                  "profile": {
+                    "type": "string"
+                  },
+                  "project": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/EditorProjectV1"
+                      },
+                      {
+                        "$ref": "#/$defs/EditorProjectV2"
+                      }
+                    ]
+                  },
+                  "projectId": {
+                    "type": "string"
+                  },
+                  "storage": {
+                    "$ref": "#/$defs/EditorStorage"
+                  }
+                },
+                "required": [
+                  "activeViewId",
+                  "actor",
+                  "allowedActions",
+                  "coverage",
+                  "documentId",
+                  "packVersion",
+                  "profile",
+                  "project",
+                  "projectId",
+                  "storage"
+                ],
+                "type": "object"
+              },
+              "enabled": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "binding",
+              "enabled"
+            ],
+            "type": "object"
+          },
           "ViewLabels": {
             "additionalProperties": false,
             "properties": {
@@ -11089,6 +13157,80 @@
             },
             "type": "object"
           },
+          "ViewSettings": {
+            "additionalProperties": false,
+            "properties": {
+              "defaults": {
+                "additionalProperties": false,
+                "properties": {
+                  "layout": {
+                    "enum": [
+                      "sequence",
+                      "class",
+                      "tree",
+                      "timeline",
+                      "erd",
+                      "workflow",
+                      "dataflow",
+                      "lifecycle",
+                      "architecture",
+                      "file"
+                    ]
+                  },
+                  "notation": {
+                    "enum": [
+                      "bpmn",
+                      "simple",
+                      "atlas",
+                      "archimate"
+                    ]
+                  }
+                },
+                "required": [
+                  "layout",
+                  "notation"
+                ],
+                "type": "object"
+              },
+              "inactive": {},
+              "layout": {
+                "enum": [
+                  "sequence",
+                  "class",
+                  "tree",
+                  "timeline",
+                  "erd",
+                  "workflow",
+                  "dataflow",
+                  "lifecycle",
+                  "architecture",
+                  "file"
+                ]
+              },
+              "notation": {
+                "enum": [
+                  "bpmn",
+                  "simple",
+                  "atlas",
+                  "archimate"
+                ]
+              },
+              "summary": {
+                "type": "boolean"
+              },
+              "version": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "defaults",
+              "inactive",
+              "layout",
+              "notation",
+              "version"
+            ],
+            "type": "object"
+          },
           "VisualGroup": {
             "additionalProperties": false,
             "properties": {
@@ -11121,6 +13263,9 @@
             },
             "type": "array"
           },
+          "editing": {
+            "$ref": "#/$defs/ViewEditingCapability"
+          },
           "label": {
             "type": "number"
           },
@@ -11129,12 +13274,12 @@
           },
           "layout": {
             "enum": [
-              "class",
-              "workflow",
-              "erd",
               "sequence",
+              "class",
               "tree",
               "timeline",
+              "erd",
+              "workflow",
               "dataflow",
               "lifecycle",
               "architecture",
@@ -11201,22 +13346,76 @@
           "sourceType": "Readonly<Record<string, unknown>>"
         },
         {
-          "name": "CategoryTokenBinding.legendRef",
-          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "name": "EditorHead.viewHeads",
+          "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"string\"}",
-          "sourceType": "EntityRef"
+          "sourceType": "Readonly<Record<string, string>>"
         },
         {
-          "name": "DiagramPresentation.entities",
+          "name": "EditorProjectV1.constraints",
           "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/EntityPresentation\"}",
-          "sourceType": "Readonly<Record<string, EntityPresentation>>"
+          "replacement": "{}",
+          "sourceType": "Readonly<Record<string, unknown>>"
         },
         {
-          "name": "DiagramPresentation.legends",
+          "name": "EditorProjectV1.folds",
           "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/LegendPresentation\"}",
-          "sourceType": "Readonly<Record<string, LegendPresentation>>"
+          "replacement": "{\"type\":\"array\",\"items\":{\"type\":\"string\"}}",
+          "sourceType": "Readonly<Record<string, readonly OccurrenceRef[]>>"
+        },
+        {
+          "name": "EditorProjectV1.placements",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/DiagramPlacement\"}",
+          "sourceType": "Readonly<Record<string, DiagramPlacement>>"
+        },
+        {
+          "name": "EditorProjectV1.presentations",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/DiagramPresentation\"}",
+          "sourceType": "Readonly<Record<string, DiagramPresentation>>"
+        },
+        {
+          "name": "EditorProjectV1.views",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/ViewDocument\"}",
+          "sourceType": "Readonly<Record<string, ViewDocument>>"
+        },
+        {
+          "name": "EditorProjectV2.constraints",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{}",
+          "sourceType": "Readonly<Record<string, unknown>>"
+        },
+        {
+          "name": "EditorProjectV2.folds",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"array\",\"items\":{\"type\":\"string\"}}",
+          "sourceType": "Readonly<Record<string, readonly OccurrenceRef[]>>"
+        },
+        {
+          "name": "EditorProjectV2.placements",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/DiagramPlacement\"}",
+          "sourceType": "Readonly<Record<string, DiagramPlacement>>"
+        },
+        {
+          "name": "EditorProjectV2.presentations",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/DiagramPresentation\"}",
+          "sourceType": "Readonly<Record<string, DiagramPresentation>>"
+        },
+        {
+          "name": "EditorProjectV2.settings",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/ViewSettings\"}",
+          "sourceType": "Readonly<Record<string, ViewSettings>>"
+        },
+        {
+          "name": "EditorProjectV2.views",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/ViewDocument\"}",
+          "sourceType": "Readonly<Record<string, ViewDocument>>"
         },
         {
           "name": "FilePositions.boxes",
@@ -11241,12 +13440,6 @@
           "reason": "library type not expanded",
           "replacement": "{}",
           "sourceType": "ReadonlyMap<string, readonly Vec[]>"
-        },
-        {
-          "name": "PresentationState.entityAnatomy",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"enum\":[\"v1\",\"v2\"]}",
-          "sourceType": "Readonly<Record<string, DiagramAnatomyVersion>>"
         },
         {
           "name": "SemanticDocument.documentId",
@@ -11283,48 +13476,6 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"$ref\":\"#/$defs/TypeDefinition\"}",
           "sourceType": "Readonly<Record<string, TypeDefinition>>"
-        },
-        {
-          "name": "ViewDocument.entityOccurrences",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/EntityOccurrence\"}",
-          "sourceType": "Readonly<Record<string, EntityOccurrence>>"
-        },
-        {
-          "name": "ViewDocument.groups",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/VisualGroup\"}",
-          "sourceType": "Readonly<Record<string, VisualGroup>>"
-        },
-        {
-          "name": "ViewDocument.portOccurrences",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/PortOccurrence\"}",
-          "sourceType": "Readonly<Record<string, PortOccurrence>>"
-        },
-        {
-          "name": "ViewDocument.relationOccurrences",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/RelationOccurrence\"}",
-          "sourceType": "Readonly<Record<string, RelationOccurrence>>"
-        },
-        {
-          "name": "ViewDocument.semanticDocumentId",
-          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
-          "replacement": "{\"type\":\"string\"}",
-          "sourceType": "DocumentRef"
-        },
-        {
-          "name": "ViewDocument.summaryLabels",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/SummaryDefinition\"}",
-          "sourceType": "Readonly<Record<string, SummaryDefinition>>"
-        },
-        {
-          "name": "ViewDocument.viewId",
-          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
-          "replacement": "{\"type\":\"string\"}",
-          "sourceType": "ViewRef"
         },
         {
           "name": "ViewLabels.archimateElementTypes",
@@ -11373,6 +13524,18 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"string\"}",
           "sourceType": "Readonly<Record<string, string>>"
+        },
+        {
+          "name": "binding.activeViewId",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "ViewRef"
+        },
+        {
+          "name": "binding.documentId",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "DocumentRef"
         },
         {
           "name": "bpmn",
@@ -11418,6 +13581,48 @@
       "dropped": [
         {
           "kind": "function",
+          "name": "EditorStorage.compareAndSwap",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(expected: string | null, next: string) => Promise<boolean>"
+        },
+        {
+          "kind": "function",
+          "name": "EditorStorage.load",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => Promise<string | null>"
+        },
+        {
+          "kind": "function",
+          "name": "ViewEditingCapability.claim",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(ids: readonly string[]) => boolean"
+        },
+        {
+          "kind": "function",
+          "name": "ViewEditingCapability.load",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(profile: `${string}@${number}`) => Promise<{ pack: EditorPack<`${string}@${number}`>; attach: (input: ViewAttachInput) => Promise<ViewController>; openTools: (entry: Entry, capability: ViewEditingCapability, bridge: Bridge, saved?: { ...; } | undefined) => Promise<...>; }>"
+        },
+        {
+          "kind": "function",
+          "name": "ViewEditingCapability.now",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => number"
+        },
+        {
+          "kind": "function",
+          "name": "ViewEditingCapability.presence",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(id: OccurrenceRef | undefined) => void"
+        },
+        {
+          "kind": "function",
+          "name": "ViewEditingCapability.release",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(ids: readonly string[]) => void"
+        },
+        {
+          "kind": "function",
           "name": "ViewLabels.collapse",
           "reason": "function surface has no JSON Schema form",
           "sourceType": "(title: string) => string"
@@ -11472,6 +13677,18 @@
         },
         {
           "kind": "function",
+          "name": "onDone",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(reason: EditorExitReason) => void"
+        },
+        {
+          "kind": "function",
+          "name": "onEditorError",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(message: string) => void"
+        },
+        {
+          "kind": "function",
           "name": "onNavigate",
           "reason": "function surface has no JSON Schema form",
           "sourceType": "(id: string) => void"
@@ -11481,6 +13698,12 @@
           "name": "onSelect",
           "reason": "function surface has no JSON Schema form",
           "sourceType": "(id: string) => void"
+        },
+        {
+          "kind": "function",
+          "name": "onSnapshot",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(snapshot: ViewSnapshot) => void"
         }
       ],
       "events": [
@@ -11494,6 +13717,23 @@
           }
         },
         {
+          "name": "onDone",
+          "payload": {
+            "enum": [
+              "user",
+              "revoked",
+              "replaced",
+              "disposed"
+            ]
+          }
+        },
+        {
+          "name": "onEditorError",
+          "payload": {
+            "type": "string"
+          }
+        },
+        {
           "name": "onNavigate",
           "payload": {
             "type": "string"
@@ -11503,6 +13743,44 @@
           "name": "onSelect",
           "payload": {
             "type": "string"
+          }
+        },
+        {
+          "name": "onSnapshot",
+          "payload": {
+            "additionalProperties": false,
+            "properties": {
+              "canRedo": {
+                "type": "boolean"
+              },
+              "canUndo": {
+                "type": "boolean"
+              },
+              "change": {
+                "$ref": "#/$defs/Change"
+              },
+              "dirty": {
+                "type": "boolean"
+              },
+              "head": {
+                "$ref": "#/$defs/EditorHead"
+              },
+              "project": {
+                "$ref": "#/$defs/EditorProjectV2"
+              },
+              "sequence": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "canRedo",
+              "canUndo",
+              "dirty",
+              "head",
+              "project",
+              "sequence"
+            ],
+            "type": "object"
           }
         }
       ],
@@ -11731,6 +14009,10 @@
                 "description": "Host of an attached component (BPMN application box). It moves with it and is never routed to.",
                 "type": "string"
               },
+              "authored": {
+                "$ref": "#/$defs/Rect",
+                "description": "World rectangle of a retained occurrence. A fold never rewrites it."
+              },
               "body": {
                 "type": "string"
               },
@@ -11748,6 +14030,10 @@
                 "type": "string"
               },
               "id": {
+                "type": "string"
+              },
+              "junctionFor": {
+                "description": "Projection-only meeting point of a repeated-role association.",
                 "type": "string"
               },
               "kicker": {
@@ -11927,6 +14213,58 @@
             ],
             "type": "object"
           },
+          "Change": {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "enum": [
+                  "select",
+                  "add",
+                  "connect",
+                  "move",
+                  "fold",
+                  "edit-label",
+                  "retype",
+                  "remove",
+                  "show-existing",
+                  "undo",
+                  "redo",
+                  "review"
+                ]
+              },
+              "actor": {
+                "type": "string"
+              },
+              "affected": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "after": {
+                "$ref": "#/$defs/EditorHead"
+              },
+              "before": {
+                "$ref": "#/$defs/EditorHead"
+              },
+              "committedAt": {
+                "type": "number"
+              },
+              "receipt": {
+                "$ref": "#/$defs/EditorReceipt"
+              }
+            },
+            "required": [
+              "action",
+              "actor",
+              "affected",
+              "after",
+              "before",
+              "committedAt",
+              "receipt"
+            ],
+            "type": "object"
+          },
           "DataAssociation": {
             "additionalProperties": false,
             "properties": {
@@ -11957,6 +14295,68 @@
               "kind",
               "owner",
               "sources"
+            ],
+            "type": "object"
+          },
+          "DiagramPlacement": {
+            "additionalProperties": false,
+            "properties": {
+              "documentId": {
+                "type": "string"
+              },
+              "layoutMode": {
+                "enum": [
+                  "manual",
+                  "rank",
+                  "bands"
+                ]
+              },
+              "locks": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/DiagramPlacementLock"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "schema": {
+                "const": "ds:diagram-placement/1"
+              },
+              "viewId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "documentId",
+              "layoutMode",
+              "locks",
+              "schema",
+              "viewId"
+            ],
+            "type": "object"
+          },
+          "DiagramPlacementLock": {
+            "additionalProperties": false,
+            "properties": {
+              "h": {
+                "type": "number"
+              },
+              "occurrence": {
+                "type": "string"
+              },
+              "w": {
+                "type": "number"
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "occurrence",
+              "x",
+              "y"
             ],
             "type": "object"
           },
@@ -11998,6 +14398,28 @@
           "DocumentSource": {
             "additionalProperties": false,
             "properties": {
+              "authored": {
+                "additionalProperties": false,
+                "description": "Explicit opt-in to retained coordinates. Other sources keep computed placement.",
+                "properties": {
+                  "placement": {
+                    "$ref": "#/$defs/DiagramPlacement"
+                  },
+                  "presentation": {
+                    "$ref": "#/$defs/DiagramPresentation"
+                  },
+                  "summary": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              },
+              "closed": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "document": {
                 "$ref": "#/$defs/SemanticDocument"
               },
@@ -12008,6 +14430,220 @@
             "required": [
               "document"
             ],
+            "type": "object"
+          },
+          "EditorHead": {
+            "additionalProperties": false,
+            "properties": {
+              "packVersion": {
+                "type": "string"
+              },
+              "profile": {
+                "type": "string"
+              },
+              "projectDigest": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "number"
+              },
+              "sequence": {
+                "type": "number"
+              },
+              "viewHeads": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "properties": {},
+                "type": "object"
+              }
+            },
+            "required": [
+              "packVersion",
+              "profile",
+              "projectDigest",
+              "revision",
+              "sequence",
+              "viewHeads"
+            ],
+            "type": "object"
+          },
+          "EditorProjectV1": {
+            "additionalProperties": false,
+            "properties": {
+              "constraints": {
+                "additionalProperties": {},
+                "properties": {},
+                "type": "object"
+              },
+              "document": {
+                "$ref": "#/$defs/SemanticDocument"
+              },
+              "folds": {
+                "additionalProperties": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "placements": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/DiagramPlacement"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "presentations": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/DiagramPresentation"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "profile": {
+                "type": "string"
+              },
+              "projectId": {
+                "type": "string"
+              },
+              "schema": {
+                "const": "ds:diagram-editor-project/1"
+              },
+              "views": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/ViewDocument"
+                },
+                "properties": {},
+                "type": "object"
+              }
+            },
+            "required": [
+              "document",
+              "folds",
+              "placements",
+              "presentations",
+              "profile",
+              "projectId",
+              "schema",
+              "views"
+            ],
+            "type": "object"
+          },
+          "EditorProjectV2": {
+            "additionalProperties": false,
+            "properties": {
+              "constraints": {
+                "additionalProperties": {},
+                "properties": {},
+                "type": "object"
+              },
+              "document": {
+                "$ref": "#/$defs/SemanticDocument"
+              },
+              "folds": {
+                "additionalProperties": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "placements": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/DiagramPlacement"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "presentations": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/DiagramPresentation"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "profile": {
+                "type": "string"
+              },
+              "projectId": {
+                "type": "string"
+              },
+              "schema": {
+                "const": "ds:diagram-editor-project/2"
+              },
+              "settings": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/ViewSettings"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "views": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/ViewDocument"
+                },
+                "properties": {},
+                "type": "object"
+              }
+            },
+            "required": [
+              "document",
+              "folds",
+              "placements",
+              "presentations",
+              "profile",
+              "projectId",
+              "schema",
+              "settings",
+              "views"
+            ],
+            "type": "object"
+          },
+          "EditorReceipt": {
+            "additionalProperties": false,
+            "properties": {
+              "candidateDigest": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "undo",
+                  "redo",
+                  "gesture",
+                  "proposal"
+                ]
+              },
+              "opId": {
+                "type": "string"
+              },
+              "requestDigest": {
+                "type": "string"
+              },
+              "reviewedBase": {
+                "type": "string"
+              },
+              "sequence": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "candidateDigest",
+              "kind",
+              "opId",
+              "requestDigest",
+              "reviewedBase",
+              "sequence"
+            ],
+            "type": "object"
+          },
+          "EditorStorage": {
+            "additionalProperties": false,
+            "properties": {},
             "type": "object"
           },
           "Entity": {
@@ -12338,8 +14974,8 @@
               "align": {
                 "description": "Optional alignment (`diagram-presentation@2`, DE-1).",
                 "enum": [
-                  "center",
-                  "left"
+                  "left",
+                  "center"
                 ]
               },
               "categoryRef": {
@@ -12347,9 +14983,9 @@
               },
               "form": {
                 "enum": [
-                  "legend",
                   "card",
                   "container",
+                  "legend",
                   "legend-key"
                 ]
               },
@@ -12508,6 +15144,39 @@
           "Link": {
             "additionalProperties": false,
             "properties": {
+              "authored": {
+                "additionalProperties": false,
+                "properties": {
+                  "bends": {
+                    "items": {
+                      "$ref": "#/$defs/Vec"
+                    },
+                    "type": "array"
+                  },
+                  "fromPort": {
+                    "$ref": "#/$defs/PortOccurrence"
+                  },
+                  "member": {
+                    "type": "number"
+                  },
+                  "originals": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "relation": {
+                    "$ref": "#/$defs/Relation"
+                  },
+                  "toPort": {
+                    "$ref": "#/$defs/PortOccurrence"
+                  }
+                },
+                "required": [
+                  "originals"
+                ],
+                "type": "object"
+              },
               "colour": {
                 "type": "string"
               },
@@ -12907,13 +15576,13 @@
               },
               "refKind": {
                 "enum": [
+                  "view",
                   "document",
-                  "occurrence",
                   "entity",
                   "relation",
                   "port",
                   "resource",
-                  "view"
+                  "occurrence"
                 ]
               },
               "targetTypes": {
@@ -13254,10 +15923,8 @@
               "arrowhead": {
                 "description": "Target arrowhead word.\nAbsent means default arrow and is preserved byte-for-byte.",
                 "enum": [
-                  "open",
-                  "diamond",
-                  "none",
                   "arrow",
+                  "none",
                   "arrow-open",
                   "arrow-open-sm",
                   "arrow-half-open",
@@ -13265,7 +15932,9 @@
                   "diamond-filled",
                   "diamond-hollow",
                   "dot-filled",
-                  "hollow"
+                  "open",
+                  "hollow",
+                  "diamond"
                 ]
               },
               "emphasis": {
@@ -13290,8 +15959,8 @@
               "startArrowhead": {
                 "description": "Source arrowhead registry word. Absent uses the default of no source marker.",
                 "enum": [
-                  "none",
                   "arrow",
+                  "none",
                   "arrow-open",
                   "arrow-open-sm",
                   "arrow-half-open",
@@ -14347,13 +17016,13 @@
                         },
                         "refKind": {
                           "enum": [
+                            "view",
                             "document",
-                            "occurrence",
                             "entity",
                             "relation",
                             "port",
                             "resource",
-                            "view"
+                            "occurrence"
                           ]
                         },
                         "required": {
@@ -14723,6 +17392,96 @@
             ],
             "type": "object"
           },
+          "ViewEditingCapability": {
+            "additionalProperties": false,
+            "properties": {
+              "binding": {
+                "additionalProperties": false,
+                "properties": {
+                  "activeViewId": {
+                    "type": "string"
+                  },
+                  "actor": {
+                    "type": "string"
+                  },
+                  "allowedActions": {
+                    "items": {
+                      "enum": [
+                        "select",
+                        "add",
+                        "connect",
+                        "move",
+                        "fold",
+                        "edit-label",
+                        "retype",
+                        "remove",
+                        "show-existing",
+                        "undo",
+                        "redo",
+                        "review"
+                      ]
+                    },
+                    "type": "array"
+                  },
+                  "baseDigest": {
+                    "type": "string"
+                  },
+                  "coverage": {
+                    "enum": [
+                      "complete",
+                      "local-only"
+                    ]
+                  },
+                  "documentId": {
+                    "type": "string"
+                  },
+                  "packVersion": {
+                    "type": "string"
+                  },
+                  "profile": {
+                    "type": "string"
+                  },
+                  "project": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/EditorProjectV1"
+                      },
+                      {
+                        "$ref": "#/$defs/EditorProjectV2"
+                      }
+                    ]
+                  },
+                  "projectId": {
+                    "type": "string"
+                  },
+                  "storage": {
+                    "$ref": "#/$defs/EditorStorage"
+                  }
+                },
+                "required": [
+                  "activeViewId",
+                  "actor",
+                  "allowedActions",
+                  "coverage",
+                  "documentId",
+                  "packVersion",
+                  "profile",
+                  "project",
+                  "projectId",
+                  "storage"
+                ],
+                "type": "object"
+              },
+              "enabled": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "binding",
+              "enabled"
+            ],
+            "type": "object"
+          },
           "ViewLabels": {
             "additionalProperties": false,
             "properties": {
@@ -14906,6 +17665,80 @@
             },
             "type": "object"
           },
+          "ViewSettings": {
+            "additionalProperties": false,
+            "properties": {
+              "defaults": {
+                "additionalProperties": false,
+                "properties": {
+                  "layout": {
+                    "enum": [
+                      "sequence",
+                      "class",
+                      "tree",
+                      "timeline",
+                      "erd",
+                      "workflow",
+                      "dataflow",
+                      "lifecycle",
+                      "architecture",
+                      "file"
+                    ]
+                  },
+                  "notation": {
+                    "enum": [
+                      "bpmn",
+                      "simple",
+                      "atlas",
+                      "archimate"
+                    ]
+                  }
+                },
+                "required": [
+                  "layout",
+                  "notation"
+                ],
+                "type": "object"
+              },
+              "inactive": {},
+              "layout": {
+                "enum": [
+                  "sequence",
+                  "class",
+                  "tree",
+                  "timeline",
+                  "erd",
+                  "workflow",
+                  "dataflow",
+                  "lifecycle",
+                  "architecture",
+                  "file"
+                ]
+              },
+              "notation": {
+                "enum": [
+                  "bpmn",
+                  "simple",
+                  "atlas",
+                  "archimate"
+                ]
+              },
+              "summary": {
+                "type": "boolean"
+              },
+              "version": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "defaults",
+              "inactive",
+              "layout",
+              "notation",
+              "version"
+            ],
+            "type": "object"
+          },
           "VisualGroup": {
             "additionalProperties": false,
             "properties": {
@@ -14938,6 +17771,9 @@
             },
             "type": "array"
           },
+          "editing": {
+            "$ref": "#/$defs/ViewEditingCapability"
+          },
           "label": {
             "type": "number"
           },
@@ -14946,16 +17782,16 @@
           },
           "layout": {
             "enum": [
-              "class",
-              "file",
-              "erd",
               "sequence",
+              "class",
               "tree",
               "timeline",
+              "erd",
               "workflow",
               "dataflow",
               "lifecycle",
-              "architecture"
+              "architecture",
+              "file"
             ]
           },
           "locale": {
@@ -15018,22 +17854,76 @@
           "sourceType": "Readonly<Record<string, unknown>>"
         },
         {
-          "name": "CategoryTokenBinding.legendRef",
-          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "name": "EditorHead.viewHeads",
+          "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"string\"}",
-          "sourceType": "EntityRef"
+          "sourceType": "Readonly<Record<string, string>>"
         },
         {
-          "name": "DiagramPresentation.entities",
+          "name": "EditorProjectV1.constraints",
           "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/EntityPresentation\"}",
-          "sourceType": "Readonly<Record<string, EntityPresentation>>"
+          "replacement": "{}",
+          "sourceType": "Readonly<Record<string, unknown>>"
         },
         {
-          "name": "DiagramPresentation.legends",
+          "name": "EditorProjectV1.folds",
           "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/LegendPresentation\"}",
-          "sourceType": "Readonly<Record<string, LegendPresentation>>"
+          "replacement": "{\"type\":\"array\",\"items\":{\"type\":\"string\"}}",
+          "sourceType": "Readonly<Record<string, readonly OccurrenceRef[]>>"
+        },
+        {
+          "name": "EditorProjectV1.placements",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/DiagramPlacement\"}",
+          "sourceType": "Readonly<Record<string, DiagramPlacement>>"
+        },
+        {
+          "name": "EditorProjectV1.presentations",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/DiagramPresentation\"}",
+          "sourceType": "Readonly<Record<string, DiagramPresentation>>"
+        },
+        {
+          "name": "EditorProjectV1.views",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/ViewDocument\"}",
+          "sourceType": "Readonly<Record<string, ViewDocument>>"
+        },
+        {
+          "name": "EditorProjectV2.constraints",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{}",
+          "sourceType": "Readonly<Record<string, unknown>>"
+        },
+        {
+          "name": "EditorProjectV2.folds",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"array\",\"items\":{\"type\":\"string\"}}",
+          "sourceType": "Readonly<Record<string, readonly OccurrenceRef[]>>"
+        },
+        {
+          "name": "EditorProjectV2.placements",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/DiagramPlacement\"}",
+          "sourceType": "Readonly<Record<string, DiagramPlacement>>"
+        },
+        {
+          "name": "EditorProjectV2.presentations",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/DiagramPresentation\"}",
+          "sourceType": "Readonly<Record<string, DiagramPresentation>>"
+        },
+        {
+          "name": "EditorProjectV2.settings",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/ViewSettings\"}",
+          "sourceType": "Readonly<Record<string, ViewSettings>>"
+        },
+        {
+          "name": "EditorProjectV2.views",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"$ref\":\"#/$defs/ViewDocument\"}",
+          "sourceType": "Readonly<Record<string, ViewDocument>>"
         },
         {
           "name": "FilePositions.boxes",
@@ -15058,12 +17948,6 @@
           "reason": "library type not expanded",
           "replacement": "{}",
           "sourceType": "ReadonlyMap<string, readonly Vec[]>"
-        },
-        {
-          "name": "PresentationState.entityAnatomy",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"enum\":[\"v1\",\"v2\"]}",
-          "sourceType": "Readonly<Record<string, DiagramAnatomyVersion>>"
         },
         {
           "name": "SemanticDocument.documentId",
@@ -15100,48 +17984,6 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"$ref\":\"#/$defs/TypeDefinition\"}",
           "sourceType": "Readonly<Record<string, TypeDefinition>>"
-        },
-        {
-          "name": "ViewDocument.entityOccurrences",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/EntityOccurrence\"}",
-          "sourceType": "Readonly<Record<string, EntityOccurrence>>"
-        },
-        {
-          "name": "ViewDocument.groups",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/VisualGroup\"}",
-          "sourceType": "Readonly<Record<string, VisualGroup>>"
-        },
-        {
-          "name": "ViewDocument.portOccurrences",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/PortOccurrence\"}",
-          "sourceType": "Readonly<Record<string, PortOccurrence>>"
-        },
-        {
-          "name": "ViewDocument.relationOccurrences",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/RelationOccurrence\"}",
-          "sourceType": "Readonly<Record<string, RelationOccurrence>>"
-        },
-        {
-          "name": "ViewDocument.semanticDocumentId",
-          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
-          "replacement": "{\"type\":\"string\"}",
-          "sourceType": "DocumentRef"
-        },
-        {
-          "name": "ViewDocument.summaryLabels",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/SummaryDefinition\"}",
-          "sourceType": "Readonly<Record<string, SummaryDefinition>>"
-        },
-        {
-          "name": "ViewDocument.viewId",
-          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
-          "replacement": "{\"type\":\"string\"}",
-          "sourceType": "ViewRef"
         },
         {
           "name": "ViewLabels.archimateElementTypes",
@@ -15190,6 +18032,18 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"string\"}",
           "sourceType": "Readonly<Record<string, string>>"
+        },
+        {
+          "name": "binding.activeViewId",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "ViewRef"
+        },
+        {
+          "name": "binding.documentId",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "DocumentRef"
         },
         {
           "name": "bpmn",

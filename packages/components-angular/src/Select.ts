@@ -49,7 +49,7 @@ let _counter = 0;
             <option value="" disabled selected>{{ placeholder }}</option>
           }
           @for (opt of options ?? []; track opt.value) {
-            <option [value]="opt.value" [disabled]="opt.disabled ?? false">{{ opt.label }}</option>
+            <option [value]="opt.value" [selected]="opt.value === currentValue" [disabled]="opt.disabled ?? false">{{ opt.label }}</option>
           }
           <ng-content></ng-content>
         </select>

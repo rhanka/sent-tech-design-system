@@ -50,14 +50,15 @@ function authoredRoute(a: Rect, b: Rect, { fromPort, toPort, bends }: NonNullabl
 
 /** A drawing-only junction seeks the closest free point to the members' centre. */
 function meetingPoint(members: Rect[], obstacles: Rect[]): Rect {
-  const mean = (axis: "x" | "y") => members.reduce((sum, r) => sum + centre(r)[axis], 0) / members.length;
+  const mean = (axis: "x" | "y") => members.reduce((sum, r) => sum + centre(r)[axis], 0) / Math.max(1, members.length);
   const x = mean("x"), y = mean("y");
   const candidates = [{ x, y }, ...obstacles.flatMap(r => [
     { x: r.x - 36, y }, { x: r.x + r.width + 36, y }, { x, y: r.y - 36 }, { x, y: r.y + r.height + 36 },
   ])];
   const distance = (p: Vec) => Math.hypot(p.x - x, p.y - y);
   const free = candidates.sort((a, b) => distance(a) - distance(b)).find(p =>
-    obstacles.every(r => p.x <= r.x - 24 || p.x >= r.x + r.width + 24 || p.y <= r.y - 24 || p.y >= r.y + r.height + 24))!;
+    obstacles.every(r => p.x <= r.x - 24 || p.x >= r.x + r.width + 24 || p.y <= r.y - 24 || p.y >= r.y + r.height + 24))
+    ?? { x: obstacles.reduce((right, r) => Math.max(right, r.x + r.width), x) + 36, y };
   return { x: free.x - 6, y: free.y - 6, width: 12, height: 12 };
 }
 

@@ -1,10 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { occurrenceRef } from "@sentropic/diagram-core";
 import { readJournal } from "../../src/editor/core/index.js";
+import { context, kinds } from "../../src/editor/actions.js";
 import { setup } from "./session-fixture.js";
 import { archimateDrawing, atlasDrawing } from "./action-fixture.js";
 
 describe("DiagramView pack actions", () => {
+  it("refuses an association if the pack omits the member row", async () => {
+    const { project, viewId, copy } = atlasDrawing();
+    const { open, input: { pack } } = setup(project);
+    const ctx = context((await open()).snapshot().project, viewId);
+    const choices = kinds({ ...pack, relationKinds: query => query.ends[0]?.role === "member" ? [] : pack.relationKinds(query) }, ctx, [copy]);
+    expect(choices.find(o => o.relationType === "association")).toMatchObject({ legal: false, reasons: [{ code: "unsupported" }] });
+  });
+
   it("executes palette actions, changes a shared name, removes only the chosen drawing and keeps the other view", async () => {
     const { project, card, viewId, second, grandchildOcc, copy } = atlasDrawing();
     const { open, storage } = setup(project);

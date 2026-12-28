@@ -148,4 +148,20 @@ describe("DiagramView session", () => {
     expect(b.undo().status).toBe("accepted");
     expect(b.snapshot().canUndo).toBe(false);
   });
+
+  it("reports the successful write even if access ends while awaiting storage", async () => {
+    const { project, groupOcc } = twoViews();
+    const { open, storage, binding } = setup(project);
+    const onSnapshot = vi.fn();
+    const session = await open({ onSnapshot });
+    expect(session.nudge(groupOcc, "ArrowRight").status).toBe("accepted");
+    const rect = (p: typeof project) => p.views[binding.activeViewId]!.entityOccurrences[groupOcc]!.geometry;
+    const draft = session.snapshot().project;
+    expect(rect({ ...project, views: draft.views }).x).toBe(rect(project).x + 16);
+    const result = session.save();
+    session.updateBinding();
+    expect(await result).toMatchObject({ status: "saved", snapshot: { dirty: false } });
+    expect(readJournal(storage.peek(), project, binding.packVersion).project).toEqual(draft);
+    expect(onSnapshot).toHaveBeenCalledTimes(1);
+  });
 });

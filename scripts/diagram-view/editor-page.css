@@ -1,0 +1,20 @@
+@font-face { font-family: Inter; src: url("./inter.woff2") format("woff2"); font-weight: 100 900 }
+:root[data-st-theme] { --st-font-sans: Inter, sans-serif; background: var(--st-semantic-surface-default) }
+body { margin: 0 auto; max-width: 80rem; padding: 24px; color: var(--st-semantic-text-primary); font: 1rem/1.45 Inter, sans-serif }
+header, form { display: flex; align-items: center; gap: 16px; flex-wrap: wrap }
+header { justify-content: space-between; padding-bottom: 20px; border-bottom: 1px solid var(--st-semantic-border-subtle); margin-bottom: 20px }
+h1 { font-size: 1.75rem; margin: 0; font-weight: 650; letter-spacing: -.025em }
+header label { display: grid; gap: 4px; font-weight: 550; min-width: 0 }
+header select { min-height: 44px; font: inherit; font-weight: 400; color: inherit; background: var(--st-semantic-surface-default);
+  padding: 0 12px; border: 1px solid var(--st-semantic-border-strong); border-radius: var(--st-radius-sm, 4px); min-width: 0; width: 100% }
+footer { color: var(--st-semantic-text-secondary); margin: 1rem 0 }
+main[data-kind="trace"] ~ footer, body:has([data-kind="trace"]) header { display: none }
+body:has([data-kind="trace"]) { max-width: none; padding: 0 }
+@media(max-width: 640px) {
+  body { padding: 12px }
+  header { gap: 8px; margin-bottom: 12px; padding-bottom: 12px }
+  form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100% }
+  header select { padding-inline: 8px }
+  h1 { font-size: 1.5rem }
+}
+@media print { header, footer { display: none } }

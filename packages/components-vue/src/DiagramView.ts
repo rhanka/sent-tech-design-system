@@ -11,6 +11,8 @@ export const DiagramView = defineComponent((props: DiagramViewProps) => {
   const stage = ref<HTMLDivElement>();
   const revision = ref(0);
   const host = new DiagramViewHost(() => revision.value++);
+  let Tools: typeof import("./diagram-view/Tools.js").Tools;
+  const edit = () => host.edit(stage.value!, async () => { Tools = (await import("./diagram-view/Tools.js")).Tools; });
   let frame: ReturnType<typeof host.render>;
   let observer: ResizeObserver;
   const commit = () => host.commit(frame, stage.value!, id =>
@@ -21,7 +23,7 @@ export const DiagramView = defineComponent((props: DiagramViewProps) => {
     observer.observe(stage.value!);
   });
   onUpdated(commit);
-  onBeforeUnmount(() => observer.disconnect());
+  onBeforeUnmount(() => { observer.disconnect(); host.dispose(); });
   return () => {
     void revision.value;
     frame = host.render(props);
@@ -32,22 +34,32 @@ export const DiagramView = defineComponent((props: DiagramViewProps) => {
           frame.chooser.names.map((name, i) => h("option", { value: i }, name))),
         ...frame.controls.map(c =>
         h(Button, { key: c.action, variant: "secondary", size: "sm", "aria-label": c.label,
-          onClick: () => host.command(stage.value!, c.action) }, () => c.text))]),
+          onClick: () => host.command(stage.value!, c.action) }, () => c.text)),
+        frame.edit && h("span", { class: "st-diagramView-edit" }, [h(Button, { onClick: edit }, () => frame.edit?.label)]),
+      ]),
       frame.notes && h("details", [h("summary", frame.notes.summary), h("p", frame.notes.text)]),
       frame.error && h("p", { role: "alert" }, frame.error),
       h("div", {
         class: "st-diagramView-stage", ref: stage, role: "region", tabindex: 0, "aria-label": frame.title,
+        "data-editing": frame.panel ? "" : undefined, onScroll: () => host.scroll(),
         onClick: (e: MouseEvent) => host.activate(stage.value!, e.target as Element, e),
         onKeydown: (e: KeyboardEvent) => host.activate(stage.value!, e.target as Element, e, e.key),
         onWheel: (e: WheelEvent) => host.wheel(stage.value!, e),
         onPointerdown: (e: PointerEvent) => host.down(stage.value!, e),
         onPointermove: (e: PointerEvent) => host.move(stage.value!, e),
-        onPointerup: () => host.up(), onPointercancel: () => host.up(),
-      }, frame.plan ? [node(frame.plan.root)] : []),
+        onPointerup: (e: PointerEvent) => host.up(e), onPointercancel: (e: PointerEvent) => host.cancel(e.pointerId),
+        onLostpointercapture: (e: PointerEvent) => host.lost(stage.value!, e.pointerId),
+      }, [
+        frame.plan && node(frame.plan.root),
+        ...frame.panel?.handles.map(p => h("button", { type: "button", key: p.id, class: "st-diagramView-handle",
+          "aria-label": p.name, "data-handle": p.id, "data-kind": p.kind, style: { left: p.left + "px", top: p.top + "px" } })) ?? [],
+      ]),
+      frame.notice && h("p", { role: "status" }, frame.notice),
+      frame.panel && Tools && h(Tools, { panel: frame.panel }),
     ]);
   };
 }, {
   name: "DiagramView",
   props: ["scene", "prefix", "title", "layout", "notation", "label", "locale", "labels", "bpmn",
-    "selected", "collapsed", "onSelect", "onCollapsedChange", "onNavigate"],
+    "selected", "collapsed", "onSelect", "onCollapsedChange", "onNavigate", "editing", "onSnapshot", "onDone", "onEditorError"],
 });

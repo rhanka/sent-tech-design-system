@@ -200,7 +200,8 @@ const specOf = (link: Link) => {
 };
 
 export function archimate(labels: ReturnType<typeof import("../labels.js").viewLabels>): NotationAdapter {
-  const named = (card: Card): Card => card.rows || card.pins?.document || card.pins?.dated ? card :
+  const named = (card: Card): Card => card.authored && !card.kicker && !isJunction(card)
+    ? { ...card, kicker: labels.element(card.type) ?? labels.archimateElementTypes?.[card.type] } : card.rows || card.pins?.document || card.pins?.dated ? card :
     { ...card, kicker: labels.element(ELEMENT[card.type] ?? card.type) ?? card.kicker };
   return {
   prepare: named,

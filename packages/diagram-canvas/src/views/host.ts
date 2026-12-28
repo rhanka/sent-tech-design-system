@@ -5,6 +5,8 @@ import { WHEEL_ZOOM_RATE, ZOOM_STEP_RATIO } from "../presentation/diagramSceneMo
 import { steps } from "./layouts/steps.js";
 import { narrow, prepareView, type ViewSource } from "./prepare.js";
 import { viewLabels } from "./labels.js";
+import type { EditorExitReason, ViewEditingCapability, ViewSnapshot } from "../editor/controller.js";
+import type { EditorTools, ToolPanel, EditorSurface } from "../editor/tools.js";
 import { ViewLimitError, viewLimits } from "./limits.js";
 import { readBpmn, type BpmnFile } from "./io/bpmn.js";
 import { imported } from "./layouts/imported.js";
@@ -30,7 +32,10 @@ const layouts = { sequence, class: classes, tree, timeline, workflow, dataflow, 
   erd };
 
 export interface DiagramViewProps extends Omit<ViewOptions, "title" | "containerWidth"> {
-  readonly editing?: import("../editor/controller.js").ViewEditingCapability;
+  readonly editing?: ViewEditingCapability;
+  readonly onSnapshot?: (snapshot: ViewSnapshot) => void;
+  readonly onDone?: (reason: EditorExitReason) => void;
+  readonly onEditorError?: (message: string) => void;
   readonly scene: ViewSource | string;
   readonly title?: string;
   readonly selected?: string | null;
@@ -83,6 +88,10 @@ export interface ViewFrame {
   chooser?: { label: string; index: number; names: string[] };
   notes?: { summary: string; text: string };
   error?: string;
+  edit?: { label: string; loading: boolean };
+  panel?: ToolPanel;
+  notice?: string;
+  summary?: boolean;
 }
 
 function importInfo(file: BpmnFile, labels: ReturnType<typeof viewLabels>) {
@@ -107,8 +116,13 @@ function importInfo(file: BpmnFile, labels: ReturnType<typeof viewLabels>) {
   return { file, ...(chooser && { chooser }), ...(text && { notes: { summary: labels.importNotes, text } }) };
 }
 
-function drawing(source: ViewSource, options: ViewOptions, selected?: string | null): ViewPlan {
+function drawing(source: ViewSource, options: ViewOptions, selected?: string | null, summary = false): ViewPlan {
   const { graph, selected: notation, labels, file, opening, id, finish, stack } = prepareView(source, options);
+  if (summary) {
+    const subtitle = labels.members(graph.cards.filter(c => !c.junctionFor).length) + " · " + labels.links(graph.links.length);
+    return drawing({ cards: [{ id: "summary", type: "node", title: options.title, subtitle }], links: [] },
+      { ...options, layout: "architecture", notation, collapsed: [] });
+  }
   const adapter = stack ? stackedAtlas(graph, stack) : notation === "bpmn" ? createBpmn(options.bpmn, labels.openCall)
     : notation === "archimate" ? archimate(labels) : notation === "simple" ? simple : atlas;
   const plan = finish(adapter, stack ? steps : id === "file" ? imported(file!.positions, opening) : layouts[id]);
@@ -125,7 +139,7 @@ function drawing(source: ViewSource, options: ViewOptions, selected?: string | n
 }
 
 /** A scroll surface supplied by a framework. Dimensions are in CSS pixels. */
-interface Surface {
+export interface Surface {
   readonly clientWidth: number;
   readonly clientHeight: number;
   scrollLeft: number;
@@ -135,8 +149,8 @@ interface Surface {
   releasePointerCapture(id: number): void;
   style: { setProperty(key: string, value: string): void };
 }
-interface Point { clientX: number; clientY: number; pointerId: number }
-interface Target {
+export interface PointerSample { clientX: number; clientY: number; pointerId: number; target?: unknown; pointerType?: string }
+export interface Target {
   closest(selector: string): { getAttribute(key: string): string | null } | null;
 }
 
@@ -150,42 +164,149 @@ export class DiagramViewHost {
   acceptScene(scene: ViewSource) { this.echo = scene; }
   private diagramIndex: number | undefined;
   private folds: readonly string[] | undefined;
+  private summary = false;
   private placement: LayoutId | undefined;
   private focusId: string | undefined;
   private selected: string | undefined;
   private containerWidth: number | undefined;
   private scale: number | undefined;
-  private drag: (Point & { left: number; top: number }) | undefined;
+  private drag: (PointerSample & { left: number; top: number }) | undefined;
   private moved = false;
+  private pending: ViewFrame | undefined;
+  private tools: EditorTools | undefined;
+  private notice: string | undefined;
+  private returnFocus = false;
+  // A parent can echo a snapshot, or continue to supply the opening source.
+  // Retain only the last durable image between sessions on that source.
+  private saved: { source: DiagramViewProps["scene"]; binding: ViewEditingCapability["binding"];
+    snapshot: ViewSnapshot; scene: ViewSource } | undefined;
 
   constructor(private readonly invalidate: () => void) {}
+
+  private savedFor(props: DiagramViewProps) {
+    const saved = this.saved, binding = props.editing?.binding;
+    if (saved?.source === props.scene && (!binding || (binding.storage === saved.binding.storage &&
+        binding.project === saved.binding.project && binding.baseDigest === saved.binding.baseDigest))) return saved;
+  }
+
+  async edit(stage: EditorSurface, loadPanel: () => Promise<void>) {
+    if (this.tools) return this.tools.done();
+    if (this.pending) {
+      this.pending = undefined;
+      this.invalidate();
+      return;
+    }
+    const frame = this.current;
+    const capability = frame && editingFor(frame.props);
+    if (!frame?.plan || frame.error || !capability) return;
+    this.pending = frame;
+    this.notice = undefined;
+    this.invalidate();
+    const isCurrent = () => this.pending === frame || !!session && this.tools === session;
+    let session: EditorTools | undefined;
+    let diagnostic: string | undefined;
+    try {
+      const [entry] = await Promise.all([capability.load(capability.binding.profile), loadPanel()]);
+      if (!isCurrent()) return;
+      const saved = this.savedFor(frame.props);
+      session = await entry.openTools(entry, capability, {
+        stage, frame: () => this.current!, isCurrent, refresh: this.invalidate,
+        zoom: factor => this.command(stage, "in", factor),
+        error: message => { diagnostic = message; },
+        snapshot: (snapshot, scene) => {
+          if (!isCurrent()) return;
+          const props = this.current!.props;
+          if (!snapshot.dirty) {
+            this.saved = { source: props.scene, binding: props.editing!.binding, snapshot, scene };
+            this.folds = session!.collapsed;
+            this.summary = session!.summary;
+          }
+          props.onSnapshot?.(snapshot);
+        },
+        close: reason => {
+          if (!session || this.tools !== session) return;
+          this.tools = undefined;
+          this.returnFocus = reason === "user";
+          if (reason !== "disposed") this.invalidate();
+          this.current?.props.onDone?.(reason);
+        },
+      }, saved);
+      if (!isCurrent() || this.pending !== frame) return session.dispose("revoked");
+      this.tools = session;
+    } catch {
+      if (this.pending !== frame) return;
+      this.notice = diagnostic ?? (frame.props.locale?.startsWith("fr")
+        ? "Impossible de charger l’éditeur. Réessayez." : "Could not load the editor. Try again.");
+      frame.props.onEditorError?.(this.notice);
+    } finally {
+      if (this.pending === frame) {
+        this.pending = undefined;
+        this.invalidate();
+      }
+    }
+  }
+
+  dispose() {
+    this.pending = undefined;
+    this.tools?.dispose("disposed");
+    this.drag = undefined;
+  }
 
   render(input: DiagramViewProps): ViewFrame {
     const props = { ...input };
     const labels = viewLabels(props.locale, props.labels);
     const title = props.title ?? labels.viewport;
     const previous = this.current?.props;
-    const same = !!previous && (previous.scene === props.scene || props.scene === this.echo);
+    const capability = editingFor(props);
+    const editor = this.tools?.matches(props) ? this.tools : undefined;
+    const same = !!previous && (previous.scene === props.scene || props.scene === this.echo || !!editor);
     const placement = same && previous.layout === props.layout && previous.notation === props.notation ? this.placement : undefined;
     try {
       const cached = same ? this.current?.file : undefined;
       const index = same ? this.diagramIndex : undefined;
-      const source = cached && (index === undefined || index === cached.diagramIndex) ? cached
+      const source = editor?.scene ?? this.savedFor(props)?.scene
+        ?? (cached && (index === undefined || index === cached.diagramIndex) ? cached
         : typeof props.scene === "string" ? readBpmn(props.scene, index)
-        : "positions" in props.scene && index !== undefined ? readBpmn(props.scene.xml, index) : props.scene;
-      const collapsed = props.collapsed ?? (same && props.scene !== this.echo ? this.folds : undefined)
+        : "positions" in props.scene && index !== undefined ? readBpmn(props.scene.xml, index) : props.scene);
+      const collapsed = editor?.collapsed ?? props.collapsed ?? (same && props.scene !== this.echo ? this.folds : undefined)
         ?? ("closed" in source ? source.closed : undefined) ?? [];
       const options = { ...props, containerWidth: this.containerWidth, title, collapsed, ...(placement && { layout: placement }) };
-      const plan = drawing(source, options, props.selected === undefined && same ? this.selected : props.selected);
+      const selected = editor ? editor.selection : props.selected === undefined && same ? this.selected : props.selected;
+      const retained = "document" in source && source.authored;
+      const summary = editor?.summary ?? (same && props.scene !== this.echo ? this.summary : !!retained && !!retained.summary);
+      const drawingSource = retained && !!retained.summary !== summary
+        ? { ...source, authored: { ...retained, summary } } : source;
+      let plan = drawing(drawingSource, options, selected, summary && !retained);
+      if (editor?.preview && this.current?.plan) {
+        const { width, height, root } = this.current.plan;
+        plan = { ...plan, width, height, root: { ...plan.root, attrs: root.attrs } };
+      }
       const controls: Control[] = [];
       const add = (action: Command, label: string, text = label) => controls.push({ action, label, text });
       add("out", labels.zoomOut, "−");
       add("in", labels.zoomIn, "+");
       add("fit", labels.fit);
       add("actual", labels.realSize);
-      if (plan.containers.length) add("fold", collapsed.length ? labels.expandAll : labels.collapseAll);
+      add("fold", collapsed.length || summary ? labels.expandAll : labels.collapseAll);
       for (const command of plan.commands) add("layout", command.label);
-      return { title, props, plan, controls, collapsed, ...("positions" in source && importInfo(source, labels)) };
+      const frame: ViewFrame = { title, props, plan, controls, collapsed, summary, ...("positions" in source && importInfo(source, labels)) };
+      const fr = props.locale?.toLowerCase().startsWith("fr");
+      if (capability) {
+        const loading = !!this.pending && this.pending.props.scene === props.scene;
+        const label = editor ? labels.done ?? (fr ? "Terminer" : "Done")
+          : loading ? (fr ? "Annuler" : "Cancel") : labels.edit ?? (fr ? "Modifier" : "Edit");
+        frame.edit = { label, loading };
+        if (editor) frame.panel = editor.panel(plan);
+        else if (loading) frame.notice = fr ? "Chargement de l’éditeur…" : "Loading editor…";
+        else if (same && this.notice) frame.notice = this.notice;
+      } else if (props.editing) {
+        frame.notice = typeof props.scene === "string" || "positions" in source
+          ? (fr ? "Lecture seule. La modification des fichiers BPMN est indisponible." : "Read only. Editing BPMN files is unavailable.")
+          : !props.editing.enabled || !props.editing.binding.allowedActions.length
+          ? (fr ? "Lecture seule. Vous n’avez pas l’autorisation de modifier ce dessin." : "Read only. You do not have permission to edit this drawing.")
+          : (fr ? "Lecture seule. Ouvrez la vue et le projet correspondants." : "Read only. Open the matching project and view.");
+      }
+      return frame;
     } catch (error) {
       const reason = error instanceof ViewLimitError ? `ViewLimitError · ${error.limit} (${viewLimits[error.limit]})`
         : error instanceof Error ? `${error.name} · ${error.message}` : String(error);
@@ -197,7 +318,14 @@ export class DiagramViewHost {
 
   commit(frame: ViewFrame, surface: Surface, focus: (id: string) => void) {
     const prev = this.current?.props;
-    const replaced = !prev || (prev.scene !== frame.props.scene && frame.props.scene !== this.echo);
+    const replaced = !prev || (prev.scene !== frame.props.scene && frame.props.scene !== this.echo && !frame.panel);
+    if (this.pending && (replaced || !frame.edit || frame.props.locale !== this.pending.props.locale ||
+        frame.props.editing?.binding !== this.pending.props.editing?.binding)) {
+      this.pending = undefined;
+      this.invalidate();
+    }
+    if (replaced) this.notice = this.saved = undefined;
+    if (this.tools && !frame.panel) this.tools.dispose(frame.edit ? "replaced" : "revoked");
     this.echo = undefined;
     if (replaced || this.current?.file?.diagramIndex !== frame.file?.diagramIndex) {
       this.diagramIndex = frame.file?.diagramIndex;
@@ -211,8 +339,17 @@ export class DiagramViewHost {
     if (replaced || prev.layout !== frame.props.layout || prev.notation !== frame.props.notation)
       this.placement = undefined;
     this.current = frame;
-    if (!frame.error) this.folds = frame.collapsed;
+    // A draft may be discarded. Only Save changes the reader's retained folds.
+    if (!frame.error && !frame.panel) {
+      this.folds = frame.collapsed;
+      this.summary = !!frame.summary;
+    }
     this.resize(surface);
+    this.tools?.committed(frame);
+    if (this.returnFocus) {
+      this.returnFocus = false;
+      (surface as EditorSurface).parentElement?.querySelector(".st-diagramView-edit button")?.focus();
+    }
     if (this.focusId !== undefined) focus(this.focusId);
     this.focusId = undefined;
   }
@@ -220,6 +357,7 @@ export class DiagramViewHost {
   chooseDiagram(index: number) {
     if (!this.current?.file?.diagrams[index] || index === this.current.file.diagramIndex) return;
     this.diagramIndex = index;
+    this.summary = false;
     this.folds = this.placement = this.selected = this.focusId = undefined;
     this.invalidate();
   }
@@ -233,9 +371,13 @@ export class DiagramViewHost {
     if (changed && !this.current?.error) this.invalidate();
     surface.style.setProperty("--st-view-width", this.scale ? this.scale * width + "px" : "");
     surface.style.setProperty("--st-diagram-zoom", String(this.scale ?? Math.min(1, surface.clientWidth / width)));
+    this.scroll();
   }
 
+  scroll() { this.tools?.measure(); }
+
   private change(ids: readonly string[], focusId?: string) {
+    if (this.tools) return this.tools.fold(ids, focusId);
     const { props } = this.current!;
     this.focusId = focusId;
     this.folds = ids;
@@ -246,7 +388,14 @@ export class DiagramViewHost {
   command(surface: Surface, action: Command, factor?: number) {
     const frame = this.current;
     if (!frame?.plan || frame.error) return;
-    if (action === "fold") return this.change(frame.collapsed.length ? [] : frame.plan.containers);
+    if (action === "fold") {
+      if (this.tools) return this.tools.foldAll();
+      if (frame.summary || !frame.plan.containers.length) {
+        this.summary = !frame.summary;
+        return this.invalidate();
+      }
+      return this.change(frame.collapsed.length ? [] : frame.plan.containers);
+    }
     if (action === "layout") {
       this.placement = frame.plan.commands[0]?.layout;
       this.invalidate();
@@ -263,11 +412,13 @@ export class DiagramViewHost {
     this.resize(surface);
     surface.scrollLeft = this.scale ? x * ratio - surface.clientWidth / 2 : 0;
     surface.scrollTop = this.scale ? y * ratio - surface.clientHeight / 2 : 0;
+    this.scroll();
   }
 
-  activate(surface: Surface, target: Target, event: { preventDefault(): void }, key?: string) {
+  activate(surface: Surface, target: Target, event: { preventDefault(): void; shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }, key?: string) {
     const frame = this.current;
     if (!frame?.plan || frame.error || (!key && this.moved)) return;
+    if (this.tools?.activate(target, event, key)) return event.preventDefault();
     if (key && key !== "Enter" && key !== " ") {
       const action = shortcuts.get(key);
       if (action) {
@@ -302,14 +453,16 @@ export class DiagramViewHost {
     this.command(surface, "in", Math.exp(-event.deltaY * WHEEL_ZOOM_RATE));
   }
 
-  down(surface: Surface, event: Point & { button: number; pointerType: string }) {
+  down(surface: Surface, event: PointerSample & { button: number; pointerType: string }) {
     this.moved = false;
+    if (this.tools?.down(event)) return;
     // Touch uses native scrolling, including momentum.
     if (event.button !== 0 || event.pointerType === "touch") return;
     this.drag = { pointerId: event.pointerId, clientX: event.clientX, clientY: event.clientY,
       left: surface.scrollLeft, top: surface.scrollTop };
   }
-  move(surface: Surface, event: Point & { buttons: number }) {
+  move(surface: Surface, event: PointerSample & { buttons: number }) {
+    if (this.tools?.move(event)) return;
     if (!event.buttons) return this.up();
     const d = this.drag;
     if (!d || event.pointerId !== d.pointerId) return;
@@ -320,5 +473,13 @@ export class DiagramViewHost {
     surface.scrollLeft = d.left + dx;
     surface.scrollTop = d.top + dy;
   }
-  up() { this.drag = undefined; }
+  up(event?: PointerSample) {
+    if (event) this.tools?.up(event);
+    this.drag = undefined;
+  }
+  lost(surface: Surface, id: number) {
+    // A touch handle loses its implicit capture when the stage takes over.
+    if (!surface.hasPointerCapture(id)) this.cancel(id);
+  }
+  cancel(id: number) { this.tools?.cancel(id); this.drag = undefined; }
 }

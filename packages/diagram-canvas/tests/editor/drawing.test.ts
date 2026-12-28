@@ -54,6 +54,8 @@ describe("Editing the reader plan", () => {
       svg: { x: 40, y: 8, width: reader.width * 2, height: reader.height * 2 } });
     editor.updateViewport(viewport);
     const parts = editor.parts(reader);
+    expect(parts.find(p => p.occurrence === output)?.ownerOccurrence)
+      .toBe(scene.view.portOccurrences[output]!.ownerOccurrence);
     for (const key of [grandchildOcc + ":body", grandchildOcc + ":label:0", grandchildOcc + ":handle", groupOcc + ":toggle", output + ":port"]) {
       const part = parts.find(p => p.id === key)!;
       expect(editor.toWorld(part.css)).toEqual({ x: part.bounds.x, y: part.bounds.y });
@@ -145,6 +147,28 @@ describe("Editing the reader plan", () => {
     const folded = render(editor.scene), aggregate = folded.facts.links.find(l => l.to === siblingOcc)!;
     expect(editor.linksFor(folded, aggregate.id).map(o => o.id)).toEqual(["occurrence:edit-1", "occurrence:edit-2"]);
     expect(JSON.stringify(editor.snapshot().project.views[viewId])).not.toMatch(/junction\/|member\//);
+  });
+
+  it("places an association outside a solid block of overlapping cards", async () => {
+    const { project, grandchildOcc, siblingOcc, copy, viewId } = atlasDrawing();
+    const editor = await setup(project).open();
+    expect(editor.perform({ kind: "add", type: "node", name: "Reader", at: { x: 106, y: 290 } }).status).toBe("accepted");
+    const ends = [grandchildOcc, siblingOcc, occurrenceRef("edit-1")];
+    expect(editor.perform({ kind: "connect", type: "association", ends }).status).toBe("accepted");
+    const state = editor.snapshot().project, view = state.views[viewId]!;
+    const occurrences = { ...view.entityOccurrences };
+    for (const id of [siblingOcc, copy]) {
+      occurrences[id] = { ...occurrences[id]!, geometry: { x: 106, y: 290, width: 270, height: 124 } };
+    }
+    const plan = render(sourceForView({ ...state, views: { ...state.views,
+      [viewId]: { ...view, entityOccurrences: occurrences } } }, viewId));
+    const hub = plan.facts.boxes.find(item => item.id.startsWith("junction/"))!.rect;
+    expect([hub.x, hub.y].every(Number.isFinite)).toBe(true);
+    for (const id of ends) {
+      const r = box(plan, id);
+      expect(hub.x + hub.width < r.x || hub.x > r.x + r.width ||
+        hub.y + hub.height < r.y || hub.y > r.y + r.height).toBe(true);
+    }
   });
 
   it("cancels a drag and refuses a contested move without changing the journal", async () => {

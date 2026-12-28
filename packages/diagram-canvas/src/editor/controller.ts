@@ -18,7 +18,11 @@ import { archimatePack } from "./packs/archimate/index.js";
 import { r7Pack } from "./packs/r7/index.js";
 import { localizedName, reason, refuse, Refusal } from "./messages.js";
 import { context, execute, kinds, permission, targets, type ViewAction } from "./actions.js";
+import { openTools } from "./tools.js";
+export type { ToolPanel } from "./tools.js";
+export type { EditorExitReason };
 export type { ViewAction };
+export const KEYBOARD_MOVE_STEP = 16;
 
 export type ViewBinding = Omit<EditorHostBinding, "project"> & {
   readonly project: Project;
@@ -35,6 +39,7 @@ export type ViewAttachInput = Omit<EditorAttachInput, "binding" | "onSnapshot"> 
   readonly scene: DiagramViewProps["scene"];
   readonly locale?: string;
   readonly collapsed?: readonly OccurrenceRef[];
+  readonly summary?: boolean;
   readonly onSnapshot: (snapshot: ViewSnapshot) => void;
   /** False once the host has replaced this mount or withdrawn permission. */
   readonly isCurrent: () => boolean;
@@ -43,7 +48,7 @@ export type ViewAttachInput = Omit<EditorAttachInput, "binding" | "onSnapshot"> 
   readonly release?: (ids: readonly string[]) => void;
   readonly presence?: (id: OccurrenceRef | undefined) => void;
 };
-export interface ViewEditingCapability {
+export interface ViewEditingCapability extends Pick<ViewAttachInput, "now" | "claim" | "release" | "presence"> {
   readonly enabled: boolean;
   readonly binding: ViewBinding;
   readonly load: (profile: ProfileId) => Promise<ReturnType<typeof bundle>>;
@@ -57,7 +62,7 @@ function packFor(profile: ProfileId): EditorPack {
 }
 
 export function bundle(profile: ProfileId) {
-  return { pack: packFor(profile), attach: ViewController.attach };
+  return { pack: packFor(profile), attach: ViewController.attach, openTools };
 }
 
 function check(binding: ViewBinding, pack: EditorPack, scene: ViewAttachInput["scene"]) {
@@ -82,6 +87,7 @@ export class ViewController {
   private boundDigest: string;
   private viewport: EditorViewportState;
   private transient: readonly OccurrenceRef[] | undefined;
+  private transientSummary: boolean | undefined;
   private readonly viewId: ViewRef;
   private connection: { type: string; from: OccurrenceRef; pointerId?: number | undefined } | undefined;
   private moving: { ids: readonly OccurrenceRef[]; start: Point; pointerId: number } | undefined;
@@ -93,6 +99,7 @@ export class ViewController {
     this.viewId = input.binding.activeViewId;
     this.savedSequence = this.head.sequence;
     this.transient = input.collapsed?.slice();
+    this.transientSummary = input.summary;
   }
 
   static async attach(input: ViewAttachInput): Promise<ViewController> {
@@ -124,7 +131,10 @@ export class ViewController {
   private get head() { return journalHead(this.journal, this.input.pack.version); }
   private get project() { return this.journal.project; }
   get collapsed() { return [...(this.transient ?? this.project.folds[this.viewId] ?? [])]; }
-  get scene() { return { ...sourceForView(this.snapshot().project, this.viewId), closed: this.collapsed }; }
+  get scene() {
+    const scene = sourceForView(this.snapshot().project, this.viewId);
+    return { ...scene, authored: { ...scene.authored, summary: this.summary }, closed: this.collapsed };
+  }
 
   snapshot(): ViewSnapshot {
     const head = this.head;
@@ -211,7 +221,9 @@ export class ViewController {
       }
       this.journal = appendChange(this.journal, project, this.input.pack.version, this.binding.actor,
         action, [...new Set(affected)], request, time);
-      if (action === "fold" || action === "undo" || action === "redo") this.transient = undefined;
+      if (action === "fold" || action === "undo" || action === "redo") {
+        this.transient = this.transientSummary = undefined;
+      }
       const receipt = this.journal.audit.at(-1)!.receipt;
       this.cancelGesture();
       this.notify();
@@ -257,6 +269,12 @@ export class ViewController {
       this.binding.actor, this.head.sequence + 1, action));
   }
 
+  nudge(id: OccurrenceRef, key: "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown") {
+    const x = key === "ArrowLeft" ? -1 : key === "ArrowRight" ? 1 : 0;
+    const y = key === "ArrowUp" ? -1 : key === "ArrowDown" ? 1 : 0;
+    return this.perform({ kind: "move", ids: [id], delta: { x: x * KEYBOARD_MOVE_STEP, y: y * KEYBOARD_MOVE_STEP } });
+  }
+
   /** Click or keyboard picks omit pointerId. Drag must end on the pointer that started it. */
   beginConnection(type: string, from: OccurrenceRef, pointerId?: number) {
     try {
@@ -290,15 +308,20 @@ export class ViewController {
   }
 
   /** Choose a retained link before offering commands on a folded aggregate or member segment. */
-  linksFor(plan: ViewPlan, drawingId: string) {
-    const originals = plan.facts.links.find(l => l.id === drawingId)?.originals ?? [];
+  linksFor(plan: ViewPlan, drawingId?: string) {
+    const originals = drawingId === undefined
+      ? [...new Set(plan.facts.links.flatMap(link => link.originals ?? []))]
+      : plan.facts.links.find(l => l.id === drawingId)?.originals ?? [];
+    if (!originals.length) return [];
+    const labels = new Map(this.relationKinds([]).map(o => [o.relationType, o.label]));
     const view = this.project.views[this.viewId]!;
     return originals.flatMap(key => {
       const occ = view.relationOccurrences[key];
       if (!occ) return [];
       const relation = this.project.document.relations[occ.relation]!;
       const label = relation.attributes.label;
-      return [{ id: occ.id, relation: occ.relation, name: label?.kind === "text" ? label.value : occ.relation }];
+      const name = label?.kind === "text" ? label.value : "";
+      return [{ id: occ.id, relation: occ.relation, name: name || labels.get(relation.type) || this.name("link", "Link") }];
     });
   }
 
@@ -339,7 +362,7 @@ export class ViewController {
     finally { if (pointerId === this.moving?.pointerId) this.cancelGesture(); }
   }
 
-  get summary() { return this.project.settings[this.viewId]!.summary === true; }
+  get summary() { return this.transientSummary ?? this.project.settings[this.viewId]!.summary === true; }
 
   foldAll(closed: boolean) {
     const view = this.project.views[this.viewId]!;
@@ -392,8 +415,9 @@ export class ViewController {
         if (error instanceof Refusal) throw error;
         refuse("storage");
       } finally { this.saving = false; }
-      if (!this.active || !this.input.isCurrent()) refuse("revoked");
-      this.notify();
+      // The atomic write is the durability boundary. A late revocation
+      // suppresses notification to the old mount, never the successful result.
+      if (this.active && this.input.isCurrent()) this.notify();
       return { status: "saved", snapshot: this.snapshot() };
     } catch (error) { return this.failure(error); }
   }

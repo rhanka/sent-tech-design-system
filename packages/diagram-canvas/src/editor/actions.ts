@@ -54,7 +54,10 @@ export function kinds(pack: EditorPack, ctx: EditorPackContext, ids: readonly Oc
   const options = pack.relationKinds({ context: ctx, ends });
   if (pack.profile !== "generic@2") return options;
   const members = pack.relationKinds({ context: ctx, ends: ends.map(e => ({ ...e, role: "member" })) });
-  return options.map(o => o.relationType === "association" ? members.find(m => m.relationType === o.relationType)! : o);
+  const association = members.find(m => m.relationType === "association");
+  return options.map(o => o.relationType !== "association" ? o : association ?? {
+    ...o, legal: false, reasons: [{ code: "unsupported", message: "An association is unavailable for these members." }],
+  });
 }
 
 function label(pack: EditorPack, kind: "entity" | "relation", type: string, value: string) {

@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:6311262f14d0ff7ed64793b28ea7e93fc4641690b8d645168f23d8425fb42d73",
+      "digest": "sha256:57e95d5612900f2aa56043ced292de41c9aee32184fa43a8c3875bff926c8344",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/Select.ts",
@@ -40,7 +40,7 @@
     "en": "Styled native select, sm/md/lg sizes.",
     "fr": "Sélecteur natif stylé, tailles sm/md/lg."
   },
-  "digest": "sha256:59b735a098bd732e42f9438ba195d14ee8d04f8d275355a7b01db931fd2f49b3",
+  "digest": "sha256:825c1e59f0b0e4f88ca9d3a1c4a6c34834ab6bfbd734360d91c315e74593c6f7",
   "displayName": "Select",
   "format": "component-entry/v1",
   "frameworks": [

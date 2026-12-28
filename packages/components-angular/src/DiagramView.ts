@@ -1,4 +1,4 @@
-import { isPlatformBrowser, NgTemplateOutlet } from "@angular/common";
+import { isPlatformBrowser, NgComponentOutlet, NgTemplateOutlet } from "@angular/common";
 import {
   afterEveryRender, afterNextRender, ChangeDetectorRef, Component, DestroyRef, ElementRef, inject,
   EventEmitter, Input, Output, PLATFORM_ID, ViewChild, ViewEncapsulation,
@@ -11,7 +11,7 @@ export type DiagramViewProps = SharedViewProps;
 @Component({
   selector: "st-diagram-view",
   standalone: true,
-  imports: [Button, NgTemplateOutlet, ViewAttributes],
+  imports: [Button, NgComponentOutlet, NgTemplateOutlet, ViewAttributes],
   encapsulation: ViewEncapsulation.None,
   template: `
     <figure class="st-diagramView" [attr.aria-label]="frame.title">
@@ -27,20 +27,33 @@ export type DiagramViewProps = SharedViewProps;
           <st-button variant="secondary" size="sm" [aria-label]="control.label"
             (click)="host.command(stage, control.action)">{{control.text}}</st-button>
         }
+        @if (frame.edit; as editControl) {
+          <span class="st-diagramView-edit"><st-button (click)="edit()">{{editControl.label}}</st-button></span>
+        }
       </div>
       @if (frame.notes; as notes) { <details><summary>{{notes.summary}}</summary><p>{{notes.text}}</p></details> }
       @if (frame.error) { <p role="alert">{{frame.error}}</p> }
       <div #stage class="st-diagramView-stage" role="region" tabindex="0" [attr.aria-label]="frame.title"
+        [attr.data-editing]="frame.panel ? '' : null" (scroll)="host.scroll()"
         (click)="activate($event)" (keydown)="activate($event, $event.key)"
         (wheel)="host.wheel(stage, $event)"
         (pointerdown)="host.down(stage, $event)" (pointermove)="host.move(stage, $event)"
-        (pointerup)="host.up()" (pointercancel)="host.up()">
+        (pointerup)="host.up($event)" (pointercancel)="host.cancel($event.pointerId)"
+        (lostpointercapture)="host.lost(stage, $event.pointerId)">
         @if (frame.plan; as plan) {
           <svg [stViewAttrs]="plan.root.attrs">
             <ng-container *ngTemplateOutlet="nodes; context: { $implicit: plan.root.children }" />
           </svg>
         }
+        @for (h of frame.panel?.handles; track h.id) {
+          <button type="button" class="st-diagramView-handle" [attr.aria-label]="h.name"
+            [attr.data-handle]="h.id" [attr.data-kind]="h.kind" [style.left.px]="h.left" [style.top.px]="h.top"></button>
+        }
       </div>
+      @if (frame.notice) { <p role="status">{{frame.notice}}</p> }
+      @if (frame.panel; as panel) {
+        <ng-container *ngComponentOutlet="tools; inputs: { panel: panel }" />
+      }
     </figure>
     <ng-template #nodes let-children>
       @for (s of children; track $index) {
@@ -80,10 +93,17 @@ export class DiagramView implements DiagramViewProps {
   @Input() onSelect?: DiagramViewProps["onSelect"];
   @Input() onNavigate?: DiagramViewProps["onNavigate"];
   @Input() onCollapsedChange?: DiagramViewProps["onCollapsedChange"];
+  @Input() editing?: DiagramViewProps["editing"];
+  @Input() onSnapshot?: DiagramViewProps["onSnapshot"];
+  @Input() onDone?: DiagramViewProps["onDone"];
+  @Input() onEditorError?: DiagramViewProps["onEditorError"];
   // The public names support both callback inputs and Angular event bindings.
   @Output("onSelect") readonly selection = new EventEmitter<string>();
   @Output("onNavigate") readonly navigation = new EventEmitter<string>();
   @Output("onCollapsedChange") readonly folds = new EventEmitter<readonly string[]>();
+  @Output("onSnapshot") readonly snapshots = new EventEmitter<Parameters<NonNullable<DiagramViewProps["onSnapshot"]>>[0]>();
+  @Output("onDone") readonly exits = new EventEmitter<Parameters<NonNullable<DiagramViewProps["onDone"]>>[0]>();
+  @Output("onEditorError") readonly errors = new EventEmitter<string>();
   @ViewChild("stage") private stage!: ElementRef<HTMLDivElement>;
 
   private readonly cd = inject(ChangeDetectorRef);
@@ -93,6 +113,11 @@ export class DiagramView implements DiagramViewProps {
   });
   frame!: ViewFrame;
   private committed?: ViewFrame;
+  tools: typeof import("./diagram-view/Tools.js").Tools | null = null;
+
+  edit() {
+    return this.host.edit(this.stage.nativeElement, async () => { this.tools = (await import("./diagram-view/Tools.js")).Tools; });
+  }
 
   constructor() {
     if (!isPlatformBrowser(inject(PLATFORM_ID))) return;
@@ -107,12 +132,17 @@ export class DiagramView implements DiagramViewProps {
   }
 
   ngOnChanges() { this.update(); }
+  // Emit the session exit before Angular disconnects output listeners.
+  ngOnDestroy() { this.host.dispose(); }
 
   private update() {
     const { scene, prefix, title, notation, layout, label, locale, labels, bpmn, collapsed, selected,
       onSelect, onNavigate, onCollapsedChange } = this;
     this.frame = this.host.render({ scene, prefix, title, notation, layout, label, locale, labels, bpmn,
-      collapsed, selected,
+      collapsed, selected, editing: this.editing,
+      onSnapshot: snapshot => { this.onSnapshot?.(snapshot); this.snapshots.emit(snapshot); },
+      onDone: reason => { this.onDone?.(reason); this.exits.emit(reason); },
+      onEditorError: message => { this.onEditorError?.(message); this.errors.emit(message); },
       onSelect: id => { onSelect?.(id); this.selection.emit(id); },
       onNavigate: id => { onNavigate?.(id); this.navigation.emit(id); },
       onCollapsedChange: ids => { onCollapsedChange?.(ids); this.folds.emit(ids); },

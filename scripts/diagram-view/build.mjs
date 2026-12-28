@@ -9,7 +9,7 @@ import { compile } from "svelte/compiler";
 const require = createRequire(import.meta.url);
 const text = path => readFileSync(path, "utf8");
 const dir = import.meta.dirname;
-const [name, out] = process.argv.slice(2);
+const [name, out, mode] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const entry = `../../packages/components-${name}/src/DiagramView.tsx`;
 const server = {
@@ -40,8 +40,8 @@ const server = {
   react: `import {createElement} from "react"; import {renderToString} from "react-dom/server";
     import {DiagramView} from "${entry}"; export const ssr = props => renderToString(createElement(DiagramView, props));`,
 };
-async function bundle(ssr) {
-  const result = await build({
+function options(ssr) {
+  return {
     stdin: { resolveDir: dir, contents: ssr ? server[name] : `import { mount } from "./${name}.js"; import { suite } from "./suite.js"; suite(mount);` },
     external: ["jsdom"], bundle: true, write: false, platform: ssr ? "node" : "browser", format: ssr ? "cjs" : "iife",
     target: "es2022", jsx: "automatic", jsxImportSource: name === "preact" ? "preact" : "react",
@@ -58,9 +58,16 @@ async function bundle(ssr) {
         contents: compile(text(path), { filename: path, generate: ssr ? "server" : "client", css: "injected" }).js.code,
       }));
     } }],
-  });
+  };
+}
+async function bundle(ssr) {
+  const result = await build(options(ssr));
   return result.outputFiles[0].text;
 }
+if (mode === "editor") {
+  const { buildEditor } = await import("./editor-build.mjs");
+  await buildEditor(name, resolve(out, name), options);
+} else {
 const { viewFixtures } = await import("@sentropic/diagram-canvas/views/fixtures");
 const { graph, layout, title, label } = viewFixtures[0];
 const props = { scene: graph, layout, title, label, locale: "fr", notation: "atlas" };
@@ -85,3 +92,4 @@ header {font-weight:600;margin-bottom:16px}
 <header>${name} · DiagramView</header><main>${first}</main><aside hidden>${second}</aside>
 <script>${(await bundle(false)).replaceAll("</script", "<\\/script")}</script></html>`);
 console.log(name, "SSR", first.length, "characters");
+}

@@ -6,6 +6,8 @@
 
   let props: DiagramViewProps = $props();
   let stage: HTMLDivElement;
+  let Tools = $state.raw<typeof import("./Tools.svelte").default>();
+  const edit = () => host.edit(stage, async () => { Tools = (await import("./Tools.svelte")).default; });
   let revision = $state(0);
   const host = new DiagramViewHost(() => revision++);
   const frame = $derived.by(() => {
@@ -22,7 +24,7 @@
   onMount(() => {
     const observer = new ResizeObserver(() => host.resize(stage));
     observer.observe(stage);
-    return () => observer.disconnect();
+    return () => { observer.disconnect(); host.dispose(); };
   });
 </script>
 
@@ -38,18 +40,28 @@
       <Button variant="secondary" size="sm" aria-label={control.label}
         onclick={() => host.command(stage, control.action)}>{control.text}</Button>
     {/each}
+    {#if frame.edit}
+      <span class="st-diagramView-edit"><Button onclick={edit}>{frame.edit.label}</Button></span>
+    {/if}
   </div>
   {#if frame.notes}<details><summary>{frame.notes.summary}</summary><p>{frame.notes.text}</p></details>{/if}
   {#if frame.error}<p role="alert">{frame.error}</p>{/if}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (keyboard camera and delegated SVG controls) -->
   <div class="st-diagramView-stage" bind:this={stage} role="region" tabindex="0" aria-label={frame.title}
-    onclick={activate} onkeydown={activate}
+    data-editing={frame.panel ? "" : undefined} onclick={activate} onkeydown={activate} onscroll={() => host.scroll()}
     onwheel={e => host.wheel(stage, e)}
     onpointerdown={e => host.down(stage, e)}
     onpointermove={e => host.move(stage, e)}
-    onpointerup={() => host.up()} onpointercancel={() => host.up()}>
+    onpointerup={e => host.up(e)} onpointercancel={e => host.cancel(e.pointerId)}
+    onlostpointercapture={e => host.lost(stage, e.pointerId)}>
     {#if frame.plan}
       <Drawing root={frame.plan.root} />
     {/if}
+    {#each frame.panel?.handles ?? [] as h (h.id)}
+      <button type="button" class="st-diagramView-handle" aria-label={h.name} data-handle={h.id} data-kind={h.kind}
+        style:left={h.left + "px"} style:top={h.top + "px"}></button>
+    {/each}
   </div>
+  {#if frame.notice}<p role="status">{frame.notice}</p>{/if}
+  {#if frame.panel && Tools}<Tools panel={frame.panel} />{/if}
 </figure>

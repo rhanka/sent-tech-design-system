@@ -1067,8 +1067,8 @@ export const COMPONENTS: ComponentEntry[] = [
     status: "documented",
     category: "layout",
     description: {
-      fr: "Explorez un diagramme en notation Atlas, ArchiMate, Simple ou BPMN. Changez le zoom, repliez les groupes et suivez les appels au clavier.",
-      en: "Explore a diagram in Atlas, ArchiMate, Simple or BPMN notation. Zoom, fold groups and follow calls with the keyboard."
+      fr: "Explorez un diagramme Atlas, ArchiMate, Simple ou BPMN. Avec les droits de modification, ajoutez, déplacez et reliez des éléments dans les vues Atlas et ArchiMate.",
+      en: "Explore Atlas, ArchiMate, Simple and BPMN diagrams. With editing access, add, move and connect elements in Atlas and ArchiMate views."
     }
   },
   {

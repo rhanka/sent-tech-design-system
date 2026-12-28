@@ -4,6 +4,11 @@ import { chromium } from "playwright-core";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 const [name, out, filter = ""] = process.argv.slice(2);
+if (filter === "editor" || filter === "editor-smoke") {
+  const { editorBrowser } = await import("./editor-browser.mjs");
+  await editorBrowser(name, out, filter === "editor" ? "" : "smoke");
+  process.exit(0);
+}
 const browser = await chromium.launch({ executablePath: process.env.CHROME });
 try {
   const page = await browser.newPage({ hasTouch: true });

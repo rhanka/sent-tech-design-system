@@ -23,6 +23,11 @@ st-diagram-view { display: block; min-width: 0 }
   white-space: normal;
   overflow-wrap: anywhere;
 }
+.st-diagramView-edit { margin-inline-start: auto }
+.st-diagramView .st-diagramView-edit button.st-button {
+  min-width: 7rem;
+  font-size: 1rem;
+}
 .st-diagramView [role="alert"] { overflow-wrap: anywhere }
 .st-diagramView-stage {
   overflow: auto;

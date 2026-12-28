@@ -1,0 +1,96 @@
+/* Loaded with the framework's editing panel. Keep the reader's stage
+   and SVG in their original flow, including during pointer capture. */
+.st-diagramView-stage[data-editing] {
+  position: relative;
+  touch-action: none;
+}
+.st-diagramView-stage .st-diagramView-handle {
+  position: absolute;
+  display: grid;
+  place-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--st-semantic-text-primary);
+  touch-action: none;
+  cursor: grab;
+}
+.st-diagramView-handle::before {
+  content: "✥";
+  display: grid;
+  place-content: center;
+  font: 20px/1 var(--st-font-sans, sans-serif);
+  width: 26px;
+  height: 26px;
+  background: var(--st-semantic-surface-default);
+  border: 2px solid var(--st-semantic-feedback-info, currentColor);
+}
+.st-diagramView-handle[data-kind="port"] { cursor: crosshair }
+.st-diagramView-handle[data-kind="port"]::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--st-semantic-feedback-info, currentColor);
+  border-color: var(--st-semantic-surface-default);
+  box-shadow: 0 0 0 2px var(--st-semantic-feedback-info, currentColor);
+}
+.st-diagramView-panel {
+  display: grid;
+  gap: var(--st-spacing-3, 12px);
+  margin-block-start: var(--st-spacing-4, 16px);
+  padding: var(--st-spacing-4, 16px);
+  border: 1px solid var(--st-semantic-border-default, var(--st-semantic-border-strong));
+  color: var(--st-semantic-text-primary);
+  background: var(--st-semantic-surface-raised, var(--st-semantic-surface-default));
+  font: 1rem/1.45 var(--st-font-sans, system-ui, sans-serif);
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+.st-diagramView-panel, .st-diagramView-panel * {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+.st-diagramView-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--st-spacing-2, 8px);
+}
+.st-diagramView-tools [role="status"] {
+  margin-inline-start: auto;
+  color: var(--st-semantic-text-secondary);
+}
+.st-diagramView-panel [role="alert"] { color: var(--st-semantic-feedback-error, currentColor) }
+.st-diagramView-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  align-items: end;
+  gap: var(--st-spacing-3, 12px);
+}
+.st-diagramView-panel :is(input.st-control, select.st-select, button.st-button) {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 1rem;
+}
+.st-diagramView-panel :is(input.st-control, select.st-select) { width: 100% }
+.st-diagramView-panel button.st-button { white-space: normal; overflow-wrap: anywhere }
+.st-diagramView-panel .st-field__label { font-size: 1rem }
+.st-diagramView-panel .st-field { max-width: 100% }
+@container (max-width: 32rem) {
+  .st-diagramView-tools [role="status"] { width: 100%; margin-inline-start: 0 }
+  .st-diagramView-tools { gap: 6px }
+  .st-diagramView-tools button.st-button { padding-inline: 12px }
+}
+@media (max-width: 600px) {
+  .st-diagramView-panel { padding: 12px; border-inline: 0 }
+}
+@media print {
+  .st-diagramView-panel, .st-diagramView-stage .st-diagramView-handle, .st-diagramView-controls { display: none }
+  .st-diagramView-stage { overflow: visible; max-height: none }
+  .st-diagramView-stage > svg { max-width: 100%; min-width: 0 }
+  .st-diagramView-stage :is([tabindex], [aria-current]) { outline: none !important }
+}

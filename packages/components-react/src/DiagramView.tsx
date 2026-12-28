@@ -26,9 +26,12 @@ const useCommit = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export function DiagramView(props: DiagramViewProps) {
   const stage = useRef<HTMLDivElement>(null);
+  const panel = useRef<typeof import("./diagram-view/Tools.js").Tools | null>(null);
+  const Tools = panel.current;
   const [, refresh] = useState(0);
   const [host] = useState(() => new DiagramViewHost(() => refresh(n => n + 1)));
   const frame = host.render(props);
+  const edit = () => host.edit(stage.current!, async () => { panel.current = (await import("./diagram-view/Tools.js")).Tools; });
   useCommit(() => {
     const el = stage.current!;
     host.commit(frame, el, id =>
@@ -43,6 +46,7 @@ export function DiagramView(props: DiagramViewProps) {
     return () => {
       el.removeEventListener("wheel", wheel);
       observer.disconnect();
+      host.dispose();
     };
   }, [host]);
   return (
@@ -56,17 +60,26 @@ export function DiagramView(props: DiagramViewProps) {
           <Button key={c.action} variant="secondary" size="sm" aria-label={c.label}
             onClick={() => host.command(stage.current!, c.action)}>{c.text}</Button>
         ))}
+        {frame.edit && <span className="st-diagramView-edit"><Button onClick={edit}>{frame.edit.label}</Button></span>}
       </div>
       {frame.notes && <details><summary>{frame.notes.summary}</summary><p>{frame.notes.text}</p></details>}
       {frame.error && <p role="alert">{frame.error}</p>}
       <div className="st-diagramView-stage" ref={stage} role="region" tabIndex={0} aria-label={frame.title}
+        data-editing={frame.panel ? "" : undefined} onScroll={() => host.scroll()}
         onClick={e => host.activate(e.currentTarget, e.target as Element, e)}
         onKeyDown={e => host.activate(e.currentTarget, e.target as Element, e, e.key)}
         onPointerDown={e => host.down(e.currentTarget, e)}
         onPointerMove={e => host.move(e.currentTarget, e)}
-        onPointerUp={() => host.up()} onPointerCancel={() => host.up()}>
+        onPointerUp={e => host.up(e)} onPointerCancel={e => host.cancel(e.pointerId)}
+        onLostPointerCapture={e => host.lost(e.currentTarget, e.pointerId)}>
         {frame.plan && node(frame.plan.root, 0)}
+        {frame.panel?.handles.map(h => (
+          <button type="button" key={h.id} className="st-diagramView-handle" aria-label={h.name}
+            data-handle={h.id} data-kind={h.kind} style={{ left: h.left, top: h.top }} />
+        ))}
       </div>
+      {frame.notice && <p role="status">{frame.notice}</p>}
+      {frame.panel && Tools && <Tools panel={frame.panel} />}
     </figure>
   );
 }
