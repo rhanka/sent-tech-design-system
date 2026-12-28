@@ -263,5 +263,6 @@ positions follow the table above.
 To replay the adapters, from the repository root after building diagram-core
 and diagram-canvas, run `node scripts/diagram-view/build.mjs react tmp/diagram-view`
 then `node scripts/diagram-view/browser.mjs react tmp/diagram-view`. Substitute
-the framework name. Set CHROME and INTER_FONT for local browser and font paths.
+the framework name. For Angular, compile the partial library first with
+`ngc -p scripts/diagram-view/angular.json`. Set CHROME and INTER_FONT for local browser and font paths.
 The optional final browser argument actions, 1440 or 390 splits a long run.

@@ -1,0 +1,4 @@
+{
+  "extends": "../../packages/components-angular/tsconfig.lib.json",
+  "include": ["../../packages/components-angular/src/DiagramView.ts"]
+}

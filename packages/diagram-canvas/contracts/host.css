@@ -1,5 +1,6 @@
 @import "./bpmn.css";
 
+st-diagram-view { display: block; min-width: 0 }
 .st-diagramView {
   min-width: 0;
   max-width: 100%;

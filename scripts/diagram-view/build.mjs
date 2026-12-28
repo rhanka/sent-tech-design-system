@@ -13,6 +13,14 @@ const [name, out] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const entry = `../../packages/components-${name}/src/DiagramView.tsx`;
 const server = {
+  angular: `import {JSDOM} from "jsdom"; import {mount} from "./angular.js";
+    const dom = new JSDOM();
+    globalThis.document = dom.window.document;
+    export async function ssr(props) {
+      const target = document.createElement("st-diagram-view");
+      await mount(target, props);
+      return target.innerHTML;
+    }`,
   // Same no-effects mode as components-preact/tests/diagram/ssr.test.tsx.
   preact: `import {h,options,render} from "preact"; import {JSDOM} from "jsdom";
     import {DiagramView} from "${entry}";
