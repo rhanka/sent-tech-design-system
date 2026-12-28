@@ -1,8 +1,8 @@
 {
   "componentId": "icon-button",
   "contractSource": "derived",
-  "digest": "sha256:a5079809cdefea84ca3b26a8d4b53309c75e4af674c01b624932bb266724c3fc",
-  "entryDigest": "sha256:f2ce1551af33b1b3fc756a4a1ea7aac9fe152c37f3c230ce740e52741fa61da2",
+  "digest": "sha256:820e1e91b842b2aa6b9d04da61b606f8538c1f42e6a3fb758d64e71a0de6b6ad",
+  "entryDigest": "sha256:efa45a3a6dfc75637530953d7de8997b34ec68895fc26a889eef06e75eb791db",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -36,7 +36,26 @@
           "disabled": {
             "type": "boolean"
           },
+          "download": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "const": false
+              },
+              {
+                "const": true
+              }
+            ]
+          },
           "href": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "rel": {
             "type": "string"
           },
           "size": {
@@ -45,6 +64,9 @@
               "md",
               "lg"
             ]
+          },
+          "target": {
+            "type": "string"
           },
           "title": {
             "type": "string"
@@ -73,7 +95,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:8e5a3db4153ab9f18bb6bee63b23ac1316a90a9a26d55f1621b46ef9ae594534",
+        "declarationDigest": "sha256:dedf6b0411a8cd60f71ae4bf3872e12c5cbba3adaee5a719c36ab5e28502e811",
         "declarationPath": "packages/components-angular/dist/IconButton.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "IconButtonProps",
@@ -123,7 +145,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:e8f3c3c543bb6ad69d6974d9a4c90c409346697b377311628269718e2341f377",
+        "declarationDigest": "sha256:25910806689a13e149a3cf8dff0841266a4c5863671c1757faa5b68e009124c8",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "IconButtonProps",

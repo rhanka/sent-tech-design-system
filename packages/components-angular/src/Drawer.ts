@@ -57,7 +57,7 @@ export type DrawerProps = {
                   <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                     <path d="M18 6 6 18M6 6l12 12" />
                   </svg>
-                } @else { <span aria-hidden="true">&#x2715;</span> }
+                } @else { <span aria-hidden="true">x</span> }
               </button>
             </header>
           }
@@ -108,7 +108,7 @@ export class Drawer {
     const doc = panel?.ownerDocument;
     if (!panel || !doc?.defaultView || !panel.focus) return;
     const opener = doc.activeElement;
-    const stopEscape = listenDrawerEscape(panel, () => this.close.emit());
+    const stopEscape = listenDrawerEscape(panel, () => this.close.emit(), () => this.close.observed);
     const onTab = (event: KeyboardEvent) => {
       if (event.key === "Tab" && !event.defaultPrevented && !panel.closest("[inert]")) trapDialogTab(event, panel);
     };

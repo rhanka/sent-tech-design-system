@@ -1,7 +1,7 @@
 {
   "componentId": "error-summary",
   "contractSource": "derived",
-  "digest": "sha256:485f6e339a5ff81b7789a012fc0a62d4d6a441f5c85a0ec5510ca1ba40cbd540",
+  "digest": "sha256:dae3fc19b0dd4caa5603e380b70b21e531a11c6b6e7622adf30a8d628796f5e7",
   "entryDigest": "sha256:17b6e43d3928f448ebad68cc8f6b91d7c39cdb8d7b744868eb8124136e0cd912",
   "format": "component-contract/v1",
   "frameworks": {
@@ -112,7 +112,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:e8f3c3c543bb6ad69d6974d9a4c90c409346697b377311628269718e2341f377",
+        "declarationDigest": "sha256:25910806689a13e149a3cf8dff0841266a4c5863671c1757faa5b68e009124c8",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ErrorSummaryProps",

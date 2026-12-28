@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Angular Modal defaults
+
+- **Breaking change.** An open Angular `Modal` now locks body scrolling and ignores backdrop clicks by default, matching React, Preact and Vue. To retain the previous behavior, set `[closeOnOutsideClick]="true" [lockScroll]="false"` on `<st-modal>` and handle `(close)`.
+
 ## Unreleased — LevelMap
 
 - Preact, Svelte, React and Vue export a controlled chapter map for star and tiered scoring. It supports finite and endless chapter navigation, replay, localized reward names, keyboard grid navigation and a dock for small viewports.

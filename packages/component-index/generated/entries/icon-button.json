@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:02870e191a2da26d31e60d9da603a85537d3a3a55d21b457b9574d86f9813f04",
+      "digest": "sha256:dcad8e0e4c275eb11ee342d7971e1e7fd61a7b840407d0ef55fd5702873887cf",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/IconButton.ts",
@@ -40,7 +40,7 @@
     "en": "Compact 32-36 px icon-only button, mandatory aria-label, Lucide.",
     "fr": "Bouton icône compact 32-36 px, aria-label obligatoire, Lucide."
   },
-  "digest": "sha256:f2ce1551af33b1b3fc756a4a1ea7aac9fe152c37f3c230ce740e52741fa61da2",
+  "digest": "sha256:efa45a3a6dfc75637530953d7de8997b34ec68895fc26a889eef06e75eb791db",
   "displayName": "IconButton",
   "format": "component-entry/v1",
   "frameworks": [

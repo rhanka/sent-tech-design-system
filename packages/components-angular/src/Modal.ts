@@ -76,9 +76,9 @@ export class Modal {
   @NgInput() description?: string;
   @NgInput() size?: ModalSize;
   @NgInput() closeLabel?: string;
-  @NgInput() closeOnOutsideClick = true;
+  @NgInput() closeOnOutsideClick = false;
   @NgInput() preventDismiss = false;
-  @NgInput() lockScroll = false;
+  @NgInput() lockScroll = true;
   @NgInput() dismissible = true;
   @NgInput() zIndex?: number;
   @NgInput("class") classInput?: string;

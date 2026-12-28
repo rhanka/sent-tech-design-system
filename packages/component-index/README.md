@@ -82,10 +82,21 @@ The test compares JSX props with Angular input aliases and outputs, including
 required flags, scalar choices and the fields of site actions and rail items.
 It treats React nodes and Angular templates as content, unwraps Preact signals
 and counts native JSX attributes when Angular forwards them explicitly.
-Callback signatures and arbitrary nested model types need separate tests.
+It reads declared defaults from JSX destructuring (including aliases and
+forwardRef) and Angular input initializers. A default in a template or inside
+a helper still needs a rendering test. Callback checks cover argument types,
+order, optional and rest parameters, and Angular EventEmitter payloads. Named
+object models and framework event types retain their TypeScript names.
 
-Each row of `port-parity-2026-12-27.json` records an existing difference.
-Prop columns are ordered React / Preact / Angular. A dash means absent.
+The dated exceptions have two parts. `port-parity-2026-12-27.json` records
+component and prop differences measured at `de9d36955c`.
+`port-parity-details-2026-12-27.json` records default and argument differences
+measured at `75778b37f4`, with the two resolved Modal defaults removed.
+Columns are ordered React / Preact / Angular. A dash means no corresponding
+declaration, including an omitted initializer. A leading `?` marks an optional
+argument. When Angular offers both a callback and an output, the second row
+tracks the output separately. A declaration difference can have the same
+rendered result, for example an implicit falsy value and an explicit `false`.
 When closing a gap, delete its row and run the component-index tests.
 The test rejects stale rows and additions to the list already in Git.
 The unsharded verification job runs it for every PR and checks out the first

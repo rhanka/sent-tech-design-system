@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:952515ed2d63632d83b00c8734bf7304cc4aad50843286b56b1b03b45121837d",
+      "digest": "sha256:6aab44ee6a21a9bdd47b6b4540410ae8eac1f557a1946f562eef8ae72de73d7e",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/Drawer.ts",
@@ -40,7 +40,7 @@
     "en": "Side panel for secondary workflows.",
     "fr": "Panneau latéral pour workflows secondaires."
   },
-  "digest": "sha256:bc2c88a3361cc7f04dd87ee2e2277fd92491d8fee824cf81c7d1d4c50c185ad9",
+  "digest": "sha256:a5f8eb6258547909a0a16dd7dda590a73609d008573525487bb6211a9bf182cf",
   "displayName": "Drawer",
   "format": "component-entry/v1",
   "frameworks": [
