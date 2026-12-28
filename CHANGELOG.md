@@ -3,7 +3,8 @@
 ## Unreleased — DiagramView and diagram display sizes
 
 - DiagramView is available in Svelte, React, Preact, Vue and Angular. Simple, Atlas and ArchiMate support architecture, workflow, data flow, sequence, lifecycle, tables, classes, trees and timelines. BPMN uses the workflow layout for processes and collaborations. The file layout preserves positions from an imported BPMN diagram.
-- The optional editor opens over the drawing for retained Atlas and ArchiMate architecture views. BPMN diagrams are read-only.
+- The optional editor opens beside retained Atlas and ArchiMate architecture views on desktop and fits the drawing to the available space. BPMN diagrams are read-only.
+- DiagramView corrects class compartments and relation ends, separates folded BPMN message ports, pads wrapped ArchiMate type labels, and fixes table numbering, sequence icons, timeline times, dark link labels, phone title sizes and inactive fold controls.
 - DiagramView follows the page language when no locale is supplied. DiagramSceneFigure shows its link and Roles legends below the drawing on phones.
 - At 100%, DiagramView, DiagramSceneFigure and the static SVG renderers use the Atlas reference card as their display limit. A theme can lower the limit. Fit and fullscreen keep small drawings centred.
 - Diagram Core 0.24.0 adds the generated `bpmn@2` profile, its registry entries and its binding.

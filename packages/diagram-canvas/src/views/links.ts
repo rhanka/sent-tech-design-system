@@ -72,6 +72,8 @@ export const crosses = (points: readonly Vec[], r: Rect, pad = 0) => points.some
 });
 const within = (inner: Rect, outer: Rect, pad = 0) => inner.x >= outer.x + pad && inner.y >= outer.y + pad && inner.x + inner.width <= outer.x + outer.width - pad && inner.y + inner.height <= outer.y + outer.height - pad;
 const point = (p: Vec): Rect => ({ x: p.x, y: p.y, width: 0, height: 0 });
+const SIDE_PORT_INSET = 16, SIDE_PORT_PITCH = 30;
+export const sidePortHeight = (count: number) => 2 * SIDE_PORT_INSET + (count - 1) * SIDE_PORT_PITCH;
 /** Length two parallel segments share, side by side closer than `near`. */
 function shared(a: readonly Vec[], b: readonly Vec[], near = 9): number {
   let sum = 0;
@@ -182,10 +184,16 @@ export function routeLinks(input: LinkInput): LinkOutput {
     for (const [id, route] of routes) {
       if (id === link.id) continue;
       const other = byId.get(id)!, family = other.type === link.type && (other.from === link.from || other.to === link.to);
+      const crowFeet = !!(link.ends && other.ends);
       const both = shared(points, route.points);
       if (both > 12) sum += family ? 6 : 30;
       for (const [p, mine] of [[points[0]!, link.from], [points.at(-1)!, link.to]] as const) for (const [q, theirs] of [[route.points[0]!, other.from], [route.points.at(-1)!, other.to]] as const)
-        if (mine === theirs && !family && Math.hypot(p.x - q.x, p.y - q.y) < 10) sum += 16;
+        if (mine === theirs) {
+          const distance = Math.hypot(p.x - q.x, p.y - q.y);
+          // Crow's feet occupy distinct ports even for links from the same table.
+          if (crowFeet && distance < 16) sum += 48;
+          else if (!family && distance < 10) sum += 16;
+        }
       if (route.label && crosses(points, route.label.box, 1)) sum += 12;
     }
     const size = sizeOf(link);
@@ -199,7 +207,7 @@ export function routeLinks(input: LinkInput): LinkOutput {
   };
   const shapes = (link: Link): Vec[][] => {
     const s = at.get(link.from)!, t = at.get(link.to)!, a = s.rect, b = t.rect, out: Vec[][] = [];
-    const parts = (node: Node) => (node.outline === "rect" ? [0.5, 0.3, 0.7] : [0.5]);
+    const parts = (node: Node) => node.outline !== "rect" ? [0.5] : link.ends ? [0.5, 0.3, 0.7, 0.15, 0.85] : [0.5, 0.3, 0.7];
     const ax = parts(s).map((p) => a.x + a.width * p), ay = parts(s).map((p) => a.y + a.height * p), bx = parts(t).map((p) => b.x + b.width * p), by = parts(t).map((p) => b.y + b.height * p);
     const r = (q: Rect) => q.x + q.width, d = (q: Rect) => q.y + q.height;
     const between = (low: number, high: number) => { const list = [0.5, 0.35, 0.65].map((p) => low + (high - low) * p); for (const edge of [30, 46, 64, 84]) list.push(low + edge, high - edge); return list.filter((v) => v > low + 22 && v < high - 26); };
@@ -298,32 +306,93 @@ export function routeLinks(input: LinkInput): LinkOutput {
     const pairs = links.filter(link => !plan.fixedRoutes?.has(link.id) && strip(link.from) && strip(link.to));
     const centre = (id: string) => { const box = at.get(id)!.rect; return box.y + box.height / 2; };
     const span = (l: Link) => Math.abs(centre(l.from) - centre(l.to));
-    const tracks: Rect[] = [];
-    for (const link of pairs.sort((a, b) => span(a) - span(b))) {
+    const detours = pairs.filter(link => {
       const a = at.get(link.from)!.rect, b = at.get(link.to)!.rect;
       const size = sizeOf(link);
       const gap = Math.max(a.y, b.y) - Math.min(a.y + a.height, b.y + b.height);
       // A message reserves a circle, a hollow head and clearance at both ends.
       const ends = link.type === "message" || link.type === "return" ? 76 : 36;
-      if (gap >= (size?.height ?? 0) + ends && !strips.some(n => n.rect.y > Math.min(a.y,b.y) && n.rect.y < Math.max(a.y,b.y))) continue;
+      return gap < (size?.height ?? 0) + ends || strips.some(n => n.rect.y > Math.min(a.y, b.y) && n.rect.y < Math.max(a.y, b.y));
+    }).sort((a, b) => span(a) - span(b));
+    const tracks: Rect[] = [];
+    const ports = new Map<string, ReadonlyMap<string, Vec>>();
+    for (const { id, rect } of strips) {
+      const up: Link[] = [], down: Link[] = [];
+      for (const link of detours) if (link.from === id || link.to === id) {
+        const other = link.from === id ? link.to : link.from;
+        (centre(other) < centre(id) ? up : down).push(link);
+      }
+      // Inner tracks use the closest ports on an upper/lower pair.
+      const incident = [...up, ...down.reverse()];
+      if (incident.length > 1) ports.set(id, new Map(incident.map((link, i) => [link.id, {
+        x: rect.x + rect.width, y: rect.y + (rect.height + (2 * i - incident.length + 1) * SIDE_PORT_PITCH) / 2,
+      }])));
+    }
+    for (const link of detours) {
+      const a = at.get(link.from)!.rect, b = at.get(link.to)!.rect;
       const down = a.y < b.y;
-      const y1 = a.y + a.height * (down ? 0.6 : 0.4), y2 = b.y + b.height * (down ? 0.4 : 0.6);
+      const startPort = ports.get(link.from)?.get(link.id) ?? { x: a.x + a.width, y: a.y + a.height * (down ? 0.6 : 0.4) };
+      const endPort = ports.get(link.to)?.get(link.id) ?? { x: b.x + b.width, y: b.y + b.height * (down ? 0.4 : 0.6) };
+      const { y: y1 } = startPort, { y: y2 } = endPort;
       const top = Math.min(y1, y2), bottom = Math.max(y1, y2);
+      const size = sizeOf(link);
       const width = size?.width ?? 24;
       const start = Math.max(...nodes.map(n => n.rect.x + n.rect.width)) + 42;
       const left = Math.max(start, ...tracks.filter(t => t.y < bottom && top < t.y + t.height).map(t => t.x + t.width + 24));
       tracks.push({ x: left, y: top, width, height: bottom - top });
       const x = left + width / 2;
-      set(link, [{ x: a.x + a.width, y: y1 }, { x, y: y1 }, { x, y: y2 }, { x: b.x + b.width, y: y2 }],
+      set(link, [startPort, { x, y: y1 }, { x, y: y2 }, endPort],
         size && { x: left, y: (y1 + y2 - size.height) / 2, width, height: size.height });
     }
   }
 
-  // ---- labels: on their own line, in the first place that is free
-  const arrows = input.adapter.arrows(links.filter(link => routes.has(link.id)).map(link => ({
+  const routedLinks = () => links.filter(link => routes.has(link.id)).map(link => ({
     link, points: routes.get(link.id)!.points,
-    heads: plan.plain?.has(link.id) ? "none" : plan.joins?.has(link.id) ? "start" : undefined,
-  })));
+    heads: plan.plain?.has(link.id) ? "none" as const : plan.joins?.has(link.id) ? "start" as const : undefined,
+  }));
+  // An engine fallback can enter a folded pool at a port already used by a
+  // route to another participant. Compare the painted ends, including stroke.
+  if (input.contiguous && strips.length) {
+    const endsOf = (link: Link, points: readonly Vec[]) =>
+      input.adapter.arrows([{ link, points }]).get(link.id)!.heads.flatMap(shape => headBounds(shape));
+    const painted = new Map(routedLinks().map(({ link, points }) => [link.id, endsOf(link, points)]));
+    const candidates = links.filter(link => !plan.fixedRoutes?.has(link.id) && straight(link) && routes.has(link.id));
+    // Prefer keeping straight routes. A bent fallback can move its final leg.
+    candidates.sort((a, b) => routes.get(b.id)!.points.length - routes.get(a.id)!.points.length);
+    for (const link of candidates) for (const end of ["from", "to"] as const) {
+      if (!strip(link[end])) continue;
+      const route = routes.get(link.id)!;
+      const otherHeads = [...painted].flatMap(([id, boxes]) => id === link.id ? [] : boxes);
+      const reverse = end === "to";
+      const points = reverse ? [...route.points].reverse() : [...route.points];
+      const [port, stub, ...rest] = points;
+      if (!port || !stub) continue;
+      const own = painted.get(link.id)!;
+      if (!own.some(box => overlaps(box, point(port), 32) && otherHeads.some(other => overlaps(box, other)))) continue;
+      const rect = at.get(link[end])!.rect, vertical = Math.abs(stub.x - port.x) < 0.5;
+      const axis = vertical ? "x" : "y", low = rect[axis] + SIDE_PORT_INSET;
+      const high = rect[axis] + (vertical ? rect.width : rect.height) - SIDE_PORT_INSET;
+      const shifts = [30, -30, 46, -46, 62, -62];
+      for (const shift of shifts) {
+        const pos = port[axis] + shift;
+        if (pos < low || pos > high) continue;
+        const tip = { ...port, [axis]: pos };
+        const mid = { x: (port.x + stub.x) / 2, y: (port.y + stub.y) / 2 };
+        const changed = rest.length ? [tip, { ...stub, [axis]: pos }, ...rest]
+          : [tip, { ...mid, [axis]: pos }, mid, stub];
+        const next = reverse ? changed.reverse() : changed;
+        const ink = endsOf(link, next);
+        if (ink.some(box => otherHeads.some(other => overlaps(box, other)))) continue;
+        if (price(link, next) > price(link, route.points) + 12) continue;
+        set(link, next);
+        painted.set(link.id, ink);
+        break;
+      }
+    }
+  }
+
+  // ---- labels: on their own line, in the first place that is free
+  const arrows = input.adapter.arrows(routedLinks());
   const heads = [...arrows.values()].flatMap(arrow => arrow.heads.flatMap(shape => headBounds(shape)));
   const clearance = new Map(links.filter(link => link.label).map(link => [link.id, 12 + input.adapter.label(link).borderWidth / 2]));
   const grow = new Set(plan.grow);

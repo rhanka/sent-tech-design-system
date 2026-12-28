@@ -139,8 +139,7 @@ async function replay(page, ctx, lang, theme, width, expected) {
         await click(action("connect"));
         await page.selectOption(field("kind"), step.type);
         await click('[data-handle="' + step.from + ':port"]');
-        // The destination at 1024 is behind the inspector. A connection
-        // in progress must survive folding the panel out of the way.
+        // A connection in progress must survive folding the inspector.
         if (width >= 1024) await click(action("collapse"));
         await click(card(step.to));
         break;
@@ -199,8 +198,11 @@ async function replay(page, ctx, lang, theme, width, expected) {
     if (step.step !== "reopen") assert.equal(frame.writes, ref.writes, key + " writes");
     if (step.step === "edit" || step.step === "reopen") {
       const previous = frames.at(-1);
-      assert.deepEqual(frame.drawing, previous.drawing, key + " stable drawing");
-      assert.deepEqual(frame.camera, previous.camera, key + " stable camera");
+      assert.equal(frame.camera[0], previous.camera[0], key + " stable world bounds");
+      if (width < 1024) {
+        assert.deepEqual(frame.drawing, previous.drawing, key + " stable drawing");
+        assert.deepEqual(frame.camera, previous.camera, key + " stable camera");
+      }
     }
     if (step.step === "save" || step.step === "reopen") {
       const journal = JSON.parse(frame.journal);
@@ -273,10 +275,17 @@ async function examples(page, { url, name, shot }, lang, theme, width) {
     await page.waitForSelector(panel);
     await idle(page);
     const opened = await captureState(page);
-    assert.deepEqual(opened.camera, before.camera);
-    assert.deepEqual(opened.drawing, before.drawing);
-    assert.deepEqual(await library.boundingBox(), box, "the card stays under the pointer");
-    if (width >= 1024) assert.deepEqual(await page.locator(stage).boundingBox(), reader, "editing keeps the reader frame");
+    if (width >= 1024) {
+      const sidebar = await page.locator(".st-diagramView-controls").boundingBox();
+      const archives = await page.locator(card("occurrence:archive")).boundingBox();
+      assert(archives.x + archives.width <= sidebar.x, "Archives stays visible beside the editor");
+      assert((await page.locator(stage).boundingBox()).width < reader.width, "the camera fits beside the editor");
+      assert.equal(opened.camera[0], before.camera[0], "the editor keeps the world bounds");
+    } else {
+      assert.deepEqual(opened.drawing, before.drawing);
+      assert.deepEqual(opened.camera, before.camera);
+      assert.deepEqual(await library.boundingBox(), box, "the phone camera keeps the card in place");
+    }
     await layout(page, width);
     await reachable(page);
     await shot(page, kind, "edit");
@@ -289,10 +298,11 @@ async function examples(page, { url, name, shot }, lang, theme, width) {
     await reachable(page);
     await shot(page, kind, "card");
     if (width < 600 || width >= 1024) {
+      const editingBox = await library.boundingBox();
       if (width < 600) await page.tap(action("collapse"));
       else await page.click(action("collapse"));
       await page.waitForSelector(field("name"), { state: "hidden" });
-      assert.deepEqual(await library.boundingBox(), box);
+      assert.deepEqual(await library.boundingBox(), editingBox);
       await page.press(action("expand"), "Enter");
       await page.waitForSelector(field("name"));
       assert(await page.locator(action("collapse")).evaluate(el => el === document.activeElement), "focus after expansion");
@@ -346,7 +356,7 @@ async function examples(page, { url, name, shot }, lang, theme, width) {
   await page.click(edit);
   await page.waitForSelector(panel);
   await idle(page);
-  assert.deepEqual(await drawing.boundingBox(), before);
+  if (width < 1024) assert.deepEqual(await drawing.boundingBox(), before);
   await layout(page, width);
   await page.click(card("occurrence:shelf-7"));
   await page.waitForSelector(field("name"));
@@ -402,8 +412,8 @@ async function layout(page, width) {
   assert.equal(tools.height, width < 600 ? 44 : 36, "one row");
   assert(Math.abs(save.y - done.y) < 1 && done.x - save.right <= 12, "Save next to Done");
   assert.notEqual(empty, "none");
-  if (width >= 1024) assert(Math.abs(rail.right - stage.right) < 1 && rail.width === 320 &&
-    rail.bottom > stage.top && rail.top < stage.bottom, "the inspector overlays the right side");
+  if (width >= 1024) assert(rail.left > stage.right && rail.width === 320 &&
+    rail.bottom > stage.top && rail.top < stage.bottom, "the inspector sits beside the fitted drawing");
   else assert(tools.bottom <= stage.top && inspector.top >= stage.bottom);
 }
 
@@ -430,7 +440,9 @@ async function lifecycle(page, { url, name }, lang) {
   await page.press(edit, "Enter");
   await page.waitForSelector(panel);
   await idle(page);
-  assert.deepEqual((await captureState(page)).camera, before.camera);
+  const opened = await captureState(page);
+  assert.equal(opened.camera[0], before.camera[0]);
+  assert(opened.camera.at(-1) <= before.camera.at(-1), "Edit fits the camera into the stage beside the inspector");
   const list = lang === "fr" ? "Sélection" : "Selection";
   assert((await page.locator("main").ariaSnapshot()).includes('combobox "' + list + '"'),
     "the selection list stays in the accessibility tree before focus");
@@ -460,6 +472,7 @@ async function lifecycle(page, { url, name }, lang) {
   await page.click(action("cancel"));
   assert.equal(await page.inputValue(field("name")), "Still here");
   await page.press(owner, "Space");
+  await idle(page);
   await page.press(parent, "Space");
   await page.waitForSelector(parent + ":focus");
   assert.equal(await page.locator(owner).count(), 0);
@@ -473,8 +486,13 @@ async function lifecycle(page, { url, name }, lang) {
   await page.click(edit);
   await page.waitForSelector(panel);
   await page.press(owner, "Enter");
+  await page.waitForSelector(owner + '[aria-current="true"]');
+  await page.waitForSelector(field("name") + ":focus");
   await page.fill(field("name"), "Pending first name");
-  await page.press(card("occurrence:occ-card-d"), "Enter");
+  const second = card("occurrence:occ-card-d");
+  await page.press(second, "Enter");
+  await page.waitForSelector(second + '[aria-current="true"]');
+  await page.waitForSelector(field("name") + ":focus");
   await page.fill(field("name"), "Pending second name");
   await page.click(action("add"));
   const search = lang === "fr" ? "carte" : "card";
@@ -488,12 +506,14 @@ async function lifecycle(page, { url, name }, lang) {
   assert.equal(await page.inputValue(field("name")), "Unconfirmed new card");
   await page.click(action("save"));
   await page.waitForFunction(() => editorTest.state.writes === 1);
+  await idle(page);
   assert.equal(await page.inputValue(field("name")), "Unconfirmed new card");
   const saved = await captureState(page);
   assert(saved.names.includes("Pending first name"));
   assert(saved.names.includes("Pending second name"));
   assert(!saved.names.includes("Unconfirmed new card"));
   await page.click(action("create"));
+  await page.waitForSelector('[data-card][aria-label="Unconfirmed new card"]');
   assert((await captureState(page)).names.includes("Unconfirmed new card"));
   await open();
   for (const code of ["off", "denied", "bpmn"]) {

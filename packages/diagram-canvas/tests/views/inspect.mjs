@@ -79,12 +79,19 @@ export function inspect() {
         const pad = style.stroke === "none" ? 0 : parseFloat(style.strokeWidth) / (2 * unit);
         return { x: r.left - pad, y: r.top - pad, width: r.width + 2 * pad, height: r.height + 2 * pad };
       };
-      const heads = [...svg.querySelectorAll("[data-head] :is(path, polygon, polyline, circle)")].map(painted);
+      const heads = [...svg.querySelectorAll("[data-head] :is([data-crow], path, polygon, polyline, circle)")]
+        .filter(element => !element.parentElement.closest("[data-crow]")).map(element => ({
+        id: element.closest("[data-head]").dataset.head, box: painted(element),
+      }));
+      for (const [index, a] of heads.entries()) for (const b of heads.slice(index + 1)) {
+        const { w, h } = inter(a.box, b.box);
+        if (w * unit > .5 && h * unit > .5) faults.push(`overlapping markers: ${a.id}, ${b.id}`);
+      }
       for (const label of svg.querySelectorAll("[data-label]")) {
         const box = painted(label.querySelector("rect"));
         if (box.x < shown.x || box.y < shown.y || box.x + box.width > shown.right || box.y + box.height > shown.bottom)
           faults.push("libellé hors du dessin : " + label.dataset.label);
-        for (const head of heads) {
+        for (const { box: head } of heads) {
           const { w, h } = inter(box, head);
           if (Math.hypot(Math.min(0, w), Math.min(0, h)) * unit < 11.99)
             faults.push("libellé à moins de 12 unités d’une flèche : " + label.dataset.label);
@@ -111,6 +118,56 @@ export function inspect() {
         }
         lines.forEach((a, i) => lines.slice(i + 1).forEach((b) => { const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.x, b.r.x), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.y, b.r.y); if (w > 0 && h > 0 && Math.min(a.r.height, b.r.height) > 5 && w * h > 0.55 * Math.min(a.r.width * a.r.height, b.r.width * b.r.height)) faults.push(`textes superposés dans ${box.id} : « ${a.text} » et « ${b.text} »`); }));
         for (const text of card.querySelectorAll("text")) { if (text.closest("[data-toggle]")) continue; const r = text.getBoundingClientRect(), slack = 4 / unit + 0.6; if (r.width && (r.x < frame.x - slack || r.right > frame.x + frame.width + slack || r.y < frame.y - slack - 2 || r.bottom > frame.y + frame.height + slack + 2)) faults.push(`texte hors de sa carte : ${box.id} « ${text.textContent} »`); }
+      }
+      return faults;
+    },
+    /** Check actual glyph ink, including rules painted inside a card shell. */
+    ink(root, facts) {
+      const faults = [];
+      const svg = root.querySelector("svg");
+      if (!svg) return faults;
+      const scale = svg.getScreenCTM().a;
+      const frameById = new Map(facts?.boxes.map(box => [box.id, box.rect]));
+      const canvas = document.createElement("canvas").getContext("2d");
+      const ink = node => {
+        const style = getComputedStyle(node);
+        canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        canvas.textAlign = style.textAnchor === "middle" ? "center" : style.textAnchor === "end" ? "right" : "left";
+        const text = style.textTransform === "uppercase" ? node.textContent.toUpperCase() : node.textContent;
+        const metric = canvas.measureText(text);
+        const x = +node.getAttribute("x"), y = +node.getAttribute("y"), matrix = node.getScreenCTM();
+        const corners = [-metric.actualBoundingBoxLeft, metric.actualBoundingBoxRight].flatMap(dx =>
+          [-metric.actualBoundingBoxAscent, metric.actualBoundingBoxDescent].map(dy => new DOMPoint(x + dx, y + dy).matrixTransform(matrix)));
+        return { left: Math.min(...corners.map(p => p.x)), right: Math.max(...corners.map(p => p.x)),
+          top: Math.min(...corners.map(p => p.y)), bottom: Math.max(...corners.map(p => p.y)) };
+      };
+      const through = (line, bounds) => {
+        const matrix = line.getScreenCTM(), length = line.getTotalLength();
+        for (let d = 0; d <= length; d += 2) {
+          const { x, y } = line.getPointAtLength(d).matrixTransform(matrix);
+          if (x > bounds.left + scale && x < bounds.right - scale && y > bounds.top + scale && y < bounds.bottom - scale) return true;
+        }
+        return false;
+      };
+      for (const card of svg.querySelectorAll("[data-card]")) {
+        const parts = card.querySelector("[data-erd-card]") ?? card.querySelector(":scope > svg") ?? card;
+        const borders = Array.from(parts.querySelectorAll(":scope > line, :scope > path, :scope > g:not([data-toggle], [data-icon]) > path"))
+          .filter(line => getComputedStyle(line).stroke !== "none");
+        const face = Array.from(parts.children).find(node => /^(rect|ellipse|path|polygon|circle)$/.test(node.localName));
+        const frame = frameById.get(card.dataset.card);
+        const matrix = svg.getScreenCTM();
+        const start = frame && new DOMPoint(frame.x, frame.y).matrixTransform(matrix);
+        const end = frame && new DOMPoint(frame.x + frame.width, frame.y + frame.height).matrixTransform(matrix);
+        const box = start && end ? { left: start.x, top: start.y, right: end.x, bottom: end.y } : face?.getBoundingClientRect();
+        for (const text of parts.querySelectorAll('text[data-slot], text[data-erd-name], text[data-erd-title]')) {
+          if (!text.textContent.trim()) continue;
+          const bounds = ink(text);
+          if (borders.some(line => through(line, bounds))) faults.push(`line through ${card.dataset.card}: ${text.textContent}`);
+          if (box && !card.hasAttribute("data-container") && !card.hasAttribute("data-hung")) {
+            const padding = Math.min(bounds.left - box.left, box.right - bounds.right, bounds.top - box.top, box.bottom - bounds.bottom) / scale;
+            if (padding < 3) faults.push(`edge padding ${padding.toFixed(1)} in ${card.dataset.card}: ${text.textContent}`);
+          }
+        }
       }
       return faults;
     },

@@ -9,7 +9,7 @@ import type { ArrowPlan, Card, CardPlan, Link, NotationAdapter, PlanContext, Sha
 import { cardMeasure, textWidth, tightest, wrapText } from "../text.js";
 import { isTable, measureTable, tablePlan, measureRows, rowsPlan } from "./rows.js";
 import { plainLabel, plainStyle } from "./links.js";
-import { drawArrows, parseShapes, path, rule } from "./shared.js";
+import { drawArrows, parseShapes, path, rect, rule } from "./shared.js";
 
 const FONT = "var(--st-component-diagramArchimate-fontFamily, var(--st-font-sans, system-ui, sans-serif))";
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -64,6 +64,7 @@ function subject(card: Card): Subject {
 const inputOf = (card: Card, box: Size, { document, id }: Subject, collapsed: boolean) => ({
   document, entity: id, width: box.width, height: box.height, zone: card.container === true, collapsed, measure: cardMeasure,
   text: { title: card.title, ...(card.kicker === undefined || pins(card).document === undefined && card.kicker === undefined ? {} : { kicker: card.kicker }), ...(card.body ? { body: card.body } : {}), ...(card.subtitle ? { subtitle: card.subtitle } : {}), ...(card.detail ? { detail: card.detail } : {}) },
+  paddedHeader: pins(card).document === undefined,
   ...pins(card).input,
 });
 
@@ -238,8 +239,11 @@ export function archimate(labels: ReturnType<typeof import("../labels.js").viewL
     const card = source, s = subject(card);
     if (card.rows && !toggle) {
       const paint = archimateLayerPaint(s.visual.layer);
-      const { shapes, glyph } = leaf(card, box, s, undefined);
-      return { ...rowsPlan(card, box, { ink: paint.ink, muted: paint.icon, rule: paint.border, inset: 0, font: FONT, shell: () => shapes }), glyph };
+      const glyph = icon(s.entity, s.visual.icon, box.width - g.inset - g.icon, g.inset, g.icon, paint.icon);
+      // The class compartments own the separators. The data-object
+      // silhouette would paint a second line at its unrelated type band.
+      const shell = (size: Size) => [rect(0, 0, size.width, size.height, { fill: paint.fill, stroke: paint.border, "stroke-width": g.stroke })];
+      return { ...rowsPlan(card, box, { ink: paint.ink, muted: paint.icon, rule: paint.border, inset: 0, font: FONT, shell }), glyph };
     }
     if (s.visual.operator !== undefined) return junction(s.visual.operator, box);
     // A grouping without children is still a frame. It has no toggle.
@@ -248,12 +252,17 @@ export function archimate(labels: ReturnType<typeof import("../labels.js").viewL
     return headerSide === "left" ? side(card, box, s, toggle) : open(card, box, s, toggle);
   },
   arrows(links) {
-    if (links.every(({link}) => link.ends)) return drawArrows(links, ({link}) => plainStyle(link));
-    if (links.length > 0 && links.every(({ heads }) => heads === "none")) return drawArrows(links, () => ({ stroke: LINK_STROKE, width: 2, radius: 9 }));
-    const edges = links.map(({ link, points }) => ({ occurrence: link.id, points, spec: specOf(link), radius: 9, ink: LINK_STROKE }));
+    const standard = links.filter(({ link }) => link.ends || link.classRelation);
+    const archimate = links.filter(({ link }) => !link.ends && !link.classRelation);
+    const standardPlans = drawArrows(standard, ({ link }) => link.classRelation
+      ? { ...plainStyle(link), width: 2, head: 3.5, radius: 9 } : plainStyle(link));
+    if (!archimate.length) return standardPlans;
+    if (!standard.length && archimate.every(({ heads }) => heads === "none")) return drawArrows(archimate, () => ({ stroke: LINK_STROKE, width: 2, radius: 9 }));
+    const edges = archimate.map(({ link, points }) => ({ occurrence: link.id, points, spec: specOf(link), radius: 9, ink: LINK_STROKE }));
     const shafts = renderArchimateShaftsByOccurrence(edges as never, undefined);
-    const plans = new Map<string, ArrowPlan>(links.map(({ link }) => [link.id, { shaft: parseShapes(shafts.get(link.id) ?? ""), heads: [] }]));
-    if (links.some(({ link }) => link.authored)) {
+    const plans = new Map<string, ArrowPlan>(links.map(({ link }) => [link.id,
+      standardPlans.get(link.id) ?? { shaft: parseShapes(shafts.get(link.id) ?? ""), heads: [] }]));
+    if (archimate.some(({ link }) => link.authored)) {
       for (const { occurrence, svg } of archimateHeadsByOwner(edges as never)) {
         const plan = plans.get(occurrence)!;
         plans.set(occurrence, { ...plan, heads: [...plan.heads, ...parseShapes(svg)] });
@@ -261,7 +270,7 @@ export function archimate(labels: ReturnType<typeof import("../labels.js").viewL
       return plans;
     }
     const heads = parseShapes(renderArchimateHeadLayer(edges as never));
-    const first = links[0]?.link.id;
+    const first = archimate[0]?.link.id;
     if (first !== undefined) plans.set(first, { shaft: plans.get(first)!.shaft, heads });
     return plans;
   },
@@ -271,7 +280,6 @@ export function archimate(labels: ReturnType<typeof import("../labels.js").viewL
     const rows = labels.layers.filter(({id}) => used.has(id)).map(({id, label}) => { const paint = archimateLayerPaint(id); return { label, fill: paint.fill, stroke: paint.border }; });
     return rows.length > 1 ? rows : [];
   },
-  // As in the engine: the pill follows the theme here, and stays white for atlas.
   label: link => link.ends ? plainLabel(link) : ({ surface: "var(--st-semantic-surface-default, #ffffff)", border: LINK_STROKE, borderWidth: 2, ink: "var(--st-semantic-text-primary, #172033)" }),
 };
 }

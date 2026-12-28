@@ -9,6 +9,7 @@ const attr = (item: Entity | Relation, key: string) => {
 const order = (item: Entity | Relation, key: string) => Number(attr(item, key)) || 0;
 const compare = (key: string) => (a: Entity | Relation, b: Entity | Relation) =>
   order(a, key) - order(b, key) || (a.id < b.id ? -1 : a.id === b.id ? 0 : 1);
+const ownership = (value: string | undefined) => value === "composite" ? "diamond-filled" : value === "shared" ? "diamond-hollow" : "none";
 
 export interface DocumentSource {
   readonly document: SemanticDocument;
@@ -79,6 +80,9 @@ export function projectGraph({ document, view, authored }: DocumentSource): Grap
       id, from: fromPort?.ownerOccurrence ?? from, to: toPort?.ownerOccurrence ?? to,
       type: relation.type === "message" ? kind ?? "message" : relation.type,
       ends: relation.profile === "erd@1" ? [attr(relation, "fromCardinality") ?? "1", attr(relation, "toCardinality") ?? "1"] : undefined,
+      ...(relation.profile === "uml@2" && relation.type === "association" && {
+        classEnds: [ownership(attr(relation, "sourceAggregation")), ownership(attr(relation, "targetAggregation"))],
+      }),
       label,
       ...(retained && { authored: { originals: [id], relation, fromPort, toPort, bends: retained.waypoints },
         proposed: retained.strokeStyle === "dashed", emphasis: retained.emphasis === "emphasis" }),
@@ -102,7 +106,8 @@ export function projectGraph({ document, view, authored }: DocumentSource): Grap
       kicker: attr(entity, "kicker") ?? presentation?.text.kicker,
       ...(presentation && { body: presentation.text.body, detail: presentation.text.detail, footer: presentation.text.footer }),
       ...(entity.profile === "erd@1" ? { rank: table % cols, order: Math.floor(table++ / cols) } : { order: order(entity, "order") }), tone: attr(entity, "tone"),
-      pins: entity.profile === "erd@1" ? { document, entity: entity.id } : entity.profile === "state@1" ? { mark: attr(entity, "kind") } : undefined,
+      pins: entity.profile === "erd@1" ? { document, entity: entity.id } : entity.profile === "state@1" ? { mark: attr(entity, "kind") }
+        : entity.profile === "sequence@1" ? { participantKind: attr(entity, "kind") } : undefined,
       marker: number ? { kind: "number", value: number } : icon ? { kind: "icon", name: icon } : undefined,
       ...(occurrence && {
         authored: lock ? { x: lock.x, y: lock.y, width: lock.w ?? occurrence.geometry.width,

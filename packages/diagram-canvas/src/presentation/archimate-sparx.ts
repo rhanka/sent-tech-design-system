@@ -120,6 +120,8 @@ export interface ArchimateSparxNodeInput {
   readonly metrics?: ArchimateSparxMetrics;
   /** Type roles of a card; the default 18 / 26 when absent. A frame keeps its own tab sizes. */
   readonly type?: ArchimateSparxType;
+  /** Reserve both insets around wrapped type labels in view cards. */
+  readonly paddedHeader?: boolean;
 }
 
 export { archimateEntityOf };
@@ -264,7 +266,9 @@ function cardHeader(input: ArchimateSparxNodeInput, entity: Entity, visual: Arch
   const fit = fitText(widthOf, kicker, x1 - x0 - 3 * one.inset - one.icon - foldReserve - dogearReserve,
     input.type?.kickerLines ?? (base === g && one.kicker.size === g.kicker.size ? 2 : 1));
   const lines = Math.max(1, fit.lines.length);
-  return { geo: lines > 1 && one.kicker.size !== base.kicker.size ? geometryOf(base, input.type, lines) : one, kicker, fit, lines };
+  const geo = lines > 1 && one.kicker.size !== base.kicker.size ? geometryOf(base, input.type, lines) : one;
+  const band = Math.max(geo.icon, lines * geo.kicker.lineHeight) + 2 * geo.inset;
+  return { geo: input.paddedHeader && lines > 1 && band > geo.band ? { ...geo, band } : geo, kicker, fit, lines };
 }
 
 /** Height of a folded archimate@2 leaf card (same width, body hidden). */

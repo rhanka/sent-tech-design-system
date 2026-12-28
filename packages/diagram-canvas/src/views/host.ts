@@ -5,7 +5,6 @@ import { WHEEL_ZOOM_RATE, ZOOM_STEP_RATIO } from "../presentation/diagramSceneMo
 import { steps } from "./layouts/steps.js";
 import { BpmnLayoutError, narrow, prepareView, type ViewSource } from "./prepare.js";
 import { bpmnReadOnly, viewLabels } from "./labels.js";
-import { textWidth } from "./text.js";
 import type { EditorExitReason, ViewEditingCapability, ViewSnapshot } from "../editor/controller.js";
 import type { EditorTools, ToolPanel, EditorSurface } from "../editor/tools.js";
 import { ViewLimitError, viewLimits } from "./limits.js";
@@ -29,7 +28,7 @@ export type { Shape };
 export { jsxStyle } from "./jsxStyle.js";
 export { sourceForView } from "./project.js";
 
-const layouts = { sequence, class: classes, tree, timeline, workflow, dataflow, lifecycle, architecture,
+const layouts = { sequence, class: classes, tree, workflow, dataflow, lifecycle, architecture,
   erd };
 
 export interface DiagramViewProps extends Omit<ViewOptions, "title" | "containerWidth" | "maxDisplayScale"> {
@@ -127,29 +126,7 @@ function importInfo(file: BpmnFile, labels: ReturnType<typeof viewLabels>) {
   return { file, ...(chooser && { chooser }), ...(text && { notes: { summary: labels.importNotes, text } }) };
 }
 
-// A retained drawing cannot reflow at phone width without moving the
-// author's cards. Use the spare space in a single-line label instead.
-// Keep the measured size in the live plan so the grip avoids the text.
-function fitTitle(shape: Shape, width: number, zoom: number): Shape {
-  const children = shape.children;
-  if (!children) return shape;
-  const lines = children.filter(c => c.attrs["data-slot"]);
-  if (lines.some(c => c.attrs["data-slot"] !== "kicker" && c.attrs["data-slot"] !== "title") ||
-      lines.filter(c => c.attrs["data-slot"] === "title").length > 1) return shape;
-  return { ...shape, children: children.map(child => {
-    if (child.tag === "svg") return fitTitle(child, Number(child.attrs.width), zoom);
-    const a = child.attrs;
-    if (!child.content || a["data-slot"] !== "title" || a["text-anchor"] !== "middle") return child;
-    const x = Number(a.x), size = Number(a["font-size"]);
-    const room = 2 * Math.min(x, width - x) - 24;
-    const limit = room * size / textWidth(child.content, "title", size);
-    const next = Math.floor(Math.min(14 / zoom, limit, Number(a.y) + 2, size * 2));
-    return next > size ? { ...child, attrs: { ...a, "font-size": next,
-      y: Number(a.y) + Math.round((next - size) * .3) } } : child;
-  }) };
-}
-
-function drawing(source: ViewSource, options: ViewOptions, selected?: string | null, summary = false, scale?: number | "fit"): ViewPlan {
+function drawing(source: ViewSource, options: ViewOptions, selected?: string | null, summary = false, fit = true): ViewPlan {
   const { graph, selected: notation, labels, file, opening, id, finish, stack } = prepareView(source, options);
   if (summary) {
     const subtitle = labels.members(graph.cards.filter(c => !c.junctionFor).length) + " · " + labels.links(graph.links.length);
@@ -159,17 +136,14 @@ function drawing(source: ViewSource, options: ViewOptions, selected?: string | n
   }
   const adapter = stack ? stackedAtlas(graph, stack) : notation === "bpmn" ? createBpmn(options.bpmn, labels.openCall)
     : notation === "archimate" ? archimate(labels) : notation === "simple" ? simple : atlas;
-  const plan = finish(adapter, stack ? steps : id === "file" ? imported(file!.positions, opening) : layouts[id]);
+  const plan = finish(adapter, stack ? steps : id === "file" ? imported(file!.positions, opening) : id === "timeline" ? timeline(labels) : layouts[id], fit);
   // Give the live drawing a navigable group instead of an atomic image.
   // Attachment cards remain passive. The export keeps its original semantics.
   const names = new Map(graph.cards.filter(c => !c.attach && !c.junctionFor).map(c => [c.id, c.title || labels.gateway(c.type) || c.id]));
-  const zoom = scale === "fit" ? options.containerWidth! / plan.width : scale ?? 1;
-  const widths = zoom < .6 ? new Map(plan.facts.boxes.map(b => [b.id, b.rect.width])) : undefined;
   const children = plan.root.children?.map(shape => {
     const key = shape.attrs["data-card"];
     if (typeof key !== "string" || !names.has(key)) return shape;
-    const width = widths?.get(key);
-    return { ...(width ? fitTitle(shape, width, zoom) : shape), attrs: { ...shape.attrs, role: "group", tabindex: 0, "aria-label": names.get(key),
+    return { ...shape, attrs: { ...shape.attrs, role: "group", tabindex: 0, "aria-label": names.get(key),
       "aria-current": String(key === selected) } };
   });
   return { ...plan, root: { ...plan.root, attrs: { ...plan.root.attrs, role: "group" }, children: children ?? [] } };
@@ -330,8 +304,7 @@ export class DiagramViewHost {
       const summary = editor?.summary ?? (same && props.scene !== this.echo ? this.summary : !!retained && !!retained.summary);
       const drawingSource = retained && !!retained.summary !== summary
         ? { ...source, authored: { ...retained, summary } } : source;
-      const phoneScale = capability && narrow(this.containerWidth) ? this.scale ?? "fit" : undefined;
-      let plan = drawing(drawingSource, options, selected, summary && !retained, phoneScale);
+      let plan = drawing(drawingSource, options, selected, summary && !retained, this.scale === undefined);
       if (editor?.preview && this.current?.plan) {
         const { width, height, root } = this.current.plan;
         plan = { ...plan, width, height, root: { ...plan.root, attrs: root.attrs } };
@@ -346,8 +319,10 @@ export class DiagramViewHost {
       add("in", labels.zoomIn, "zoom-in", "+");
       add("fit", labels.fit, "scan");
       add("actual", labels.realSize, "maximize-2");
-      if (collapsed.length || summary) add("fold", labels.expandAll, "unfold-vertical");
-      else add("fold", labels.collapseAll, "fold-vertical");
+      if (summary || plan.containers.length || capability) {
+        if (summary || collapsed.some(id => plan.containers.includes(id))) add("fold", labels.expandAll, "unfold-vertical");
+        else add("fold", labels.collapseAll, "fold-vertical");
+      }
       for (const { label } of plan.commands) controls.push({ action: "layout", label, text: label });
       const frame: ViewFrame = { title, props, plan, controls, collapsed, summary, ...("positions" in source && importInfo(source, labels)) };
       const fr = props.locale?.toLowerCase().startsWith("fr");
@@ -382,6 +357,7 @@ export class DiagramViewHost {
 
   commit(frame: ViewFrame, surface: Surface, focus: (id: string) => void) {
     const prev = this.current?.props;
+    const openingSidebar = frame.panel && !this.current?.panel && surface.clientWidth < (this.containerWidth ?? 0);
     const replaced = !prev || (prev.scene !== frame.props.scene && frame.props.scene !== this.echo && !frame.panel);
     if (this.pending && (replaced || !frame.edit || frame.props.locale !== this.pending.props.locale ||
         frame.props.editing?.binding !== this.pending.props.editing?.binding)) {
@@ -403,6 +379,10 @@ export class DiagramViewHost {
     if (replaced || prev.layout !== frame.props.layout || prev.notation !== frame.props.notation)
       this.placement = undefined;
     this.current = frame;
+    if (openingSidebar) {
+      this.scale = undefined;
+      surface.scrollLeft = surface.scrollTop = 0;
+    }
     this.observePageLanguage(surface, frame.props.locale);
     // A draft may be discarded. Only Save changes the reader's retained folds.
     if (!frame.error && !frame.panel) {
@@ -497,12 +477,14 @@ export class DiagramViewHost {
     const frame = this.current;
     if (!frame?.plan || frame.error) return;
     if (action === "fold") {
+      if (!frame.controls.some(control => control.action === "fold")) return;
       if (this.tools) return this.tools.foldAll();
-      if (frame.summary || !frame.plan.containers.length) {
+      const { containers } = frame.plan;
+      if (frame.summary || !containers.length) {
         this.summary = !frame.summary;
         return this.invalidate();
       }
-      return this.change(frame.collapsed.length ? [] : frame.plan.containers);
+      return this.change(frame.collapsed.some(id => containers.includes(id)) ? [] : containers);
     }
     if (action === "layout") {
       this.placement = frame.plan.commands[0]?.layout;
@@ -521,7 +503,7 @@ export class DiagramViewHost {
     surface.scrollLeft = this.scale ? x * ratio - surface.clientWidth / 2 : 0;
     surface.scrollTop = this.scale ? y * ratio - surface.clientHeight / 2 : 0;
     this.scroll();
-    if (frame.edit && narrow(surface.clientWidth)) this.invalidate();
+    if (narrow(surface.clientWidth)) this.invalidate();
   }
 
   activate(surface: Surface, target: Target, event: { preventDefault(): void; shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }, key?: string) {

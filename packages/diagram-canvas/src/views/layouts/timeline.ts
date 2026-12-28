@@ -6,12 +6,13 @@ import type { Card, Guide, Layout, Rect, Side } from "../model.js";
 import { extent, hierarchy } from "./tools.js";
 
 const LINE = 36, STEM = 34, LEVEL_GAP = spacing.routeSpacing;
-const clock = (minutes: number) => `${Math.floor(minutes / 60)}:${String(Math.round(minutes % 60)).padStart(2, "0")}`;
 export function ticks(span: number, width: number, minimum: number, steps: readonly number[]): number[] {
   const step = steps.find((value) => (value / span) * width >= minimum) ?? Math.ceil(span * minimum / width);
   return Array.from({ length: Math.floor(span / step) + 1 }, (_, i) => i * step);
 }
-export const timeline: Layout = {
+export function timeline(labels: ReturnType<typeof import("../labels.js").viewLabels>): Layout {
+  const stamp = (time: number, unit: "clock" | "ms") => labels.time(unit === "ms" ? time : time * 60_000);
+  return {
   /** Only dated cards; the date goes to the header; links are read on the axis. */
   prepare(graph) {
     const dated = graph.cards.filter((card) => card.start !== undefined && !card.attach);
@@ -19,9 +20,10 @@ export const timeline: Layout = {
     const counts = new Map<string | undefined, number>();
     for (const card of dated) counts.set(card.parent, (counts.get(card.parent) ?? 0) + 1);
     const dates = dated.length ? dated.map((card) => card.start!) : [0];
+    const axis = { unit: "clock", base: 0, ...graph.axis, first: Math.min(...dates), last: Math.max(...dates) } as const;
     return {
-      ...graph, links: [], phases: undefined, axis: { unit: "clock", base: 0, ...graph.axis, first: Math.min(...dates), last: Math.max(...dates) },
-      cards: [...graph.cards.filter((card) => card.container && rows.has(card.id) && card.start === undefined).map((card) => ({ ...card, parent: undefined })), ...dated.map((card) => ({ ...card, container: undefined, kicker: card.when ?? card.kicker, pins: { ...card.pins, dated: true, rowCount: counts.get(card.parent) } }))],
+      ...graph, links: [], phases: undefined, axis,
+      cards: [...graph.cards.filter((card) => card.container && rows.has(card.id) && card.start === undefined).map((card) => ({ ...card, parent: undefined })), ...dated.map((card) => ({ ...card, container: undefined, kicker: stamp(axis.base + card.start!, axis.unit), pins: { ...card.pins, dated: true, rowCount: counts.get(card.parent) } }))],
     };
   },
   place(input) {
@@ -79,9 +81,10 @@ export const timeline: Layout = {
     for (const tick of at) {
       const x = xOf(first + tick);
       guides.unshift({ role: "grid", from: { x, y: -28 }, to: { x, y } });
-      guides.push({ role: "tick", from: { x, y: -40 }, to: { x, y: -24 } }, { role: "text", at: { x, y: -52 }, text: clock(base + first + tick), size: 23, anchor: "middle", muted: true });
+      guides.push({ role: "tick", from: { x, y: -40 }, to: { x, y: -24 } }, { role: "text", at: { x, y: -52 }, text: stamp(base + first + tick, graph.axis!.unit), size: 23, anchor: "middle", muted: true });
     }
     guides.push({ role: "axis", from: { x: xOf(first), y: -32 }, to: { x: end - 16, y: -32 } });
     return { boxes, headers, guides: [...guides, ...marks] };
   },
-};
+  };
+}

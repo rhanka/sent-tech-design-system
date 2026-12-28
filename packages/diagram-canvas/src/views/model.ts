@@ -57,6 +57,10 @@ export interface Link {
   readonly label?: string | undefined;
   readonly emphasis?: boolean | undefined;
   readonly proposed?: boolean | undefined;
+  /** Class relations keep their classifier semantics in every notation. */
+  readonly classRelation?: true;
+  /** UML association ownership can be declared on either endpoint. */
+  readonly classEnds?: readonly [HeadKind, HeadKind];
   readonly authored?: {
     readonly originals: readonly string[];
     readonly fromPort?: import("@sentropic/diagram-core").PortOccurrence | undefined;

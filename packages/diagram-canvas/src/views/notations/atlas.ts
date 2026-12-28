@@ -20,10 +20,16 @@ const lines = (slot: TextLine["slot"], source: readonly LaidOutLine[], fill: str
 
 const pin = <T>(card: Card, key: string): T | undefined => card.pins?.[key] as T | undefined;
 const defined = <T extends object>(values: T): T => Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined)) as T;
+const participantIcon = new Map([
+  ["actor", "user"], ["person", "user"], ["service", "api"], ["store", "postgres"], ["external", "web"], ["component", "base"],
+]);
 
 /** The author's values of a card, as the engine reads them. */
 function text(card: Card) {
-  const icon = card.marker?.kind === "icon" ? card.marker.name : card.authored && !card.marker ? "none" : undefined;
+  const participantKind = pin<string>(card, "participantKind");
+  const icon = card.marker?.kind === "icon" ? card.marker.name
+    : participantKind !== undefined && !card.marker ? participantIcon.get(participantKind) ?? "none"
+      : card.authored && !card.marker ? "none" : undefined;
   return defined({
     entityId: card.id, kicker: card.kicker, title: card.title, footer: card.footer, icon, iconGlyph: icon === undefined ? undefined : getDiagramGlyph(icon),
     tone: card.tone, tonePaint: pin(card, "tonePaint"), proposed: card.proposed, anatomy: pin(card, "anatomy"), align: pin(card, "align"),

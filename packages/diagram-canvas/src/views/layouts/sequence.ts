@@ -7,7 +7,9 @@ import { extent } from "./tools.js";
 const HEAD_GAP = 2 * spacing.routeSpacing, SELF = spacing.gapMinBlock;
 export const sequence: Layout = {
   /** The exchange runs between cards; a container never takes part. */
-  prepare: (graph) => ({ ...graph, cards: graph.cards.filter((card) => !card.container).map((card) => ({ ...card, parent: undefined })) }),
+  prepare: (graph) => ({ ...graph, cards: graph.cards.filter((card) => !card.container).map(card => ({
+    ...card, parent: undefined, pins: { ...card.pins, participantKind: card.pins?.participantKind ?? card.type },
+  })) }),
   place(input) {
     const { graph } = input, cards = graph.cards;
     const index = new Map(cards.map((card, i) => [card.id, i]));

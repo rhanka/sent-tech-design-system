@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-view",
   "contractSource": "derived",
-  "digest": "sha256:e3bd9d537d3ab58ad4362cb80d099edcfe23afe2b3c3fdf6b53b9529f2dd0f68",
+  "digest": "sha256:7bed48d4210a32fbd8729b7b62d1618fd278ca76cccda36c090537aae264263c",
   "entryDigest": "sha256:a4bb70c84ed49272df06596ba0c78c4d6989a6a78e3876edf36514bca0bdd051",
   "format": "component-contract/v1",
   "frameworks": {
@@ -1604,6 +1604,85 @@
                   "originals"
                 ],
                 "type": "object"
+              },
+              "classEnds": {
+                "description": "UML association ownership can be declared on either endpoint.",
+                "items": false,
+                "prefixItems": [
+                  {
+                    "anyOf": [
+                      {
+                        "const": "none"
+                      },
+                      {
+                        "const": "arrow"
+                      },
+                      {
+                        "const": "arrow-open"
+                      },
+                      {
+                        "const": "diamond-filled"
+                      },
+                      {
+                        "const": "diamond-hollow"
+                      },
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "const": "arrow-notched"
+                      },
+                      {
+                        "const": "arrow-hollow"
+                      },
+                      {
+                        "const": "circle-hollow"
+                      },
+                      {
+                        "const": "slash"
+                      }
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "const": "none"
+                      },
+                      {
+                        "const": "arrow"
+                      },
+                      {
+                        "const": "arrow-open"
+                      },
+                      {
+                        "const": "diamond-filled"
+                      },
+                      {
+                        "const": "diamond-hollow"
+                      },
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "const": "arrow-notched"
+                      },
+                      {
+                        "const": "arrow-hollow"
+                      },
+                      {
+                        "const": "circle-hollow"
+                      },
+                      {
+                        "const": "slash"
+                      }
+                    ]
+                  }
+                ],
+                "type": "array"
+              },
+              "classRelation": {
+                "const": true,
+                "description": "Class relations keep their classifier semantics in every notation."
               },
               "colour": {
                 "type": "string"
@@ -6204,6 +6283,85 @@
                 ],
                 "type": "object"
               },
+              "classEnds": {
+                "description": "UML association ownership can be declared on either endpoint.",
+                "items": false,
+                "prefixItems": [
+                  {
+                    "anyOf": [
+                      {
+                        "const": "none"
+                      },
+                      {
+                        "const": "arrow"
+                      },
+                      {
+                        "const": "arrow-open"
+                      },
+                      {
+                        "const": "diamond-filled"
+                      },
+                      {
+                        "const": "diamond-hollow"
+                      },
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "const": "arrow-notched"
+                      },
+                      {
+                        "const": "arrow-hollow"
+                      },
+                      {
+                        "const": "circle-hollow"
+                      },
+                      {
+                        "const": "slash"
+                      }
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "const": "none"
+                      },
+                      {
+                        "const": "arrow"
+                      },
+                      {
+                        "const": "arrow-open"
+                      },
+                      {
+                        "const": "diamond-filled"
+                      },
+                      {
+                        "const": "diamond-hollow"
+                      },
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "const": "arrow-notched"
+                      },
+                      {
+                        "const": "arrow-hollow"
+                      },
+                      {
+                        "const": "circle-hollow"
+                      },
+                      {
+                        "const": "slash"
+                      }
+                    ]
+                  }
+                ],
+                "type": "array"
+              },
+              "classRelation": {
+                "const": true,
+                "description": "Class relations keep their classifier semantics in every notation."
+              },
               "colour": {
                 "type": "string"
               },
@@ -10676,6 +10834,85 @@
                   "originals"
                 ],
                 "type": "object"
+              },
+              "classEnds": {
+                "description": "UML association ownership can be declared on either endpoint.",
+                "items": false,
+                "prefixItems": [
+                  {
+                    "anyOf": [
+                      {
+                        "const": "none"
+                      },
+                      {
+                        "const": "arrow"
+                      },
+                      {
+                        "const": "arrow-open"
+                      },
+                      {
+                        "const": "diamond-filled"
+                      },
+                      {
+                        "const": "diamond-hollow"
+                      },
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "const": "arrow-notched"
+                      },
+                      {
+                        "const": "arrow-hollow"
+                      },
+                      {
+                        "const": "circle-hollow"
+                      },
+                      {
+                        "const": "slash"
+                      }
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "const": "none"
+                      },
+                      {
+                        "const": "arrow"
+                      },
+                      {
+                        "const": "arrow-open"
+                      },
+                      {
+                        "const": "diamond-filled"
+                      },
+                      {
+                        "const": "diamond-hollow"
+                      },
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "const": "arrow-notched"
+                      },
+                      {
+                        "const": "arrow-hollow"
+                      },
+                      {
+                        "const": "circle-hollow"
+                      },
+                      {
+                        "const": "slash"
+                      }
+                    ]
+                  }
+                ],
+                "type": "array"
+              },
+              "classRelation": {
+                "const": true,
+                "description": "Class relations keep their classifier semantics in every notation."
               },
               "colour": {
                 "type": "string"
@@ -15188,6 +15425,85 @@
                   "originals"
                 ],
                 "type": "object"
+              },
+              "classEnds": {
+                "description": "UML association ownership can be declared on either endpoint.",
+                "items": false,
+                "prefixItems": [
+                  {
+                    "anyOf": [
+                      {
+                        "const": "none"
+                      },
+                      {
+                        "const": "arrow"
+                      },
+                      {
+                        "const": "arrow-open"
+                      },
+                      {
+                        "const": "diamond-filled"
+                      },
+                      {
+                        "const": "diamond-hollow"
+                      },
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "const": "arrow-notched"
+                      },
+                      {
+                        "const": "arrow-hollow"
+                      },
+                      {
+                        "const": "circle-hollow"
+                      },
+                      {
+                        "const": "slash"
+                      }
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "const": "none"
+                      },
+                      {
+                        "const": "arrow"
+                      },
+                      {
+                        "const": "arrow-open"
+                      },
+                      {
+                        "const": "diamond-filled"
+                      },
+                      {
+                        "const": "diamond-hollow"
+                      },
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "const": "arrow-notched"
+                      },
+                      {
+                        "const": "arrow-hollow"
+                      },
+                      {
+                        "const": "circle-hollow"
+                      },
+                      {
+                        "const": "slash"
+                      }
+                    ]
+                  }
+                ],
+                "type": "array"
+              },
+              "classRelation": {
+                "const": true,
+                "description": "Class relations keep their classifier semantics in every notation."
               },
               "colour": {
                 "type": "string"

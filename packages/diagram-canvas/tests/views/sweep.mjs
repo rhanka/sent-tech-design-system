@@ -100,7 +100,7 @@ try {
           const run = async (folds, stress) => {
             const { facts, markup, containers, closed } = await gallery.show(id.replace(/-arranged$/, ''), mode, folds, stress, id.endsWith('-arranged') ? 'workflow' : undefined);
             count++;
-            for (const fault of new Set([...INSPECT.geometry(facts, markup, mode), ...INSPECT.drawing(root, facts, containers)]))
+            for (const fault of new Set([...INSPECT.geometry(facts, markup, mode), ...INSPECT.drawing(root, facts, containers), ...(!stress ? INSPECT.ink(root, facts) : [])]))
               faults.push([closed, stress, fault]);
             if (document.documentElement.scrollWidth > innerWidth) faults.push("horizontal scroll");
             return { markup, containers, closed };

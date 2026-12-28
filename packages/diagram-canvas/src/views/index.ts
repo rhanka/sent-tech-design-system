@@ -16,7 +16,7 @@ const layouts = {
   sequence: async () => (await import("./layouts/sequence.js")).sequence,
   class: async () => (await import("./layouts/classes.js")).classes,
   tree: async () => (await import("./layouts/tree.js")).tree,
-  timeline: async () => (await import("./layouts/timeline.js")).timeline,
+  timeline: async (labels: ReturnType<typeof viewLabels>) => (await import("./layouts/timeline.js")).timeline(labels),
   erd: async () => (await import("./layouts/grid.js")).erd,
   workflow: async () => (await import("./layouts/workflow.js")).workflow,
   dataflow: async () => (await import("./layouts/dataflow.js")).dataflow,
@@ -60,6 +60,6 @@ export async function planView(source: ViewSource, view: ViewOptions): Promise<V
     return finish(stackedAtlas(graph, stack), (await import("./layouts/steps.js")).steps);
   }
   const adapter = await notations[selected](labels, view);
-  const layout = id === "file" ? (await import("./layouts/imported.js")).imported(file!.positions, opening) : await layouts[id]();
+  const layout = id === "file" ? (await import("./layouts/imported.js")).imported(file!.positions, opening) : await layouts[id](labels);
   return finish(adapter, layout);
 }

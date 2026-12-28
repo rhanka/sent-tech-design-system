@@ -5,7 +5,7 @@ import type { NotationAdapter, Shape } from "./model.js";
 import { viewLabels } from "./labels.js";
 import { marked } from "./notations/shared.js";
 import { group, textShape, cardShape, guideShape, labelShape } from "./shapes.js";
-import { crosses, headBounds, overlaps, routeLinks } from "./links.js";
+import { crosses, headBounds, overlaps, routeLinks, sidePortHeight } from "./links.js";
 import { labelSize, textWidth, wrapText } from "./text.js";
 
 export interface SceneOptions {
@@ -104,7 +104,8 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   // A component hangs under its activity, or is named in the footer of its card.
   const attached = new Map<string, Card[]>();
   for (const card of folded.cards) if (card.attach) attached.set(card.attach, [...(attached.get(card.attach) ?? []), card]);
-  const cards: Card[] = folded.cards.filter((card) => !card.attach).map(marked).map(item => {
+  const cards: Card[] = folded.cards.filter((card) => !card.attach).map(source => {
+    const item = adapter.id === "atlas" && source.pins?.participantKind !== undefined ? source : marked(source);
     const named = item.title || !adapter.defaultGatewayTitle ? item : { ...item, title: labels.gateway(item.type) };
     const base = adapter.prepare?.(named) ?? named;
     const card = tables.has(base.id) ? { ...base, pins: { ...base.pins, fieldCount: labels.fieldCount } } : base;
@@ -115,6 +116,17 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   const card = new Map(cards.map((item) => [item.id, item]));
   const isOpen = (item: Card) => item.container === true && !tables.has(item.id) && containers.includes(item.id) && !collapsed.has(item.id);
   const sizes = new Map<string, CardSize>(cards.filter((item) => !isOpen(item)).map((item) => [item.id, adapter.measure(item, collapsed.has(item.id))]));
+  if (adapter.id === "bpmn") {
+    const incidents = new Map<string, number>();
+    for (const { from, to } of folded.links) if (from !== to && sizes.get(from)?.elastic && sizes.get(to)?.elastic) {
+      incidents.set(from, (incidents.get(from) ?? 0) + 1);
+      incidents.set(to, (incidents.get(to) ?? 0) + 1);
+    }
+    for (const [id, count] of incidents) {
+      const size = sizes.get(id)!;
+      if (sidePortHeight(count) > size.height) sizes.set(id, { ...size, height: sidePortHeight(count) });
+    }
+  }
   const hung = new Map<string, ReadonlyMap<string, Rect>>();
   const outside = new Map<string, Outside>();
   const margins = new Map<string, Insets>();

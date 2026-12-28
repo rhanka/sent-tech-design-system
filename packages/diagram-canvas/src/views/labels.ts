@@ -30,6 +30,7 @@ const frenchLayers = ["motivation", "stratégie", "métier", "application", "tec
 export function viewLabels(locale?: string, overrides?: ViewLabels) {
   const lang = languageOf(locale), fr = lang === "fr";
   const labels = resolveSceneLabels(lang, overrides);
+  let clock: Intl.DateTimeFormat | undefined;
   const gateways: Record<string, string> = fr
     ? { parallel: "En parallèle", choice: "Choix", inclusive: "Un ou plusieurs", "event-gateway": "Selon l’événement", complex: "Choix composé" }
     : { parallel: "Parallel", choice: "Choice", inclusive: "One or more", "event-gateway": "Event-based", complex: "Complex choice" };
@@ -60,6 +61,18 @@ export function viewLabels(locale?: string, overrides?: ViewLabels) {
       return (labels.memberCount?.[form] ?? (n === 1 ? "{n} element" : "{n} elements")).replace("{n}", String(n));
     },
     fieldCount: overrides?.fieldCount ?? ((n: number) => String(n) + (fr ? n === 1 ? " champ" : " champs" : n === 1 ? " field" : " fields")),
+    time(milliseconds: number) {
+      if (!clock) {
+        const format = { hour: "numeric", minute: "2-digit", timeZone: "UTC" } as const;
+        try {
+          clock = new Intl.DateTimeFormat(locale ?? lang ?? "en", format);
+        } catch (error) {
+          if (!(error instanceof RangeError)) throw error;
+          clock = new Intl.DateTimeFormat(lang ?? "en", format);
+        }
+      }
+      return clock.format(milliseconds).replace(/\s/g, " ").toUpperCase();
+    },
     links: (n: number) => (overrides?.linkCount ?? (fr ? "{n} liens" : "{n} links")).replace("{n}", String(n)),
     gateway: (type: string) => overrides?.gatewayNames?.[type] ?? gateways[type] ?? "",
     element: (type: string) => labels.archimateElementTypes?.[type] ?? (fr ? undefined : type.replaceAll("-", " ").replace(/^./, c => c.toUpperCase())),

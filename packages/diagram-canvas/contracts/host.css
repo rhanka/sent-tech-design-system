@@ -191,12 +191,15 @@ st-diagram-view { display: block; min-width: 0 }
   .st-diagramView-controls:has(.st-diagramView-edit) .st-diagramView-camera {
     grid-area: 1 / 2;
   }
-  /* Span the stage in the same grid track. Growing the inspector can
-     extend the figure downwards, never resize or offset the stage. */
+  .st-diagramView:has(.st-diagramView-panel) {
+    grid-template-columns: minmax(0, 1fr) min(20rem, 40%);
+    column-gap: var(--st-spacing-3, 12px);
+  }
+  .st-diagramView:has(.st-diagramView-edit) > .st-diagramView-stage[data-editing] {
+    grid-area: 1 / 1 / 3;
+  }
   .st-diagramView-controls:has(.st-diagramView-panel) {
-    grid-row: 1 / 3;
-    width: min(20rem, 100%);
-    justify-self: end;
+    grid-area: 1 / 2 / 3;
     padding: var(--st-spacing-4, 16px);
     position: sticky;
     top: 1rem;

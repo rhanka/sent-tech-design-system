@@ -44,7 +44,7 @@ export function rowsPlan(card: Card, box: Size, paint: RowPaint): CardPlan {
 // Same line measurer as the live component of the engine.
 const lines = cardLineMeasurer(cardMeasure);
 function erd(card: Card, folded: boolean): ErdCard {
-  const table = measureErdCard(card.pins!.document as never, card.pins!.entity as never, folded, lines);
+  const table = measureErdCard(card.pins!.document as never, card.pins!.entity as never, folded, lines, undefined, { sourceOrder: true });
   // In a view the rows determine the height. The scene grid's unused
   // 16:9 capacity would otherwise leave a blank band under short tables.
   const { rowHeight, bottomInset } = ERD_CARD_GEOMETRY;
