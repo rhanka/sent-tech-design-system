@@ -18,4 +18,16 @@ export function expectAtlasTitles(root: Element, props: ReturnType<typeof atlasT
       expect(line.style.height).toBe(line.style.lineHeight);
     }
   }
+  const local = (id: string) => root.querySelector<HTMLElement>(`[data-scene-occurrence="occurrence:e.${id}"]`)!;
+  const cli = local("cli").querySelector<HTMLElement>(".st-diagramCard")!;
+  const tools = local("tools").querySelector<HTMLElement>(".st-diagramCard")!;
+  const text = props.presentation.entities["occurrence:e.tools"]!.text;
+  expect(local("tools").style.top).toBe(local("cli").style.top);
+  expect(local("tools").style.height).toBe(tools.style.height);
+  expect(tools.style.height).toBe(cli.style.height);
+  expect(tools.style.height).toBe(cli.querySelectorAll(".st-diagramCard-title").length === 2 ? "211px" : "200px");
+  const body = tools.querySelectorAll(".st-diagramCard-body .st-diagramCard-line");
+  expect(Array.from(body, line => line.textContent).join(" ")).toBe(text.body);
+  expect(tools.querySelector(".st-diagramCard-foot .st-diagramCard-rule")).not.toBeNull();
+  expect(tools.querySelector(".st-diagramCard-foot .st-diagramCard-footerLine")?.textContent).toBe(text.footer);
 }

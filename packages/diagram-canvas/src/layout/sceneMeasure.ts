@@ -15,7 +15,7 @@ const WHOLE = Number.MAX_SAFE_INTEGER;
 export function measureSceneBox(
   presentation: (EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned) | undefined, occurrence: OccurrenceRef,
   width: number | undefined, collapsed: boolean, measure: LineMeasurer, containerPadding?: number, completeText = false, fixedHeight?: number,
-  foldableCard = false, profile?: string,
+  foldableCard = false, profile?: string, rowHeight?: number,
 ) {
   const zone = presentation?.form === "container" || presentation?.form === "legend";
   const measured = new Map<string, LineLayout>();
@@ -50,6 +50,7 @@ export function measureSceneBox(
         ...props,
         autoSize: true,
         ...(fixedSize && { fixedSize }),
+        ...(rowHeight === undefined ? {} : { height: rowHeight }),
         ...(foldableCard ? { toggle: { collapsed, label: "toggle" } } : {}),
         ...(foldableCard && collapsed ? { collapsed: true } : {}),
         completeText,
@@ -103,6 +104,7 @@ export function measureSceneBox(
     overflow: card.diagnostics.some(diagnostic => diagnostic.slot === "footer" && diagnostic.reason === "truncated"),
   } : undefined;
   return { width: layout.box.width, height: layout.box.height, header: measuredHeader,
+    grewForTitle: card?.grewForTitle,
     bodyWidth: card?.bodyWidth ?? innerWidth,
     footerWidth, cardFooter, footerReserve, diagnostics: layout.diagnostics };
 }

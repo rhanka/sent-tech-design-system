@@ -916,9 +916,10 @@ function layoutMeasuredPass(
     anatomyCardGeometry(occurrenceAnatomy(occurrence)).width;
   const narrowScale = resolveMinReadableScale(options.minReadableScale, 1);
   const sceneBoxCache = planCtx?.shared?.sceneBoxCache ?? new Map<string, ReturnType<typeof measureSceneBox>>();
-  const sceneBoxAt = (id: OccurrenceRef, width: number | undefined, collapsed: boolean) => {
+  const sceneBoxAt = (id: OccurrenceRef, width: number | undefined, collapsed: boolean, rowHeight?: number) => {
     const foldableCard = options.foldableCards === true;
-    const key = `${id}|${width}|${collapsed}|${foldableCard}`;
+    const baseKey = `${id}|${width}|${collapsed}|${foldableCard}`;
+    const key = rowHeight === undefined ? baseKey : `${baseKey}|${rowHeight}`;
     let box = sceneBoxCache.get(key);
     if (box === undefined) {
       const rawEntry = presentation.entities[id];
@@ -931,7 +932,7 @@ function layoutMeasuredPass(
       const completeText = narrowCards && options.compactPortrait !== true && !options.architectureLinks;
       box = measureSceneBox(expanded && entry?.form === "card" ? { ...entry, form: "container" } : entry,
         id, width, collapsed, measure, metrics.containerPadding, completeText, fixed?.get(keyOf(id)!)?.height,
-        foldableCard && kind === "leaf", archimateEntity?.profile);
+        foldableCard && kind === "leaf", archimateEntity?.profile, rowHeight);
       // ArchiMate keeps one card size per sheet and 72 above the first row.
       if (archimateEntity && usesArchimateNotation(archimateEntity, rawEntry?.fixedComponent)) {
         if (kind === "leaf" || collapsed) {
@@ -2053,6 +2054,7 @@ function layoutMeasuredPass(
     const outerWidths = new Map<EntityRef, number>();
     const naturalWidths = new Map<EntityRef, number>();
     const packedSizes = new Map<EntityRef, { width: number; height: number }>();
+    const cardsGrownForTitle = new Set<EntityRef>();
     const packedRuns = new Map<string, PackedRun>();
     const levelRuns = new Map<EntityRef, Run>();
     const composedGrids = new Map<string, GridLayoutResult>();
@@ -2210,6 +2212,27 @@ function layoutMeasuredPass(
     // its header-driven floor width — its final width unless its children are wider.
     const headerHeightOf = (id: EntityRef, outer: number): number => (headers.get(id) ?? headerAt(id, innerWidthOf(outer))).height;
 
+    // After packing, use only the space already occupied by the row's leaf
+    // cards. Neighbouring zones and nested groups have their own heights.
+    const alignCardRow = (run: Run, shelf: readonly number[], boxes: PackBox[]) => {
+      if (shelf.length < 2) return;
+      const cards = shelf.flatMap(slot => {
+        const item = run.items[slot]!;
+        if (!("entity" in item) || kinds.get(item.entity) !== "leaf" || isCollapsed(item.entity)) return [];
+        const occurrence = representativeOf(item.entity);
+        return presentation.entities[occurrence]?.form === "card" ? [{ slot, occurrence, entity: item.entity }] : [];
+      });
+      if (!cards.some(({ entity }) => cardsGrownForTitle.has(entity))) return;
+      const height = Math.max(...cards.map(({ slot }) => boxes[slot]!.height));
+      for (const { slot, occurrence, entity } of cards) {
+        const box = boxes[slot]!;
+        if (box.height >= height) continue;
+        const measured = sceneBoxAt(occurrence, cardWidthOf(occurrence), false, height);
+        boxes[slot] = { width: box.width, height: measured.height };
+        packedSizes.set(entity, boxes[slot]);
+      }
+    };
+
     const sizeRun = (run: Run, chromeWidth: number, chromeHeight: number): { width: number; height: number } => {
       const boxes: PackBox[] = run.items.map((item) => ("entity" in item ? sizeBox(item.entity) : sizeRun(item.run, 0, 0)));
       if (run.stretch) {
@@ -2338,6 +2361,9 @@ function layoutMeasuredPass(
       }
       if (run.mode === "auto" && boxes.length > 0) orientationRecord.set(run.key, orientation);
       const rows = orientation === "rows";
+      if (rows && cardsGrownForTitle.size > 0) {
+        for (const shelf of shelves) alignCardRow(run, shelf, boxes);
+      }
       const alongBase = rows ? baseX : baseY;
       const acrossBase = rows ? baseY : baseX;
       const [cardAlongBase, cardAcrossBase, zoneAlongBase, zoneAcrossBase] = rows ? [levelCardX, rowGaps.cardY, rowGaps.zoneX, rowGaps.zoneY] : [rowGaps.cardY, levelCardX, rowGaps.zoneY, rowGaps.zoneX];
@@ -2629,6 +2655,7 @@ function layoutMeasuredPass(
         const foldedWidth = cap <= anatomyWidth ? cap : undefined;
         let measured = entry === undefined ? { width: FIXED_CARD_WIDTH, height: FIXED_CARD_HEIGHT }
           : sceneBoxAt(occurrence, folded ? foldedWidth : anatomyWidth, folded || leafCollapsed);
+        if (!folded && "grewForTitle" in measured && measured.grewForTitle) cardsGrownForTitle.add(id);
         if (folded && measured.width > cap && (entry?.form === "container" || entry?.form === "legend")) {
           measured = sceneBoxAt(occurrence, cap, true);
         }
@@ -2753,6 +2780,7 @@ function layoutMeasuredPass(
       outerWidths.clear();
       naturalWidths.clear();
       packedSizes.clear();
+      cardsGrownForTitle.clear();
       packedRuns.clear();
       levelRuns.clear();
       composedGrids.clear();

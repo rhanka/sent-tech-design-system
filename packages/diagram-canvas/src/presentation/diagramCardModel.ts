@@ -336,6 +336,7 @@ export interface DiagramCardProps extends LegacyFooterCaption {
   readonly collapsed?: boolean;
   /** Legacy sizing hints; component cards keep the fixed token geometry (A14). */
   readonly autoSize?: boolean;
+  /** Measured scene height, a floor for wrapped leaf cards, never a wrapping budget. */
   readonly height?: number;
   /** Exact occurrence dimensions when the scene owns placement. */
   readonly fixedSize?: { readonly width: number; readonly height: number };
@@ -1122,6 +1123,8 @@ export function zoneDescriptionOf(text: { readonly body?: string | undefined; re
 export interface CardLayout {
   readonly icon: { readonly name: string; readonly glyph: DiagramGlyphPaths };
   readonly box: { readonly width: number; readonly height: number };
+  /** Only intrinsic title growth can ask the other cards on this row to align. */
+  readonly grewForTitle?: true;
   readonly contentTop: number;
   readonly contentRight: number;
   readonly iconBox?: { readonly x: number; readonly y: number; readonly size: number };
@@ -1472,11 +1475,23 @@ function layoutCardAt(
     + (props.footer === undefined
       ? g.borderWidth + g.padding
       : footerReserve + extraFooterLines * footerHeight);
-  const height = collapsed
+  const naturalHeight = collapsed
     ? contentTop + headerBlockHeight + g.padding + g.borderWidth
     : fixedSize?.height ?? (props.completeText
-      ? Math.max(g.height, props.height ?? 0, completeHeight)
+      ? Math.max(g.height, completeHeight)
       : Math.max(g.height + extraFooterLines * footerHeight, recoverTitle ? Math.ceil(completeHeight) : 0));
+  // The scene passes the seated height to every painter. Keep the original
+  // slot budgets so extra space cannot change the fallback anatomy or width.
+  const rowCard = props.completeTitle && !complete;
+  const height = !collapsed && !fixedSize && (props.completeText || rowCard)
+    ? Math.max(naturalHeight, props.height ?? 0) : naturalHeight;
+  // Portrait already wraps every slot on its first pass. Only count growth
+  // that would disappear with the title back inside its original budget.
+  const extraTitleHeight = Math.min((titleTexts.length - titleBudget) * titleHeight,
+    headerBlockHeight - (hasIcon ? g.iconSize : 0));
+  const grewForTitle = rowCard && !collapsed && !fixedSize && (recoverTitle
+    ? naturalHeight > recoverTitle.box.height
+    : props.completeText && completeHeight > g.height && completeHeight - extraTitleHeight <= g.height);
   const footerBottom = height - g.borderWidth - g.footerBottomInset;
   // Footer: wrapped as measured (never joined back), pinned bottom-up — the
   // last line's box bottom sits at footerBottom; the rule stays ruleMargin
@@ -1504,7 +1519,7 @@ function layoutCardAt(
   // Title priority: the body area already reflects the title's real line
   // count through headerBlockHeight; a body that yielded its reserve is
   // ellipsized into whatever area remains, with reason "title-priority".
-  const bodyBudget = collapsed ? 0 : Math.max(0, Math.floor((bodyAreaBottom - bodyY) / bodyHeight));
+  const bodyBudget = collapsed ? 0 : Math.max(0, Math.floor((bodyAreaBottom - bodyY - (height - naturalHeight)) / bodyHeight));
   const bodyTexts = collapsed ? [] : completeBody ?? fitSlot(bodySourceText, "body", bodyWidth, bodyBudget, bodySlot,
     yieldedBodyLines > 0 ? "title-priority" : "truncated");
   // The line block is centred vertically inside the remaining body area on
@@ -1553,6 +1568,7 @@ function layoutCardAt(
   return {
     icon: { name: props.icon!, glyph: props.iconGlyph! },
     box: { width: g.width, height },
+    ...(grewForTitle ? { grewForTitle: true } : {}),
     contentTop,
     contentRight,
     ...(iconBox === undefined ? {} : { iconBox }),
