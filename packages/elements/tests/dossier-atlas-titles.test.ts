@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "@sentropic/diagram-canvas/diagramCardModel";
 import { atlasTitles } from "../../diagram-canvas/test-support/atlasTitles.js";
 import { drawDossierDiagram } from "../src/focus-diagrams/diagram-layout.js";
 import { diagramFallbackUrl } from "../src/focus-diagrams/diagram-svg.js";
@@ -6,7 +7,8 @@ import { diagramFallbackUrl } from "../src/focus-diagrams/diagram-svg.js";
 for (const locale of ["fr", "en"] as const) {
   it.each([320, 390, 1440])(`${locale} keeps full-size Atlas titles in the print image at %i px`, targetWidth => {
     const scene = atlasTitles(locale);
-    const drawing = drawDossierDiagram("mesh", "Cluster mesh", { ...scene, containers: [], targetWidth }, []);
+    const measureLines = cardLineMeasurer(sceneCardMeasure(defaultCardMeasure));
+    const drawing = drawDossierDiagram("mesh", "Cluster mesh", { ...scene, measureLines, containers: [], targetWidth }, []);
     const url = diagramFallbackUrl(drawing.svg);
     const svg = decodeURIComponent(url.slice(url.indexOf(",") + 1));
     for (const [id, entry] of Object.entries(scene.presentation.entities)) {
