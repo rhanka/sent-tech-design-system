@@ -13,9 +13,9 @@ const RULES = ["HB-1", "HB-2", "HB-3", "HB-7", "HB-8"];
 export interface HeaderBarProbeOptions {
   /** Rules to check, such as `["HB-1", "HB-3"]`. Default: HB-1, HB-2, HB-3, HB-7 and HB-8, the only ones it knows. */
   rules?: string[];
-  /** Selector of the review that the safety button opens. Required when a safety button is expected. */
+  /** Selector of the review that the safety button opens. Required when a stop action is expected. */
   review?: string;
-  /** Number of submissions sent so far. Required when a safety button is expected. */
+  /** Number of submissions sent so far. Required when a stop action is expected. */
   submissions?: () => number | Promise<number>;
 }
 
@@ -27,6 +27,7 @@ interface Control {
   visible: boolean;
   cut: boolean;
   covered: boolean;
+  smallTouchTarget: boolean;
   left: number;
   right: number;
   top: number;
@@ -35,6 +36,8 @@ interface Control {
 
 interface Snapshot {
   bars: number;
+  narrow: boolean;
+  panelButtons: Array<{ name: string; x: number; y: number }>;
   controls: Control[];
   /** Position of the focused control in `controls`, or -1. */
   active: number;
@@ -124,6 +127,11 @@ function measure({ bars, items }: ReturnType<typeof readHeaderBar>, review: stri
   while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
   return {
     bars: bars.length,
+    narrow: innerWidth < 768,
+    panelButtons: items.filter(item => item.control && item.panel && seen(item.element)).map(({ name, element }) => {
+      const box = element.getBoundingClientRect();
+      return { name, x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    }),
     controls: own.map(({ element, name }) => {
       const { left, right, top, bottom } = element.getBoundingClientRect();
       const visible = seen(element);
@@ -133,7 +141,11 @@ function measure({ bars, items }: ReturnType<typeof readHeaderBar>, review: stri
         menu: element.hasAttribute("aria-expanded"),
         expanded: element.getAttribute("aria-expanded") === "true",
         cut: visible && cut(element),
-        covered: visible && covered(element)
+        covered: visible && covered(element),
+        // Sample the first and last of 44 whole pixels. A pseudo-element can extend the frame.
+        smallTouchTarget: visible && matchMedia("(any-pointer: coarse)").matches &&
+          [[-22, 0], [21, 0], [0, -22], [0, 21]].some(([dx, dy]) =>
+            !element.contains(document.elementFromPoint(Math.floor((left + right) / 2) + dx!, Math.floor((top + bottom) / 2) + dy!)))
       };
     }),
     active: own.findIndex(({ element }) => element === active),
@@ -146,7 +158,7 @@ function measure({ bars, items }: ReturnType<typeof readHeaderBar>, review: stri
 
 /**
  * Browser check of the header bar in the current width, language and state.
- * Opens and closes its menus, then taps the safety button: the review stays open.
+ * Opens and closes its menus, then opens the stop review and leaves it open.
  * Throws when it cannot check: unknown rule, no single bar, a bar that never stands still.
  */
 export async function probeHeaderBar(
@@ -175,8 +187,8 @@ export async function probeHeaderBar(
   const find = ({ controls }: Snapshot, name: string | undefined) => controls.find((control) => control.name === name && control.visible);
   const focus = (index: number) => page.evaluate(`${read}.items.filter((i) => i.control && !i.panel && !i.silent)[${index}].element.focus()`);
   const tap = (control: Control) => page.mouse.click((control.left + control.right) / 2, (control.top + control.bottom) / 2);
-  const { safety } = expectation;
-  if (safety && rules.has("HB-3") && !(options.review && options.submissions)) {
+  const { safety, stop, identity, colorMode, language } = expectation;
+  if ((safety || stop) && rules.has("HB-3") && !(options.review && options.submissions)) {
     throw new Error("probeHeaderBar: a safety button needs the options review and submissions.");
   }
 
@@ -188,6 +200,9 @@ export async function probeHeaderBar(
   const navigation = expectation.navigation ?? [];
   // A service may stand in a menu of the services or of the navigation: it is looked for there.
   const folded = new Set(expectation.services?.filter((name) => !shown(name)));
+  if (start.narrow) {
+    for (const name of [identity, language, colorMode]) if (name && !shown(name)) folded.add(name);
+  }
   const names = HEADER_BAR_ZONES.flatMap((zone) => [expectation[zone] ?? []].flat());
 
   // Navigation gives way to its button: one of its controls is enough.
@@ -199,8 +214,10 @@ export async function probeHeaderBar(
   // Boxes: size, cut, covered, overlap, then the reading order row by row.
   visible.forEach((control, index) => {
     const { name, left, right, top, bottom } = control;
-    if (right - left < 43.5 || bottom - top < 43.5) {
-      add("HB-2", `"${name}" is ${Math.round(right - left)} × ${Math.round(bottom - top)} px, under 44 × 44.`);
+    if (right - left < 35.5 || bottom - top < 35.5) {
+      add("HB-2", `"${name}" is ${Math.round(right - left)} × ${Math.round(bottom - top)} px, under 36 × 36.`);
+    } else if (control.smallTouchTarget) {
+      add("HB-2", `"${name}" does not have a 44 × 44 px touch area.`);
     }
     if (control.cut) add(name === safety ? "HB-3" : "HB-7", `"${name}" is cut.`);
     if (control.covered) add(name === safety ? "HB-3" : "HB-7", `"${name}" is covered by another element.`);
@@ -275,6 +292,29 @@ export async function probeHeaderBar(
     }
   }
   for (const name of folded) add("HB-7", `"${name}" is not visible in the bar, nor in a menu of its services or navigation.`);
+
+  if (stop && rules.has("HB-3")) {
+    const current = await look(false);
+    const trigger = find(current, identity) ?? (start.narrow
+      ? current.controls.find(item => item.visible && item.menu && navigation.includes(item.name))
+      : undefined);
+    if (trigger && !trigger.expanded) await tap(trigger);
+    let panel = await look();
+    const inside = panel.panelButtons.find(button => button.name === identity);
+    if (inside && !panel.panelButtons.some(button => button.name === stop)) {
+      await page.mouse.click(inside.x, inside.y);
+      panel = await look();
+    }
+    const action = panel.panelButtons.find(button => button.name === stop);
+    if (shown(stop) || !trigger || !action) {
+      add("HB-3", `"${stop}" must be inside identity.`);
+    } else {
+      const before = await options.submissions!();
+      await page.mouse.click(action.x, action.y);
+      if (!(await look()).review) add("HB-3", `"${stop}" does not open the review.`);
+      if (await options.submissions!() !== before) add("HB-3", `Opening "${stop}" submits.`);
+    }
+  }
 
   if (safety && shown(safety) && rules.has("HB-3")) {
     let now = await look(false);

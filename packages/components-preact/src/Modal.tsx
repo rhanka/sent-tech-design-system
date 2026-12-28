@@ -1,8 +1,9 @@
+import { enterModal } from "./modal-layer.js";
 import { X } from "lucide-preact";
 import type { HTMLAttributes } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useRef } from "preact/hooks";
 import { classNames } from "./classNames.js";
-import { text, trapTabKey, useBodyScrollLock, useEscape } from "./internal.js";
+import { text, useOverlayEffect } from "./internal.js";
 import type { ComponentChildren } from "./runtime.js";
 import { useValue } from "./signals.js";
 import type { MaybeSignal } from "./signals.js";
@@ -15,6 +16,11 @@ export type ModalProps = HTMLAttributes<HTMLElement> & {
   footer?: ComponentChildren;
   onClose?: () => void;
   closeLabel?: string;
+  dismissible?: boolean;
+  closeOnOutsideClick?: boolean;
+  preventDismiss?: boolean;
+  lockScroll?: boolean;
+  zIndex?: number;
 };
 
 export function Modal({
@@ -23,28 +29,38 @@ export function Modal({
   description,
   footer,
   onClose,
-  closeLabel = "Close",
+  dismissible = true, closeOnOutsideClick = false, preventDismiss = false, lockScroll = true, zIndex, closeLabel = "Close",
   children,
   className,
   ...rest
 }: ModalProps) {
   const open = useValue(openInput);
   const dialogRef = useRef<HTMLElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  useBodyScrollLock(open);
-  useEscape(open, onClose);
-  useEffect(() => {
-    if (open) closeRef.current?.focus();
+  const layer = useRef<ReturnType<typeof enterModal> | null>(null);
+  const dismiss = useRef<() => boolean>(() => false);
+  function requestClose() {
+    if (!preventDismiss && onClose) layer.current?.close(onClose);
+  }
+  dismiss.current = () => {
+    if (!dismissible || preventDismiss || !onClose) return false;
+    requestClose();
+    return true;
+  };
+  useOverlayEffect(() => {
+    if (!open || !dialogRef.current) return;
+    const current = enterModal(dialogRef.current, () => dismiss.current(), lockScroll);
+    layer.current = current;
+    return () => {
+      layer.current = null;
+      current.destroy();
+    };
   }, [open]);
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => trapTabKey(event, dialogRef.current);
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open]);
+  useOverlayEffect(() => { layer.current?.setLockScroll(lockScroll); }, [lockScroll]);
   if (!open) return null;
   return (
-    <div className="st-modal__backdrop">
+    <div className="st-modal__backdrop" style={{ zIndex }} onClick={event => {
+      if (closeOnOutsideClick && event.target === event.currentTarget) dismiss.current();
+    }}>
       <section
         {...rest}
         ref={dialogRef}
@@ -56,9 +72,9 @@ export function Modal({
       >
         <div className="st-modal__header">
           {title ? <h2 className="st-modal__title">{title}</h2> : null}
-          <button ref={closeRef} type="button" className="st-modal__close" onClick={onClose} aria-label={closeLabel}>
+          {!preventDismiss && <button type="button" className="st-modal__close" onClick={requestClose} aria-label={closeLabel}>
             <X size={18} strokeWidth={2.25} aria-hidden="true" />
-          </button>
+          </button>}
         </div>
         {description ? <p className="st-modal__description">{description}</p> : null}
         <div className="st-modal__body">{children}</div>

@@ -1,7 +1,7 @@
 {
   "componentId": "labelled-icon-button",
   "contractSource": "derived",
-  "digest": "sha256:c254f3691b2dfd4a3a6f887035d18497093c8d986147f03b187c051b4a80ccc6",
+  "digest": "sha256:e54b5b842281ab7144cb973777345e16d82c9e80b4faff6221e32ab30113ed2d",
   "entryDigest": "sha256:341378f9626b02d9e7245acd09849edde9d601eb8b066d3234b8997bddc08fda",
   "format": "component-contract/v1",
   "frameworks": {
@@ -16,7 +16,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationDigest": "sha256:4e2e7c97b0a59bda8b579b811ec37a5dcd319e521e5da9d3d77a41cbe7a643e6",
         "declarationPath": "packages/components-angular/dist/LabelledIconButton.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "LabelledIconButtonProps",
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ab8a2b269a37206e0ee8406ad230968c402aeadc7330b411dc5cd74de2410a64",
+        "declarationDigest": "sha256:49276bbe0d3c7e1a0767c3cf6d33d5299dd832d30d197573ab1006a88cd63dcc",
         "declarationPath": "packages/components-react/dist/LabelledIconButton.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "LabelledIconButtonProps",

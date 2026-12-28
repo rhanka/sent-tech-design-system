@@ -9,6 +9,12 @@ export type IdentityUser = {
 };
 export type IdentityMenuProps = {
   user?: IdentityUser | null;
+  siteBar?: boolean;
+  actions?: { label: string; icon?: string; onClick: () => void }[];
+  accountLabel?: string;
+  defaultOpen?: boolean;
+  compact?: boolean;
+  size?: 'default' | 'touch';
   isAuthenticated?: boolean;
   /**
    * État ouvert du dropdown (optionnellement contrôlé). Si fourni, le parent
@@ -31,8 +37,7 @@ const props = withDefaults(defineProps<IdentityMenuProps>(), {
   user: null,
   isAuthenticated: false,
   open: undefined,
-  devicesHref: '#',
-  settingsHref: '#',
+  defaultOpen: false,
   loginLabel: 'Se connecter',
   devicesLabel: 'Appareils',
   settingsLabel: 'Paramètres',
@@ -46,7 +51,11 @@ const emit = defineEmits<{
   openChange: [value: boolean];
   'update:open': [value: boolean];
 }>();
-const internalOpen = ref(false);
+defineSlots<{ 'action-icon'?: (scope: { action: NonNullable<IdentityMenuProps['actions']>[number] }) => unknown }>();
+const logout = { name: 'log-out', nodes: [["path", { "d": "m16 17 5-5-5-5" }], ["path", { "d": "M21 12H9" }], ["path", { "d": "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" }]] } as const;
+const bar = computed(() => props.siteBar || props.actions != null || props.accountLabel != null || props.defaultOpen);
+const inline = computed(() => bar.value && props.variant === 'accordion');
+const internalOpen = ref(props.defaultOpen);
 const isOpen = computed(() =>
   props.open === undefined ? internalOpen.value : props.open,
 );
@@ -72,7 +81,7 @@ const onPointerDown = (event: PointerEvent) => {
   }
 };
 watch(isOpen, (value) => {
-  if (value) {
+  if (value && !inline.value) {
     document.addEventListener('pointerdown', onPointerDown);
     // À l'ouverture : focus le 1er item (ou le dernier sur ArrowUp).
     const which = pendingFocus;
@@ -110,7 +119,7 @@ const onTriggerKeyDown = (event: KeyboardEvent) => {
     pendingFocus = 'last';
     if (isOpen.value) void nextTick(() => focusItem(-1));
     else setOpen(true);
-  } else if (event.key === 'Escape' && isOpen.value) {
+  } else if (!inline.value && event.key === 'Escape' && isOpen.value) {
     // Esc ferme aussi depuis le trigger (global au composant ouvert).
     event.preventDefault();
     closeAndFocusTrigger();
@@ -136,7 +145,7 @@ const onMenuKeyDown = (event: KeyboardEvent) => {
     if (!items.length) return;
     event.preventDefault();
     focusItem(current + (event.shiftKey ? -1 : 1));
-  } else if (event.key === 'Escape') {
+  } else if (!inline.value && event.key === 'Escape') {
     event.preventDefault();
     closeAndFocusTrigger();
   }
@@ -158,7 +167,12 @@ const displayName = computed(
 </script>
 
 <template>
-  <template v-if="!(props.isAuthenticated && user)"
+  <button v-if="!(props.isAuthenticated && user) && props.compact" type="button"
+    :class="classNames('st-identityMenu__loginCompact', bar && 'st-identityMenu--siteBar', props.size === 'touch' && 'st-identityMenu--touch', props.class)"
+    :aria-label="props.loginLabel" @click="emit('login')">
+    <Icon :size="16"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></Icon>
+  </button>
+  <template v-else-if="!(props.isAuthenticated && user)"
     ><button
       :type="'button'"
       :class="
@@ -178,6 +192,9 @@ const displayName = computed(
       :class="
         classNames(
           'st-identityMenu',
+          bar && 'st-identityMenu--siteBar',
+          props.compact && 'st-identityMenu--compact',
+          props.compact && props.size === 'touch' && 'st-identityMenu--touch',
           props.variant === 'accordion' && 'st-identityMenu--accordion',
           props.class,
         )
@@ -189,14 +206,14 @@ const displayName = computed(
         :class="'st-identityMenu__trigger'"
         :aria-haspopup="'menu'"
         :aria-expanded="isOpen ? 'true' : 'false'"
-        :aria-label="`Compte de ${displayName}`"
+        :aria-label="bar ? `${props.accountLabel ?? 'Compte'} · ${displayName}` : `Compte de ${displayName}`"
         @click="() => setOpen(!isOpen)"
         @keydown="onTriggerKeyDown"
       >
         <span :class="'st-identityMenu__avatar'" :aria-hidden="'true'">{{
-          identityInitial(user)
+          props.compact || bar ? displayName.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase() : identityInitial(user)
         }}</span>
-        <span :class="'st-identityMenu__meta'"
+        <span v-if="!props.compact" :class="'st-identityMenu__meta'"
           ><span :class="'st-identityMenu__name'">{{ displayName }}</span>
           <template v-if="props.variant === 'accordion' && user.email"
             ><span :class="'st-identityMenu__email'">{{
@@ -204,7 +221,7 @@ const displayName = computed(
             }}</span></template
           ><template v-else></template
         ></span>
-        <Icon :size="16" :class="
+        <Icon v-if="!props.compact" :size="16" :class="
             classNames(
               'st-identityMenu__chevron',
               isOpen && 'st-identityMenu__chevron--open',
@@ -218,11 +235,18 @@ const displayName = computed(
           :class="'st-identityMenu__menu'"
           :role="'menu'"
           :tabindex="'-1'"
-          :aria-label="`Menu de ${displayName}`"
+          :aria-label="bar ? `${props.accountLabel ?? 'Compte'} · ${displayName}` : `Menu de ${displayName}`"
           @keydown="onMenuKeyDown"
         >
-          <a
-            :href="props.devicesHref"
+          <template v-if="bar && props.compact">
+            <div class="st-identityMenu__summary">
+              <strong class="st-identityMenu__name">{{ displayName }}</strong>
+              <span v-if="user.email" class="st-identityMenu__email">{{ user.email }}</span>
+            </div>
+            <div class="st-identityMenu__divider" role="separator" aria-hidden="true"></div>
+          </template>
+          <a v-if="!bar || props.devicesHref"
+            :href="props.devicesHref ?? '#'"
             :class="'st-identityMenu__item'"
             :role="'menuitem'"
             :tabindex="'-1'"
@@ -230,8 +254,8 @@ const displayName = computed(
             @keydown="onItemKeyDown"
             >{{ props.devicesLabel }}</a
           >
-          <a
-            :href="props.settingsHref"
+          <a v-if="!bar || props.settingsHref"
+            :href="props.settingsHref ?? '#'"
             :class="'st-identityMenu__item'"
             :role="'menuitem'"
             :tabindex="'-1'"
@@ -239,14 +263,18 @@ const displayName = computed(
             @keydown="onItemKeyDown"
             >{{ props.settingsLabel }}</a
           >
-          <div
+          <button v-for="action in props.actions" :key="action.label" type="button" role="menuitem" tabindex="-1"
+            class="st-identityMenu__item" @click="closeAndFocusTrigger(); action.onClick()">
+            <slot name="action-icon" :action="action">{{ action.icon }}</slot>{{ action.label }}
+          </button>
+          <div v-if="!bar"
             :class="'st-identityMenu__divider'"
             :role="'separator'"
             :aria-hidden="'true'"
           ></div>
           <button
             :type="'button'"
-            :class="'st-identityMenu__item st-identityMenu__item--danger'"
+            :class="classNames('st-identityMenu__item', !bar && 'st-identityMenu__item--danger')"
             :role="'menuitem'"
             :tabindex="'-1'"
             @click="
@@ -257,7 +285,7 @@ const displayName = computed(
               }
             "
           >
-            {{ props.logoutLabel }}
+            <Icon v-if="bar" :glyph="logout" :size="16" bare />{{ props.logoutLabel }}
           </button>
         </div></template
       ><template v-else></template></div

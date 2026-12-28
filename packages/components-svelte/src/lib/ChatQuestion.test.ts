@@ -1,4 +1,4 @@
-import { fireEvent, render } from "@testing-library/svelte";
+import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 import ChatQuestion from "./ChatQuestion.svelte";
 import type { ChatQuestionAction, ChatQuestionField } from "./chat-code.js";
@@ -43,6 +43,29 @@ function setup(extra: Record<string, unknown> = {}) {
 }
 
 describe("ChatQuestion", () => {
+  it("marks a recommendation in words without selecting it, then resolves a stored answer by id", async () => {
+    const single = { ...fields[0], options: [{ optionId: "a", label: "Alpha", recommended: true }] };
+    const { container, option, rerender } = setup({ fields: [single], compact: true, locale: "fr" });
+    expect(option("2", "a").checked).toBe(false);
+    expect(container.textContent).toContain("Alpha (Recommandé)");
+    const answers = [{ fieldId: "2", type: "selection" as const, optionIds: ["a"] }];
+    await rerender({ outcome: "uncertain", answers });
+    expect(container.querySelector("summary")).toBeNull();
+    await rerender({ outcome: "applied" });
+    expect(container.querySelector("summary")?.textContent).toContain("Alpha · Réponse transmise");
+    expect(container.querySelector("details")?.open).toBe(false);
+    expect(container.querySelector("dd")?.textContent).toBe("Alpha");
+    expect(container.querySelector("form")).toBeNull();
+  });
+
+  it("keeps keyboard focus on the answer when the compact form folds", async () => {
+    const { container, action, rerender } = setup({ compact: true });
+    action("act-ok").focus();
+    expect(document.activeElement).toBe(action("act-ok"));
+    await rerender({ outcome: "applied", answers: [{ fieldId: "2", type: "selection", optionIds: ["o:unit"] }] });
+    await waitFor(() => expect(document.activeElement).toBe(container.querySelector("summary")));
+  });
+
   it("renders the fields and options in the CLI order with no preset value and no autofocus", () => {
     const { container, getByText, option, textInput } = setup();
     expect([...container.querySelectorAll("[data-field-id]")].map((n) => n.getAttribute("data-field-id")))

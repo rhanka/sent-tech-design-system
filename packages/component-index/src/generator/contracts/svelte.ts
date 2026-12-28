@@ -158,7 +158,7 @@ export function extractSvelte(input: FrameworkInput): FrameworkBody {
   populateGenericDefaults(state, propsType, propsTypeName);
   const partition = partitionPropsType(state, propsType, typeNode);
   if (partition.passthrough !== undefined) body.passthrough = partition.passthrough;
-  const { byName } = collectMembers(state, partition.ownTypes, propsTypeName);
+  const { byName } = collectMembers(state, partition.ownMembers, propsTypeName);
 
   const properties: Record<string, JsonSchema> = {};
   const required: string[] = [];

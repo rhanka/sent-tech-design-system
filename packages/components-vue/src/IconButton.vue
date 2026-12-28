@@ -13,6 +13,8 @@ export type IconButtonVariant = 'secondary' | 'danger' | 'ghost';
  * accessible name stay paired.
  */
 export type IconButtonProps = {
+  [key: `data-${string}`]: unknown;
+  href?: string;
   size?: IconButtonSize;
   variant?: IconButtonVariant;
   type?: 'button' | 'submit' | 'reset';
@@ -25,8 +27,10 @@ const props = withDefaults(defineProps<IconButtonProps>(), {
   size: 'md', variant: 'ghost', type: 'button', disabled: false, class: undefined,
 });
 defineSlots<{ "default"?: () => unknown }>();
+const classes = () => classNames('st-iconButton', `st-iconButton--${props.size}`, `st-iconButton--${props.variant}`, props.class);
 </script>
 
 <template>
-  <button v-bind="{ ...($attrs), class: (classNames('st-iconButton', `st-iconButton--${props.size}`, `st-iconButton--${props.variant}`, props.class)) }" :type="props.type" :disabled="props.disabled" ><slot /></button>
+  <a v-if="props.href !== undefined && !props.disabled" v-bind="$attrs" :href="props.href" :class="[classes(), 'st-iconLink']"><slot /></a>
+  <button v-else v-bind="$attrs" :class="classes()" :type="props.type" :disabled="props.disabled"><slot /></button>
 </template>

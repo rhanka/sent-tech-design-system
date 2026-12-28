@@ -6,6 +6,8 @@ import { PanelStackContext, PanelStackVersionContext } from "./PanelStack.js";
 export type PanelSectionProps = {
   id: string;
   label: string;
+  compact?: boolean;
+  basis?: string;
   children?: React.ReactNode;
   /** Optional header-trailing controls (buttons, counts…). */
   actions?: React.ReactNode;
@@ -23,7 +25,9 @@ export type PanelSectionProps = {
  * or any other stateful widget rendered here survives collapse/expand
  * without remounting.
  */
-export function PanelSection({ id, label, children, actions, className }: PanelSectionProps) {
+export const PanelSection = React.forwardRef<{ focus(): void }, PanelSectionProps>(function PanelSection(
+  { id, label, children, actions, compact = false, basis, className }, ref
+) {
   const stack = React.useContext(PanelStackContext);
   // Subscribe to the stack's version so this section re-renders (and
   // recomputes isPrimary/isExpanded/isScrollOwner) on every registration /
@@ -32,6 +36,9 @@ export function PanelSection({ id, label, children, actions, className }: PanelS
   React.useContext(PanelStackVersionContext);
 
   const rootRef = React.useRef<HTMLDivElement | null>(null);
+  React.useImperativeHandle(ref, () => ({
+    focus: () => headerRef.current?.querySelector("button")?.focus({ preventScroll: true })
+  }), []);
   const headerRef = React.useRef<HTMLDivElement | null>(null);
 
   // Register with the parent stack (mount order) so it can fall back to
@@ -48,6 +55,7 @@ export function PanelSection({ id, label, children, actions, className }: PanelS
   const regionId = `st-panelSection-region-${id}`;
 
   const isPrimary = stack?.isPrimary(id) ?? false;
+  const banded = stack?.banded && !isPrimary;
   const expanded = stack?.isExpanded(id) ?? true;
   const scrollOwner = stack?.isScrollOwner(id) ?? true;
 
@@ -55,7 +63,7 @@ export function PanelSection({ id, label, children, actions, className }: PanelS
     stack?.toggle(id);
   }
 
-  const rootClasses = classNames("st-panelSection", scrollOwner && "st-panelSection--scrollOwner", className);
+  const rootClasses = classNames("st-panelSection", compact && "st-panelSection--compact", scrollOwner && "st-panelSection--scrollOwner", className);
 
   const bodyClasses = classNames(
     "st-panelSection__body",
@@ -67,8 +75,8 @@ export function PanelSection({ id, label, children, actions, className }: PanelS
   );
 
   return (
-    <div className={rootClasses} data-panel-section-id={id} ref={rootRef}>
-      <div className="st-panelSection__header" ref={headerRef}>
+    <div className={rootClasses} style={expanded && basis ? { flex: `0 1 ${basis}` } : undefined} data-panel-section-id={id} ref={rootRef}>
+      <div className={classNames("st-panelSection__header", banded && "st-panelSection__header--banded")} ref={headerRef}>
         <h3 className="st-panelSection__heading">
           {isPrimary ? (
             <span className="st-panelSection__title st-panelSection__title--primary" id={triggerId}>
@@ -83,13 +91,14 @@ export function PanelSection({ id, label, children, actions, className }: PanelS
               id={triggerId}
               onClick={onTriggerClick}
             >
+              {banded && <span className="st-panelSection__disclosure" aria-hidden="true" />}
               <span className="st-panelSection__title">{label}</span>
-              <span
+              {!banded && <span
                 className={classNames("st-panelSection__icon", expanded && "st-panelSection__icon--expanded")}
                 aria-hidden="true"
               >
                 <ChevronDown size={18} strokeWidth={2.25} aria-hidden="true" />
-              </span>
+              </span>}
             </button>
           )}
         </h3>
@@ -102,6 +111,6 @@ export function PanelSection({ id, label, children, actions, className }: PanelS
       </div>
     </div>
   );
-}
+});
 
 PanelSection.displayName = "PanelSection";

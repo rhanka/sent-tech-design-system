@@ -292,6 +292,12 @@
       "vue": "match",
       "angular": "missing"
     },
+    "pane-sign": {
+      "svelte": "source-of-truth",
+      "react": "missing",
+      "vue": "match",
+      "angular": "missing"
+    },
     "scope-panel": {
       "svelte": "source-of-truth",
       "react": "missing",
@@ -1496,6 +1502,16 @@
     },
     {
       "componentId": "agent-row",
+      "parity": {
+        "svelte": "source-of-truth",
+        "react": "missing",
+        "vue": "match",
+        "angular": "missing"
+      },
+      "reason": "Svelte and Vue implementations are available (portfolio pane lane); React and Angular counterparts remain outside this port."
+    },
+    {
+      "componentId": "pane-sign",
       "parity": {
         "svelte": "source-of-truth",
         "react": "missing",

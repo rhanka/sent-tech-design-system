@@ -1,8 +1,9 @@
+import { listenMenuEscape } from "./modal-layer.js";
 import { Ellipsis } from "lucide-preact";
 import type { HTMLAttributes } from "preact";
 import { useCallback, useEffect, useMemo, useRef } from "preact/hooks";
 import { classNames } from "./classNames.js";
-import { text, useControlled } from "./internal.js";
+import { text, useControlled, useOverlayEffect } from "./internal.js";
 import { Menu, treeHasCascade, type MenuActionItem, type MenuItem, type MenuSubmenuSide } from "./Menu.js";
 import { menuPopoverIsWithin } from "./MenuPopover.js";
 import { MenuHostContext, type MenuHostCloseOptions, type MenuHostContextValue } from "./menu-cascade.js";
@@ -91,7 +92,7 @@ export function OverflowMenu({
     if (!cascade) setOpen(false);
   }
 
-  useEffect(() => {
+  useOverlayEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
       // A nested menu level already consumed this event (D4).
@@ -100,21 +101,13 @@ export function OverflowMenu({
       if (menuPopoverIsWithin(event, hostRef.current)) return;
       setOpen(false);
     };
-    const onKeyDown = (event: KeyboardEvent) => {
-      // A nested menu level already consumed this key (D4).
-      if (event.defaultPrevented) return;
-      if (event.key === "Escape") {
-        event.preventDefault();
-        // Keyboard closes return focus to the trigger for cascade menus
-        // only; flat menus keep their previous behaviour (§3.6, AC-01).
-        requestClose({ focusTrigger: cascade });
-      }
-    };
+    const stopEscape = hostRef.current
+      ? listenMenuEscape(hostRef.current, inDialog => requestClose({ focusTrigger: cascade || inDialog }))
+      : undefined;
     window.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
+      stopEscape?.();
     };
   }, [open, items, requestClose, setOpen]);
 

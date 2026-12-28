@@ -634,6 +634,7 @@ export type { AppHeaderProps } from './AppHeader.vue';
 export { default as AppChrome } from './AppChrome.vue';
 export type {
   AppChromeProps,
+  ChromeAction,
   AppChromeNavItem,
   AppChromeThemeOption,
   AppChromeColorMode,
@@ -672,7 +673,8 @@ export { default as AgentRow } from './AgentRow.vue';
 export type { AgentRowProps, AgentRowStatus } from './AgentRow.vue';
 export type { AgentRowDecision } from './agent-row-decision.js';
 export { mostSevereDecision } from './agent-row-decision.js';
-export type { DecisionSignLabels, PaneSignLabels } from './PaneSign.vue';
+export { default as PaneSign } from './PaneSign.vue';
+export type { DecisionSignLabels, PaneSignLabels, PaneSignProps, PaneSignState } from './PaneSign.vue';
 export { default as ScopePanel } from './ScopePanel.vue';
 export type {
   ScopeKind,

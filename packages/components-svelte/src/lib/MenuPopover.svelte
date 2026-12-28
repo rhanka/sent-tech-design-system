@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+  import { listenMenuEscape } from "./modal-layer.js";
   import { setContext } from "svelte";
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
@@ -42,9 +43,7 @@
     }
   }
 
-  // Reported by the inner Menu via setHasCascade (and reset when items lose
-  // their cascade): Esc returns focus to the trigger for cascade menus
-  // only, flat menus keep their previous behaviour (§3.6, AC-01).
+  // The inner Menu reports cascade changes. Outside dialogs only cascades restore focus.
   let hasCascade = $state(false);
   const hostContext: MenuHostContext = {
     rootMenuId,
@@ -235,17 +234,12 @@
     open = false;
   }
 
-  function onWindowKeyDown(event: KeyboardEvent) {
-    // A nested menu level already consumed this key (D4).
-    if (event.defaultPrevented) return;
-    if (!open || !closeOnEscape) return;
-    if (event.key === "Escape") {
-      event.preventDefault();
-      // Keyboard closes return focus to the trigger for cascade menus only
-      // (the inner Menu reports and resets `hasCascade`, §3.6).
-      requestClose({ focusTrigger: hasCascade });
-    }
-  }
+  $effect(() => {
+    if (!open || !closeOnEscape || !panel) return;
+    return listenMenuEscape(panel, inDialog => {
+      requestClose({ focusTrigger: inDialog || hasCascade });
+    });
+  });
 
   const classes = () =>
     [
@@ -259,7 +253,7 @@
       .join(" ");
 </script>
 
-<svelte:window onpointerdown={onWindowPointerDown} onkeydown={onWindowKeyDown} />
+<svelte:window onpointerdown={onWindowPointerDown} />
 
 {#if open}
   <!-- No static popover attribute: it is set imperatively by showTopLayer()

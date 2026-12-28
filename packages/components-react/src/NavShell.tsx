@@ -7,6 +7,7 @@ export type NavShellSide = "left" | "right" | "bottom";
 
 export type NavShellProps = React.HTMLAttributes<HTMLElement> & {
   variant?: NavShellVariant;
+  flush?: boolean;
   title?: React.ReactNode;
   subtitle?: React.ReactNode;
   back?: boolean;
@@ -19,7 +20,7 @@ export type NavShellProps = React.HTMLAttributes<HTMLElement> & {
   side?: NavShellSide;
 };
 
-export function NavShell({ variant = "rail", title, subtitle, back = false, backLabel = "Back", onBack, label, search, footer, open = false, side = "left", className, children, ...rest }: NavShellProps) {
+export function NavShell({ variant = "rail", flush = false, title, subtitle, back = false, backLabel = "Back", onBack, label, search, footer, open = false, side = "left", className, children, ...rest }: NavShellProps) {
   const content = (
     <>
       {(back || title || subtitle) ? (
@@ -38,7 +39,7 @@ export function NavShell({ variant = "rail", title, subtitle, back = false, back
   }
 
   return (
-    <aside {...rest} className={classNames("st-navShell st-navShell--rail", className)} aria-label={label ?? (typeof title === "string" ? title : undefined)}>
+    <aside {...rest} className={classNames("st-navShell st-navShell--rail", flush && "st-navShell--flush", className)} aria-label={label ?? (typeof title === "string" ? title : undefined)}>
       {content}
       {footer ? <footer className="st-navShell__footer">{footer}</footer> : null}
     </aside>

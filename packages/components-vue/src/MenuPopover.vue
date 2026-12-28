@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { listenMenuEscape } from "./modal-layer.js";
 import type { MenuLabelSlots } from './menu-label-slots.js';
 import type { MenuPopoverPlacement, MenuPopoverAlign } from "./MenuPopover.js";
 import { useId, useAttrs, nextTick, onUnmounted, provide, ref, watch } from "vue";
@@ -95,9 +96,7 @@ const attrs = useAttrs();
 const rootMenuId = `st-menupopover-${useId()}`;
 const localOpen = ref(props.open ?? false);
 const panelRef = ref<HTMLElement | null>(null);
-// Reported by the inner Menu via setHasCascade (and reset when items lose
-// their cascade): Esc returns focus to the trigger for cascade menus
-// only, flat menus keep their previous behaviour (§3.6, AC-01).
+// The inner Menu reports cascade changes. Outside dialogs only cascades restore focus.
 const hasCascade = ref(false);
 
 function requestClose(options: { focusTrigger: boolean }) {
@@ -362,27 +361,19 @@ watch(
       if (menuPopoverIsWithin(event, props.trigger)) return;
       setOpen(false);
     };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (panelRef.value && !panelRef.value.isConnected) return;
-      // A nested menu level already consumed this key (D4).
-      if (event.defaultPrevented) return;
-      if (!props.closeOnEscape) return;
-      if (event.key === "Escape") {
-        event.preventDefault();
-        // Keyboard closes return focus to the trigger for cascade menus
-        // only, flat menus keep their previous behaviour (§3.6, AC-01).
-        requestClose({ focusTrigger: hasCascade.value });
-      }
-    };
     window.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown);
     stopCloseHandlers = () => {
       window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
     };
   },
   { immediate: true },
 );
+
+watch([panelRef, () => props.closeOnEscape], ([panel, enabled], _, cleanup) => {
+  if (panel && enabled) {
+    cleanup(listenMenuEscape(panel, inDialog => requestClose({ focusTrigger: hasCascade.value || inDialog })));
+  }
+});
 
 onUnmounted(teardown);
 </script>

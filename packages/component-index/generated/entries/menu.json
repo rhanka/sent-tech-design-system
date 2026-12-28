@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:221520c5a279de847623c79c835bb836199161a55196aafc1c39a2075a94ba97",
+      "digest": "sha256:7d63c29d6b73a5f515e3a93854b747fc696f1ca2e7a766049af73672dda32c9f",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Menu.svelte",
@@ -21,7 +21,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:76035df5d9d7b81ab0f7a7ec42f2eda74205d2894ec113cc939fe00c63ae70e3",
+      "digest": "sha256:debea4a2aaf27805767cb0ce14230b015c709bdc1a19e2c33810febbbaa7e396",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Menu.vue",
@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:b78564e76d93d43f6572a282e2f872274b4e5efb93c50c9b2dbe01cb448366f7",
+      "digest": "sha256:09babb80aca9ed9406c874756491ce16eae801532f217d62fe17a20b0fa3a7e6",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/Menu.ts",
@@ -40,7 +40,7 @@
     "en": "Contextual actions menu.",
     "fr": "Menu d’actions contextuel."
   },
-  "digest": "sha256:1018dfc0681f96dd260f30ce298519063cf4f4c37c771a4d08d5a4daab9225c6",
+  "digest": "sha256:d46ffe5570d22acc64be1ec72f35d1f0bc895785fe6e1d28600e0587ece03c9a",
   "displayName": "Menu",
   "format": "component-entry/v1",
   "frameworks": [

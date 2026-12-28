@@ -2,7 +2,7 @@ import type { Finding } from "./types.js";
 import { getNodePath } from "./rules/utils.js";
 
 /** The zones of `docs/principles/header-bar.md`, in their only order. */
-export const HEADER_BAR_ZONES = ["brand", "navigation", "services", "safety", "language", "identity"] as const;
+export const HEADER_BAR_ZONES = ["brand", "navigation", "services", "safety", "colorMode", "language", "identity"] as const;
 export type HeaderBarZone = (typeof HEADER_BAR_ZONES)[number];
 
 /** What a site declares for one state and one language: accessible names, written by hand. */
@@ -10,7 +10,11 @@ export interface HeaderBarExpectation {
   brand: string;
   navigation?: string[];
   services?: string[];
+  /** @deprecated Only for callers explicitly checking a legacy bar. */
   safety?: string;
+  colorMode?: string;
+  /** Name of the review action inside identity. */
+  stop?: string;
   language?: string;
   identity?: string;
   /** Strings that stay inside the identity panel: e-mail, organisation. */
@@ -62,6 +66,7 @@ export function readHeaderBar(root: Document | Element): { bars: Element[]; item
     ["brand", ".st-appHeader__logo, .st-appHeader__brand"],
     ["navigation", ".st-appHeader__nav, .st-appChrome__burgerTrigger, .st-appHeader__burger"],
     ["safety", ".st-appChrome__safety"],
+    ["colorMode", ".st-appChrome__colorMode"],
     ["language", ".st-appChrome__localeWrap"],
     ["identity", ".st-appChrome__identity"]
   ];
@@ -220,6 +225,7 @@ export function checkHeaderBar(root: Document | Element, expectation?: HeaderBar
     expectation ? slots.some((slot) => slot.zone === zone && slot.name === item.name) : item.zone === zone;
   const seen = new Set<number>();
   let signOuts = 0;
+  let stops = 0;
   let last: { rank: number; zone: string; name: string } | undefined;
 
   for (const { element, control, unread, silent, name, text, drawn, zone: marked, panel, panelZone, owners, leads } of items) {
@@ -251,13 +257,16 @@ export function checkHeaderBar(root: Document | Element, expectation?: HeaderBar
     // A control that waits may be disabled. A link without an address is a placeholder.
     const disabled = element.matches(":disabled, [aria-disabled=true]");
     const dead = (disabled && !element.matches("[aria-busy=true]")) || element.matches("a:not([href])");
+    if ((marked === "safety" && !expectation?.safety) || name === expectation?.stop) {
+      if (!own || dead || ++stops > 1) add(3, `Stop "${name}" must be usable once inside identity.`, element);
+      continue;
+    }
     if (panel) {
       // The review of the safety button may repeat its name; the navigation drawer repeats the bar, safety excepted.
       const redrawn = owning.some((item) => inZone(item, "safety") || (inZone(item, "navigation") && known?.zone !== "safety"));
       const repeated = known ? known.zone !== "navigation" && !redrawn : own && leak === signOut && ++signOuts > 1;
       if (repeated) add(1, `Control "${name}" is repeated in a menu.`, element);
       if (expectation && (own || known) && dead) add(1, `Control "${name}" (${known?.zone ?? "identity"}) cannot be used.`, element);
-      if (!expectation && marked === "safety") add(3, `Safety "${name}" is in a menu.`, element);
       continue;
     }
 

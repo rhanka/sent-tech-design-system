@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:031877aad36ef873fb1897ff27dc19450c9a541d4d1bb47c723f1a5174a41b0a",
+      "digest": "sha256:a1a58e0ae4f7795c7ea267a52c2cb9d291c350d9aa659b402f35d76f3e6e7195",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ChatQuestion.svelte",
@@ -16,7 +16,7 @@
     "en": "CLI question form: single or multiple choice, free text, cancel, and an \"Answer on the device\" fallback.",
     "fr": "Formulaire de question de la CLI : choix simple ou multiple, texte libre, annulation, repli « Réponds sur le poste »."
   },
-  "digest": "sha256:7d861f3d6e9ce280388e2dac380f75266f3c69eb04c74527946975899b36022e",
+  "digest": "sha256:0bcbe6f338ea653fe6bba934b5a37af82fc22d30dc1ab9c159a6bfc996835127",
   "displayName": "ChatQuestion",
   "format": "component-entry/v1",
   "frameworks": [

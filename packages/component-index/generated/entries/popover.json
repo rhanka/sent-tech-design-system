@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:a52833051d16e8352601604568f8370f9f51d0761f12f6a4ff68f4ba01379429",
+      "digest": "sha256:1a73977167c5246f0dbbadb880db1d714f664965a8d261beb5ebf9ae5a3a11ed",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Popover.svelte",
@@ -21,7 +21,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:598c45ecc324a4033e4865456e78d217cda388281c530742cb4708cafe4fdb02",
+      "digest": "sha256:c92cf1de4b1d11690f55b8a6f9f8bf25b15ce137d14f4de424ae6365731bc9e0",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Popover.vue",
@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:425f3f1d34be5290121d5ce38e1676af4edd1b167b05f9e1155125d025cbe906",
+      "digest": "sha256:f93b4096be74b3e0b7eb6bde5fed43ad5b414089243d04b82672a8fef503b16e",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/Popover.ts",
@@ -40,7 +40,7 @@
     "en": "Compact contextual content anchored to a trigger.",
     "fr": "Contenu contextuel compact ancré à un déclencheur."
   },
-  "digest": "sha256:c04f6487d9d420b2bd65339bc3eb5bbf904dc067ed3361099437fe2d7de6d3a4",
+  "digest": "sha256:6ecfad817050ad986dfe3272eb8cdec5063aafc67c4b7bcaac9d821845a309cf",
   "displayName": "Popover",
   "format": "component-entry/v1",
   "frameworks": [

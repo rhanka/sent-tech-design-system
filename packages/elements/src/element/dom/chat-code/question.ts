@@ -41,7 +41,8 @@ export class StChatQuestion extends ChatCodeElement {
   #alert = h("p", Q + "error");
   #actionBar = h("div", Q + "row");
   readonly #view = (() => {
-    const card = h("div", "st-chatQuestion");
+    const card = h("div", "st-chatQuestion st-chatRequest");
+    card.dataset.kind = "question";
     attr(card, "role", "group");
     attr(card, "aria-labelledby", "title");
     const header = h("div", Q + "row");
@@ -153,7 +154,9 @@ export class StChatQuestion extends ChatCodeElement {
           input.dataset.optionId = option.optionId;
           input.checked = (this.#values[field.fieldId] as string[] | undefined)?.includes(option.optionId) ?? false;
           const label = h("span", Q + "stack");
-          label.append(h("span", "", option.label));
+          const name = h("span", "", option.label);
+          if (option.recommended) name.append(" ", h("strong", Q + "recommended", "(" + labels.recommended + ")"));
+          label.append(name);
           if (option.description) {
             const desc = label.appendChild(h("span", Q + "meta", option.description));
             desc.id = `${id}-o${optionIndex}`;
