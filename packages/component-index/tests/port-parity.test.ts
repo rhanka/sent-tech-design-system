@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -22,6 +22,8 @@ function checkRows(actual: string[], filename: string) {
 
 describe("React, Preact and Angular public parity", () => {
   it("matches the remaining dated exceptions exactly, including props of re-exported components", () => {
+    // The index shard can run before the React build. Read the same JSX it ships.
+    execFileSync(process.execPath, [resolve(directory, "../components-react/scripts/emit-diagram.mjs")]);
     const catalogs = readPorts(resolve(directory, ".."));
     for (const catalog of catalogs) {
       const modal = catalog.get("Modal")!;
@@ -29,6 +31,10 @@ describe("React, Preact and Angular public parity", () => {
       expect(modal.get("lockScroll default")).toBe("true");
       expect(modal.get("onClose args")).toBe("()");
       expect(catalog.get("IdentityMenu")!.get("onOpenChange args")).toBe("(boolean)");
+      const figure = catalog.get("DiagramSceneFigure")!;
+      expect(figure.get("hostLocale")).toBe("string");
+      expect(figure.get("onCameraChange args")).toBe("(DiagramSceneCamera)");
+      expect(figure.get("onPortraitChange args")).toBe("(boolean)");
     }
     // An extra row in the new file can never authorize a component or prop gap.
     const actual = differences(catalogs);
@@ -60,25 +66,31 @@ describe("React, Preact and Angular public parity", () => {
     try {
       for (const port of ["react", "preact"]) {
         source(port, `
-          type Props = {
+          export type ProbeProps = {
             lock?: boolean;
+            onToggle?: (open: boolean) => void;
             onChange?: (value: string) => void;
             onSelect?: (id: string, index?: number) => void;
           };
-          const forwardRef = (render: (props: Props) => void) => render;
+          const forwardRef = (render: (props: ProbeProps) => void) => render;
           export const Probe = forwardRef(({ lock: enabled = false }) => {});
         `);
       }
       source("angular", `
+        import type { ProbeProps } from "@sentropic/design-system-preact";
         declare const Component: any, Input: any, Output: any;
         declare class EventEmitter<T> { emit(value: T): void }
         @Component({}) export class Probe {
           @Input('lock') locked = true;
+          @Input() onToggle?: ProbeProps["onToggle"];
           @Output() change = new EventEmitter<number>();
           @Input() onSelect?: (id: string, index: number | undefined, ...rest: string[]) => void;
         }
       `);
-      expect(differences(readPorts(root))).toEqual([
+      const catalogs = readPorts(root);
+      // The fixture has only sources, like the index shard before Preact builds.
+      expect(catalogs[2]!.get("Probe")!.get("onToggle args")).toBe("(boolean)");
+      expect(differences(catalogs)).toEqual([
         "Probe.lock default false / false / true",
         "Probe.onChange args (string) / (string) / (number)",
         "Probe.onSelect args (string, ?number | undefined) / (string, ?number | undefined) / (string, number | undefined, ...string[])",
