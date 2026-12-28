@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   GENERIC_PROFILE_ID,
+  bpmn2Profile, m3ProfileRegistry, allProfilesRegistry, createBpmnModdleRegistry, shippedExecutorBindings,
   SCOPED_CONSTRAINTS_ADAPTER,
   applyInverse,
   applyTransaction,
@@ -453,21 +454,7 @@ describe("K3 - external-reference scalar kind and import validation", () => {
 
 describe("PR 426 regressions — P1 & P2 findings", () => {
   it("P1.1: resolves cross-profile & qualified targetTypes, rejects foreign same-named types, and rebinds struct owner", () => {
-    const bpmn: Profile = {
-      id: "bpmn@2",
-      name: "bpmn",
-      version: 2,
-      completeness: "complete",
-      entityTypes: [
-        { id: "BaseElement", label: "Base", abstract: true, attributes: [] },
-        { id: "Task", label: "Task", supertypes: ["BaseElement"], attributes: [] },
-      ],
-      portTypes: [],
-      relationTypes: [],
-      constraints: [],
-      limits: {},
-      notes: [],
-    };
+    const bpmn = bpmn2Profile;
     const dc: Profile = {
       id: "dc@2",
       name: "dc",
@@ -911,4 +898,20 @@ describe("PR 426 regressions — P1 & P2 findings", () => {
     expect(serialiseContent(undone.state)).toBe(before);
     expect(undone.state.document.revision).toBe(initialDoc.revision + 2);
   });
+});
+
+it("ships the scoped BPMN reader catalogue without migrating retained documents", () => {
+  for (const registry of [m3ProfileRegistry, allProfilesRegistry, createBpmnModdleRegistry()]) {
+    expect(registry.get("bpmn@2")).toBe(bpmn2Profile);
+    expect(validateProfile(bpmn2Profile, SCOPED_CONSTRAINTS_ADAPTER, registry)).toEqual([]);
+  }
+  expect(defaultProfileRegistry.has("bpmn@2")).toBe(false);
+  const doc = baseDocument(["bpmn@2"]);
+  const options = { registry: m3ProfileRegistry, bindings: shippedExecutorBindings };
+  expect(validateDocument({ ...doc, entities: {
+    "entity:task": ent("task", "bpmn@2", "UserTask", { name: text("Check") }),
+  } }, options)).toEqual([]);
+  expect(validateDocument({ ...doc, entities: {
+    "entity:task": ent("task", "bpmn@2", "BaseElement"),
+  } }, options)).not.toEqual([]);
 });
