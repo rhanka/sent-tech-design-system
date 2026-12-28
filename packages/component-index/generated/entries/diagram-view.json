@@ -13,7 +13,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:62651f0ffe18c335677e214df125f17319c0487ba9c8e51e380c213e2b58e7cf",
+      "digest": "sha256:73f1b79c4b856c47e3fb8c9b9e5abbf70822141dd6fa37f61729d658135ae0c8",
       "framework": "react",
       "package": "@sentropic/design-system-react",
       "path": "packages/components-react/src/DiagramView.tsx",
@@ -40,7 +40,7 @@
     "en": "Explore a diagram in Atlas, ArchiMate, Simple or BPMN notation. Zoom, fold groups and follow calls with the keyboard.",
     "fr": "Explorez un diagramme en notation Atlas, ArchiMate, Simple ou BPMN. Changez le zoom, repliez les groupes et suivez les appels au clavier."
   },
-  "digest": "sha256:cba20fdc513073934c6d5c744bc7b976f03d840141d748e4d97fe43bbd616f9b",
+  "digest": "sha256:e74b1d59516eda940ec0e7939bf954d9f8de1e9bd7ce372639520be6dc45eb66",
   "displayName": "DiagramView",
   "format": "component-entry/v1",
   "frameworks": [

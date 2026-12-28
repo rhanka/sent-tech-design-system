@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-view",
   "contractSource": "derived",
-  "digest": "sha256:617aefc59e76b269153021fcada9b8f194324295f83f41ff01b368b44e3c8c10",
-  "entryDigest": "sha256:cba20fdc513073934c6d5c744bc7b976f03d840141d748e4d97fe43bbd616f9b",
+  "digest": "sha256:f77e4d385ff2b32d9d82903d101b0671f2eec14740fa74cc815e859b639577ae",
+  "entryDigest": "sha256:e74b1d59516eda940ec0e7939bf954d9f8de1e9bd7ce372639520be6dc45eb66",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -7013,7 +7013,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:924f4ddc53705d8674c12ff818e58c9c9d1928421f964ad8263c21fa1e313d32",
+        "declarationDigest": "sha256:699e7a861fc3383e2fc300c6d0ea1bce8207348444a64e91361cd58048cef2c3",
         "declarationPath": "packages/diagram-canvas/dist/views/host.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DiagramViewProps",

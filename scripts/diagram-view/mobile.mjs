@@ -87,7 +87,13 @@ export async function mobile(page, name, out) {
       return Promise.all(document.getAnimations().map(a => a.finished));
     });
     await page.screenshot({ path: resolve(out, name + "-" + width + "-steps.png"), fullPage: true });
+  }
 
+  // Take all captures before tapping. Chromium can keep a transient tap
+  // highlight on the same SVG node across responsive replans.
+  for (const width of [1440, 412, 390]) {
+    await page.setViewportSize({ width, height: 1040 });
+    await flat();
     const toggle = stage.locator('[data-card="prepare"] [data-toggle]');
     await toggle.tap();
     await stage.locator('[data-card="pack"]').waitFor();

@@ -389,7 +389,9 @@ test("K1b: every contract and the contract index validate their v1 schemas", () 
   // ChatTerminalOutput and ChatSessionList. The question form adds ChatQuestion.
   // DecisionDossier has its own contract, apart from the st-decision-dossier element.
   // LevelMap adds the chapter selection contract.
-  assert.equal(paths.length, 231, `the reviewed population is 231 contracts, found ${paths.length}`);
+  // DiagramView adds the interactive diagram contract in all four indexed frameworks.
+  assert.equal(paths.length, 232, `the reviewed population is 232 contracts, found ${paths.length}`);
+  assert.ok(paths.includes(join(generatedDir, "contracts", "diagram-view.json")));
   for (const path of paths) {
     const document = JSON.parse(readFileSync(path, "utf8"));
     assert.equal(
