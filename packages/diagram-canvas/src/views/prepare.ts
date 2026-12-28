@@ -26,11 +26,13 @@ export function prepareView(source: ViewSource, view: ViewOptions) {
   const labels = viewLabels(view.locale, view.labels);
   const selected = view.notation ?? (file ? "bpmn" : fallback.notation);
   const positioned = file && file.positions.boxes.size > 0;
+  const folded = new Set(view.collapsed ?? file?.closed);
+  const opening = !!file && folded.size === file.closed.length && file.closed.every(id => folded.has(id));
   const initial = file ? (selected === "bpmn" && positioned ? "file" : "workflow") : fallback.layout;
   const id = view.layout === "file" && selected !== "bpmn" && file ? "workflow" : view.layout ?? initial;
   if (id === "file" && !positioned) throw new Error("File positions required");
   function finish(adapter: NotationAdapter, layout: Layout): ViewPlan {
-    const plan = planScene(graph, { adapter, layout, labels, title: view.title, prefix: view.prefix, label: view.label, collapsed: new Set(view.collapsed ?? file?.closed) });
+    const plan = planScene(graph, { adapter, layout, labels, title: view.title, prefix: view.prefix, label: view.label, collapsed: folded });
     if (!positioned || selected !== "bpmn") return plan;
     return { ...plan, commands: [id === "file" ? { layout: "workflow", label: labels.arrange } : { layout: "file", label: labels.restorePositions }] };
   }
@@ -39,5 +41,5 @@ export function prepareView(source: ViewSource, view: ViewOptions) {
   const stack = selected === "atlas" && narrow(view.containerWidth) && (id === "workflow" || id === "architecture")
     && !graph.phases?.length && graph.cards.length > 1
     && graph.cards.every(card => (STEP.has(card.type) || card.type === "group") && !card.attach && !card.pins?.cell);
-  return { graph, file, selected, labels, id, finish, stack };
+  return { graph, file, opening, selected, labels, id, finish, stack };
 }

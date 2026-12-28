@@ -12,7 +12,7 @@ export interface FilePositions {
   readonly drawingLinks: readonly Link[];
 }
 const centre = (box: Rect): Vec => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
-export const imported = (file: FilePositions): Layout => ({
+export const imported = (file: FilePositions, opening = true): Layout => ({
   /** Titles under events keep the width BPMN tools give them. */
   prepare: (graph) => ({ ...graph, cards: graph.cards.map((card) => ({ ...card, pins: { ...card.pins, placed: true } })) }),
   place(input: LayoutInput) {
@@ -88,10 +88,10 @@ export const imported = (file: FilePositions): Layout => ({
       const box = boxes.get(card.id);
       if (!box) continue;
       const size = input.size(card.id);
-      if (!h.open(card) && (size.width > box.width || size.height > box.height)) {
+      if (!opening && !h.open(card) && (size.width > box.width || size.height > box.height)) {
         stretch(card.id, Math.max(box.width, size.width), Math.max(box.height, size.height));
       }
-      if (card.pins?.band === true && !h.open(card) && card.footer !== undefined) {
+      if (!opening && card.pins?.band === true && !h.open(card) && card.footer !== undefined) {
         // A folded lane keeps its place in the pool, as a card at the start of the band.
         stretch(card.id, Math.max(box.width, size.width), size.height + (size.elastic ? 0 : 28));
         if (!size.elastic) { const now = boxes.get(card.id)!; boxes.set(card.id, { x: now.x + 14, y: now.y + 14, width: size.width, height: size.height }); }
@@ -137,7 +137,7 @@ export const imported = (file: FilePositions): Layout => ({
           boxes.set(step.id, { x, y, width: own.width, height: own.height });
           x += own.width + 84;
         }
-      } else if (h.open(card)) {
+      } else if (!opening && h.open(card)) {
         const side = headers.get(card.id) ?? "top";
         const { least } = input.frame(card.id, side);
         if (side === "top" && least > box.width) stretch(card.id, least, box.height);
@@ -162,6 +162,20 @@ export const imported = (file: FilePositions): Layout => ({
       for (const [id, box] of block.boxes) boxes.set(id, shift(box, x - base.x, y - base.y));
       for (const [id, side] of block.headers ?? []) headers.set(id, side);
       for (const [id, points] of block.routes ?? []) routes.set(id, points.map(p => ({ x: p.x + x - base.x, y: p.y + y - base.y })));
+    }
+    if (opening) {
+      // Missing frames can require a local layout. Its measurements may
+      // position missing items, but must not rewrite any supplied geometry.
+      for (const [id, box] of file.boxes) if (boxes.has(id)) boxes.set(id, box);
+      const fixedRoutes = new Set<string>();
+      for (const link of [...graph.links, ...file.drawingLinks]) {
+        const points = file.routes.get(link.id), ends = file.ends.get(link.id);
+        if (!points || (ends && (!file.boxes.has(link.from) || !file.boxes.has(link.to)
+          || ends[0] !== link.from || ends[1] !== link.to))) continue;
+        routes.set(link.id, [...points]);
+        fixedRoutes.add(link.id);
+      }
+      return { boxes, headers, guides: [], routes, fixedRoutes, fixedLabels: file.labels, drawingLinks: file.drawingLinks };
     }
     // A message between two full-width cards keeps the column it has in the file.
     const gates = new Map<string, number>();

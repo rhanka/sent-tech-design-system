@@ -183,6 +183,9 @@ export interface LayoutPlan {
   /** Only the links whose path belongs to the layout. The engine routes the others. */
   readonly routes?: ReadonlyMap<string, readonly Vec[]> | undefined;
   /** DI polylines belonging to fully positioned endpoints. */
+  /** Fixed geometry supplied by the author of an imported drawing. */
+  readonly fixedLabels?: ReadonlyMap<string, Rect>;
+  readonly drawingLinks?: readonly Link[];
   readonly fixedRoutes?: ReadonlySet<string>;
   /** Links drawn without a head or a label (tree). */
   readonly plain?: ReadonlySet<string> | undefined;

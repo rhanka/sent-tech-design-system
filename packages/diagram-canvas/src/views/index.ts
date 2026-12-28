@@ -50,9 +50,9 @@ export interface ViewOptions {
 
 /** The opt-in view boundary. Load just the requested layout and notation. */
 export async function planView(source: ViewSource, view: ViewOptions): Promise<ViewPlan> {
-  const { selected, labels, id, file, finish, stack } = prepareView(source, view);
+  const { selected, labels, id, file, opening, finish, stack } = prepareView(source, view);
   const adapter = await notations[selected](labels, view);
   if (stack) return finish(adapter, (await import("./layouts/steps.js")).steps);
-  const layout = id === "file" ? (await import("./layouts/imported.js")).imported(file!.positions) : await layouts[id]();
+  const layout = id === "file" ? (await import("./layouts/imported.js")).imported(file!.positions, opening) : await layouts[id]();
   return finish(adapter, layout);
 }

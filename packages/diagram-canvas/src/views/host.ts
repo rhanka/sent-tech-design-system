@@ -49,10 +49,10 @@ export interface ViewFrame {
 }
 
 function drawing(source: ViewSource, options: ViewOptions, selected?: string | null): ViewPlan {
-  const { graph, selected: notation, labels, file, id, finish, stack } = prepareView(source, options);
+  const { graph, selected: notation, labels, file, opening, id, finish, stack } = prepareView(source, options);
   const adapter = notation === "bpmn" ? createBpmn(options.bpmn, labels.openCall)
     : notation === "archimate" ? archimate(labels) : notation === "simple" ? simple : atlas;
-  const plan = finish(adapter, stack ? steps : id === "file" ? imported(file!.positions) : layouts[id]);
+  const plan = finish(adapter, stack ? steps : id === "file" ? imported(file!.positions, opening) : layouts[id]);
   // Give the live drawing a navigable group instead of an atomic image.
   // Attachment cards remain passive. The export keeps its original semantics.
   const names = new Map(graph.cards.filter(c => !c.attach).map(c => [c.id, c.title || labels.gateway(c.type) || c.id]));

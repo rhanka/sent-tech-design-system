@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { readBpmn } from "../../src/views/index.js";
+import { planView, readBpmn, serializeView } from "../../src/views/index.js";
 
 // R.DataObject, R.DataRoundTrip, F.bpmn.DataAssociation.sourceRef / targetRef
 it("keeps the ordered data mapping even when the visible arrow uses proxies", async () => {
@@ -70,4 +70,23 @@ it("retains names, qualified references, expressions, timers and opaque XML with
     expect.objectContaining({ code: "projection", id: "b" }),
   ]));
   expect(file.diagrams[0]?.occurrences[0]?.waypoints).toEqual([{ x: 1, y: 2 }]);
+});
+
+// R.Unbound, V.ExactBoxes, V.ExactRoutes, V.Label
+it("honours authored label rectangles and a DI-only stroke ending on another route", async () => {
+  const xml = `<definitions><process id="p"><startEvent id="a" name="Start"/><task id="b"/>
+    <sequenceFlow id="f" sourceRef="a" targetRef="b" name="Go"/></process>
+    ${plane("d", shape("a", 20) + shape("b", 200) + `
+      <BPMNEdge id="route" bpmnElement="f"><waypoint x="110" y="40"/><waypoint x="200" y="40"/>
+      <BPMNLabel><Bounds x="120" y="5" width="40" height="20"/></BPMNLabel></BPMNEdge>
+      <BPMNEdge id="stroke" sourceElement="s20" targetElement="route">
+      <waypoint x="110" y="20"/><waypoint x="150" y="20"/><waypoint x="150" y="40"/></BPMNEdge>`)}
+    </definitions>`;
+  const file = await readBpmn(xml);
+  const plan = await planView(file, { title: "Strokes", prefix: "di-" });
+  expect(plan.facts.texts[0]?.box).toEqual(file.positions.labels.get("a"));
+  expect(plan.facts.links[0]?.label?.box).toEqual(file.positions.labels.get("f"));
+  expect(plan.facts.links[1]?.points).toEqual(file.positions.routes.get("stroke"));
+  expect(serializeView(plan)).toContain('data-link="stroke"');
+  expect(file.graph.links.map(l => l.id)).toEqual(["f"]);
 });
