@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildFixture, ensureBrowser, PageSession, serve } from "./lib/harness.mjs";
+import { buildFixture, cleanupBrowser, ensureBrowser, PageSession, serve } from "./lib/harness.mjs";
 
 const work = mkdtempSync(join(tmpdir(), "st-base-typography-"));
 const port = Number(process.env.SMOKE_CDP_PORT ?? 9333);
@@ -59,12 +59,5 @@ try {
   assert.equal(typography.margin, "8px");
   assert.equal(typography.marginWithBase, "0px");
 } finally {
-  await page?.close();
-  server?.close();
-  if (chrome && chrome.exitCode === null && chrome.signalCode === null) {
-    const closed = new Promise((resolve) => chrome.once("exit", resolve));
-    chrome.kill();
-    await closed;
-  }
-  rmSync(work, { force: true, recursive: true });
+  await cleanupBrowser({ session: page, server, chrome, directories: [work] });
 }
