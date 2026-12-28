@@ -137,11 +137,7 @@ async function buildDossier(input, outDir, entryFileNames, { lazyPainters = fals
   let iconsStubbed = false;
   const buildResult = await build({
     ...dossierConfig,
-    define: lazyPainters ? {
-      __ST_FOCUS_AUTO_LAYOUT_ONLY__: "true",
-      __ST_FOCUS_SYNC_LAYOUT_ONLY__: "true",
-      __ST_FOCUS_FIXED_LABELS__: "true",
-    } : {},
+    define: lazyPainters ? { __ST_FOCUS_AUTO_LAYOUT_ONLY__: "true", __ST_FOCUS_SYNC_LAYOUT_ONLY__: "true" } : {},
     plugins: [
       ...(lazyPainters
         ? [

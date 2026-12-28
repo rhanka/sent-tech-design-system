@@ -44,7 +44,7 @@ export type LinkLegendAnchor = "right" | "bottom" | "free-cell" | "auto" | "none
 /** Resolved anchor emitted on `SceneLinkLegend`, including H2 `"free-cell"` and DE3-L1b `"pocket"`. */
 export type SceneLinkLegendAnchor = Exclude<LinkLegendAnchor, "none" | "auto"> | "pocket";
 
-/** Canonical sort orders over the three closed connector registry axes. */
+/** Sort orders for the basic connector styles. */
 export const LINK_LEGEND_STROKE_ORDER: readonly StrokeStyle[] = Object.freeze([
   "solid",
   "dashed",
@@ -61,7 +61,7 @@ export const LINK_LEGEND_ARROWHEAD_ORDER: readonly CanonicalArrowheadKind[] = Ob
   "none",
 ]);
 
-/** All 12 closed connector style combinations in canonical legend order. */
+/** The 12 basic combinations used to probe legend labels and widths. */
 export const ALL_LINK_LEGEND_STYLES: readonly (LinkLegendStyleKey & { readonly key: string })[] = Object.freeze(
   LINK_LEGEND_STROKE_ORDER.flatMap((strokeStyle) =>
     LINK_LEGEND_EMPHASIS_ORDER.flatMap((emphasis) =>
@@ -311,6 +311,14 @@ export function collectLegendEntityMarks(
   return marks;
 }
 
+function styleRank(style: LinkLegendStyleKey): number {
+  const stroke = LINK_LEGEND_STROKE_ORDER.indexOf(style.strokeStyle);
+  const emphasis = LINK_LEGEND_EMPHASIS_ORDER.indexOf(style.emphasis);
+  // Other registry heads rank at -1. Stable sorting preserves first appearance on ties.
+  const arrowhead = LINK_LEGEND_ARROWHEAD_ORDER.indexOf(style.arrowhead);
+  return stroke * 4 + emphasis * 2 + arrowhead;
+}
+
 type LegendStyleCount = LinkLegendStyleKey & { readonly key: string; count: number; authoredLabel?: string | undefined };
 
 /** Collect distinct visible connector styles and unanimous authored labels. */
@@ -333,7 +341,7 @@ export function collectLinkLegendStyles(
       counts.set(key, { ...triple, key, count: 1, authoredLabel: edge.authoredLabel });
     }
   }
-  return ALL_LINK_LEGEND_STYLES.flatMap(({ key }) => counts.get(key) ?? []);
+  return [...counts.values()].sort((left, right) => styleRank(left) - styleRank(right));
 }
 
 export interface MeasureSceneLinkLegendInput {
@@ -393,7 +401,7 @@ function measureLegendLineWidth(measureLines: LineMeasurer, text: string): numbe
 
 /**
  * Pure legend probe for composed layout cache keys (H2.2 / S-1): measures the
- * resolved legend title and all 12 closed connector style labels using the
+ * resolved legend title and all 12 basic connector style labels using the
  * exact request arguments of `measureSceneLinkLegend`.
  */
 export function measureLegendProbe(

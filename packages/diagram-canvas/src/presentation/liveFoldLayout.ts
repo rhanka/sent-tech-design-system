@@ -113,9 +113,9 @@ export function createLiveFoldLayout(
     const cached = measurements.get(key);
     if (cached !== undefined) return cached;
     const result = input.measureLines(request);
-    if (measurements.size < 24_000) {
+    if (measured.length < 24_000) {
       measurements.set(key, result);
-      if (supportsWorker) measured.push([key, result]);
+      measured.push([key, result]);
     }
     return result;
   }
@@ -190,14 +190,12 @@ export function createLiveFoldLayout(
     }
   }
 
-  function read(input: SceneLayoutInput, keys: readonly unknown[], reuseSeed: boolean): { result: LayoutResult; pending: boolean } {
-    // The standalone reader always restores the first seed and has no prewarm lane.
-    const reuseFoldSeed = !supportsWorker || reuseSeed;
+  function read(input: SceneLayoutInput, keys: readonly unknown[], reuseFoldSeed: boolean): { result: LayoutResult; pending: boolean } {
     if (input.measureLines !== measurer || input.measureLines.version !== measureVersion) {
       measurer = input.measureLines;
       measureVersion = measurer.version;
       measurements.clear();
-      if (supportsWorker) measured.length = 0;
+      measured.length = 0;
     }
     const narrow = isNarrowLayoutWidth(input.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH);
     if (documentId !== input.document.documentId || narrowLayout !== narrow || locale !== input.locale || hostLocale !== input.hostLocale) {
@@ -215,13 +213,15 @@ export function createLiveFoldLayout(
         revision += 1;
         packed = undefined;
         plans = [];
+      }
+      wanted = "";
+      currentKey = undefined;
+      if (supportsWorker) {
         stopWarm();
         close(foreground);
         close(background);
         foreground = background = undefined;
       }
-      wanted = "";
-      currentKey = undefined;
       seeds.clear();
       results.clear();
     }
@@ -240,11 +240,10 @@ export function createLiveFoldLayout(
     }
     const previousOrientation = reuseFoldSeed && seeds.has(key) ? seeds.get(key) : wantedSeed;
     const fold = { collapsed: input.collapsed, ...(previousOrientation === undefined ? {} : { previousOrientation }) };
-    const warmKey = supportsWorker ? key + seedKey(previousOrientation) : key;
+    const warmKey = key + seedKey(previousOrientation);
     // When restoring a previously visited fold, keep the seed used on its first visit.
     const cacheKey = reuseFoldSeed ? key : warmKey;
-    let result = (currentKey === cacheKey ? current : undefined) ?? results.get(cacheKey);
-    if (supportsWorker && reuseFoldSeed) result ??= results.get(warmKey);
+    let result = (currentKey === cacheKey ? current : undefined) ?? results.get(cacheKey) ?? results.get(warmKey);
     if (result === undefined) {
       if (!supportsWorker || !enabled || current === undefined) {
         const measureLines = Object.assign((request: MeasureRequest) => exactMeasure(input, request),
@@ -275,7 +274,7 @@ export function createLiveFoldLayout(
     }
     // Keep the first visit's orientation seed after its result is evicted.
     if (reuseFoldSeed && !seeds.has(key)) seeds.set(key, previousOrientation);
-    if (supportsWorker && reuseFoldSeed) results.delete(warmKey);
+    if (reuseFoldSeed) results.delete(warmKey);
     if (result.status === "laid-out" || results.has(cacheKey)) {
       remember(cacheKey, result);
       currentKey = cacheKey;
