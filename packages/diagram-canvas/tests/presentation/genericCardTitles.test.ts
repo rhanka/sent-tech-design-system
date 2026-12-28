@@ -10,7 +10,7 @@ import {
   type SemanticDocument,
 } from "@sentropic/diagram-core";
 import {
-  CARD_GEOMETRY, COMPLETE_CARD_GEOMETRY, cardLineMeasurer, lineBoxHeight, type CardLayout,
+  CARD_GEOMETRY, COMPLETE_CARD_GEOMETRY, cardLineMeasurer, defaultCardMeasure, lineBoxHeight, sceneCardMeasure, type CardLayout,
 } from "../../src/presentation/diagramCardModel.js";
 import { renderCardSvgFromPresentation } from "../../src/presentation/renderCardSvg.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
@@ -57,7 +57,8 @@ for (const locale of ["fr", "en"] as const) {
   it.each([320, 390, 1440])(`keeps the ${locale} cluster-mesh titles whole at 32 px in SVG at %i`, targetWidth => {
     const input = atlasTitles(locale);
     const seen: string[] = [];
-    const { svg, scene } = renderSceneSvg({ ...input, targetWidth }, {
+    const measureLines = cardLineMeasurer(sceneCardMeasure(defaultCardMeasure));
+    const { svg, scene } = renderSceneSvg({ ...input, measureLines, targetWidth }, {
       onComponentLayout(node, card) {
         if (!("title" in card)) throw new Error("Expected a card");
         const { title, body, footer } = input.presentation.entities[node.occurrence]!.text;
