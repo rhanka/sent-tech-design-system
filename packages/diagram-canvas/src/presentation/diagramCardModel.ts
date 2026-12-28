@@ -1601,7 +1601,7 @@ export function layoutCard(props: DiagramCardProps, measure: CardLineMeasure): C
     complete = candidate;
     break;
   }
-  complete ??= layoutCardAt(props, measure, anatomy, align, false, { size: titleSize });
+  if (complete === undefined) complete = layoutCardAt(props, measure, anatomy, align, false, { size: titleSize });
   return layout.anatomyFallback ? { ...complete, anatomyFallback: layout.anatomyFallback } : complete;
 }
 

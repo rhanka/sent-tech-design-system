@@ -598,6 +598,14 @@ jobs:
           npm --workspace @sentropic/design-system-svelte run build
           npm --workspace @sentropic/design-system-svelte run test:browser
 
+      - name: Check bilingual diagrams and title layout (Svelte)
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-svelte')
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome-svelte-frame.outputs.chrome-path }}
+        run: |
+          npm --workspace @sentropic/design-system-svelte run test:browser:diagram-bilingual
+          npm --workspace @sentropic/design-system-svelte run test:browser:diagram-title
+
       - name: Browser contract for LevelMap
         if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-svelte')
         env:
