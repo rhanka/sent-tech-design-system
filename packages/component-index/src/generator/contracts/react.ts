@@ -54,7 +54,7 @@ export function extractReact(input: FrameworkInput): FrameworkBody {
   populateGenericDefaults(state, found.propsType, found.propsTypeName);
   const partition = partitionPropsType(state, found.propsType, found.typeNode);
   if (partition.passthrough !== undefined) body.passthrough = partition.passthrough;
-  const { byName } = collectMembers(state, partition.ownTypes, found.propsTypeName);
+  const { byName } = collectMembers(state, partition.ownMembers, found.propsTypeName);
 
   const properties: Record<string, JsonSchema> = {};
   const required: string[] = [];

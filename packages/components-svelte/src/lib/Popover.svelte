@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { listenPopoverEscape } from "./modal-layer.js";
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
 
@@ -15,7 +16,7 @@
   };
 
   let {
-    open = false,
+    open = $bindable(false),
     label,
     placement = "bottom",
     openOn = "manual",
@@ -25,14 +26,24 @@
     ...rest
   }: PopoverProps = $props();
 
+  let host = $state<HTMLElement>();
   let hovered = $state(false);
   const visible = $derived(open || (openOn === "hover" && hovered));
+
+  $effect(() => {
+    if (!visible || !host?.closest('[aria-modal="true"]')) return;
+    return listenPopoverEscape(host, () => {
+      open = false;
+      hovered = false;
+    });
+  });
 
   const classes = () =>
     ["st-popover", `st-popover--${placement}`, className].filter(Boolean).join(" ");
 </script>
 
 <span
+  bind:this={host}
   class="st-popover-host"
   onmouseenter={() => (hovered = true)}
   onmouseleave={() => (hovered = false)}

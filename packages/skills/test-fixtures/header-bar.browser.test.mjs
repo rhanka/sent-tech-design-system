@@ -82,8 +82,8 @@ const DEFECTS = {
     () => addEventListener("click", (event) => event.stopPropagation(), { capture: true, once: true }),
     /HB-3 The first tap on "Stop all remote control" does not show the review/, ["HB-3"]],
   "a tap that submits": [() => document.querySelector("header .safety").addEventListener("click", () => (window.submissions += 1)), /HB-3 The first tap on "Stop all remote control" submits/],
-  "a touch area under 44 px": [() => (document.querySelector("header .round").style.cssText = "min-height:0;height:36px"), /HB-2 "Account of Person Example" is \d+ × 36 px/],
-  "a brand link under 44 px": [() => (document.querySelector("header .brand").style.cssText = "min-height:0;height:20px"), /HB-2 "Sentropic Remote, home" is \d+ × 20 px/],
+  "a frame under 36 px": [() => (document.querySelector("header .round").style.cssText = "min-height:0;height:32px"), /HB-2 "Account of Person Example" is \d+ × 32 px/],
+  "a brand link under 36 px": [() => (document.querySelector("header .brand").style.cssText = "min-height:0;height:20px"), /HB-2 "Sentropic Remote, home" is \d+ × 20 px/],
   "the bar made transparent": [() => (document.querySelector("header .rest").style.opacity = 0), /HB-3 "Stop all remote control" is not visible/],
   "a layer over one corner of safety": [
     () => {
@@ -166,4 +166,34 @@ test("a check that cannot run fails", async () => {
   const closed = await browser.newPage();
   await closed.close();
   await assert.rejects(probeHeaderBar(closed, expected, options));
+});
+
+test("a 36 px frame and an identity action opening a review without submission", async () => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.setContent(`<style>button { height:36px; width:36px }</style>
+    <header><button aria-label="Account" aria-expanded="false" aria-controls="account"
+      onclick="this.setAttribute('aria-expanded','true'); account.hidden=false">AB</button>
+      <div id="account" role="menu" hidden><button onclick="review.hidden=false">Stop</button></div>
+    </header><section hidden id="review">Confirm</section>`);
+  const expected = { brand: "", identity: "Account", stop: "Stop" };
+  assert.deepStrictEqual(await probe(expected, ["HB-2", "HB-3"]), []);
+  await page.evaluate(() => document.querySelector("#account button").onclick = () => window.submissions++);
+  await page.evaluate(() => { window.submissions = 0; document.querySelector("#review").hidden = true; });
+  assert.match((await probe(expected, ["HB-3"])).join(), /Opening "Stop" submits/);
+});
+
+test("touch targets include the pseudo-element beyond the 36 px frame", async () => {
+  const touch = await browser.newPage({ hasTouch: true });
+  try {
+    await touch.setContent(`<style>
+      button { box-sizing:border-box; position:relative; width:36px; height:36px; border:1px solid }
+      button::after { content:""; position:absolute; inset:-5px }
+    </style><header><button>Site</button></header>`);
+    const check = () => probeHeaderBar(touch, { brand: "Site" }, { rules: ["HB-2"] });
+    assert.deepStrictEqual(await check(), []);
+    await touch.addStyleTag({ content: "button::after { inset:-4px }" });
+    assert.match((await check())[0].message, /44 × 44 px touch area/);
+  } finally {
+    await touch.close();
+  }
 });

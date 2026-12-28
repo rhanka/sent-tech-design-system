@@ -579,7 +579,7 @@ const defaultProductData = {
   personality: "* **Expert** : Rigoureux, précis et hautement technique (densité type Carbon ou DSFR).\n* **Minimaliste** : Sobriété des lignes, contrastes fins, absence de fioritures ou d'AI slop.\n* **Premium** : Finitions parfaites, micro-animations subtiles, attention maximale portée aux détails et à l'accessibilité.",
   antiReferences: "* Les design systems SaaS clichés (type \"SaaS Cream\") avec des cartes blanches arrondies empilées à l'infini.\n* L'AI Slop : gradients de texte excessifs, angles trop arrondis combinés à des rails gauche, effets de flou de verre (glassmorphism) non justifiés, monotonie spatiale.\n* Les boutons textuels ronds \"pills\" dans les barres latérales techniques.",
   principles: "1. **La cohérence de marque parente** : La marque `SENT` unifie l'écosystème, les sous-produits restent discrets et ne polluent pas la marque.\n2. **La densité technique au service de l'action** : Espacements condensés, typographie contrastée, cibles tactiles respectant les standards d'accessibilité sans diluer l'information.\n3. **L'expert-confiance** : Design propre et fonctionnel, absence de faux-semblants ou de décorations gratuites.",
-  accessibility: "* Conformité WCAG 2.1 AA (cibles tactiles de 44px sur mobile, contrastes de couleurs rigoureux via OKLCH).\n* Prise en compte du mode `prefers-reduced-motion`."
+  accessibility: "* Conformité WCAG 2.2 AA (cibles de 24 px au moins, 44 px dans la barre tactile, contrastes de couleurs rigoureux via OKLCH).\n* Prise en compte du mode `prefers-reduced-motion`."
 };
 
 async function handleInit(args: string[]) {
@@ -1529,7 +1529,7 @@ async function handleAlign(args: string[]) {
           modificationsCount += touchCorrectionCount;
           fileContent = newContent;
           writeFileSync(filePath, fileContent, "utf-8");
-          process.stderr.write(`  \x1b[32m✔ Auto-alignement Accessibilité (a11y) :\x1b[0m Calibrage de ${touchCorrectionCount} cible(s) tactile(s) interactive(s) à la norme physique minimale de 44x44px.\n`);
+          process.stderr.write(`  \x1b[32m✔ Auto-alignement Accessibilité (a11y) :\x1b[0m Calibrage de ${touchCorrectionCount} cible(s) tactile(s) interactive(s) à la taille configurée de 44 × 44 px.\n`);
         } else {
           process.stderr.write(`  \x1b[32m✔ Accessibilité (a11y) :\x1b[0m Cibles tactiles de 44x44px, navigabilité clavier et focus visibles déjà garantis.\n`);
         }

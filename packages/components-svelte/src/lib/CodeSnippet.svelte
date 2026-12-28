@@ -6,6 +6,7 @@
     language?: string;
     inline?: boolean;
     copyable?: boolean;
+    compact?: boolean;
     copyLabel?: string;
     copiedLabel?: string;
     class?: string;
@@ -16,6 +17,7 @@
     language,
     inline = false,
     copyable = true,
+    compact = false,
     copyLabel = "Copy",
     copiedLabel = "Copied",
     class: className
@@ -30,7 +32,7 @@
   <code class={inlineClasses()} data-language={language}>{code}</code>
 {:else}
   <div class="st-codeSnippet__wrapper">
-    <pre class={blockClasses()} data-language={language}><code
+    <pre class={blockClasses()} class:compact data-language={language}><code
         class="st-codeSnippet__code">{code}</code></pre>
     {#if copyable}
       <span class="st-codeSnippet__copy">
@@ -64,6 +66,7 @@
     padding-inline-end: 4rem;
   }
 
+  .st-codeSnippet.compact { font-size: .6875rem; line-height: 1rem; padding: .25rem .5rem; border-radius: .25rem; }
   .st-codeSnippet__code {
     font: inherit;
     white-space: pre;

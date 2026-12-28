@@ -27,6 +27,8 @@
   type NavShellProps = {
     /** Chrome : panneau persistant (`rail`) ou overlay délégué à Drawer (`drawer`). */
     variant?: NavShellVariant;
+    /** A full-bleed rail for a stack with its own scrolling regions. */
+    flush?: boolean;
     /** Titre du panneau, rendu dans le `<header>` (rail) ou via Drawer (drawer). */
     title?: string;
     /** Sous-titre muet sous le titre. */
@@ -54,6 +56,7 @@
 
   let {
     variant = "rail",
+    flush = false,
     title,
     subtitle,
     back = false,
@@ -119,7 +122,7 @@
   </Drawer>
 {:else}
   <!-- Panneau persistant : région complementary titrée. -->
-  <aside class={rootClasses} aria-label={label ?? title}>
+  <aside class={rootClasses} class:st-navShell--flush={flush} aria-label={label ?? title}>
     {@render head()}
     <div class="st-navShell__body">
       {@render children()}
@@ -215,4 +218,14 @@
     margin-block-start: var(--st-spacing-3, 0.75rem);
     padding-block-start: var(--st-spacing-3, 0.75rem);
   }
+  .st-navShell--flush {
+    box-sizing: border-box;
+    padding: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    border: none;
+    background: transparent;
+  }
+  .st-navShell--flush > .st-navShell__body { grid-row: 2; gap: 0; overflow: hidden; }
+  .st-navShell--flush > .st-navShell__footer { grid-row: 3; margin: 0; padding: 0; border: none; min-width: 0; }
 </style>

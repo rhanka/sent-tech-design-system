@@ -7,6 +7,7 @@ export type CodeSnippetProps = {
   language?: string;
   inline?: boolean;
   copyable?: boolean;
+  compact?: boolean;
   copyLabel?: string;
   copiedLabel?: string;
   class?: string;
@@ -34,7 +35,7 @@ const attrs = useAttrs();
   ><template v-else
     ><div v-bind="{ ...(attrs), class: ('st-codeSnippet__wrapper') }" >
       <pre
-        :class="classNames('st-codeSnippet', props.class)"
+        :class="classNames('st-codeSnippet', props.compact && 'compact', props.class)"
         :data-language="props.language"
       ><code :class="'st-codeSnippet__code'">{{ props.code }}</code></pre>
       <template v-if="props.copyable"

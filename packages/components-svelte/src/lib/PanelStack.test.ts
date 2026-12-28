@@ -83,9 +83,50 @@ function fireResize(target: Element, height: number) {
   });
 }
 
+describe("PanelStack — independent sections", () => {
+  it("opts every disclosure into a leading marker and keeps header actions separate", async () => {
+    const { container, rerender } = render(PanelStackFixture, {
+      props: {
+        shape: "independent",
+        sections: [{ ...sections[0], action: "More" }, sections[1]],
+        openSections: ["a"]
+      }
+    });
+    expect(container.querySelectorAll(".st-panelSection__icon")).toHaveLength(2);
+    await rerender({ banded: true });
+    for (const id of ["a", "b"]) {
+      expect(sectionHeaderEl(container, id)?.classList.contains("st-panelSection__header--banded")).toBe(true);
+      const marker = trigger(container, id)?.firstElementChild;
+      expect(marker?.classList.contains("st-panelSection__disclosure")).toBe(true);
+      expect(marker?.getAttribute("aria-hidden")).toBe("true");
+    }
+    expect(container.querySelector(".st-panelSection__icon")).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: "More" }));
+    expect(trigger(container, "a")?.getAttribute("aria-expanded")).toBe("true");
+    await fireEvent.click(screen.getByRole("button", { name: "Alpha" }));
+    expect(trigger(container, "a")?.getAttribute("aria-expanded")).toBe("false");
+    expect(scrollOwnerBodies(container)).toHaveLength(0);
+  });
+
+  it("keeps the same content mounted across all four disclosure states", async () => {
+    const { container } = render(PanelStackFixture, {
+      props: { shape: "independent", sections: sections.slice(0, 2), openSections: ["a", "b"] }
+    });
+    const initial = bodies(container);
+    expect(scrollOwnerBodies(container)).toEqual(initial);
+    for (const [id, a, b] of [["a", false, true], ["b", false, false], ["a", true, false], ["b", true, true]] as const) {
+      await fireEvent.click(trigger(container, id)!);
+      expect(trigger(container, "a")!.getAttribute("aria-expanded")).toBe(String(a));
+      expect(trigger(container, "b")!.getAttribute("aria-expanded")).toBe(String(b));
+      expect(body(container, "a")).toBe(initial[0]);
+      expect(body(container, "b")).toBe(initial[1]);
+      expect(scrollOwnerBodies(container)).toHaveLength(Number(a) + Number(b));
+    }
+  });
+});
+
 // ---------------------------------------------------------------------------
-// The invariant this whole component pair exists to guarantee: AT ANY MOMENT,
-// IN ANY STATE, EXACTLY ONE element inside the stack has `overflow: auto`, and
+// For sticky-item and split-primary, exactly one body owns the scroll and
 // the stack container itself never scrolls. We check this two ways: (1) at the
 // CSS-source level — there is only one place in either file that can ever set
 // `overflow: auto`, and the stack root is unconditionally `overflow: hidden` —

@@ -3,7 +3,7 @@ import assert from "node:assert";
 import { copyFileSync, existsSync, readFileSync, writeFileSync, rmSync, mkdtempSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { audit, defaultRules } from "../dist/index.js";
+import { audit, defaultRules, touchTarget24Rule } from "../dist/index.js";
 import { runCommand } from "../dist/cli.js";
 
 function parseCommandReport(output, label) {
@@ -1163,6 +1163,30 @@ test("design diagram refuses an altered valid.json through the fixture digest ga
       report.diagnostics.some((item) => item.code === "fixture-digest-mismatch" && item.ref === "valid.json"),
       "the SHA-256 gate names the altered file",
     );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("44 px remains the default and the separate 24 px floor is opt-in", async () => {
+  for (const width of [23, 24, 36, 43, 44]) {
+    const target = { kind: "html", value: `<button style="width:${width}px;height:44px">Action</button>` };
+    const standard = await audit(target);
+    assert.equal(standard.findings.some(f => f.ruleId === "touch-target-44"), width < 44);
+    assert.ok(!standard.findings.some(f => f.ruleId === "touch-target-24"));
+    const floor = await audit(target, { rules: [touchTarget24Rule] });
+    assert.equal(floor.findings.some(f => f.ruleId === "touch-target-24"), width < 24);
+  }
+});
+
+test("cli align a11y keeps the 44 px minimum for classed buttons", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "align-target-"));
+  const target = join(dir, "buttons.html");
+  try {
+    writeFileSync(target, '<button class="action">Open</button>');
+    const result = await runCliCommand(["align", target, "--a11y"]);
+    assert.strictEqual(result.status, 0);
+    assert.match(readFileSync(target, "utf8"), /min-height: 44px; min-width: 44px;/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

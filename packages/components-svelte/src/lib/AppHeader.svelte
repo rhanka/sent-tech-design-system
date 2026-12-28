@@ -48,6 +48,8 @@
      * - `"start"` (défaut) : la nav occupe l'espace restant et pousse les actions à droite.
      * - `"center"` : la nav est centrée absolument entre le logo et les actions.
      */
+    siteBar?: boolean;
+    navLabel?: string;
     navAlign?: "start" | "center";
     /**
      * H06 : layout de la barre. `"reader"` supprime la nav desktop et le
@@ -100,6 +102,8 @@
     nav,
     actions,
     drawer,
+    siteBar = false,
+    navLabel = "Primary",
     navAlign = "start",
     layout = "default",
     readerProfile = "compact",
@@ -140,7 +144,7 @@
     () => drawerId ?? `st-appHeader-drawer-${nextAppHeaderId()}`,
   );
 
-  const classes = () => ["st-appHeader", className].filter(Boolean).join(" ");
+  const classes = () => ["st-appHeader", siteBar && "st-appHeader--siteBar", className].filter(Boolean).join(" ");
   const barClasses = () =>
     ["st-appHeader__bar", navAlign === "center" ? "st-appHeader__bar--navCenter" : null]
       .filter(Boolean)
@@ -198,7 +202,7 @@
       </div>
     {:else if !compact}
       <!-- Nav desktop (masquée en mode compact). -->
-      <nav class={navClasses()} aria-label="Primary">
+      <nav class={navClasses()} aria-label={navLabel}>
         {#if nav}{@render nav()}{/if}
       </nav>
 
@@ -559,5 +563,25 @@
     top: 0;
     width: min(24rem, 92vw);
     z-index: calc(var(--st-zindex-overlay, 80) + 10);
+  }
+
+  .st-appHeader--siteBar .st-appHeader__nav { font-weight: 400; gap: var(--st-spacing-2, .5rem); }
+  .st-appHeader--siteBar .st-appHeader__burgerButton,
+  .st-appHeader--siteBar .st-appHeader__brand:focus-visible,
+  .st-appHeader--siteBar .st-appHeader__brandIconWrap,
+  .st-appHeader--siteBar :global(.st-appHeader__control) { border-radius: var(--st-radius-md, .375rem); }
+  .st-appHeader--siteBar :global(.st-appHeader__navLink:hover),
+  .st-appHeader--siteBar :global(.st-appHeader__navLink:focus-visible) {
+    background: var(--st-semantic-surface-subtle);
+    border-bottom-color: var(--st-semantic-action-primary);
+  }
+  .st-appHeader--siteBar :global(.st-appHeader__navLink[aria-current="page"]) {
+    border-bottom-color: var(--st-semantic-action-primary);
+  }
+  .st-appHeader--siteBar :global(.st-appHeader__control:hover),
+  .st-appHeader--siteBar :global(.st-appHeader__control:focus-visible),
+  .st-appHeader--siteBar :global(.st-appHeader__control[aria-expanded="true"]) {
+    border-color: var(--st-semantic-action-primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--st-semantic-action-primary) 14%, transparent);
   }
 </style>

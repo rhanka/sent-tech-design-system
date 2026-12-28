@@ -1,7 +1,7 @@
 {
   "componentId": "combo-chart",
   "contractSource": "derived",
-  "digest": "sha256:b7593a81dfbd9ff735bfd19386dd9e17bfe0054ca5623d2c4d63a1bfe7c30bb0",
+  "digest": "sha256:5e23908813b43e335aa69b3d16f4f3c09804ff7942e9c51e784eab7aa859916f",
   "entryDigest": "sha256:4f8ec4bd59d8e4906affac4c6049a4189811ff401cf9b40fcfb4d8157755f745",
   "format": "component-contract/v1",
   "frameworks": {
@@ -316,11 +316,11 @@
                   "position": {
                     "description": "Placement hint; each chart picks a sensible default when omitted.",
                     "enum": [
+                      "center",
                       "auto",
                       "inside",
                       "outside",
-                      "top",
-                      "center"
+                      "top"
                     ]
                   }
                 },
@@ -709,10 +709,10 @@
                     "description": "Placement hint; each chart picks a sensible default when omitted.",
                     "enum": [
                       "auto",
+                      "center",
                       "inside",
                       "outside",
-                      "top",
-                      "center"
+                      "top"
                     ]
                   }
                 },
@@ -1516,10 +1516,10 @@
                     "description": "Placement hint; each chart picks a sensible default when omitted.",
                     "enum": [
                       "auto",
+                      "center",
                       "inside",
                       "outside",
-                      "top",
-                      "center"
+                      "top"
                     ]
                   }
                 },

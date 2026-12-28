@@ -1490,9 +1490,6 @@
 }
 
 /* --- AppChrome: packages/components-svelte/src/lib/AppChrome.svelte --- */
-/* Le markup, les classes et les tokens sont byte-identiques entre svelte/
-   react/vue : la source de vérité du CSS est le bloc publié (styles.css).
-   Ce <style> scoped ne fait que rendre la démo Svelte autonome. */
 .st-appChrome {
   position: sticky;
   top: 0;
@@ -1717,6 +1714,17 @@
   color: var(--st-semantic-text-on-emphasis, var(--st-semantic-surface-default));
 }
 
+/* On touch screens :hover can stick to the opener after the drawer takes
+   focus. Only keyboard focus should leave a ring on these shortcuts. */
+@media (hover: none) {
+  .st-appChrome__phoneActions .st-appHeader__control[aria-haspopup="dialog"]:hover:not(:focus-visible) {
+    background: var(--st-semantic-surface-default);
+    border-color: var(--st-semantic-border-subtle);
+    box-shadow: none;
+    color: var(--st-semantic-text-secondary);
+  }
+}
+
 @media (max-width: 767px) {
   .st-appChrome__utilityNav {
     display: none;
@@ -1735,6 +1743,93 @@
   .st-appChrome__burgerTrigger {
     display: none;
   }
+}
+.st-appChrome--siteBar { --st-component-drawer-width: min(24rem, calc(100vw - 26px)); }
+.st-appChrome--siteBar .st-appChrome__header .st-appHeader__bar { height: calc(5rem - 1px); }
+.st-appChrome--siteBar .st-appChrome__utilityNav { gap: var(--st-spacing-2, .5rem); }
+@media (any-pointer: coarse) {
+  .st-appChrome--siteBar .st-appChrome__utilityNav .st-appHeader__control,
+  .st-appChrome--siteBar .st-appChrome__identity .st-identityMenu__trigger,
+  .st-appChrome--siteBar .st-appChrome__identity .st-identityMenu__loginCompact { position: relative; }
+  .st-appChrome--siteBar .st-appChrome__utilityNav .st-appHeader__control::after,
+  .st-appChrome--siteBar .st-appChrome__identity .st-identityMenu__trigger::after,
+  .st-appChrome--siteBar .st-appChrome__identity .st-identityMenu__loginCompact::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+  }
+}
+.st-appChrome--siteBar .st-appChrome__menuWrap { display: inline-flex; }
+.st-appChrome--siteBar .st-appChrome__menu { width: max-content; }
+.st-appChrome--siteBar .st-appChrome__identity { display: flex; }
+.st-appChrome__phoneActions { display: none; align-items: center; gap: var(--st-spacing-2, .5rem); }
+.st-appChrome__indicator { position: absolute; display: flex; inset-block-start: -1px; inset-inline-end: -2px; }
+.st-appChrome__documentTitle { color: var(--st-semantic-text-primary); font-weight: 650; line-height: 1; }
+[data-color-mode="dark"] .st-appChrome--siteBar .st-appChrome__brandMark { filter: brightness(0) invert(1); }
+.st-appChrome--siteBar .st-appChrome__burgerTrigger {
+  position: relative;
+  background: var(--st-semantic-surface-default);
+  border: 1px solid var(--st-semantic-border-subtle);
+  border-radius: var(--st-radius-md, .375rem);
+  padding: 0;
+}
+.st-appChrome--siteBar .st-appChrome__drawer {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  display: flex;
+  gap: 1rem;
+  font-size: .875rem;
+  --st-component-menu-fontSize: .875rem;
+  --st-component-selectableRow-selectedBackground: transparent;
+  --st-component-selectableRow-selectedText: var(--st-semantic-text-primary);
+}
+.st-appChrome--siteBar .st-appChrome__drawerSection { gap: .125rem; }
+.st-appChrome--siteBar .st-appChrome__drawerLink { font-size: .875rem; }
+
+.st-appChrome__drawer .st-menu {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  max-width: none;
+  padding: 0;
+}
+.st-appChrome__drawer .st-menu__item {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  min-height: 2.25rem;
+  padding: .375rem 0;
+  border-radius: 0;
+}
+.st-appChrome__drawer .st-menu__itemLabel {
+  flex: 1;
+}
+.st-appChrome__drawer .st-menu__item:focus-visible {
+  outline: 2px solid var(--st-semantic-border-interactive);
+  outline-offset: -2px;
+}
+button.st-appChrome__drawerLink {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  min-height: 2.25rem;
+  font: inherit;
+}
+@media (max-width: 767px) {
+  .st-appChrome__phoneActions { display: inline-flex; }
+  .st-appChrome__phoneActions .st-appHeader__control::after { content: ""; position: absolute; inset: -4px; }
+  .st-appChrome__phoneActions .st-appChrome__burgerTrigger::after { inset: -5px; }
+  .st-appChrome--siteBar .st-appChrome__header .st-appHeader__bar { height: calc(4rem - 1px); padding: 0 1rem; }
+  .st-appChrome--siteBar .st-appChrome__header .st-appHeader__nav { display: none; }
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  .st-appChrome--siteBar .st-appChrome__header .st-appHeader__nav--center {
+    position: static; transform: none; flex: 1; justify-content: center; min-width: 0;
+  }
+  .st-appChrome--siteBar .st-appChrome__navLink { display: block; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 }
 
 /* --- AppHeader: packages/components-svelte/src/lib/AppHeader.svelte --- */
@@ -2057,6 +2152,26 @@
   z-index: calc(var(--st-zindex-overlay, 80) + 10);
 }
 
+.st-appHeader--siteBar .st-appHeader__nav { font-weight: 400; gap: var(--st-spacing-2, .5rem); }
+.st-appHeader--siteBar .st-appHeader__burgerButton,
+.st-appHeader--siteBar .st-appHeader__brand:focus-visible,
+.st-appHeader--siteBar .st-appHeader__brandIconWrap,
+.st-appHeader--siteBar .st-appHeader__control { border-radius: var(--st-radius-md, .375rem); }
+.st-appHeader--siteBar .st-appHeader__navLink:hover,
+.st-appHeader--siteBar .st-appHeader__navLink:focus-visible {
+  background: var(--st-semantic-surface-subtle);
+  border-bottom-color: var(--st-semantic-action-primary);
+}
+.st-appHeader--siteBar .st-appHeader__navLink[aria-current="page"] {
+  border-bottom-color: var(--st-semantic-action-primary);
+}
+.st-appHeader--siteBar .st-appHeader__control:hover,
+.st-appHeader--siteBar .st-appHeader__control:focus-visible,
+.st-appHeader--siteBar .st-appHeader__control[aria-expanded="true"] {
+  border-color: var(--st-semantic-action-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--st-semantic-action-primary) 14%, transparent);
+}
+
 /* --- AppShell: packages/components-svelte/src/lib/AppShell.svelte --- */
 /* Hauteur de barre alignée sur la référence docs (80px) : le Header DS lit
    `--st-component-header-height` (défaut 3.5rem) ; on le porte à 5rem + padding 1.5rem. */
@@ -2227,6 +2342,10 @@
 .st-appShell__primaryRail {
   inline-size: var(--st-appShell-rail-width);
   order: 10;
+}
+
+.st-appShell__primaryRail:has(> .st-navRail--icons) {
+  inline-size: var(--st-component-navRail-iconOnlyWidth, 3rem);
 }
 
 .st-appShell__navigationPanel {
@@ -2424,14 +2543,12 @@
 }
 
 @media (max-width: 48rem) {
-  .st-appShell__body {
+  .st-appShell:not([data-panel-collapse="none"]) .st-appShell__body {
     flex-flow: column nowrap;
   }
 
-  .st-appShell__primaryRail,
-  .st-appShell__navigationPanel,
-  .st-appShell__contextPanel,
-  .st-appShell__utilityPanel {
+  .st-appShell:not([data-panel-collapse="none"]) :is(.st-appShell__primaryRail, .st-appShell__navigationPanel,
+    .st-appShell__contextPanel, .st-appShell__utilityPanel) {
     border-inline: 0;
     border-block-end: 1px solid var(--st-component-appShell-border, var(--st-semantic-border-subtle));
     inline-size: auto;
@@ -2440,7 +2557,7 @@
 
   /* Resize is desktop-only (>48rem) — panels stack/accordion below this
      breakpoint instead, where a drag handle has no meaning. */
-  .st-appShell__resizeHandle {
+  .st-appShell:not([data-panel-collapse="none"]) .st-appShell__resizeHandle {
     display: none;
   }
 
@@ -5114,6 +5231,7 @@
   padding-inline-end: 4rem;
 }
 
+.st-codeSnippet.compact { font-size: .6875rem; line-height: 1rem; padding: .25rem .5rem; border-radius: .25rem; }
 .st-codeSnippet__code {
   font: inherit;
   white-space: pre;
@@ -8157,6 +8275,9 @@
   padding-block: var(--st-spacing-4, 1rem);
 }
 
+.st-drawer--fullBleed { padding: 0; grid-template-rows: minmax(0,1fr) auto; }
+.st-drawer--fullBleed .st-drawer__body { padding: 0; overflow: hidden; }
+
 .st-drawer__footer {
   display: flex;
   gap: var(--st-spacing-2, 0.5rem);
@@ -10961,6 +11082,10 @@ a.st-hero__scrollCue:focus-visible {
   cursor: not-allowed;
 }
 
+a.st-iconButton {
+  text-decoration: none;
+}
+
 /* --- IdentityMenu: packages/components-svelte/src/lib/IdentityMenu.svelte --- */
 .st-identityMenu {
   font-family: var(--st-font-sans);
@@ -11208,6 +11333,31 @@ a.st-hero__scrollCue:focus-visible {
   border-color: var(--st-semantic-border-interactive);
   color: var(--st-semantic-text-primary);
   outline: none;
+}
+
+.st-identityMenu--siteBar .st-identityMenu__trigger,
+.st-identityMenu--siteBar .st-identityMenu__avatar,
+.st-identityMenu--siteBar .st-identityMenu__item,
+.st-identityMenu__loginCompact.st-identityMenu--siteBar { border-radius: var(--st-radius-md, .375rem); }
+.st-identityMenu--siteBar.st-identityMenu--compact .st-identityMenu__trigger:hover,
+.st-identityMenu--siteBar.st-identityMenu--compact .st-identityMenu__trigger:focus-visible,
+.st-identityMenu--siteBar.st-identityMenu--compact .st-identityMenu__trigger[aria-expanded="true"] {
+  border-color: var(--st-semantic-action-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--st-semantic-action-primary) 14%, transparent);
+}
+.st-identityMenu--siteBar .st-identityMenu__item { display: flex; align-items: center; gap: 10px; }
+.st-identityMenu__summary {
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px;
+  font-size: .875rem;
+}
+.st-identityMenu--siteBar.st-identityMenu--accordion .st-identityMenu__avatar {
+  background: var(--st-semantic-surface-subtle);
+  border-radius: var(--st-radius-md);
+  color: var(--st-semantic-text-primary);
+  font-weight: 700;
+  font-size: .8125rem;
 }
 
 /* --- InlineLoading: packages/components-svelte/src/lib/InlineLoading.svelte --- */
@@ -13441,7 +13591,7 @@ a.st-hero__scrollCue:focus-visible {
   overflow-y: auto;
 }
 
-.st-navRail__item {
+.st-navRail__item:where(:not(.st-iconButton)) {
   align-items: center;
   background: transparent;
   border: 1px solid transparent;
@@ -13460,7 +13610,7 @@ a.st-hero__scrollCue:focus-visible {
   text-decoration: none;
 }
 
-.st-navRail__item:hover,
+.st-navRail__item:where(:not(.st-iconButton)):hover,
 .st-navRail__item--active {
   background: var(--st-component-navRail-activeBackground, var(--st-semantic-surface-subtle));
   color: var(--st-semantic-text-primary);
@@ -13470,10 +13620,39 @@ a.st-hero__scrollCue:focus-visible {
   border-color: var(--st-component-navRail-activeBorder, var(--st-semantic-border-strong));
 }
 
-.st-navRail__item:disabled {
+.st-navRail__item:where(:not(.st-iconButton)):disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
+.st-navRail--icons {
+  inline-size: var(--st-component-navRail-iconOnlyWidth, 3rem);
+  padding: 0;
+}
+
+.st-navRail--icons .st-navRail__items,
+.st-navRail--icons .st-navRail__footer {
+  gap: var(--st-spacing-1, .25rem);
+  padding-block: .4375rem;
+}
+
+/* Keep targets disjoint. A touch screen (including a hybrid laptop) needs
+   44px between centres. A mouse-only rail can use the denser 36px pitch. */
+@media (any-pointer: coarse) {
+  .st-navRail--icons .st-navRail__items,
+  .st-navRail--icons .st-navRail__footer {
+    gap: .75rem;
+  }
+}
+@media not (any-pointer: coarse) {
+  .st-navRail--icons .st-navRail__item::before {
+    min-height: calc(var(--st-component-iconButton-smSize, 2rem) + var(--st-spacing-1, .25rem));
+  }
+}
+
+.st-navRail--icons .st-navRail__icon { display: flex; }
+.st-navRail--icons .st-navRail__icon svg { inline-size: 1rem; block-size: 1rem; }
+.st-navRail__indicator { position: absolute; inset-block-start: .375rem; inset-inline-end: .25rem; display: flex; }
+.st-navRail--icons .st-navRail__indicator { inset-block-start: -3px; inset-inline-end: -4px; }
 
 .st-navRail__label {
   font-size: 0.6875rem;
@@ -13614,6 +13793,16 @@ a.st-hero__scrollCue:focus-visible {
   margin-block-start: var(--st-spacing-3, 0.75rem);
   padding-block-start: var(--st-spacing-3, 0.75rem);
 }
+.st-navShell--flush {
+  box-sizing: border-box;
+  padding: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  border: none;
+  background: transparent;
+}
+.st-navShell--flush > .st-navShell__body { grid-row: 2; gap: 0; overflow: hidden; }
+.st-navShell--flush > .st-navShell__footer { grid-row: 3; margin: 0; padding: 0; border: none; min-width: 0; }
 
 /* --- Notification: packages/components-svelte/src/lib/Notification.svelte --- */
 .st-notification {
@@ -14630,12 +14819,7 @@ a.st-hero__scrollCue:focus-visible {
   padding: 0 0.5rem 0.875rem;
 }
 
-/* THE single scroll owner across the whole stack: at any moment exactly one
-   PanelSection body carries this class (see PanelStack.svelte's context
-   contract, which is the only place deciding who gets it) — every other
-   body stays `overflow: hidden`, content-sized or collapsed to zero.
-
-   `min-block-size` is the floor split-primary's auto-collapse protects (see
+/* `min-block-size` is the floor split-primary's auto-collapse protects (see
    PanelStack.svelte's `primaryMinHeight` prop): PanelStack emits that prop,
    live, as this very custom property on its own root, so the JS threshold
    and this CSS floor read the SAME number and can never drift apart. The
@@ -14658,11 +14842,88 @@ a.st-hero__scrollCue:focus-visible {
   visibility: hidden;
 }
 
+.st-panelSection--compact > .st-panelSection__header {
+  block-size: 2.5rem;
+  padding-block-start: 3px;
+}
+.st-panelSection--compact > .st-panelSection__header .st-panelSection__trigger {
+  color: var(--st-semantic-text-primary);
+  font: 700 .96875rem/normal var(--st-font-sans);
+  letter-spacing: -.3px;
+  padding: 0 .75rem;
+  block-size: calc(2.5rem - 3px);
+  gap: .375rem;
+  justify-content: flex-start;
+}
+.st-panelSection--compact > .st-panelSection__header .st-panelSection__title { flex: initial; }
+.st-panelSection--compact > .st-panelSection__header .st-panelSection__actions { padding-inline-end: .625rem; }
+.st-panelSection--compact > .st-panelSection__header .st-panelSection__icon {
+  inline-size: .875rem;
+  transform: rotate(-90deg);
+}
+.st-panelSection--compact > .st-panelSection__header .st-panelSection__icon--expanded { transform: none; }
+.st-panelSection--compact > .st-panelSection__body {
+  display: flex;
+  flex-direction: column;
+  color: inherit;
+  line-height: inherit;
+  padding: 0;
+}
+.st-panelSection--compact > .st-panelSection__body--collapsed { display: none; }
+
+.st-panelSection > .st-panelSection__header--banded {
+  position: relative;
+  /* Keep the full band clickable where the shell's resize handle overlaps its edge. */
+  --band-layer: calc(var(--st-component-appShell-resizeHandle-zIndex, 5) + 1);
+  padding-block-start: var(--st-spacing-0, 0);
+  background: color-mix(in srgb, var(--st-semantic-surface-subtle), var(--st-semantic-text-secondary) 8%);
+  transition: background-color var(--st-motion-fast, 120ms) var(--st-motion-easing, ease);
+}
+@media (hover: hover) {
+  .st-panelSection__header--banded:has(.st-panelSection__trigger:hover) {
+    background: color-mix(in srgb, var(--st-semantic-surface-subtle), var(--st-semantic-text-secondary) 16%);
+  }
+}
+.st-panelSection__header--banded .st-panelSection__trigger {
+  background: transparent;
+  user-select: none;
+}
+/* Stretch the native button's hit area and focus ring across the band.
+   Trailing controls sit above it, leaving even their outer margins clickable. */
+.st-panelSection__header--banded .st-panelSection__trigger::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: var(--band-layer);
+}
+.st-panelSection__header--banded .st-panelSection__trigger:focus-visible {
+  outline: none;
+}
+.st-panelSection__header--banded .st-panelSection__trigger:focus-visible::after {
+  outline: 2px solid var(--st-semantic-border-focus, var(--st-semantic-border-interactive));
+  outline-offset: -2px;
+}
+.st-panelSection > .st-panelSection__header--banded .st-panelSection__actions {
+  position: relative;
+  z-index: calc(var(--band-layer) + 1);
+  padding-inline-end: var(--st-spacing-0, 0);
+  margin-inline-end: .625rem;
+}
+.st-panelSection__disclosure {
+  flex: none;
+  inline-size: .75rem;
+  block-size: .75rem;
+  color: var(--st-semantic-text-secondary);
+  background: currentColor;
+  clip-path: polygon(14% 6%, 96% 50%, 14% 94%);
+  transition: transform var(--st-motion-fast, 120ms) var(--st-motion-easing, ease);
+}
+.st-panelSection__trigger[aria-expanded="true"] .st-panelSection__disclosure {
+  transform: rotate(90deg);
+}
+
 /* --- PanelStack: packages/components-svelte/src/lib/PanelStack.svelte --- */
-/* The stack is a plain flex column that clips its own edges — it NEVER
-   scrolls itself. Exactly one descendant (a PanelSection body) is ever the
-   scroll owner; see PanelSection.svelte for the single scrolling
-   declaration in this component pair. */
+/* Scrolling belongs to the expanded bodies, never the stack. */
 .st-panelStack {
   block-size: 100%;
   display: flex;
@@ -18781,6 +19042,11 @@ a.st-hero__scrollCue:focus-visible {
   color: var(--st-component-control-disabledText, var(--st-semantic-text-muted));
   cursor: not-allowed;
 }
+.st-textarea.st-textarea--bare {
+  border: 0; background: transparent; padding: 0; resize: none;
+  min-height: 1.5rem; max-height: 9rem; height: auto; font: inherit;
+  field-sizing: content; box-shadow: none; outline: none;
+}
 
 /* --- Tile: packages/components-svelte/src/lib/Tile.svelte --- */
 .st-tile {
@@ -21245,4 +21511,37 @@ button.st-tile {
 
 .st-field:has(.st-search--lg) > .st-search__clear {
   inset-block-end: calc((var(--st-component-control-lgHeight, 3rem) - 1.5rem) / 2);
+}
+
+.st-choice--checkbox .st-choice__label {
+  line-height: var(--st-component-selection-choiceLabelLineHeight, normal);
+}
+
+/* --- Checkbox vertical centring (2026-11-09) ------------------------------ */
+/* The box and the trailing slot centre on the FIRST label line, whatever the
+   theme's label font size and line height. The row carries the label
+   typography so `1lh` is one label line; the 1rem box is offset by half the
+   difference between that line and its own height. Top alignment is kept so a
+   wrapped description stays under the label. The first margin declaration is
+   the fallback for engines without the lh unit. Same rules as
+   components-svelte/src/lib/Checkbox.svelte. */
+.st-choice--checkbox {
+  font-size: var(--st-component-selection-choiceLabelFontSize, 0.9375rem);
+  line-height: var(--st-component-selection-choiceLabelLineHeight, normal);
+}
+
+.st-choice--checkbox .st-choice__input {
+  font: inherit;
+  margin: 0.125rem 0 0;
+  margin: calc((1lh - 1rem) / 2) 0 0;
+}
+
+/* One label line high, content centred: a count Badge sits on the same axis
+   as the box and the label, even when it is taller than the line. */
+.st-choice--checkbox .st-choice__trailing {
+  height: 1lh;
+}
+
+.st-choice--checkbox .st-choice__help {
+  line-height: normal;
 }

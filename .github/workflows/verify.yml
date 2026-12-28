@@ -246,6 +246,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Include the PR merge base (first parent) for the shrinking port exception list.
+          fetch-depth: 2
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -285,6 +288,11 @@ jobs:
           --local-sibling=@sentropic/design-system-svelte:@sentropic/diagram-canvas
           --local-sibling=@sentropic/design-system-vue:@sentropic/diagram-canvas
           --local-sibling=@sentropic/design-system-preact:@sentropic/diagram-canvas
+
+      # A one-port change need not select component-index in the shard plan.
+      - name: React, Preact and Angular public parity
+        working-directory: packages/component-index
+        run: npm run test -- tests/port-parity.test.ts
 
       - name: Repository guards (scripts/*.test.mjs)
         run: node scripts/run-script-guards.mjs

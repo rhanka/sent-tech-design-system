@@ -163,10 +163,8 @@ const HEADER = [
   "",
 ].join("\n");
 
-// Rules the port needs and the Svelte baseline cannot carry, appended after the
-// composed blocks. Every selector is keyed on a DOM shape only the Preact render
-// produces, so a Svelte render never matches one of them and the baseline stays
-// the reference the parity check measures against.
+// The global sheet needs both port-specific layout and the isolation that
+// Svelte's scoped styles provide between components sharing a class name.
 export const PORT_RULES = [
   "/* --- port-only rules: shapes the Svelte baseline cannot express --- */",
   "",
@@ -213,6 +211,40 @@ export const PORT_RULES = [
   "",
   ".st-field:has(.st-search--lg) > .st-search__clear {",
   "  inset-block-end: calc((var(--st-component-control-lgHeight, 3rem) - 1.5rem) / 2);",
+  "}",
+  "",
+  // Isolate the Checkbox row from the global Radio line height and margin.
+  ".st-choice--checkbox .st-choice__label {",
+  "  line-height: var(--st-component-selection-choiceLabelLineHeight, normal);",
+  "}",
+  "",
+  "/* --- Checkbox vertical centring (2026-11-09) ------------------------------ */",
+  "/* The box and the trailing slot centre on the FIRST label line, whatever the",
+  "   theme's label font size and line height. The row carries the label",
+  "   typography so `1lh` is one label line; the 1rem box is offset by half the",
+  "   difference between that line and its own height. Top alignment is kept so a",
+  "   wrapped description stays under the label. The first margin declaration is",
+  "   the fallback for engines without the lh unit. Same rules as",
+  "   components-svelte/src/lib/Checkbox.svelte. */",
+  ".st-choice--checkbox {",
+  "  font-size: var(--st-component-selection-choiceLabelFontSize, 0.9375rem);",
+  "  line-height: var(--st-component-selection-choiceLabelLineHeight, normal);",
+  "}",
+  "",
+  ".st-choice--checkbox .st-choice__input {",
+  "  font: inherit;",
+  "  margin: 0.125rem 0 0;",
+  "  margin: calc((1lh - 1rem) / 2) 0 0;",
+  "}",
+  "",
+  "/* One label line high, content centred: a count Badge sits on the same axis",
+  "   as the box and the label, even when it is taller than the line. */",
+  ".st-choice--checkbox .st-choice__trailing {",
+  "  height: 1lh;",
+  "}",
+  "",
+  ".st-choice--checkbox .st-choice__help {",
+  "  line-height: normal;",
   "}",
   "",
 ].join("\n");
@@ -275,12 +307,12 @@ function importedStylesheets(source, dir) {
 
 export function styleBlocks(source, file = "component.svelte", dir) {
   const blocks = [...source.matchAll(STYLE_BLOCK)].map((match) => match[1]);
-  if (blocks.length > 0) return blocks.map((block) => unwrapGlobal(dedent(block)));
+  // IconButton shares its button styles with diagram controls and imports the link rules separately.
   const imported = dir === undefined ? [] : importedStylesheets(source, dir);
-  if (imported.length === 0) {
+  if (!blocks.length && !imported.length) {
     throw new Error(`${file}: no <style> block to compose from the Svelte baseline`);
   }
-  return imported.map((css) => unwrapGlobal(dedent(css)));
+  return [...blocks, ...imported].map((css) => unwrapGlobal(dedent(css)));
 }
 
 export function composeStyles(svelteLibDir = defaultSvelteLibDir, baseline = coverage(exportedComponents(), svelteLibDir)) {

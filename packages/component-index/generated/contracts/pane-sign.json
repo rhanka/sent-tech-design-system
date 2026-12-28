@@ -1,0 +1,249 @@
+{
+  "componentId": "pane-sign",
+  "contractSource": "derived",
+  "digest": "sha256:0c6d145e347d235da4f328f9cfde4a5a56d89849b4be6498e6ff7a73ab691cf9",
+  "entryDigest": "sha256:eecebb6773dae5688afd18a83b228d0963fcb81a6fe749113991b11e01f4a5fe",
+  "format": "component-contract/v1",
+  "frameworks": {
+    "angular": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"PaneSign\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:4e2e7c97b0a59bda8b579b811ec37a5dcd319e521e5da9d3d77a41cbe7a643e6",
+        "declarationPath": "packages/components-angular/dist/PaneSign.d.ts",
+        "package": "@sentropic/design-system-angular",
+        "propsType": "PaneSignProps",
+        "version": "0.41.2"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-angular/src/index.ts), not a declaration"
+      ]
+    },
+    "react": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"PaneSign\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:49276bbe0d3c7e1a0767c3cf6d33d5299dd832d30d197573ab1006a88cd63dcc",
+        "declarationPath": "packages/components-react/dist/PaneSign.d.ts",
+        "package": "@sentropic/design-system-react",
+        "propsType": "PaneSignProps",
+        "version": "0.41.2"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-react/src/index.ts), not a declaration"
+      ]
+    },
+    "svelte": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
+      ],
+      "props": {
+        "$defs": {
+          "PaneSignLabels": {
+            "additionalProperties": false,
+            "properties": {
+              "awaiting": {
+                "type": "string"
+              },
+              "background": {
+                "type": "string"
+              },
+              "blocking": {
+                "type": "string"
+              },
+              "done": {
+                "type": "string"
+              },
+              "error": {
+                "type": "string"
+              },
+              "halted": {
+                "type": "string"
+              },
+              "info": {
+                "type": "string"
+              },
+              "loop": {
+                "type": "string"
+              },
+              "neutral": {
+                "type": "string"
+              },
+              "paused": {
+                "type": "string"
+              },
+              "success": {
+                "type": "string"
+              },
+              "warning": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "compact": {
+            "type": "boolean"
+          },
+          "labels": {
+            "$ref": "#/$defs/PaneSignLabels"
+          },
+          "state": {
+            "enum": [
+              "done",
+              "background",
+              "loop",
+              "paused",
+              "neutral",
+              "info",
+              "success",
+              "warning",
+              "error",
+              "halted",
+              "blocking",
+              "awaiting"
+            ]
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:790619ac967b0b6e70f0cc8c1f8ab125703b8c90f09f6d0c567b85b5a13d6de8",
+        "declarationPath": "packages/components-svelte/dist/PaneSign.svelte.d.ts",
+        "package": "@sentropic/design-system-svelte",
+        "propsType": "$$ComponentProps",
+        "version": "0.75.2"
+      },
+      "status": "complete",
+      "unresolved": [],
+      "warnings": [
+        "fallback: props type read from the Component first type argument ($$ComponentProps)"
+      ]
+    },
+    "vue": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile).",
+        "Slot surface is not represented in Vue declaration types; slots list is declaration-derived only."
+      ],
+      "props": {
+        "$defs": {
+          "PaneSignLabels": {
+            "additionalProperties": false,
+            "properties": {
+              "awaiting": {
+                "type": "string"
+              },
+              "background": {
+                "type": "string"
+              },
+              "blocking": {
+                "type": "string"
+              },
+              "done": {
+                "type": "string"
+              },
+              "error": {
+                "type": "string"
+              },
+              "halted": {
+                "type": "string"
+              },
+              "info": {
+                "type": "string"
+              },
+              "loop": {
+                "type": "string"
+              },
+              "neutral": {
+                "type": "string"
+              },
+              "paused": {
+                "type": "string"
+              },
+              "success": {
+                "type": "string"
+              },
+              "warning": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "compact": {
+            "type": "boolean"
+          },
+          "labels": {
+            "$ref": "#/$defs/PaneSignLabels"
+          },
+          "state": {
+            "enum": [
+              "done",
+              "background",
+              "loop",
+              "paused",
+              "neutral",
+              "info",
+              "success",
+              "warning",
+              "error",
+              "halted",
+              "blocking",
+              "awaiting"
+            ]
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:03db84fb6a024be490d38ede851770b70e5247294f4289b28607c9f02a5fa131",
+        "declarationPath": "packages/components-vue/dist/PaneSign.vue.d.ts",
+        "package": "@sentropic/design-system-vue",
+        "propsType": "PaneSignProps",
+        "version": "0.68.1-next.0"
+      },
+      "status": "complete",
+      "unresolved": [],
+      "warnings": []
+    }
+  },
+  "producerId": "sentropic-ds"
+}

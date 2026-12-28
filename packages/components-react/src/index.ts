@@ -555,6 +555,7 @@ export type { AppHeaderProps } from "./AppHeader.js";
 export { AppChrome } from "./AppChrome.js";
 export type {
   AppChromeProps,
+  ChromeAction,
   AppChromeNavItem,
   AppChromeThemeOption,
   AppChromeColorMode,

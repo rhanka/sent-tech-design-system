@@ -203,17 +203,28 @@ test("rule header-bar-order: reads the design-system classes without an expectat
   const [language, identity] = [part("localeWrap", "FR"), part("identity", "PE")];
   const menu = '<button class="st-appChrome__burgerTrigger">Menu</button>';
   const run = async (html) => (await audit({ kind: "html", value: html }, { rules: [headerBarRule] })).findings;
-  assert.deepStrictEqual(await run(chrome(menu, part("extraSelectors", "Share"), part("safety", "Stop"), language, identity)), []);
+  assert.deepStrictEqual(await run(chrome(menu, part("extraSelectors", "Share"), part("colorMode", "Light"), language, identity)), []);
   assert.deepStrictEqual(await run("<header><button>Any</button></header>"), []);
   for (const wrong of [
     chrome(language, identity, menu),
     chrome(menu, language, part("extraSelectors", "Share"), identity),
     chrome(menu, language, language, identity),
-    chrome(part("safety", "Stop"), part("safety", "Stop"), language, identity),
+    chrome(part("safety", "Stop"), language, identity),
+    chrome(language, part("colorMode", "Dark"), identity),
     chrome(`<div class="st-appHeader__logo"><a href="/">One</a><a href="/">Two</a></div>`, language, identity),
     chrome(language, `<div role="menu">${part("safety", "Stop")}</div>`, identity),
-    chrome(language, `<div class="st-appChrome__identity"><button>PE</button><div role="menu">${part("safety", "Stop")}</div></div>`),
+    chrome(identity, language),
     chrome(chrome(language, identity, menu)),
     chrome(language, "<my-menu></my-menu>", identity)
   ]) assert.deepStrictEqual((await run(wrong)).map((finding) => finding.ruleId), ["header-bar-order"]);
+});
+
+test("colour mode precedes language and a stop action belongs inside identity", () => {
+  const bar = (action) => new JSDOM(`<header><a href="/">Site</a>
+    <button aria-label="Appearance"></button><button aria-label="Language">FR</button>
+    <div class="st-appChrome__identity"><button aria-label="Account">AB</button>${action}</div>
+    </header>`).window.document;
+  const expected = { brand: "Site", colorMode: "Appearance", language: "Language", identity: "Account", stop: "Stop" };
+  assert.deepStrictEqual(checkHeaderBar(bar('<div role="menu"><button>Stop</button></div>'), expected), []);
+  assert.deepStrictEqual(checkHeaderBar(bar("<button>Stop</button>"), expected).map(f => f.ruleId), ["header-bar/HB-3"]);
 });

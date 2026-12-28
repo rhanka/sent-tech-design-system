@@ -5,7 +5,7 @@ import type { Subscription } from "rxjs";
 import { classNames } from "./classNames.js";
 import { PanelSection } from "./PanelSection.js";
 
-export type PanelStackShape = "split-primary" | "sticky-item";
+export type PanelStackShape = "split-primary" | "sticky-item" | "independent";
 
 /**
  * Bound ratified by the chat consumer lane: beyond 4 sections, stacking
@@ -42,6 +42,11 @@ export type PanelStackProps = {
       "split-primary": the `primary` section is always expanded and owns the scroll;
       the others are content-sized disclosures. */
   shape?: PanelStackShape;
+  banded?: boolean;
+  /** Independent sections may all be collapsed. */
+  openSections?: string[];
+  defaultOpenSections?: string[];
+  onOpenSectionsChange?: (ids: string[]) => void;
   /** Accessible name for the stack region. */
   label?: string;
   /** sticky-item, controlled: id of the expanded section. */
@@ -279,6 +284,12 @@ export class PanelStack implements OnInit, AfterContentInit, AfterViewInit, OnCh
   static readonly stComponentName = "PanelStack";
   readonly componentName = "PanelStack";
 
+  @NgInput() banded = false;
+  @NgInput() openSections?: string[];
+  @NgInput() defaultOpenSections: string[] = [];
+  @NgInput() onOpenSectionsChange?: (ids: string[]) => void;
+  @Output() readonly openSectionsChange = new EventEmitter<string[]>();
+  private localSections: string[] = [];
   @NgInput() shape: PanelStackShape = "sticky-item";
   @NgInput() label?: string;
   /** sticky-item, controlled: id of the expanded section. Presence (including
@@ -329,6 +340,7 @@ export class PanelStack implements OnInit, AfterContentInit, AfterViewInit, OnCh
   ngOnInit(): void {
     // One-time SEED, not a live binding to `defaultExpanded` — same idiom as
     // RangeSlider's `defaultValue` (Svelte: `untrack(() => defaultExpanded)`).
+    this.localSections = this.defaultOpenSections;
     this.internalExpanded = this.defaultExpanded;
   }
 
@@ -350,6 +362,8 @@ export class PanelStack implements OnInit, AfterContentInit, AfterViewInit, OnCh
     if (
       changes["primary"] ||
       changes["shape"] ||
+      changes["banded"] ||
+      changes["openSections"] ||
       changes["expanded"] ||
       changes["defaultExpanded"] ||
       changes["primaryMinHeight"]
@@ -432,6 +446,7 @@ export class PanelStack implements OnInit, AfterContentInit, AfterViewInit, OnCh
    *  falls back to `PRIMARY_MIN_BLOCK_SIZE_PX` (the same value as the CSS
    *  fallback) when `primaryMinHeight` is unset. */
   get resolvedPrimaryMinHeight(): number {
+    if (this.shape === "independent") return 0;
     return this.primaryMinHeight ?? PRIMARY_MIN_BLOCK_SIZE_PX;
   }
 
@@ -449,6 +464,7 @@ export class PanelStack implements OnInit, AfterContentInit, AfterViewInit, OnCh
   }
 
   isExpanded(id: string): boolean {
+    if (this.shape === "independent") return (this.openSections ?? this.localSections).includes(id);
     if (this.shape === "split-primary") {
       if (id === this.effectivePrimary) return true;
       return this.openSecondary.has(id) && !this.autoCollapsed.has(id);
@@ -457,10 +473,19 @@ export class PanelStack implements OnInit, AfterContentInit, AfterViewInit, OnCh
   }
 
   isScrollOwner(id: string): boolean {
+    if (this.shape === "independent") return this.isExpanded(id);
     return this.shape === "split-primary" ? id === this.effectivePrimary : id === this.effectiveExpandedId;
   }
 
   toggle(id: string): void {
+    if (this.shape === "independent") {
+      const sections = this.openSections ?? this.localSections;
+      const next = sections.includes(id) ? sections.filter(key => key !== id) : [...sections, id];
+      if (this.openSections === undefined) this.localSections = next;
+      this.onOpenSectionsChange?.(next);
+      this.openSectionsChange.emit(next);
+      return;
+    }
     if (this.shape === "split-primary") {
       if (id === this.effectivePrimary) return; // primary has no disclosure button; guard anyway.
       const primaryBefore = this.effectivePrimary;
@@ -585,6 +610,7 @@ export class PanelStack implements OnInit, AfterContentInit, AfterViewInit, OnCh
   private applyStateToChildren(): void {
     for (const section of this.sectionsQuery?.toArray() ?? []) {
       section.isPrimary = this.isPrimary(section.id);
+      section.banded = this.banded && !section.isPrimary;
       section.expanded = this.isExpanded(section.id);
       section.scrollOwner = this.isScrollOwner(section.id);
     }
