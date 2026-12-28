@@ -20,7 +20,15 @@ const TRIGGER: Readonly<Record<string, string>> = {
 const PREFIX = { document: "[Reference]", component: "[Component]" } as const;
 const localId = /^[\p{L}_][\p{L}\p{M}\p{N}_.-]*$/u;
 
-export interface BpmnFile { readonly graph: Graph; readonly positions: FilePositions; /** Sub-processes the file keeps closed. */ readonly closed: readonly string[] }
+export interface DataAssociation {
+  readonly id: string;
+  readonly kind: "dataInputAssociation" | "dataOutputAssociation";
+  readonly owner: string;
+  readonly sources: readonly string[];
+  readonly target: string | undefined;
+}
+
+export interface BpmnFile { readonly dataAssociations: readonly DataAssociation[]; readonly graph: Graph; readonly positions: FilePositions; /** Sub-processes the file keeps closed. */ readonly closed: readonly string[] }
 
 export function readBpmn(xml: string): BpmnFile {
   const all = readElements(xml);
@@ -96,14 +104,32 @@ export function readBpmn(xml: string): BpmnFile {
     checkLimit("links", links.length + 1);
     links.push({ id, from, to, colour: edgeColors.get(id), type, ...(label ? { label } : {}) });
   };
+  // A data mapping can name several inputs, an underlying object or an
+  // activity's internal parameter. Drawing endpoints are a separate choice.
+  const dataAssociations: DataAssociation[] = [];
+  const objects = new Map<string, string>();
+  for (const card of all) {
+    const key = attr(card, "dataObjectRef");
+    if (card.localName === "dataObjectReference" && key && (!objects.has(key) || boxes.has(card.id)))
+      objects.set(key, card.id);
+  }
   const defaults = new Set(all.map((el) => attr(el, "default")).filter(Boolean));
   for (const el of all) {
-    const ref = (name: string) => attr(el, name) ?? kids(el, name)[0]?.textContent?.trim();
     if (el.localName === "sequenceFlow") add(el.id, attr(el, "sourceRef"), attr(el, "targetRef"), defaults.has(el.id) ? "default" : kids(el, "conditionExpression").length ? "conditional" : "flow", attr(el, "name"));
     if (el.localName === "messageFlow") add(el.id, attr(el, "sourceRef"), attr(el, "targetRef"), "message", attr(el, "name"));
     if (el.localName === "association") add(el.id, attr(el, "sourceRef"), attr(el, "targetRef"), [attr(el,"sourceRef"), attr(el,"targetRef")].some(key => key && known.get(key)?.type === "document") ? "reference" : "association");
-    if (el.localName === "dataInputAssociation") add(el.id, ref("sourceRef"), el.parent!.id, "data");
-    if (el.localName === "dataOutputAssociation") add(el.id, el.parent!.id, ref("targetRef"), "data");
+    if (el.localName === "dataInputAssociation" || el.localName === "dataOutputAssociation") {
+      const owner = el.parent!.id;
+      const refs = (name: string) => {
+        const value = attr(el, name);
+        return value === undefined ? kids(el, name).map(child => child.textContent.trim()) : [value];
+      };
+      const sources = refs("sourceRef"), target = refs("targetRef")[0];
+      dataAssociations.push({ id: el.id, kind: el.localName, owner, sources, target });
+      const visible = (id: string | undefined) => id && (objects.get(id) ?? id);
+      const input = el.localName === "dataInputAssociation";
+      add(el.id, input ? visible(sources[0]) : owner, input ? owner : visible(target), "data");
+    }
   }
   // [Component] annotations: the component is attached to its activity, the note and its link are gone.
   const hosts = new Map<string, string>();
@@ -121,5 +147,5 @@ export function readBpmn(xml: string): BpmnFile {
   }
   const graph = { cards: drawn.map(banded), links: links.filter((link) => !hosts.has(link.from) && !hosts.has(link.to)) };
   validate(graph, true);
-  return { graph, positions: { boxes, routes: ways, ends: new Map(links.map((link) => [link.id, [link.from, link.to]])) }, closed };
+  return { graph, dataAssociations, positions: { boxes, routes: ways, ends: new Map(links.map((link) => [link.id, [link.from, link.to]])) }, closed };
 }

@@ -30,7 +30,7 @@ const notations = {
 };
 export type NotationId = keyof typeof notations;
 export type LayoutId = keyof typeof layouts | "file";
-export type { BpmnFile } from "./io/bpmn.js";
+export type { BpmnFile, DataAssociation } from "./io/bpmn.js";
 export type { BpmnTokens } from "./notations/tokens.js";
 export async function readBpmn(xml: string) { return (await import("./io/bpmn.js")).readBpmn(xml); }
 export interface ViewOptions {
