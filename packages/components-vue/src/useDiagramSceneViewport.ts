@@ -260,7 +260,7 @@ export function useDiagramSceneViewport(
         ...(narrowCardsFit.value ? { portrait: true } : narrowLayout.value ? { narrowFrame: true } : {}),
         ...(fullscreenViewHeight.value === undefined ? {} : { viewHeight: fullscreenViewHeight.value }),
         ...(viewAll.value ? { unconstrained: true } : {}),
-        maxDisplayScale: effectiveMaxDisplayScale.value,
+        maxDisplayScale: sceneMaxDisplayScale(props.document, maxDisplayScale.value, committedScaleSource?.value),
         ...(effectiveMinReadableScale.value === undefined ? {} : { minReadableScale: effectiveMinReadableScale.value }),
         ...(props.fitToWindow ? { fitToWindow: true } : {}),
     }));

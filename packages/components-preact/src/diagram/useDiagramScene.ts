@@ -206,10 +206,9 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
 
   const metricsKey = JSON.stringify({ ...state.tokenMetrics, ...props.metrics });
   const metrics = useMemo(() => JSON.parse(metricsKey) as Record<string, number>, [metricsKey]);
-  const maxDisplayScale = sceneMaxDisplayScale(source, state.maxDisplayScale);
   const minReadableScale = archimate ? ARCHIMATE_MIN_READABLE_SCALE : state.minReadableScale;
   const portraitScale = isNarrowLayoutWidth(layoutWidth ?? DEFAULT_SCENE_TARGET_WIDTH) && hints?.composition === undefined
-    ? resolveMinReadableScale(minReadableScale, maxDisplayScale)
+    ? resolveMinReadableScale(minReadableScale, sceneMaxDisplayScale(source, state.maxDisplayScale))
     : undefined;
   const resolveGlyph = (props.resolveGlyph ?? getDiagramGlyph) as typeof getDiagramGlyph;
   const onRouteLabels = props.onRouteLabels === true || portraitActive;
@@ -251,6 +250,7 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
   const { result: layout, pending } = useLiveDiagramLayout(layoutInput, layoutKeys, props.foldPresets ?? NO_PRESETS);
 
   const laidOut = layout.status === "laid-out" ? layout : undefined;
+  const maxDisplayScale = sceneMaxDisplayScale(source, state.maxDisplayScale, laidOut?.fit.erdScale);
   const narrowCards = laidOut?.fit.narrowCards === true;
   const stackedHeader = !narrowCards && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth);
   const architecture = useMemo(() => architectureLinks(source, view, hints, presentation), [source, view, contentKey, portraitActive, presentation]);
@@ -301,7 +301,8 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
     ? sceneFit({ ...fitInput, viewWidth: state.viewWidth ?? fitInput.viewWidth, scrollbarHeight: state.scrollbarHeight })
     : frameFit;
   const viewportHeight = fit.fitHeight + (frameFit.pans ? state.scrollbarHeight : 0);
-  const zoom = resolveZoom(state.requestedZoom, fit);
+  const committedScale = viewAll || fullscreen ? undefined : laidOut?.fit.erdScale;
+  const zoom = resolveZoom(state.requestedZoom ?? committedScale, fit);
   const readout = zoomReadout(zoom, fit.maxZoom);
   const placementAt = (scale: number) => scenePlacement(bounds, scale, scale > fit.zoom
     ? { fitWidth: state.viewWidth ?? fit.fitWidth, fitHeight: Math.max(0, viewportHeight - state.scrollbarHeight) }

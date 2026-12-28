@@ -38,7 +38,7 @@ const server = await createServer({
   root: fileURLToPath(new URL("../../../../", import.meta.url)),
   plugins: [svelte(), vue()],
   optimizeDeps: { noDiscovery: true, include: ["svelte", "svelte/internal/client", "vue", "@lucide/svelte"] },
-  server: { host: "127.0.0.1", port: 0 },
+  server: { host: "127.0.0.1", port: 0, watch: null },
 });
 let browser;
 try {

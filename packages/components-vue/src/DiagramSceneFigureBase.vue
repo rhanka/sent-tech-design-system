@@ -694,7 +694,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
   }
   .st-diagramSceneFigure-edgeLabel > span { display: block; flex: none; height: var(--st-diagram-edge-label-line-height, var(--st-diagram-label-line-height, 22px)); }
   /* DESIGN-r2 §8.1: an ERD pill is planned, not measured by the host. The host
-     applies the planned typography (12/16 text, 8×4 padding, half-height
+     applies the planned typography (grid or phone, 8×4 padding, half-height
      radius) inside the planned box, so the painted pill equals the plan box:
      the SVG path, the Svelte host and the Vue host paint the same pill. */
   .st-diagramSceneFigure-edgeLabel[data-erd-pill] {
@@ -706,7 +706,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     line-height: var(--st-diagram-erd-pill-line-height, 16px);
     padding: var(--st-diagram-erd-pill-padding-y, 4px) var(--st-diagram-erd-pill-padding-x, 8px);
   }
-  .st-diagramSceneFigure-edgeLabel[data-erd-pill] > span { height: var(--st-diagram-erd-pill-line-height, 16px); }
+  .st-diagramSceneFigure-edgeLabel[data-erd-pill] > span { height: 1lh; }
   .st-diagramSceneFigure-bundleHeader { display: block; padding: var(--st-component-diagramScene-labelPadding, 4px); font-weight: 400; }
   .st-diagramSceneFigure-bundleRelation { display: flex; align-self: stretch; gap: var(--st-component-diagramScene-bundleMarkerGap, 6px); padding: var(--st-component-diagramScene-labelPadding, 4px); box-shadow: inset 0 var(--st-component-diagramScene-labelBorderWidth, 1px) 0 var(--st-component-diagramScene-labelBorder, var(--st-semantic-border-subtle)); }
   .st-diagramSceneFigure-bundleRelation div { display: flex; flex-direction: column; }

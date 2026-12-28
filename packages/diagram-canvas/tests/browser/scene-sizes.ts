@@ -10,11 +10,15 @@ const theme = Number(params.get("token"));
 const host = params.get("host");
 if (theme) document.documentElement.style.setProperty("--st-component-diagramScene-maxDisplayScale", String(theme));
 
-export function showSizes(sequence: Parameters<typeof renderSceneSvg>[0]["document"]) {
+export async function showSizes(sequence: Parameters<typeof renderSceneSvg>[0]["document"]) {
+  // The other three workspaces are optional in the two-host CI job.
+  const port = "./scene-ports.js";
+  const compiled = host === "svelte" || host === "vue" ? undefined : await import(/* @vite-ignore */ port);
   const profiles = ["generic@2", "archimate@2", "process@1", "sequence@1"] as const;
   const types = ["node", "business-actor", "step", "participant"] as const;
   const id = entityRef("request");
   for (const [index, profile] of profiles.entries()) {
+    if (compiled && index >= 2) break;
     const section = document.createElement("section");
     section.id = profile.split("@")[0]!;
     document.body.append(section);
@@ -42,7 +46,8 @@ export function showSizes(sequence: Parameters<typeof renderSceneSvg>[0]["docume
     } as const;
     const target = document.createElement("div");
     section.append(target);
-    if (host === "vue") createApp({ render: () => h(VueFigure as never, props as never) }).mount(target);
+    if (compiled) await compiled.mountFigure(host, target, props);
+    else if (host === "vue") createApp({ render: () => h(VueFigure as never, props as never) }).mount(target);
     else mount(SvelteFigure as never, { target, props: props as never });
     const output = document.createElement("div");
     output.className = "static";

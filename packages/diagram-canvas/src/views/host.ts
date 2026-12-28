@@ -32,7 +32,7 @@ export { sourceForView } from "./project.js";
 const layouts = { sequence, class: classes, tree, timeline, workflow, dataflow, lifecycle, architecture,
   erd };
 
-export interface DiagramViewProps extends Omit<ViewOptions, "title" | "containerWidth"> {
+export interface DiagramViewProps extends Omit<ViewOptions, "title" | "containerWidth" | "maxDisplayScale"> {
   readonly editing?: ViewEditingCapability;
   readonly onSnapshot?: (snapshot: ViewSnapshot) => void;
   readonly onDone?: (reason: EditorExitReason) => void;

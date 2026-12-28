@@ -4,17 +4,26 @@ import assert from "node:assert/strict";
 // type. A lower theme ceiling catches any unconditional "zoom = 1" override.
 export async function sceneSizes(browser, url) {
   const page = await browser.newPage();
+  // The first-paint CI job builds Svelte and Vue. With all five dists built,
+  // --compiled-ports also exercises the other readers on their two profiles.
+  const hosts = ["svelte", "vue"];
+  if (process.argv.includes("--compiled-ports")) hosts.push("preact", "react", "angular");
   try {
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
-    for (const host of ["svelte", "vue"]) for (const mode of ["", "&presentation", "&token=0.6"]) {
+    page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+    page.on("requestfailed", request => errors.push(request.url() + " " + request.failure()?.errorText));
+    await page.setViewport({ width: 1440, height: 810 });
+    for (const host of hosts) for (const mode of ["", "&presentation", "&token=0.6"]) {
+      const native = host === "svelte" || host === "vue";
       await page.goto(url + "?sizes&host=" + host + mode);
-      await page.waitForSelector("#sequence figure svg.st-diagramSequence", { timeout: 12000 }).catch(e => {
-        throw Error(e.message + " " + errors.join(" "));
+      await page.waitForSelector(native ? "#sequence figure svg.st-diagramSequence" : "#archimate figure [data-scene-occurrence]", { timeout: 20000 }).catch(async e => {
+        throw Error([host, mode, e.message, await page.evaluate(() => document.body.innerText.slice(0, 600)), ...errors].join(" "));
       });
       for (const width of [1440, 1920]) {
         await page.setViewport({ width, height: width * 9 / 16 });
-        for (const profile of ["generic", "archimate", "process", "sequence"]) {
+        const profiles = native ? ["generic", "archimate", "process", "sequence"] : ["generic", "archimate"];
+        for (const profile of profiles) {
           const section = "#" + profile;
           for (const fullscreen of [false, true]) {
             const button = section + " button.st-diagramSceneFigure-fullscreen";

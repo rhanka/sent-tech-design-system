@@ -32,8 +32,15 @@ const server = await createServer({
   configFile: false, envDir: false,
   root: fileURLToPath(new URL("../../../../", import.meta.url)),
   plugins: [svelte(), vue()],
-  optimizeDeps: { noDiscovery: true, include: ["svelte", "svelte/internal/client", "vue", "@lucide/svelte"] },
-  server: { host: "127.0.0.1", port: 0 },
+  optimizeDeps: { noDiscovery: true, include: [
+    "svelte", "svelte/internal/client", "vue", "@lucide/svelte",
+    ...(process.argv.includes("--compiled-ports") ? [
+      "react", "react-dom/client", "react/jsx-runtime", "react-dom", "lucide-react",
+      "preact", "preact/hooks", "preact/jsx-runtime", "preact/compat", "lucide-preact",
+      "@angular/core", "@angular/platform-browser", "@angular/compiler", "@angular/common",
+    ] : []),
+  ] },
+  server: { host: "127.0.0.1", port: 0, watch: null },
 });
 let browser;
 try {

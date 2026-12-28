@@ -1,12 +1,13 @@
 // Run from the worktree root after building diagram-core and diagram-canvas.
 import { build } from "esbuild";
 import { createRequire } from "node:module";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { parse, compileScript } from "@vue/compiler-sfc";
+import { parse, compileScript, registerTS } from "@vue/compiler-sfc";
 import { compile } from "svelte/compiler";
 const require = createRequire(import.meta.url);
+registerTS(() => require("typescript"));
 const text = path => readFileSync(path, "utf8");
 const dir = import.meta.dirname;
 const [name, out, mode] = process.argv.slice(2);
@@ -51,7 +52,8 @@ function options(ssr) {
     plugins: [{ name: "components", setup(b) {
       b.onLoad({ filter: /\.vue$/ }, ({path}) => {
         const { descriptor } = parse(text(path), { filename: path });
-        const { content } = compileScript(descriptor, { id: path, inlineTemplate: true, templateOptions: { ssr } });
+        const { content } = compileScript(descriptor, { id: path, inlineTemplate: true, templateOptions: { ssr },
+          fs: { fileExists: existsSync, readFile: path => existsSync(path) ? text(path) : undefined } });
         return { contents: content, loader: "ts" };
       });
       b.onLoad({ filter: /\.svelte$/ }, ({path}) => ({
