@@ -626,32 +626,36 @@
     palette,
   ]);
 
-  const layoutInput = $derived<SceneLayoutInput>({
-    cache: layoutCache ?? ownedCache,
+  // Layout and paint resolve the same content, labels and legend options.
+  const sceneInput = $derived({
     document: semanticDocument,
     ...(view === undefined ? {} : { view }),
-    registry,
     flows: flowOptions,
-    flowTokens,
-    ...(bindings === undefined ? {} : { bindings }),
     presentation: effectivePresentation,
     ...(iconBindings === undefined ? {} : { iconBindings }),
     strictIcons,
     ...(depthParityStart === undefined ? {} : { depthParityStart }),
     resolveGlyph: resolveGlyph as typeof getDiagramGlyph,
     measureLines: lineMeasurer,
-    collapsed: collapsedNow,
-    ...(supportsAuthoredGeometry && authoredGeometry !== undefined ? { authoredGeometry } : {}),
-    ...(effectiveHints === undefined ? {} : { hints: effectiveHints }),
     ...(legend === undefined ? {} : { legend }),
     ...textOptions,
     ...(legendLabels === undefined ? {} : { legendLabels }),
     ...(palette === undefined ? {} : { palette }),
     metrics: effectiveMetrics,
-    ...(rowPack === undefined ? {} : { rowPack }),
-    ...(layoutWidth === undefined ? {} : { targetWidth: layoutWidth }),
     ...(portraitActive ? { compactPortrait: true } : {}),
     ...(foldableCards ? { foldableCards: true } : {}),
+  });
+  const layoutInput = $derived<SceneLayoutInput>({
+    ...sceneInput,
+    cache: layoutCache ?? ownedCache,
+    registry,
+    flowTokens,
+    ...(bindings === undefined ? {} : { bindings }),
+    collapsed: collapsedNow,
+    ...(supportsAuthoredGeometry && authoredGeometry !== undefined ? { authoredGeometry } : {}),
+    ...(effectiveHints === undefined ? {} : { hints: effectiveHints }),
+    ...(rowPack === undefined ? {} : { rowPack }),
+    ...(layoutWidth === undefined ? {} : { targetWidth: layoutWidth }),
     ...(portraitScale === undefined ? {} : { minReadableScale: portraitScale }),
   });
 
@@ -733,24 +737,9 @@
   const scene = $derived<SceneModel | undefined>(
     layoutResult.status === "laid-out"
       ? resolveSceneAtPaintZoom(layoutResult, {
-          document: semanticDocument,
-          ...(view === undefined ? {} : { view }),
-          presentation: effectivePresentation,
-          ...(portraitActive ? { compactPortrait: true } : {}),
-          ...(foldableCards ? { foldableCards: true } : {}),
+          ...sceneInput,
           ...(onRouteLabels || portraitActive ? { onRouteLabels: true } : {}),
-      ...(iconBindings === undefined ? {} : { iconBindings }),
-      strictIcons,
-      ...(depthParityStart === undefined ? {} : { depthParityStart }),
-      ...(legend === undefined ? {} : { legend }),
-      ...textOptions,
-      ...(legendLabels === undefined ? {} : { legendLabels }),
-      ...(palette === undefined ? {} : { palette }),
-      resolveGlyph,
-          measureLines: lineMeasurer,
-          flows: flowOptions,
-          metrics: effectiveMetrics,
-        }, { ...sceneFitInput }, isFlowScene)
+        }, sceneFitInput, isFlowScene)
       : undefined,
   );
   const sceneRects = $derived<ReadonlyMap<string, Rect>>(scene === undefined ? new Map() : rectsOf(scene));
@@ -1929,8 +1918,7 @@
                   {#each edgeLabel.lines as line, lineIndex (lineIndex)}{edgeLabel.spaceBefore?.[lineIndex] ? " " : ""}<span>{line}</span>{/each}
                 {/if}
               </div>
-            {/each}
-            {#if scene.linkLegend && !scene.linkLegend.belowFrame}
+            {/each}{#if scene.linkLegend && !scene.linkLegend.belowFrame}
               {@render automaticLegend(scene.linkLegend)}
             {/if}{#if scene.processLegend !== undefined}
               <aside
@@ -1959,8 +1947,7 @@
         </div>
       </div>
     </div>
-  </div>
-  {#if scene?.linkLegend?.belowFrame}
+  </div>{#if scene?.linkLegend?.belowFrame}
     {@render automaticLegend(scene.linkLegend)}
   {/if}
   {#if editorPhase !== "idle"}

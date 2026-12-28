@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:b6e7a700ade91cfbc62756227834189d5d10471cd4cefc48a62d3ccf37b08fd3",
-  "entryDigest": "sha256:fdc29025e1dbf4422bfc1f29a051a6af224511b654ac779477dba470b83b9671",
+  "digest": "sha256:99688201781857a93999f4803c852ebf2ff8d957702a092fef54fc9bf41bed0d",
+  "entryDigest": "sha256:9d4abd6b901316c6454184f7543b0b44652fc48366d87883c10ce0c001d8f93b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -7013,6 +7013,10 @@
                   "pocket"
                 ]
               },
+              "belowFrame": {
+                "const": true,
+                "description": "Render after the viewport in CSS pixels, independently of pan and zoom."
+              },
               "entityMarks": {
                 "description": "Conditional entity marks (proposed status, folded `[+]` zone); omitted when none apply.",
                 "items": {
@@ -12641,6 +12645,10 @@
                   "free-cell",
                   "pocket"
                 ]
+              },
+              "belowFrame": {
+                "const": true,
+                "description": "Render after the viewport in CSS pixels, independently of pan and zoom."
               },
               "entityMarks": {
                 "description": "Conditional entity marks (proposed status, folded `[+]` zone); omitted when none apply.",
@@ -18982,6 +18990,10 @@
                   "free-cell",
                   "pocket"
                 ]
+              },
+              "belowFrame": {
+                "const": true,
+                "description": "Render after the viewport in CSS pixels, independently of pan and zoom."
               },
               "entityMarks": {
                 "description": "Conditional entity marks (proposed status, folded `[+]` zone); omitted when none apply.",

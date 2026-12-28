@@ -538,7 +538,7 @@ verifyEmittedGraph(
 const entrypoint = "index.html";
 copyFileSync(join(domDir, "dossier-shell.html"), join(kitDir, entrypoint));
 
-// Drop unused --st-component-*, --st-foundation-*, and --st-terminal-*
+// Drop unused component, foundation, terminal and typography token
 // declarations in the standalone Focus kit CSS when no rule, JS module, or
 // lazy profile painter references them (keeping all semantic tokens, all
 // dynamic component namespaces, and transitive var() dependencies intact).
@@ -552,7 +552,7 @@ copyFileSync(join(domDir, "dossier-shell.html"), join(kitDir, entrypoint));
   const usedNamespaces = new Set();
   const usedTokens = new Set();
   const isPrunable = (prop) => {
-    if (prop.startsWith("--st-foundation-") || prop.startsWith("--st-terminal-")) return true;
+    if (prop.startsWith("--st-foundation-") || prop.startsWith("--st-terminal-") || prop.startsWith("--st-typography-")) return true;
     const match = /^--st-component-([a-zA-Z0-9]+)-/.exec(prop);
     return match !== null && !dynamicNamespaces.has(match[1]);
   };

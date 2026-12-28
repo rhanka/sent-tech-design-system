@@ -2067,22 +2067,7 @@ export function resolveSceneAtPaintZoom(
 
 /** §5.1 / BF-2 fit of the scene bounds, as `cameraFit` computes it on the `FIT_QUANTUM` grid. */
 export function sceneFit(input: SceneCameraInput): CameraFit {
-  return cameraFit({
-    ...(input.bounds === undefined ? {} : { bounds: input.bounds }),
-    viewWidth: input.viewWidth,
-    windowHeight: input.windowHeight,
-    ...(input.portrait ? { portrait: true } : {}),
-    ...(input.architecture ? { architecture: true } : {}),
-    ...(input.narrowFrame ? { narrowFrame: true } : {}),
-    ...(input.viewHeight === undefined ? {} : { viewHeight: input.viewHeight }),
-    ...(input.scrollbarHeight === undefined ? {} : { scrollbarHeight: input.scrollbarHeight }),
-    ...(input.maxDisplayScale === undefined ? {} : { maxDisplayScale: input.maxDisplayScale }),
-    ...(input.minReadableScale === undefined ? {} : { minReadableScale: input.minReadableScale }),
-    ...(input.unconstrained === undefined ? {} : { unconstrained: input.unconstrained }),
-    ...(input.fitFullWidth === undefined ? {} : { fitFullWidth: input.fitFullWidth }),
-    ...(input.fitToWindow === undefined ? {} : { fitToWindow: input.fitToWindow }),
-    zoomQuantum: FIT_QUANTUM,
-  });
+  return cameraFit({ ...input, zoomQuantum: FIT_QUANTUM });
 }
 
 /**
