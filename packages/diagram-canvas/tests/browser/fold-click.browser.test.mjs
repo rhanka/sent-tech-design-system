@@ -96,10 +96,11 @@ try {
         const key = await page.evaluate(() => window.foldTest.foldKey);
         await page.waitForFunction(() => window.foldTest.click?.frame !== undefined
           && window.foldTest.click?.feedback !== undefined, { timeout: 8_000 });
-        const sample = await page.evaluate(before => ({
+        const sample = await page.evaluate((before, key) => ({
           ...window.foldTest.click,
           workerJobs: window.foldWorkerTrace.started.length - before,
-        }), before);
+          requestedLayout: window.foldWorkerTrace.started.slice(before).includes(key),
+        }), before, key);
         if (button === "open") {
           assert.equal(await page.$eval(zone, element => element.getAttribute("aria-expanded")), "true");
         }
@@ -108,11 +109,13 @@ try {
         // request a worker layout with their own fold key.
         if (button === "open" || button === "unfolded") {
           assert.equal(sample.ack, "pending", `${host} ${button} click should acknowledge while its layout is in flight`);
+          assert.equal(sample.requestedLayout, true, `${host} ${button} click should request its own layout`);
         } else {
           // The folded preset is cached by the first render and the components
           // preset by its prewarm, so both clicks are served without an engine
           // run: no in-flight phase, the repaint IS the acknowledgment.
           assert.equal(sample.ack, "repaint", `${host} ${button} click should be served from the fold cache`);
+          assert.equal(sample.requestedLayout, false, `${host} ${button} click should reuse its layout`);
         }
         samples[button] = { ack: sample.ack, feedback: Math.round(sample.feedback), frame: Math.round(sample.frame) };
         console.log(host, button, samples[button], `jobs before/after ${before}/${before + sample.workerJobs}`);
