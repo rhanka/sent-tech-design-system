@@ -34,8 +34,8 @@ export function measureRenderedSceneFont(frame: HTMLElement, scene: SceneModel, 
   const root = getComputedStyle(card);
   const selectors = { kicker: '.st-diagramCard-kicker', title: '.st-diagramCard-title',
     body: '.st-diagramCard-line, .st-diagramZone-subtitle', footer: '.st-diagramCard-footer, .st-diagramZone-footer' };
-  // A folded container can paint at 24px. Leaf layout starts at the
-  // card's theme size and scales its own probes for smaller title retries.
+  // A folded container can paint at 24px. Measure leaf titles at the
+  // theme size so their line breaks agree with the painted text.
   const leafTitle = overflow ?? (root.getPropertyValue('--st-diagramScene-measureLeafTitle').trim() === '1'
     ? frame.querySelector<HTMLElement>('[data-scene-kind="card"] .st-diagramCard-title')
     : null);

@@ -16,6 +16,7 @@ import {
   shippedExecutorBindings,
 } from "../../diagram-canvas/tests/scene-host-fixtures.js";
 import { expectConnectorPaint, scenePaintOrder } from "../../diagram-canvas/tests/host-support/connectorHostContract.js";
+import { atlasTitles, expectAtlasTitles } from "../../diagram-canvas/tests/host-support/atlasTitles.js";
 import { flowFixture, flowMeasure } from "../../diagram-canvas/test-support/flowFixture.js";
 import { legendWordLocales, legendWordsCases } from "../../diagram-canvas/test-support/legendWordsFixture.js";
 import { nestedZoneFixture } from "../../diagram-canvas/test-support/nestedZoneFixture.js";
@@ -74,6 +75,13 @@ for (const host of ["base", "numbered-flow"] as const) {
   const hostProps = (props: DiagramSceneFigureProps): DiagramSceneFigureProps => host === "base" ? props : { ...props, flows: { fanOutMax: 4 } };
 
   for (const locale of legendWordLocales) {
+    it(`${locale} Vue ${host} keeps the Atlas title size`, async () => {
+      const props = atlasTitles(locale);
+      const { container } = render(hostProps(props));
+      await tick();
+      expectAtlasTitles(container, props);
+    });
+
     it.each(legendWordsCases(locale))(`${locale} Vue ${host}: $name`, async ({ props, rows, authored }) => {
       const { container } = render(hostProps(props));
       await tick();

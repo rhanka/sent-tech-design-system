@@ -6,6 +6,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { legendWordLocales, legendWordsCases } from "../../diagram-canvas/test-support/legendWordsFixture.js";
 import { DiagramSceneFigure } from "../dist/index.js";
 import { diagramTextRows } from "../dist/DiagramSceneFigure.js";
+import { atlasTitles, expectAtlasTitles } from "../../diagram-canvas/tests/host-support/atlasTitles.js";
 
 TestBed.initTestEnvironment(BrowserTestingModule, platformBrowserTesting());
 afterEach(() => {
@@ -29,6 +30,15 @@ it.each(legendWordLocales.flatMap(legendWordsCases).filter(test => !test.authore
   }
   fixture.destroy();
   expect(root.querySelector("figure")).toBeNull();
+});
+
+it.each(legendWordLocales)("%s Angular keeps the Atlas title size", locale => {
+  const props = atlasTitles(locale);
+  const fixture = TestBed.createComponent(DiagramSceneFigure);
+  for (const [key, value] of Object.entries(props)) fixture.componentRef.setInput(key, value);
+  fixture.detectChanges();
+  expectAtlasTitles(fixture.nativeElement, props);
+  fixture.destroy();
 });
 
 it("tracks page language until the host specifies a language", async () => {

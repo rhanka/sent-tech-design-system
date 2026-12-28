@@ -48,6 +48,7 @@ try {
             return {
               text: text.textContent,
               font: font.font,
+              fontSize: parseFloat(font.fontSize),
               bounds: bounds.toJSON(),
               rect: rect.toJSON(),
               fits: rect.width > 0 && rect.height > 0
@@ -87,7 +88,9 @@ try {
         assert.ok(result.portraitScreen, `${name} portrait button should show a screen`);
         if (scene === "atlas") {
           assert.equal(result.title.map((line) => line.text).join(" "), "Coordination interservices des demandes urgentes");
+          assert.ok(result.title.length >= 2 && result.title.length <= 3, name);
           for (const line of result.title) {
+            assert.equal(line.fontSize, 32, name);
             if (line.lines !== 1 || !line.fits) failures.push(`${name} title line ${JSON.stringify(line)}`);
           }
           for (const [index, line] of result.title.entries()) {
