@@ -1,7 +1,7 @@
 {
   "componentId": "button",
   "contractSource": "derived",
-  "digest": "sha256:ab48312568dfe71afb8e96ec4041739b5e2d2029751bbf8c39427ffb2b7ac1e5",
+  "digest": "sha256:c7b3a269ea75ac0c0f7f26cdfeadb2a2baf467b5c337cad28302ec4a2649b156",
   "entryDigest": "sha256:42b5e6ab23497475c08ed45b3360daf29f053d8c040cfe3a395a4bcc881f4b1a",
   "format": "component-contract/v1",
   "frameworks": {
@@ -69,6 +69,7 @@
               "arrow-up",
               "arrow-down",
               "move",
+              "pawn",
               "chevron-up",
               "zoom-out",
               "zoom-in",

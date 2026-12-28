@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:e8193bbe331bc65cc401db6b16e4c34c1d14e1a9807049787502c051ba003efa",
+      "digest": "sha256:c0c89d20096144c9d253f53c77f9b420ea20721a45331bfe7632fd0344f02fc5",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/Icon.ts",
@@ -40,7 +40,7 @@
     "en": "DS-prescribed icon set, addressed by frozen names (IconName).",
     "fr": "Jeu d'icônes prescrit par le DS, adressé par noms gelés (IconName)."
   },
-  "digest": "sha256:a096c9c6b424d6305c002fe1ebc2edf371383eed6c379cf4b00fec6b26029109",
+  "digest": "sha256:1b886e6e913aac2b8cfceef87d69f11893407889a063255504b677a5d90246ea",
   "displayName": "Icon",
   "format": "component-entry/v1",
   "frameworks": [

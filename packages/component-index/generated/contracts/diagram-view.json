@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-view",
   "contractSource": "derived",
-  "digest": "sha256:3a136c3e9903452e4d8af6e9a4a5ba34311960f524cc3b9008189bb53532a470",
-  "entryDigest": "sha256:28842fcdbedb2e8d30df7839f9d2710c289120e7190d523fe9f8bcef62b4722f",
+  "digest": "sha256:4f4e02e82a92758317c987a6fc62c2a9581db7520a7224184d9a1d820397270a",
+  "entryDigest": "sha256:4c776eafececf443bfe21da3f8e077adc39907d487d43710f3c7552c26b1cec6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -9095,7 +9095,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d775cf871d0d6cd2bcb59779035e9f3089459054114ec01876be75756f42fead",
+        "declarationDigest": "sha256:76d4a3af5b8102dbdfdc05d0b54902fde1a295ef89091e66db9195d2714b35cb",
         "declarationPath": "packages/diagram-canvas/dist/views/host.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DiagramViewProps",
@@ -18072,7 +18072,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:29983bc874d6f46e703dd8f021c2b6444dc320c409a8d9225c66874dc1ebe5f4",
+        "declarationDigest": "sha256:c291b5fef9b88af513fbb18482b39488de6879ee82703afd6e9ae587e1646ba0",
         "declarationPath": "packages/components-vue/dist/DiagramView.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramViewProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "avatar-group",
   "contractSource": "derived",
-  "digest": "sha256:ac30e11f66637ea073747f68c26da4d77d14d64c662227e1e3b2d39356c0ee77",
+  "digest": "sha256:4761b4de138e426db97b4afc2a1ea7c064df4296c1bae76850a69b45353474e8",
   "entryDigest": "sha256:83ef1472ae52fab1f6bc82f87971bc2003a1994ba177af4f1348cd41fb31ac4a",
   "format": "component-contract/v1",
   "frameworks": {
@@ -200,7 +200,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:8b1a9b66b7a167a7062d85677d02c060cf0815e050a1c4eff5eea053b186d7e8",
+        "declarationDigest": "sha256:6ae1a982bf04f4a2d1a0b2245f7fdc635662181485fac04c70e2e1d67a940e59",
         "declarationPath": "packages/components-vue/dist/AvatarGroup.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AvatarGroupProps",

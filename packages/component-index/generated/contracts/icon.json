@@ -1,8 +1,8 @@
 {
   "componentId": "icon",
   "contractSource": "derived",
-  "digest": "sha256:b8ac4c15e8e78cee529bda5b53b87926c4f3b26a624428081deb1dc9852147ee",
-  "entryDigest": "sha256:a096c9c6b424d6305c002fe1ebc2edf371383eed6c379cf4b00fec6b26029109",
+  "digest": "sha256:7bed2d5abb0f9c7aa38c9556b49489d835cbc0b03ebce0f571f1f7dfadfad960",
+  "entryDigest": "sha256:1b886e6e913aac2b8cfceef87d69f11893407889a063255504b677a5d90246ea",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -71,6 +71,7 @@
               "arrow-up",
               "arrow-down",
               "move",
+              "pawn",
               "chevron-up",
               "zoom-out",
               "zoom-in",
@@ -105,7 +106,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a571212100892c9432485b5c55e3512701f4aa7213c5b0a9593af2bd552221c3",
+        "declarationDigest": "sha256:2db8dcd58fb9930f66052e5fec10b7f88bc5921a4c306d20534ade0be2e5c4be",
         "declarationPath": "packages/components-angular/dist/Icon.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "IconProps",
