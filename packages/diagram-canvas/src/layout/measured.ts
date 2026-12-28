@@ -4501,7 +4501,7 @@ function layoutMeasuredPass(
       }
     }
     const architecture = chooseFaces && !parallelChannel && !combPlan && !layerStack
-      ? architectureRoutes(rects, portraitBarriers, requests, finalDocks, routeSpacing, borderClearance, portPitch, portraitSpec, nativeComposed, nativeComposed ? 2 * routeSpacing : borderClearance, nativeComposed ? (id) => kinds.get(id) !== "leaf" : undefined)
+      ? architectureRoutes(rects, portraitBarriers, requests, finalDocks, routeSpacing, borderClearance, portPitch, portraitSpec, nativeComposed, nativeComposed ? 2 * routeSpacing : borderClearance, (id) => kinds.get(id) !== "leaf")
       : undefined;
     if (architecture) {
       // Only discard south-U container demand when architectureRoutes actually ran.
