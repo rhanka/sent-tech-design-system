@@ -307,7 +307,9 @@
       "destination": "packages/graph/tests/golden/cdp-harness.mjs",
       "gitBlob": "a0f7dd6d80e5e19721a70381cff98a2a386942d8",
       "sha256": "53f1542c2bd34156009890a55b7eaf2bf2bfe9867380d2dcfab0b006fc2f23be",
-      "status": "copied-byte-identical"
+      "status": "adapted-browser-cleanup",
+      "destinationSha256": "869db01e1205b5e907f5742c090fdac23a61b05ada72e64bd936b7e966f708ab",
+      "note": "Wait for Chrome to close before removing its profile and retry transient filesystem errors in the shared browser test cleanup."
     },
     {
       "repository": "engram",

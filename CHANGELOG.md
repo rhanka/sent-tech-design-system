@@ -7,6 +7,10 @@
 - In `@sentropic/diagram-canvas` 0.37.0, `edit`, `done` and `editorError` moved from `DEFAULT_SCENE_LABELS` to the result of `resolveSceneEditorLabels(locale, overrides)`. Both exports are available from `@sentropic/diagram-canvas/diagramSceneModel`.
 - Canvas 0.37.0, Svelte 0.76.0, React 0.42.0, Preact 0.3.0, Angular 0.42.0, Elements 0.27.0 and Vue 0.69.0-next.0 ship together after the site controls. React and Angular now export `DiagramSceneFigure` for the same Atlas and ArchiMate scenes as Preact. Angular uses the Preact figure in the browser and renders the accessible description on the server. The Vue release remains on `next`.
 
+## Unreleased — Preact 0.2.3
+
+- `@sentropic/design-system-preact` 0.2.3 carries the same components and styles as the unpublished `preact-v0.2.2` tag. The release checks now wait for Chrome to close and retry profile removal after transient filesystem errors.
+
 ## Unreleased — Angular Modal defaults
 
 - **Breaking change.** An open Angular `Modal` now locks body scrolling and ignores backdrop clicks by default, matching React, Preact and Vue. To retain the previous behavior, set `[closeOnOutsideClick]="true" [lockScroll]="false"` on `<st-modal>` and handle `(close)`.

@@ -38,11 +38,11 @@
  *            SMOKE_CDP_PORT (default 9333),
  *            PR447_PREVIEW_DIR (PNG destination)
  */
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PageSession, buildFixture, ensureBrowser, serve, withThemeStylesheet } from "./lib/harness.mjs";
+import { PageSession, buildFixture, cleanupBrowser, ensureBrowser, serve, withThemeStylesheet } from "./lib/harness.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PACKAGE_DIR = resolve(HERE, "..", "..");
@@ -283,10 +283,9 @@ async function main() {
       console.log("Visual parity passed (Preact screens vs Svelte baselines)");
     }
   } finally {
-    try { if (page !== undefined) await page.close(); } catch { /* already closed */ }
-    try { if (chrome !== undefined) chrome.kill("SIGKILL"); } catch { /* already dead */ }
-    try { if (server !== undefined) server.close(); } catch { /* already closed */ }
-    if (process.env.KEEP_PR447_WORK !== "1") rmSync(work, { recursive: true, force: true });
+    await cleanupBrowser({
+      session: page, server, chrome, directories: process.env.KEEP_PR447_WORK === "1" ? [] : [work],
+    });
   }
 }
 
