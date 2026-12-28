@@ -74,7 +74,7 @@ export function createDossierDiagram(
   const { layout, expanded, title } = diagram;
   // Validate companion coordinates in their original language above. Only a
   // requested relationship key needs a localized print layout.
-  const legendLocale = expanded.scene.linkLegend?.entries.some(entry => entry.archimate)
+  const legendLocale = expanded.scene.linkLegend?.entries.some(entry => entry.key.startsWith("archimate:"))
     ? resolveSceneLocale(layout.document.profileRefs, undefined, language)
     : undefined;
   const print = legendLocale !== undefined && legendLocale !== (expanded.scene.legendLanguage ?? "en")

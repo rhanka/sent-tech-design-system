@@ -105,9 +105,9 @@ export interface LinkLegendStyleKey {
 }
 
 export interface LinkLegendEntry extends LinkLegendStyleKey {
-  /** A connector style triple or `archimate:<relationship type>`. */
+  // ArchiMate uses its own notation key instead of a generic connector triple.
+  /** Deterministic key: `<strokeStyle>:<arrowhead>:<emphasis>`. */
   readonly key: string;
-  readonly archimate?: ArchimateRelationSpec;
   /** Human-readable label shown beside the sample swatch. */
   readonly label: string;
   /** Count of visible connectors using this style in the current fold state. */
@@ -428,7 +428,9 @@ export function measureSceneLinkLegend(input: MeasureSceneLinkLegendInput): Meas
     for (const type of [...relations.keys()].sort()) {
       const { spec, count } = relations.get(type)!;
       linkRows.push({
-        key: `archimate:${type}`, archimate: spec, label: names?.[type] ?? type, count,
+        // Keep the projected row serializable in the existing legend contract.
+        key: `archimate:${type}:${spec.style.source ?? ""}:${spec.style.target ?? ""}`,
+        label: names?.[type] ?? type, count,
         strokeStyle: spec.style.line ?? "solid", arrowhead: spec.style.target ? "arrow" : "none", emphasis: "default",
       });
     }
@@ -613,19 +615,19 @@ export function linkLegendBoxStyle(legend: SceneLinkLegend, opacity?: number): s
 
 // Source and target glyphs in the shared 44 × 16 legend viewport. Keep
 // serving (open), triggering (filled) and specialization (hollow) distinct.
-const sourceHeads: Partial<Record<ArchimateHeadKind, string>> = {
-  "diamond-filled": "M2 8L10 3L18 8L10 13Z",
-  "diamond-hollow": "M2 8L10 3L18 8L10 13Z",
-  dot: "M2 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0",
-  "open-sm": "M10 4L2 8L10 12",
-};
-const targetHeads: Partial<Record<ArchimateHeadKind, string>> = {
-  arrow: "M31 2L42 8L31 14Z",
-  triangle: "M31 2L42 8L31 14Z",
-  open: "M31 2L42 8L31 14",
-  "open-sm": "M34 4L42 8L34 12",
-  half: "M31 2L42 8",
-};
+const sourceHeads = new Map<string, string>([
+  ["diamond-filled", "M2 8L10 3L18 8L10 13Z"],
+  ["diamond-hollow", "M2 8L10 3L18 8L10 13Z"],
+  ["dot", "M2 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"],
+  ["open-sm", "M10 4L2 8L10 12"],
+] satisfies [ArchimateHeadKind, string][]);
+const targetHeads = new Map<string, string>([
+  ["arrow", "M31 2L42 8L31 14Z"],
+  ["triangle", "M31 2L42 8L31 14Z"],
+  ["open", "M31 2L42 8L31 14"],
+  ["open-sm", "M34 4L42 8L34 12"],
+  ["half", "M31 2L42 8"],
+] satisfies [ArchimateHeadKind, string][]);
 
 /**
  * Inline SVG swatch geometry for a legend entry. Draws the sample line and
@@ -633,7 +635,7 @@ const targetHeads: Partial<Record<ArchimateHeadKind, string>> = {
  * id-collision-free and DOM-identical.
  */
 export function linkLegendSwatchGeometry(
-  style: LinkLegendStyleKey & Pick<LinkLegendEntry, "archimate">,
+  style: LinkLegendStyleKey & { readonly key?: string },
   widths?: Pick<LayoutMetrics, "linkStrokeWidth" | "linkRelatedStrokeWidth" | "linkEmphasisStrokeWidth">,
 ): LinkLegendSwatchGeometry {
   const emphasized = style.emphasis === "emphasis";
@@ -641,12 +643,12 @@ export function linkLegendSwatchGeometry(
   const strokeWidth = connectorStrokeWidth(style, widths);
   const dashArray = connectorDashArray(style.strokeStyle);
   const tipX = LINK_LEGEND_SWATCH_WIDTH - 2;
-  if (style.archimate) {
-    const { source, target } = style.archimate.style;
+  if (style.key?.startsWith("archimate:")) {
+    const [, , source, target] = style.key.split(":");
     const diamond = source === "diamond-filled" || source === "diamond-hollow";
     const start = diamond ? 18 : source === "dot" ? 10 : 2;
     const end = target === "triangle" || target === "arrow" ? tipX - 11 : tipX;
-    const heads = [source && sourceHeads[source], target && targetHeads[target]].join("");
+    const heads = [source && sourceHeads.get(source), target && targetHeads.get(target)].join("");
     return {
       viewBox: `0 0 ${LINK_LEGEND_SWATCH_WIDTH} ${LINK_LEGEND_SWATCH_HEIGHT}`,
       width: LINK_LEGEND_SWATCH_WIDTH, height: LINK_LEGEND_SWATCH_HEIGHT,
