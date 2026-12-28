@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Graph 0.5.1
+
+- `@sentropic/graph` reads `ENGRAM_RENDER_BACKEND` once per renderer to select the WebGL instancing canary.
+
 ## Unreleased — Scene 0.1.1
 
 - `@sentropic/scene` uses native JavaScript private fields and methods for glyph caches, drawing buffers and canvas lifecycle handlers. The public `GlyphAtlas` and `GLRenderer` APIs, optional font fallbacks and caller-owned quality storage are unchanged. Keep the original instances when calling their methods.

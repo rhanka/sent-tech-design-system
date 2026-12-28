@@ -90,7 +90,7 @@
   "dependencies": {
     "@sentropic/design-system-themes": "0.23.3",
     "@sentropic/diagram-canvas": "0.37.0",
-    "@sentropic/graph": "0.5.0",
+    "@sentropic/graph": "0.5.1",
     "@sentropic/design-system-rich-text": "0.1.1"
   },
   "peerDependencies": {

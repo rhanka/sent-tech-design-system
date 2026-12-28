@@ -25,9 +25,13 @@ test("reject a moved release and changes in content, kind, path or size", async 
   assert.throws(() => verifyAsset(entry, bytes));
 });
 
-test("queue identity comes from the response and only a valid zero total means empty", () => {
+test("queue identity comes from the response and only a valid zero total means empty", async () => {
+  const entry = manifest.assets.find(asset => asset.kind === "reconciliation-candidates");
+  const bytes = await readStagedAsset(entry);
+  verifyAsset(entry, bytes);
+  const { schema } = JSON.parse(bytes);
   const row = { id: "r", candidate_id: "l", canonical_id: "c" };
-  const q = { schema: "engram_ontology_reconciliation_candidates_response_v1", items: [row], total: 1 };
+  const q = { schema, items: [row], total: 1 };
   const page = decodeQueue(q);
   assert.equal(page.items[0].rowId, "r");
   assert.equal(page.items[0].leftId, "l");

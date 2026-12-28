@@ -49,7 +49,7 @@
       "gitBlob": "ace049eeddcc4467ac0e103cde9466d7eb0805aa",
       "sha256": "2e336ec40b2a4febb1b1cef53ca2e411fb6817fbb55ba9fe99ace6db83949092",
       "status": "adapted-gd-m2-processing",
-      "destinationSha256": "7f10a96637e2b692b6b0d3471532251b806e5b35178491264edc20daaf3e2918",
+      "destinationSha256": "0663e2e63752daa199590de47263749160a393d7b9db23b23bc3766eddbed6cd",
       "note": "GD-M2-PROCESSING: LayoutOutcome/toPositions/force-fa2/hierarchy-aware adaptation; prior M1 source hash kept in sha256; diagram-vue: add engine and presentation public entry points. GL-0 reserves version 0.4.0. GL-3 reserves 0.5.0. Studio S1. Expose scene, studio, studio/canvas and the Studio stylesheet."
     },
     {
@@ -180,7 +180,9 @@
       "destination": "packages/graph/src/renderer.ts",
       "gitBlob": "caa60b9f6b9f5bdae225b46eaacfdba64c21da08",
       "sha256": "d32e89a41928677776bee5db2f316ebef033092754e83bb004539f681b8da0c3",
-      "status": "copied-byte-identical"
+      "status": "adapted-engram-rename",
+      "destinationSha256": "402b535916b4219e97bcaa629b470a522124d0b2bd4b001c823e525f20bdf7a0",
+      "note": "Use the Engram renderer backend flag and resolve it once per renderer."
     },
     {
       "repository": "engram",
@@ -208,7 +210,7 @@
       "gitBlob": "fb781e30219e7620427c9c01f864452842e1b1c1",
       "sha256": "5fd7ac26581ccdb86586cdb37ed5c8e952942411707d8dc2256209e8b1e7e541",
       "status": "adapted-gd-m2-processing",
-      "destinationSha256": "0955bccd22e3ed520c2d1295ab4d93dd68bbc8e255f3807bda406ca94cd20c30",
+      "destinationSha256": "31bd5f61554f2f534d6ff8af31d02b4ae3b70527384d7d201a553c378760e274",
       "note": "GD-M2-PROCESSING: LayoutOutcome/toPositions/force-fa2/hierarchy-aware adaptation; engram octilinear route style (EdgeRouteStyle \"octilinear\", code 5) merged 2026-09; sha256 = engram origin/HEAD source"
     },
     {
@@ -240,7 +242,9 @@
       "destination": "packages/graph/src/webgl-shapes.ts",
       "gitBlob": "4da0e5a877211c77e60502729d51beb5e0bc8edb",
       "sha256": "7e7184d8384eb8d9f24dcf9970e4d42b063cff173d3479c660b0c4b0f7ebeac4",
-      "status": "copied-byte-identical"
+      "status": "adapted-engram-rename",
+      "destinationSha256": "11db8a5c53fbf5e7e791c6f729575800e49e91eb5317ef6af651d0dc01c33a36",
+      "note": "Use the Engram renderer backend flag."
     },
     {
       "repository": "engram",
@@ -286,7 +290,7 @@
       "gitBlob": "7c13a79269cef72a6144b6f7f3d9d79cf240b572",
       "sha256": "d255d04a29f2ae4145c28bd396af463e11b57fb844f6c7039bf1676d03dc9888",
       "status": "adapted-r7-positioned-primitives",
-      "destinationSha256": "e5f7034d65110524de4ace62ffe9084aeeb06d4ba17fd2fa658cc7c6eb6008fe",
+      "destinationSha256": "dd7116b3fa263874941716c8927598a6a3c5b7703867f464b2dc4010338a728e",
       "note": "GL-0 records the SVG comparison and measured tolerances. GL-3 records the connector comparison and tolerances."
     },
     {
@@ -349,7 +353,9 @@
       "destination": "packages/graph/tests/golden/fixtures.mjs",
       "gitBlob": "18a60f906446b8fc4eb416537a65efebb3833877",
       "sha256": "d4f341064dd835a5a105e9f6f3c8bd3dc23cba4ad309c1eb2d2e16045caff357",
-      "status": "copied-byte-identical"
+      "status": "adapted-engram-rename",
+      "destinationSha256": "c6f954c79616ca34bf4394328fbfd1ea352c5422a7d57155d1f8531756f37986",
+      "note": "Use the Engram state directory in the golden fixture source reference."
     },
     {
       "repository": "engram",

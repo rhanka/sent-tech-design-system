@@ -1,6 +1,6 @@
 import type { Candidate, Citation, Graph, StudioDataset } from "@sentropic/graph/studio";
 
-// The pinned studio-bundle-v2 release still emits this schema.
+// Remove when Engram publishes its bundle again.
 const QUEUE_SCHEMA = "engram_ontology_reconciliation_candidates_response_v1";
 const id = (x: unknown): x is string => typeof x === "string" && x.trim().length > 0;
 const list = (x: unknown) => x === undefined || (Array.isArray(x) && x.every(id));
