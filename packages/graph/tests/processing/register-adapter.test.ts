@@ -202,6 +202,11 @@ describe("fast-layout environment (tranche 2)", () => {
 
     process.env.ENGRAM_FAST_LAYOUT = "1";
     expect(sentropicFastLayoutEnabled()).toBe(false);
+    process.env.SENTROPIC_FAST_LAYOUT = "0";
+    expect(sentropicFastLayoutEnabled()).toBe(false);
+    process.env.SENTROPIC_FAST_LAYOUT = "1";
+    process.env.ENGRAM_FAST_LAYOUT = "0";
+    expect(sentropicFastLayoutEnabled()).toBe(true);
   });
 
   it("an explicit iterations always wins over the environment", () => {

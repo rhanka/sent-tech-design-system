@@ -54,7 +54,7 @@ const OUT_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "__out__
 // ---------------------------------------------------------------------------
 // The demo scene: main (12 commits) + 8 branches (overlapping intervals that
 // force lane REUSE: 8 branches fit in 4 branch lanes) + 4 sessions. Node /
-// edge model mirrors Engram’s agent-stats project graph (#257):
+// edge model mirrors `engram agent-stats project-graph` (#257):
 // commit-parent child→parent, branch-head branch→tip, produced session→commit.
 // ---------------------------------------------------------------------------
 

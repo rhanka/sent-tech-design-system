@@ -565,7 +565,7 @@ export function renderNotices({ rootDir = root, lock, sources, scanners, upstrea
       "Hors de ces deux sections, et déclaré dans le dépôt lui-même : " +
         copies +
         "d'un paquet amont MIT du même propriétaire (`rhanka/sentropic`). " +
-        (adapted.length ? `${adapted.length} de ces fichiers ont été adaptés. ` : "") +
+        (adapted.length ? `${adapted.length} de ces fichiers ont été adaptés uniquement pour adopter le nom Engram. ` : "") +
         "Les fichiers, leur empreinte SHA-256 et les écarts assumés sont dans " +
         "`TRANSPLANT.sha256`, vérifié à chaque exécution des tests par " +
         "`scripts/citation-core-transplant.test.mjs` ; la notice MIT de l'amont est " +
