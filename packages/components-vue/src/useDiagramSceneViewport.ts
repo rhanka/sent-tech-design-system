@@ -3,7 +3,7 @@ import { clampZoom, DEFAULT_MIN_READABLE_SCALE, FIT_ASPECT, NARROW_FIT_ASPECT, i
 import { sceneCardMeasure, cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, type CardLineMeasure } from './diagramCardModel.js';
 import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_SCENE_TARGET_WIDTH, parseCssLengthPx, parseScale, resolveEdgeLabelSizeToken, resolveZoom, scaleEdgeLabelMeasurer, sceneFit, scenePlacement, WHEEL_ZOOM_RATE, ZOOM_STEP_RATIO, type SceneModel } from './diagramSceneModel.js';
 import { committedWorldScale, measureRenderedBounds, shouldRefitRenderedBounds } from './diagramRenderedBounds.js';
-import { measureRenderedSceneFont } from './diagramFontMeasure.js';
+import { measureRenderedSceneFont, type BrowserCardMeasure } from './diagramFontMeasure.js';
 import type { DiagramSceneFigureProps, DiagramSceneCamera } from './DiagramSceneFigure.types.js';
 
 /** Shared client measurement and camera policy for both Vue scene hosts. */
@@ -18,7 +18,7 @@ export function useDiagramSceneViewport(
     getPhone?: () => boolean,
 ) {
     const scene = computed(getScene);
-    const browserMeasure = shallowRef<CardLineMeasure>();
+    const browserMeasure = shallowRef<BrowserCardMeasure>();
     const measure = computed(() => sceneCardMeasure((props.measure === defaultCardMeasure ? undefined : props.measure) ?? browserMeasure.value ?? defaultCardMeasure));
     const tokenMetrics = shallowRef<Record<string, number>>({});
     const effectiveMetrics = computed(() => ({ ...tokenMetrics.value, ...props.metrics }));
@@ -110,6 +110,8 @@ export function useDiagramSceneViewport(
     const animating = () => transition?.animating() ?? false;
     function readRenderedBounds() {
         if (frameEl.value == null || scene.value === undefined || animating()) return;
+        const retry = browserMeasure.value?.refitOverflowingTitle?.(frameEl.value, scene.value);
+        if (retry) { browserMeasure.value = retry; return; }
         const readScale = committedWorldScale(frameEl.value, zoom.value);
         const strokeFloor = Math.min(DEFAULT_MIN_READABLE_SCALE, fit.value.minZoom, readScale);
         const bounds = measureRenderedBounds(frameEl.value, scene.value.bounds, zoom.value, strokeFloor);

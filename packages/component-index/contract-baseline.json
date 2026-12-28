@@ -501,15 +501,13 @@
     "status": "partial"
    },
    "react": {
-    "status": "none",
-    "reason": "absent: \"DiagramSceneFigure\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)"
+    "status": "partial"
    },
    "vue": {
     "status": "partial"
    },
    "angular": {
-    "status": "none",
-    "reason": "absent: \"DiagramSceneFigure\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)"
+    "status": "partial"
    }
   },
   "diagram-zone": {

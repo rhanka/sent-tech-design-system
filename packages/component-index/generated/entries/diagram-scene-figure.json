@@ -10,11 +10,19 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:7552e00aa94b15d3f626b204c593c713e0793b5b0aa1320f5315bd03c52b74d2",
+      "digest": "sha256:8520dfc2bccf3d73a9d7ebd84f5368788a46382758c6c8c7e2c28c2978687c7e",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/DiagramSceneFigure.svelte",
-      "version": "0.75.2"
+      "version": "0.76.0"
+    },
+    {
+      "channel": "source",
+      "digest": "sha256:7aa2021405d0279ac37618f8d5feeeb3312dae2a97061a5c1aef4e75f12c5b0f",
+      "framework": "react",
+      "package": "@sentropic/design-system-react",
+      "path": "packages/components-react/src/DiagramSceneFigure.tsx",
+      "version": "0.42.0"
     },
     {
       "channel": "source",
@@ -22,23 +30,33 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/DiagramSceneFigure.vue",
-      "version": "0.68.1-next.0"
+      "version": "0.69.0-next.0"
+    },
+    {
+      "channel": "source",
+      "digest": "sha256:5e6f64517989957504106efcf19dfe09e2aa3ed09aee1d9fae39371b07515a23",
+      "framework": "angular",
+      "package": "@sentropic/design-system-angular",
+      "path": "packages/components-angular/src/DiagramSceneFigure.ts",
+      "version": "0.42.0"
     }
   ],
   "description": {
     "en": "Diagram scene: measured diagram view with 16:9 row-pack autolayout, zoom capped at the maximum display size, fit to frame, fold transition and numbered flow navigation.",
     "fr": "Scène de diagramme : vue mesurée avec disposition automatique en rangées au format 16:9, zoom plafonné à la taille maximale d’affichage, ajustement au cadre, transition de repli et navigation de scénario numéroté."
   },
-  "digest": "sha256:f8f0ea4a3d2b56778868bd39f7cdee0e44127f61aa76362bf992b5b406f9d32e",
+  "digest": "sha256:3030e4f941d9a859d9b66487e84fb5bde7aa545c9c308e98e9d59ffbfb5b9df2",
   "displayName": "DiagramSceneFigure",
   "format": "component-entry/v1",
   "frameworks": [
     "svelte",
-    "vue"
+    "react",
+    "vue",
+    "angular"
   ],
   "parity": {
-    "angular": "missing",
-    "react": "missing",
+    "angular": "match",
+    "react": "match",
     "svelte": "source-of-truth",
     "vue": "match"
   },

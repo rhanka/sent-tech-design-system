@@ -1,8 +1,8 @@
 {
   "componentId": "decision-dossier",
   "contractSource": "derived",
-  "digest": "sha256:832bab6db6dd96fd92c20501c2daf8a226c5a4996fa452a3ccf1ee9514b5d322",
-  "entryDigest": "sha256:fc9edf22ae5e64d20c9a2e737d10a68e240376e4e4855a789429994f5bc421bb",
+  "digest": "sha256:0e78405d5d4ea4cd45f098a7929bf3de540800bfbacc2e07eebe73f058fb739d",
+  "entryDigest": "sha256:b5e2cab08bf342a29c9b0c6a7407b2c52e6a3f3061224f8172acb88c011debb3",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -16,11 +16,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:4e2e7c97b0a59bda8b579b811ec37a5dcd319e521e5da9d3d77a41cbe7a643e6",
+        "declarationDigest": "sha256:cdd33362ee17b3b86d268aaa42ac3ffb38c5d3b9c52c9e873cddcaea631b45ea",
         "declarationPath": "packages/components-angular/dist/DecisionDossier.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DecisionDossierProps",
-        "version": "0.41.2"
+        "version": "0.42.0"
       },
       "status": "none",
       "unresolved": [],
@@ -39,11 +39,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:49276bbe0d3c7e1a0767c3cf6d33d5299dd832d30d197573ab1006a88cd63dcc",
+        "declarationDigest": "sha256:a2c4c728edd92c826610b2ca8df72e0334c1ce4fc28f85b49a33488bec4b9ea0",
         "declarationPath": "packages/components-react/dist/DecisionDossier.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DecisionDossierProps",
-        "version": "0.41.2"
+        "version": "0.42.0"
       },
       "status": "none",
       "unresolved": [],
@@ -671,7 +671,7 @@
         "declarationPath": "packages/components-svelte/dist/DecisionDossier.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DecisionDossierProps",
-        "version": "0.75.2"
+        "version": "0.76.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -696,7 +696,7 @@
         "declarationPath": "packages/components-vue/dist/DecisionDossier.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DecisionDossierProps",
-        "version": "0.68.1-next.0"
+        "version": "0.69.0-next.0"
       },
       "status": "none",
       "unresolved": [],

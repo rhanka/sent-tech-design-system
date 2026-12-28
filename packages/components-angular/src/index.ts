@@ -485,3 +485,6 @@ export { PanelStack, PANEL_STACK_MAX_SECTIONS, resolvePanelStackPrimary, compute
 export type { PanelStackShape, PanelStackProps, PanelStackAutoCollapseMeasurements } from "./PanelStack.js";
 export { PanelSection } from "./PanelSection.js";
 export type { PanelSectionProps } from "./PanelSection.js";
+
+export { DiagramSceneFigure } from "./DiagramSceneFigure.js";
+export type { DiagramSceneFigureProps } from "./DiagramSceneFigure.js";

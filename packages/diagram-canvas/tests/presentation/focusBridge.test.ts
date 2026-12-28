@@ -403,9 +403,13 @@ describe("@sentropic/diagram-canvas/focus-bridge", () => {
     });
     expect(rendered.scene.r7Connectors).toBe(true);
     expect(rendered.scene.edges).toHaveLength(2);
-    expect(rendered.scene.linkLegend).toBeDefined();
+    // ArchiMate arrows already carry their own meaning. A dashed access
+    // relationship must never be described as a proposed Atlas link.
+    expect(rendered.scene.edges.map(edge => edge.archimate?.type).sort()).toEqual(["access", "serving"]);
+    expect(rendered.scene.linkLegend).toBeUndefined();
     expect(rendered.svg).toContain('data-connector-mode="r7"');
-    expect(rendered.svg).toContain('data-scene-legend=""');
+    expect(rendered.svg).not.toContain('data-scene-legend=""');
+    expect(rendered.svg).not.toContain("Proposed link");
     expect(rendered.svg).toContain('text-anchor="middle"');
     const folded = layoutScene({
       document: doc,

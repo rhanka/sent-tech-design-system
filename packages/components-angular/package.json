@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/design-system-angular",
-  "version": "0.41.2",
+  "version": "0.42.0",
   "license": "MIT",
   "description": "Angular components for the Sentropic design system.",
   "type": "module",
@@ -35,7 +35,11 @@
     "test:dev-mount": "node ../../scripts/consumer-witness/dev-mount.mjs --framework angular"
   },
   "dependencies": {
-    "@sentropic/design-system-themes": "0.23.3"
+    "@preact/signals": "2.11.4",
+    "@sentropic/design-system-preact": "0.3.0",
+    "@sentropic/design-system-themes": "0.23.3",
+    "@sentropic/diagram-canvas": "0.37.0",
+    "preact": "10.29.8"
   },
   "peerDependencies": {
     "@angular/common": "^20.0.0 || ^21.0.0 || ^22.0.0",
