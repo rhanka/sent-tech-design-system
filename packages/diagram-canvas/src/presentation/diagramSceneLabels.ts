@@ -2,11 +2,6 @@ import type { DiagramSceneFigureLabels } from "./diagramSceneTypes.js";
 import { DEFAULT_FLOW_STRINGS } from "./flowModel.js";
 import type { LegendLocale } from "./linkLegend.js";
 
-// The standalone dossier supplies only toolbar strings and the legend title.
-// Regular mounts and library consumers can override the vocabulary as well.
-declare const __ST_FOCUS_FIXED_LABELS__: boolean;
-const fixedLabels = typeof __ST_FOCUS_FIXED_LABELS__ !== "undefined" && __ST_FOCUS_FIXED_LABELS__;
-
 // Published French terms from ArchiLanguagePack-fr and the French Visual
 // Paradigm ArchiMate guides. The lane report records the source for each term.
 const frenchArchimateElements: Readonly<Record<string, string>> = Object.freeze({
@@ -139,8 +134,8 @@ const FRENCH_SCENE_LABELS: ResolvedLabels = Object.freeze({
   viewAll: "Tout voir",
   fullscreen: "Plein écran",
   unavailable: () => "Diagramme indisponible",
-  zoomLevel: DEFAULT_SCENE_LABELS.zoomLevel,
-  zoomReadout: DEFAULT_SCENE_LABELS.zoomReadout,
+  zoomLevel: (percent: number) => `Zoom ${percent} %`,
+  zoomReadout: (percent: number) => `${percent} %`,
   viewport: "Diagramme",
   expand: (title: string) => `Déplier ${title}`,
   collapse: (title: string) => `Replier ${title}`,
@@ -182,8 +177,6 @@ export function defined<T extends object>(options: T): Defined<T> {
 export function resolveSceneLabels(locale?: LegendLocale, overrides?: Partial<DiagramSceneFigureLabels>): ResolvedLabels {
   const defaults = locale === "fr" ? FRENCH_SCENE_LABELS : locale === "en" ? ENGLISH_SCENE_LABELS : DEFAULT_SCENE_LABELS;
   if (overrides === undefined) return defaults;
-  // The dossier passes a complete set of flat overrides, including a string portrait caption.
-  if (fixedLabels) return { ...defaults, ...overrides } as ResolvedLabels;
   const { portrait, ...custom } = overrides;
   const resolved: ResolvedLabels = {
     ...defaults,
@@ -209,13 +202,11 @@ export function sceneLabelOptions(
     locale: localizable ? languageOf(locale) : undefined,
     hostLocale: localizable ? languageOf(hostLocale) : undefined,
     legendTitle: labels?.legend,
-    ...(!fixedLabels && {
-      legendMarks: labels?.legendMarks,
-      memberCount: labels?.memberCount,
-      containerTypes: labels?.containerTypes,
-      archimateElementTypes: labels?.archimateElementTypes,
-      archimateElement: labels?.archimateElement,
-    }),
+    legendMarks: labels?.legendMarks,
+    memberCount: labels?.memberCount,
+    containerTypes: labels?.containerTypes,
+    archimateElementTypes: labels?.archimateElementTypes,
+    archimateElement: labels?.archimateElement,
   });
 }
 
@@ -223,7 +214,6 @@ export function sceneLabelOptions(
 export function presentationLabels(locale: LegendLocale | undefined, overrides: ScenePresentationLabels): ScenePresentationLabels {
   if (locale !== "fr") return overrides;
   const defaults = FRENCH_SCENE_LABELS;
-  if (fixedLabels) return defaults;
   const archimateElement = overrides.archimateElement ?? defaults.archimateElement;
   return {
     memberCount: { ...defaults.memberCount, ...overrides.memberCount },

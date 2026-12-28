@@ -2175,7 +2175,7 @@ function layoutMeasuredPass(
     const alignCardRow = (run: Run, shelf: readonly number[], boxes: PackBox[]) => {
       if (shelf.length < 2) return;
       const cards = [];
-      let height = 0;
+      let height = -Infinity;
       let grew = false;
       for (const slot of shelf) {
         const item = run.items[slot]!;
