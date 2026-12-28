@@ -177,7 +177,6 @@ function drawing(source: ViewSource, options: ViewOptions, selected?: string | n
 
 /** A scroll surface supplied by a framework. Dimensions are in CSS pixels. */
 export interface Surface {
-  readonly ownerDocument?: Document;
   readonly clientWidth: number;
   readonly clientHeight: number;
   scrollLeft: number;
@@ -192,13 +191,22 @@ export interface Target {
   closest(selector: string): { getAttribute(key: string): string | null } | null;
 }
 
+interface PageLanguageRoot {
+  readonly lang: string;
+}
+
+interface PageLanguageObserver {
+  observe(root: PageLanguageRoot, options: { attributes: true; attributeFilter: string[] }): void;
+  disconnect(): void;
+}
+
 /** One instance per mount. Rendering is pure, so speculative framework
  * renders can never replace the committed scene, handlers or focus. */
 export class DiagramViewHost {
   private current?: ViewFrame;
-  private pageRoot: HTMLElement | undefined;
+  private pageRoot: PageLanguageRoot | undefined;
   private pageLanguage: string | undefined;
-  private languageObserver: MutationObserver | undefined;
+  private languageObserver: PageLanguageObserver | undefined;
   private echo: ViewSource | undefined;
 
   /** Mark only the exact accepted source as a continuation of this mount. */
@@ -395,7 +403,7 @@ export class DiagramViewHost {
     if (replaced || prev.layout !== frame.props.layout || prev.notation !== frame.props.notation)
       this.placement = undefined;
     this.current = frame;
-    this.observePageLanguage(surface.ownerDocument, frame.props.locale);
+    this.observePageLanguage(surface, frame.props.locale);
     // A draft may be discarded. Only Save changes the reader's retained folds.
     if (!frame.error && !frame.panel) {
       this.folds = frame.collapsed;
@@ -411,8 +419,14 @@ export class DiagramViewHost {
     this.focusId = undefined;
   }
 
-  private observePageLanguage(document: Document | undefined, renderedLocale: string | undefined) {
-    const root = document?.documentElement;
+  private observePageLanguage(surface: Surface, renderedLocale: string | undefined) {
+    const { ownerDocument } = surface as Surface & {
+      ownerDocument?: {
+        documentElement: PageLanguageRoot;
+        defaultView: { MutationObserver?: new (update: () => void) => PageLanguageObserver } | null;
+      };
+    };
+    const root = ownerDocument?.documentElement;
     if (root === this.pageRoot) return;
     this.languageObserver?.disconnect();
     this.pageRoot = root;
@@ -422,7 +436,7 @@ export class DiagramViewHost {
       this.pageLanguage = lang;
       this.invalidate();
     };
-    const Observer = document?.defaultView?.MutationObserver;
+    const Observer = ownerDocument?.defaultView?.MutationObserver;
     if (root && Observer) {
       this.languageObserver = new Observer(update);
       this.languageObserver.observe(root, { attributes: true, attributeFilter: ["lang"] });
