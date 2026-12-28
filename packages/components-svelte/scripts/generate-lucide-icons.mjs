@@ -47,7 +47,7 @@ const NAMES = [
   "ListChecks", "LoaderCircle", "Lock", "LockOpen", "LogIn", "LogOut", "Mail", "Map", "MapPin", "Maximize2", "Menu",
   "MessageSquare", "MessageSquarePlus", "Minimize2", "Minus", "Monitor", "Moon", "Network", "Newspaper", "Package", "Palette",
   "PanelRight", "Pencil", "Phone", "Pin", "Plus", "Power", "Receipt", "Rocket", "RotateCcw", "Scan", "ScanSearch", "Scale",
-  "Search", "Send", "Settings", "Share2", "Shield", "ShieldCheck", "Ship", "Siren", "Sparkles",
+  "Search", "Send", "Settings", "Share2", "Shield", "ShieldCheck", "Ship", "Siren", "Smartphone", "Sparkles",
   "Square", "Star", "StarHalf", "Sun", "Target", "Terminal", "Trash", "Trash2", "TrendingUp",
   "TriangleAlert", "Unlink", "Upload", "User", "UserPlus", "UserRound", "Users", "Workflow",
   "Wrench", "X", "Zap",

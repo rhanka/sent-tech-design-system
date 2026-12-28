@@ -102,7 +102,6 @@
   "DependencyWheelChart.data required array / required array / array",
   "DependencyWheelChart.label required string / required string / string",
   "DiagramCard missing react,angular",
-  "DiagramSceneFigure missing react,angular",
   "DiagramZone missing react,angular",
   "DivergentBarChart.data required array / required array / array",
   "DivergentBarChart.label required string / required string / string",

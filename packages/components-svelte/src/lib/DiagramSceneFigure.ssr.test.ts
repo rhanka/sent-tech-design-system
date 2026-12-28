@@ -72,6 +72,9 @@ describe("DiagramSceneFigure on the server", () => {
     expect(body).toContain(`aspect-ratio:${FIT_ASPECT}`);
     expect(body).toContain('aria-label="Zoom in"');
     expect(body).toContain('aria-label="Zoom out"');
+    const localized = render(DiagramSceneFigure, { props: { ...props, hostLocale: "fr_CA" } as DiagramSceneFigureProps }).body;
+    expect(localized).toContain('aria-label="Zoom avant"');
+    expect(localized).toMatch(/<figure[^>]+lang="fr"/);
   });
   it("renders no Edit control on the server even with an enabled editing capability", () => {
     // hydrated starts false and $effect does not run on the server, so the

@@ -8,6 +8,7 @@
  */
 import { options, render, type VNode } from "preact";
 import { expect, it } from "vitest";
+import { legendWordLocales, legendWordsCases } from "../../../diagram-canvas/test-support/legendWordsFixture.js";
 import { DiagramSceneFigure } from "../../src/index.js";
 import { scenes } from "./scenes.js";
 
@@ -51,6 +52,21 @@ function renderOnServer(vnode: VNode) {
   return root.all();
 }
 
+for (const locale of legendWordLocales) {
+  it.each(legendWordsCases(locale))(`${locale} Preact: $name`, ({ props, rows, authored }) => {
+    const nodes = renderOnServer(<DiagramSceneFigure {...props} />);
+    const legend = nodes.find((node) => (authored ? "data-authored-legend" : "data-scene-legend") in node.attributes);
+    const text = (node: ServerNode) => node.all().map((child) => child.data).join("");
+    expect(legend?.all().filter((node) => node.attributes.class === "st-diagramSceneFigure-legendLabel").map(text) ?? []).toEqual(rows);
+    expect(Boolean(legend)).toBe(rows.length > 0);
+    if (authored) {
+      const category = nodes.find((node) => node.attributes.class?.includes("st-diagramSceneFigure-legendKeyText"));
+      expect(category && text(category)).toBe("Core Services");
+      expect(nodes.some((node) => "data-scene-legend" in node.attributes)).toBe(false);
+    }
+  });
+}
+
 it.each(["request", "governance", "archimate organization"])("%s: renders the laid-out scene without a browser", (name) => {
   expect(typeof window).toBe("undefined");
   const nodes = renderOnServer(<DiagramSceneFigure {...scenes[name]} title="Scene" />);
@@ -59,4 +75,18 @@ it.each(["request", "governance", "archimate organization"])("%s: renders the la
   for (const { style } of boxes) expect(style["left"]).toMatch(/^-?[\d.]+px$/);
   expect(nodes.some((node) => node.attributes["aria-expanded"] === "false")).toBe(true);
   expect(nodes.find((node) => node.localName === "figure")?.attributes["data-scene-refused"]).toBeUndefined();
+});
+
+it("uses the host locale and the portrait glyph on the server", () => {
+  const nodes = renderOnServer(<DiagramSceneFigure {...scenes.request} hostLocale="fr_CA" labels={{ portrait: true }} />);
+  expect(nodes.find(node => node.localName === "figure")?.attributes.lang).toBe("fr");
+  expect(nodes.some(node => node.attributes["aria-label"] === "Zoom avant")).toBe(true);
+  expect(nodes.some(node => node.attributes.class?.includes("lucide-smartphone"))).toBe(true);
+});
+
+it("refuses process@1 before rendering a portrait control", () => {
+  const document = { ...scenes.request.document, profileRefs: ["process@1" as const] };
+  const nodes = renderOnServer(<DiagramSceneFigure {...scenes.request} document={document} labels={{ portrait: true }} />);
+  expect(nodes.find(node => node.localName === "figure")?.attributes["data-scene-refused"]).toBe("unsupported-profile");
+  expect(nodes.some(node => node.attributes.class?.includes("st-diagramSceneFigure-portrait"))).toBe(false);
 });

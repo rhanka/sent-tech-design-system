@@ -4,29 +4,38 @@
  * Inspects the visible connector styles actually drawn in the current fold
  * state, orders them in a fixed canonical order, and places a self-contained
  * legend strip anchored on an edge (right by default) outside the flow of
- * functional zones. Suppressed automatically when fewer than two distinct
- * connector styles are visible, or when `anchor === "none"`.
+ * functional zones. Suppressed when there are no meaningful rows or when
+ * `anchor === "none"`.
  *
  * Pure geometry and presentation data: zero DOM, zero framework dependencies.
  */
-import type {
-  CanonicalArrowheadKind,
-  LinkEmphasis,
-  StrokeStyle,
+import {
+  resolveArrowhead,
+  resolveDashPattern,
+  resolveLinkEmphasis,
+  type CanonicalArrowheadKind,
+  type LinkEmphasis,
+  type RelationOccurrence,
+  type RelationPresentation,
+  type SemanticDocument,
+  type StrokeStyle,
 } from "@sentropic/diagram-core";
 
 import { DEFAULT_EDGE_LABEL_SIZE } from "../camera.js";
+import { expandRect, polylineIntersectsRect } from "../geometry.js";
 import type { LineMeasurer } from "../layout/measure.js";
 import type { LayoutMetrics } from "../layout/types.js";
 import type { Rect, Vec2 } from "../transform.js";
+import type { ArchimateHeadKind, ArchimateRelationSpec } from "./archimate-sparx.js";
 import { resolveCategoryTokenToPaint } from "./categoryTone.js";
 import { connectorDashArray, connectorMarkerKind, connectorStrokeWidth, LINK_EMPHASIS_STROKE, LINK_STROKE } from "./connectorStyle.js";
 import { cardLineMeasurer } from "./diagramCardModel.js";
+import { resolveSceneLabels } from "./diagramSceneLabels.js";
 
 /** Supported locale codes for default legend labels. */
 export type LegendLocale = "en" | "fr";
 
-/** Entity mark kinds rendered inside the legend only when >= 2 link styles exist (DE3-L1b). */
+/** Entity mark kinds rendered inside the legend. */
 export type LegendEntityMarkKind = "proposed" | "folded-zone";
 
 /** Where the automatic link-style legend strip sits relative to the functional drawing. */
@@ -35,7 +44,7 @@ export type LinkLegendAnchor = "right" | "bottom" | "free-cell" | "auto" | "none
 /** Resolved anchor emitted on `SceneLinkLegend`, including H2 `"free-cell"` and DE3-L1b `"pocket"`. */
 export type SceneLinkLegendAnchor = Exclude<LinkLegendAnchor, "none" | "auto"> | "pocket";
 
-/** Canonical sort orders over the three closed connector registry axes. */
+/** Sort orders for the basic connector styles. */
 export const LINK_LEGEND_STROKE_ORDER: readonly StrokeStyle[] = Object.freeze([
   "solid",
   "dashed",
@@ -52,7 +61,7 @@ export const LINK_LEGEND_ARROWHEAD_ORDER: readonly CanonicalArrowheadKind[] = Ob
   "none",
 ]);
 
-/** All 12 closed connector style combinations in canonical legend order. */
+/** The 12 basic combinations used to probe legend labels and widths. */
 export const ALL_LINK_LEGEND_STYLES: readonly (LinkLegendStyleKey & { readonly key: string })[] = Object.freeze(
   LINK_LEGEND_STROKE_ORDER.flatMap((strokeStyle) =>
     LINK_LEGEND_EMPHASIS_ORDER.flatMap((emphasis) =>
@@ -86,9 +95,12 @@ export const LINK_LEGEND_FONT_SIZE = DEFAULT_EDGE_LABEL_SIZE;
 export interface LinkLegendEdgeInput {
   readonly markers?: string;
   readonly directed?: boolean;
+  readonly archimate?: ArchimateRelationSpec;
   readonly strokeStyle?: StrokeStyle;
   readonly arrowhead?: "arrow" | CanonicalArrowheadKind;
   readonly emphasis?: LinkEmphasis;
+  /** Authored label shared by all links represented by this connector. */
+  readonly authoredLabel?: string | undefined;
   readonly points?: readonly Vec2[];
 }
 
@@ -99,6 +111,7 @@ export interface LinkLegendStyleKey {
 }
 
 export interface LinkLegendEntry extends LinkLegendStyleKey {
+  // ArchiMate uses its own notation key instead of a generic connector triple.
   /** Deterministic key: `<strokeStyle>:<arrowhead>:<emphasis>`. */
   readonly key: string;
   /** Human-readable label shown beside the sample swatch. */
@@ -142,7 +155,7 @@ export interface SceneLinkLegend {
   readonly title: string;
   /** Outer bounding rectangle in world coordinates, outside the functional flow or in an open pocket/cell. */
   readonly rect: Rect;
-  /** Visible styles in fixed canonical order (always length >= 2). */
+  /** Visible styles with labels in fixed canonical order. */
   readonly entries: readonly LinkLegendEntry[];
   /** Conditional entity marks (proposed status, folded `[+]` zone); omitted when none apply. */
   readonly entityMarks?: readonly LegendEntityMark[];
@@ -180,13 +193,47 @@ export function linkStyleKey(style: LinkLegendStyleKey): string {
   return `${style.strokeStyle}:${style.arrowhead}:${style.emphasis}`;
 }
 
-/** Infer legend locale (`"fr"` or `"en"`) from an explicit override or French heading hint. */
-export function inferLegendLocale(title?: string, explicitLocale?: LegendLocale): LegendLocale {
-  if (explicitLocale !== undefined) return explicitLocale;
-  if (title !== undefined && /\bl[ée]gende\b|\bpointill|\bpropos[ée]|\bnon orient[ée]/i.test(title)) {
-    return "fr";
-  }
-  return "en";
+/** Bundling, layout and paint must agree on the style behind a legend row. */
+export function linkStyle(occurrence: RelationOccurrence, style?: RelationPresentation): LinkLegendStyleKey {
+  return {
+    strokeStyle: resolveDashPattern(occurrence.strokeStyle ?? style?.strokeStyle)?.style ?? "solid",
+    arrowhead: resolveArrowhead(occurrence.arrowhead ?? style?.arrowhead)?.canonicalKind ?? "arrow",
+    emphasis: resolveLinkEmphasis(occurrence.emphasis ?? style?.emphasis)?.emphasis ?? "default",
+  };
+}
+
+export function edgeLabelOf(document: SemanticDocument, relation: string): string | undefined {
+  const label = document.relations[relation]?.attributes?.["label"];
+  return label?.kind === "text" && typeof label.value === "string" && label.value !== "" ? label.value : undefined;
+}
+
+/** Resolve a connector's authored label, including unanimous labels on a bundle. */
+export function authoredLinkLabel(label: string | undefined, bundle?: {
+  readonly members: readonly string[];
+  readonly relations?: readonly string[];
+}): string | undefined {
+  if (bundle === undefined) return label;
+  const { members, relations } = bundle;
+  return relations?.length === members.length && relations.every((label) => label === relations[0])
+    ? relations[0]
+    : undefined;
+}
+
+/** An explicit figure locale precedes a recognizable heading and the host language. */
+export function inferLegendLocale(title?: string, explicitLocale?: LegendLocale, hostLocale?: LegendLocale): LegendLocale {
+  return explicitLocale ?? legendTitleLanguage(title) ?? hostLocale ?? "en";
+}
+
+export function legendTitleLanguage(title?: string): LegendLocale | undefined {
+  if (title === undefined) return undefined;
+  if (/\bl[ée]gende\b|\bpointill|\bpropos[ée]|\bnon orient[ée]/i.test(title)) return "fr";
+  if (/\blegend\b/i.test(title)) return "en";
+}
+
+export function localizeLegendTitle(title: string | undefined, explicitLocale?: LegendLocale): string | undefined {
+  return explicitLocale !== undefined && /^(?:legend|l[ée]gende)$/i.test(title ?? "")
+    ? defaultLegendTitle(explicitLocale)
+    : title;
 }
 
 /** Default localized legend heading (`"Legend"` / `"Légende"`). */
@@ -196,18 +243,17 @@ export function defaultLegendTitle(locale: LegendLocale = "en"): string {
 
 /** Default localized label for a conditional entity mark (`proposed` / `folded-zone`). */
 export function defaultLegendMarkLabel(kind: LegendEntityMarkKind, locale: LegendLocale = "en"): string {
-  if (kind === "proposed") return locale === "fr" ? "Proposé" : "Proposed";
+  if (kind === "proposed") return locale === "fr" ? "Élément proposé" : "Proposed element";
   return locale === "fr" ? "Zone repliée [+]" : "Folded zone [+]";
 }
 
-/** Default human-readable label derived strictly from the closed registry words. */
-export function defaultLinkStyleLabel(style: LinkLegendStyleKey, locale: LegendLocale = "en"): string {
+/** Localized meaning for a connector style, when the registry defines one. */
+export function defaultLinkStyleLabel(style: LinkLegendStyleKey, locale: LegendLocale = "en"): string | undefined {
+  if (style.strokeStyle === "dotted") return undefined;
   const parts: string[] = [];
   if (style.emphasis === "emphasis") parts.push(locale === "fr" ? "Principal" : "Emphasis");
   if (style.strokeStyle === "dashed") {
-    parts.push(locale === "fr" ? "Proposé (pointillés)" : "Proposed (dashed)");
-  } else if (style.strokeStyle === "dotted") {
-    parts.push(locale === "fr" ? "Pointillés" : "Dotted");
+    parts.push(locale === "fr" ? "Lien proposé" : "Proposed link");
   } else if (parts.length === 0) {
     parts.push(locale === "fr" ? "Lien" : "Link");
   }
@@ -249,6 +295,7 @@ export function collectLegendEntityMarks(
   }[],
   presentation?: { readonly entities?: Readonly<Record<string, unknown>> },
   locale: LegendLocale = "en",
+  labels?: Readonly<Partial<Record<LegendEntityMarkKind, string>>>,
 ): readonly { readonly kind: LegendEntityMarkKind; readonly label: string }[] {
   let hasProposed = false;
   let hasFoldedZone = false;
@@ -259,29 +306,28 @@ export function collectLegendEntityMarks(
     if (node.kind === "zone" && node.collapsed === true) hasFoldedZone = true;
   }
   const marks: { readonly kind: LegendEntityMarkKind; readonly label: string }[] = [];
-  if (hasProposed) marks.push({ kind: "proposed", label: defaultLegendMarkLabel("proposed", locale) });
-  if (hasFoldedZone) marks.push({ kind: "folded-zone", label: defaultLegendMarkLabel("folded-zone", locale) });
+  if (hasProposed) marks.push({ kind: "proposed", label: labels?.proposed ?? defaultLegendMarkLabel("proposed", locale) });
+  if (hasFoldedZone) marks.push({ kind: "folded-zone", label: labels?.["folded-zone"] ?? defaultLegendMarkLabel("folded-zone", locale) });
   return marks;
 }
 
 function styleRank(style: LinkLegendStyleKey): number {
   const stroke = LINK_LEGEND_STROKE_ORDER.indexOf(style.strokeStyle);
   const emphasis = LINK_LEGEND_EMPHASIS_ORDER.indexOf(style.emphasis);
+  // Other registry heads rank at -1. Stable sorting preserves first appearance on ties.
   const arrowhead = LINK_LEGEND_ARROWHEAD_ORDER.indexOf(style.arrowhead);
   return stroke * 4 + emphasis * 2 + arrowhead;
 }
 
-/**
- * Collect distinct visible connector styles in fixed canonical order.
- * Returns an empty list when fewer than two distinct styles are drawn
- * (single-style and edgeless scenes omit the legend).
- */
+type LegendStyleCount = LinkLegendStyleKey & { readonly key: string; count: number; authoredLabel?: string | undefined };
+
+/** Collect distinct visible connector styles and unanimous authored labels. */
 export function collectLinkLegendStyles(
   edges: readonly LinkLegendEdgeInput[],
-): readonly (LinkLegendStyleKey & { readonly key: string; readonly count: number })[] {
-  const counts = new Map<string, LinkLegendStyleKey & { count: number }>();
+): readonly Readonly<LegendStyleCount>[] {
+  const counts = new Map<string, LegendStyleCount>();
   for (const edge of edges) {
-    if (edge.markers !== undefined || edge.directed === true) continue;
+    if (edge.markers !== undefined || edge.directed === true || edge.archimate !== undefined) continue;
     const strokeStyle: StrokeStyle = edge.strokeStyle ?? "solid";
     const arrowhead: CanonicalArrowheadKind = connectorMarkerKind(edge.arrowhead);
     const emphasis: LinkEmphasis = edge.emphasis === "emphasis" ? "emphasis" : "default";
@@ -290,32 +336,26 @@ export function collectLinkLegendStyles(
     const existing = counts.get(key);
     if (existing !== undefined) {
       existing.count += 1;
+      if (existing.authoredLabel !== edge.authoredLabel) existing.authoredLabel = undefined;
     } else {
-      counts.set(key, { ...triple, count: 1 });
+      counts.set(key, { ...triple, key, count: 1, authoredLabel: edge.authoredLabel });
     }
   }
-  if (counts.size < 2) return [];
-  return [...counts.entries()]
-    .map(([key, value]) => ({
-      key,
-      strokeStyle: value.strokeStyle,
-      arrowhead: value.arrowhead,
-      emphasis: value.emphasis,
-      count: value.count,
-    }))
-    .sort((left, right) => styleRank(left) - styleRank(right));
+  return [...counts.values()].sort((left, right) => styleRank(left) - styleRank(right));
 }
 
 export interface MeasureSceneLinkLegendInput {
   readonly edges: readonly LinkLegendEdgeInput[];
   readonly measureLines: LineMeasurer;
+  /** Only an explicit placement request adds ArchiMate relationships. */
+  readonly includeArchimate?: boolean;
   /** Legend heading text (defaults to `"Legend"` or localized equivalent). */
   readonly title?: string;
   /** Optional custom labels keyed by `linkStyleKey(...)`. */
   readonly labels?: Readonly<Record<string, string>>;
   /** Optional world-unit font size override (defaults to `edgeLabelSize`, 18). */
   readonly fontSize?: number;
-  /** Conditional entity marks (`proposed`, `folded-zone`) to include below link rows when >= 2 styles exist. */
+  /** Conditional entity marks (`proposed`, `folded-zone`) to include below link rows. */
   readonly entityMarks?: readonly { readonly kind: LegendEntityMarkKind; readonly label?: string }[];
   /** Explicit locale override (`"en"` or `"fr"`). */
   readonly locale?: LegendLocale;
@@ -361,80 +401,86 @@ function measureLegendLineWidth(measureLines: LineMeasurer, text: string): numbe
 
 /**
  * Pure legend probe for composed layout cache keys (H2.2 / S-1): measures the
- * resolved legend title and all 12 closed connector style labels using the
+ * resolved legend title and all 12 basic connector style labels using the
  * exact request arguments of `measureSceneLinkLegend`.
  */
 export function measureLegendProbe(
   measureLines: LineMeasurer,
   title?: string,
   labels?: Readonly<Record<string, string>>,
+  locale: LegendLocale = "en",
+  marks?: Readonly<Partial<Record<LegendEntityMarkKind, string>>>,
 ): readonly number[] {
-  const resolvedTitle = title ?? "Legend";
   return [
-    measureLegendLineWidth(measureLines, resolvedTitle),
-    ...ALL_LINK_LEGEND_STYLES.map((style) =>
-      measureLegendLineWidth(measureLines, labels?.[style.key] ?? defaultLinkStyleLabel(style)),
-    ),
-  ];
+    title ?? defaultLegendTitle(locale),
+    ...ALL_LINK_LEGEND_STYLES.map((style) => labels?.[style.key] ?? defaultLinkStyleLabel(style, locale)),
+    ...(["proposed", "folded-zone"] as const).map((kind) =>
+      marks?.[kind] ?? defaultLegendMarkLabel(kind, locale)),
+  ].map((label) => label === undefined ? 0 : measureLegendLineWidth(measureLines, label));
 }
 
 /**
  * Pure geometry sizing for the automatic link-style legend (H2.2): returns
  * dimensions and row layout independent of anchor placement, or `undefined`
- * when fewer than two distinct connector styles are visible.
+ * when no meaningful rows remain.
  */
 export function measureSceneLinkLegend(input: MeasureSceneLinkLegendInput): MeasuredSceneLinkLegend | undefined {
   const collected = collectLinkLegendStyles(input.edges);
-  if (collected.length < 2) return undefined;
-
   const locale = inferLegendLocale(input.title, input.locale);
+  const linkRows: Omit<LinkLegendEntry, "rowY" | "rowHeight">[] = collected.flatMap(({ authoredLabel, ...item }) => {
+    // The standard connector is a reference swatch alongside other styles.
+    const standardOnly = item.key === "solid:arrow:default" && collected.length === 1;
+    const meaning = input.labels?.[item.key] ?? (standardOnly ? undefined : defaultLinkStyleLabel(item, locale));
+    const label = meaning ?? (authoredLabel?.trim()
+      && !/(?:^|[^\p{L}])(?:dashed|dotted|tirets?|pointill[ée]s?)(?:$|[^\p{L}])/iu.test(authoredLabel) ? authoredLabel : undefined);
+    return label === undefined ? [] : [{ ...item, label }];
+  });
+  if (input.includeArchimate) {
+    // Several relationships share a stroke. The notation, never the
+    // generic meaning of that stroke, identifies a row.
+    const relations = new Map<string, { spec: ArchimateRelationSpec; count: number }>();
+    for (const { archimate } of input.edges) {
+      if (!archimate) continue;
+      const prior = relations.get(archimate.type);
+      if (prior) prior.count++;
+      else relations.set(archimate.type, { spec: archimate, count: 1 });
+    }
+    const names = resolveSceneLabels(locale).archimateRelationshipTypes;
+    for (const type of [...relations.keys()].sort()) {
+      const { spec, count } = relations.get(type)!;
+      linkRows.push({
+        // Keep the projected row serializable in the existing legend contract.
+        key: `archimate:${type}:${spec.style.source ?? ""}:${spec.style.target ?? ""}`,
+        label: names?.[type] ?? type, count,
+        strokeStyle: spec.style.line ?? "solid", arrowhead: spec.style.target ? "arrow" : "none", emphasis: "default",
+      });
+    }
+  }
+  // The fold affordance can accompany the key when the diagram needs one.
+  const marks = input.entityMarks ?? [];
+  if (linkRows.length === 0 && !marks.some((mark) => mark.kind === "proposed")) return undefined;
+
   const title = input.title ?? defaultLegendTitle(locale);
   const fontSize = input.fontSize ?? LINK_LEGEND_FONT_SIZE;
   const scale = fontSize > 0 && Number.isFinite(fontSize) ? fontSize / LINK_LEGEND_FONT_SIZE : 1;
-  const headerHeight = scale === 1 ? LINK_LEGEND_HEADER_HEIGHT : Math.ceil(LINK_LEGEND_HEADER_HEIGHT * scale);
-  const headerGap = scale === 1 ? LINK_LEGEND_HEADER_GAP : Math.ceil(LINK_LEGEND_HEADER_GAP * scale);
-  const rowHeight = Math.max(
-    LINK_LEGEND_SWATCH_HEIGHT,
-    scale === 1 ? LINK_LEGEND_ROW_HEIGHT : Math.ceil(LINK_LEGEND_ROW_HEIGHT * scale),
-  );
-  const rowGap = scale === 1 ? LINK_LEGEND_ROW_GAP : Math.ceil(LINK_LEGEND_ROW_GAP * scale);
+  const headerHeight = Math.ceil(LINK_LEGEND_HEADER_HEIGHT * scale);
+  const headerGap = Math.ceil(LINK_LEGEND_HEADER_GAP * scale);
+  const rowHeight = Math.max(LINK_LEGEND_SWATCH_HEIGHT, Math.ceil(LINK_LEGEND_ROW_HEIGHT * scale));
+  const rowGap = Math.ceil(LINK_LEGEND_ROW_GAP * scale);
+  const firstRowY = LINK_LEGEND_PADDING + headerHeight + headerGap;
+  const rowStride = rowHeight + rowGap;
   const measureWidth = (text: string): number => measureLegendLineWidth(input.measureLines, text) * scale;
   const scaledTitleWidth = measureWidth(title);
 
   let maxLabelWidth = 0;
-  const entries: LinkLegendEntry[] = collected.map((item, index) => {
-    const label = input.labels?.[item.key] ?? defaultLinkStyleLabel(item, locale);
-    const scaledWidth = measureWidth(label);
-    if (scaledWidth > maxLabelWidth) maxLabelWidth = scaledWidth;
-    const rowY =
-      LINK_LEGEND_PADDING +
-      headerHeight +
-      headerGap +
-      index * (rowHeight + rowGap);
-    return {
-      ...item,
-      label,
-      rowY,
-      rowHeight,
-    };
-  });
-
-  const entityMarks: LegendEntityMark[] = (input.entityMarks ?? []).map((mark, idx) => {
-    const label = mark.label ?? defaultLegendMarkLabel(mark.kind, locale);
-    const scaledWidth = measureWidth(label);
-    if (scaledWidth > maxLabelWidth) maxLabelWidth = scaledWidth;
-    const rowY =
-      LINK_LEGEND_PADDING +
-      headerHeight +
-      headerGap +
-      (entries.length + idx) * (rowHeight + rowGap);
-    return {
-      kind: mark.kind,
-      label,
-      rowY,
-      rowHeight,
-    };
-  });
+  const rowGeometry = (label: string, index: number) => {
+    maxLabelWidth = Math.max(maxLabelWidth, measureWidth(label));
+    return { rowY: firstRowY + index * rowStride, rowHeight };
+  };
+  const entries = linkRows.map((entry, index) => ({ ...entry, ...rowGeometry(entry.label, index) }));
+  const entityMarks = marks.map(({ kind, label = defaultLegendMarkLabel(kind, locale) }, index) =>
+    ({ kind, label, ...rowGeometry(label, entries.length + index) }),
+  );
 
   const totalRows = entries.length + entityMarks.length;
   const contentWidth = Math.max(
@@ -442,12 +488,7 @@ export function measureSceneLinkLegend(input: MeasureSceneLinkLegendInput): Meas
     LINK_LEGEND_SWATCH_WIDTH + LINK_LEGEND_SWATCH_GAP + maxLabelWidth,
   );
   const width = Math.ceil(Math.max(LINK_LEGEND_MIN_WIDTH, 2 * LINK_LEGEND_PADDING + contentWidth));
-  const height =
-    2 * LINK_LEGEND_PADDING +
-    headerHeight +
-    headerGap +
-    totalRows * rowHeight +
-    Math.max(0, totalRows - 1) * rowGap;
+  const height = firstRowY + totalRows * rowStride - rowGap + LINK_LEGEND_PADDING;
 
   return {
     title,
@@ -476,38 +517,6 @@ function rectsOverlapWithClearance(a: Rect, b: Rect, clearance: number): boolean
   );
 }
 
-function segmentIntersectsRectWithClearance(a: Vec2, b: Vec2, rect: Rect, clearance: number): boolean {
-  const left = rect.x - clearance;
-  const top = rect.y - clearance;
-  const right = rect.x + rect.width + clearance;
-  const bottom = rect.y + rect.height + clearance;
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  let t0 = 0;
-  let t1 = 1;
-  const tests: readonly [number, number][] = [
-    [-dx, a.x - left],
-    [dx, right - a.x],
-    [-dy, a.y - top],
-    [dy, bottom - a.y],
-  ];
-  for (const [p, q] of tests) {
-    if (Math.abs(p) <= 1e-9) {
-      if (q < 0) return false;
-    } else {
-      const r = q / p;
-      if (p < 0) {
-        if (r > t1) return false;
-        if (r > t0) t0 = r;
-      } else {
-        if (r < t0) return false;
-        if (r < t1) t1 = r;
-      }
-    }
-  }
-  return t0 <= t1;
-}
-
 /**
  * Find the first empty corner pocket inside `contentBounds` clear of all nodes,
  * labels, and connector segments by `clearance` world units (`24` px default).
@@ -519,77 +528,24 @@ export function findLegendPocket(
   routes: readonly (readonly Vec2[])[],
   clearance = LINK_LEGEND_POCKET_CLEARANCE,
 ): Rect | undefined {
-  if (size.width > contentBounds.width || size.height > contentBounds.height) return undefined;
-  const candidates: readonly Rect[] = [
-    { x: contentBounds.x, y: contentBounds.y, width: size.width, height: size.height },
-    {
-      x: contentBounds.x + contentBounds.width - size.width,
-      y: contentBounds.y + contentBounds.height - size.height,
-      width: size.width,
-      height: size.height,
-    },
-    {
-      x: contentBounds.x,
-      y: contentBounds.y + contentBounds.height - size.height,
-      width: size.width,
-      height: size.height,
-    },
-    {
-      x: contentBounds.x + contentBounds.width - size.width,
-      y: contentBounds.y,
-      width: size.width,
-      height: size.height,
-    },
-  ];
-  for (const candidate of candidates) {
+  const { x, y } = contentBounds;
+  const { width, height } = size;
+  if (width > contentBounds.width || height > contentBounds.height) return undefined;
+  const right = x + contentBounds.width - width;
+  const bottom = y + contentBounds.height - height;
+  for (const [left, top] of [[x, y], [right, bottom], [x, bottom], [right, y]] as const) {
+    const candidate = { x: left, y: top, width, height };
     if (blockers.some((blocker) => rectsOverlapWithClearance(candidate, blocker, clearance))) continue;
-    let hitsRoute = false;
-    for (const points of routes) {
-      for (let i = 1; i < points.length; i += 1) {
-        if (segmentIntersectsRectWithClearance(points[i - 1]!, points[i]!, candidate, clearance)) {
-          hitsRoute = true;
-          break;
-        }
-      }
-      if (hitsRoute) break;
-    }
-    if (!hitsRoute) return candidate;
+    const padded = expandRect(candidate, clearance);
+    if (padded.width < 0 || padded.height < 0 ||
+      !routes.some((points) => points.length >= 2 && polylineIntersectsRect(points, padded))) return candidate;
   }
   return undefined;
 }
 
-/** Place a measured link-style legend at its anchored edge or inside an explicit cell / pocket rect. */
-export function placeSceneLinkLegend(
-  measured: MeasuredSceneLinkLegend,
-  anchor: SceneLinkLegendAnchor,
-  contentBounds: Rect,
-  explicitRect?: Rect,
-): SceneLinkLegend {
-  const rect: Rect =
-    (anchor === "free-cell" || anchor === "pocket") && explicitRect !== undefined
-      ? { x: explicitRect.x, y: explicitRect.y, width: measured.width, height: measured.height }
-      : anchor === "bottom"
-        ? {
-            x: contentBounds.x,
-            y: contentBounds.y + contentBounds.height + LINK_LEGEND_GAP,
-            width: measured.width,
-            height: measured.height,
-          }
-        : {
-            x: contentBounds.x + contentBounds.width + LINK_LEGEND_GAP,
-            y: contentBounds.y,
-            width: measured.width,
-            height: measured.height,
-          };
-
+/** Row metrics shared by standalone legends and legends inside an authored card. */
+export function legendRowMetrics(measured: MeasuredSceneLinkLegend) {
   return {
-    anchor: (anchor === "free-cell" || anchor === "pocket") && explicitRect === undefined ? "right" : anchor,
-    title: measured.title,
-    rect,
-    entries: measured.entries,
-    ...(measured.entityMarks === undefined ? {} : { entityMarks: measured.entityMarks }),
-    padding: measured.padding,
-    headerHeight: measured.headerHeight,
     headerGap: measured.headerGap,
     rowHeight: measured.rowHeight,
     rowGap: measured.rowGap,
@@ -600,16 +556,45 @@ export function placeSceneLinkLegend(
   };
 }
 
+/** Place a measured link-style legend at its anchored edge or inside an explicit cell / pocket rect. */
+export function placeSceneLinkLegend(
+  measured: MeasuredSceneLinkLegend,
+  anchor: SceneLinkLegendAnchor,
+  contentBounds: Rect,
+  explicitRect?: Rect,
+): SceneLinkLegend {
+  const inCell = anchor === "free-cell" || anchor === "pocket";
+  const cell = inCell ? explicitRect : undefined;
+  const { width, height } = measured;
+  const rect = {
+    x: cell?.x ?? (anchor === "bottom" ? contentBounds.x : contentBounds.x + contentBounds.width + LINK_LEGEND_GAP),
+    y: cell?.y ?? (anchor === "bottom" ? contentBounds.y + contentBounds.height + LINK_LEGEND_GAP : contentBounds.y),
+    width,
+    height,
+  };
+
+  return {
+    anchor: inCell && !cell ? "right" : anchor,
+    title: measured.title,
+    rect,
+    entries: measured.entries,
+    ...(measured.entityMarks === undefined ? {} : { entityMarks: measured.entityMarks }),
+    padding: measured.padding,
+    headerHeight: measured.headerHeight,
+    ...legendRowMetrics(measured),
+  };
+}
+
 /**
  * Compute the automatic link-style legend and its anchored world rectangle
  * (trying empty corner pockets first when `anchor === "auto"`, else outside
- * `contentBounds`). Returns `undefined` when suppressed or when fewer than
- * two distinct styles are drawn.
+ * `contentBounds`). Returns `undefined` when suppressed or there are no
+ * meaningful rows.
  */
 export function buildSceneLinkLegend(input: BuildSceneLinkLegendInput): SceneLinkLegend | undefined {
   const anchor = input.anchor ?? "auto";
   if (anchor === "none" || input.contentBounds === undefined) return undefined;
-  const measured = measureSceneLinkLegend(input);
+  const measured = measureSceneLinkLegend({ ...input, includeArchimate: input.includeArchimate ?? (input.anchor !== undefined) });
   if (measured === undefined) return undefined;
   if (anchor === "auto") {
     const pocket = findLegendPocket(
@@ -649,13 +634,29 @@ export function linkLegendBoxStyle(legend: SceneLinkLegend, opacity?: number): s
   );
 }
 
+// Source and target glyphs in the shared 44 × 16 legend viewport. Keep
+// serving (open), triggering (filled) and specialization (hollow) distinct.
+const sourceHeads = new Map<string, string>([
+  ["diamond-filled", "M2 8L10 3L18 8L10 13Z"],
+  ["diamond-hollow", "M2 8L10 3L18 8L10 13Z"],
+  ["dot", "M2 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"],
+  ["open-sm", "M10 4L2 8L10 12"],
+] satisfies [ArchimateHeadKind, string][]);
+const targetHeads = new Map<string, string>([
+  ["arrow", "M31 2L42 8L31 14Z"],
+  ["triangle", "M31 2L42 8L31 14Z"],
+  ["open", "M31 2L42 8L31 14"],
+  ["open-sm", "M34 4L42 8L34 12"],
+  ["half", "M31 2L42 8"],
+] satisfies [ArchimateHeadKind, string][]);
+
 /**
  * Inline SVG swatch geometry for a legend entry. Draws the sample line and
  * arrowhead directly without `<marker>` ids so SVG, Svelte and Vue stay
  * id-collision-free and DOM-identical.
  */
 export function linkLegendSwatchGeometry(
-  style: LinkLegendStyleKey,
+  style: LinkLegendStyleKey & { readonly key?: string },
   widths?: Pick<LayoutMetrics, "linkStrokeWidth" | "linkRelatedStrokeWidth" | "linkEmphasisStrokeWidth">,
 ): LinkLegendSwatchGeometry {
   const emphasized = style.emphasis === "emphasis";
@@ -663,30 +664,37 @@ export function linkLegendSwatchGeometry(
   const strokeWidth = connectorStrokeWidth(style, widths);
   const dashArray = connectorDashArray(style.strokeStyle);
   const tipX = LINK_LEGEND_SWATCH_WIDTH - 2;
-  const lineEnd = style.arrowhead === "none" ? tipX : tipX - 8;
+  if (style.key?.startsWith("archimate:")) {
+    const [, , source, target] = style.key.split(":");
+    const diamond = source === "diamond-filled" || source === "diamond-hollow";
+    const start = diamond ? 18 : source === "dot" ? 10 : 2;
+    const end = target === "triangle" || target === "arrow" ? tipX - 11 : tipX;
+    const heads = [source && sourceHeads.get(source), target && targetHeads.get(target)].join("");
+    return {
+      viewBox: `0 0 ${LINK_LEGEND_SWATCH_WIDTH} ${LINK_LEGEND_SWATCH_HEIGHT}`,
+      width: LINK_LEGEND_SWATCH_WIDTH, height: LINK_LEGEND_SWATCH_HEIGHT,
+      linePath: `M${start} 8H${end}`, stroke, strokeWidth,
+      ...(dashArray === undefined ? {} : { dashArray }),
+      ...(heads ? {
+        arrowPath: heads, arrowStroke: stroke, arrowStrokeWidth: 1.5,
+        arrowFill: source === "diamond-filled" || source === "dot" || target === "arrow" ? stroke : "none",
+      } : {}),
+    };
+  }
+  const hasArrow = style.arrowhead !== "none";
+  const lineEnd = hasArrow ? tipX - 8 : tipX;
   const linePath = `M2 8H${lineEnd}`;
   const arrowBaseX = tipX - 10;
 
-  if (style.arrowhead === "none") {
-    return {
-      viewBox: `0 0 ${LINK_LEGEND_SWATCH_WIDTH} ${LINK_LEGEND_SWATCH_HEIGHT}`,
-      width: LINK_LEGEND_SWATCH_WIDTH,
-      height: LINK_LEGEND_SWATCH_HEIGHT,
-      linePath,
-      stroke,
-      strokeWidth,
-      ...(dashArray === undefined ? {} : { dashArray }),
-    };
-  }
   return {
     viewBox: `0 0 ${LINK_LEGEND_SWATCH_WIDTH} ${LINK_LEGEND_SWATCH_HEIGHT}`,
     width: LINK_LEGEND_SWATCH_WIDTH,
     height: LINK_LEGEND_SWATCH_HEIGHT,
     linePath,
-    arrowPath: `M${arrowBaseX} 3L${tipX} 8L${arrowBaseX} 13Z`,
+    ...(hasArrow ? { arrowPath: `M${arrowBaseX} 3L${tipX} 8L${arrowBaseX} 13Z` } : {}),
     stroke,
     strokeWidth,
     ...(dashArray === undefined ? {} : { dashArray }),
-    arrowFill: stroke,
+    ...(hasArrow ? { arrowFill: stroke } : {}),
   };
 }

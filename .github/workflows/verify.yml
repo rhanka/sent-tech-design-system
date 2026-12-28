@@ -281,9 +281,16 @@ jobs:
       # form exits 0 when the glob resolves to nothing; the runner asserts a floor
       # on the number of guard files first. See its header for the measurement.
       - name: Dist import closure (all publishable packages)
-        # The editor entry and its canvas subpath develop together. Publish jobs
-        # still exercise the registry dependency without the checkout override.
-        run: npm run dist:import-closure -- --local-sibling=@sentropic/design-system-svelte:@sentropic/diagram-canvas
+        # The figure hosts and canvas share a release boundary. Publish jobs
+        # exercise registry dependencies without checkout overrides.
+        run: >-
+          npm run dist:import-closure --
+          --local-sibling=@sentropic/design-system-svelte:@sentropic/diagram-canvas
+          --local-sibling=@sentropic/design-system-vue:@sentropic/diagram-canvas
+          --local-sibling=@sentropic/design-system-preact:@sentropic/diagram-canvas
+          --local-sibling=@sentropic/design-system-react:@sentropic/diagram-canvas
+          --local-sibling=@sentropic/design-system-angular:@sentropic/diagram-canvas
+          --local-sibling=@sentropic/design-system-angular:@sentropic/design-system-preact
 
       # A one-port change need not select component-index in the shard plan.
       - name: React, Preact and Angular public parity
@@ -590,6 +597,14 @@ jobs:
         run: |
           npm --workspace @sentropic/design-system-svelte run build
           npm --workspace @sentropic/design-system-svelte run test:browser
+
+      - name: Check bilingual diagrams and title layout (Svelte)
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-svelte')
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome-svelte-frame.outputs.chrome-path }}
+        run: |
+          npm --workspace @sentropic/design-system-svelte run test:browser:diagram-bilingual
+          npm --workspace @sentropic/design-system-svelte run test:browser:diagram-title
 
       - name: Browser contract for LevelMap
         if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-svelte')

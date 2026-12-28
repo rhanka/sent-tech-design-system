@@ -1,5 +1,8 @@
 import { isPresentationContractV2Pin, type DiagramPresentation, type RelationPresentation } from "@sentropic/diagram-core";
 
+/** Keep the derived compact-card default out of the closed @1 schema. */
+export const implicitTitle = Symbol();
+
 /**
  * Strip transient canvas-only stamps (`anatomy`, `depth`, `depthParityStart`,
  * `legacyFooterCaption`, authored border status and `align` under `@1`) before persisting `presentation.diagram` on the
@@ -14,9 +17,10 @@ export function persistableDiagramPresentation(
     isPresentationContractV2Pin(presentation.contractPin);
   const entities: Record<string, DiagramPresentation["entities"][string]> = {};
   for (const [key, entry] of Object.entries(presentation.entities)) {
-    const record = entry as unknown as Record<string, unknown>;
+    const record = entry as unknown as Record<PropertyKey, unknown>;
     const cleanEntry: Record<string, unknown> = {};
     for (const [field, value] of Object.entries(record)) {
+      if (field === "completeTitle" && record[implicitTitle]) continue;
       if (authored && ["proposed", "status", "foldSide", "groupingEdge", "joinNext"].includes(field)) continue;
       if (["bandLayer", "columnCount", "layerLegend", "concept", "stageShape", "fixedComponent", "surfaceTint", "titlePriority"].includes(field)) continue;
       if (field === "anatomy" || field === "depth" || field === "depthParityStart" || field === "legacyFooterCaption") continue;

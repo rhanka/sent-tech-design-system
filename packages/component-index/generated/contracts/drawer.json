@@ -1,8 +1,8 @@
 {
   "componentId": "drawer",
   "contractSource": "derived",
-  "digest": "sha256:f078710aa884acbd42332422eddd3ae46684e046949975f5662c434011b908b4",
-  "entryDigest": "sha256:a5f8eb6258547909a0a16dd7dda590a73609d008573525487bb6211a9bf182cf",
+  "digest": "sha256:cab761fb98e3546cb29594123f04ce9c87119cd4468543abb1d922df941d4025",
+  "entryDigest": "sha256:0fb043e87b593d441a8a9549a0b5f7f29a4ce38c5a8dd84adf173d314c76c973",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -72,7 +72,7 @@
         "declarationPath": "packages/components-angular/dist/Drawer.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DrawerProps",
-        "version": "0.41.2"
+        "version": "0.42.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -126,9 +126,9 @@
           },
           "placement": {
             "enum": [
-              "left",
               "right",
-              "bottom"
+              "bottom",
+              "left"
             ]
           },
           "siteBar": {
@@ -144,7 +144,7 @@
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DrawerProps",
-        "version": "0.41.2"
+        "version": "0.42.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -225,7 +225,7 @@
         "declarationPath": "packages/components-svelte/dist/Drawer.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DrawerProps",
-        "version": "0.75.2"
+        "version": "0.76.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -297,7 +297,7 @@
         "declarationPath": "packages/components-vue/dist/Drawer.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DrawerProps",
-        "version": "0.68.1-next.0"
+        "version": "0.69.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

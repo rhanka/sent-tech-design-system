@@ -173,7 +173,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
 
   it("is publishable, like the public dependency it names (DC-2a BF-5)", () => {
     expect(manifest.name).toBe("@sentropic/diagram-canvas");
-    expect(manifest.version).toBe("0.36.0");
+    expect(manifest.version).toBe("0.37.0");
     // DC-2a BF-5: `@sentropic/design-system-svelte` depends on this package for
     // the scene host (`DiagramSceneFigure`), and a PUBLISHED package naming a
     // private one installs broken for everyone. The manifest therefore drops
@@ -248,16 +248,19 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     const section = (file: string, level: string, title: string): string | undefined =>
       sections(file, level).find((entry) => entry.startsWith(level) && entry.split("\n")[0]!.includes(title));
     const releases = [
-      ["packages/diagram-canvas", "0.36.0", "diagram-canvas", "Diagram Canvas 0.36.0: shared notation adapters and headless decision dossier", "Diagram Canvas 0.36.0: shared notation adapters and headless decision dossier"],
-      ["packages/elements", "0.26.0", "elements", "Elements 0.26.0: Portrait 9:16 dossier mount and public layout subpath", "Elements 0.26.0: Portrait 9:16 dossier mount and public layout subpath"],
-      ["packages/components-svelte", "0.75.2", "svelte", "Button labels", "Button labels"],
-      ["packages/components-vue", "0.68.1-next.0", "vue", "Button labels", "Button labels"],
+      ["packages/diagram-canvas", "0.37.0", "diagram-canvas", "Bilingual diagrams and complete Atlas titles", "Bilingual diagrams and complete Atlas titles"],
+      ["packages/elements", "0.27.0", "elements", "Bilingual diagrams and complete Atlas titles", "Bilingual diagrams and complete Atlas titles"],
+      ["packages/components-svelte", "0.76.0", "svelte", "Bilingual diagrams and complete Atlas titles", "Bilingual diagrams and complete Atlas titles"],
+      ["packages/components-vue", "0.69.0-next.0", "vue", "Bilingual diagrams and complete Atlas titles", "Bilingual diagrams and complete Atlas titles"],
       ["packages/diagram-core", "0.23.0", "diagram-core", "Diagram Core 0.23.0: retype command and placement size locks", "Diagram Core 0.23.0: retype command and placement size locks"],
+      ["packages/components-react", "0.42.0", "react", "Bilingual diagrams and complete Atlas titles", "Bilingual diagrams and complete Atlas titles"],
+      ["packages/components-preact", "0.3.0", "preact", "Bilingual diagrams and complete Atlas titles", "Bilingual diagrams and complete Atlas titles"],
+      ["packages/components-angular", "0.42.0", "angular", "Bilingual diagrams and complete Atlas titles", "Bilingual diagrams and complete Atlas titles"],
       ["packages/diagram-codecs", "0.11.1", "diagram-codecs", "Diagram Codecs 0.11.1", "Diagram Codecs 0.11.1"],
       ["packages/dataviz-svelte", "0.8.0", "dataviz-svelte", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
       ["packages/dataviz-vue", "0.11.0-next.0", "dataviz-vue", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
     ] as const;
-    const [canvas, elements, svelte, vue, core] = releases.map(([, version]) => version);
+    const [canvas, elements, svelte, vue, core, react, preact, angular] = releases.map(([, version]) => version);
     for (const [path, version, tag, changelogTitle, guideTitle] of releases) {
       const workspace = JSON.parse(readFileSync(join(root, path, "package.json"), "utf8"));
       expect(workspace.version, path).toBe(version);
@@ -272,6 +275,10 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     // Earlier releases that the current versions supersede keep their own
     // CHANGELOG and release-guide sections.
     for (const [version, tag, title] of [
+      ["0.36.0", "diagram-canvas", "Diagram Canvas 0.36.0: shared notation adapters and headless decision dossier"],
+      ["0.26.0", "elements", "Elements 0.26.0: Portrait 9:16 dossier mount and public layout subpath"],
+      ["0.75.2", "svelte", "Button labels"],
+      ["0.68.1-next.0", "vue", "Button labels"],
       ["0.35.0", "diagram-canvas", "Diagram Canvas 0.35.0: Portrait 9:16, folding and ArchiMate v2 routing"],
       ["0.34.0", "diagram-canvas", "Diagram Canvas 0.34.0: legible ArchiMate sheets"],
       ["0.24.3", "elements", "Diagram Canvas 0.34.0: legible ArchiMate sheets"],
@@ -295,7 +302,19 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       ["apps/docs", "dependencies", "@sentropic/design-system-vue", vue],
       ["packages/artifact-shell", "peerDependencies", "@sentropic/design-system-svelte", svelte],
       ["packages/artifact-shell", "devDependencies", "@sentropic/design-system-svelte", svelte],
-      ["packages/citation-svelte", "peerDependencies", "@sentropic/design-system-svelte", "^0.68.0 || ^0.72.0 || ^0.73.0 || ^0.74.0 || ^0.75.1"],
+      ["packages/citation-svelte", "peerDependencies", "@sentropic/design-system-svelte", "^0.68.0 || ^0.72.0 || ^0.73.0 || ^0.74.0 || ^0.75.1 || ^0.76.0"],
+      ["apps/docs", "dependencies", "@sentropic/design-system-preact", preact],
+      ["apps/docs", "dependencies", "@sentropic/design-system-react", react],
+      ["apps/docs", "dependencies", "@sentropic/design-system-angular", angular],
+      ["packages/components-react", "dependencies", manifest.name, canvas],
+      ["packages/components-preact", "dependencies", manifest.name, canvas],
+      ["packages/components-preact", "devDependencies", "@sentropic/design-system-react", react],
+      ["packages/components-angular", "dependencies", manifest.name, canvas],
+      ["packages/components-angular", "dependencies", "@sentropic/design-system-preact", preact],
+      ["packages/dataviz-preact", "dependencies", "@sentropic/design-system-preact", preact],
+      ["packages/dataviz-preact", "devDependencies", "@sentropic/design-system-react", react],
+      ["packages/dataviz-react", "dependencies", "@sentropic/design-system-react", react],
+      ["packages/dataviz-angular", "dependencies", "@sentropic/design-system-angular", angular],
       ["packages/components-svelte", "dependencies", manifest.name, canvas],
       ["packages/components-vue", "dependencies", manifest.name, canvas],
       ["packages/components-vue", "peerDependencies", "@sentropic/design-system-elements", elements],

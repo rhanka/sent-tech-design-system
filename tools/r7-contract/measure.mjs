@@ -74,7 +74,7 @@ export function measure({ name, width, folded }, { scene, result }, paint, check
     assert.deepEqual([paths.length, labels.length], counts[name][folded ? 0 : 1], 'lost paths or labels');
     assert.equal(paths.length, scene.edges.length);
     assert.equal(scene.nodes.some(n => n.collapsed), folded, 'fold state');
-    assert.equal(legends, Number(styles || (name === 'lab' && !folded)), 'legend count');
+    assert.equal(legends, Number(styles || name === 'lab'), 'legend count');
     if (name === 'emphasis') {
       assert.equal(heads.filter(head => head.stroke === 5).length, 2, key + ' two headed emphasis peers');
     }

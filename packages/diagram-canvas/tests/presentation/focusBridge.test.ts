@@ -37,7 +37,7 @@ import {
   validateSceneDocument as directValidateSceneDocument,
 } from "../../src/presentation/diagramSceneModel.js";
 import { renderProcessTable as directRenderProcessTable } from "../../src/presentation/process.js";
-import { layoutMeasured } from "../../src/index.js";
+import { createLayoutCache, layoutMeasured } from "../../src/index.js";
 import { cardLineMeasurer } from "../../src/presentation/diagramCardModel.js";
 
 function processFixture(): SceneDocument {
@@ -392,21 +392,36 @@ describe("@sentropic/diagram-canvas/focus-bridge", () => {
         },
       },
     });
-    const rendered = renderSceneSvg({
+    const input: SceneLayoutInput = {
       document: doc,
       registry: shippedSceneRegistry,
       bindings: shippedSceneBindings,
       presentation,
       hints,
       measureLines: cardLineMeasurer(),
+      cache: createLayoutCache(),
       collapsed: [],
-    });
+    };
+    const rendered = renderSceneSvg(input);
     expect(rendered.scene.r7Connectors).toBe(true);
     expect(rendered.scene.edges).toHaveLength(2);
-    expect(rendered.scene.linkLegend).toBeDefined();
+    // ArchiMate arrows already carry their own meaning. A dashed access
+    // relationship must never be described as a proposed Atlas link.
+    expect(rendered.scene.edges.map(edge => edge.archimate?.type).sort()).toEqual(["access", "serving"]);
+    expect(rendered.scene.linkLegend).toBeUndefined();
     expect(rendered.svg).toContain('data-connector-mode="r7"');
-    expect(rendered.svg).toContain('data-scene-legend=""');
+    expect(rendered.svg).not.toContain('data-scene-legend=""');
+    expect(rendered.svg).not.toContain("Proposed link");
     expect(rendered.svg).toContain('text-anchor="middle"');
+    // Explicit auto must not reuse the unrequested legend's cached layout.
+    const requested = renderSceneSvg({ ...input, legend: "auto" });
+    expect(requested.scene.linkLegend?.entries.map(row => row.label)).toEqual(["Access", "Serving"]);
+    expect(requested.svg).not.toContain("Proposed link");
+    const french = renderSceneSvg({ ...input, legend: "bottom", legendTitle: "Legend", hostLocale: "fr-CA" });
+    expect(french.scene.linkLegend?.anchor).toBe("bottom");
+    expect(french.scene.linkLegend?.entries.map(row => row.label)).toEqual(["accès", "service"]);
+    expect(renderSceneSvg({ ...input, legend: "none" }).scene.linkLegend).toBeUndefined();
+    expect(renderSceneSvg(input).scene.linkLegend).toBeUndefined();
     const folded = layoutScene({
       document: doc,
       registry: shippedSceneRegistry,

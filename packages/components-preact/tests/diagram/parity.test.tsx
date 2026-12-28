@@ -10,6 +10,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import SvelteFigure from "../../../components-svelte/src/lib/DiagramSceneFigure.svelte";
 import { DiagramSceneFigure } from "../../src/DiagramSceneFigure.js";
 import { scenes } from "./scenes.js";
+import { atlasTitles, expectAtlasTitles } from "../../../diagram-canvas/tests/host-support/atlasTitles.js";
+
+it.each(["fr", "en"] as const)("%s Preact keeps the Atlas title size", locale => {
+  const props = atlasTitles(locale);
+  expectAtlasTitles(preact({ ...props, defaultFolds: [] }).target, props);
+});
 
 vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduced-motion"), addEventListener() {}, removeEventListener() {} }));
 

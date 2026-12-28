@@ -21,14 +21,15 @@ import {
   cardMeasureFromLines,
   defaultCardMeasure,
   sceneCardMeasure,
-  type CardLineMeasure,
 } from "@sentropic/diagram-canvas/diagramCardModel";
 import { getDiagramGlyph } from "@sentropic/diagram-canvas/diagram-icons";
 import {
   collapsedOccurrencesOf,
   DEFAULT_EDGE_CORNER_RADIUS,
   DEFAULT_EDGE_LABEL_SIZE,
-  DEFAULT_SCENE_LABELS,
+  resolveSceneLabels,
+  resolveSceneLocale,
+  sceneLabelOptions,
   DEFAULT_SCENE_TARGET_WIDTH,
   displayedRects,
   foldTransitionMs,
@@ -55,7 +56,7 @@ import {
 } from "@sentropic/diagram-canvas/diagramSceneModel";
 import type { ResolvedSceneFigureProps } from "../DiagramSceneFigure.js";
 import { defined } from "./css.js";
-import { measureRenderedSceneFont } from "./diagramFontMeasure.js";
+import { measureRenderedSceneFont, type BrowserCardMeasure } from "./diagramFontMeasure.js";
 import { committedWorldScale, measureRenderedBounds, shouldRefitRenderedBounds } from "./diagramRenderedBounds.js";
 import { useLiveDiagramLayout } from "./useLiveDiagramLayout.js";
 
@@ -71,7 +72,7 @@ type Rects = ReadonlyMap<string, Rect>;
 interface CameraState {
   folds: readonly SceneOccurrenceRef[];
   portraitOverride?: boolean | undefined;
-  browserMeasure?: CardLineMeasure | undefined;
+  browserMeasure?: BrowserCardMeasure | undefined;
   tokenMetrics: Record<string, number>;
   frameWidth?: number | undefined;
   frameHeight?: number | undefined;
@@ -166,7 +167,19 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
 
   /* ── layout ────────────────────────────────────────────────────── */
 
-  const strings = { ...DEFAULT_SCENE_LABELS, ...props.labels };
+  const [pageLanguage, setPageLanguage] = useState<string>();
+  useLayoutEffect(() => {
+    const root = figureRef.current?.ownerDocument.documentElement;
+    if (root === undefined) return;
+    const update = () => setPageLanguage(root.lang);
+    update();
+    const observer = new MutationObserver(update);
+    observer.observe(root, { attributes: true, attributeFilter: ["lang"] });
+    return () => observer.disconnect();
+  }, []);
+  const locale = resolveSceneLocale(source.profileRefs, props.locale, props.hostLocale ?? pageLanguage);
+  const strings = resolveSceneLabels(locale, props.labels);
+  const textOptions = sceneLabelOptions(source.profileRefs, props.labels, props.locale, props.hostLocale ?? pageLanguage);
   const fullscreen = state.nativeFullscreen || state.fallbackFullscreen;
   const { frameWidth, viewAll } = state;
   const archimate = isArchimateDocument(source);
@@ -208,8 +221,7 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
     strictIcons: props.strictIcons ?? true,
     depthParityStart: props.depthParityStart,
     legend: props.legend,
-    legendTitle: strings.legend,
-    memberCount: strings.memberCount,
+    ...textOptions,
     legendLabels: props.legendLabels,
     palette: props.palette,
     compactPortrait: portraitActive || undefined,
@@ -230,7 +242,7 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
   // new object on every render and must not lay the scene out again.
   const contentKey = JSON.stringify([
     props.authoredGeometry, hints, props.rowPack, props.iconBindings, props.strictIcons, props.depthParityStart,
-    props.legend, strings.legend, strings.memberCount, props.legendLabels, props.palette,
+    props.legend, textOptions, props.legendLabels, props.palette,
   ]);
   const layoutKeys = [
     source, source.revision, view, presentation, props.registry, props.bindings, props.resolveGlyph, props.layoutCache,
@@ -426,6 +438,8 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
     const { scene: current, zoom: painted, fit: range } = live.current;
     const frame = frameRef.current;
     if (frame === null || current === undefined || transition.origin !== undefined) return;
+    const retry = state.browserMeasure?.refitOverflowingTitle?.(frame, current);
+    if (retry) { update({ browserMeasure: retry }); return; }
     const scale = committedWorldScale(frame, painted);
     const next = measureRenderedBounds(frame, current.bounds, painted, Math.min(DEFAULT_MIN_READABLE_SCALE, range.minZoom, scale));
     const before = state.renderedBounds?.scene === current ? state.renderedBounds : undefined;
@@ -484,7 +498,9 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
     const fontsChanged = ready !== fittedFonts.current;
     if (!fontsChanged && (!useBrowser || state.browserMeasure !== undefined)) return;
     fittedFonts.current = ready;
-    if (useBrowser) update({ browserMeasure: measureRenderedSceneFont(frame, current, measure) });
+    if (useBrowser) update({ browserMeasure: measureRenderedSceneFont(frame, current, measure, {
+      prewarm: props.foldPresets?.length ? presentation : undefined,
+    }) });
     if (fontsChanged) resetToFit();
     else if (state.browserMeasure === undefined) return;
     afterCommit(readRenderedBounds);
@@ -740,6 +756,7 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
 
   return {
     figureRef, controlsRef, frameRef, viewportRef, instance, strings,
+    figureLanguage: props.locale !== undefined || props.hostLocale !== undefined || locale === "fr" ? locale : undefined,
     scene, layout, pending, architecture, metrics, edgeCornerRadius, measures, resolveGlyph,
     narrowCards, stackedHeader, portraitActive, fullscreen, fallbackFullscreen: state.fallbackFullscreen,
     fullscreenMode: state.nativeFullscreen ? "native" : state.fallbackFullscreen ? "fallback" : undefined,

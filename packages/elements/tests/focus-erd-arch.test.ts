@@ -278,10 +278,11 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
     const checked = readDossierScene("arch-g2", generic2Scene);
     const prep = prepareDossierDiagram("arch-g2", "Generic v2 Architecture", checked);
     expect(prep.expanded.scene.r7Connectors).toBe(true);
-    expect(prep.expanded.scene.linkLegend).toBeDefined();
+    expect(prep.expanded.scene.linkLegend?.anchor).toBe("right");
     expect(prep.expanded.scene.nodes.every((n) => n.rect.width === 352 && n.rect.height === 154)).toBe(true);
     expect(prep.expanded.svg).toContain('data-connector-mode="r7"');
     expect(prep.expanded.svg).toContain('data-scene-legend=""');
+    expect(prep.expanded.svg).toContain('data-legend-anchor="right"');
     expect(prep.expanded.svg).toContain('text-anchor="middle"');
     expect(prep.expanded.svg).toContain("Links");
   });
@@ -355,7 +356,11 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
     }
   });
 
-  it.each([undefined, "right"] as const)("renders an ArchiMate grouping with legend request %s", async (legend) => {
+  it.each([
+    [undefined, "fr", []],
+    ["right", "fr-CA", ["accès", "service"]],
+    ["right", "en", ["Access", "Serving"]],
+  ] as const)("renders an ArchiMate grouping with legend request %s in %s", async (legend, language, names) => {
     const presPayload = {
       anatomy: "v2",
       align: "center",
@@ -463,6 +468,7 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
       }],
     };
     const host = document.body.appendChild(document.createElement("main"));
+    host.lang = language;
     const mounted = mountDossier(host);
     try {
       mounted.render(doc, { views, manifest });
@@ -476,6 +482,13 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
       const printed = decodeURIComponent(printImage.src.split(",")[1]!);
       expect([...printed.matchAll(/data-scene-legend=""/g)]).toHaveLength(legend === undefined ? 0 : 1);
       if (legend !== undefined) expect(printed).toContain('data-legend-anchor="right"');
+      for (const drawing of [svg(), new DOMParser().parseFromString(printed, "image/svg+xml")]) {
+        const edges = drawing.querySelectorAll('[data-scene-edge][data-connector-mode="r7"]');
+        expect(Array.from(edges, edge => edge.getAttribute("data-archimate-relation")).sort()).toEqual(["access", "serving"]);
+        const rows = drawing.querySelectorAll("[data-scene-legend] [data-legend-style]");
+        expect(Array.from(rows, row => row.textContent?.trim()).sort()).toEqual(names);
+        expect(drawing.querySelector("[data-scene-legend]")?.textContent ?? "").not.toMatch(/Proposed link|Lien proposé/);
+      }
       expect(svg().textContent).toContain("Gateway");
       const foldButton = figure.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')!;
       expect(foldButton.getAttribute("aria-label")).toContain("Replier");

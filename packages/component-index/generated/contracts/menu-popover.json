@@ -1,8 +1,8 @@
 {
   "componentId": "menu-popover",
   "contractSource": "derived",
-  "digest": "sha256:91d1679c624c23762ed72f6ec76d384a752987768c68b7e3fc7d9107ac3df931",
-  "entryDigest": "sha256:10b472e0ac1bdd88c1476c927de827d0124a4415cc4233aeef854d887db222f3",
+  "digest": "sha256:b781ac9ce879ff822a2c70c63e920a45cccc1b1e454eb6decef0a0b2bfa8a9e9",
+  "entryDigest": "sha256:d7d495864aaa815a03d0f60e8bd941a40cd4ff825161b3075cdcb590ebd5d02a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -265,7 +265,7 @@
         "declarationPath": "packages/components-angular/dist/MenuPopover.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "MenuPopoverProps",
-        "version": "0.41.2"
+        "version": "0.42.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -475,8 +475,8 @@
             "description": "Forwarded to the inner `Menu` in `items` mode.",
             "enum": [
               "auto",
-              "left",
-              "right"
+              "right",
+              "left"
             ]
           },
           "trigger": {
@@ -505,7 +505,7 @@
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "MenuPopoverProps",
-        "version": "0.41.2"
+        "version": "0.42.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -592,7 +592,7 @@
         "declarationPath": "packages/components-svelte/dist/MenuPopover.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "MenuPopoverProps",
-        "version": "0.75.2"
+        "version": "0.76.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -930,7 +930,7 @@
         "declarationPath": "packages/components-vue/dist/MenuPopover.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "MenuPopoverProps",
-        "version": "0.68.1-next.0"
+        "version": "0.69.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

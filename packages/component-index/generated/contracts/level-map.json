@@ -1,8 +1,8 @@
 {
   "componentId": "level-map",
   "contractSource": "derived",
-  "digest": "sha256:b48998fbb45d085858f0e99997c09886953135fc34aa63a1a4a1abc61b805dbb",
-  "entryDigest": "sha256:cf03fe437400443051e9e7bfc9b9444ff0d4287782ffcfbc8e81fad194ffcb90",
+  "digest": "sha256:5d95d1a4560827e968f36085e9b69e8d711285430d27cbb1fee5e08f1a483233",
+  "entryDigest": "sha256:bab07355d2774daa5725627534851fdebd9e3a37708136853a6ff52587aa6aa8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -16,11 +16,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:4e2e7c97b0a59bda8b579b811ec37a5dcd319e521e5da9d3d77a41cbe7a643e6",
+        "declarationDigest": "sha256:cdd33362ee17b3b86d268aaa42ac3ffb38c5d3b9c52c9e873cddcaea631b45ea",
         "declarationPath": "packages/components-angular/dist/LevelMap.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "LevelMapProps",
-        "version": "0.41.2"
+        "version": "0.42.0"
       },
       "status": "none",
       "unresolved": [],
@@ -127,8 +127,8 @@
               },
               "status": {
                 "enum": [
-                  "passed",
                   "open",
+                  "passed",
                   "locked"
                 ]
               }
@@ -223,7 +223,7 @@
         "declarationPath": "packages/components-react/dist/LevelMap.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "LevelMapProps",
-        "version": "0.41.2"
+        "version": "0.42.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -424,7 +424,7 @@
         "declarationPath": "packages/components-svelte/dist/LevelMap.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LevelMapProps",
-        "version": "0.75.2"
+        "version": "0.76.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -651,7 +651,7 @@
         "declarationPath": "packages/components-vue/dist/LevelMap.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LevelMapProps",
-        "version": "0.68.1-next.0"
+        "version": "0.69.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

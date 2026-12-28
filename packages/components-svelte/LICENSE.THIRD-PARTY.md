@@ -26,7 +26,7 @@ sources à l'amont installé : il ne peut pas se désynchroniser en silence.
 **Ce qui est copié.** Des chaînes de tracé SVG (attribut `d`) identiques octet pour octet aux données d'icônes lucide, écrites directement dans nos fichiers source et compilées dans le `dist/` publié.
 
 **Étendue mesurée.** 256 chaîne(s) de tracé distincte(s),
-301 occurrence(s), dans 110 fichier(s) source de ce paquet :
+302 occurrence(s), dans 111 fichier(s) source de ce paquet :
 
 | Fichier source | Occurrences |
 |---|---|
@@ -121,6 +121,7 @@ sources à l'amont installé : il ne peut pas se désynchroniser en silence.
 | `src/lib/lucide/shield.svelte` | 1 |
 | `src/lib/lucide/ship.svelte` | 4 |
 | `src/lib/lucide/siren.svelte` | 6 |
+| `src/lib/lucide/smartphone.svelte` | 1 |
 | `src/lib/lucide/sparkles.svelte` | 2 |
 | `src/lib/lucide/star-half.svelte` | 1 |
 | `src/lib/lucide/star.svelte` | 1 |

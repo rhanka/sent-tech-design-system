@@ -119,11 +119,25 @@ function withoutFramedPage(source) {
   return source.replace(new RegExp(`\\b(?:${Object.keys(framedPageConditions).join("|")})\\b`, "g"), "false");
 }
 
+// The standalone dossier mounts a reader. Its only DiagramSceneFigure caller
+// forwards a prepared diagram layout and never supplies an editing capability.
+function withoutFigureEditor(source) {
+  const start = source.indexOf("/* ── editing capability");
+  const end = source.indexOf("/* ── fold state and layout", start);
+  const conditions = ["editingOffered", 'editorPhase !== "idle"', "editorError !== undefined"];
+  const template = source.slice(source.indexOf("</script>"));
+  if (start < 0 || end < 0 || conditions.some(condition => template.split(`{#if ${condition}}`).length !== 2)) {
+    throw new Error("The Focus kit cannot separate the diagram editor from the reader");
+  }
+  const reader = source.slice(0, start) + source.slice(end);
+  return conditions.reduce((code, condition) => code.replace(`{#if ${condition}}`, "{#if false}"), reader);
+}
+
 async function buildDossier(input, outDir, entryFileNames, { lazyPainters = false } = {}) {
   let iconsStubbed = false;
   const buildResult = await build({
     ...dossierConfig,
-    define: lazyPainters ? { __ST_FOCUS_AUTO_LAYOUT_ONLY__: "true" } : {},
+    define: lazyPainters ? { __ST_FOCUS_AUTO_LAYOUT_ONLY__: "true", __ST_FOCUS_SYNC_LAYOUT_ONLY__: "true" } : {},
     plugins: [
       ...(lazyPainters
         ? [
@@ -166,6 +180,13 @@ async function buildDossier(input, outDir, entryFileNames, { lazyPainters = fals
         transform(source, id) {
           if (lazyPainters && id.endsWith("/CommentLayer.svelte")) return withoutFramedPage(source);
           if (!id.endsWith("/DiagramSceneFigure.svelte")) return;
+          if (lazyPainters) {
+            // The prepared dossier layout always supplies a LineMeasurer.
+            // Keep the default browser font probe in the mount and library builds.
+            const browserProbe = "const useBrowserMeasure = measureLines === undefined && measure === defaultCardMeasure;";
+            if (source.split(browserProbe).length !== 2) throw new Error("Could not specialize the Focus kit font measurement");
+            source = withoutFigureEditor(source).replace(browserProbe, "const useBrowserMeasure = false;");
+          }
           // Keep the kit on the synchronous layout path without a separate worker asset.
           return source
             .replace('typeof Worker !== "undefined"', "false")
@@ -288,6 +309,9 @@ function verifyEmittedGraph(chunk, emittedPath, label, { forbidLazyPainters = fa
     if (renderedModules.some(([id]) => normalizePath(id).endsWith("/presentation-pinned-adapter.js"))) {
       throw new Error("The dossier kit includes the unused presentation adapter source");
     }
+    if (renderedModules.some(([id]) => normalizePath(id).endsWith("/diagramFontMeasure.js"))) {
+      throw new Error("The dossier kit includes the default browser font probe");
+    }
     const authoredModules = renderedModules.filter(([id]) =>
       /\/diagram-canvas\/dist\/(?:r7Scene|layout\/authored)\.js$/.test(normalizePath(id)));
     if (authoredModules.length > 0) {
@@ -317,6 +341,9 @@ function verifyEmittedGraph(chunk, emittedPath, label, { forbidLazyPainters = fa
   const emittedJs = readFileSync(emittedPath, "utf8");
   if (forbidLazyPainters && /\b(?:authoredGeometry|fixedSize)\b/.test(emittedJs)) {
     throw new Error(`${label} includes authored layout options`);
+  }
+  if (forbidLazyPainters && emittedJs.includes("st-diagramSceneFigure-editorSlot")) {
+    throw new Error("The Focus kit includes the diagram editor mount point");
   }
   if ((emittedJs.match(/not-found/g) ?? []).length < 3) {
     throw new Error(`${label} is missing the 0.1.1 explicit-aid orphan path`);

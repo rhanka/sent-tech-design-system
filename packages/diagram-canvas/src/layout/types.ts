@@ -238,6 +238,7 @@ export interface LayoutOptions {
       readonly layerLegend?: boolean;
       readonly concept?: string;
       readonly surfaceTint?: boolean;
+      readonly completeTitle?: boolean;
     } & AnatomyPinned & AlignPinned & DepthPinned & TitlePriorityPinned & LegacyFooterCaption>>;
     /**
      * Word-addressed connector styles keyed by relation occurrence id or
@@ -335,6 +336,9 @@ export interface LayoutOptions {
   readonly legend?: import("../presentation/linkLegend.js").LinkLegendAnchor;
   readonly legendTitle?: string;
   readonly legendLabels?: Readonly<Record<string, string>>;
+  readonly legendHostLocale?: import("../presentation/linkLegend.js").LegendLocale;
+  readonly legendLocale?: import("../presentation/linkLegend.js").LegendLocale;
+  readonly legendMarks?: Readonly<Partial<Record<import("../presentation/linkLegend.js").LegendEntityMarkKind, string>>>;
 }
 
 /** The outcome of the L-R5 / L-R7 decision for one call. Derived, never persisted. */
