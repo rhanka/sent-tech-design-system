@@ -55,7 +55,8 @@ export function projectGraph({ document, view, authored }: DocumentSource): Grap
     const parent = end("parent", "lane", "stage", "container"), child = end("child", "step", "node", "member");
     if (parent && child) { parents.set(child, parent); continue; }
     let from = end("source", "from"), to = end("target", "to");
-    const label = attr(relation, "label") ?? (relation.profile === "state@1" ? stateTransitionLabel(relation) : undefined);
+    const label = view?.relationOccurrences[id]?.label ?? attr(relation, "label") ??
+      (relation.profile === "state@1" ? stateTransitionLabel(relation) : undefined);
     const retained = view && authored && view.relationOccurrences[id];
     if (retained && relation.profile === "generic@2" && relation.type === "association") {
       const members = ends.filter(e => e.role === "member");

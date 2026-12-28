@@ -20,34 +20,40 @@ export function libraryProject(archimate: boolean, fr: boolean, tall = false): P
     } };
     entityOccurrences[occurrence] = { id: occurrence, entity: id, geometry: { x, y, width, height }, ...(group && { group }) };
   }
-  function connect(from: string, to: string, contains = false) {
+  function connect(from: string, to: string, type: string, label?: string) {
     const key = from + "-" + to, id = relationRef(key), occurrence = occurrenceRef(key);
-    const type = contains ? (archimate ? "groupingContainment" : "contains") : (archimate ? "assignment" : "link");
+    const contains = type === "groupingContainment" || type === "contains";
     const [a, b] = contains ? ["parent", "child"] : ["source", "target"];
-    relations[id] = { id, profile, type, attributes: {}, endpoints: [
+    relations[id] = { id, profile, type, attributes: {
+      ...(!archimate && label && { label: { kind: "text", value: label } }),
+      ...(type === "access" && { accessMode: { kind: "enum", value: "write" } }),
+    }, endpoints: [
       { role: a, target: entityRef(from) }, { role: b, target: entityRef(to) },
     ] };
-    if (!contains) relationOccurrences[occurrence] = { id: occurrence, relation: id, endpoints: [
+    if (!contains) relationOccurrences[occurrence] = { id: occurrence, relation: id, ...(archimate && label && { label }), endpoints: [
       { role: a, occurrence: occurrenceRef(from) }, { role: b, occurrence: occurrenceRef(to) },
     ] };
   }
-  card("desk", fr ? "Publications" : "Publishing", archimate ? "grouping" : "container", 24, 24, archimate ? 688 : 856, 300);
-  card("library", fr ? "Bibliothèque" : "Library", archimate ? "business-actor" : "node", 56, 132, archimate ? 276 : 352, 154, "desk");
-  card("publisher", fr ? "Éditeur" : "Publisher", archimate ? "business-role" : "node", archimate ? 404 : 496, 132, archimate ? 276 : 352, 154, "desk");
-  connect("desk", "library", true);
-  connect("desk", "publisher", true);
-  connect("library", "publisher");
-  if (!archimate) {
-    card("archive", "Archives", "node", 960, 132, 352, 154);
-    connect("publisher", "archive");
-    if (tall) {
-      const shelves = fr ? ["Romans", "Essais", "Poésie", "Théâtre", "Revues", "Voyages", "Sciences", "Histoire"]
-        : ["Novels", "Essays", "Poetry", "Drama", "Journals", "Travel", "Science", "History"];
-      shelves.forEach((label, i) => {
-        card("shelf-" + i, label, "node", 944, 460 + i * 224, 352, 154);
-        connect(i ? "shelf-" + (i - 1) : "archive", "shelf-" + i);
-      });
-    }
+  const width = archimate ? 276 : 352;
+  const shelvesDemo = !archimate && tall;
+  const publisherX = shelvesDemo ? 496 : 56 + width + 180;
+  const archiveX = shelvesDemo ? 960 : publisherX + width + 180;
+  card("desk", fr ? "Publications" : "Publishing", archimate ? "grouping" : "container", 24, 24, publisherX + width + 8, 300);
+  card("library", fr ? "Bibliothèque" : "Library", archimate ? "business-actor" : "node", 56, 132, width, 154, "desk");
+  card("publisher", fr ? "Éditeur" : "Publisher", archimate ? "business-role" : "node", publisherX, 132, width, 154, "desk");
+  card("archive", "Archives", archimate ? "business-object" : "node", archiveX, 132, width, 154);
+  const containment = archimate ? "groupingContainment" : "contains";
+  connect("desk", "library", containment);
+  connect("desk", "publisher", containment);
+  connect("library", "publisher", archimate ? "assignment" : "link", shelvesDemo ? undefined : fr ? "sélection" : "selection");
+  connect("publisher", "archive", archimate ? "access" : "link", shelvesDemo ? undefined : fr ? "livres" : "books");
+  if (shelvesDemo) {
+    const shelves = fr ? ["Romans", "Essais", "Poésie", "Théâtre", "Revues", "Voyages", "Sciences", "Histoire"]
+      : ["Novels", "Essays", "Poetry", "Drama", "Journals", "Travel", "Science", "History"];
+    shelves.forEach((label, i) => {
+      card("shelf-" + i, label, "node", 944, 460 + i * 224, width, 154);
+      connect(i ? "shelf-" + (i - 1) : "archive", "shelf-" + i, "link");
+    });
   }
   return {
     schema: "ds:diagram-editor-project/1", profile, projectId: "library-" + profile,

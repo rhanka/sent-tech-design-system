@@ -2456,11 +2456,22 @@ export function validateView(
       );
     }
 
+    if (occurrence.label !== undefined && (typeof occurrence.label !== "string" || [...occurrence.label].length > 200)) {
+      diagnostics.push(diagnostic({
+        code: "occurrence-endpoint-mismatch",
+        path: `${path}.label`,
+        message: "a relation occurrence label must be text of at most 200 characters",
+        refs: [occurrence.id],
+        details: { check: "presentation-shape-invalid" },
+      }));
+    }
+
     if (view.presentation.diagram === undefined) {
       const allowedKeys = new Set([
         "id",
         "relation",
         "endpoints",
+        "label",
         "waypoints",
         "strokeWeight",
         "strokeStyle",
