@@ -28,6 +28,23 @@ it('writes the two fonts of the theme in the only weight that each one has', () 
   expect(fontOf(families, 'label', 14)).toBe('700 14px Arial, sans-serif');
 });
 
+it('keeps the glyph measurements private and invalidates them on a family change', () => {
+  const context = { font: '', measureText: vi.fn(() => ({ width: 50 })) };
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => context }) });
+  const gl = new Proxy({}, { get: () => () => ({}) }) as WebGL2RenderingContext;
+  const atlas = new GlyphAtlas(gl, {});
+  expect(Object.keys(atlas)).toEqual(['texture']);
+  expect('setFont' in atlas).toBe(false);
+  expect(atlas.layout('aa', 'title').map(({ advance }) => advance)).toEqual([0.5, 0.5]);
+  expect(context.measureText).toHaveBeenCalledOnce();
+  expect(context.font).toBe('400 100px sans-serif');
+  atlas.setFamilies({ fontFamily: 'serif' });
+  context.measureText.mockReturnValue({ width: 75 });
+  expect(atlas.layout('a', 'title')[0].advance).toBe(0.75);
+  expect(context.font).toBe('400 100px serif');
+  atlas.dispose();
+});
+
 it('forgets its letters when a font comes late, once, and stops listening at the end', () => {
   const fonts = new EventTarget();
   const context = new Proxy({}, { get: () => () => ({}), set: () => true });
