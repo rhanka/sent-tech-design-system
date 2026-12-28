@@ -32,9 +32,12 @@ st-diagram-view { display: block; min-width: 0 }
 }
 .st-diagramView-stage > svg {
   display: block;
-  width: var(--st-view-width, 100%);
+  /* Fit preserves the intrinsic SVG width, including before hydration.
+     Explicit zoom pins both bounds to the requested pixel width. */
+  min-width: var(--st-view-width, 0);
+  max-width: var(--st-view-width, 100%);
   height: auto;
-  max-width: none;
+  margin-inline: auto;
 }
 .st-diagramView-stage :is([data-card][tabindex], [data-toggle], [data-call]) { cursor: pointer }
 .st-diagramView-stage:focus-visible,

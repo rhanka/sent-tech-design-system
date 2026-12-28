@@ -47,6 +47,16 @@ try {
       assert.ok(await scroll() < start, "mouse drag to pan");
       await page.keyboard.press("0");
       assert.equal(await scroll(), 0);
+      const wheel = ctrlKey => stage.evaluate((el, ctrlKey) => {
+        const svg = el.querySelector("svg");
+        const before = svg.getScreenCTM().a;
+        const event = new WheelEvent("wheel", { ctrlKey, deltaY: -100, bubbles: true, cancelable: true });
+        svg.dispatchEvent(event);
+        return { prevented: event.defaultPrevented, zoomed: svg.getScreenCTM().a > before };
+      }, ctrlKey);
+      assert.deepEqual(await wheel(false), { prevented: false, zoomed: false });
+      assert.deepEqual(await wheel(true), { prevented: true, zoomed: true });
+      await page.keyboard.press("0");
       await page.keyboard.press("+");
       assert.ok(await stage.evaluate(el => el.scrollWidth > el.clientWidth));
       await page.getByRole("button", { name: "Ajuster" }).click();
@@ -54,6 +64,23 @@ try {
       await stage.locator('[data-card="planner"]').click();
       await stage.locator('[data-card="planner"][aria-current="true"]').waitFor();
       assert.equal(await page.evaluate(() => testView.events.at(-1).join()), "select,planner");
+      // Replace the scene with the button held, then keep dragging. The
+      // new scene must neither own capture nor follow the previous pointer.
+      await stage.press("1");
+      await stage.evaluate(el => el.addEventListener("pointerdown", e => { window.dragId = e.pointerId; }, { once: true }));
+      await page.mouse.move(frame.x + 160, frame.y + 100);
+      await page.mouse.down();
+      await page.mouse.move(frame.x + 120, frame.y + 100, { steps: 3 });
+      const captured = () => stage.evaluate(el => el.hasPointerCapture(window.dragId));
+      assert.ok(await captured());
+      await page.evaluate(() => testView.show(3, "atlas"));
+      assert.ok(!await captured());
+      await stage.press("1");
+      const reset = await scroll();
+      await page.mouse.move(frame.x + 60, frame.y + 100, { steps: 3 });
+      await page.mouse.up();
+      assert.equal(await scroll(), reset);
+      await stage.press("0");
       await page.evaluate(() => testView.behavior());
       console.log(name, width, "actions passed");
     }

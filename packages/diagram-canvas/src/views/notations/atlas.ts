@@ -4,7 +4,7 @@ import { anatomyCardGeometry, anatomyZoneGeometry, layoutCard, layoutZone, zoneC
 import { getDiagramGlyph } from "../../presentation/registry.js";
 import { plainLabel, plainStyle } from "./links.js";
 import { resolveDirectDiagramTone, type DiagramTonePaint } from "../../presentation/categoryTone.js";
-import type { Card, CardPlan, NotationAdapter, PlanContext, Shape, Size, TextLine } from "../model.js";
+import type { Card, CardPlan, Graph, NotationAdapter, PlanContext, Shape, Size, TextLine } from "../model.js";
 import { cardMeasure, textWidth, tightest, wrapText } from "../text.js";
 import { isTable, measureRows, measureTable, rowsPlan, tablePlan, type RowPaint } from "./rows.js";
 import { avatarShape, drawArrows, glyphShape, rect, rule, titleOf, toneInk } from "./shared.js";
@@ -242,3 +242,83 @@ export const atlas: NotationAdapter = {
   arrows: (links) => drawArrows(links, ({ link }) => plainStyle(link)),
   label: plainLabel,
 };
+
+/** A stack uses CSS pixels at actual size. Reserve separate columns for the
+ * marker and fold control so neither can cover a wrapped line. */
+function compactStep(card: Card, width: number) {
+  const ink = token("Card", "text", "text-primary"), muted = token("Card", "secondaryText", "text-secondary");
+  const marker = card.marker;
+  const number = marker?.kind === "number" ? marker.value : undefined;
+  const left = marker ? 26 + (number ? Math.max(20, textWidth(number, "title", 13)) : 22) : 16;
+  const room = width - left - (card.container ? 44 : 16);
+  const lines: TextLine[] = [];
+  let y = 0;
+  function add(slot: TextLine["slot"], value: string | undefined, size: number, leading: number, bold = false) {
+    if (!value) return;
+    if (y) y += 4;
+    const role = bold ? "title" : "body";
+    function push(line: string) {
+      lines.push({ slot, text: line, x: left, y: y + size, size, weight: bold ? 700 : 400, fill: slot === "title" ? ink : muted });
+      y += leading;
+    }
+    for (const line of wrapText(value, role, size, room)) {
+      if (textWidth(line, role, size) <= room) { push(line); continue; }
+      // A single unbroken identifier must also fit the column.
+      let part = "";
+      for (const char of line) {
+        if (part && textWidth(part + char, role, size) > room) { push(part); part = ""; }
+        part += char;
+      }
+      push(part);
+    }
+  }
+  add("kicker", card.kicker?.toUpperCase(), 12, 16);
+  add("title", card.title, 16, 20, true);
+  add("subtitle", card.subtitle, 13, 18);
+  add("body", card.body, 13, 18);
+  add("detail", card.detail, 13, 18);
+  add("footer", card.footer, 12, 16, true);
+  const height = Math.max(76, y + 24), inset = (height - y) / 2;
+  const text = lines.map(line => ({ ...line, y: line.y + inset }));
+  if (number) text.push({ slot: "marker", text: number, x: 14, y: inset + 15, size: 13, weight: 700, fill: muted });
+  const glyph = marker?.kind === "icon" ? glyphShape(marker.name, 14, inset - 3, 22)
+    : marker?.kind === "avatar" ? avatarShape(marker.initials, 14, inset - 3, 22, toneInk(card.tone)) : undefined;
+  return { height, text, glyph };
+}
+
+export function stackedAtlas(graph: Graph, width: number): NotationAdapter {
+  const cards = new Map(graph.cards.map(card => [card.id, card]));
+  const padding = 10;
+  function widthOf(card: Card): number {
+    const parent = card.parent === undefined ? undefined : cards.get(card.parent);
+    return parent ? Math.max(120, widthOf(parent) - 2 * padding) : Math.floor(width);
+  }
+  return {
+    ...atlas,
+    measure(card) {
+      const width = widthOf(card);
+      return { width, height: compactStep(card, width).height };
+    },
+    frame(card) {
+      const least = widthOf(card);
+      return { least, top: compactStep(card, least).height, left: padding, right: padding, bottom: padding };
+    },
+    plan(card, box, { toggle }) {
+      const { width, height } = box;
+      const { text: lines, glyph } = compactStep(card, width);
+      const tone = pin<DiagramTonePaint>(card, "tonePaint") ?? resolveDirectDiagramTone(card.tone);
+      const border = tone?.border ?? token("Card", "border", "border-strong");
+      return {
+        width, height, text: lines, glyph, font: FONT, outline: "rect", rules: [],
+        shapes: [
+          rect(0.5, 0.5, width - 1, height - 1, { fill: tone?.zoneSurface ?? token("Card", "surface", "surface-raised"),
+            stroke: border, "stroke-width": 1, "stroke-dasharray": card.proposed ? "4 5" : undefined }),
+          rect(0, 0, 4, height, { fill: tone?.accent ?? border }),
+        ],
+        toggle: toggle && { x: width - 38, y: 6, size: 32, kind: "button" },
+      };
+    },
+    arrows: links => drawArrows(links, ({ link }) => ({ ...plainStyle(link), width: link.emphasis ? 2.5 : 1.75 })),
+    label: link => ({ ...plainLabel(link), borderWidth: 1.5 }),
+  };
+}

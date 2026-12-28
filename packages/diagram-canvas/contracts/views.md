@@ -65,9 +65,11 @@ the outer SVG uniformly. For a responsive plan, pass the measured stage
 width in CSS pixels as `containerWidth`. Below 600 px an Atlas workflow
 or default architecture made entirely of steps and inline groups stacks
 in one column. Reading order follows rank, then order, then source order.
-Consecutive steps connect downwards. Open subprocesses and their folds
-use the same column. Lanes, pools, phases and authored grids retain their
-layout. An absent width selects the wide plan for export and server rendering.
+The cards fill the column at the measured width. Titles wrap at 16 px,
+subtitles and numbers at 13 px. A one-line title and subtitle take 76 px.
+Consecutive steps connect downwards across a 28 px gap, with extra room
+for labelled links. Open subprocesses and their folds use the same column.
+Lanes, pools, phases and authored grids retain their layout. An absent width selects the wide plan for export and server rendering.
 
 ```css
 main > svg { display: block; width: 100%; height: auto }
@@ -267,8 +269,9 @@ positions follow the table above.
   must match navigation against its own allowed ids. No URL is opened.
 * Tab reaches the toolbar, scroll region, cards, fold and call controls.
   Enter and Space activate. Arrow keys pan. Plus and minus zoom, 0 fits
-  the width, 1 restores one CSS pixel per world unit. Drag to pan, scroll
-  on touch, use Ctrl + wheel to zoom. Fold focus follows the card.
+  the width up to actual size, 1 restores one CSS pixel per world unit.
+  Drag to pan, scroll on touch, use Ctrl + wheel to zoom. Fold focus follows
+  the card. Changing the scene cancels an active drag.
 * The opt-in synchronous registry in `views/host` uses the same validation,
   defaults, plans and commands as the async API. Server and client render the
   same shapes immediately. There are no outstanding requests to cancel.

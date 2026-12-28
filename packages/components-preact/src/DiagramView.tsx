@@ -1,7 +1,7 @@
 import type { ComponentElement } from "./runtime.js";
 import { createElement } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { DiagramViewHost, type DiagramViewProps, type Shape } from "@sentropic/diagram-canvas/views/host";
+import { DiagramViewHost, jsxStyle, type DiagramViewProps, type Shape } from "@sentropic/diagram-canvas/views/host";
 import { Button } from "./Button.js";
 export type { DiagramViewProps };
 
@@ -10,8 +10,12 @@ function node(shape: Shape, key: number): ComponentElement {
   const props: Record<string, unknown> = { key };
   for (const [name, value] of Object.entries(shape.attrs)) {
     if (value === undefined) continue;
-    if (name === "style") props.style = { textTransform: "uppercase" };
-    else if (name === "tabindex") props.tabIndex = value;
+    if (name === "style") {
+      const css = String(value);
+      props.style = jsxStyle(css);
+      // JSX style objects cannot express priorities or repeated fallbacks.
+      props.ref = (el: SVGElement | null) => { el?.setAttribute("style", css); };
+    } else if (name === "tabindex") props.tabIndex = value;
     else if (name === "class") props.className = value;
     else if (/^(aria|data)-/.test(name)) props[name] = value;
     else props[name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())] = value;

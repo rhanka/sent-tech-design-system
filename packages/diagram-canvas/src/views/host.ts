@@ -19,10 +19,11 @@ import { lifecycle } from "./layouts/lifecycle.js";
 import { architecture } from "./layouts/architecture.js";
 import { createBpmn } from "./notations/bpmn.js";
 import { simple } from "./notations/simple.js";
-import { atlas } from "./notations/atlas.js";
+import { atlas, stackedAtlas } from "./notations/atlas.js";
 import { archimate } from "./notations/archimate.js";
 import type { LayoutId, Shape, ViewOptions, ViewPlan } from "./index.js";
 export type { Shape };
+export { jsxStyle } from "./jsxStyle.js";
 
 const layouts = { sequence, class: classes, tree, timeline, workflow, dataflow, lifecycle, architecture,
   erd };
@@ -50,7 +51,7 @@ export interface ViewFrame {
 
 function drawing(source: ViewSource, options: ViewOptions, selected?: string | null): ViewPlan {
   const { graph, selected: notation, labels, file, id, finish, stack } = prepareView(source, options);
-  const adapter = notation === "bpmn" ? createBpmn(options.bpmn, labels.openCall)
+  const adapter = stack ? stackedAtlas(graph, stack) : notation === "bpmn" ? createBpmn(options.bpmn, labels.openCall)
     : notation === "archimate" ? archimate(labels) : notation === "simple" ? simple : atlas;
   const plan = finish(adapter, stack ? steps : id === "file" ? imported(file!.positions) : layouts[id]);
   // Give the live drawing a navigable group instead of an atomic image.
@@ -72,6 +73,8 @@ interface Surface {
   scrollLeft: number;
   scrollTop: number;
   setPointerCapture(id: number): void;
+  hasPointerCapture(id: number): boolean;
+  releasePointerCapture(id: number): void;
   style: { setProperty(key: string, value: string): void };
 }
 interface Point { clientX: number; clientY: number; pointerId: number }
@@ -127,6 +130,10 @@ export class DiagramViewHost {
   commit(frame: ViewFrame, surface: Surface, focus: (id: string) => void) {
     const prev = this.current?.props;
     if (prev?.scene !== frame.props.scene) {
+      if (this.drag && surface.hasPointerCapture(this.drag.pointerId))
+        surface.releasePointerCapture(this.drag.pointerId);
+      this.drag = undefined;
+      this.moved = false;
       this.scale = this.selected = this.focusId = undefined;
       surface.scrollLeft = surface.scrollTop = 0;
     }
@@ -142,11 +149,12 @@ export class DiagramViewHost {
   resize(surface: Surface) {
     const width = this.current?.plan?.width;
     if (!width || !surface.clientWidth) return;
-    const changed = narrow(this.containerWidth) !== narrow(surface.clientWidth);
+    const changed = this.containerWidth !== surface.clientWidth &&
+      (narrow(this.containerWidth) || narrow(surface.clientWidth));
     this.containerWidth = surface.clientWidth;
     if (changed && !this.current?.error) this.invalidate();
-    surface.style.setProperty("--st-view-width", this.scale ? this.scale * width + "px" : "100%");
-    surface.style.setProperty("--st-diagram-zoom", String(this.scale ?? surface.clientWidth / width));
+    surface.style.setProperty("--st-view-width", this.scale ? this.scale * width + "px" : "");
+    surface.style.setProperty("--st-diagram-zoom", String(this.scale ?? Math.min(1, surface.clientWidth / width)));
   }
 
   private change(ids: readonly string[], focusId?: string) {
@@ -166,12 +174,12 @@ export class DiagramViewHost {
       this.invalidate();
       return;
     }
-    const fit = surface.clientWidth / frame.plan.width;
+    const fit = Math.min(1, surface.clientWidth / frame.plan.width);
     const old = this.scale ?? fit;
     if (!old) return;
     this.scale = action === "fit" ? undefined : action === "actual" ? 1 :
       clampZoom(old * (factor ?? (action === "in" ? ZOOM_STEP_RATIO : 1 / ZOOM_STEP_RATIO)),
-        { minZoom: Math.min(fit, 1), maxZoom: Math.max(4, fit * 2) });
+        { minZoom: fit, maxZoom: 4 });
     const ratio = (this.scale ?? fit) / old;
     const x = surface.scrollLeft + surface.clientWidth / 2, y = surface.scrollTop + surface.clientHeight / 2;
     this.resize(surface);

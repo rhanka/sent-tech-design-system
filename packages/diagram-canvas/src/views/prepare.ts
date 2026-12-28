@@ -30,7 +30,11 @@ export function prepareView(source: ViewSource, view: ViewOptions) {
   const id = view.layout === "file" && selected !== "bpmn" && file ? "workflow" : view.layout ?? initial;
   if (id === "file" && !positioned) throw new Error("File positions required");
   function finish(adapter: NotationAdapter, layout: Layout): ViewPlan {
-    const plan = planScene(graph, { adapter, layout, labels, title: view.title, prefix: view.prefix, label: view.label, collapsed: new Set(view.collapsed ?? file?.closed) });
+    const plan = planScene(graph, {
+      adapter, layout, labels, title: view.title, prefix: view.prefix,
+      pad: stack ? 0 : undefined, label: view.label ?? (stack ? 13 : undefined),
+      collapsed: new Set(view.collapsed ?? file?.closed),
+    });
     if (!positioned || selected !== "bpmn") return plan;
     return { ...plan, commands: [id === "file" ? { layout: "workflow", label: labels.arrange } : { layout: "file", label: labels.restorePositions }] };
   }
@@ -38,6 +42,7 @@ export function prepareView(source: ViewSource, view: ViewOptions) {
   // flat step or change the layout of the remaining cards.
   const stack = selected === "atlas" && narrow(view.containerWidth) && (id === "workflow" || id === "architecture")
     && !graph.phases?.length && graph.cards.length > 1
-    && graph.cards.every(card => (STEP.has(card.type) || card.type === "group") && !card.attach && !card.pins?.cell);
+    && graph.cards.every(card => (STEP.has(card.type) || card.type === "group") && !card.attach && !card.pins?.cell)
+    ? view.containerWidth : undefined;
   return { graph, file, selected, labels, id, finish, stack };
 }

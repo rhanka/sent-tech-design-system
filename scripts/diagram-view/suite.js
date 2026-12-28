@@ -51,6 +51,8 @@ export async function suite(mount) {
     const expected = new DOMParser().parseFromString(serializeView(plan), "image/svg+xml").documentElement;
     check(!main.querySelector("[role=alert]"), "unexpected error " + main.querySelector("[role=alert]")?.textContent);
     compare(svg(), expected);
+    const scale = svg().getScreenCTM().a;
+    check(scale <= 1.0001, "Fit enlarged the drawing to " + scale);
     check(document.documentElement.scrollWidth <= innerWidth, "page overflow");
     return plan;
   }
@@ -113,25 +115,37 @@ export async function suite(mount) {
     await verify(initial);
     check(aside.querySelector("svg").outerHTML === other, "instances coupled");
   }
-  const steps = {
-    title: "Commande", layout: "workflow", notation: "atlas", prefix: "one-", locale: "fr",
-    scene: {
-      cards: [
-        { id: "receive", type: "task", title: "Recevoir", subtitle: "Commande en ligne", marker: { kind: "number", value: "01" } },
-        { id: "send", type: "task", title: "Expédier", subtitle: "Colis suivi", marker: { kind: "number", value: "02" } },
-      ],
-      links: [{ id: "flow", from: "receive", to: "send", type: "flow" }],
-    },
-  };
-  const flat = async foldable => {
-    const props = foldable ? { ...steps, scene: { ...steps.scene, cards: [
-      steps.scene.cards[0], { ...steps.scene.cards[1], type: "subprocess" },
-      { id: "pack", parent: "send", type: "task", title: "Emballer" },
-      { id: "ship", parent: "send", type: "task", title: "Livrer" },
-    ] } } : steps;
+  const order = [
+    ["receive", "Enregistrer la commande en ligne", "Vérifier les coordonnées du client"],
+    ["check", "Confirmer la disponibilité des articles", "Consulter le stock de chaque boutique"],
+    ["pay", "Autoriser le paiement par carte", "Réserver le montant de la commande"],
+    ["prepare", "Préparer le colis pour l’expédition", "Regrouper les articles en entrepôt"],
+    ["send", "Remettre le colis au transporteur", "Envoyer le numéro de suivi au client"],
+    ["delivery", "Confirmer la livraison au destinataire", "Archiver la preuve de réception"],
+  ];
+  const cards = order.map(([id, title, subtitle], i) => ({
+    id, type: id === "prepare" ? "subprocess" : "task", title, subtitle,
+    marker: { kind: "number", value: String(i + 1).padStart(2, "0") },
+  }));
+  const flow = (from, to) => ({ id: from + "-" + to, from, to, type: "flow" });
+  const flat = async () => {
+    const props = {
+      title: "Commande", layout: "workflow", notation: "atlas", prefix: "one-", locale: "fr",
+      scene: {
+        cards: [...cards,
+          { id: "pack", parent: "prepare", type: "task", title: "Emballer les articles" },
+          { id: "label", parent: "prepare", type: "task", title: "Imprimer le bordereau de transport" },
+        ],
+        links: [...cards.slice(1).map((card, i) => flow(cards[i].id, card.id)), flow("pack", "label")],
+      },
+    };
     await show(props);
     await next();
     await verify(props);
+    main.querySelector('button[aria-label="Tout replier"]').click();
+    await next();
+    await verify({ ...props, collapsed: ["prepare"] });
   };
-  window.testView = { sweep, behavior, events, flat, file: () => show({ scene: files.commande, prefix: "one-", locale: "fr" }), show: (index, mode) => show(example(viewFixtures[index], mode)) };
+  const small = () => show({ scene: { cards: cards.slice(0, 1), links: [] }, prefix: "one-", locale: "fr" });
+  window.testView = { sweep, behavior, events, flat, small, file: () => show({ scene: files.commande, prefix: "one-", locale: "fr" }), show: (index, mode) => show(example(viewFixtures[index], mode)) };
 }

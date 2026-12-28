@@ -13,17 +13,26 @@ function metrics() {
   };
   return {
     stage: stage.clientWidth, titles: range('[data-card] text[data-slot="title"]'),
+    subtitles: range('[data-slot="subtitle"]'), numbers: range('[data-slot="marker"]'),
     text: range("[data-card] text"), labels: range("[data-label] text"),
   };
 }
 
 export async function mobile(page, name, out) {
   const stage = page.locator("main .st-diagramView-stage");
-  const flat = (fold = false) => page.evaluate(fold => testView.flat(fold), fold);
+  const flat = () => page.evaluate(() => testView.flat());
   const geometry = () => stage.evaluate(el => ["receive", "send"].map(id =>
     el.querySelector(`[data-card="${id}"]`).getAttribute("transform")));
   await page.setViewportSize({ width: 1440, height: 1040 });
   await page.evaluate(() => { document.documentElement.dataset.colorMode = "light"; });
+  // A small drawing stays at actual size, including after manual zoom.
+  await page.evaluate(() => testView.small());
+  const scale = () => stage.evaluate(el => el.querySelector("svg").getScreenCTM().a);
+  assert.equal(await scale(), 1);
+  await stage.press("+");
+  assert.ok(await scale() > 1);
+  await stage.press("0");
+  assert.equal(await scale(), 1);
   await flat();
   const wide = await geometry();
   const stacked = () => stage.evaluate(el => {
@@ -37,25 +46,54 @@ export async function mobile(page, name, out) {
     const [a, b] = ["receive", "send"].map(id => document.querySelector(`main [data-card="${id}"]`).getBoundingClientRect());
     return b.y >= a.bottom;
   });
+  await stage.evaluate(el => { el.style.width = "361px"; });
+  await page.waitForFunction(() => document.querySelector("main svg").viewBox.baseVal.width === 361);
   await stage.evaluate(el => { el.style.width = ""; });
   await page.waitForFunction(value => document.querySelector('main [data-card="send"]').getAttribute("transform") === value, wide[1]);
   assert.deepEqual(await geometry(), wide);
 
-  for (const width of [412, 390]) {
+  for (const width of [1440, 412, 390]) {
     await page.setViewportSize({ width, height: 1040 });
     await page.evaluate(size => { document.querySelector("header").textContent = "Atlas · " + size + " px"; }, width);
     await flat();
-    assert.ok(await stacked());
+    assert.equal(await stacked(), width < 600);
     const sizes = await page.evaluate(metrics);
-    assert.ok(sizes.titles[0] >= 16);
+    const cards = await stage.locator("[data-card]").evaluateAll(nodes => nodes.map(node => {
+      const { x, y, width, height } = node.querySelector("rect").getBoundingClientRect();
+      const inside = [...node.querySelectorAll("text")].every(text => {
+        const r = text.getBoundingClientRect();
+        return r.left >= x && r.right <= x + width && r.top >= y && r.bottom <= y + height;
+      });
+      return { x, y, width, height, inside };
+    }));
+    assert.equal(cards.length, 6);
+    assert.equal(await stage.locator('[data-container="folded"]').count(), 1);
+    if (width < 600) {
+      assert.deepEqual(sizes.titles, [16, 16]);
+      assert.deepEqual(sizes.subtitles, [13, 13]);
+      assert.deepEqual(sizes.numbers, [13, 13]);
+      for (const [i, card] of cards.entries()) {
+        assert.ok(card.inside && Math.abs(card.width - sizes.stage) <= 1, JSON.stringify(card));
+        assert.ok(card.height + 1 >= 72);
+        if (i) assert.equal(card.y - cards[i - 1].y - cards[i - 1].height - 1, 28);
+      }
+      assert.ok(await stage.evaluate(el => el.scrollHeight <= el.clientHeight), "capture shows all steps");
+      sizes.heights = cards.map(card => card.height + 1);
+    }
     console.log(name, width, "steps", JSON.stringify(sizes));
+    await page.mouse.move(1, 1);
+    await page.evaluate(() => {
+      document.activeElement?.blur();
+      return Promise.all(document.getAnimations().map(a => a.finished));
+    });
     await page.screenshot({ path: resolve(out, name + "-" + width + "-steps.png"), fullPage: true });
-    await flat(true);
-    const toggle = stage.locator('[data-card="send"] [data-toggle]');
+
+    const toggle = stage.locator('[data-card="prepare"] [data-toggle]');
     await toggle.tap();
-    await stage.locator('[data-card="pack"]').waitFor({ state: "detached" });
-    await toggle.press("Space");
     await stage.locator('[data-card="pack"]').waitFor();
+    if (width < 600) assert.deepEqual((await page.evaluate(metrics)).titles, [16, 16]);
+    await toggle.press("Space");
+    await stage.locator('[data-card="pack"]').waitFor({ state: "detached" });
   }
 
   for (const [i, id] of ["workflow", "dataflow", "lifecycle", "order", "sequence", "tree", "timeline", "class", "erd", "architecture", "file"].entries()) {

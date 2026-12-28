@@ -35,6 +35,6 @@ test("the five public opt-in entries share one DiagramView contract", () => {
 test("both JSX packages bind the same props, controls and handlers", () => {
   const emitted = rewriteSpecifiers(read("components-preact/src/DiagramView.tsx"), "DiagramView.tsx").text;
   const react = read("components-react/src/DiagramView.tsx");
-  const component = code => code.slice(code.indexOf("export function DiagramView"));
+  const component = code => code.slice(code.indexOf("  const props: Record<string, unknown>"));
   assert.equal(component(emitted), component(react));
 });

@@ -120,3 +120,32 @@ it("stacks only narrow Atlas steps in flow order and keeps an inline process fol
     expect((await planView(scene, { ...view, containerWidth: width })).root).toEqual(wide.root);
   }
 });
+
+it("wraps long steps at the measured width without shrinking the lettering", async () => {
+  const title = "Confirmer le rendez-vous de livraison avec le destinataire";
+  const code = "ABC123".repeat(15);
+  const graph: Graph = {
+    cards: [
+      { id: "a", type: "task", title: "Recevoir", subtitle: "Commande en ligne", marker: { kind: "number", value: "01" } },
+      { id: "b", type: "task", title, subtitle: "Suivi du colis", detail: code },
+    ],
+    links: [{ id: "ab", type: "flow", from: "a", to: "b" }],
+  };
+  for (const containerWidth of [321, 358, 380]) {
+    const plan = await planView(graph, { ...options, notation: "atlas", containerWidth });
+    expect(plan.width).toBe(containerWidth);
+    const [a, b] = plan.facts.boxes.map(box => box.rect);
+    expect(a).toMatchObject({ width: containerWidth, height: 76 });
+    expect(b!.height).toBeGreaterThan(a!.height);
+    expect(b!.y - a!.y - a!.height).toBe(28);
+    const lines = plan.root.children!.flatMap(n => n.children ?? []).filter(n => n.tag === "text");
+    const titles = lines.filter(n => n.attrs["data-slot"] === "title");
+    expect(titles.slice(1).map(n => n.content).join(" ")).toBe(title);
+    expect(titles.length).toBeGreaterThan(2);
+    const parts = lines.filter(n => n.attrs["data-slot"] === "detail");
+    expect(parts.length).toBeGreaterThan(1);
+    expect(parts.map(n => n.content).join("")).toBe(code);
+    for (const line of lines) expect(line.attrs["font-size"]).toBe(line.attrs["data-slot"] === "title" ? 16 : 13);
+    expect(plan.root.children!.find(n => n.attrs["data-link"] === "ab")!.children![0]!.attrs["stroke-width"]).toBe(1.75);
+  }
+});

@@ -108,3 +108,9 @@ it.each([
   expect(automatic.facts.boxes).toHaveLength(1);
   expect(automatic).toEqual(await planView({ document }, { ...options, notation, layout }));
 });
+
+it("keeps arbitrary SVG style declarations in JSX, including custom properties and data URLs", async () => {
+  const { jsxStyle } = await import("../../src/views/host.js");
+  expect(jsxStyle('text-transform:none; stroke-width: 1.75; --paint-Base: url("data:image/svg+xml;a:b"); fill:var(--paint-Base)'))
+    .toEqual({ textTransform: "none", strokeWidth: "1.75", "--paint-Base": 'url("data:image/svg+xml;a:b")', fill: "var(--paint-Base)" });
+});

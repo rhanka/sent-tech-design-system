@@ -25,7 +25,7 @@ header {padding:20px 3%;border-bottom:1px solid var(--st-semantic-border-subtle)
 h1 {font-size:20px;margin:0}
 button,select {border:1px solid var(--st-semantic-border-strong);border-radius:8px;padding:9px;font:inherit;background:var(--st-semantic-surface-raised);color:inherit;cursor:pointer;max-width:100%}
 main {padding:16px;display:grid;place-items:center;overflow:auto;grid-template-columns:minmax(0,1fr)}
-main>svg {width:100%;height:auto;display:block}
+main>svg {max-width:100%;height:auto;display:block}
 main.large>svg {width:auto;max-width:none;justify-self:start}
 [data-toggle],[data-call] {cursor:pointer}
 [data-toggle]>rect.hit,[data-call]>rect.hit {fill:transparent;stroke:none;width:max(44px,44px / var(--st-diagram-zoom,1));height:max(44px,44px / var(--st-diagram-zoom,1));transform-box:fill-box;transform:translate(-50%,-50%)}
