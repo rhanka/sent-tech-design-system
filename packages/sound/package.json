@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/sound",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "license": "MIT AND CC0-1.0",
   "description": "Music written as data, and short sounds, computed on the device with Web Audio: no audio file, no dependency.",
@@ -25,6 +25,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "check": "tsc -p tsconfig.check.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:offline": "node tests/offline.mjs"
   }
 }

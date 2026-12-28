@@ -48,7 +48,14 @@ export interface Engine<Name extends string = string, Id extends string = string
   hold(name: Long, level: number, rate?: number): void;
   /** From 0 to 1 each. */
   setVolumes(music: number, effects: number): void;
-  /** Sounds that play or wait to play. */
+  /**
+   * Routes a node from this context through the effects volume, compressor and ceiling.
+   * The caller owns the node. Repeated calls share one route and return the same cleanup function.
+   * Cleanup, `ended`, `pause`, `open`, `end` and `close` detach only that route, immediately.
+   * Reconnect to use it again, including after `close`, while the context is open.
+   */
+  connectEffect(source: AudioNode): () => void;
+  /** Engine sounds that play or wait to play. External nodes are counted by their owner. */
   readonly voices: number;
 }
 
@@ -86,6 +93,7 @@ export function createEngine<Name extends string, Id extends string, Long extend
     if (going) player.go();
   };
   const letGo = () => {
+    mixer.disconnectExternal();
     for (const { voice } of holding.values()) voice.leave();
     holding.clear();
   };
@@ -199,6 +207,7 @@ export function createEngine<Name extends string, Id extends string, Long extend
       one.voice.set(silent ? 0 : Math.min(1, level) * held[name].level, rate > 0 && rate < Infinity ? Math.min(FASTEST, rate) : 1);
     },
     setVolumes: mixer.setVolumes,
+    connectEffect: mixer.connectEffect,
     get voices() {
       return mixer.voices;
     },

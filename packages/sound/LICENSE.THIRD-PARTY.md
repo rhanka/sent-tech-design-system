@@ -32,8 +32,8 @@ n'installe aucun code tiers de notre fait.
 
 ## Points ouverts
 
-| Fichier | Source | Licence |
+| File | Source | Licence |
 | --- | --- | --- |
 | `src/random.ts` | Mulberry32, Tommy Ettinger, 2017, <https://gist.github.com/tommyettinger/46a874533244883189143505d203312c> | [CC0-1.0](LICENSE.CC0-1.0) |
 
-Le reste du code a été écrit pour stp-games (MIT). Tous les sons sont calculés ; le paquet ne contient aucun enregistrement, morceau ou échantillon externe.
+The engine and the external effects connection in `src/engine.ts` and `src/mixer.ts` originate in stp-games ([MIT](LICENSE)). The package contains no recordings, music files or external samples.

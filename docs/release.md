@@ -50,9 +50,9 @@ The development warning for visible Button labels longer than 15 characters ship
 
 ### Sound
 
-`sound-publish.yml` uses npm Trusted Publishing with provenance. In the npm package settings, configure the GitHub Actions trusted publisher for `rhanka/sent-tech-design-system` and `sound-publish.yml` with permission to publish. For a new package name, an npm scope maintainer first creates the package through an authenticated public release so its settings are available. If the maintainer uses a prerelease for this setup, the stable `0.1.1` version can still be published by the workflow with provenance.
+`sound-publish.yml` uses npm Trusted Publishing with provenance. The GitHub Actions trusted publisher for `@sentropic/sound` is `rhanka/sent-tech-design-system` with workflow `sound-publish.yml`.
 
-Once the trusted publisher is configured, use `sound-v0.1.1` on a default-branch commit whose `packages/sound/package.json` version is `0.1.1`. The workflow builds and tests Sound, checks licensing and packed imports, and installs the released version from npm to check its public entry points. Sound has no runtime dependencies.
+For external effects, the release tag is `sound-v0.1.2` on a default-branch commit whose `packages/sound/package.json` version is `0.1.2`. The workflow builds and tests Sound, checks licensing and packed imports, and installs the released version from npm to check its public entry points. Sound has no runtime dependencies.
 
 ### Scene first release
 
