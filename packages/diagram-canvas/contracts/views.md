@@ -209,13 +209,19 @@ const arranged = await planView(file, { ...options, layout: "workflow" });
   content of every element. Parent and child indices refer to this array.
   The half-open range `[start, end)` indexes the original string. Read
   expressions, timer bodies, extensions and qualified call targets here.
-  Treat these values as untrusted text. The reader rejects DTDs and
-  unknown entities and does no schema validation or external resolution.
+  Treat these values as untrusted text. The reader rejects unknown entities
+  and every DOCTYPE declaration, including one without entities. It does
+  no schema validation or external resolution.
 * `file.diagrams` lists the planes in file order with their raw bounds,
   labels and waypoints. Files without planes have one fallback view.
   Use `await readBpmn(file.xml, index)` to select a zero-based plane.
   DiagramView supplies a chooser for multiple planes. On opening, authored
-  positions and label rectangles take precedence over measured sizes.
+  shapes and routes keep their exact coordinates. Task text leaves the
+  type icon clear. The centre of an edge label rectangle anchors plain text
+  with a background stroke. The nearest clear position is used if its
+  measured bounds overlap a shape, header, arrowhead or caption.
+  `file.positions.labels` keeps the original bounds. The link label in
+  `plan.facts.links` describes the painted text including its halo.
   Unplaced steps in a partial diagram can use the workflow layout.
 * The graph is for display. `file.dataAssociations` keeps all source
   references in order and the actual target even when an arrow is drawn
@@ -224,7 +230,8 @@ const arranged = await planView(file, { ...options, layout: "workflow" });
   [Reference] text annotation conventions. `file.diagnostics` identifies
   preserved fields, extensions, alternate representations, incomplete
   geometry and unresolved links by source index. DiagramView groups
-  these notices by name. Neither the graph nor the SVG is an editable
+  these notices by reason, tag and fields, with up to three example IDs.
+  Override the localized reasons through `labels.importReasons`. Neither the graph nor the SVG is an editable
   BPMN document. No XML writer or process execution is provided.
 
 ## Failures

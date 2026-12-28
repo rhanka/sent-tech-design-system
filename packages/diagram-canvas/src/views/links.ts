@@ -8,6 +8,7 @@
 //   5. a label stays on its line, clear of cards, borders, other labels and other lines.
 import type { ArrowPlan, LayoutPlan, Link, NotationAdapter, Rect, Shape, Size, Vec } from "./model.js";
 import { dock, engineRoutes, seatLabel } from "./route.js";
+import { fileLabel } from "./fileLabel.js";
 import { labelSize, tightest } from "./text.js";
 
 export interface Seat { readonly fallback?: true; readonly box: Rect; readonly lines: readonly string[] }
@@ -27,6 +28,8 @@ export interface LinkInput {
   readonly contiguous?: boolean;
   readonly plan: LayoutPlan; readonly links: readonly Link[]; readonly text: number;
   readonly nodes: readonly Node[];
+  /** Outside titles positioned by the file. */
+  readonly captions?: readonly Rect[];
   /** Header of each open container, and the width its title takes. */
   readonly headers: readonly Rect[]; readonly titles: readonly { readonly owner: string; readonly rect: Rect }[];
   /** Components attached to a card. They belong to it and hide what passes behind. */
@@ -325,6 +328,16 @@ export function routeLinks(input: LinkInput): LinkOutput {
   const clearance = new Map(links.filter(link => link.label).map(link => [link.id, 12 + input.adapter.label(link).borderWidth / 2]));
   const grow = new Set(plan.grow);
   const bodies = [...solid.map((item) => item.rect), ...strips.map((node) => node.rect), ...hung.map((item) => item.rect)];
+  if (plan.fixedLabels?.size) {
+    const obstacles = [...bodies, ...headers, ...heads, ...(input.captions ?? [])];
+    for (const [id, route] of routes) {
+      const anchor = plan.fixedLabels.get(id);
+      if (!anchor || !route.label) continue;
+      const box = fileLabel(anchor, route.label.lines, text, obstacles);
+      routes.set(id, { ...route, label: { ...route.label, box } });
+      obstacles.push(box);
+    }
+  }
   const fault = (id: string, box: Rect, preferences = true): number => {
     if (heads.some(head => overlaps(head, box, clearance.get(id)))) return Infinity;
     let sum = 0;

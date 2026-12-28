@@ -145,6 +145,29 @@ export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) =
     };
   }
 
+  const taskIcon = { x: 14, y: 12, size: 34 };
+  // DI can centre a multiline title higher than the measured layout. Reserve
+  // the icon corner after applying that anchor, without enlarging the task.
+  function clearTaskIcon(card: Card, plan: CardPlan): CardPlan {
+    const first = plan.text[0];
+    if (!first || !plan.glyph || !Object.hasOwn(TASK_ICON, card.type)) return plan;
+    const right = taskIcon.x + taskIcon.size + 6, top = taskIcon.y + taskIcon.size + 6;
+    const collides = plan.text.some(line => line.y - line.size < top &&
+      line.x - textWidth(line.text, "body", line.size) / 2 < right);
+    if (!collides) return plan;
+    const bottom = plan.height - (card.pins?.hung ? APP.overlap : 0) - (plan.toggle ? k(20) : 0) - 6;
+    const room = plan.width - k(12);
+    let size = first.size, lines = plan.text.map(line => line.text);
+    // Rewrap only when the original lines won't fit beneath the pictogram.
+    while (size > 4 && lines.length * (size + 5) > bottom - top) {
+      size = Math.max(4, Math.min(size - 1, bottom - top - 5));
+      lines = wrapText(card.title, "body", size, room);
+    }
+    return { ...plan, text: lines.map((text, i) => ({ ...first, text, size,
+      x: plan.width / 2, y: top + size + i * (size + 5),
+    })) };
+  }
+
   function task(card: Card, box: Size, toggle: PlanContext["toggle"]): CardPlan {
     const c = own(card), call = card.type === "call", stroke = c.stroke ?? lineOf(call ? "external" : "task"), { width: w, height: h } = box;
     const hung = card.pins?.hung === true ? APP.overlap : 0;
@@ -168,7 +191,7 @@ export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) =
           ],
         }] : []),
       ],
-      glyph: icon === undefined ? undefined : pictogram(icon, 14, 12, 34, stroke, card.type === "send-task"),
+      glyph: icon === undefined ? undefined : pictogram(icon, taskIcon.x, taskIcon.y, taskIcon.size, stroke, card.type === "send-task"),
       text: lines.map((text, i): TextLine => ({ slot: "title", text, x: w / 2, y: top + i * lh + size * 0.93, size, weight: 400, anchor: "middle", fill: ink })),
       toggle: toggle && { x: w / 2 - MARK / 2, y: h - hung - k(18), size: MARK, kind: "marker", ink: stroke },
     };
@@ -258,7 +281,7 @@ export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) =
   }
 
   return {
-    finish: (card, box, plan, cards, boxes) => bandEdges(card, box, plan, cards, boxes, k(30)),
+    finish: (card, box, plan, cards, boxes) => bandEdges(card, box, clearTaskIcon(card, plan), cards, boxes, k(30)),
     id: "bpmn", gap: 0,
     measure(card, folded): CardSize {
       if (isTable(card)) return measureTable(card, folded);

@@ -1,3 +1,4 @@
+import { haloWidth } from "./fileLabel.js";
 import type { Attrs, CardPlan, Guide, LabelStyle, Rect, Shape, TextLine, Toggle } from "./model.js";
 import { drawArrow, path, rect, toneInk, RAISED, SUBTLE, BORDER, TEXT, TEXT_MUTED, HAIRLINE } from "./notations/shared.js";
 
@@ -56,10 +57,12 @@ export function cardShape(plan: CardPlan, box: Rect, id: string, prefix: string,
   ]);
 }
 
-export function labelShape(id: string, box: Rect, lines: readonly string[], style: LabelStyle, size: number): Shape {
+export function labelShape(id: string, box: Rect, lines: readonly string[], style: LabelStyle, size: number, halo = false): Shape {
   const line = Math.round(22 * size / 18), first = (box.height - lines.length * line) / 2 + 16 * size / 18;
-  return group({ "data-label": id, transform: translate(box.x, box.y), "font-size": size, fill: style.ink }, [
-    rect(0, 0, box.width, box.height, { rx: lines.length > 1 ? 10 : box.height / 2, fill: style.surface, stroke: style.border, "stroke-width": style.borderWidth }),
+  return group({ "data-label": id, transform: translate(box.x, box.y), "font-size": size, fill: style.ink,
+    ...(halo && { stroke: style.surface, "stroke-width": haloWidth(size), "stroke-linejoin": "round", "paint-order": "stroke fill" }),
+  }, [
+    ...(halo ? [] : [rect(0, 0, box.width, box.height, { rx: lines.length > 1 ? 10 : box.height / 2, fill: style.surface, stroke: style.border, "stroke-width": style.borderWidth })]),
     ...lines.map((text, i) => textShape(text, { x: box.width / 2, y: first + i * line, "text-anchor": "middle" })),
   ]);
 }

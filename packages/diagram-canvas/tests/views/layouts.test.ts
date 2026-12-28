@@ -149,3 +149,16 @@ it("wraps long steps at the measured width without shrinking the lettering", asy
     expect(plan.root.children!.find(n => n.attrs["data-link"] === "ab")!.children![0]!.attrs["stroke-width"]).toBe(1.75);
   }
 });
+
+it("reserves a row above the centred title of a numbered wide Atlas step", async () => {
+  const graph: Graph = { cards: [{
+    id: "send", type: "task", title: "Remettre le colis au transporteur",
+    subtitle: "Envoyer le numéro de suivi au client", marker: { kind: "number", value: "05" },
+  }], links: [] };
+  const plan = await planView(graph, { ...options, notation: "atlas", layout: "workflow", containerWidth: 1408 });
+  const card = plan.root.children!.find(n => n.attrs["data-card"] === "send")!;
+  const slot = (name: string) => card.children!.find(n => n.attrs["data-slot"] === name)!.attrs;
+  const title = slot("title");
+  expect(title["text-anchor"]).toBe("middle");
+  expect(Number(title.y) - Number(title["font-size"])).toBeGreaterThan(Number(slot("marker").y) + 4);
+});

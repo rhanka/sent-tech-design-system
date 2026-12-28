@@ -1,9 +1,11 @@
 import { languageOf, resolveSceneLabels } from "../presentation/diagramSceneLabels.js";
+import type { BpmnDiagnostic } from "./io/bpmn-coverage.js";
 import type { DiagramSceneFigureLabels } from "../presentation/diagramSceneTypes.js";
 
 export interface ViewLabels extends Partial<DiagramSceneFigureLabels> {
   diagram?: string;
   importNotes?: string;
+  importReasons?: Partial<Record<BpmnDiagnostic["code"], string>>;
   realSize?: string;
   collapseAll?: string;
   expandAll?: string;
@@ -34,6 +36,16 @@ export function viewLabels(locale?: string, overrides?: ViewLabels) {
     ...labels,
     diagram: overrides?.diagram ?? (fr ? "Diagramme" : "Diagram"),
     importNotes: overrides?.importNotes ?? (fr ? "Données conservées hors du dessin ou représentées autrement" : "Data kept outside the drawing or shown differently"),
+    importReasons: {
+      preserved: fr ? "Données conservées hors du dessin" : "Data kept outside the drawing",
+      extension: fr ? "Extension conservée dans le fichier" : "Extension kept in the file",
+      projection: fr ? "Élément représenté autrement" : "Element shown differently",
+      unresolved: fr ? "Référence introuvable" : "Reference could not be resolved",
+      "missing-bounds": fr ? "Position ou dimensions manquantes" : "Missing position or dimensions",
+      "short-route": fr ? "Tracé incomplet" : "Incomplete route",
+      "duplicate-occurrence": fr ? "Élément placé plusieurs fois" : "Element placed more than once",
+      ...overrides?.importReasons,
+    },
     realSize: overrides?.realSize ?? (fr ? "Taille réelle" : "Actual size"),
     collapseAll: overrides?.collapseAll ?? (fr ? "Tout replier" : "Collapse all"),
     expandAll: overrides?.expandAll ?? (fr ? "Tout déplier" : "Expand all"),

@@ -59,12 +59,18 @@ function importInfo(file: BpmnFile, labels: ReturnType<typeof viewLabels>) {
   } : undefined;
   // Keep individual source indices in the API. Group repeated XML names
   // for the visible summary so a large file does not create thousands of rows.
-  const counts = new Map<string, number>();
+  const counts = new Map<string, { count: number; examples: string[] }>();
   for (const note of file.diagnostics) {
-    const key = [note.code, note.name, ...(note.attributes ?? [])].join(" · ");
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+    const key = [labels.importReasons[note.code], note.name, ...(note.attributes ?? [])].join(" · ");
+    const group = counts.get(key) ?? { count: 0, examples: [] };
+    group.count++;
+    if (note.id && group.examples.length < 3) group.examples.push(note.id);
+    counts.set(key, group);
   }
-  const text = [...counts].map(([name, n]) => n > 1 ? name + " × " + n : name).join("\n");
+  const text = [...counts].map(([name, { count, examples }]) => {
+    const ids = examples.length ? " (" + examples.join(", ") + (examples.length < count ? ", …" : "") + ")" : "";
+    return name + (count > 1 ? " × " + count : "") + ids;
+  }).join("\n");
   return { file, ...(chooser && { chooser }), ...(text && { notes: { summary: labels.importNotes, text } }) };
 }
 

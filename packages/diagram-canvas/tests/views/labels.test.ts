@@ -1,3 +1,4 @@
+import { nearestFree } from "../../src/views/fileLabel.js";
 import { expect, it } from "vitest";
 import { files } from "../../src/views/fixtures/index.js";
 import { planView, readBpmn, serializeView } from "../../src/views/index.js";
@@ -54,4 +55,13 @@ it("wraps between parallel messages before detaching a label", async () => {
     expect(label!.box.x + label!.box.width / 2).toBeCloseTo(points[0]!.x);
     expect(label!.box.x).toBeGreaterThan(plan.facts.links.find(l => l.id === "m1")!.points[0]!.x);
   }
+});
+
+it("takes the shortest exit even when it is diagonal or exactly tangent", () => {
+  const box = { x: 0, y: 0, width: 10, height: 10 };
+  const vertical = { x: -20, y: -40, width: 23, height: 100 };
+  const horizontal = { x: -40, y: -20, width: 100, height: 24 };
+  expect(nearestFree(box, [vertical, horizontal])).toEqual({ ...box, x: 3, y: 4 });
+  expect(nearestFree(box, [vertical, { ...vertical, x: 13 }])).toEqual({ ...box, x: 3 });
+  expect(nearestFree(box, [{ ...horizontal, y: 10 }])).toBe(box);
 });

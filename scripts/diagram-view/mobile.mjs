@@ -68,6 +68,12 @@ export async function mobile(page, name, out) {
     }));
     assert.equal(cards.length, 6);
     assert.equal(await stage.locator('[data-container="folded"]').count(), 1);
+    if (width === 1440) {
+      const gaps = await stage.locator("[data-card]").evaluateAll(nodes => nodes.map(node =>
+        node.querySelector('[data-slot="title"]').getBoundingClientRect().top -
+        node.querySelector('[data-slot="marker"]').getBoundingClientRect().bottom));
+      assert.ok(gaps.every(gap => gap > 0), "step numbers above titles " + gaps);
+    }
     if (width < 600) {
       assert.deepEqual(sizes.titles, [16, 16]);
       assert.deepEqual(sizes.subtitles, [13, 13]);

@@ -179,7 +179,7 @@ for (const [name, xml] of Object.entries(files)) {
 }
 it("rejects invalid DI numbers and unsupported XML declarations", async () => {
   await expect(readBpmn('<definitions><BPMNShape bpmnElement="x"><Bounds x="NaN"/></BPMNShape></definitions>')).rejects.toThrow();
-  await expect(readBpmn('<!DOCTYPE definitions><definitions/>')).rejects.toThrow();
+  await expect(readBpmn('<!DOCTYPE definitions><definitions/>')).rejects.toThrow(/DOCTYPE/);
 });
 
 it("grows automatic cards around an indivisible name and respects narrow DI on opening", async () => {

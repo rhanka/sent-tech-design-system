@@ -106,7 +106,7 @@ const TASK = { width: 288, height: 162, icon: 38, title: 28, line: 34, sub: 21, 
 /** Lines of a step: the box grows with them, no text is ever cut. */
 function stepText(card: Card, w: number, folded: boolean) {
   const left = anatomyCardGeometry("v2").accentWidth, wide = w - left - 28;
-  const foot = card.footer ? TASK.foot : 0, head = card.kicker || folded ? 46 : card.marker ? 30 : 0, subject = card.subtitle ?? card.body;
+  const foot = card.footer ? TASK.foot : 0, head = card.kicker || folded || card.marker?.kind === "number" ? 46 : card.marker ? 30 : 0, subject = card.subtitle ?? card.body;
   let size: number = TASK.title, titles = wrapText(titleOf(card), "title", size, wide);
   if (titles.length > (subject ? 2 : 3)) { size = 25; titles = wrapText(titleOf(card), "title", size, wide); }
   const subs = subject ? wrapText(subject, "body", TASK.sub, wide) : [], lh = size + 6;

@@ -152,6 +152,12 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
     adapter, plan, links: visible, text, headers, contiguous: adapter.gap === 0,
     nodes: drawn.map((item) => { const rect = plan.boxes.get(item.id)!, { outline } = plans.get(item.id)!; return { id: item.id, rect, outline, open: isOpen(item), parents: parentsOf(item.id), parent: item.parent, strip: !isOpen(item) && stretched(item), band: BAND.has(item.type), halo: outline !== "rect" && rect.width < 60 ? 24 : 0 }; }),
     titles,
+    captions: [...outside].flatMap(([id, title]) => {
+      const anchor = plan.fixedLabels?.get(id);
+      if (!anchor || !plan.boxes.has(id)) return [];
+      return [{ x: anchor.x + (anchor.width - title.width) / 2, y: anchor.y + (anchor.height - title.height) / 2 - title.size * 0.14,
+        width: title.width, height: title.height + title.size * 0.14 }];
+    }),
     hung: [...hung].flatMap(([host, boxes]) => { const box = plan.boxes.get(host)!; return [...boxes.values()].map((part) => ({ host, rect: { ...part, x: part.x + box.x, y: part.y + box.y } })); }),
   });
 
@@ -229,7 +235,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
       title.lines.map((line, i) => textShape(line, { x: anchor === "start" ? box.x : anchor === "end" ? box.x + box.width : box.x + box.width / 2, y: box.y + (side === "file" ? (box.height - title.height) / 2 : 0) + i * title.line + title.size * 0.86 })))),
     ...visible.flatMap(link => {
       const seat = routed.get(link.id)?.label;
-      return seat ? [labelShape(link.id, seat.box, seat.lines, adapter.label(link), text)] : [];
+      return seat ? [labelShape(link.id, seat.box, seat.lines, adapter.label(link), text, plan.fixedLabels?.has(link.id))] : [];
     }),
   ];
 

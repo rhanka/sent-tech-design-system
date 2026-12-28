@@ -86,7 +86,14 @@ it("honours authored label rectangles and a DI-only stroke ending on another rou
   const file = await readBpmn(xml);
   const plan = await planView(file, { title: "Strokes", prefix: "di-" });
   expect(plan.facts.texts[0]?.box).toEqual(file.positions.labels.get("a"));
-  expect(plan.facts.links[0]?.label?.box).toEqual(file.positions.labels.get("f"));
+  const anchor = file.positions.labels.get("f")!, painted = plan.facts.links[0]!.label!.box;
+  expect(anchor.width).toBeCloseTo(40 * 2.2);
+  expect(painted.width).toBeLessThan(anchor.width);
+  expect(painted.x + painted.width / 2).toBeCloseTo(anchor.x + anchor.width / 2);
+  expect(painted.y + painted.height / 2).toBeCloseTo(anchor.y + anchor.height / 2);
+  const label = plan.root.children!.find(n => n.attrs["data-label"] === "f")!;
+  expect(label.attrs["paint-order"]).toBe("stroke fill");
+  expect(label.children!.map(n => n.tag)).toEqual(["text"]);
   expect(plan.facts.links[1]?.points).toEqual(file.positions.routes.get("stroke"));
   expect(serializeView(plan)).toContain('data-link="stroke"');
   expect(file.graph.links.map(l => l.id)).toEqual(["f"]);
@@ -107,8 +114,10 @@ it("shares the plane chooser and resets local navigation when changing the scene
   const scene = `<definitions><process id="p"><task id="a"/><task id="b"/></process>
     ${plane("one", shape("a", 10))}${plane("two", shape("b", 400))}</definitions>`;
   const host = new DiagramViewHost(() => {});
-  const surface = { clientWidth: 900, clientHeight: 600, scrollLeft: 0, scrollTop: 0,
-    setPointerCapture() {}, style: { setProperty() {} } };
+  let captured = false;
+  const surface = { clientWidth: 358, clientHeight: 600, scrollLeft: 0, scrollTop: 0,
+    setPointerCapture() { captured = true; }, hasPointerCapture: () => captured,
+    releasePointerCapture() { captured = false; }, style: { setProperty() {} } };
   const show = (xml: string) => {
     const frame = host.render({ scene: xml, prefix: "test-", locale: "fr" });
     host.commit(frame, surface, () => {});
@@ -116,9 +125,16 @@ it("shares the plane chooser and resets local navigation when changing the scene
   };
   const first = show(scene);
   expect(first.chooser).toEqual({ label: "Diagramme", index: 0, names: ["1 · Sheet one", "2 · Sheet two"] });
-  expect(first.notes?.text).toContain("process");
+  expect(first.notes?.text).toContain("Données conservées hors du dessin · process (p)");
+  const pointer = { clientX: 80, clientY: 0, pointerId: 3 };
+  host.down(surface, { ...pointer, button: 0, pointerType: "mouse" });
+  host.move(surface, { ...pointer, clientX: 40, buttons: 1 });
+  expect(captured).toBe(true);
   host.chooseDiagram(1);
   const second = show(scene);
+  expect(captured).toBe(false);
+  host.move(surface, { ...pointer, clientX: 20, buttons: 1 });
+  expect(surface.scrollLeft).toBe(0);
   expect(second.chooser?.index).toBe(1);
   expect(second.plan?.facts.boxes.map(b => b.id)).toEqual(["b"]);
   expect(show(scene).file).toBe(second.file);
@@ -136,4 +152,27 @@ it("never promotes XML extension markup to a card, event handler, call URL or SV
   expect(svg).toContain("&lt;img&gt;");
   expect(svg).not.toMatch(/<img|unsafe|onclick|v:remote|Invisible/);
   await expect(readBpmn('<!DOCTYPE definitions [<!ENTITY a "b">]><definitions>&a;</definitions>')).rejects.toThrow();
+});
+
+it("clears a task icon and a flow caption without moving either task or the route on a phone", async () => {
+  const name = "Get signature on contract and notify responsible department";
+  const file = await readBpmn(`<definitions><process id="p"><userTask id="a" name="${name}"/><task id="b"/>
+    <sequenceFlow id="f" name="Yes" sourceRef="a" targetRef="b"/></process>
+    ${plane("d", shape("a", 0) + shape("b", 180) + `
+      <BPMNEdge bpmnElement="f"><waypoint x="90" y="40"/><waypoint x="180" y="40"/>
+      <BPMNLabel><Bounds x="35" y="15" width="100" height="12"/></BPMNLabel></BPMNEdge>`)}
+    </definitions>`);
+  const options = { title: "Steps", prefix: "di-" };
+  const plan = await planView(file, { ...options, containerWidth: 358 });
+  expect(plan.root).toEqual((await planView(file, options)).root);
+  for (const b of plan.facts.boxes) expect(b.rect).toEqual(file.positions.boxes.get(b.id));
+  const link = plan.facts.links[0]!;
+  expect(link.points).toEqual(file.positions.routes.get("f"));
+  expect(link.label!.box.x).toBeCloseTo(90 * 2.2);
+  expect(file.positions.labels.get("f")!.x).toBeCloseTo(35 * 2.2);
+  const task = plan.root.children!.find(n => n.attrs["data-card"] === "a")!;
+  const lines = task.children!.filter(n => n.attrs["data-slot"] === "title");
+  expect(lines.map(n => n.content).join(" ")).toBe(name);
+  expect(Number(lines[0]!.attrs.y) - Number(lines[0]!.attrs["font-size"])).toBeGreaterThan(46);
+  expect(Number(lines.at(-1)!.attrs.y)).toBeLessThan(60 * 2.2);
 });
