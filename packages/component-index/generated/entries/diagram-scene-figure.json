@@ -34,7 +34,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:5e6f64517989957504106efcf19dfe09e2aa3ed09aee1d9fae39371b07515a23",
+      "digest": "sha256:507d699790e14b5c39833c0cb2cbfde2609aa0bba39666d65bb41fb722823d09",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/DiagramSceneFigure.ts",
@@ -45,7 +45,7 @@
     "en": "Diagram scene: measured diagram view with 16:9 row-pack autolayout, zoom capped at the maximum display size, fit to frame, fold transition and numbered flow navigation.",
     "fr": "Scène de diagramme : vue mesurée avec disposition automatique en rangées au format 16:9, zoom plafonné à la taille maximale d’affichage, ajustement au cadre, transition de repli et navigation de scénario numéroté."
   },
-  "digest": "sha256:3030e4f941d9a859d9b66487e84fb5bde7aa545c9c308e98e9d59ffbfb5b9df2",
+  "digest": "sha256:be5dde7fbf56db73808713fedbe1dab1b3004399cb921af44d83ec924d9f4108",
   "displayName": "DiagramSceneFigure",
   "format": "component-entry/v1",
   "frameworks": [
