@@ -20,20 +20,20 @@
     "hash": "97be48108effadcc0e810ce322c14887"
   },
   "apps/docs/src/routes/components/data-navigation/+page.svelte": {
-    "mtime": 1795338920076.1165,
-    "hash": "30f0ea5b549fde2be5a907624142feb1"
+    "mtime": 1798480828427.664,
+    "hash": "2dd717d28bff4eae02883710d55ea36a"
   },
   "apps/docs/src/routes/components/forms/+page.svelte": {
-    "mtime": 1795338920079.1165,
-    "hash": "7f25fb0d7ea7b03098c17caa92ba20c5"
+    "mtime": 1798480828429.664,
+    "hash": "2138fcab678cc3e8e98013ab35a29d2c"
   },
   "apps/docs/src/routes/components/overlays/+page.svelte": {
     "mtime": 1795338920081.1165,
     "hash": "d8152c239251edca8d7e67c5af7d349c"
   },
   "apps/docs/src/routes/components/plan-completion/+page.svelte": {
-    "mtime": 1795338920082.1165,
-    "hash": "6fdb1961ba91d9685d50df3e5d8721c7"
+    "mtime": 1798480828429.664,
+    "hash": "24d6fcc103943d715d141bba9ddaa8d0"
   },
   "apps/docs/svelte.config.js": {
     "mtime": 1795338920106.6228,
@@ -292,12 +292,12 @@
     "hash": "3e95e9b5d67c37837db364b8f11462fe"
   },
   "docs/release.md": {
-    "mtime": 1795340377286.7285,
-    "hash": "572944693b1ebbd1af6d3948a44bb809"
+    "mtime": 1798480828928.6646,
+    "hash": "459568ae82db0572643c4f683c907f4f"
   },
   "docs/superpowers/plans/2026-05-05-sent-tech-design-system-foundation-v1.md": {
-    "mtime": 1795338920143.766,
-    "hash": "336f299b44a584253773a0486661309a"
+    "mtime": 1798480828947.6646,
+    "hash": "247cd645b0317b9b1d3706b2e8a2372b"
   },
   "docs/superpowers/plans/2026-05-06-component-catalog-v1.md": {
     "mtime": 1795338920144.0024,
@@ -308,16 +308,16 @@
     "hash": "bf0abf137e1ae6b986cce8de2115d42a"
   },
   "docs/superpowers/plans/2026-05-07-npm-trusted-publishing.md": {
-    "mtime": 1795338920144.0024,
-    "hash": "89c89413e81203b1e8be8e298fd0637f"
+    "mtime": 1798480828951.6646,
+    "hash": "70ed9186eec8d665649a4b53e5232c76"
   },
   "docs/superpowers/reports/component-catalog-v1-data-navigation.md": {
     "mtime": 1795338920144.0024,
     "hash": "f8304df2feb82f938ed1fad4550b31db"
   },
   "docs/superpowers/reports/component-catalog-v1-form-overlay.md": {
-    "mtime": 1795338920144.4084,
-    "hash": "61d4f941f4a411315e99b3d8e2ee9082"
+    "mtime": 1798480828951.6646,
+    "hash": "eb372182c163ff7c7b3e591e2042ae90"
   },
   "docs/superpowers/reports/component-catalog-v1-plan-completion.md": {
     "mtime": 1795338920144.4084,
@@ -332,16 +332,16 @@
     "hash": "021339d38a5a5581a072578adeaee719"
   },
   "docs/superpowers/specs/2026-05-05-sent-tech-design-system-design.md": {
-    "mtime": 1795338920144.4084,
-    "hash": "a4b9b3319ced0ed4bb1d536010e80624"
+    "mtime": 1798480828952.6646,
+    "hash": "7fed56e1353c6818ab965661e2ea2185"
   },
   "docs/superpowers/specs/2026-05-06-component-catalog-v1-design.md": {
     "mtime": 1795338920144.6729,
     "hash": "9485fe0f4258af2f2f172cadb06754a3"
   },
   "docs/superpowers/specs/2026-05-06-data-navigation-catalog-design.md": {
-    "mtime": 1795338920144.6729,
-    "hash": "c1d9f897b04f3f3165f6bee24efdf97d"
+    "mtime": 1798480828953.0469,
+    "hash": "45239a88814d290ce93c402cc772bde6"
   },
   "packages/elements/README.md": {
     "mtime": 1795339236640.157,

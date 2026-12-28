@@ -58,7 +58,7 @@
       "start": true,
       "delivery": {
         "locator": "spec/SPEC_STUDY_GRAPH_DATAVIZ_REPATRIATION.md",
-        "sha256": "5bd5c57c5718036098ae2e0571e70b7d612f5ff96a5af33147a79574d2b5ba09",
+        "sha256": "dbf949251e32a2735612d5ca3fbfa099bb370295dcf710ae1b6284e0c6f3a641",
         "kind": "manual"
       }
     },
