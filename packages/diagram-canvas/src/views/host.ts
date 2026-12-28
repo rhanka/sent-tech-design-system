@@ -55,6 +55,7 @@ export function matchesView(scene: DiagramViewProps["scene"], b: import("../edit
       p.projectId !== b.projectId || b.documentId !== p.document.documentId || v.semanticDocumentId !== b.documentId ||
       p.document !== scene.document || b.activeViewId !== v.viewId || p.views[v.viewId] !== v ||
       scene.authored.placement !== p.placements[v.viewId] ||
+      scene.authored.presentation !== (p.presentations[v.viewId] ?? v.presentation.diagram) ||
       (b.coverage !== "complete" && b.coverage !== "local-only") ||
       !b.allowedActions.some(a => ["move", "fold", "remove", "undo", "redo"].includes(a) ||
         (b.coverage === "complete" && ["add", "connect", "edit-label", "retype"].includes(a)))) return false;
@@ -113,7 +114,7 @@ function drawing(source: ViewSource, options: ViewOptions, selected?: string | n
   const plan = finish(adapter, stack ? steps : id === "file" ? imported(file!.positions, opening) : layouts[id]);
   // Give the live drawing a navigable group instead of an atomic image.
   // Attachment cards remain passive. The export keeps its original semantics.
-  const names = new Map(graph.cards.filter(c => !c.attach).map(c => [c.id, c.title || labels.gateway(c.type) || c.id]));
+  const names = new Map(graph.cards.filter(c => !c.attach && !c.junctionFor).map(c => [c.id, c.title || labels.gateway(c.type) || c.id]));
   const children = plan.root.children?.map(shape => {
     const key = shape.attrs["data-card"];
     if (typeof key !== "string" || !names.has(key)) return shape;

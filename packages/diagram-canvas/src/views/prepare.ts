@@ -20,10 +20,13 @@ export const narrow = (width?: number) => width !== undefined && width > 0 && wi
 
 export function prepareView(source: ViewSource, view: ViewOptions) {
   const file = "positions" in source ? source : undefined;
-  const graph = "document" in source ? projectGraph(source) : "graph" in source ? source.graph : source;
+  const labels = viewLabels(view.locale, view.labels);
+  const retained = "document" in source && source.authored?.summary ? source.view : undefined;
+  const graph: Graph = retained ? { cards: [{ id: "summary/" + retained.viewId, type: "node", title: view.title,
+    subtitle: labels.members(Object.keys(retained.entityOccurrences).length) + " · " + labels.links(Object.keys(retained.relationOccurrences).length) }],
+    links: [] } : "document" in source ? projectGraph(source) : "graph" in source ? source.graph : source;
   validate(graph);
   const fallback = defaults("document" in source ? source.document.profileRefs : []);
-  const labels = viewLabels(view.locale, view.labels);
   const selected = view.notation ?? (file ? "bpmn" : fallback.notation);
   const positioned = file && file.positions.boxes.size > 0;
   const folded = new Set(view.collapsed ?? ("closed" in source ? source.closed : undefined));

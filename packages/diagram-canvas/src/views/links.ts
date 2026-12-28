@@ -44,7 +44,7 @@ export interface LinkOutput {
 // All head primitives use absolute world coordinates: circles, polygons,
 // polylines and straight M/L paths. Include each stroke and both ends of
 // a relation, even when several relations share the same head layer.
-function headBounds(shape: Shape, inherited = 0): Rect[] {
+export function headBounds(shape: Shape, inherited = 0): Rect[] {
   const { attrs, children, tag } = shape;
   // ERD markers specify a theme variable with a numeric fallback.
   const parsed = Number(String(attrs["stroke-width"] ?? inherited).replace(/^var\([^,]+,\s*([\d.]+)\)$/, "$1"));

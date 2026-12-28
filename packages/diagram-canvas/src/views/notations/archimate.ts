@@ -1,7 +1,7 @@
 // archimate: the engine's Sparx geometry, returned as a plan. No value is redefined here.
 import { archimateFoldSide, CARD_GEOMETRY, foldToggleBox } from "../../presentation/diagramCardModel.js";
 import { archimateLayerPaint, archimateToken, archimateVisualOf } from "../../presentation/archimate.js";
-import { archimateRelationOf, ARCHIMATE_SPARX_GEOMETRY as g, layoutCardText, layoutZoneText, renderArchimateHeadLayer, renderArchimateShaftsByOccurrence, silhouette } from "../../presentation/archimate-sparx.js";
+import { archimateHeadsByOwner, archimateRelationOf, ARCHIMATE_SPARX_GEOMETRY as g, layoutCardText, layoutZoneText, renderArchimateHeadLayer, renderArchimateShaftsByOccurrence, silhouette } from "../../presentation/archimate-sparx.js";
 import { archimateSparxIconPath } from "../../presentation/archimate-symbols.js";
 import { LINK_STROKE } from "../../presentation/connectorStyle.js";
 import type { ArrowPlan, Card, CardPlan, Link, NotationAdapter, PlanContext, Shape, Size, TextLine } from "../model.js";
@@ -191,6 +191,7 @@ function side(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"]):
 }
 
 const specOf = (link: Link) => {
+  if (link.authored?.relation?.profile === "archimate@2") return archimateRelationOf(link.authored.relation)!;
   const own = (link as Link & { spec?: unknown }).spec;
   if (own !== undefined) return own as NonNullable<ReturnType<typeof archimateRelationOf>>;
   const type = RELATION[link.type] ?? link.type;
@@ -236,8 +237,15 @@ export function archimate(labels: ReturnType<typeof import("../labels.js").viewL
     if (links.length > 0 && links.every(({ heads }) => heads === "none")) return drawArrows(links, () => ({ stroke: LINK_STROKE, width: 2, radius: 9 }));
     const edges = links.map(({ link, points }) => ({ occurrence: link.id, points, spec: specOf(link), radius: 9, ink: LINK_STROKE }));
     const shafts = renderArchimateShaftsByOccurrence(edges as never, undefined);
-    const heads = parseShapes(renderArchimateHeadLayer(edges as never));
     const plans = new Map<string, ArrowPlan>(links.map(({ link }) => [link.id, { shaft: parseShapes(shafts.get(link.id) ?? ""), heads: [] }]));
+    if (links.some(({ link }) => link.authored)) {
+      for (const { occurrence, svg } of archimateHeadsByOwner(edges as never)) {
+        const plan = plans.get(occurrence)!;
+        plans.set(occurrence, { ...plan, heads: [...plan.heads, ...parseShapes(svg)] });
+      }
+      return plans;
+    }
+    const heads = parseShapes(renderArchimateHeadLayer(edges as never));
     const first = links[0]?.link.id;
     if (first !== undefined) plans.set(first, { shaft: plans.get(first)!.shaft, heads });
     return plans;

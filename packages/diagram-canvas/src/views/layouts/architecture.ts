@@ -1,6 +1,7 @@
 // Nested zones, as in the architecture view of the engine: header on top, cards in rows, zones side by side.
 import type { Card, Layout, Rect, Side } from "../model.js";
 import { grid, seated } from "./grid.js";
+import { retained } from "./retained.js";
 import { centres, extent, frozen, hierarchy, labelGap, shift, tracks } from "./tools.js";
 
 const PAD = 34;
@@ -9,6 +10,7 @@ const authored = grid({ zones: true, pad: 30, columnGap: 104, rowGap: 96, labelR
 export const architecture: Layout = {
   prepare: (graph) => (graph.cards.some((card) => card.pins?.cell === true) ? seated(graph) : frozen(graph)),
   place(input) {
+    if (input.graph.cards.some(card => card.authored)) return retained(input);
     const { graph } = input, h = hierarchy(graph);
     if (graph.cards.some((card) => card.pins?.cell === true)) return authored.place(input);
     const headers = new Map<string, Side>();

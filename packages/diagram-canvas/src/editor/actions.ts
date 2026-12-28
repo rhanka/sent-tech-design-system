@@ -6,7 +6,7 @@ import {
 } from "@sentropic/diagram-core";
 import { collectSubtreeOccurrences, type EditorAction, type EditorPack, type EditorPackContext,
   type EditorReason, type EditorRelationEnd } from "./core/contracts.js";
-import { editorBindings } from "./core/project.js";
+import { editorBindings, EDITOR_GEOMETRY_LIMIT } from "./core/project.js";
 import type { EditorProjectV2 } from "./core/v2.js";
 import { refuse } from "./messages.js";
 
@@ -199,7 +199,11 @@ function move(p: EditorProjectV2, view: ViewDocument, ids: readonly OccurrenceRe
   if (!delta.x && !delta.y) refuse("unchanged");
   if (!ids.length || ids.some(id => !view.entityOccurrences[id])) refuse("missing");
   const moved = new Set(ids.flatMap(id => collectSubtreeOccurrences(view, id)));
-  const translate = <T extends Point>(point: T) => ({ ...point, x: point.x + delta.x, y: point.y + delta.y });
+  const translate = <T extends Point>(point: T) => {
+    const x = point.x + delta.x, y = point.y + delta.y;
+    if (Math.max(Math.abs(x), Math.abs(y)) > EDITOR_GEOMETRY_LIMIT) refuse("geometry");
+    return { ...point, x, y };
+  };
   const entityOccurrences = { ...view.entityOccurrences }, relationOccurrences = { ...view.relationOccurrences };
   for (const id of moved) {
     const occ = entityOccurrences[id]!;

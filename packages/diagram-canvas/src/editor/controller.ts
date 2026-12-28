@@ -1,5 +1,8 @@
 /** The only runtime entry needed by the lazy DiagramView editor. */
-import type { OccurrenceRef, ProfileId, ViewRef } from "@sentropic/diagram-core";
+import type { OccurrenceRef, Point, ProfileId, ViewRef } from "@sentropic/diagram-core";
+import type { ViewPlan } from "../views/index.js";
+import { viewParts, visibleFocus, worldPoint } from "./scene/view-parts.js";
+export { viewportFor, type SurfaceMetrics, type ViewPart } from "./scene/view-parts.js";
 import { matchesView, sourceForView, type DiagramViewProps } from "../views/host.js";
 import {
   EDITOR_ACTIONS, checkPackProfile, type EditorAction, type EditorAttachInput, type EditorDecision,
@@ -36,6 +39,9 @@ export type ViewAttachInput = Omit<EditorAttachInput, "binding" | "onSnapshot"> 
   /** False once the host has replaced this mount or withdrawn permission. */
   readonly isCurrent: () => boolean;
   readonly now?: () => number;
+  readonly claim?: (ids: readonly string[]) => boolean;
+  readonly release?: (ids: readonly string[]) => void;
+  readonly presence?: (id: OccurrenceRef | undefined) => void;
 };
 export interface ViewEditingCapability {
   readonly enabled: boolean;
@@ -78,6 +84,7 @@ export class ViewController {
   private transient: readonly OccurrenceRef[] | undefined;
   private readonly viewId: ViewRef;
   private connection: { type: string; from: OccurrenceRef; pointerId?: number | undefined } | undefined;
+  private moving: { ids: readonly OccurrenceRef[]; start: Point; pointerId: number } | undefined;
 
   private constructor(private readonly input: ViewAttachInput, private raw: string | null, private journal: JournalV2) {
     this.binding = input.binding;
@@ -117,7 +124,7 @@ export class ViewController {
   private get head() { return journalHead(this.journal, this.input.pack.version); }
   private get project() { return this.journal.project; }
   get collapsed() { return [...(this.transient ?? this.project.folds[this.viewId] ?? [])]; }
-  get scene() { return sourceForView(this.snapshot().project, this.viewId); }
+  get scene() { return { ...sourceForView(this.snapshot().project, this.viewId), closed: this.collapsed }; }
 
   snapshot(): ViewSnapshot {
     const head = this.head;
@@ -156,7 +163,7 @@ export class ViewController {
         return this.dispose("replaced");
       this.binding = next;
       this.boundDigest = editorDigest(next.project);
-      if (!this.can("connect")) this.cancelGesture();
+      if ((this.connection && !this.can("connect")) || (this.moving && !this.can("move"))) this.cancelGesture();
     } catch { this.dispose("revoked"); }
   }
 
@@ -183,6 +190,7 @@ export class ViewController {
 
   private commit(action: EditorAction, request: unknown,
     run: () => { project: EditorProjectV2; affected: readonly string[] }): EditorDecision {
+    let claimed: readonly string[] | undefined;
     try {
       this.guard(action);
       const { project, affected } = run();
@@ -196,6 +204,11 @@ export class ViewController {
       }
       const time = (this.input.now ?? Date.now)();
       if (!Number.isFinite(time)) refuse("invalid");
+      if (this.input.claim) {
+        if (!this.input.claim(affected)) refuse("contested");
+        claimed = affected;
+        this.guard(action);
+      }
       this.journal = appendChange(this.journal, project, this.input.pack.version, this.binding.actor,
         action, [...new Set(affected)], request, time);
       if (action === "fold" || action === "undo" || action === "redo") this.transient = undefined;
@@ -204,6 +217,11 @@ export class ViewController {
       this.notify();
       return { status: "accepted", receipt: { ...receipt } };
     } catch (error) { return this.failure(error); }
+    finally {
+      if (claimed) {
+        try { this.input.release?.(claimed); } catch { /* notification only */ }
+      }
+    }
   }
 
   private localize = (detail: EditorReason) => reason(this.input.locale, detail.code, detail);
@@ -243,7 +261,7 @@ export class ViewController {
   beginConnection(type: string, from: OccurrenceRef, pointerId?: number) {
     try {
       this.guard("connect");
-      if (this.connection) refuse("busy-gesture");
+      if (this.connection || this.moving) refuse("busy-gesture");
       if (!this.relationKinds([]).some(o => o.relationType === type)) refuse("unsupported");
       const option = this.targets(type).find(o => o.occurrence === from);
       if (!option?.legal) refuse(option?.reasons[0]?.code ?? "unsupported", option?.reasons[0]);
@@ -259,18 +277,91 @@ export class ViewController {
     return this.perform({ kind: "connect", type: start.type, ends: [start.from, to] });
   }
 
-  cancelGesture() { this.connection = undefined; }
+  cancelGesture() { this.connection = undefined; this.moving = undefined; }
 
-  fold(ids: readonly OccurrenceRef[]): EditorDecision {
-    return this.commit("fold", { ids }, () => {
+  parts(plan: ViewPlan) {
+    return viewParts(plan, this.project.views[this.viewId]!, this.viewport);
+  }
+
+  focus(plan: ViewPlan, selected: OccurrenceRef) {
+    const next = visibleFocus(this.project.views[this.viewId]!, plan, selected);
+    if (this.active && this.input.isCurrent()) this.input.presence?.(next);
+    return next;
+  }
+
+  /** Choose a retained link before offering commands on a folded aggregate or member segment. */
+  linksFor(plan: ViewPlan, drawingId: string) {
+    const originals = plan.facts.links.find(l => l.id === drawingId)?.originals ?? [];
+    const view = this.project.views[this.viewId]!;
+    return originals.flatMap(key => {
+      const occ = view.relationOccurrences[key];
+      if (!occ) return [];
+      const relation = this.project.document.relations[occ.relation]!;
+      const label = relation.attributes.label;
+      return [{ id: occ.id, relation: occ.relation, name: label?.kind === "text" ? label.value : occ.relation }];
+    });
+  }
+
+  toWorld(point: Point) { return worldPoint(this.viewport, point); }
+
+  beginMove(ids: readonly OccurrenceRef[], pointerId: number, point: Point) {
+    try {
+      this.guard("move");
+      if (this.moving || this.connection) refuse("busy-gesture");
+      if (!ids.length || ids.some(id => !this.project.views[this.viewId]!.entityOccurrences[id])) refuse("missing");
+      this.moving = { ids: [...ids], pointerId, start: this.toWorld(point) };
+      return { status: "started" } as const;
+    } catch (error) { return this.failure(error); }
+  }
+
+  private moveRequest(pointerId: number, point: Point): ViewAction {
+    const drag = this.moving;
+    if (!drag || drag.pointerId !== pointerId) refuse("no-gesture");
+    const at = this.toWorld(point);
+    return { kind: "move", ids: drag.ids, delta: { x: at.x - drag.start.x, y: at.y - drag.start.y } };
+  }
+
+  /** Preview the same candidate that pointer-up commits, always relative to pointer-down. */
+  previewMove(pointerId: number, point: Point) {
+    try {
+      this.guard("move");
+      const action = this.moveRequest(pointerId, point);
+      const { project } = execute(this.project, this.viewId, this.input.pack, this.binding.actor, this.head.sequence + 1, action);
+      // execute checks each translated coordinate. The full retained-state
+      // and pack checks run on release, never on every pointer sample.
+      return { status: "preview" as const, scene: { ...sourceForView(cloneEditorValue(project), this.viewId), closed: this.collapsed } };
+    } catch (error) { return this.failure(error); }
+  }
+
+  finishMove(pointerId: number, point: Point): EditorDecision {
+    try { return this.perform(this.moveRequest(pointerId, point)); }
+    catch (error) { return this.failure(error); }
+    finally { if (pointerId === this.moving?.pointerId) this.cancelGesture(); }
+  }
+
+  get summary() { return this.project.settings[this.viewId]!.summary === true; }
+
+  foldAll(closed: boolean) {
+    const view = this.project.views[this.viewId]!;
+    const parents = Object.values(view.entityOccurrences).flatMap(o => {
+      const parent = o.group && view.groups[o.group]?.occurrence;
+      return parent ? [parent] : [];
+    });
+    return this.setFold(closed ? [...new Set(parents)] : [], closed && parents.length === 0);
+  }
+
+  fold(ids: readonly OccurrenceRef[]) { return this.setFold(ids, false); }
+
+  private setFold(ids: readonly OccurrenceRef[], summary: boolean): EditorDecision {
+    return this.commit("fold", { ids, summary }, () => {
       const p = this.project, id = this.viewId, view = p.views[id]!;
       const groups = new Set(Object.values(view.entityOccurrences).map(o => o.group && view.groups[o.group]?.occurrence));
       if (ids.some(occ => !groups.has(occ))) refuse("fold");
-      if (editorDigest(ids) === editorDigest(this.collapsed)) refuse("unchanged");
+      if (summary === this.summary && editorDigest(ids) === editorDigest(this.collapsed)) refuse("unchanged");
       const state = p.settings[id]!;
       return { project: { ...p, folds: { ...p.folds, [id]: [...ids] },
-        settings: { ...p.settings, [id]: { ...state, version: state.version + 1 } } },
-        affected: [...this.collapsed, ...ids] };
+        settings: { ...p.settings, [id]: { ...state, summary, version: state.version + 1 } } },
+        affected: summary || this.summary ? [this.viewId] : [...this.collapsed, ...ids] };
     });
   }
 

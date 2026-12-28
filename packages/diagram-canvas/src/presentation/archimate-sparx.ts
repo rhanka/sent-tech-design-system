@@ -1335,6 +1335,11 @@ const wrapHead = (plan: HeadPlan, type: string, ink: string) =>
  * lowest occurrence id, whatever the order of `edges`; the geometry never depends on that choice.
  */
 export function renderArchimateHeadLayer(edges: readonly ArchimateEdgePaint[]): string {
+  return archimateHeadsByOwner(edges).map(({ svg }) => svg).join("");
+}
+
+/** Preserve ownership when a consumer needs the hit area of a shared head. */
+export function archimateHeadsByOwner(edges: readonly ArchimateEdgePaint[]) {
   const canonical = canonicalHeadGeometry(edges);
   const owned = new Map<string, { readonly occurrence: string; readonly svg: string }>();
   for (const edge of edges) {
@@ -1347,7 +1352,7 @@ export function renderArchimateHeadLayer(edges: readonly ArchimateEdgePaint[]): 
       if (current === undefined || edge.occurrence < current.occurrence) owned.set(key, { occurrence: edge.occurrence, svg: wrapHead(item, edge.spec.type, ink) });
     }
   }
-  return [...owned.entries()].sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)).map(([, value]) => value.svg).join("");
+  return [...owned.entries()].sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)).map(([, value]) => value);
 }
 
 /** One relation alone: shaft then its heads (for a relation that shares nothing). */

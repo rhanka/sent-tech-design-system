@@ -39,6 +39,10 @@ export interface Card {
   readonly rows?: readonly CardRow[] | undefined;
   /** Notation-specific author values: BPMN colours, engine pins (anatomy, depth, tone paint). */
   readonly pins?: Readonly<Record<string, unknown>> | undefined;
+  /** World rectangle of a retained occurrence. A fold never rewrites it. */
+  readonly authored?: Rect;
+  /** Projection-only meeting point of a repeated-role association. */
+  readonly junctionFor?: string;
 }
 export interface CardRow { readonly key?: string; readonly name: string; readonly type?: string; readonly section?: string }
 
@@ -53,6 +57,14 @@ export interface Link {
   readonly label?: string | undefined;
   readonly emphasis?: boolean | undefined;
   readonly proposed?: boolean | undefined;
+  readonly authored?: {
+    readonly originals: readonly string[];
+    readonly fromPort?: import("@sentropic/diagram-core").PortOccurrence | undefined;
+    readonly toPort?: import("@sentropic/diagram-core").PortOccurrence | undefined;
+    readonly bends?: readonly Vec[] | undefined;
+    readonly member?: number;
+    readonly relation?: import("@sentropic/diagram-core").Relation;
+  };
 }
 
 /** A named span of the content: phase of a process (ranks), phase of an exchange (messages). */

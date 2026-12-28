@@ -4,7 +4,7 @@ import type { NotationAdapter, Shape } from "./model.js";
 import { viewLabels } from "./labels.js";
 import { marked } from "./notations/shared.js";
 import { group, textShape, cardShape, guideShape, labelShape } from "./shapes.js";
-import { crosses, overlaps, routeLinks } from "./links.js";
+import { crosses, headBounds, overlaps, routeLinks } from "./links.js";
 import { labelSize, textWidth } from "./text.js";
 
 export interface SceneOptions {
@@ -19,7 +19,9 @@ export interface SceneOptions {
 /** Geometry of the drawing, for the sweep. */
 export interface SceneFacts {
   readonly boxes: readonly { readonly id: string; readonly type: string; readonly rect: Rect; readonly outline: string; readonly headerSide?: "top" | "left"; readonly container: boolean; readonly folded: boolean; readonly toggle: boolean; /** Folded lane or closed pool, drawn over the whole width. */ readonly strip?: boolean; readonly parents: readonly string[]; readonly hung?: string | undefined }[];
-  readonly links: readonly { readonly id: string; readonly from: string; readonly to: string; readonly points: readonly Vec[]; readonly joined?: boolean; readonly label?: { readonly fallback?: true; readonly box: Rect; readonly lines: readonly string[]; readonly text: string } | undefined }[];
+  readonly links: readonly { readonly id: string; readonly from: string; readonly to: string; readonly points: readonly Vec[];
+    readonly originals?: readonly string[]; readonly member?: number; readonly headBoxes?: readonly Rect[];
+    readonly joined?: boolean; readonly label?: { readonly fallback?: true; readonly box: Rect; readonly lines: readonly string[]; readonly text: string } | undefined }[];
   readonly texts: readonly { readonly id: string; readonly box: Rect; readonly side: string }[];
   /** Horizontal text of the open containers. */
   readonly headings: readonly { readonly owner: string; readonly rect: Rect }[];
@@ -54,9 +56,25 @@ export function foldGraph(graph: Graph, collapsed: ReadonlySet<string>, labels: 
     if (from === to && (from !== link.from || to !== link.to)) continue;
     const key = JSON.stringify(from === link.from && to === link.to ? [link.id] : [from, to, link.type]);
     const known = merged.get(key);
-    merged.set(key, known === undefined ? { ...link, from, to, count: 1 } : { ...known, count: known.count + 1, label: labels.links(known.count + 1) });
+    const hint = link.authored;
+    if (hint && (from !== link.from || to !== link.to)) {
+      const originals = [...new Set([...(known?.authored?.originals ?? []), ...hint.originals])];
+      merged.set(key, { ...(known ?? link), from, to, count: originals.length,
+        ...(originals.length > 1 && { id: "aggregate/" + originals[0] }),
+        label: originals.length > 1 ? labels.links(originals.length) : link.label,
+        authored: { ...hint, originals, bends: undefined, fromPort: from === link.from ? hint.fromPort : undefined,
+          toPort: to === link.to ? hint.toPort : undefined } });
+    } else {
+      merged.set(key, known === undefined ? { ...link, from, to, count: 1 } : { ...known, count: known.count + 1, label: labels.links(known.count + 1) });
+    }
   }
-  return { cards: kept.map((card) => (collapsed.has(card.id) && card.container ? { ...card, footer: card.footer ?? labels.members(graph.cards.filter((child) => child.parent === card.id && !child.attach).length) } : card)), links: [...merged.values()], phases: graph.phases, axis: graph.axis, legend: graph.legend };
+  // An association wholly inside a fold has no visible junction.
+  const links = [...merged.values()];
+  const hidden = new Set(kept.filter(c => c.junctionFor && new Set(links.filter(l => l.to === c.id).map(l => l.from)).size < 2).map(c => c.id));
+  return { cards: kept.filter(c => !hidden.has(c.id)).map(card => collapsed.has(card.id) && card.container
+    ? { ...card, ...(card.authored && { pins: { ...card.pins, folded: true } }),
+      footer: card.footer ?? labels.members(graph.cards.filter(child => child.parent === card.id && !child.attach).length) } : card),
+    links: links.filter(l => !hidden.has(l.to)), phases: graph.phases, axis: graph.axis, legend: graph.legend };
 }
 
 const BAND = new Set(["lane", "pool"]);
@@ -242,7 +260,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   // ---- frame
   const all: Rect[] = [...plan.boxes.values(), ...[...plan.fixedLabels ?? []].filter(([id]) => plan.boxes.has(id)).map(([, rect]) => rect), ...texts.map((text) => text.box), ...[...routed.values()].flatMap((route) => [...route.points.map((p) => ({ ...p, width: 0, height: 0 })), ...(route.label ? [route.label.box] : [])]), ...plan.guides.flatMap(guideBox),
     ...[...hung].flatMap(([id, boxes]) => { const host = plan.boxes.get(id)!; return [...boxes.values()].map((box) => ({ ...box, x: box.x + host.x, y: box.y + host.y })); })];
-  if (!all.length) all.push({ x: 0, y: 0, width: 1, height: 1 });
+  if (!all.length || drawn.some(item => item.authored)) all.push({ x: 0, y: 0, width: 1, height: 1 });
   const pad = options.pad ?? 12;
   const x = Math.floor(Math.min(...all.map((r) => r.x)) - pad), y = Math.floor(Math.min(...all.map((r) => r.y)) - pad);
   let width = Math.ceil(Math.max(...all.map((r) => r.x + r.width)) + pad) - x, height = Math.ceil(Math.max(...all.map((r) => r.y + r.height)) + pad) - y;
@@ -264,7 +282,15 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
         ...drawn.map((item) => ({ id: item.id, type: item.type, rect: plan.boxes.get(item.id)!, outline: plans.get(item.id)!.outline, ...(isOpen(item) && { headerSide: headerSide(item.id) }), container: isOpen(item), folded: collapsed.has(item.id), toggle: plans.get(item.id)!.toggle !== undefined, strip: !isOpen(item) && stretched(item), parents: parentsOf(item.id) })),
         ...[...hung].flatMap(([id, boxes]) => { const host = plan.boxes.get(id)!; return [...boxes].map(([part, box]) => ({ id: part, type: "component", rect: { ...box, x: box.x + host.x, y: box.y + host.y }, outline: "rect", container: false, folded: false, toggle: false, parents: parentsOf(id), hung: id })); }),
       ],
-      links: visible.filter((link) => routed.has(link.id)).map((link) => { const route = routed.get(link.id)!; return { id: link.id, from: link.from, to: link.to, points: route.points, ...(plan.joins?.has(link.id) ? { joined: true } : {}), ...(route.label ? { label: { ...route.label, text: link.label! } } : {}) }; }),
+      links: visible.filter((link) => routed.has(link.id)).map((link) => {
+        const route = routed.get(link.id)!;
+        return { id: link.id, from: link.from, to: link.to, points: route.points,
+          ...(link.authored && { originals: link.authored.originals,
+            headBoxes: arrows.get(link.id)?.heads.flatMap(shape => headBounds(shape)) ?? [],
+            ...(link.authored.member !== undefined && { member: link.authored.member }) }),
+          ...(plan.joins?.has(link.id) ? { joined: true } : {}),
+          ...(route.label ? { label: { ...route.label, text: link.label! } } : {}) };
+      }),
       texts: texts.map(({ id, box, side }) => ({ id, box, side })),
       headings: titles, repaired,
       lifelines: plan.guides.some((guide) => guide.role === "lifeline"),

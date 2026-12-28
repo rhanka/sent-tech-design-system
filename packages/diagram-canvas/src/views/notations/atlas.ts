@@ -22,7 +22,7 @@ const defined = <T extends object>(values: T): T => Object.fromEntries(Object.en
 
 /** The author's values of a card, as the engine reads them. */
 function text(card: Card) {
-  const icon = card.marker?.kind === "icon" ? card.marker.name : undefined;
+  const icon = card.marker?.kind === "icon" ? card.marker.name : card.authored && !card.marker ? "none" : undefined;
   return defined({
     entityId: card.id, kicker: card.kicker, title: card.title, footer: card.footer, icon, iconGlyph: icon === undefined ? undefined : getDiagramGlyph(icon),
     tone: card.tone, tonePaint: pin(card, "tonePaint"), proposed: card.proposed, anatomy: pin(card, "anatomy"), align: pin(card, "align"),
@@ -210,6 +210,7 @@ export const atlas: NotationAdapter = {
   defaultGatewayTitle: true,
   id: "atlas", gap: 18,
   measure(card, folded) {
+    if (card.junctionFor) return { width: 12, height: 12 };
     if (card.pins?.size) return card.pins.size as Size;
     if (card.pins?.band === true && !folded) return { width: 352, height: 92, elastic: true };
     if (isTable(card)) return measureTable(card, folded);
@@ -232,10 +233,24 @@ export const atlas: NotationAdapter = {
   },
   plan(card, box, { headerSide, toggle }: PlanContext) {
     const whole = own(card);
+    if (card.junctionFor) return { ...box, outline: "ellipse", rules: [], text: [],
+      shapes: [{ tag: "circle", attrs: { cx: 6, cy: 6, r: 6, fill: token("Card", "text", "text-primary") } }] };
+    if (card.authored && card.type === "container" && !toggle) return openPlan(whole, box, undefined);
     if (isTable(card)) return tablePlan(card, toggle);
     if (card.rows && toggle === undefined) return rowsPlan(card, box, classPaint(card));
     if (pin(card, "native") !== true && card.pins?.plain !== true && STEP.has(card.type) && (card.container !== true || toggle?.collapsed === true)) return stepPlan(card, box, toggle);
-    if (card.container !== true) return cardPlan(leafProps(whole, box), card.marker, card.tone);
+    if (card.container !== true) {
+      const plan = cardPlan(leafProps(whole, box), card.marker, card.tone);
+      // With no other content, centre a retained title on the actual card.
+      // An implicit icon slot must not shift the text to the right.
+      if (card.authored && !plan.glyph && card.pins?.align === "center" && plan.text.length &&
+          plan.text.every(line => line.slot === "title")) {
+        const first = plan.text[0]!, last = plan.text.at(-1)!;
+        const dy = (box.height - first.y - last.y) / 2 + first.size * 0.34;
+        return { ...plan, text: plan.text.map(line => ({ ...line, anchor: "middle", x: box.width / 2, y: line.y + dy })) };
+      }
+      return plan;
+    }
     if (toggle?.collapsed === true) return cardPlan(zoneCollapsedCardProps(zoneProps(whole, box, true, toggle.label)));
     return headerSide === "left" ? (card.pins?.strip === true ? stripPlan : sidePlan)(whole, box, toggle?.label) : openPlan(whole, box, toggle?.label);
   },
