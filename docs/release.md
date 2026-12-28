@@ -28,6 +28,21 @@ Sent Tech Design System releases public npm packages from this private workspace
 
 The release model follows Engram: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
+### DiagramView and diagram display sizes
+
+The five framework packages expose `DiagramView` through `./diagram-view`. The editor loads on request for retained Atlas and ArchiMate architecture drawings. BPMN import is read-only. The shared camera treats 100% as the display limit for the notation, including exported SVG.
+
+| Order | Release | Direct requirements |
+| --- | --- | --- |
+| 1 | `diagram-canvas-v0.38.0` | Diagram Core 0.23.0 |
+| 2 | `svelte-v0.77.0` | Canvas 0.38.0 |
+| 3 | `react-v0.43.0` | Canvas 0.38.0 |
+| 4 | `preact-v0.4.0` | Canvas 0.38.0 and React 0.43.0 for the build checks |
+| 5 | `angular-v0.43.0` | Canvas 0.38.0 and Preact 0.4.0 |
+| 6 | `vue-v0.70.0-next.0` on `next` | Canvas 0.38.0 and the optional Elements 0.27.0 peer |
+
+The other workspaces take the updated pins on their next release. Citation Svelte adds `^0.77.0` to its existing peer ranges.
+
 ### Bilingual diagrams and complete Atlas titles
 
 These minor versions add language inputs and deliver complete card titles across the five frameworks. Finish the site controls releases first, including Elements 0.26.0. Publish from the merged commit in the order below. Wait for each post-publish check and registry propagation before continuing.

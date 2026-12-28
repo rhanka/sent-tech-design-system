@@ -259,7 +259,9 @@ function guardModule(path, source) {
     }
     if (!ALLOWED_BARE.has(specifier)) fail(`${path} imports unmapped specifier ${specifier}`);
   }
-  if (/[-.]([0-9a-f]{6,}|[0-9a-z]{8,})\.js/.test(source)) fail(`${path} references a hashed chunk name`);
+  // The section header and license for Lucide's fold-vertical.js match the
+  // hash pattern. Scan code as in the private pack tests, preserving notices.
+  if (/[-.]([0-9a-f]{6,}|[0-9a-z]{8,})\.js/.test(code)) fail(`${path} references a hashed chunk name`);
 }
 
 mkdirSync(packDir, { recursive: true });

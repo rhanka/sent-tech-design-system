@@ -68,6 +68,7 @@ export type IconName =
   | "arrow-up"
   | "arrow-down"
   | "move"
+  | "pawn"
   | "chevron-up"
   | "zoom-out"
   | "zoom-in"
@@ -250,6 +251,11 @@ const ICON_NODES: Record<IconName, IconNode> = {
   "arrow-down": [
     ["path", { d: "M12 5v14" }],
     ["path", { d: "m19 12-7 7-7-7" }],
+  ],
+  pawn: [
+    ["circle", { cx: "12", cy: "6", r: "3.5" }],
+    ["path", { d: "M8 10h8" }],
+    ["path", { d: "M10 10c0 5-2 6-4 8v3h12v-3c-2-2-4-3-4-8" }],
   ],
   "move": [
     ["path", { d: "M12 2v20" }],

@@ -51,8 +51,12 @@ const PRE_EXISTING: Array<[IconName, unknown]> = [
 describe("W-1.0 LabelledIconButton (CA-L1 fold-in)", () => {
   it("the icon catalogue keeps the eight pre-existing mappings and adds comment -> MessageSquare and circle-dashed -> CircleDashed", () => {
     // Ten catalogue names, then the 62-name site marketing set, 10 UI action
-    // icons (H01c adds `share`) and the 4 icons of the comment surfaces.
-    expect(ICON_NAMES).toHaveLength(86);
+    // icons, 4 comment icons and the diagram reader and editor controls.
+    expect(ICON_NAMES.slice(86)).toEqual([
+      "plus", "list", "undo-2", "redo-2", "save", "pencil", "shapes",
+      "arrow-right", "arrow-up", "arrow-down", "move", "chevron-up",
+      "zoom-out", "zoom-in", "scan", "maximize-2", "fold-vertical", "unfold-vertical",
+    ]);
     expect(ICON_NAMES.slice(0, 10)).toContain("comment");
     for (const [name, glyph] of PRE_EXISTING) {
       expect(ICONS[name], `mapping for "${name}" changed`).toBe(glyph);
