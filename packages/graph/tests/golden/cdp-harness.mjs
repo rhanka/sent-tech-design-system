@@ -24,6 +24,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
+import { cleanupBrowser } from "../../../../scripts/browser-cleanup.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const GRAPH_PKG = path.resolve(__dirname, "../..");
@@ -350,40 +351,7 @@ export async function openOracle() {
   }
 
   async function close() {
-    try {
-      ws.close();
-    } catch {
-      /* ignore */
-    }
-    try {
-      chrome.kill("SIGKILL");
-      // Wait for the process to actually go before deleting its profile.
-      // SIGKILL is not instantaneous, and removing the directory underneath a
-      // still-running Chrome leaves both a live process and a half-deleted
-      // profile behind — residue that shows up as flakiness in later runs. The
-      // cap keeps close() from hanging if the process never reports exiting.
-      if (chrome.exitCode === null && chrome.signalCode === null) {
-        await new Promise((resolve) => {
-          const done = setTimeout(resolve, 2000);
-          chrome.once("exit", () => {
-            clearTimeout(done);
-            resolve();
-          });
-        });
-      }
-    } catch {
-      /* ignore */
-    }
-    try {
-      server.close();
-    } catch {
-      /* ignore */
-    }
-    try {
-      fs.rmSync(profile, { recursive: true, force: true });
-    } catch {
-      /* ignore */
-    }
+    await cleanupBrowser({ session: ws, server, chrome, directories: [profile] });
   }
 
   return { capture, evaluate, hasWebGL, close, chromeBin, httpPort };
