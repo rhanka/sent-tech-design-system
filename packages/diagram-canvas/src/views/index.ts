@@ -30,9 +30,10 @@ const notations = {
 };
 export type NotationId = keyof typeof notations;
 export type LayoutId = keyof typeof layouts | "file";
-export type { BpmnFile } from "./io/bpmn.js";
+export type { BpmnFile, DataAssociation } from "./io/bpmn.js";
 export type { BpmnTokens } from "./notations/tokens.js";
-export async function readBpmn(xml: string) { return (await import("./io/bpmn.js")).readBpmn(xml); }
+export type { BpmnDiagram, BpmnDiagnostic, BpmnOccurrence, BpmnElement } from "./io/bpmn-coverage.js";
+export async function readBpmn(xml: string, diagramIndex = 0) { return (await import("./io/bpmn.js")).readBpmn(xml, diagramIndex); }
 export interface ViewOptions {
   readonly bpmn?: import("./notations/tokens.js").BpmnTokens;
   readonly notation?: NotationId;
@@ -49,12 +50,12 @@ export interface ViewOptions {
 
 /** The opt-in view boundary. Load just the requested layout and notation. */
 export async function planView(source: ViewSource, view: ViewOptions): Promise<ViewPlan> {
-  const { graph, selected, labels, id, file, finish, stack } = prepareView(source, view);
+  const { graph, selected, labels, id, file, opening, finish, stack } = prepareView(source, view);
   if (stack) {
     const { stackedAtlas } = await import("./notations/atlas.js");
     return finish(stackedAtlas(graph, stack), (await import("./layouts/steps.js")).steps);
   }
   const adapter = await notations[selected](labels, view);
-  const layout = id === "file" ? (await import("./layouts/imported.js")).imported(file!.positions) : await layouts[id]();
+  const layout = id === "file" ? (await import("./layouts/imported.js")).imported(file!.positions, opening) : await layouts[id]();
   return finish(adapter, layout);
 }

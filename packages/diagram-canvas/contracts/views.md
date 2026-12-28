@@ -175,7 +175,7 @@ independently. A collapsed table keeps its measured frame and header detail.
 ## Read-only BPMN
 
 Load `@sentropic/diagram-canvas/views/bpmn.css` for the light and dark colours.
-For dark mode set `data-color-mode="dark"` on an ancestor. Read a trusted BPMN
+For dark mode set `data-color-mode="dark"` on an ancestor. Read a decoded BPMN
 2.0 XML string with the async `readBpmn` export from the views entry. Keep
 the result, including the original DI map and closed sub-process ids.
 
@@ -204,16 +204,28 @@ const arranged = await planView(file, { ...options, layout: "workflow" });
   serialized export and in the live tree. Literal file colours `#RGB` and
   `#RRGGBB` take priority. Other values are ignored, including paint servers.
   Pass metric and paint overrides in `ViewOptions.bpmn` before measurement.
-* This reader targets horizontal collaborations with DI, including the
-  `[Component]` and `[Reference]` annotation conventions. It skips unknown
-  element types and unresolved links. It provides no XML editing or schema
-  validation. A shape or edge lacking `bpmnElement` is ignored. A supported
-  element without a shape or Bounds remains in the graph with its flows.
-  Unplaced roots are arranged beside the file, unplaced children in their
-  frame. A missing open frame gets a workflow block for just that frame and
-  its descendants. The enclosing frame may grow. Positioned siblings and
-  other pools keep their boxes and internal routes. Links to moved steps
-  are routed again. DI sizes are minima for text-bearing cards.
+* `file.xml` keeps the original string. The ordered `file.elements` array
+  retains the qualified names, namespace bindings, attributes and mixed
+  content of every element. Parent and child indices refer to this array.
+  The half-open range `[start, end)` indexes the original string. Read
+  expressions, timer bodies, extensions and qualified call targets here.
+  Treat these values as untrusted text. The reader rejects DTDs and
+  unknown entities and does no schema validation or external resolution.
+* `file.diagrams` lists the planes in file order with their raw bounds,
+  labels and waypoints. Files without planes have one fallback view.
+  Use `await readBpmn(file.xml, index)` to select a zero-based plane.
+  DiagramView supplies a chooser for multiple planes. On opening, authored
+  positions and label rectangles take precedence over measured sizes.
+  Unplaced steps in a partial diagram can use the workflow layout.
+* The graph is for display. `file.dataAssociations` keeps all source
+  references in order and the actual target even when an arrow is drawn
+  to an activity. A drawing-only edge may end on another route.
+  The reader supports horizontal collaborations and the [Component] and
+  [Reference] text annotation conventions. `file.diagnostics` identifies
+  preserved fields, extensions, alternate representations, incomplete
+  geometry and unresolved links by source index. DiagramView groups
+  these notices by name. Neither the graph nor the SVG is an editable
+  BPMN document. No XML writer or process execution is provided.
 
 ## Failures
 

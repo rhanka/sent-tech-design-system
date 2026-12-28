@@ -54,3 +54,20 @@ st-diagram-view { display: block; min-width: 0 }
   transform-box: fill-box;
   transform: translate(-50%, -50%);
 }
+.st-diagramView-controls select {
+  max-width: 100%;
+  min-height: 44px;
+  font: inherit;
+  color: inherit;
+  background: var(--st-semantic-surface-default);
+  border: 1px solid var(--st-semantic-border-strong);
+  border-radius: var(--st-radius-sm, 4px);
+}
+.st-diagramView > details { margin-block-end: var(--st-spacing-3, 12px) }
+.st-diagramView > details summary { cursor: pointer }
+.st-diagramView > details p {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  max-height: 25vh;
+  overflow: auto;
+}

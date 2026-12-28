@@ -101,6 +101,8 @@ export function routeLinks(input: LinkInput): LinkOutput {
   const set = (link: Link, points: readonly Vec[], box?: Rect) => {
     const size = sizeOf(link);
     if (!size) { routes.set(link.id, { points }); return; }
+    const authored = plan.fixedLabels?.get(link.id);
+    if (authored) { routes.set(link.id, { points, label: { box: authored, lines: size.lines } }); return; }
     // A router seat can describe one line even when the measured title wraps.
     // Keep its centre on the path and use the actual pill in clearance tests.
     const seat = box && input.contiguous && size.lines.length > 1
@@ -394,7 +396,7 @@ export function routeLinks(input: LinkInput): LinkOutput {
     return [...indices].sort((u, v) => u - v).map(i => i / count);
   }
   for (let round = 0; round < 3; round += 1) for (const [id, route] of routes) {
-    if (!route.label) continue;
+    if (!route.label || plan.fixedLabels?.has(id)) continue;
     const original = route.label.box, now = fault(id, original);
     if (now === 0) continue;
     // A single-line router reservation can be wider than the available
@@ -449,7 +451,7 @@ export function routeLinks(input: LinkInput): LinkOutput {
   // of the collision tests. Inside each interval the result is constant.
   // Check boundaries too, since even a single tangent point can be legal.
   for (const [id, route] of routes) {
-    if (!route.label || fault(id, route.label.box, false) === 0) continue;
+    if (!route.label || plan.fixedLabels?.has(id) || fault(id, route.label.box, false) === 0) continue;
     const link = byId.get(id)!;
     const measured = sizeOf(link)!;
     const sizes = [{ ...route.label.box, lines: route.label.lines }, measured];

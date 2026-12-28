@@ -4,15 +4,38 @@ import type { Card, Layout, LayoutInput, LayoutPlan, Link, Rect, Side, Vec } fro
 import { hierarchy, PAD, ranksOf, shift } from "./tools.js";
 import { workflow } from "./workflow.js";
 
-export interface FilePositions { readonly boxes: ReadonlyMap<string, Rect>; readonly routes: ReadonlyMap<string, readonly Vec[]>; readonly ends: ReadonlyMap<string, readonly [string, string]> }
+export interface FilePositions {
+  readonly boxes: ReadonlyMap<string, Rect>;
+  readonly routes: ReadonlyMap<string, readonly Vec[]>;
+  readonly ends: ReadonlyMap<string, readonly [string, string]>;
+  readonly labels: ReadonlyMap<string, Rect>;
+  readonly drawingLinks: readonly Link[];
+}
 const centre = (box: Rect): Vec => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
-export const imported = (file: FilePositions): Layout => ({
+export const imported = (file: FilePositions, opening = true): Layout => ({
   /** Titles under events keep the width BPMN tools give them. */
   prepare: (graph) => ({ ...graph, cards: graph.cards.map((card) => ({ ...card, pins: { ...card.pins, placed: true } })) }),
   place(input: LayoutInput) {
     const { graph } = input, h = hierarchy(graph);
     const boxes = new Map<string, Rect>(), headers = new Map<string, Side>();
     for (const card of graph.cards) { const box = file.boxes.get(card.id); if (box) boxes.set(card.id, box); if (h.band(card)) headers.set(card.id, card.type === "group" ? "top" : "left"); }
+    // A missing lane can still contain positioned tasks. Infer its frame
+    // from those children before assigning workflow blocks to empty areas.
+    function infer(card: Card) {
+      if (!h.open(card)) return;
+      for (const child of h.children(card.id)) infer(child);
+      if (boxes.has(card.id)) return;
+      const placed = h.children(card.id).flatMap(child => boxes.get(child.id) ?? []);
+      if (!placed.length) return;
+      const frame = input.frame(card.id, headers.get(card.id) ?? "top");
+      const x = Math.min(...placed.map(b => b.x)) - frame.left - PAD;
+      const y = Math.min(...placed.map(b => b.y)) - frame.top - PAD;
+      const width = Math.max(...placed.map(b => b.x + b.width)) + PAD + frame.right - x;
+      const height = Math.max(...placed.map(b => b.y + b.height)) + PAD + frame.bottom - y;
+      boxes.set(card.id, { x, y, width, height });
+    }
+    if (opening) for (const root of h.roots) infer(root);
+
     // Only the outermost missing frame owns a replacement block. A placed
     // sibling, even in the same pool, keeps its coordinates and DI routes.
     const detached = new Set<string>();
@@ -82,14 +105,14 @@ export const imported = (file: FilePositions): Layout => ({
       const box = boxes.get(card.id);
       if (!box) continue;
       const size = input.size(card.id);
-      if (!h.open(card) && (size.width > box.width || size.height > box.height)) {
+      if (!opening && !h.open(card) && (size.width > box.width || size.height > box.height)) {
         stretch(card.id, Math.max(box.width, size.width), Math.max(box.height, size.height));
       }
-      if (card.pins?.band === true && !h.open(card) && card.footer !== undefined) {
+      if (!opening && card.pins?.band === true && !h.open(card) && card.footer !== undefined) {
         // A folded lane keeps its place in the pool, as a card at the start of the band.
         stretch(card.id, Math.max(box.width, size.width), size.height + (size.elastic ? 0 : 28));
         if (!size.elastic) { const now = boxes.get(card.id)!; boxes.set(card.id, { x: now.x + 14, y: now.y + 14, width: size.width, height: size.height }); }
-      } else if (h.open(card) && h.children(card.id).some((child) => !file.boxes.has(child.id))) {
+      } else if (h.open(card) && h.children(card.id).some((child) => !boxes.has(child.id))) {
         // Keep the positioned siblings. A newly opened sub-process with no
         // child DI uses its whole row, otherwise extend the existing row.
         const children = h.children(card.id);
@@ -97,7 +120,7 @@ export const imported = (file: FilePositions): Layout => ({
         const side = headers.get(card.id) ?? "top";
         const rank = ranksOf(steps, graph.links), frame = input.frame(card.id, side);
         const append = steps.length < children.length;
-        const start = append ? box.width : frame.left;
+
         steps.sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
         const tall = Math.max(...steps.map((step) => sizeOf(step.id).height));
         const width = steps.reduce((sum, step) => sum + sizeOf(step.id).width, 0) + 84 * (steps.length - 1);
@@ -105,6 +128,9 @@ export const imported = (file: FilePositions): Layout => ({
         // missing lane often leaves just such a gap between two placed lanes.
         const local = steps.some(step => blocks.has(step.id));
         const siblings = children.flatMap(child => boxes.get(child.id) ?? []);
+        const start = !append ? frame.left : opening
+          ? Math.max(...siblings.map(b => b.x + b.width - box.x)) + 84
+          : box.width;
         const row = local && width + frame.left + 2 * PAD <= box.width
           ? [box.y + frame.top, ...siblings.map(b => b.y + b.height)].sort((a, b) => a - b)
             .find(y => y + tall + 30 <= box.y + box.height - frame.bottom
@@ -112,7 +138,9 @@ export const imported = (file: FilePositions): Layout => ({
           : undefined;
         const w = Math.max(box.width, (row === undefined ? start : frame.left) + width + 2 * PAD, side === "top" ? frame.least : 0);
         const height = Math.max(box.height, frame.top + 16 + tall + frame.bottom + 14, side === "left" ? frame.least : 0);
-        if (local) {
+        if (opening) {
+          if (!file.boxes.has(card.id)) boxes.set(card.id, { ...box, width: w, height });
+        } else if (local) {
           // Expand only the enclosing frames. Stretching the plane here
           // would move unrelated pools and their waypoints.
           boxes.set(card.id, { ...box, width: w, height });
@@ -124,14 +152,14 @@ export const imported = (file: FilePositions): Layout => ({
           }
         } else stretch(card.id, w, height, append);
         const at = boxes.get(card.id)!;
-        let x = at.x + at.width - width - PAD;
+        let x = Math.max(at.x + at.width - width - PAD, at.x + (row === undefined ? start : frame.left));
         for (const step of steps) {
           const own = sizeOf(step.id);
           const y = (row ?? at.y + frame.top) + 16 + (tall - own.height) / 2;
           boxes.set(step.id, { x, y, width: own.width, height: own.height });
           x += own.width + 84;
         }
-      } else if (h.open(card)) {
+      } else if (!opening && h.open(card)) {
         const side = headers.get(card.id) ?? "top";
         const { least } = input.frame(card.id, side);
         if (side === "top" && least > box.width) stretch(card.id, least, box.height);
@@ -156,6 +184,18 @@ export const imported = (file: FilePositions): Layout => ({
       for (const [id, box] of block.boxes) boxes.set(id, shift(box, x - base.x, y - base.y));
       for (const [id, side] of block.headers ?? []) headers.set(id, side);
       for (const [id, points] of block.routes ?? []) routes.set(id, points.map(p => ({ x: p.x + x - base.x, y: p.y + y - base.y })));
+    }
+    if (opening) {
+      // Authored strokes can also end on another stroke.
+      const fixedRoutes = new Set<string>();
+      for (const link of [...graph.links, ...file.drawingLinks]) {
+        const points = file.routes.get(link.id), ends = file.ends.get(link.id);
+        if (!points || (ends && (!file.boxes.has(link.from) || !file.boxes.has(link.to)
+          || ends[0] !== link.from || ends[1] !== link.to))) continue;
+        routes.set(link.id, [...points]);
+        fixedRoutes.add(link.id);
+      }
+      return { boxes, headers, guides: [], routes, fixedRoutes, fixedLabels: file.labels, drawingLinks: file.drawingLinks };
     }
     // A message between two full-width cards keeps the column it has in the file.
     const gates = new Map<string, number>();

@@ -2,6 +2,11 @@
 // Reject DTDs and unknown entities. There is no external resource or entity resolution.
 import { checkLimit } from "../limits.js";
 export interface XmlNode {
+  index: number;
+  start: number;
+  end: number;
+  namespace: string | undefined;
+  content: (string | number)[];
   name: string;
   localName: string;
   id: string;
@@ -51,15 +56,19 @@ export function readElements(xml: string): XmlNode[] {
     i = pos + stop.length;
     return xml.slice(start, pos);
   }
+  function append(parent: XmlNode, text: string) {
+    parent.textContent += text;
+    parent.content.push(text);
+  }
   while (i < xml.length) {
     const parent = stack.at(-1);
     if (xml.startsWith("<!--", i)) { until("-->", 4); continue; }
     if (xml.startsWith("<?", i)) { until("?>", 2); continue; }
-    if (xml.startsWith("<![CDATA[", i) && parent) { parent.textContent += until("]]>", 9); continue; }
+    if (xml.startsWith("<![CDATA[", i) && parent) { append(parent, until("]]>", 9)); continue; }
     if (xml[i] !== "<") {
       const next = xml.indexOf("<", i);
       const raw = xml.slice(i, next < 0 ? xml.length : next);
-      if (parent) parent.textContent += decode(raw);
+      if (parent) append(parent, decode(raw));
       else if (raw.trim()) throw new Error("Unexpected XML text");
       i += raw.length;
       continue;
@@ -69,9 +78,11 @@ export function readElements(xml: string): XmlNode[] {
       const closed = end.exec(xml);
       if (!parent || !closed || parent.name !== closed[1]) throw new Error("Unmatched XML end tag");
       i = end.lastIndex;
+      parent.end = i;
       stack.pop();
       continue;
     }
+    const start = i;
     element.lastIndex = i;
     const name = element.exec(xml)?.[1];
     if (!name || (!parent && all.length > 0)) throw new Error("Invalid XML element");
@@ -96,9 +107,15 @@ export function readElements(xml: string): XmlNode[] {
     if (!close) throw new Error("Invalid XML attributes");
     i = finish.lastIndex;
     const node: XmlNode = {
+      index: all.length, start, end: i, namespace: undefined, content: [],
       name, localName, attributes, id: attributes.get("id") ?? "",
       textContent: "", children: [], ...(parent && { parent }),
     };
+    const key = name.includes(":") ? "xmlns:" + name.split(":")[0] : "xmlns";
+    for (let scope: XmlNode | undefined = node; scope; scope = scope.parent) {
+      if (scope.attributes.has(key)) { node.namespace = scope.attributes.get(key); break; }
+    }
+    parent?.content.push(node.index);
     parent?.children.push(node);
     all.push(node);
     if (!close[1]) stack.push(node);

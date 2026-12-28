@@ -182,7 +182,7 @@ it("rejects invalid DI numbers and unsupported XML declarations", async () => {
   await expect(readBpmn('<!DOCTYPE definitions><definitions/>')).rejects.toThrow();
 });
 
-it("grows BPMN cards, attached applications and narrow DI around an indivisible name", async () => {
+it("grows automatic cards around an indivisible name and respects narrow DI on opening", async () => {
   const title = "InternationalIdentifier".repeat(4);
   const graph: Graph = { cards: [
     { id: "task", type: "task", title }, { id: "doc", type: "document", title },
@@ -193,7 +193,8 @@ it("grows BPMN cards, attached applications and narrow DI around an indivisible 
   for (const plan of [await planView(graph, base), await planView(file, base), await planView(file, { ...base, layout: "file" })]) {
     const shapes = flat(plan.root);
     for (const box of plan.facts.boxes) {
-      expect(box.rect.width).toBeGreaterThan(900);
+      if (plan.commands[0]?.layout === "workflow") expect(box.rect).toEqual(file.positions.boxes.get("a"));
+      else expect(box.rect.width).toBeGreaterThan(900);
       const card = shapes.find(s => s.attrs["data-card"] === box.id)!;
       expect(flat(card).filter(s => s.tag === "text").map(s => s.content)).toEqual([title]);
     }

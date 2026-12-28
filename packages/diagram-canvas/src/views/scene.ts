@@ -116,15 +116,30 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   const toggleFor = (item: Card) => containers.includes(item.id) ? {
     collapsed: collapsed.has(item.id), label: (collapsed.has(item.id) ? labels.expand : labels.collapse)(item.title),
   } : undefined;
-  const planOf = (item: Card): CardPlan => adapter.plan(item, plan.boxes.get(item.id)!, {
-    headerSide: headerSide(item.id),
-    toggle: toggleFor(item),
-  });
+  const planOf = (item: Card): CardPlan => {
+    const rect = plan.boxes.get(item.id)!;
+    const base = adapter.plan(item, rect, { headerSide: headerSide(item.id), toggle: toggleFor(item) });
+    const label = plan.fixedLabels?.get(item.id);
+    if (!label) return base;
+    const lines = base.text.filter(line => line.slot === "title");
+    if (!lines.length) return base;
+    // Preserve the lettering and interline spacing of the notation.
+    // The file supplies the centre, including for vertical band names.
+    const first = lines[0]!, last = lines.at(-1)!;
+    const x = label.x - rect.x + label.width / 2, y = label.y - rect.y + label.height / 2;
+    const vertical = first.rotate === -90;
+    const middle = vertical ? (first.x + last.x) / 2 : (first.y + last.y) / 2;
+    return { ...base, text: base.text.map(line => line.slot !== "title" ? line : {
+      ...line, anchor: "middle", x: x + (vertical ? line.x - middle + line.size * 0.34 : 0),
+      y: y + (vertical ? 0 : line.y - middle + line.size * 0.34),
+    }) };
+  };
   const plans = new Map<string, CardPlan>(drawn.map((item) => [item.id, planOf(item)]));
   const parentsOf = (id: string): string[] => { const parent = card.get(id)?.parent; return parent === undefined || !card.has(parent) ? [] : [parent, ...parentsOf(parent)]; };
 
   // ---- links
   const visible = links.filter((link) => !plan.hidden?.has(link.id) && plan.boxes.has(link.from) && plan.boxes.has(link.to));
+  if (plan.drawingLinks) visible.push(...plan.drawingLinks);
   const open = drawn.filter(isOpen);
   const headers = open.map((item): Rect => {
     const box = plan.boxes.get(item.id)!, side = headerSide(item.id), frame = adapter.frame(item, side);
@@ -158,6 +173,11 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   for (const [id, wide] of outside) {
     const box = plan.boxes.get(id);
     if (!box) continue;
+    const authored = plan.fixedLabels?.get(id);
+    if (authored) {
+      texts.push({ id, side: "file", title: wide, anchor: "middle", box: authored });
+      continue;
+    }
     const cx = box.x + box.width / 2, gap = 10;
     // Beside an event the text starts after the circle; beside a gateway it uses the free corner.
     const beside = plans.get(id)!.outline === "diamond" ? box.width * 0.14 + 8 : box.width * 0.4 + 8;
@@ -205,8 +225,8 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
     ...[...arrows].filter(([, a]) => a.shaft.length).map(([id, a]) => group({ "data-link": id }, a.shaft)),
     ...[...arrows].filter(([, a]) => a.heads.length).map(([id, a]) => group({ "data-head": id }, a.heads)),
     ...drawn.filter(item => !isOpen(item)).flatMap(shapesFor),
-    ...texts.map(({ id, box, title, anchor }) => group({ "data-outside": id, "font-size": title.size, "font-weight": title.weight, fill: title.ink, "text-anchor": anchor },
-      title.lines.map((line, i) => textShape(line, { x: anchor === "start" ? box.x : anchor === "end" ? box.x + box.width : box.x + box.width / 2, y: box.y + i * title.line + title.size * 0.86 })))),
+    ...texts.map(({ id, box, title, anchor, side }) => group({ "data-outside": id, "font-size": title.size, "font-weight": title.weight, fill: title.ink, "text-anchor": anchor },
+      title.lines.map((line, i) => textShape(line, { x: anchor === "start" ? box.x : anchor === "end" ? box.x + box.width : box.x + box.width / 2, y: box.y + (side === "file" ? (box.height - title.height) / 2 : 0) + i * title.line + title.size * 0.86 })))),
     ...visible.flatMap(link => {
       const seat = routed.get(link.id)?.label;
       return seat ? [labelShape(link.id, seat.box, seat.lines, adapter.label(link), text)] : [];
@@ -214,7 +234,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   ];
 
   // ---- frame
-  const all: Rect[] = [...plan.boxes.values(), ...texts.map((text) => text.box), ...[...routed.values()].flatMap((route) => [...route.points.map((p) => ({ ...p, width: 0, height: 0 })), ...(route.label ? [route.label.box] : [])]), ...plan.guides.flatMap(guideBox),
+  const all: Rect[] = [...plan.boxes.values(), ...[...plan.fixedLabels ?? []].filter(([id]) => plan.boxes.has(id)).map(([, rect]) => rect), ...texts.map((text) => text.box), ...[...routed.values()].flatMap((route) => [...route.points.map((p) => ({ ...p, width: 0, height: 0 })), ...(route.label ? [route.label.box] : [])]), ...plan.guides.flatMap(guideBox),
     ...[...hung].flatMap(([id, boxes]) => { const host = plan.boxes.get(id)!; return [...boxes.values()].map((box) => ({ ...box, x: box.x + host.x, y: box.y + host.y })); })];
   if (!all.length) all.push({ x: 0, y: 0, width: 1, height: 1 });
   const pad = options.pad ?? 12;

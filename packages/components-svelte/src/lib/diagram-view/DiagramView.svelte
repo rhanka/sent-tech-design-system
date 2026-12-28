@@ -28,11 +28,18 @@
 
 <figure class="st-diagramView" aria-label={frame.title}>
   <div class="st-diagramView-controls">
+    {#if frame.chooser}
+      <select aria-label={frame.chooser.label} value={frame.chooser.index}
+        onchange={event => host.chooseDiagram(event.currentTarget.selectedIndex)}>
+        {#each frame.chooser.names as name, i}<option value={i}>{name}</option>{/each}
+      </select>
+    {/if}
     {#each frame.controls as control (control.action)}
       <Button variant="secondary" size="sm" aria-label={control.label}
         onclick={() => host.command(stage, control.action)}>{control.text}</Button>
     {/each}
   </div>
+  {#if frame.notes}<details><summary>{frame.notes.summary}</summary><p>{frame.notes.text}</p></details>{/if}
   {#if frame.error}<p role="alert">{frame.error}</p>{/if}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (keyboard camera and delegated SVG controls) -->
   <div class="st-diagramView-stage" bind:this={stage} role="region" tabindex="0" aria-label={frame.title}
