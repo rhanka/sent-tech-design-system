@@ -148,7 +148,7 @@ const FILES_ALLOWLIST = ["dist", "!dist/.srchash", "LICENSE", "LICENSE.THIRD-PAR
 const EXPORTS = {
   ".": { types: "./dist/index.d.ts", import: "./dist/index.js" },
   "./styles.css": "./dist/styles.css",
-  "./diagram-view": { types: "./dist/DiagramView.d.ts", import: "./dist/DiagramView.js" },
+  "./diagram-view": { types: "./dist/diagram-view/index.d.ts", import: "./dist/diagram-view/index.js" },
   "./ontology-studio": { types: "./dist/ontology-studio/index.d.ts", import: "./dist/ontology-studio/index.js" },
 };
 const SIDE_EFFECTS = ["./dist/runtime.js", "./dist/signals.js", "./dist/styles.css"];

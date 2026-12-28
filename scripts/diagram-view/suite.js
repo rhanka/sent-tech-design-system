@@ -80,6 +80,8 @@ export async function suite(mount) {
     check(arrow.querySelector("rect.hit").getBoundingClientRect().width >= 43.99, "call target");
     arrow.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     check(events.at(-1).join() === "navigate,payment", "navigate");
+    arrow.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    check(events.slice(-2).every(e => e.join() === "navigate,payment"), "keyboard navigation");
     await show({ ...initial, locale: "en", collapsed: [], selected: "runtime", labels: { fit: "Frame" } });
     check(control("Frame") && control("Actual size"), "English / overrides");
     const card = main.querySelector('[data-card="runtime"]');

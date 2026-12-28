@@ -496,6 +496,20 @@
     "reason": "absent: \"DiagramSceneFigure\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)"
    }
   },
+  "diagram-view": {
+   "svelte": {
+    "status": "partial"
+   },
+   "react": {
+    "status": "partial"
+   },
+   "vue": {
+    "status": "partial"
+   },
+   "angular": {
+    "status": "partial"
+   }
+  },
   "diagram-zone": {
    "svelte": {
     "status": "partial"

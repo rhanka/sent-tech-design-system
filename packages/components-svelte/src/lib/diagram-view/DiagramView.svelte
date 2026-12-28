@@ -13,6 +13,10 @@
     return host.render(props);
   });
 
+  function activate(e: MouseEvent | KeyboardEvent) {
+    if (e.target instanceof Element) host.activate(stage, e.target, e, "key" in e ? e.key : undefined);
+  }
+
   $effect(() => host.commit(frame, stage, id =>
     stage.querySelector<SVGElement>(`[data-card="${CSS.escape(id)}"] [data-toggle]`)?.focus()));
   onMount(() => {
@@ -32,8 +36,7 @@
   {#if frame.error}<p role="alert">{frame.error}</p>{/if}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (keyboard camera and delegated SVG controls) -->
   <div class="st-diagramView-stage" bind:this={stage} role="region" tabindex="0" aria-label={frame.title}
-    onclick={e => host.activate(stage, e.target as Element, e)}
-    onkeydown={e => host.activate(stage, e.target as Element, e, e.key)}
+    onclick={activate} onkeydown={activate}
     onwheel={e => host.wheel(stage, e)}
     onpointerdown={e => host.down(stage, e)}
     onpointermove={e => host.move(stage, e)}

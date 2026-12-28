@@ -84,7 +84,8 @@ export function checkManifest(dir = packageDir, { adapters, baseRef } = {}) {
   for (const { module: name, subpath } of modules) {
     if (subpath) {
       const entry = entries[subpath];
-      if (entry?.import !== `./dist/${name}.js` || entry?.types !== `./dist/${name}.d.ts`) {
+      const path = subpath.replace("./", "./dist/");
+      if (entry?.import !== `${path}/index.js` || entry?.types !== `${path}/index.d.ts`) {
         violations.push(`${MANIFEST_FILENAME}: missing dedicated entry for ${name}.`);
       }
       continue;

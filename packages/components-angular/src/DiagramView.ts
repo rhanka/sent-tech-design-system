@@ -1,12 +1,12 @@
 import { isPlatformBrowser, NgTemplateOutlet } from "@angular/common";
 import {
   afterEveryRender, afterNextRender, ChangeDetectorRef, Component, DestroyRef, ElementRef, inject,
-  Input, PLATFORM_ID, ViewChild, ViewEncapsulation,
+  EventEmitter, Input, Output, PLATFORM_ID, ViewChild, ViewEncapsulation,
 } from "@angular/core";
-import { DiagramViewHost, type DiagramViewProps, type ViewFrame } from "@sentropic/diagram-canvas/views/host";
+import { DiagramViewHost, type DiagramViewProps as SharedViewProps, type ViewFrame } from "@sentropic/diagram-canvas/views/host";
 import { ViewAttributes } from "./diagram-view-attributes.js";
 import { Button } from "./Button.js";
-export type { DiagramViewProps };
+export type DiagramViewProps = SharedViewProps;
 
 @Component({
   selector: "st-diagram-view",
@@ -72,6 +72,10 @@ export class DiagramView implements DiagramViewProps {
   @Input() onSelect?: DiagramViewProps["onSelect"];
   @Input() onNavigate?: DiagramViewProps["onNavigate"];
   @Input() onCollapsedChange?: DiagramViewProps["onCollapsedChange"];
+  // The public names support both callback inputs and Angular event bindings.
+  @Output("onSelect") readonly selection = new EventEmitter<string>();
+  @Output("onNavigate") readonly navigation = new EventEmitter<string>();
+  @Output("onCollapsedChange") readonly folds = new EventEmitter<readonly string[]>();
   @ViewChild("stage") private stage!: ElementRef<HTMLDivElement>;
 
   private readonly cd = inject(ChangeDetectorRef);
@@ -100,7 +104,11 @@ export class DiagramView implements DiagramViewProps {
     const { scene, prefix, title, notation, layout, label, locale, labels, bpmn, collapsed, selected,
       onSelect, onNavigate, onCollapsedChange } = this;
     this.frame = this.host.render({ scene, prefix, title, notation, layout, label, locale, labels, bpmn,
-      collapsed, selected, onSelect, onNavigate, onCollapsedChange });
+      collapsed, selected,
+      onSelect: id => { onSelect?.(id); this.selection.emit(id); },
+      onNavigate: id => { onNavigate?.(id); this.navigation.emit(id); },
+      onCollapsedChange: ids => { onCollapsedChange?.(ids); this.folds.emit(ids); },
+    });
   }
 
   private commit() {

@@ -33,6 +33,10 @@
       "types": "./dist/views/index.d.ts",
       "import": "./dist/views/index.js"
     },
+    "./views/examples": {
+      "types": "./dist/views/fixtures/gallery.d.ts",
+      "import": "./dist/views/fixtures/gallery.js"
+    },
     "./views/fixtures": {
       "types": "./dist/views/fixtures/index.d.ts",
       "import": "./dist/views/fixtures/index.js"

@@ -19,8 +19,8 @@
   "types": "./dist/index.d.ts",
   "exports": {
     "./diagram-view": {
-      "types": "./dist/DiagramView.d.ts",
-      "import": "./dist/DiagramView.js"
+      "types": "./dist/diagram-view/index.d.ts",
+      "import": "./dist/diagram-view/index.js"
     },
     ".": {
       "types": "./dist/index.d.ts",

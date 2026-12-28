@@ -1,0 +1,63 @@
+{
+  "category": "layout",
+  "componentId": "diagram-view",
+  "dataClass": "public-safe",
+  "delivery": [
+    {
+      "channel": "source",
+      "digest": "sha256:5e4d7178b9e595a2a8efb62b4a2e7ff28d169996f6975c019ad4505707458a20",
+      "framework": "svelte",
+      "package": "@sentropic/design-system-svelte",
+      "path": "packages/components-svelte/src/lib/diagram-view/DiagramView.svelte",
+      "version": "0.75.2"
+    },
+    {
+      "channel": "source",
+      "digest": "sha256:62651f0ffe18c335677e214df125f17319c0487ba9c8e51e380c213e2b58e7cf",
+      "framework": "react",
+      "package": "@sentropic/design-system-react",
+      "path": "packages/components-react/src/DiagramView.tsx",
+      "version": "0.41.2"
+    },
+    {
+      "channel": "source",
+      "digest": "sha256:280dc7e5bfe6a554f8408fe6f909a46783594cde20c21c0cc769584e87cca5a3",
+      "framework": "vue",
+      "package": "@sentropic/design-system-vue",
+      "path": "packages/components-vue/src/DiagramView.ts",
+      "version": "0.68.1-next.0"
+    },
+    {
+      "channel": "source",
+      "digest": "sha256:92b594ddc33c3eb5ee6f97aab39f9041c313477dcdd4155b8a40724268f0cf54",
+      "framework": "angular",
+      "package": "@sentropic/design-system-angular",
+      "path": "packages/components-angular/src/DiagramView.ts",
+      "version": "0.41.2"
+    }
+  ],
+  "description": {
+    "en": "Explore a diagram in Atlas, ArchiMate, Simple or BPMN notation. Zoom, fold groups and follow calls with the keyboard.",
+    "fr": "Explorez un diagramme en notation Atlas, ArchiMate, Simple ou BPMN. Changez le zoom, repliez les groupes et suivez les appels au clavier."
+  },
+  "digest": "sha256:cba20fdc513073934c6d5c744bc7b976f03d840141d748e4d97fe43bbd616f9b",
+  "displayName": "DiagramView",
+  "format": "component-entry/v1",
+  "frameworks": [
+    "svelte",
+    "react",
+    "vue",
+    "angular"
+  ],
+  "parity": {
+    "angular": "match",
+    "react": "match",
+    "svelte": "source-of-truth",
+    "vue": "match"
+  },
+  "producerId": "sentropic-ds",
+  "renderable": "doc-only",
+  "scope": "generic",
+  "status": "documented",
+  "visibility": "public"
+}

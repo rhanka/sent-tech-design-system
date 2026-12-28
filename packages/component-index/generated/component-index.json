@@ -1,11 +1,11 @@
 {
   "counts": {
     "byRenderable": {
-      "doc-only": 233,
+      "doc-only": 234,
       "https": 0,
       "mcp": 0
     },
-    "entries": 233
+    "entries": 234
   },
   "entries": [
     {
@@ -1830,6 +1830,33 @@
         "vue": "match"
       },
       "path": "entries/diagram-scene-figure.json",
+      "producerId": "sentropic-ds",
+      "renderable": "doc-only",
+      "scope": "generic",
+      "status": "documented",
+      "visibility": "public"
+    },
+    {
+      "category": "layout",
+      "componentId": "diagram-view",
+      "dataClass": "public-safe",
+      "deliveryChannels": [
+        "source"
+      ],
+      "digest": "sha256:cba20fdc513073934c6d5c744bc7b976f03d840141d748e4d97fe43bbd616f9b",
+      "frameworks": [
+        "svelte",
+        "react",
+        "vue",
+        "angular"
+      ],
+      "parity": {
+        "angular": "match",
+        "react": "match",
+        "svelte": "source-of-truth",
+        "vue": "match"
+      },
+      "path": "entries/diagram-view.json",
       "producerId": "sentropic-ds",
       "renderable": "doc-only",
       "scope": "generic",
@@ -6234,6 +6261,6 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "registryRevision": "sha256:567f0475b139bd66a78e8a5f9d807a5bbed9cf2a9d3c849776250f400912ab42",
-  "sourceCommit": "ab4ac6e97c8ffc07afb9731485972bdb53bcae63"
+  "registryRevision": "sha256:d88b71a7467d48e0257134cb3aa458fb303a4b0449113046084b52b57022d1fb",
+  "sourceCommit": "e0046f7098e5ec33b8c1207353361ec98a6b528b"
 }

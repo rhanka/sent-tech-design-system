@@ -37,12 +37,22 @@ try {
       const left = await scroll();
       await page.keyboard.press("ArrowLeft");
       assert.ok(await scroll() < left);
+      const frame = await stage.boundingBox();
+      const start = await scroll();
+      await page.mouse.move(frame.x + 100, frame.y + 100);
+      await page.mouse.down();
+      await page.mouse.move(frame.x + 160, frame.y + 100, { steps: 4 });
+      await page.mouse.up();
+      assert.ok(await scroll() < start, "mouse drag to pan");
       await page.keyboard.press("0");
       assert.equal(await scroll(), 0);
       await page.keyboard.press("+");
       assert.ok(await stage.evaluate(el => el.scrollWidth > el.clientWidth));
       await page.getByRole("button", { name: "Ajuster" }).click();
       assert.equal(await scroll(), 0);
+      await stage.locator('[data-card="planner"]').click();
+      await stage.locator('[data-card="planner"][aria-current="true"]').waitFor();
+      assert.equal(await page.evaluate(() => testView.events.at(-1).join()), "select,planner");
       await page.evaluate(() => testView.behavior());
       console.log(name, width, "actions passed");
     }

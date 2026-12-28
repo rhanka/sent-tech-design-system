@@ -247,7 +247,8 @@ positions follow the table above.
   these additional commands.
 * `selected` is a card id or null. Omit it for local selection.
   `onSelect(id)` receives a card id and `onNavigate(id)` a local call id.
-  All three outputs are callback props in all five bindings. The application
+  All three outputs are callback props in all five bindings. Angular templates may also listen to the same
+  names as outputs, for example `(onSelect)="select($event)"`. The application
   must match navigation against its own allowed ids. No URL is opened.
 * Tab reaches the toolbar, scroll region, cards, fold and call controls.
   Enter and Space activate. Arrow keys pan. Plus and minus zoom, 0 fits

@@ -1062,6 +1062,16 @@ export const COMPONENTS: ComponentEntry[] = [
     }
   },
   {
+    name: "DiagramView",
+    slug: "diagram-view",
+    status: "documented",
+    category: "layout",
+    description: {
+      fr: "Explorez un diagramme en notation Atlas, ArchiMate, Simple ou BPMN. Changez le zoom, repliez les groupes et suivez les appels au clavier.",
+      en: "Explore a diagram in Atlas, ArchiMate, Simple or BPMN notation. Zoom, fold groups and follow calls with the keyboard."
+    }
+  },
+  {
     name: "DiagramZone",
     slug: "diagram-zone",
     status: "documented",
