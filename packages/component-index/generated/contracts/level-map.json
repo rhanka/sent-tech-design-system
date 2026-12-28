@@ -1,7 +1,7 @@
 {
   "componentId": "level-map",
   "contractSource": "derived",
-  "digest": "sha256:8c11e6f19fffedf1ddbf9ddcaab3a0d352ec82cc3f52612c5e1226a84978ea6f",
+  "digest": "sha256:b8c6970929767e28df0b861031dab28bce7d89e8e6d7f8c3224d4ffc4ced544c",
   "entryDigest": "sha256:cf03fe437400443051e9e7bfc9b9444ff0d4287782ffcfbc8e81fad194ffcb90",
   "format": "component-contract/v1",
   "frameworks": {
@@ -127,8 +127,8 @@
               },
               "status": {
                 "enum": [
-                  "passed",
                   "open",
+                  "passed",
                   "locked"
                 ]
               }
