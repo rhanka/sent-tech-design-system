@@ -1,7 +1,7 @@
 /** Browser-only font read; the layout/cache still own geometry. */
 import { CARD_GEOMETRY, EDGE_LABEL_GEOMETRY, createCardMeasure,
   type CardLineMeasure } from './diagramCardModel.js';
-import type { SceneModel } from '@sentropic/diagram-canvas/diagramSceneModel';
+import type { SceneModel, ScenePresentation } from '@sentropic/diagram-canvas/diagramSceneModel';
 
 // A planned title line has a fixed height. If the browser wraps it again
 // after fonts load, it will paint over the next line. Retry only this case,
@@ -10,17 +10,23 @@ export type BrowserCardMeasure = CardLineMeasure & {
   refitOverflowingTitle?: (frame: HTMLElement, scene: SceneModel) => BrowserCardMeasure | undefined;
 };
 
+function canRefitTitle(entry: ScenePresentation['entities'][string] | undefined) {
+  return entry?.form === 'card' && entry.completeTitle !== false && !entry.fixedComponent
+    && !entry.titlePriority && !entry.legacyFooterCaption;
+}
+
 function refitOverflowingTitle(frame: HTMLElement, scene: SceneModel): BrowserCardMeasure | undefined {
   for (const line of frame.querySelectorAll<HTMLElement>('[data-scene-kind="card"] .st-diagramCard-title')) {
     if (!line.clientWidth || (line.scrollHeight <= line.clientHeight + 1 && line.scrollWidth <= line.clientWidth + 1)) continue;
     const id = line.closest('[data-scene-occurrence]')?.getAttribute('data-scene-occurrence');
     const entry = scene.nodes.find(node => node.occurrence === id)?.presentation;
-    if (entry?.form !== 'card' || entry.completeTitle === false || entry.fixedComponent || entry.titlePriority || entry.legacyFooterCaption) continue;
-    return measureRenderedSceneFont(frame, scene, undefined, line);
+    if (!canRefitTitle(entry)) continue;
+    return measureRenderedSceneFont(frame, scene, undefined, { overflow: line });
   }
 }
 
-export function measureRenderedSceneFont(frame: HTMLElement, scene: SceneModel, _previous?: CardLineMeasure, overflow?: HTMLElement): BrowserCardMeasure | undefined {
+export function measureRenderedSceneFont(frame: HTMLElement, scene: SceneModel, _previous?: CardLineMeasure,
+  { overflow, prewarm }: { overflow?: HTMLElement; prewarm?: ScenePresentation | undefined } = {}): BrowserCardMeasure | undefined {
   const card = frame.querySelector<HTMLElement>('.st-diagramCard, .st-diagramZone--expanded');
   if (card === null) return undefined;
   const context = frame.ownerDocument.createElement('canvas').getContext('2d');
@@ -41,7 +47,11 @@ export function measureRenderedSceneFont(frame: HTMLElement, scene: SceneModel, 
       spacing: role === 'kicker' ? 0.04 * geometry.size : 0,
     }];
     const style = getComputedStyle(element);
-    const baseTitleSize = role === 'title' && leafTitle !== null
+    // A compact zone scales its title in layoutCard. A preset that can
+    // expose refittable cards needs their base size before the first click.
+    const baseTitleSize = role === 'title' && (leafTitle !== null ||
+      (prewarm && element.style.fontSize !== '' && element.closest('[data-scene-kind="zone"]') !== null
+        && Object.values(prewarm.entities).some(canRefitTitle)))
       ? style.getPropertyValue('--st-component-diagramCard-titleFontSize').trim() || geometry.size + 'px'
       : undefined;
     const actualFont = baseTitleSize !== undefined && baseTitleSize !== style.fontSize

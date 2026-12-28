@@ -498,7 +498,9 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
     const fontsChanged = ready !== fittedFonts.current;
     if (!fontsChanged && (!useBrowser || state.browserMeasure !== undefined)) return;
     fittedFonts.current = ready;
-    if (useBrowser) update({ browserMeasure: measureRenderedSceneFont(frame, current, measure) });
+    if (useBrowser) update({ browserMeasure: measureRenderedSceneFont(frame, current, measure, {
+      prewarm: props.foldPresets?.length ? presentation : undefined,
+    }) });
     if (fontsChanged) resetToFit();
     else if (state.browserMeasure === undefined) return;
     afterCommit(readRenderedBounds);
