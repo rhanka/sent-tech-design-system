@@ -1,7 +1,7 @@
 {
   "componentId": "toggle",
   "contractSource": "derived",
-  "digest": "sha256:7ba3d605308a51658f48116aaf204deaf887a9d889a907edbdbcdd5d17ce6937",
+  "digest": "sha256:25cdcb82758a917d115b3751a2c6064d7dd20fcce933f5b15f78bf6cd1781c59",
   "entryDigest": "sha256:674cfdc7f71a89c23001ceef30445fa69dac80628b0216d784691ef7df8c1030",
   "format": "component-contract/v1",
   "frameworks": {
@@ -137,7 +137,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:e8f3c3c543bb6ad69d6974d9a4c90c409346697b377311628269718e2341f377",
+        "declarationDigest": "sha256:25910806689a13e149a3cf8dff0841266a4c5863671c1757faa5b68e009124c8",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ToggleProps",

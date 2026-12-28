@@ -148,7 +148,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:be4f34cf942627de52971fad33cb5abbd07f746da38158e72d9f2722ec2274c4",
+      "digest": "sha256:6fcf9f21dc8df0dc70f2950e98eeda10cd5237e91f980603b4c7b4546e71e8e8",
       "frameworks": [
         "svelte",
         "react",
@@ -1976,7 +1976,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:bc2c88a3361cc7f04dd87ee2e2277fd92491d8fee824cf81c7d1d4c50c185ad9",
+      "digest": "sha256:a5f8eb6258547909a0a16dd7dda590a73609d008573525487bb6211a9bf182cf",
       "frameworks": [
         "svelte",
         "react",
@@ -2864,7 +2864,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:f2ce1551af33b1b3fc756a4a1ea7aac9fe152c37f3c230ce740e52741fa61da2",
+      "digest": "sha256:efa45a3a6dfc75637530953d7de8997b34ec68895fc26a889eef06e75eb791db",
       "frameworks": [
         "svelte",
         "react",
@@ -3477,7 +3477,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:73e66036e024049d8e6e3754dd5758e7672325e18b128c248fea36a29b1dff5a",
+      "digest": "sha256:46574739eb2c10bc253734d231084811b8e0615e489454c4345c976a4bbaa57b",
       "frameworks": [
         "svelte",
         "react",
@@ -6259,6 +6259,6 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "registryRevision": "sha256:29d72f44e797db9496d20d10cde445feef3de98ff743e63b801e62e0ae1f103e",
-  "sourceCommit": "de9d36955c580e5fae01e577f2afa78af2df432b"
+  "registryRevision": "sha256:a434eaf540322cdde410123eb572e2fef506a371c5ef37484d264c811f7c3f4e",
+  "sourceCommit": "75778b37f4189ecb2743ab758e84de0ae929e767"
 }

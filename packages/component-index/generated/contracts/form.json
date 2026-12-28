@@ -1,7 +1,7 @@
 {
   "componentId": "form",
   "contractSource": "derived",
-  "digest": "sha256:f46414983f06a950fb3e0d4c4684980cebb86cdbfbbc8259ab94a4cc25c54d95",
+  "digest": "sha256:d0f240d54637f9aa2e1e95762f7720be50a16f6d29765377c920355eb4c38a6c",
   "entryDigest": "sha256:fb03e831004b3839ecfc17b2076ff2ae986572c865a738d086cf32e37e48e3f5",
   "format": "component-contract/v1",
   "frameworks": {
@@ -100,7 +100,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:e8f3c3c543bb6ad69d6974d9a4c90c409346697b377311628269718e2341f377",
+        "declarationDigest": "sha256:25910806689a13e149a3cf8dff0841266a4c5863671c1757faa5b68e009124c8",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "FormProps",

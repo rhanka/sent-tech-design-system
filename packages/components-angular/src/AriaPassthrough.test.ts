@@ -29,16 +29,39 @@ function render<T>(host: new () => T): HTMLElement {
 class IconLinkHost {}
 Component({
   standalone: true, imports: [IconButton],
-  template: `<st-icon-button href="/files" aria-label="Files" aria-current="page" aria-describedby="status">
+  template: `<st-icon-button href="/files" aria-label="Files" aria-current="page" aria-describedby="status"
+    id="files" target="_blank" rel="noreferrer" download="files.csv">
     F
   </st-icon-button>`,
 })(IconLinkHost);
 
 it("forwards an icon shortcut's accessible name, current page and description to the native link", () => {
-  const link = render(IconLinkHost).querySelector("a");
+  const root = render(IconLinkHost);
+  const link = root.querySelector("a");
   expect(link?.getAttribute("aria-label")).toBe("Files");
   expect(link?.getAttribute("aria-current")).toBe("page");
   expect(link?.getAttribute("aria-describedby")).toBe("status");
+  expect(root.querySelectorAll("#files")).toHaveLength(1);
+  expect(link?.id).toBe("files");
+  expect(link?.target).toBe("_blank");
+  expect(link?.rel).toBe("noreferrer");
+  expect(link?.download).toBe("files.csv");
+});
+
+class DownloadHost {}
+Component({
+  standalone: true, imports: [IconButton],
+  template: `
+    <st-icon-button href="/files" aria-label="Download" [download]="true"></st-icon-button>
+    <st-icon-button href="/files" aria-label="Visit" [download]="false"></st-icon-button>
+    <st-icon-button href="/files" aria-label="Disabled" [disabled]="true" download="files.csv"></st-icon-button>`,
+})(DownloadHost);
+
+it("supports boolean download and omits link attributes from a disabled button", () => {
+  const root = render(DownloadHost);
+  expect(root.querySelector('a[aria-label="Download"]')?.getAttribute("download")).toBe("");
+  expect(root.querySelector('a[aria-label="Visit"]')?.hasAttribute("download")).toBe(false);
+  expect(root.querySelector("button:disabled:not([href]):not([download])")).toBeTruthy();
 });
 
 class ButtonLabelHost {}

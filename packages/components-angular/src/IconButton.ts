@@ -20,6 +20,10 @@ export type IconButtonProps = {
   variant?: IconButtonVariant;
   type?: "button" | "submit" | "reset";
   href?: string;
+  target?: string;
+  rel?: string;
+  download?: string | boolean;
+  id?: string;
   disabled?: boolean;
   "aria-current"?: string;
   "aria-describedby"?: string;
@@ -32,11 +36,15 @@ export type IconButtonProps = {
   selector: "st-icon-button",
   standalone: true,
   imports: [NgTemplateOutlet],
+  // Static id attributes also land on the host. Keep a single fragment target.
+  host: { "[attr.id]": "href !== undefined && !disabled ? null : id" },
   styles: [":host { display: contents; }"],
   template: `
     <ng-template #icon><ng-content></ng-content></ng-template>
     @if (href !== undefined && !disabled) {
       <a [attr.data-st-component]="componentName" [class]="hostClass" [href]="href"
+        [attr.id]="id" [attr.target]="target" [attr.rel]="rel"
+        [attr.download]="download === true ? '' : download === false ? null : download"
         [attr.title]="title" [attr.aria-label]="ariaLabel"
         [attr.aria-current]="ariaCurrent" [attr.aria-describedby]="ariaDescribedby">
         <ng-container [ngTemplateOutlet]="icon"></ng-container>
@@ -58,6 +66,10 @@ export class IconButton {
   @NgInput() variant: IconButtonVariant = "ghost";
   @NgInput("type") typeInput?: "button" | "submit" | "reset";
   @NgInput() href?: string;
+  @NgInput() target?: string;
+  @NgInput() rel?: string;
+  @NgInput() download?: string | boolean;
+  @NgInput() id?: string;
   @NgInput() title?: string;
   @NgInput("aria-current") ariaCurrent?: string | null;
   @NgInput("aria-describedby") ariaDescribedby?: string | null;

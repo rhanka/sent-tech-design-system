@@ -116,11 +116,12 @@ function tabStops(dialog: HTMLElement) {
   return { stops, gaps };
 }
 
-function listenEscape(host: HTMLElement, target: Document | Window, close: () => void, directOnly = false) {
+function listenEscape(host: HTMLElement, target: Document | Window, close: () => void, directOnly = false, canClose?: () => boolean) {
   function onKey(event: Event) {
     if (directOnly && (event.bubbles || event.target !== target)) return;
     if (!("key" in event) || event.key !== "Escape" || event.defaultPrevented) return;
     if (!host.isConnected || host.closest("[inert]")) return;
+    if (canClose && !canClose()) return;
     event.preventDefault();
     close();
   }
@@ -146,11 +147,11 @@ export function listenPopoverEscape(host: HTMLElement, close: () => void) {
   });
 }
 
-export function listenDrawerEscape(panel: HTMLElement, close: () => void) {
+export function listenDrawerEscape(panel: HTMLElement, close: () => void, canClose?: () => boolean) {
   const doc = panel.ownerDocument;
-  const stop = listenEscape(panel, doc.defaultView!, close);
+  const stop = listenEscape(panel, doc.defaultView!, close, false, canClose);
   // A document shortcut may be dispatched without bubbling to window.
-  const stopDirect = listenEscape(panel, doc, close, true);
+  const stopDirect = listenEscape(panel, doc, close, true, canClose);
   return () => { stopDirect(); stop(); };
 }
 

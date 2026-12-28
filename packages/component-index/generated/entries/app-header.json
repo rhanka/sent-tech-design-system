@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:e35856693a9ec5a7c8286f5189492feb097c99bc46ce21583c01925343cdcc64",
+      "digest": "sha256:ca83a2fec2dd07d29913c3b230c1cef1e1b813d4e36ca0969897be52d208adbd",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/AppHeader.ts",
@@ -40,7 +40,7 @@
     "en": "Compact application header with menu trigger, navigation, and actions.",
     "fr": "En-tête applicatif compact avec burger, navigation et zone d’actions."
   },
-  "digest": "sha256:be4f34cf942627de52971fad33cb5abbd07f746da38158e72d9f2722ec2274c4",
+  "digest": "sha256:6fcf9f21dc8df0dc70f2950e98eeda10cd5237e91f980603b4c7b4546e71e8e8",
   "displayName": "AppHeader",
   "format": "component-entry/v1",
   "frameworks": [

@@ -48,7 +48,7 @@ let nextDrawerId = 0;
         <ng-content select="[slot='nav']"></ng-content>
       </ng-template>
       <ng-template #actions><ng-content select="[slot='actions']"></ng-content></ng-template>
-      @if (siteBar || navAlign || navLabel != null) {
+      @if (compact || siteBar || navAlign || navLabel != null) {
         <div class="st-appHeader__bar" [class.st-appHeader__bar--navCenter]="navAlign === 'center'">
           <div class="st-appHeader__logo"><ng-container [ngTemplateOutlet]="logo"></ng-container></div>
           @if (compact) {
@@ -77,7 +77,7 @@ let nextDrawerId = 0;
       }
       <ng-content></ng-content>
     </header>
-    @if ((siteBar || navAlign || navLabel != null) && compact && menuOpen) {
+    @if (compact && menuOpen) {
       <button type="button" class="st-appHeader__scrim" [attr.aria-label]="menuLabel" (click)="menuToggle.emit()"></button>
       <aside class="st-appHeader__drawer" [id]="drawerId"><ng-content select="[slot='drawer']"></ng-content></aside>
     }

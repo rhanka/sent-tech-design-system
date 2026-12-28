@@ -109,6 +109,40 @@ describe("site bar and compact panels", () => {
     expect(root.querySelector(".st-appHeader__drawer")).toBeNull();
   });
 
+  it("switches between the original slots and the compact drawer without site inputs", async () => {
+    const { get, tick, click, host, root } = await mount(`
+      <st-app-header [compact]="second" [menuOpen]="open" (menuToggle)="open = !open">
+        <span slot="logo">Brand</span><span slot="nav">Links</span>
+        <span slot="actions">Help</span><span slot="drawer">Pages</span>
+      </st-app-header>`, [AppHeader]);
+    expect(get("header").textContent).toBe("BrandLinksHelp");
+    host.second = true;
+    tick();
+    expect(get("header").textContent?.trim()).toBe("Brand");
+    click(".st-appHeader__burgerButton");
+    expect(get(".st-appHeader__drawer").textContent).toBe("Pages");
+    host.second = false;
+    tick();
+    expect(root.querySelector(".st-appHeader__drawer")).toBeNull();
+    expect(get("header").textContent).toBe("BrandLinksHelp");
+  });
+
+  it("keeps dropdown keyboard and outside handling for a standalone accordion", async () => {
+    const { get, key, root, tick } = await mount(`
+      <st-identity-menu variant="accordion" [isAuthenticated]="true"
+        [user]="{displayName:'Sam'}"></st-identity-menu>`, [IdentityMenu]);
+    const trigger = get(".st-identityMenu__trigger");
+    trigger.focus();
+    key("ArrowDown");
+    expect(document.activeElement).toBe(get('[role="menuitem"]'));
+    expect(key("Escape")).toBe(true);
+    expect(document.activeElement).toBe(trigger);
+    key("ArrowDown");
+    document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    tick();
+    expect(root.querySelector('[role="menu"]')).toBeNull();
+  });
+
   it("uses controlled state and navigates the compact identity menu from the keyboard", async () => {
     const { get, key, host, root } = await mount(`
       <st-app-header [siteBar]="true" navAlign="center"><span slot="nav">Docs</span></st-app-header>
@@ -210,6 +244,29 @@ describe("site bar and compact panels", () => {
 });
 
 describe("dialog layers", () => {
+  it("locks scroll by default and ignores backdrop clicks until explicit dismissal", async () => {
+    const { host, tick, click } = await mount(`
+      <st-modal [open]="open" (close)="open = false"></st-modal>`, [Modal]);
+    const overflow = document.body.style.overflow;
+    host.open = true;
+    tick();
+    expect(document.body.style.overflow).toBe("hidden");
+    click(".st-modal__backdrop");
+    expect(host.open).toBe(true);
+    expect(document.body.style.overflow).toBe("hidden");
+    click(".st-modal__close");
+    expect(host.open).toBe(false);
+    expect(document.body.style.overflow).toBe(overflow);
+  });
+
+  it("checks the current drawer subscriptions before consuming Escape", async () => {
+    const { key } = await mount(`
+      <st-drawer [open]="true" title="Tools"></st-drawer>`, [Drawer]);
+    expect(key("Escape")).toBe(false);
+    const direct = new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
+    expect(document.dispatchEvent(direct)).toBe(true);
+  });
+
   for (const panel of ["modal", "drawer"]) {
     for (const popup of ["overflow", "popover", "menu"]) {
       it(`closes the ${popup} before the ${panel} and restores both triggers`, async () => {
@@ -259,10 +316,10 @@ describe("dialog layers", () => {
     expect(document.activeElement).toBe(get("#opener"));
   });
 
-  it("preserves defaults, switches lock live, isolates lower dialogs and respects mandatory steps", async () => {
+  it("supports legacy dismissal, switches lock live, isolates lower dialogs and respects mandatory steps", async () => {
     const { get, host, root, key, tick, click } = await mount(`
       <button id="outside">Outside</button><div role="status"></div>
-      <st-modal [open]="open" [lockScroll]="locked" [preventDismiss]="mandatory" (close)="open = false">
+      <st-modal [open]="open" [lockScroll]="locked" [closeOnOutsideClick]="true" [preventDismiss]="mandatory" (close)="open = false">
         <span role="alert">Message</span>
       </st-modal>
       <st-modal [open]="second" [closeOnOutsideClick]="false" (close)="second = false"></st-modal>`, [Modal]);

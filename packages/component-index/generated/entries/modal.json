@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:f00e190ad7b0c3415ec77517eaf3f39c36b79c7d41ce19b7c9772990984dce40",
+      "digest": "sha256:7a39314a77eeec94f845afaeb24b8f85d9532cc2288f6aea167571166b25b3ed",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/Modal.ts",
@@ -40,7 +40,7 @@
     "en": "Centered modal dialog.",
     "fr": "Dialogue modal recentré."
   },
-  "digest": "sha256:73e66036e024049d8e6e3754dd5758e7672325e18b128c248fea36a29b1dff5a",
+  "digest": "sha256:46574739eb2c10bc253734d231084811b8e0615e489454c4345c976a4bbaa57b",
   "displayName": "Modal",
   "format": "component-entry/v1",
   "frameworks": [

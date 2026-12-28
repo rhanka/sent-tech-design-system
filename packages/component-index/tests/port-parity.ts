@@ -5,6 +5,80 @@ const ports = ["react", "preact", "angular"] as const;
 type Props = Map<string, string>;
 type Components = Map<string, Props>;
 
+// Store defaults and callback arguments separately from the original prop
+// domains so a known type mismatch cannot mask a change in either dimension.
+const printer = ts.createPrinter({ removeComments: true });
+function defaultValue(checker: ts.TypeChecker, value: ts.Expression, path: ts.Expression[] = []): string {
+  const print = (expr: ts.Expression) => defaultValue(checker, expr, [...path, value]);
+  if (ts.isParenthesizedExpression(value) || ts.isAsExpression(value) || ts.isSatisfiesExpression(value)) {
+    return print(value.expression);
+  }
+  if (ts.isIdentifier(value) && !path.includes(value)) {
+    const symbol = checker.getSymbolAtLocation(value);
+    const target = symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+    const declaration = target?.valueDeclaration;
+    if (declaration && ts.isVariableDeclaration(declaration) && declaration.initializer &&
+        ts.isVariableDeclarationList(declaration.parent) && declaration.parent.flags & ts.NodeFlags.Const) {
+      return print(declaration.initializer);
+    }
+  }
+  const literal = checker.getTypeAtLocation(value);
+  if (literal.isStringLiteral() || literal.isNumberLiteral()) return JSON.stringify(literal.value);
+  if (literal.flags & ts.TypeFlags.BooleanLiteral) return checker.typeToString(literal);
+  if (ts.isArrayLiteralExpression(value)) return "[" + value.elements.map(print).join(",") + "]";
+  if (ts.isObjectLiteralExpression(value)) {
+    const fields = [...value.properties];
+    if (fields.every(ts.isPropertyAssignment)) {
+      return "{" + fields.map(p =>
+        p.name.getText().replace(/^['"]|['"]$/g, "") + ":" + print(p.initializer)).sort().join(",") + "}";
+    }
+  }
+  return printer.printNode(ts.EmitHint.Expression, value, value.getSourceFile());
+}
+
+function jsxDefaults(checker: ts.TypeChecker, declaration: ts.Declaration, props: Props) {
+  let fn: ts.Node | undefined = ts.isVariableDeclaration(declaration) ? declaration.initializer : declaration;
+  // React.forwardRef carries the props type on its call signature but the
+  // parameter defaults live on the render function passed to it.
+  while (fn && ts.isCallExpression(fn)) fn = fn.arguments[0];
+  if (!fn || !ts.isFunctionLike(fn)) return;
+  const binding = fn.parameters[0]?.name;
+  if (!binding || !ts.isObjectBindingPattern(binding)) return;
+  for (const field of binding.elements) {
+    if (!field.initializer) continue;
+    const key = field.propertyName ?? field.name;
+    const prop = ts.isStringLiteral(key) ? key.text : key.getText();
+    const name = prop === "readOnly" ? "readonly" : prop;
+    if (props.has(name)) props.set(name + " default", defaultValue(checker, field.initializer));
+  }
+}
+
+function argumentType(checker: ts.TypeChecker, type: ts.Type): string {
+  // A port can change the values behind a shared scalar alias (e.g. Locale).
+  let flags = ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope;
+  if (type.isUnion() && type.types.every(t => t.isLiteral() || t.flags &
+      (ts.TypeFlags.BooleanLike | ts.TypeFlags.String | ts.TypeFlags.Number | ts.TypeFlags.Null | ts.TypeFlags.Undefined))) {
+    flags |= ts.TypeFormatFlags.InTypeAlias;
+  }
+  return checker.typeToString(type, undefined, flags);
+}
+
+function recordArguments(checker: ts.TypeChecker, props: Props, name: string, type: ts.Type) {
+  const signatures = new Set<string>();
+  for (const part of type.isUnion() ? type.types : [type]) {
+    for (const signature of part.getCallSignatures()) {
+      const args = signature.parameters.map(parameter => {
+        const declaration = parameter.valueDeclaration;
+        const rest = declaration && ts.isParameter(declaration) && declaration.dotDotDotToken;
+        const optional = declaration && ts.isParameter(declaration) && checker.isOptionalParameter(declaration);
+        return (rest ? "..." : optional ? "?" : "") + argumentType(checker, checker.getTypeOfSymbol(parameter));
+      });
+      signatures.add("(" + args.join(", ") + ")");
+    }
+  }
+  if (signatures.size) props.set(name + " args", [...signatures].sort().join(" | "));
+}
+
 // Follow the package entry point, including re-exports from the React catalog.
 // Inspect the actual call signature (including forwardRef), not a filename or
 // an assumed FooProps alias. Exclude inherited DOM props and ref plumbing.
@@ -42,11 +116,13 @@ const records = new Set(["AppChrome.nav", "AppChrome.services", "NavRail.items",
 
 function recordProp(checker: ts.TypeChecker, props: Props, component: string, name: string, type: ts.Type, required: boolean) {
   props.set(name, (required ? "required " : "") + shape(checker, type));
+  recordArguments(checker, props, name, type);
   if (!records.has(component + "." + name)) return;
   const item = checker.getIndexTypeOfType(checker.getNonNullableType(type), ts.IndexKind.Number);
   for (const member of item?.getProperties() ?? []) {
     const domain = shape(checker, checker.getTypeOfSymbol(member));
     props.set(name + "[]." + member.name, (member.flags & ts.SymbolFlags.Optional ? "" : "required ") + domain);
+    recordArguments(checker, props, name + "[]." + member.name, checker.getTypeOfSymbol(member));
   }
 }
 
@@ -76,6 +152,7 @@ function shape(checker: ts.TypeChecker, type: ts.Type): string {
 
 function angularProps(checker: ts.TypeChecker, declaration: ts.ClassDeclaration): Props {
   const props: Props = new Map();
+  const outputs = new Map<string, string>();
   for (const member of declaration.members) {
     if (!member.name || !ts.canHaveDecorators(member)) continue;
     for (const decorator of ts.getDecorators(member) ?? []) {
@@ -94,12 +171,25 @@ function angularProps(checker: ts.TypeChecker, declaration: ts.ClassDeclaration)
       if (alias === "class") continue;
       if (kind === "Output") {
         const event = alias.replace(/Event$/, "");
-        props.set("on" + event[0]!.toUpperCase() + event.slice(1), "callback");
+        const key = "on" + event[0]!.toUpperCase() + event.slice(1);
+        const emitter = checker.getTypeAtLocation(member.name);
+        const payload = checker.getTypeArguments(emitter as ts.TypeReference)[0];
+        if (!payload) throw new Error("Cannot resolve output payload for " + declaration.name!.text + "." + alias);
+        outputs.set(key, payload.flags & ts.TypeFlags.Void ? "()" : "(" + argumentType(checker, payload) + ")");
       } else {
         const required = option("required")?.kind === ts.SyntaxKind.TrueKeyword;
         recordProp(checker, props, declaration.name!.text, alias, checker.getTypeAtLocation(member.name), required);
+        if (ts.isPropertyDeclaration(member) && member.initializer) {
+          props.set(alias + " default", defaultValue(checker, member.initializer));
+        }
       }
     }
+  }
+  // Some components expose both a callback and a distinct output (NavRail
+  // sends only the ID on its output). Keep both regardless of member order.
+  for (const [key, args] of outputs) {
+    props.set(key, "callback");
+    props.set(key + (props.has(key + " args") ? " output args" : " args"), args);
   }
   return props;
 }
@@ -133,7 +223,9 @@ export function readPorts(packages: string): Components[] {
         // A Context is callable in React 19 but is not a public component.
         if (component.getProperty("Provider") && component.getProperty("Consumer")) continue;
         if (component.getCallSignatures().length || component.getConstructSignatures().length) {
-          results.set(exported.name, jsxProps(checker, exported.name, component, catalogs[2]!.get(exported.name)));
+          const props = jsxProps(checker, exported.name, component, catalogs[2]!.get(exported.name));
+          jsxDefaults(checker, declaration, props);
+          results.set(exported.name, props);
         }
       }
     }

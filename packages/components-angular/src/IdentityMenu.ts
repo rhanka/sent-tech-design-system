@@ -222,7 +222,7 @@ export class IdentityMenu {
   @ViewChild("trigger") private trigger?: ElementRef<HTMLButtonElement>;
   @ViewChild("menu") set menu(ref: ElementRef<HTMLElement> | undefined) {
     this.menuElement = ref?.nativeElement;
-    if (this.variant !== "accordion" && this.menuElement?.ownerDocument.defaultView) {
+    if (!this.inline && this.menuElement?.ownerDocument.defaultView) {
       this.focusItem(this.pendingFocus);
       this.pendingFocus = 0;
     }
@@ -238,6 +238,10 @@ export class IdentityMenu {
 
   get bar(): boolean {
     return this.siteBar || this.actions != null || this.accountLabel != null || this.defaultOpen;
+  }
+
+  private get inline(): boolean {
+    return this.bar && this.variant === "accordion";
   }
 
   get accountName(): string {
@@ -258,7 +262,7 @@ export class IdentityMenu {
   @HostListener("document:pointerdown", ["$event"])
   onOutside(event: PointerEvent): void {
     const root = this.trigger?.nativeElement.parentElement;
-    if (this.localOpen && this.variant !== "accordion" && root && !root.contains(event.target as Node)) this.select();
+    if (this.localOpen && !this.inline && root && !root.contains(event.target as Node)) this.select();
   }
 
   private focusItem(index: number): void {
@@ -275,7 +279,7 @@ export class IdentityMenu {
         this.pendingFocus = index;
         this.toggleOpen();
       }
-    } else if (event.key === "Escape" && this.localOpen && this.variant !== "accordion") {
+    } else if (event.key === "Escape" && this.localOpen && !this.inline) {
       event.preventDefault();
       this.select();
     }
@@ -293,7 +297,7 @@ export class IdentityMenu {
       case " ":
       case "Enter": items[index]?.click(); break;
       case "Escape":
-        if (this.variant === "accordion") return;
+        if (this.inline) return;
         this.select();
         break;
       default: return;
