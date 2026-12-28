@@ -1,7 +1,7 @@
 {
   "componentId": "ordered-list",
   "contractSource": "derived",
-  "digest": "sha256:0af4e3db48045b2535035578f88586dd6b48d3da0393c0c0e93d8d97edadc1e7",
+  "digest": "sha256:782736c7ee491915a59c61cfd9260660c5f5dad915f94a8a6bc6509603831eea",
   "entryDigest": "sha256:7b9a5978c77d70cd999ac9399e7e182a47d60224a0e8d97832e6dd0d9f6bba06",
   "format": "component-contract/v1",
   "frameworks": {
@@ -117,7 +117,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:25910806689a13e149a3cf8dff0841266a4c5863671c1757faa5b68e009124c8",
+        "declarationDigest": "sha256:380fe74401d925f9ec4be20d359fb2d529cbf03847388fc83233ef64b02fb553",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "OrderedListProps",

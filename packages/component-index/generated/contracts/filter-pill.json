@@ -1,7 +1,7 @@
 {
   "componentId": "filter-pill",
   "contractSource": "derived",
-  "digest": "sha256:2329fc581c01f7df95a9b4cef2a21ba2847c233c75af6bf1da1c3f36d6ef765c",
+  "digest": "sha256:b3a47e49ecdbbe2dfe41c1e84ded7d08f078971b285fbd42d33806653f822283",
   "entryDigest": "sha256:91145ca1d7baea9cffbd3383b3ca73fb76c5508804c69d22032b84c4cc24408e",
   "format": "component-contract/v1",
   "frameworks": {
@@ -140,7 +140,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:25910806689a13e149a3cf8dff0841266a4c5863671c1757faa5b68e009124c8",
+        "declarationDigest": "sha256:380fe74401d925f9ec4be20d359fb2d529cbf03847388fc83233ef64b02fb553",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "FilterPillProps",

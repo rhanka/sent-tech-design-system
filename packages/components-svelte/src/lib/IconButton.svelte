@@ -1,4 +1,4 @@
-<script lang="ts">
+<script lang="ts" generics="Label extends string = string">
   import "./icon-link.css";
   import type { Snippet } from "svelte";
   import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";
@@ -13,16 +13,15 @@
    * paired.
    */
   interface IconButtonBase {
-    "aria-label": string;
     size?: "sm" | "md" | "lg" | "touch";
     variant?: "ghost" | "secondary" | "danger";
     class?: string;
     children: Snippet;
   }
 
-  // Svelte forwards data-* through the spread. Including the open-ended key
-  // in both native sets makes Component's keyof constraint exceed TS2590.
-  type OwnKey = `data-${string}` | keyof IconButtonBase | "type" | "disabled" | "href";
+  // Keep the accessible name generic so the emitted component signature
+  // doesn't expand keyof across two native attribute maps including data-*.
+  type OwnKey = keyof IconButtonBase | "aria-label" | "type" | "disabled" | "href";
   interface ButtonProps extends IconButtonBase, Omit<HTMLButtonAttributes, OwnKey> {
     href?: never;
     type?: "button" | "submit" | "reset";
@@ -33,7 +32,7 @@
     type?: never;
     disabled?: never;
   }
-  type IconButtonProps = ButtonProps | LinkProps;
+  type IconButtonProps<Name extends string = string> = { "aria-label": Name } & (ButtonProps | LinkProps);
 
   let {
     "aria-label": ariaLabel,
@@ -43,7 +42,7 @@
     class: className,
     children,
     ...rest
-  }: IconButtonProps = $props();
+  }: IconButtonProps<Label> = $props();
 
   const classes = () =>
     ["st-iconButton", `st-iconButton--${size}`, `st-iconButton--${variant}`, className]

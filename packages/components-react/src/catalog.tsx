@@ -3502,6 +3502,7 @@ export function Icon({ name, glyph, size = 18, strokeWidth, title, className, ..
  * than rendering an unnamed icon.
  */
 export type IconButtonProps = {
+  [key: `data-${string}`]: unknown;
   size?: Size;
   variant?: "secondary" | "danger" | "ghost";
 } & (

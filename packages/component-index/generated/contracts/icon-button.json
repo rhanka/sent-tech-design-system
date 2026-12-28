@@ -1,8 +1,8 @@
 {
   "componentId": "icon-button",
   "contractSource": "derived",
-  "digest": "sha256:820e1e91b842b2aa6b9d04da61b606f8538c1f42e6a3fb758d64e71a0de6b6ad",
-  "entryDigest": "sha256:efa45a3a6dfc75637530953d7de8997b34ec68895fc26a889eef06e75eb791db",
+  "digest": "sha256:4f5e9b9ac6b1c6e5699709b48c9c0702ab9e03be373df189a114deb3ace37f04",
+  "entryDigest": "sha256:a8bd7fc5e504ea8f41895a251619a75b1bb2cb70533e0e78953c048829acdf4d",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -95,7 +95,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:dedf6b0411a8cd60f71ae4bf3872e12c5cbba3adaee5a719c36ab5e28502e811",
+        "declarationDigest": "sha256:df8150efe0b1a8bfee62f849c2189f234f48d92973e61bfba9b3b80a211352da",
         "declarationPath": "packages/components-angular/dist/IconButton.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "IconButtonProps",
@@ -145,7 +145,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:25910806689a13e149a3cf8dff0841266a4c5863671c1757faa5b68e009124c8",
+        "declarationDigest": "sha256:380fe74401d925f9ec4be20d359fb2d529cbf03847388fc83233ef64b02fb553",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "IconButtonProps",
@@ -165,7 +165,6 @@
       "passthrough": {
         "base": "HTMLButtonAttributes | HTMLAnchorAttributes",
         "omitted": [
-          "`data-${string}`",
           "aria-label",
           "children",
           "class",
@@ -227,7 +226,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:a61839fbfcddce7a6f88d60b5e82f490406f1559f6729de564dbc49c7e5986b1",
+        "declarationDigest": "sha256:6d5b32c3662b7e6137b9c7a28f08f1dde1217da085c67aba99e36c3a39c8255f",
         "declarationPath": "packages/components-svelte/dist/IconButton.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "IconButtonProps",
@@ -235,7 +234,9 @@
       },
       "status": "complete",
       "unresolved": [],
-      "warnings": []
+      "warnings": [
+        "generic type parameter \"Name\" of \"IconButtonProps\" instantiated with its default (string)"
+      ]
     },
     "vue": {
       "bindable": [],
@@ -287,7 +288,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:e11d6216a92a2647c9c8d9b9dedee9f618315149ae0c8ce5e6e2228174b1289a",
+        "declarationDigest": "sha256:e73f8e7e2e25838cbe2992757b0785385375fc82f46a5ed3d2772bd0c75848cf",
         "declarationPath": "packages/components-vue/dist/IconButton.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "IconButtonProps",

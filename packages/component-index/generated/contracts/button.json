@@ -1,8 +1,8 @@
 {
   "componentId": "button",
   "contractSource": "derived",
-  "digest": "sha256:cdb4f394055fccc2971e16c74fa61d1ad29d76e5b297933572b7e9c2318aef68",
-  "entryDigest": "sha256:77badbf12324089b0c48c5a3f29ed76f0a82db9789a9482023f097268b237061",
+  "digest": "sha256:c0dfaabbff23056cc53e0145221a418ca3ad2175f6cbb45e58459a7ef0903f59",
+  "entryDigest": "sha256:1ca75cfd9ce0a158d43d17422b757436f1ac3f718a592c92ce093e19d1bdd6ae",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -91,7 +91,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:9e0200212c379cc91db0084086bdd242051c163e3fadae895049309f2a64e1cb",
+        "declarationDigest": "sha256:97907fb6a987f8f22172506f138901f2ff8808b02087cdbbfc46386115048b75",
         "declarationPath": "packages/components-angular/dist/Button.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ButtonProps",
@@ -169,7 +169,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:75f9d94444fafdf155434f53a90a8a827ff35a2fe7077e1c19210e9341b6413c",
+        "declarationDigest": "sha256:8f08ac8ff1418ab0de83c8071aa96aa69471b5864099c529bfac6b9365ab1f39",
         "declarationPath": "packages/components-react/dist/Button.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ButtonProps",
@@ -421,7 +421,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:4c927f01516232ada5127f8b5e04158f16cd0de03fb7d257564dbc4617df8163",
+        "declarationDigest": "sha256:87e1a39ad15de29be2aa267ca99ccd0c180b0a23eee82282fc1923b71a41b30e",
         "declarationPath": "packages/components-vue/dist/Button.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ButtonProps",
