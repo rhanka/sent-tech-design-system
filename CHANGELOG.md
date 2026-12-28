@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — Sound 0.1.2
+
+- `@sentropic/sound` adds `engine.connectEffect(source)` for caller-owned Web Audio nodes. They share the effects volume, compressor and ceiling. The engine counts only its own voices.
+- One node gets one route. The returned function, the source's `ended` event or a round change removes that route without stopping the source or disturbing other outputs. Reconnect after `pause`, `open`, `end` or `close`.
+
 ## Unreleased — Bilingual diagrams and complete Atlas titles
 
 - Atlas cards keep the complete title, including at phone widths. The figure measures title lines and link labels at their painted sizes. A saved title policy still takes precedence.

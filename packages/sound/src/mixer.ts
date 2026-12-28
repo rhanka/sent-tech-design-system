@@ -62,9 +62,13 @@ export interface Mixer {
   duck(at: number, share: number): void;
   /** From 0 to 1 each. */
   setVolumes(music: number, effects: number): void;
-  /** Silence, `seconds` from now. No sound, source or gate is left behind, also when the clock of the context has already stopped. */
+  /** Returns a function that detaches just this route. The caller owns the source and counts its voices. */
+  connectEffect(source: AudioNode): () => void;
+  /** Detach all external routes without stopping their sources or cutting short the engine's own effects. */
+  disconnectExternal(): void;
+  /** Detach external routes immediately. Fade our voices in `seconds`, or drop them if the clock has stopped. */
   hush(seconds: number): void;
-  /** Sounds that play or wait to play. */
+  /** Engine sounds that play or wait to play. */
   readonly voices: number;
 }
 
@@ -104,6 +108,11 @@ export function createMixer(context: BaseAudioContext): Mixer {
   const ducked = bus(compressor);
   const musicVolume = bus(ducked);
   const effectsVolume = bus(compressor);
+
+  const external = new Map<AudioNode, () => void>();
+  const disconnectExternal = () => {
+    for (const disconnect of external.values()) disconnect();
+  };
 
   /** Down in a few milliseconds, then up again: at 95 % after three times `back`. */
   const dip = ({ gain }: GainNode, at: number, share: number, back: number) => {
@@ -273,7 +282,31 @@ export function createMixer(context: BaseAudioContext): Mixer {
       musicVolume.gain.setTargetAtTime(musicLevel, now, 0.02);
       effectsVolume.gain.setTargetAtTime(effectsLevel, now, 0.02);
     },
+    connectEffect(source) {
+      if (source.context !== context) throw new DOMException('The effect belongs to another audio context.', 'InvalidAccessError');
+      if (context.state === 'closed') throw new DOMException('The audio context is closed.', 'InvalidStateError');
+      const existing = external.get(source);
+      if (existing) return existing;
+
+      source.connect(effectsVolume);
+      const disconnect = () => {
+        if (external.get(source) !== disconnect) return; // a later round may have reconnected it
+        external.delete(source);
+        source.removeEventListener('ended', disconnect);
+        try {
+          source.disconnect(effectsVolume);
+        } catch (error) {
+          // The owner may already have disconnected all outputs.
+          if (!(error instanceof DOMException && error.name === 'InvalidAccessError')) throw error;
+        }
+      };
+      external.set(source, disconnect);
+      source.addEventListener('ended', disconnect);
+      return disconnect;
+    },
+    disconnectExternal,
     hush(seconds) {
+      disconnectExternal();
       for (const take of [...takes]) take.fade(context.currentTime, seconds);
       music = openTake(musicVolume);
       effects = openTake(effectsVolume);

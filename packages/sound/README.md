@@ -27,6 +27,24 @@ engine.setVolumes(0.4, 0.6);  // the music, the effects
 
 `mixer`, `player`, `samples` and `random` are inside, and are not entries.
 
+## External effects
+
+Since 0.1.2, a game can send a voice or a shared output through the same effects volume, compressor and ceiling as `engine.effect`.
+
+```ts
+const output = audioContext.createGain();
+const detach = engine.connectEffect(output);
+// Connect the game's voices to output. The game starts, fades and stops them.
+detach(); // safe to repeat, even after engine.close()
+```
+
+- Use the engine's own context. A different context raises `InvalidAccessError`. A closed audio context raises `InvalidStateError`.
+- Connecting the same node twice returns the same cleanup function. Call it when retiring the output. A scheduled source's `ended` event also cleans up. The engine never replaces `onended`, stops the source or disconnects its other outputs. The game counts these voices separately from `engine.voices`.
+- `pause` (including a cut), `open`, `end` and `close` detach external outputs immediately, even while the clock is suspended. Fade them first if needed. The mixer's internal `hush` does the same. There is no timer or automatic reconnection. Call `connectEffect` again when reusing a cached output. An old cleanup cannot remove a new route.
+- `close` leaves the round and keeps the engine reusable. As for built-in effects, `setVolumes(music, 0)` fades the effects bus to silence with a 20 ms time constant. It leaves the route connected.
+
+To check the rendered samples in this repository, build the workspace and run `npm --workspace @sentropic/sound run test:offline` with `CHROME_BIN` pointing to Chrome or Chromium. It uses Web Audio's `OfflineAudioContext` without speakers or audio files.
+
 ## A music
 
 A `Piece` is data: `tracks` (an instrument, its level, its pattern), `sections` (chords, and written parts as short texts), an `opening`, a `form` played again and again, and three `figures` that end it: `won`, `lost`, `done`.
