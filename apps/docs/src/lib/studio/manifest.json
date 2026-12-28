@@ -1,7 +1,7 @@
 {
   "repository": "rhanka/engram-examples",
-  "tag": "studio-bundle-v2",
-  "revision": "922efc620eed313c65187b687c268a1b6f8f8b08",
+  "tag": "studio-bundle-v3",
+  "revision": "bc53d4467dfff9f3f810b932968d7c25d5a3ce4f",
   "assets": [
     {
       "kind": "graph",
@@ -24,20 +24,20 @@
     {
       "kind": "class-hierarchies",
       "path": "class-hierarchies.json",
-      "size": 85696,
-      "sha256": "2b5b05b5f3f755c510e300ea5743e8211eff1e19a84e388ccaec9c5e4fa63ca8"
+      "size": 85694,
+      "sha256": "6d8e8075c11379b819d03335c95b29091a9fcb4e443a22bd337c8349de6d55b5"
     },
     {
       "kind": "reconciliation-candidates",
       "path": "reconciliation-candidates.json",
-      "size": 334244,
-      "sha256": "1233b4a06ad79800a9c69f25400ea5151e26c4f36389a0bf218ea2d16f20f6f3"
+      "size": 334242,
+      "sha256": "121ebb52c5248569e34c447017e9cf2641c636d90e437b15dce01122d0a1cbc2"
     },
     {
       "kind": "citations",
       "path": "ontology/citations.json",
-      "size": 973110,
-      "sha256": "c6d5daf15809ac2974a5905a2bd6192b15c669ac48d3857456943f3fa11a653b"
+      "size": 973108,
+      "sha256": "8896d2be454eb324dcf28c4b64bf3828b8d6f00516dbc8e720cdb2e76fbacf2d"
     }
   ]
 }
