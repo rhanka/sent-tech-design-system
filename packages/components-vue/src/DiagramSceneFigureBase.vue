@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useDiagramSceneLabels } from "./useDiagramSceneLabels.js";
+import DiagramSceneLegend from "./DiagramSceneLegend.vue";
 import DiagramSceneFallback from "./DiagramSceneFallback.vue";
 defineOptions({ name: 'DiagramSceneFigureBase' });
 import { useLiveDiagramLayout } from './useLiveDiagramLayout.js';
@@ -14,7 +15,7 @@ import DiagramCard from './DiagramCard.vue';
 import DiagramZone from './DiagramZone.vue';
 import DiagramLinkLayer from './DiagramLinkLayer.vue';
 import DiagramControlGlyph from './DiagramControlGlyph.vue';
-import { collapsedOccurrencesOf, connectorDashPaint, connectorMarkerIds, DEFAULT_EDGE_CORNER_RADIUS, displayedRects, foldTransitionMs, linkLegendBoxStyle, linkLegendSwatchGeometry, parseEasing, rectsOf, resolveSceneAtPaintZoom, sameRects, sceneLabelPillStyle, scenePaintPlane, type SceneNodeModel, type SceneOccurrenceRef, type SceneLayoutInput, } from './diagramSceneModel.js';
+import { collapsedOccurrencesOf, connectorDashPaint, connectorMarkerIds, DEFAULT_EDGE_CORNER_RADIUS, displayedRects, foldTransitionMs, linkLegendSwatchGeometry, parseEasing, rectsOf, resolveSceneAtPaintZoom, sameRects, sceneLabelPillStyle, scenePaintPlane, type SceneNodeModel, type SceneOccurrenceRef, type SceneLayoutInput, } from './diagramSceneModel.js';
 import type { DiagramSceneFigureProps as SceneFigureProps, DiagramSceneFigureLabels, DiagramSceneCamera, SceneCollapsedOccurrences } from './DiagramSceneFigure.types.js';
 export type DiagramSceneFigureProps = SceneFigureProps;
 const props = withDefaults(defineProps<DiagramSceneFigureProps>(), { strictIcons: true });
@@ -314,10 +315,6 @@ const paintLayers = computed(() => [
     { plane: 'connectors' as const, nodes: [] },
     { plane: 'box' as const, nodes: projectedNodes.value.filter(entry => scenePaintPlane(entry.node) === 'box') },
 ]);
-const legendEntries = computed(() => scene.value?.linkLegend?.entries.map(entry => ({
-    entry,
-    swatch: linkLegendSwatchGeometry(entry, effectiveMetrics.value),
-})) ?? []);
 const edgeCornerRadius = computed(() => effectiveMetrics.value.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS);
 const worldStyle = computed(() => `transform:translate(${placement.value.translateX}px,${placement.value.translateY}px) scale(${zoom.value})`);
 </script>
@@ -421,36 +418,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
                 </template>
                 <template v-else><template v-for="(line, index) in edgeLabel.lines" :key="index">{{ edgeLabel.spaceBefore?.[index] ? ' ' : '' }}<span>{{ line }}</span></template></template>
               </div>
-              <aside v-if="scene.linkLegend !== undefined" class="st-diagramSceneFigure-legend" :aria-label="scene.linkLegend.title" :lang="scene.legendLanguage" data-scene-legend="" :data-legend-anchor="scene.linkLegend.anchor"
-                :style="linkLegendBoxStyle(scene.linkLegend, animating ? eased : undefined)">
-                <details open>
-                  <summary class="st-diagramSceneFigure-legendTitle" :aria-label="scene.linkLegend.title">
-                    <span>{{ scene.linkLegend.title }}</span>
-                    <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                      <path d="M2 5h4m3 0h11M2 11h4m3 0h11M2 17h4m3 0h11" />
-                    </svg>
-                  </summary>
-                  <ul class="st-diagramSceneFigure-legendList">
-                    <li v-for="{ entry, swatch } in legendEntries" :key="entry.key" class="st-diagramSceneFigure-legendItem" :data-legend-style="entry.key" :data-edge-stroke="entry.strokeStyle" :data-edge-arrowhead="entry.arrowhead" :data-edge-emphasis="entry.emphasis">
-                      <svg class="st-diagramSceneFigure-legendSwatch" :viewBox="swatch.viewBox" aria-hidden="true">
-                        <path :data-legend-swatch="entry.key" :d="swatch.linePath" fill="none" :stroke="swatch.stroke" :stroke-width="swatch.strokeWidth" :stroke-dasharray="swatch.dashArray" :style="connectorDashPaint(entry.strokeStyle)" />
-                        <path v-if="swatch.arrowPath !== undefined" :d="swatch.arrowPath" :fill="swatch.arrowFill" :stroke="swatch.arrowStroke" :stroke-width="swatch.arrowStrokeWidth" />
-                      </svg>
-                      <span class="st-diagramSceneFigure-legendLabel">{{ entry.label }}</span>
-                    </li>
-                    <li v-for="mark in scene.linkLegend.entityMarks ?? []" :key="mark.kind" class="st-diagramSceneFigure-legendItem" :data-legend-mark="mark.kind">
-                      <svg class="st-diagramSceneFigure-legendSwatch" :viewBox="`0 0 ${scene.linkLegend.swatchWidth} ${scene.linkLegend.swatchHeight}`" aria-hidden="true">
-                        <rect v-if="mark.kind === 'proposed'" x="10" y="1" width="24" height="14" rx="4" fill="none" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" stroke-dasharray="4 3" />
-                        <template v-else>
-                          <rect x="12" y="1" width="20" height="14" rx="3" fill="var(--st-semantic-surface-subtle, #f8fafc)" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" />
-                          <path d="M19 9h6m-3-3v6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                        </template>
-                      </svg>
-                      <span class="st-diagramSceneFigure-legendLabel">{{ mark.label }}</span>
-                    </li>
-                  </ul>
-                </details>
-              </aside>
+              <DiagramSceneLegend v-if="scene.linkLegend && !scene.linkLegend.belowFrame" :legend="scene.linkLegend" :lang="scene.legendLanguage" :metrics="effectiveMetrics" :opacity="animating ? eased : undefined" />
               <aside v-if="scene.processLegend !== undefined" class="st-diagramSceneFigure-legend" role="region" :aria-label="scene.processLegend.title" data-scene-legend="" :data-legend-anchor="scene.processLegend.anchor" data-process-legend=""
                 :style="`left:${scene.processLegend.rect.x}px;top:${scene.processLegend.rect.y}px;width:${scene.processLegend.rect.width}px;height:${scene.processLegend.rect.height}px`">
                 <div class="st-diagramSceneFigure-legendTitle">{{ scene.processLegend.title }}</div>
@@ -468,6 +436,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
         </div>
       </div>
     </div>
+  <DiagramSceneLegend v-if="scene?.linkLegend?.belowFrame" :legend="scene.linkLegend" :lang="scene.legendLanguage" :metrics="effectiveMetrics" />
   <DiagramSceneFallback :scene="scene" :document="props.document" :labels="props.labels" />
   <div v-if="sequenceTable !== ''" class="st-diagramSequence-fallback" v-html="sequenceTable" />
   </figure>
@@ -794,4 +763,24 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     width: var(--st-diagram-legend-swatch-width);
   }
   .st-diagramSceneFigure-legendLabel { white-space: nowrap; }
+
+  /* A phone legend follows the frame in the figure grid. Its rows can
+     wrap independently of the drawing's pan and zoom. */
+  .st-diagramSceneFigure > .st-diagramSceneFigure-legend {
+    grid-column: 1 / -1;
+    min-width: 0;
+    position: static;
+    width: 100%;
+    font-size: 1rem;
+  }
+  .st-diagramSceneFigure > .st-diagramSceneFigure-legend :is(.st-diagramSceneFigure-legendItem, .st-diagramSceneFigure-legendLabel, .st-diagramSceneFigure-legendTitle) {
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .st-diagramSceneFigure > .st-diagramSceneFigure-legend > details > summary { min-height: 24px; }
+  .st-diagramSceneFigure:is(.st-diagramSceneFigure--fullscreen, :fullscreen) > .st-diagramSceneFigure-legend {
+    max-height: 30dvh;
+    overflow: auto;
+  }
 </style>

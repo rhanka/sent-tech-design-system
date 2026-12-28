@@ -49,7 +49,20 @@ export async function suite(mount) {
     const { scene, ...options } = props;
     const source = typeof scene === "string" ? await readBpmn(scene) : scene;
     const plan = await planView(source, { ...options, containerWidth: main.querySelector(".st-diagramView-stage").clientWidth });
-    const expected = new DOMParser().parseFromString(serializeView(plan), "image/svg+xml").documentElement;
+    const parse = markup => new DOMParser().parseFromString(markup, "image/svg+xml").documentElement;
+    const { legend, ...drawing } = plan;
+    const expected = parse(serializeView(drawing));
+    const key = main.querySelector(".st-diagramView-legend");
+    check(!!key === !!legend, "separate phone legend");
+    if (legend) {
+      const exported = parse(serializeView(plan)).lastElementChild;
+      const live = key.querySelector("svg");
+      exported.removeAttribute("y");
+      compare(live, exported, "key");
+      check(key.querySelector("summary").textContent.trim() === legend.title, "translated legend");
+      check(key.getBoundingClientRect().top >= svg().getBoundingClientRect().bottom - 1, "key below drawing");
+      check(key.clientWidth === main.querySelector(".st-diagramView-stage").clientWidth, "full width key");
+    }
     check(!main.querySelector("[role=alert]"), "unexpected error " + main.querySelector("[role=alert]")?.textContent);
     compare(svg(), expected);
     const scale = svg().getScreenCTM().a;

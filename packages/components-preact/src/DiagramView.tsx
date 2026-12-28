@@ -94,6 +94,10 @@ export function DiagramView(props: DiagramViewProps) {
           </button>
         ))}
       </div>
+      {frame.plan?.legend && <details className="st-diagramView-legend" open>
+        <summary>{frame.plan.legend.title}</summary>
+        {node(frame.plan.legend.root, 0)}
+      </details>}
       {frame.notice && <p role="status">{frame.notice}</p>}
     </figure>
   );

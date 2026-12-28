@@ -141,10 +141,13 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
       padSouth=Math.max(0,routeViewBoxMargin-(frameY+svgBox.height-maxY));
     }
   }
-  const viewX=frameX-padWest;
-  const viewY=frameY-padNorth;
-  const viewWidth=svgBox.width+padWest+padEast;
-  const viewHeight=svgBox.height+padNorth+padSouth;
+  const below = scene.linkLegend?.belowFrame ? scene.linkLegend : undefined;
+  const drawingWidth = svgBox.width + padWest + padEast;
+  const drawingHeight = svgBox.height + padNorth + padSouth;
+  const viewWidth = below ? Math.max(drawingWidth, viewportWidth / fit.zoom) : drawingWidth;
+  const viewHeight = drawingHeight + (below ? (below.rect.height + 12) / fit.zoom : 0);
+  const viewX = frameX - padWest - (viewWidth - drawingWidth) / 2;
+  const viewY = frameY - padNorth;
   // Defect B: r7 shafts, leaders and legend swatches are world-unit geometry
   // (no vector-effect), so the validated ratio holds at every zoom. v1 and
   // flow scenes keep their pinned paint (REQ-R7-28).
@@ -271,7 +274,12 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
   const legend=(()=>{
     const l=scene.linkLegend;
     if(l!==undefined){
-      return legendSvg(l,drawLegendRowsSvg(l.entries,l.entityMarks,l),legendLang);
+      const rows = drawLegendRowsSvg(l.entries, l.entityMarks, l);
+      if (!below) return legendSvg(l, rows, legendLang);
+      // Reserve the extra height only after fitting. Keep the swatches and text
+      // in CSS pixels even when the drawing needs a much smaller scale.
+      const rect = { x: 1, y: 10, width: viewportWidth - 2, height: l.rect.height };
+      return `<g transform="translate(${viewX - westShift} ${viewY + drawingHeight}) scale(${1 / fit.zoom})">${legendSvg({ ...l, rect }, rows, legendLang)}</g>`;
     }
     const p=(scene as { processLegend?: { title: string; rect: { x: number; y: number; width: number; height: number }; anchor: string; entries: readonly { category: string; label: string; fill: string; stroke: string; rowY: number; rowHeight: number }[]; padding: number; headerHeight: number; rowHeight: number; rowGap: number; swatchWidth: number; swatchHeight: number; swatchGap: number; fontSize: number } }).processLegend;
     if(p===undefined)return '';
@@ -308,5 +316,14 @@ export function serializeView(plan: import("../views/scene.js").ViewPlan): strin
     if (!shape.children && shape.content === undefined) return open + "/>";
     return open + ">" + escape(shape.content ?? "") + (shape.children ?? []).map(print).join("") + `</${shape.tag}>`;
   };
-  return print(plan.root);
+  if (!plan.legend) return print(plan.root);
+  const key = plan.legend.root;
+  const width = Number(key.attrs.width);
+  const scale = Math.min(width / plan.width, plan.maxDisplayScale);
+  const drawing = { ...plan.root, attrs: { ...plan.root.attrs, width, height: plan.height * scale } };
+  const height = plan.height * scale + Number(key.attrs.height);
+  return print({ tag: "svg", attrs: {
+    xmlns: plan.root.attrs.xmlns, role: "img", "aria-label": plan.root.attrs["aria-label"],
+    "font-family": plan.root.attrs["font-family"], width, height, viewBox: [0, 0, width, height].join(" "),
+  }, children: [drawing, { ...key, attrs: { ...key.attrs, y: plan.height * scale } }] });
 }

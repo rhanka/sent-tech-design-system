@@ -73,6 +73,10 @@ onBeforeUnmount(() => { observer.disconnect(); host.dispose(); });
         <Icon v-if="handle.kind === 'handle'" name="move" />
       </button>
     </div>
+    <details v-if="frame.plan?.legend" class="st-diagramView-legend" open>
+      <summary>{{ frame.plan.legend.title }}</summary>
+      <DrawingNode :shape="frame.plan.legend.root" />
+    </details>
     <p v-if="frame.notice" role="status">{{ frame.notice }}</p>
   </figure>
 </template>

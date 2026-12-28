@@ -24,6 +24,13 @@ st-diagram-view { display: block; min-width: 0 }
   overflow-wrap: anywhere;
 }
 .st-diagramView [role="alert"] { overflow-wrap: anywhere }
+.st-diagramView-legend {
+  margin-block-start: var(--st-spacing-3, 12px);
+  background: var(--st-semantic-surface-raised);
+  font-size: 1rem;
+}
+.st-diagramView-legend > summary { padding: var(--st-spacing-3, 12px); cursor: pointer; font-weight: 600 }
+.st-diagramView-legend > svg { display: block; max-width: 100%; height: auto }
 .st-diagramView-stage {
   overflow: auto;
   max-height: 80vh;

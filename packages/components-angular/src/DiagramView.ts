@@ -69,6 +69,14 @@ export type DiagramViewProps = SharedViewProps;
           </button>
         }
       </div>
+      @if (frame.plan?.legend; as legend) {
+        <details class="st-diagramView-legend" open>
+          <summary>{{legend.title}}</summary>
+          <svg [stViewAttrs]="legend.root.attrs">
+            <ng-container *ngTemplateOutlet="nodes; context: { $implicit: legend.root.children }" />
+          </svg>
+        </details>
+      }
       @if (frame.notice) { <p role="status">{{frame.notice}}</p> }
     </figure>
     <ng-template #nodes let-children>

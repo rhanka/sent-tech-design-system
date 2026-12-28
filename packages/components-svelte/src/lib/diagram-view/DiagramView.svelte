@@ -79,5 +79,11 @@
       </button>
     {/each}
   </div>
+  {#if frame.plan?.legend}
+    <details class="st-diagramView-legend" open>
+      <summary>{frame.plan.legend.title}</summary>
+      <Drawing root={frame.plan.legend.root} />
+    </details>
+  {/if}
   {#if frame.notice}<p role="status">{frame.notice}</p>{/if}
 </figure>

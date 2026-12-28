@@ -35,6 +35,7 @@ export function viewLabels(locale?: string, overrides?: ViewLabels) {
     : { parallel: "Parallel", choice: "Choice", inclusive: "One or more", "event-gateway": "Event-based", complex: "Complex choice" };
   return {
     ...labels,
+    legend: labels.legend ?? (fr ? "Légende" : "Legend"),
     ...resolveSceneEditorLabels(lang, overrides),
     diagram: overrides?.diagram ?? (fr ? "Diagramme" : "Diagram"),
     importNotes: overrides?.importNotes ?? (fr ? "Données conservées hors du dessin ou représentées autrement" : "Data kept outside the drawing or shown differently"),

@@ -1363,3 +1363,17 @@ it("paints the same ArchiMate card with default, explicit or host English", () =
     expect(localized.svg.replace(' lang="en"', '')).toBe(original.svg);
   }
 });
+
+for (const locale of legendWordLocales) {
+  const examples = legendWordsCases(locale).filter(test => !test.authored && test.rows.length > 1);
+  it.each(examples)(locale + " phone: $name stays below the camera at reading size", ({ props, rows }) => {
+    const render = (targetWidth: number, legend: "right" | "none") =>
+      renderSceneSvg({ ...props, targetWidth, legend }, { fitToWindow: true });
+    const phone = render(390, "right");
+    expect(phone.scene.linkLegend?.anchor).toBe("bottom");
+    expect(phone.scene.bounds).toEqual(render(390, "none").scene.bounds);
+    expect(phone.svg).toContain('data-legend-anchor="bottom"');
+    for (const label of rows) expect(phone.svg).toContain(">" + label + "</text>");
+    expect(render(1440, "right").scene.linkLegend?.anchor).toBe("right");
+  });
+}

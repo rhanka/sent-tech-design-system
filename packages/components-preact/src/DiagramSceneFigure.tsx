@@ -270,6 +270,7 @@ function SceneFigure({ figure, handle }: { figure: ResolvedSceneFigureProps; han
           </div>
         </div>
       </div>
+      {scene?.linkLegend?.belowFrame && <SceneLegend scene={scene} metrics={state.metrics} />}
       {scene === undefined ? null : <div className="st-diagramSceneFigure-fallback">{rows.map((row, index) => <p key={index}>{row}</p>)}</div>}
     </figure>
   );
@@ -322,26 +323,7 @@ function SceneWorld({ figure, state, scene, opacity }: SceneWorldProps) {
           {labelContent(label)}
         </div>
       ))}
-      {scene.linkLegend === undefined ? null : (
-        <aside
-          className="st-diagramSceneFigure-legend"
-          aria-label={scene.linkLegend.title}
-          data-scene-legend=""
-          lang={scene.legendLanguage}
-          data-legend-anchor={scene.linkLegend.anchor}
-          style={css(linkLegendBoxStyle(scene.linkLegend, opacity))}
-        >
-          <details open>
-            <summary className="st-diagramSceneFigure-legendTitle" aria-label={scene.linkLegend.title}>
-              <span>{scene.linkLegend.title}</span>
-              <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d="M2 5h4m3 0h11M2 11h4m3 0h11M2 17h4m3 0h11" />
-              </svg>
-            </summary>
-            <LegendList legend={scene.linkLegend} metrics={metrics} />
-          </details>
-        </aside>
-      )}
+      {scene.linkLegend && !scene.linkLegend.belowFrame && <SceneLegend scene={scene} metrics={metrics} opacity={opacity} />}
     </>
   );
 }
@@ -478,6 +460,30 @@ function nodeContent(figure: ResolvedSceneFigureProps, state: DiagramSceneState,
     );
   }
   return <div className="st-diagramSceneFigure-label" data-entity={node.entity}>{node.text}</div>;
+}
+
+function SceneLegend({ scene, metrics, opacity }: { scene: SceneModel; metrics: Record<string, number>; opacity?: number | undefined }) {
+  if (!scene.linkLegend) return null;
+  return (
+    <aside
+      className="st-diagramSceneFigure-legend"
+      aria-label={scene.linkLegend.title}
+      data-scene-legend=""
+      lang={scene.legendLanguage}
+      data-legend-anchor={scene.linkLegend.anchor}
+      style={css(linkLegendBoxStyle(scene.linkLegend, opacity))}
+    >
+      <details open>
+        <summary className="st-diagramSceneFigure-legendTitle" aria-label={scene.linkLegend.title}>
+          <span>{scene.linkLegend.title}</span>
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path d="M2 5h4m3 0h11M2 11h4m3 0h11M2 17h4m3 0h11" />
+          </svg>
+        </summary>
+        <LegendList legend={scene.linkLegend} metrics={metrics} />
+      </details>
+    </aside>
+  );
 }
 
 function LegendList({ legend, metrics }: { legend: NonNullable<SceneModel["linkLegend"] | SceneNodeModel["combinedLegend"]>; metrics: Record<string, number> }) {

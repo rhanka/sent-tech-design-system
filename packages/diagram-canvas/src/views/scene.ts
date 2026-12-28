@@ -6,7 +6,7 @@ import { viewLabels } from "./labels.js";
 import { marked } from "./notations/shared.js";
 import { group, textShape, cardShape, guideShape, labelShape } from "./shapes.js";
 import { crosses, headBounds, overlaps, routeLinks } from "./links.js";
-import { labelSize, textWidth } from "./text.js";
+import { labelSize, textWidth, wrapText } from "./text.js";
 
 export interface SceneOptions {
   readonly adapter: NotationAdapter; readonly labels: ReturnType<typeof viewLabels>; readonly layout: Layout; readonly title: string;
@@ -14,6 +14,7 @@ export interface SceneOptions {
   /** Prefix of the gradient ids: two drawings never share one. */
   readonly prefix: string;
   readonly compactSteps?: boolean;
+  readonly legendWidth?: number | undefined;
   readonly maxDisplayScale?: number | undefined;
   readonly pad?: number | undefined;
   /** Requested label size in drawing units. Compact steps have their own phone typography. */
@@ -37,6 +38,8 @@ export interface ViewPlan {
   /** Scale of the world at 100%. Width and height below remain in world units. */
   readonly maxDisplayScale: number;
   readonly commands: readonly { readonly layout: "file" | "workflow"; readonly label: string }[];
+  /** Narrow frames keep the key in CSS pixels, outside the scroll surface. */
+  readonly legend?: { readonly title: string; readonly root: Shape };
   readonly root: Shape; readonly width: number; readonly height: number; readonly containers: readonly string[]; readonly facts: SceneFacts }
 
 
@@ -273,7 +276,25 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   // The legend names colours that are in the drawing: tones of the content, or colours of the notation.
   const toned = adapter.legend === undefined || plan.guides.some((guide) => guide.role === "dot" && guide.tone !== undefined);
   const items = folded.legend === undefined ? [] : toned ? folded.legend : adapter.legend!(drawn.filter((item) => !isOpen(item)));
-  if (items.length) {
+  const column = options.legendWidth;
+  let legend: ViewPlan["legend"];
+  if (items.length && column) {
+    // Reuse the same swatches as the horizontal key. One row per meaning,
+    // with room for translated labels to wrap at the actual frame width.
+    const rows: Shape[] = [];
+    let top = 8;
+    for (const item of items) {
+      const lines = wrapText(item.label, "body", 16, column - 60);
+      const row = guideShape({ role: "legend", at: { x: 12, y: top + 12 }, items: [{ ...item, label: lines[0]! }] });
+      rows.push({ ...row, attrs: { ...row.attrs, "font-size": 16 }, children: [
+        ...row.children!, ...lines.slice(1).map((line, i) => textShape(line, { x: 46, y: top + 19 + (i + 1) * 22 })),
+      ] });
+      top += 22 * lines.length + 8;
+    }
+    legend = { title: labels.legend, root: { tag: "svg", attrs: {
+      width: column, height: top, viewBox: [0, 0, column, top].join(" "), "aria-label": labels.legend,
+    }, children: rows } };
+  } else if (items.length) {
     body.push(guideShape({ role: "legend", at: { x: x + pad, y: y + height + 26 }, items }));
     height += 52;
   }
@@ -294,7 +315,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
     children: [{ tag: "title", attrs: {}, content: options.title }, ...body],
   };
   return {
-    root, width, height, maxDisplayScale, containers, commands: [],
+    root, width, height, maxDisplayScale, containers, commands: [], ...(legend && { legend }),
     facts: {
       boxes: [
         ...drawn.map((item) => ({ id: item.id, type: item.type, rect: plan.boxes.get(item.id)!, outline: plans.get(item.id)!.outline, ...(isOpen(item) && { headerSide: headerSide(item.id) }), container: isOpen(item), folded: collapsed.has(item.id), toggle: plans.get(item.id)!.toggle !== undefined, strip: !isOpen(item) && stretched(item), parents: parentsOf(item.id) })),

@@ -151,6 +151,8 @@ export interface AuthoredCombinedLegend {
 }
 
 export interface SceneLinkLegend {
+  /** Render after the viewport in CSS pixels, independently of pan and zoom. */
+  readonly belowFrame?: true;
   readonly anchor: SceneLinkLegendAnchor;
   readonly title: string;
   /** Outer bounding rectangle in world coordinates, outside the functional flow or in an open pocket/cell. */
@@ -619,7 +621,7 @@ export function buildSceneLinkLegend(input: BuildSceneLinkLegendInput): SceneLin
  */
 export function linkLegendBoxStyle(legend: SceneLinkLegend, opacity?: number): string {
   return (
-    `left:${legend.rect.x}px;top:${legend.rect.y}px;width:${legend.rect.width}px;height:${legend.rect.height}px;` +
+    (legend.belowFrame ? "" : `left:${legend.rect.x}px;top:${legend.rect.y}px;width:${legend.rect.width}px;height:${legend.rect.height}px;`) +
     `--st-diagram-legend-padding:${legend.padding}px;` +
     `--st-diagram-legend-header-height:${legend.headerHeight}px;` +
     `--st-diagram-legend-header-gap:${legend.headerGap}px;` +

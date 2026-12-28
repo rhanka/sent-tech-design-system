@@ -37,6 +37,7 @@ export function prepareView(source: ViewSource, view: ViewOptions) {
   function finish(adapter: NotationAdapter, layout: Layout): ViewPlan {
     const plan = planScene(graph, {
       adapter, layout, labels, maxDisplayScale: view.maxDisplayScale, title: view.title, prefix: view.prefix,
+      legendWidth: narrow(view.containerWidth) ? view.containerWidth : undefined,
       compactSteps: !!stack, pad: stack ? 0 : undefined, label: view.label ?? (stack ? 13 : undefined),
       collapsed: folded,
     });

@@ -1,3 +1,4 @@
+import { isNarrowLayoutWidth } from "../layout/types.js";
 import { supportsAuthoredGeometry } from "../layout/authoredSupport.js";
 import { implicitTitle } from "../layout/persistablePresentation.js";
 import { entityVerdict } from "../visibility.js";
@@ -861,7 +862,7 @@ export function resolveScene(
   input: SceneResolveInput,
   viewport?: Omit<SceneCameraInput, "bounds">,
 ): SceneModel {
-  let scene = resolveSceneAtZoom(result, input);
+  let scene = resolveSceneAtZoom(result, input, undefined, viewport?.viewWidth);
   const erdOverview = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "erd@1";
   if (!viewport?.fitToWindow || (!scene.r7Connectors && !erdOverview)) return scene;
 
@@ -874,7 +875,7 @@ export function resolveScene(
     const { zoom } = sceneFit({ ...viewport, bounds: scene.bounds });
     if (!(zoom > 0 && zoom < paintZoom)) break;
     paintZoom = zoom;
-    scene = resolveSceneAtZoom(result, input, paintZoom);
+    scene = resolveSceneAtZoom(result, input, paintZoom, viewport.viewWidth);
   }
   return scene;
 }
@@ -888,6 +889,7 @@ export function resolveSceneAtZoom(
   result: SceneLaidOut,
   rawInput: SceneResolveInput,
   paintZoom?: number,
+  frameWidth = 0,
 ): SceneModel {
   const archimateMetrics = withArchimateMetrics(rawInput.document, rawInput.metrics);
   const explicitLocale = legendInputLocale(rawInput);
@@ -1857,7 +1859,11 @@ export function resolveSceneAtZoom(
       linkLegend?.anchor === "pocket" && (result.fit.narrowCards || linkLegend.rect.y > bounds.y)) {
     linkLegend = placeSceneLinkLegend({ ...linkLegend, width: linkLegend.rect.width, height: linkLegend.rect.height }, "right", bounds);
   }
-  if (linkLegend !== undefined) {
+  // Use the measured frame, even with a pinned layout or in full screen.
+  // The legend is a sibling of the camera and must stay out of every fit pass.
+  if (linkLegend && isNarrowLayoutWidth(frameWidth)) {
+    linkLegend = { ...linkLegend, anchor: "bottom", belowFrame: true };
+  } else if (linkLegend !== undefined) {
     bounds = bounds === undefined ? linkLegend.rect : rectUnion(bounds, linkLegend.rect);
   }
   let processLegend: ProcessRoleLegend | undefined;
@@ -2044,7 +2050,7 @@ export function resolveSceneAtPaintZoom(
       const { zoom } = sceneFit({ bounds: scene.bounds, ...viewport });
       if (!(zoom > 0 && zoom < paintZoom)) break;
       paintZoom = zoom;
-      scene = resolveSceneAtZoom(result, input, paintZoom);
+      scene = resolveSceneAtZoom(result, input, paintZoom, viewport.viewWidth);
     }
     // Above the reference, one paint-zoom pass sizes heads and clearances to
     // the spec CSS px (13.5 pullback, 14.8 length) instead of keeping the
@@ -2053,7 +2059,7 @@ export function resolveSceneAtPaintZoom(
     // a few percent of the zoom the heads were sized at.
     if (scene.bounds !== undefined) {
       const { zoom } = sceneFit({ bounds: scene.bounds, ...viewport });
-      if (zoom > LABEL_CLEARANCE_REFERENCE_SCALE + 1e-9) scene = resolveSceneAtZoom(result, input, zoom);
+      if (zoom > LABEL_CLEARANCE_REFERENCE_SCALE + 1e-9) scene = resolveSceneAtZoom(result, input, zoom, viewport.viewWidth);
     }
   }
   return scene;

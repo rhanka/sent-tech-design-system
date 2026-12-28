@@ -7760,6 +7760,26 @@ button.st-appChrome__drawerLink {
 }
 .st-diagramSceneFigure-legendLabel { white-space: nowrap; }
 
+/* A phone legend follows the frame in the figure grid. Its rows can
+   wrap independently of the drawing's pan and zoom. */
+.st-diagramSceneFigure > .st-diagramSceneFigure-legend {
+  grid-column: 1 / -1;
+  min-width: 0;
+  position: static;
+  width: 100%;
+  font-size: 1rem;
+}
+.st-diagramSceneFigure > .st-diagramSceneFigure-legend :is(.st-diagramSceneFigure-legendItem, .st-diagramSceneFigure-legendLabel, .st-diagramSceneFigure-legendTitle) {
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.st-diagramSceneFigure > .st-diagramSceneFigure-legend > details > summary { min-height: 24px; }
+.st-diagramSceneFigure:is(.st-diagramSceneFigure--fullscreen, :fullscreen) > .st-diagramSceneFigure-legend {
+  max-height: 30dvh;
+  overflow: auto;
+}
+
 /* --- DiagramZone: packages/components-svelte/src/lib/DiagramZone.svelte --- */
 /* The positioning wrapper, present in collapsed AND expanded states:
    folding never moves the occurrence (second review, blocking). */

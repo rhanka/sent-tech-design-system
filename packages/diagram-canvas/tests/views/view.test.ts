@@ -151,3 +151,19 @@ it("keeps arbitrary SVG style declarations in JSX, including custom properties a
   expect(jsxStyle('text-transform:none; stroke-width: 1.75; --paint-Base: url("data:image/svg+xml;a:b"); fill:var(--paint-Base)'))
     .toEqual({ textTransform: "none", strokeWidth: "1.75", "--paint-Base": 'url("data:image/svg+xml;a:b")', fill: "var(--paint-Base)" });
 });
+
+for (const notation of ["atlas", "archimate"] as const) {
+  it(notation + " keeps phone legend rows out of the drawing and in the exported SVG", async () => {
+    const graph: Graph = { cards: [
+      { id: "a", title: "Office", type: "business-actor" },
+      { id: "b", title: "Site", type: "application-component" },
+    ], links: [], legend: [{ label: "Site", tone: "category1" }] };
+    const phone = await planView(graph, { ...options, notation, containerWidth: 390 });
+    const bare = await planView({ cards: graph.cards, links: [] }, { ...options, notation, containerWidth: 390 });
+    expect([phone.width, phone.height]).toEqual([bare.width, bare.height]);
+    expect(flat(phone.root).some(s => s.attrs["data-guide"] === "legend")).toBe(false);
+    expect(serializeView(phone)).toContain('data-guide="legend"');
+    const wide = await planView(graph, { ...options, notation, containerWidth: 1440 });
+    expect(flat(wide.root).some(s => s.attrs["data-guide"] === "legend")).toBe(true);
+  });
+}
