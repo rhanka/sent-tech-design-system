@@ -1,10 +1,12 @@
 import { expect, it } from "vitest";
 import {
   createDocument,
+  DIAGRAM_PRESENTATION_CONTRACT_PIN,
   DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
   documentRef,
   entityRef,
   m3ProfileRegistry,
+  relationRef,
   shippedExecutorBindings,
   text,
   type SemanticDocument,
@@ -106,6 +108,46 @@ it("keeps column packing and unrelated rows at their natural heights", () => {
   expect(heights("rows", "CLI", "@sentropic/engram/memory-substrate")).toMatchObject({
     "entity:cli": 200 + lineBoxHeight(CARD_GEOMETRY.footer.size), "entity:tools": 200,
   });
+});
+
+it("preserves pinned compact slots on @1 and keeps facing cards connected when a title grows", () => {
+  const input = atlasTitles("fr");
+  const cli = input.presentation.entities["occurrence:e.cli"]!;
+  const link = relationRef("local");
+  const document: SemanticDocument = {
+    ...input.document,
+    relations: {
+      [link]: {
+        id: link, profile: "generic@2", type: "link", attributes: {},
+        endpoints: [{ role: "source", target: entityRef("cli") }, { role: "target", target: entityRef("tools") }],
+      },
+    },
+  };
+  const draw = (contractPin: typeof input.presentation.contractPin, completeTitle?: boolean) => {
+    const presentation = {
+      ...input.presentation, contractPin,
+      entities: {
+        ...input.presentation.entities,
+        "occurrence:e.cli": { ...cli, anatomy: "v2" as const, ...(completeTitle === undefined ? {} : { completeTitle }) },
+      },
+    };
+    const measureLines = cardLineMeasurer(sceneCardMeasure(defaultCardMeasure));
+    const { scene, result } = renderSceneSvg({ ...input, document, presentation, measureLines, targetWidth: 1440 });
+    const saved = result.view.presentation.diagram!.entities["occurrence:e.cli"]!;
+    if (completeTitle === undefined) expect(saved).not.toHaveProperty("completeTitle");
+    else expect(saved).toHaveProperty("completeTitle", completeTitle);
+    const rect = (id: string) => scene.nodes.find(node => node.entity === id)!.rect;
+    const a = rect("entity:cli"), b = rect("entity:tools");
+    expect(b.y).toBe(a.y);
+    expect(b.height).toBe(a.height);
+    const y = a.y + a.height / 2;
+    expect(scene.edges[0]!.points).toEqual([{ x: a.x + a.width, y }, { x: b.x, y }]);
+    return a.height;
+  };
+  expect(draw(DIAGRAM_PRESENTATION_CONTRACT_PIN)).toBe(200);
+  expect(draw(DIAGRAM_PRESENTATION_CONTRACT_PIN, true)).toBe(211);
+  expect(draw(DIAGRAM_PRESENTATION_V2_CONTRACT_PIN)).toBe(211);
+  expect(draw(DIAGRAM_PRESENTATION_V2_CONTRACT_PIN, false)).toBe(200);
 });
 
 it("respects an authored box even when its title would grow the card", () => {

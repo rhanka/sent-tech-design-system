@@ -1,4 +1,5 @@
 import { supportsAuthoredGeometry } from "../layout/authoredSupport.js";
+import { implicitTitle } from "../layout/persistablePresentation.js";
 import { entityVerdict } from "../visibility.js";
 import { archimateCaptions } from "./archimateLabels.js";
 import { isArchimateDocument, withArchimateMetrics } from "../layout/archimateGeometry.js";
@@ -332,8 +333,16 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
     const entityId = entityIdFor(id);
     const entity = document.entities[entityId];
     const saved = view?.presentation.diagram?.entities[id] as SceneEntityPresentation | undefined;
-    if (entry.form === "card" && entry.completeTitle === undefined && saved?.form === "card" && saved.completeTitle !== undefined) {
-      entry = { ...entry, completeTitle: saved.completeTitle };
+    if (entry.form === "card" && entry.completeTitle === undefined) {
+      // A compact card pinned on a frozen @1 presentation keeps its original
+      // slot budgets. A view-wide anatomy default is not a per-card pin.
+      if (saved?.form === "card" && saved.completeTitle !== undefined) {
+        entry = { ...entry, completeTitle: saved.completeTitle };
+      } else if (entity?.profile === "generic@2" && presentation.contractPin?.version === "1"
+        && (entry.anatomy ?? view?.presentation.entityAnatomy?.[id]) === "v2") {
+        const compact = { ...entry, completeTitle: false, [implicitTitle]: true };
+        entry = compact;
+      }
     }
     if (entry.form === "legend") {
       const title = localizeLegendTitle(entry.text.title, explicitLocale);
@@ -1495,9 +1504,12 @@ export function resolveSceneAtZoom(
     if (linkLabels === undefined) {
       linkLabels = architecture && !parallelChannel
         ? {
+            // A measured callout is for retained routes. On an automatic grid
+            // its leader would trigger the detour pass and bend a straight link.
             labels: placeArchitectureLabels(labels, connectors, shapes,
               (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE,
-              !!result.fit.narrowCards, !!result.composition, liveMeasure, false, input.onRouteLabels === true, liveMeasure !== undefined),
+              !!result.fit.narrowCards, !!result.composition, liveMeasure, false, input.onRouteLabels === true,
+              liveMeasure !== undefined && !allowDetours),
             rerouted: new Map(),
           }
         : placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
