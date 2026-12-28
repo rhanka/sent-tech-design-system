@@ -438,7 +438,7 @@ describe('ERD measured layout and SVG', () => {
       expect(label.erdPill, label.occurrence).toBe(true);
       expect(label.leader, label.occurrence).toBeUndefined();
     }
-    expect(12 * result.fit.zoom).toBeGreaterThanOrEqual(8);
+    expect(18 * result.fit.zoom).toBeGreaterThanOrEqual(11);
     const phone = layoutMeasured(data.document, { ...options, targetWidth: 390, presentation: data.presentation }, data.view);
     expect(phone.status).toBe('laid-out');
   });

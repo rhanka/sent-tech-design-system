@@ -18,6 +18,7 @@ import {
   type ViewDocument,
 } from "@sentropic/diagram-core";
 import type { LineMeasurer } from "./measure.js";
+import { LIFECYCLE_LEAF } from "./flowGeometry.js";
 import type { Rect, Vec2 } from "../transform.js";
 import {
   refusedLayout,
@@ -27,7 +28,6 @@ import {
   type LayoutWarning,
 } from "./types.js";
 
-/** Geometry of the three lifecycle primitives and the two state box bounds. */
 export const LIFECYCLE_GEOMETRY = {
   /** Solid `initial` pseudostate disc: `16 px` diameter. */
   initialSize: 16,
@@ -36,12 +36,12 @@ export const LIFECYCLE_GEOMETRY = {
   finalInnerSize: 14,
   /** `normal` / `composite` box bounds, tuned to stay inside a `72ch` column. */
   minWidth: 120,
-  maxWidth: 200,
+  maxWidth: LIFECYCLE_LEAF.maxWidth,
   minHeight: 44,
-  maxHeight: 72,
+  maxHeight: LIFECYCLE_LEAF.maxHeight,
   paddingX: 14,
   paddingY: 10,
-  titleSize: 14,
+  titleSize: LIFECYCLE_LEAF.titleSize,
   titleLineHeight: 18,
   descriptionSize: 12,
   descriptionLineHeight: 15,

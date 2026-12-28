@@ -75,7 +75,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
   const viewportWidth=input.targetWidth??1440;
   const architecture = architectureLinks(input.document, input.view, input.hints, input.presentation, input.legacyConnectors);
   const {scale}=sceneNotation(input.document);
-  const maxDisplayScale=sceneMaxDisplayScale(input.document,options.maxDisplayScale);
+  const maxDisplayScale=sceneMaxDisplayScale(input.document,options.maxDisplayScale,result.fit.erdScale);
   const viewport={architecture,maxDisplayScale,viewWidth:viewportWidth,windowHeight:options.windowHeight??900,fitToWindow:options.fitToWindow??false,...(scale===undefined?{}:{minReadableScale:scale.min}),...(result.fit.narrowCards?{portrait:true,...(input.minReadableScale===undefined||scale!==undefined?{}:{minReadableScale:input.minReadableScale})}:{})};
   // sequence@1 paints its own time-space matrix: lifelines, message rows,
   // activations and frames are geometry, not routed connectors.
@@ -93,9 +93,8 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
   }
   const isProcess=sceneUsesFlowConnectors(input.document.profileRefs);
   // The committed fit can lower the camera ceiling.
-  const erdScale=Math.min(result.fit.erdScale ?? maxDisplayScale,maxDisplayScale);
   const resolvedViewport=result.fit.erdScale===undefined?viewport
-    :{...viewport,maxDisplayScale:erdScale,minReadableScale:erdScale};
+    :{...viewport,minReadableScale:maxDisplayScale};
   // Defect B (rapport fixe + défilement): r7 heads, label clearances and
   // cutouts sized at the actual paint zoom (shared helper, also used by the
   // live hosts), so the 3.5/2 and 5/2 ratios hold in every state.
@@ -244,11 +243,10 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
     const border=label.pill === undefined
       ? 'stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"'
       : `stroke="${label.pill.stroke}" stroke-width="${label.pill.width}"${label.pill.nonScaling?' vector-effect="non-scaling-stroke"':''}`;
-    // DESIGN-r2 §8.1: an ERD pill is planned, not measured here: 12-unit text on a 16-unit
-    // line, 4-unit vertical padding, corner radius half the height, no leader.
-    const labelSize=label.erdPill ? 12 : edgeLabelSize;
-    const labelLineHeight=label.erdPill ? 16 : Math.round(22*(edgeLabelSize/DEFAULT_EDGE_LABEL_SIZE));
-    const firstBaseline=label.erdPill ? 15.5 : Math.round(edgeLabelSize + (architecture && label.pill ? 2 * edgeLabelSize / DEFAULT_EDGE_LABEL_SIZE : 0));
+    // Phone panels retain compact labels. Grid labels use the scene metrics.
+    const labelSize=label.erdPhone ? 12 : edgeLabelSize;
+    const labelLineHeight=label.erdPhone ? 16 : Math.round(22*(edgeLabelSize/DEFAULT_EDGE_LABEL_SIZE));
+    const firstBaseline=label.erdPhone ? 15.5 : label.erdPill ? 21 : Math.round(edgeLabelSize + (architecture && label.pill ? 2 * edgeLabelSize / DEFAULT_EDGE_LABEL_SIZE : 0));
     let text='';
     if(label.bundle){
       text=`<text x="${b.width/2}" y="${labelLineHeight}" text-anchor="middle">${escape(label.bundle.header)}</text>`;

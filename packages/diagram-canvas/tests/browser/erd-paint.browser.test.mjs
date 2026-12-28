@@ -17,7 +17,7 @@
  *   isolated document and from a hit test run at every scroll offset, never from
  *   an element count;
  * - the card surface, ink and the CSS size of every text category against the
- *   readability floors of §3.1 (body >= 11, title >= 12, pill >= 8);
+ *   readability floors of §3.1 (body >= 11, title >= 12, pill >= 11);
  * - the document stays inside the viewport width.
  *
  * Run after building diagram-canvas:
@@ -85,8 +85,8 @@ const phoneCards = name => {
 };
 const paintedCards = (name, width) => width <= PHONE_MAX_WIDTH ? phoneCards(name) : FIXTURES[name].entities;
 // Readability floors of DESIGN-r2 §3.1 in CSS px: body 18-unit text, 24-unit
-// title, 12-unit pill label, at the paint zoom the reader gets.
-const CSS_FLOORS = { body: 11, title: 12, pill: 8 };
+// title and the planned relationship label at the initial zoom.
+const CSS_FLOORS = { body: 11, title: 12, pill: 11 };
 
 const server = await createServer({
   configFile: false, envDir: false, root: repoRoot,
@@ -191,9 +191,8 @@ try {
         // 5. Text resolves to the component tokens, at the paint zoom.
         assert.ok(report.textSizes.card.includes(18), `${label}: no 18 px body text`);
         assert.ok(report.textSizes.card.includes(24), `${label}: no 24 px title text`);
-        // DESIGN-r2 §8.1: planned pills paint 12-unit text (the old 18-unit
-        // scene label size belongs to the non-ERD label path).
-        assert.deepEqual(report.textSizes.labels, [12], `${label}: label sizes ${report.textSizes.labels}`);
+        // The grid reserves scene labels. A phone keeps its compact panel text.
+        assert.deepEqual(report.textSizes.labels, [viewport.width === 380 ? 12 : 18], `${label}: label sizes ${report.textSizes.labels}`);
         assert.ok(report.minTextCss > 0 && report.maxTextCss > report.minTextCss, `${label}: text css range ${report.minTextCss}..${report.maxTextCss}`);
         // The floors are the readable sizes of §3.1, read from the painted
         // categories at the paint zoom — not merely « positive ».

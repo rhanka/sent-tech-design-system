@@ -1,6 +1,6 @@
 import { isNarrowLayoutWidth } from "./layout/types.js";
-import { DEFAULT_MAX_DISPLAY_SCALE } from "./displayScale.js";
-export { cardDisplayScale, DEFAULT_MAX_DISPLAY_SCALE, themedDisplayScale } from "./displayScale.js";
+import { DEFAULT_EDGE_LABEL_FONT_SIZE, DEFAULT_MAX_DISPLAY_SCALE } from "./displayScale.js";
+export { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_EDGE_LABEL_FONT_SIZE, DEFAULT_EDGE_LABEL_LINE_HEIGHT, cardDisplayScale, DEFAULT_MAX_DISPLAY_SCALE, themedDisplayScale } from "./displayScale.js";
 
 /**
  * DC-2a camera contract, the pure half (SPEC_EVOL_DC2A §5): maximum display
@@ -25,12 +25,6 @@ export const DEFAULT_MIN_READABLE_SCALE = 0.30;
  * geometry matches the scale the camera actually paints.
  */
 export const PHONE_READING_FLOOR = 0.45;
-/** World font size of an edge label, px (token `diagramScene.edgeLabelSize` / `edgeLabelFontSize`). */
-export const DEFAULT_EDGE_LABEL_SIZE = 18;
-/** Alias of `DEFAULT_EDGE_LABEL_SIZE` (token `diagramScene.edgeLabelFontSize`). */
-export const DEFAULT_EDGE_LABEL_FONT_SIZE = DEFAULT_EDGE_LABEL_SIZE;
-/** World line box of an edge label, px (token `diagramScene.edgeLabelLineHeight`). */
-export const DEFAULT_EDGE_LABEL_LINE_HEIGHT = 22;
 /** Dedicated resting connector stroke width, CSS px (token `diagramScene.linkStrokeWidth`, DE-2 / DE3-L2a). */
 export const DEFAULT_LINK_STROKE_WIDTH = 3.5;
 /** Related flow connector stroke width, CSS px (token `diagramScene.linkRelatedStrokeWidth`, DE-2 / DE3-L2a). */

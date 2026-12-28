@@ -53,6 +53,7 @@ import type { EntityRef, ErdCardinality } from "@sentropic/diagram-core";
  * (layout, scene, camera). The semantic-document and view types are read
  * off the layout signature, so this package names no other diagram layer.
  */
+import { DEFAULT_EDGE_LABEL_LINE_HEIGHT } from "../camera.js";
 import {
   buildScene,
   cameraFit,
@@ -769,8 +770,9 @@ export interface SceneLabelModel {
   readonly bundle?: { readonly header: string; readonly groups: readonly BundleLabelGroup[] };
   readonly leader?: readonly Vec2[];
   readonly erd?: boolean;
-  /** A pill sized and placed by the ERD plan: painted at 12 world units on its own box (§8). */
+  /** The grid uses ordinary scene labels. Phone panels retain their compact type. */
   readonly erdPill?: true;
+  readonly erdPhone?: true | undefined;
   readonly onRoute?: true;
 }
 
@@ -784,7 +786,7 @@ export function sceneLabelPillStyle(label: SceneLabelModel, architecture: boolea
     : pill.nonScaling ? "var(--st-component-diagramScene-processStrokeWidth, 2.5px)" : `${pill.width}px`;
   return `;border-radius:${radius}px;--st-component-diagramScene-labelBorderWidth:${width};--st-component-diagramScene-labelBorder:${pill.stroke}`
     + (pill.surface ? `;--st-component-diagramScene-labelSurface:${pill.surface};--st-component-diagramScene-labelText:${pill.text}` : "")
-    + (label.erdPill ? ";box-sizing:border-box;font-size:12px;line-height:16px;padding:4px 8px" : "");
+    + (label.erdPill ? `;box-sizing:border-box;font-size:${label.erdPhone ? 12 : DEFAULT_EDGE_LABEL_SIZE}px;line-height:${label.erdPhone ? 16 : DEFAULT_EDGE_LABEL_LINE_HEIGHT}px;padding:4px 8px` : "");
 }
 
 type SceneLabelPlacement = ReturnType<typeof placeSceneLinkLabels<SceneLabelModel>>;
@@ -1336,7 +1338,7 @@ export function resolveSceneAtZoom(
     const bundle = result.edgeBundles?.[id];
     const chip = bundle?.relations === undefined ? undefined
       : bundle.chip ?? measureBundleLabel(bundle.relations, edgeLabelMeasure, input.metrics?.bundleLabelMaxWidth);
-    labels.push({ occurrence: id as SceneOccurrenceRef, lines: labelLines.get(id) ?? [], box: scaledBox, ...(erd ? { erd: true } : {}), ...(erd && result.erdLabels !== undefined ? { erdPill: true as const } : {}), ...("leader" in placement ? { leader: placement.leader as readonly Vec2[] } : {}),
+    labels.push({ occurrence: id as SceneOccurrenceRef, lines: labelLines.get(id) ?? [], box: scaledBox, ...(erd ? { erd: true } : {}), ...(erd && result.erdLabels !== undefined ? { erdPill: true as const, erdPhone: result.fit.erdPhone } : {}), ...("leader" in placement ? { leader: placement.leader as readonly Vec2[] } : {}),
       ...(result.edgeBundles?.[id] === undefined ? {} : { title: result.edgeBundles[id]!.title }),
       ...(chip === undefined ? {} : { bundle: labelScale === 1 ? chip : {
         ...chip, groups: chip.groups.map(group => ({ ...group, top: group.top * labelScale, height: group.height * labelScale })),

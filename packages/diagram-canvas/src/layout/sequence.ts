@@ -13,6 +13,7 @@ import {
 } from "@sentropic/diagram-core";
 import { refusedLayout, type LayoutOptions, type LayoutResult } from "./types.js";
 import type { LineMeasurer } from "./measure.js";
+import { SEQUENCE_LEAF } from "./flowGeometry.js";
 import type { TextRole } from "./types.js";
 import { EDGE_LABEL_GEOMETRY } from "../presentation/diagramCardModel.js";
 import type { Rect, Vec2 } from "../transform.js";
@@ -27,10 +28,9 @@ export type SequenceTextMeasure = (request: {
   readonly folded: boolean;
 }) => { readonly width: number };
 
-/** Geometry of the drawing, in world px. Headless: no stylesheet reads or overrides it. */
 export const SEQUENCE_GEOMETRY = {
-  headerWidth: 168,
-  headerHeight: 48,
+  headerWidth: SEQUENCE_LEAF.headerWidth,
+  headerHeight: SEQUENCE_LEAF.headerHeight,
   headerGap: 24,
   columnGap: 56,
   rowHeight: 56,
@@ -46,16 +46,12 @@ export const SEQUENCE_GEOMETRY = {
   labelWidth: 220,
 } as const;
 
-/**
- * Text metrics of the diagram, mirrored by the renderer's font variables so
- * the layout can size a header or a row from the lines it actually paints.
- */
 export const SEQUENCE_TEXT = {
   /** Inline padding of a participant header, on both sides. */
   headerPadding: 16,
   /** Advance ratio of the header's 600 weight over the measured 400 weight. */
   headerWeightScale: 1.06,
-  headerFontSize: 14,
+  headerFontSize: SEQUENCE_LEAF.headerFontSize,
   labelFontSize: 12,
   lineHeight: 14,
   /** Last baseline to the header's bottom edge. */

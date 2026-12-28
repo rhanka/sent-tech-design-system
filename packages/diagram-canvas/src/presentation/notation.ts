@@ -10,9 +10,7 @@
 import type { SemanticDocument } from "@sentropic/diagram-core";
 import type { Rect } from "../transform.js";
 import { cardDisplayScale, DEFAULT_MAX_DISPLAY_SCALE, themedDisplayScale } from "../displayScale.js";
-import { PROCESS_BOX_BOUNDS } from "../layout/process.js";
-import { LIFECYCLE_GEOMETRY } from "../layout/lifecycle.js";
-import { SEQUENCE_GEOMETRY, SEQUENCE_TEXT } from "../layout/sequence.js";
+import { PROCESS_LEAF, LIFECYCLE_LEAF, SEQUENCE_LEAF } from "../layout/flowGeometry.js";
 import {
   ARCHIMATE_MAX_DISPLAY_SCALE,
   ARCHIMATE_MIN_READABLE_SCALE,
@@ -171,12 +169,13 @@ const ADAPTERS: readonly NotationAdapter[] = [erd, processBoxes, state, archimat
 export const sceneNotation = (document: SemanticDocument): NotationAdapter => isArchimateDocument(document) ? archimate : atlas;
 
 /** Same camera limit for static SVG, presentation, inline and fullscreen readers. */
-export function sceneMaxDisplayScale(document: SemanticDocument, token?: number): number {
+export function sceneMaxDisplayScale(document: SemanticDocument, token?: number, erdScale?: number): number {
+  if (erdScale !== undefined) return themedDisplayScale(erdScale, token);
   const profile = document.profileRefs.length === 1 ? document.profileRefs[0] : undefined;
-  const box = profile === "state@1" ? LIFECYCLE_GEOMETRY
-    : profile === "process@1" || profile === "dataflow@1" ? PROCESS_BOX_BOUNDS : undefined;
+  const box = profile === "state@1" ? LIFECYCLE_LEAF
+    : profile === "process@1" || profile === "dataflow@1" ? PROCESS_LEAF : undefined;
   const limit = box ? cardDisplayScale(box.maxWidth, box.maxHeight, box.titleSize)
-    : profile === "sequence@1" ? cardDisplayScale(SEQUENCE_GEOMETRY.headerWidth, SEQUENCE_GEOMETRY.headerHeight, SEQUENCE_TEXT.headerFontSize)
+    : profile === "sequence@1" ? cardDisplayScale(SEQUENCE_LEAF.headerWidth, SEQUENCE_LEAF.headerHeight, SEQUENCE_LEAF.headerFontSize)
     : sceneNotation(document).scale?.max ?? DEFAULT_MAX_DISPLAY_SCALE;
   return themedDisplayScale(limit, token);
 }
