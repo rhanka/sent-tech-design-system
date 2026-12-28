@@ -292,10 +292,11 @@ function inspectPageLegend() {
   const initial = [scrollX, scrollY];
   const failures = [];
   const px = 1 / 64;
-  const covered = rect => {
+  const visibleOptions = { opacityProperty: true, visibilityProperty: true };
+  const covered = (rect, item) => {
     const inset = Math.min(1, rect.width / 4, rect.height / 4);
     return [rect.left + inset, rect.right - inset].some(x =>
-      [rect.top + inset, rect.bottom - inset].some(y => !legend.contains(document.elementFromPoint(x, y))));
+      [rect.top + inset, rect.bottom - inset].some(y => !item.contains(document.elementFromPoint(x, y))));
   };
   const scroll = y => window.scrollTo({ top: y, left: initial[0], behavior: 'instant' });
   const page = document.scrollingElement;
@@ -312,30 +313,36 @@ function inspectPageLegend() {
     const items = legend.querySelectorAll('.st-diagramSceneFigure-legendTitle, .st-diagramSceneFigure-legendItem');
     if (items.length < 2) failures.push('legend has no readable entries');
     for (const item of items) {
-      if (!item.checkVisibility({ opacityProperty: true, visibilityProperty: true })) {
+      if (!item.checkVisibility(visibleOptions)) {
         failures.push('invisible legend item: ' + item.textContent.trim());
-      }
-      if (parseFloat(getComputedStyle(item).fontSize) < 16) {
-        failures.push('legend text is smaller than 16 CSS px: ' + item.textContent.trim());
       }
       const bounds = item.getBoundingClientRect();
       scroll(scrollY + bounds.top + (bounds.height - page.clientHeight) / 2);
-      const swatches = Array.from(item.querySelectorAll('svg'), svg => svg.getBoundingClientRect());
-      const ink = [...swatches];
+      const ink = [];
+      for (const swatch of item.querySelectorAll('svg')) {
+        if (!swatch.checkVisibility(visibleOptions)) failures.push('invisible legend swatch: ' + item.textContent.trim());
+        ink.push(swatch.getBoundingClientRect());
+      }
       const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT);
+      let textRects = 0;
       for (let text = walker.nextNode(); text; text = walker.nextNode()) {
         if (!text.textContent.trim()) continue;
-        const style = getComputedStyle(text.parentElement);
-        if (style.visibility !== 'visible' || style.opacity === '0') failures.push('invisible legend text: ' + text.textContent);
+        const label = text.parentElement;
+        if (!label.checkVisibility(visibleOptions)) failures.push('invisible legend text: ' + text.textContent);
+        if (parseFloat(getComputedStyle(label).fontSize) < 16) {
+          failures.push('legend text is smaller than 16 CSS px: ' + text.textContent);
+        }
         const range = document.createRange();
         range.selectNodeContents(text);
-        ink.push(...range.getClientRects());
+        const rects = range.getClientRects();
+        textRects += rects.length;
+        ink.push(...rects);
       }
       const [visible] = positions();
-      if (!ink.length || ink.some(rect => rect.width <= 0 || rect.height <= 0 ||
+      if (!textRects || ink.some(rect => rect.width <= 0 || rect.height <= 0 ||
           rect.left < Math.max(0, visible.left) - px || rect.right > Math.min(page.clientWidth, visible.right) + px ||
           rect.top < Math.max(0, visible.top) - px || rect.bottom > Math.min(page.clientHeight, visible.bottom) + px ||
-          covered(rect))) {
+          covered(rect, item))) {
         failures.push('clipped or covered legend item: ' + item.textContent.trim());
       }
     }
@@ -352,6 +359,21 @@ async function checkPageLegend(page, state, scene, viewportWidth) {
   if (state.legend?.anchor === 'bottom' && viewportWidth <= 480) {
     assert.equal(state.legend.belowFrame, true, 'phone legend is outside the camera');
     assert.deepEqual(await page.evaluate(inspectPageLegend), [], 'ordinary page scroll exposes the entire legend');
+  }
+}
+
+async function checkPageLegendRejectsHiddenContent(page) {
+  const legend = '.st-diagramSceneFigure > [data-scene-legend]';
+  for (const [content, expected] of [
+    [`${legend} { max-height: 35px !important; overflow: hidden !important }`, /^clipped or covered legend item:/],
+    [`${legend} .st-diagramSceneFigure-legendLabel { opacity: 0 !important }`, /^invisible legend text:/],
+  ]) {
+    const style = await page.addStyleTag({ content });
+    try {
+      assert.ok((await page.evaluate(inspectPageLegend)).some(failure => expected.test(failure)), content);
+    } finally {
+      await style.evaluate(element => element.remove());
+    }
   }
 }
 
@@ -742,6 +764,9 @@ try {
               ];
             }), ['24px', '11px, 7px', '11px, 7px'], 'resolved label size and shared dash theme override');
             check(await page.evaluate(measure), scene, viewport.width);
+          }
+          if (framework === 'svelte' && scene === 'architecture-folded' && viewport.width === 390) {
+            await checkPageLegendRejectsHiddenContent(page);
           }
           completed++;
           console.log(`PASS ${name}`);

@@ -9,7 +9,7 @@
 - Diagram Core 0.24.0 adds the generated `bpmn@2` profile, its registry entries and its binding.
 - Core 0.24.0, Canvas 0.38.0, Svelte 0.77.0, React 0.43.0, Preact 0.4.0, Angular 0.43.0, Elements 0.28.0 and Vue 0.70.0-next.0 ship together. Elements includes the updated dossier and Focus diagram readers. Vue remains on the next channel.
 
-## Unreleased — Graph 0.6.0
+## Graph 0.6.0
 
 - Renamed Graph settings: `ENGRAM_RENDER_BACKEND` selects the WebGL render backend, `ENGRAM_LAYOUT` selects the scene layout, and `ENGRAM_FAST_LAYOUT` enables the copied fast layout. The DS adapter now reads only `SENTROPIC_FAST_LAYOUT`. The former setting names are no longer read.
 

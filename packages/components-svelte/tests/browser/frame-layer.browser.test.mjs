@@ -56,7 +56,7 @@ function needDist() {
     }
   }
   // Check that the checkout archives will include their main entry points.
-  for (const workspace of ["graph", "diagram-canvas", "themes", "tokens"]) {
+  for (const workspace of ["graph", "diagram-core", "diagram-canvas", "themes", "tokens"]) {
     try {
       readFileSync(path.join(REPO_ROOT, "packages", workspace, "dist", "index.js"));
     } catch {
@@ -187,24 +187,26 @@ async function main() {
     });
   // Review-core is deliberately not packed: the workspace is 0.3.0, but
   // Svelte pins exactly 0.2.1, which is published, so it comes from npm.
-  // Pack graph, Canvas, themes and tokens from this checkout. The remaining
-  // rich-text 0.1.1 and diagram-core 0.23.0 pins resolve from npm.
+  // Canvas needs the checkout's Diagram Core, which has yet to be published.
+  // Rich-text 0.1.1 resolves from npm.
   pack("packages/graph");
+  pack("packages/diagram-core");
   pack("packages/diagram-canvas");
   pack("packages/themes");
   pack("packages/tokens");
   pack("packages/components-svelte");
   const svelteTgz = readdirSync(work).find((name) => name.startsWith("sentropic-design-system-svelte-"));
   const graphTgz = readdirSync(work).find((name) => name.startsWith("sentropic-graph-"));
+  const diagramCoreTgz = readdirSync(work).find((name) => name.startsWith("sentropic-diagram-core-"));
   const canvasTgz = readdirSync(work).find((name) => name.startsWith("sentropic-diagram-canvas-"));
   const themesTgz = readdirSync(work).find((name) => name.startsWith("sentropic-design-system-themes-"));
   const tokensTgz = readdirSync(work).find((name) => name.startsWith("sentropic-design-system-tokens-"));
-  if (!svelteTgz || !graphTgz || !canvasTgz || !themesTgz || !tokensTgz) {
+  if (!svelteTgz || !graphTgz || !diagramCoreTgz || !canvasTgz || !themesTgz || !tokensTgz) {
     fail("pack", "workspace tarballs missing");
     process.exitCode = 1;
     return;
   }
-  ok(`packed ${svelteTgz}, ${graphTgz}, ${canvasTgz}, ${themesTgz} and ${tokensTgz}`);
+  ok(`packed ${svelteTgz}, ${graphTgz}, ${diagramCoreTgz}, ${canvasTgz}, ${themesTgz} and ${tokensTgz}`);
 
   const host = mkdtempSync(path.join(tmpdir(), "frame-layer-host-"));
   const tools = ["svelte", "vite", "@sveltejs/vite-plugin-svelte", "jsdom", "typescript"];
@@ -214,6 +216,7 @@ async function main() {
   dependencies[core] = "0.2.1";
   dependencies[components] = `file:${path.join(work, svelteTgz)}`;
   dependencies["@sentropic/graph"] = `file:${path.join(work, graphTgz)}`;
+  dependencies["@sentropic/diagram-core"] = `file:${path.join(work, diagramCoreTgz)}`;
   dependencies["@sentropic/diagram-canvas"] = `file:${path.join(work, canvasTgz)}`;
   dependencies["@sentropic/design-system-themes"] = `file:${path.join(work, themesTgz)}`;
   dependencies["@sentropic/design-system-tokens"] = `file:${path.join(work, tokensTgz)}`;
@@ -226,6 +229,19 @@ async function main() {
 
   // 2. One effective review-core version: exact pin 0.2.1, no nested copy.
   const installed = readJson(path.join(host, "package-lock.json")).packages;
+  const canvas = "@sentropic/diagram-canvas";
+  const diagramCore = "@sentropic/diagram-core";
+  const diagramCorePath = `node_modules/${diagramCore}`;
+  const installedDiagramCore = installed[diagramCorePath];
+  const canvasCorePin = installed[`node_modules/${canvas}`]?.dependencies?.[diagramCore];
+  if (installedDiagramCore?.version !== canvasCorePin ||
+      !installedDiagramCore?.resolved?.startsWith("file:") ||
+      !installedDiagramCore.resolved.endsWith(`/${diagramCoreTgz}`) ||
+      Object.keys(installed).some((entry) => entry.endsWith(`/${diagramCorePath}`))) {
+    fail("diagram-core", `expected a single checkout archive matching Canvas's exact pin ${canvasCorePin}`);
+  } else {
+    ok(`Canvas resolves the checkout Diagram Core ${canvasCorePin}`);
+  }
   const installedCore = installed[`node_modules/${core}`];
   const installedSvelte = installed[`node_modules/${components}`];
   if (installedCore?.version !== "0.2.1") fail("core-version", `expected 0.2.1, got ${installedCore?.version}`);

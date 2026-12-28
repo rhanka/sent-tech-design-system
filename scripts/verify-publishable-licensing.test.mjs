@@ -42,7 +42,7 @@ function makeTreeCopy() {
   cpSync(root, copy, {
     recursive: true,
     verbatimSymlinks: true,
-    filter: (src) => src === root || !UNCOPIED_DIRS.has(basename(src)),
+    filter: (src) => src === root || (src !== join(root, "tmp") && !UNCOPIED_DIRS.has(basename(src))),
   });
   // The generator reads upstream licence texts and lucide's path data out of
   // node_modules. Linking rather than copying keeps it byte-identical to what
@@ -216,6 +216,25 @@ test("the gate fails when committed notices drift from the lockfile", () => {
       assert.ok(
         violations.some((v) => v.includes("design-system-skills") && v.includes("out of date")),
         `expected a stale-notices violation, got: ${JSON.stringify(violations)}`,
+      );
+    },
+  );
+});
+
+test("the gate fails when Diagram Core loses its bundled bpmn-moddle notice", () => {
+  withMutatedPackage(
+    "packages/diagram-core",
+    (absDir) => {
+      const notices = join(absDir, NOTICES_FILENAME);
+      const contents = readFileSync(notices, "utf8");
+      const withoutBpmnNotice = contents.replace(/^### bpmn-moddle — [\s\S]*?(?=^### |^## |$(?![\s\S]))/m, "");
+      assert.notEqual(withoutBpmnNotice, contents, "the BPMN redistribution notice must be present");
+      writeFileSync(notices, withoutBpmnNotice);
+    },
+    (violations) => {
+      assert.ok(
+        violations.some((v) => v.includes("@sentropic/diagram-core") && v.includes("out of date")),
+        `expected a stale BPMN notice violation, got: ${JSON.stringify(violations)}`,
       );
     },
   );
