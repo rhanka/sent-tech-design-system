@@ -132,7 +132,15 @@ test("each exported component has a root rule in dist/styles.css, even when chil
     TimePicker: [".st-timepicker"]
   };
   const missing = [];
-  for (const { module: name } of modules) {
+  for (const { module: name, subpath } of modules) {
+    if (subpath === "./diagram-view") {
+      const entry = readFileSync(join(DIST, "DiagramView.js"), "utf8");
+      assert.match(entry, /export function DiagramView\(/);
+      assert.ok(!exports.has(name), "DiagramView must load on demand");
+      const css = readFileSync(join(PACKAGE_DIR, "../diagram-canvas/contracts/host.css"), "utf8");
+      assert.ok(parseStylesheet(css).selectors.includes(".st-diagramView"));
+      continue;
+    }
     assert.ok(exports.has(name), `dist/index.js is missing ${name}`);
     // ThemeProvider injects theme variables on a data attribute, with no root class.
     if (name === "ThemeProvider" || name in NO_OWN_CSS) continue;

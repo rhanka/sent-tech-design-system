@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { parse, compileScript } from "@vue/compiler-sfc";
 import { compile } from "svelte/compiler";
 const require = createRequire(import.meta.url);
 const text = path => readFileSync(path, "utf8");
@@ -12,6 +13,21 @@ const [name, out] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const entry = `../../packages/components-${name}/src/DiagramView.tsx`;
 const server = {
+  // Same no-effects mode as components-preact/tests/diagram/ssr.test.tsx.
+  preact: `import {h,options,render} from "preact"; import {JSDOM} from "jsdom";
+    import {DiagramView} from "${entry}";
+    export function ssr(props) {
+      const dom = new JSDOM();
+      options.__s = true;
+      globalThis.document = dom.window.document;
+      try {
+        render(h(DiagramView, props), document.body);
+        return document.body.innerHTML;
+      } finally { delete globalThis.document; options.__s = false; dom.window.close(); }
+    }`,
+  vue: `import {h} from "vue"; import {renderToString} from "vue/server-renderer";
+    import {DiagramView} from "../../packages/components-vue/src/DiagramView.ts";
+    export const ssr = props => renderToString(h(DiagramView, props));`,
   svelte: 'import {render} from "svelte/server"; import Shell from "./Shell.svelte"; export const ssr = initial => render(Shell, {props:{ initial }}).body;',
   react: `import {createElement} from "react"; import {renderToString} from "react-dom/server";
     import {DiagramView} from "${entry}"; export const ssr = props => renderToString(createElement(DiagramView, props));`,
@@ -19,12 +35,17 @@ const server = {
 async function bundle(ssr) {
   const result = await build({
     stdin: { resolveDir: dir, contents: ssr ? server[name] : `import { mount } from "./${name}.js"; import { suite } from "./suite.js"; suite(mount);` },
-    bundle: true, write: false, platform: ssr ? "node" : "browser", format: ssr ? "cjs" : "iife",
+    external: ["jsdom"], bundle: true, write: false, platform: ssr ? "node" : "browser", format: ssr ? "cjs" : "iife",
     target: "es2022", jsx: "automatic", jsxImportSource: name === "preact" ? "preact" : "react",
     conditions: ssr ? ["node", "svelte"] : ["browser", "svelte"],
     define: { "process.env.NODE_ENV": '"production"' }, logOverride: { "empty-import-meta": "silent" },
     loader: { ".css": "empty" },
     plugins: [{ name: "components", setup(b) {
+      b.onLoad({ filter: /\.vue$/ }, ({path}) => {
+        const { descriptor } = parse(text(path), { filename: path });
+        const { content } = compileScript(descriptor, { id: path, inlineTemplate: true, templateOptions: { ssr } });
+        return { contents: content, loader: "ts" };
+      });
       b.onLoad({ filter: /\.svelte$/ }, ({path}) => ({
         contents: compile(text(path), { filename: path, generate: ssr ? "server" : "client", css: "injected" }).js.code,
       }));

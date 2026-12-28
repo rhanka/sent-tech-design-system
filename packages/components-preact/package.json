@@ -20,6 +20,10 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
+    "./diagram-view": {
+      "types": "./dist/DiagramView.d.ts",
+      "import": "./dist/DiagramView.js"
+    },
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"

@@ -144,10 +144,11 @@ function isRegistrySpec(spec) {
 // packaged directory, a broadened negation or a dropped notice fails here and
 // has to be added deliberately.
 const FILES_ALLOWLIST = ["dist", "!dist/.srchash", "LICENSE", "LICENSE.THIRD-PARTY.md"];
-// The main barrel, component stylesheet and opt-in Studio subpath.
+// The main barrel, component stylesheet and opt-in Studio and diagram entries.
 const EXPORTS = {
   ".": { types: "./dist/index.d.ts", import: "./dist/index.js" },
   "./styles.css": "./dist/styles.css",
+  "./diagram-view": { types: "./dist/DiagramView.d.ts", import: "./dist/DiagramView.js" },
   "./ontology-studio": { types: "./dist/ontology-studio/index.d.ts", import: "./dist/ontology-studio/index.js" },
 };
 const SIDE_EFFECTS = ["./dist/runtime.js", "./dist/signals.js", "./dist/styles.css"];
