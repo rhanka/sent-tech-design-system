@@ -358,7 +358,7 @@ export class DiagramViewHost {
       const reason = error instanceof ViewLimitError ? `ViewLimitError · ${error.limit} (${viewLimits[error.limit]})`
         : error instanceof Error ? `${error.name} · ${error.message}` : String(error);
       const message = labels.unavailable(reason);
-      return { title, props, ...(this.current?.plan && { plan: this.current.plan }), collapsed: [], controls: [],
+      return { title, props, collapsed: [], controls: [],
         error: message.includes(reason) ? message : message + " · " + reason };
     }
   }

@@ -2,10 +2,28 @@ import { describe, expect, it } from "vitest";
 import { createDocument, documentRef, entityRef, text, type SemanticDocument } from "@sentropic/diagram-core";
 import { processStageFixture6 } from "../../test-support/processStageFixtures.js";
 import { planView, serializeView, viewNotations, type Graph, type Shape } from "../../src/views/index.js";
+import { DiagramViewHost } from "../../src/views/host.js";
 import { stressGraph, viewFixtures } from "../../src/views/fixtures/index.js";
 
 const options = { title: "Test", prefix: "one-" };
 const flat = (s: Shape): Shape[] => [s, ...(s.children ?? []).flatMap(flat)];
+
+it("clears the committed drawing when the next scene fails to render", () => {
+  const host = new DiagramViewHost(() => {});
+  const card: Graph["cards"][number] = { id: "book", type: "node", title: "Original card" };
+  const surface = { clientWidth: 390, clientHeight: 600, scrollLeft: 0, scrollTop: 0,
+    setPointerCapture() {}, hasPointerCapture: () => false, releasePointerCapture() {}, style: { setProperty() {} } };
+  const scene = { cards: [card], links: [] };
+  const original = host.render({ scene, ...options });
+  expect(original.plan?.facts.boxes.map(box => box.id)).toEqual(["book"]);
+  host.commit(original, surface, () => {});
+  const invalid = host.render({ scene: { cards: [card, card], links: [] }, ...options, title: "Replacement" });
+  expect(invalid.title).toBe("Replacement");
+  expect(invalid.error).toContain("Duplicate diagram id");
+  expect(invalid.plan).toBeUndefined();
+  host.commit(invalid, surface, () => {});
+  expect(host.render({ scene, ...options }).plan?.facts.boxes.map(box => box.id)).toEqual(["book"]);
+});
 
 for (const notation of viewNotations("class")) {
   it(`${notation} wraps class text vertically and applies a lower theme ceiling once`, async () => {
