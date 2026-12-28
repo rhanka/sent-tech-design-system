@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Graph 0.6.0
+
+- Renamed Graph settings: `ENGRAM_RENDER_BACKEND` selects the WebGL render backend, `ENGRAM_LAYOUT` selects the scene layout, and `ENGRAM_FAST_LAYOUT` enables the copied fast layout. The DS adapter now reads only `SENTROPIC_FAST_LAYOUT`. The former setting names are no longer read.
+
 ## Unreleased — Scene 0.1.1
 
 - `@sentropic/scene` uses native JavaScript private fields and methods for glyph caches, drawing buffers and canvas lifecycle handlers. The public `GlyphAtlas` and `GLRenderer` APIs, optional font fallbacks and caller-owned quality storage are unchanged. Keep the original instances when calling their methods.

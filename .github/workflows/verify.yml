@@ -580,8 +580,8 @@ jobs:
       # pin geometry, the active focus ring and phone-width spreading had
       # no CI proof. Same Chrome setup as the witnesses above, guarded on
       # the `test` task and on the Svelte workspace so only the owning
-      # shard pays for Chrome. The test packs the built Svelte, review-core
-      # and diagram-canvas archives itself, hence the explicit build first.
+      # shard pays for Chrome. Ensure the Svelte dependency closure is ready
+      # before the test packs Svelte, graph, diagram-canvas, themes and tokens.
       - name: Set up Chrome for the Svelte frame-layer witness
         if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-svelte')
         id: setup-chrome-svelte-frame
@@ -595,7 +595,7 @@ jobs:
         env:
           CHROME_BIN: ${{ steps.setup-chrome-svelte-frame.outputs.chrome-path }}
         run: |
-          npm --workspace @sentropic/design-system-svelte run build
+          node scripts/ensure-theme-dists.mjs --workspaces=@sentropic/design-system-svelte
           npm --workspace @sentropic/design-system-svelte run test:browser
 
       - name: Check bilingual diagrams and title layout (Svelte)

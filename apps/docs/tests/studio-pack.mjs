@@ -28,12 +28,14 @@ test("reject a moved release and changes in content, kind, path or size", async 
 test("queue identity comes from the response and only a valid zero total means empty", () => {
   const row = { id: "r", candidate_id: "l", canonical_id: "c" };
   const q = { schema: "engram_ontology_reconciliation_candidates_response_v1", items: [row], total: 1 };
-  for (const prefix of ["engram", "engram"]) {
-    const page = decodeQueue({ ...q, schema: q.schema.replace("engram", prefix) });
+  for (const schema of [q.schema, "ontology_reconciliation_candidates_response_v1"]) {
+    const page = decodeQueue({ ...q, schema });
     assert.equal(page.items[0].rowId, "r");
     assert.equal(page.items[0].leftId, "l");
     assert.equal(page.items[0].rightId, "c");
   }
+  assert.equal(decodeQueue({ ...q, schema: "engram_ontology_reconciliation_candidates_response_v2" }), undefined);
+  assert.equal(decodeQueue({ ...q, schema: "engram-ontology_reconciliation_candidates_response_v1" }), undefined);
   assert.deepEqual(decodeQueue({ ...q, items: [], total: 0 }), { items: [], total: 0, stale: false });
   const partial = decodeQueue({ ...q, total: 31 });
   assert.equal(partial.items.length, 1);
@@ -57,6 +59,14 @@ test("the staged pack joins all sidecars and the complete citation thread", asyn
   assert.equal(dataset.graph.nodes.length, 1983);
   assert.equal(dataset.queue.total, 31);
   assert.equal(dataset.graph.nodes.find(n => n.id === "character_sherlock_holmes").references.length, 89);
+  const withEngramQueue = {
+    ...files,
+    "reconciliation-candidates": {
+      ...files["reconciliation-candidates"],
+      schema: "engram_ontology_reconciliation_candidates_response_v1",
+    },
+  };
+  assert.deepEqual(decode(withEngramQueue, manifest.revision).queue, dataset.queue);
   files.scene.nodes[0].x = Infinity;
   assert.throws(() => decode(files, manifest.revision));
 });

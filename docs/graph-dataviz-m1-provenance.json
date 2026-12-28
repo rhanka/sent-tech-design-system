@@ -19,7 +19,7 @@
       "gitBlob": "bc5f30145507efd92bbef7e85655ccd21cfeb8e3",
       "sha256": "0582e075f38473b2ddbdf59d68da60cdf6abdb3a12f7abc2dd1bbedd66009d77",
       "status": "adapted-packaging-only",
-      "destinationSha256": "c4c8a891c6fd7ee44ca1a3fcd9a5ee416295c1258b098c65b9cadbcbe3f77896"
+      "destinationSha256": "835ff2c554e737f9798c18bb6a87ee2ecaf6a16395b6ae0138d90f5cf89cf132"
     },
     {
       "repository": "engram",
@@ -29,7 +29,7 @@
       "gitBlob": "e2491261c069841e4eb8e8e55192f7bd8588a8a6",
       "sha256": "5fbf13fc479d075155b6e2bb6b0d18fabf89498a3323c4e81380b5a37aed5017",
       "status": "adapted-studio",
-      "destinationSha256": "5b9243292d63c25830150f4cf074a125175c2456f3a2565d4fc143009579668e",
+      "destinationSha256": "be0ef64cdb6e74f8b581562697c59de70a52fd29240024bc122918ea7e189dcf",
       "note": "Studio S1. Describe the scene projections, profile inputs and Studio source revision."
     },
     {
@@ -49,7 +49,7 @@
       "gitBlob": "ace049eeddcc4467ac0e103cde9466d7eb0805aa",
       "sha256": "2e336ec40b2a4febb1b1cef53ca2e411fb6817fbb55ba9fe99ace6db83949092",
       "status": "adapted-gd-m2-processing",
-      "destinationSha256": "7f10a96637e2b692b6b0d3471532251b806e5b35178491264edc20daaf3e2918",
+      "destinationSha256": "48de77a9da027026e4800e2342464a3ce401d10e8792bd6a8be47c28db2f8d9e",
       "note": "GD-M2-PROCESSING: LayoutOutcome/toPositions/force-fa2/hierarchy-aware adaptation; prior M1 source hash kept in sha256; diagram-vue: add engine and presentation public entry points. GL-0 reserves version 0.4.0. GL-3 reserves 0.5.0. Studio S1. Expose scene, studio, studio/canvas and the Studio stylesheet."
     },
     {
@@ -180,7 +180,9 @@
       "destination": "packages/graph/src/renderer.ts",
       "gitBlob": "caa60b9f6b9f5bdae225b46eaacfdba64c21da08",
       "sha256": "d32e89a41928677776bee5db2f316ebef033092754e83bb004539f681b8da0c3",
-      "status": "copied-byte-identical"
+      "status": "adapted-engram-rename",
+      "destinationSha256": "fbeca51f6963aac071ecbc8afa7eb61cdc968b2f96c9dd9b3119178f2ea908ae",
+      "note": "Use the Engram renderer backend flag."
     },
     {
       "repository": "engram",
@@ -208,7 +210,7 @@
       "gitBlob": "fb781e30219e7620427c9c01f864452842e1b1c1",
       "sha256": "5fd7ac26581ccdb86586cdb37ed5c8e952942411707d8dc2256209e8b1e7e541",
       "status": "adapted-gd-m2-processing",
-      "destinationSha256": "0955bccd22e3ed520c2d1295ab4d93dd68bbc8e255f3807bda406ca94cd20c30",
+      "destinationSha256": "31bd5f61554f2f534d6ff8af31d02b4ae3b70527384d7d201a553c378760e274",
       "note": "GD-M2-PROCESSING: LayoutOutcome/toPositions/force-fa2/hierarchy-aware adaptation; engram octilinear route style (EdgeRouteStyle \"octilinear\", code 5) merged 2026-09; sha256 = engram origin/HEAD source"
     },
     {
@@ -240,7 +242,9 @@
       "destination": "packages/graph/src/webgl-shapes.ts",
       "gitBlob": "4da0e5a877211c77e60502729d51beb5e0bc8edb",
       "sha256": "7e7184d8384eb8d9f24dcf9970e4d42b063cff173d3479c660b0c4b0f7ebeac4",
-      "status": "copied-byte-identical"
+      "status": "adapted-engram-rename",
+      "destinationSha256": "11db8a5c53fbf5e7e791c6f729575800e49e91eb5317ef6af651d0dc01c33a36",
+      "note": "Use the Engram renderer backend flag."
     },
     {
       "repository": "engram",
@@ -286,7 +290,7 @@
       "gitBlob": "7c13a79269cef72a6144b6f7f3d9d79cf240b572",
       "sha256": "d255d04a29f2ae4145c28bd396af463e11b57fb844f6c7039bf1676d03dc9888",
       "status": "adapted-r7-positioned-primitives",
-      "destinationSha256": "1cf8af50f64836f5a6b48edc0fca366830963ef7e3df07efb272004c18d1af95",
+      "destinationSha256": "dd7116b3fa263874941716c8927598a6a3c5b7703867f464b2dc4010338a728e",
       "note": "GL-0 records the SVG comparison and measured tolerances. GL-3 records the connector comparison and tolerances."
     },
     {
@@ -308,7 +312,7 @@
       "gitBlob": "a0f7dd6d80e5e19721a70381cff98a2a386942d8",
       "sha256": "53f1542c2bd34156009890a55b7eaf2bf2bfe9867380d2dcfab0b006fc2f23be",
       "status": "adapted-browser-cleanup",
-      "destinationSha256": "869db01e1205b5e907f5742c090fdac23a61b05ada72e64bd936b7e966f708ab",
+      "destinationSha256": "59a077290d5daf18782a50b006aacb2e85ee932e3dd4b235f09a914d6acd1c6a",
       "note": "Wait for Chrome to close before removing its profile and retry transient filesystem errors in the shared browser test cleanup."
     },
     {
@@ -349,7 +353,9 @@
       "destination": "packages/graph/tests/golden/fixtures.mjs",
       "gitBlob": "18a60f906446b8fc4eb416537a65efebb3833877",
       "sha256": "d4f341064dd835a5a105e9f6f3c8bd3dc23cba4ad309c1eb2d2e16045caff357",
-      "status": "copied-byte-identical"
+      "status": "adapted-engram-rename",
+      "destinationSha256": "c6f954c79616ca34bf4394328fbfd1ea352c5422a7d57155d1f8531756f37986",
+      "note": "Use the Engram state directory in the golden fixture source reference."
     },
     {
       "repository": "engram",
@@ -359,7 +365,7 @@
       "gitBlob": "dc320285ef09d91fce072ba9163cd407dee0fb1c",
       "sha256": "ca4a1f8229389677f87061383aaad47ef213966b0595ea97b5c1211e4f33276e",
       "status": "adapted-explicit-skip-gate",
-      "destinationSha256": "c7299f39115c4efc3fd35e60595612efeeb26d61470145e654518e33e4a48593",
+      "destinationSha256": "a4f4efa66fa1c0eb40c5de32cf1aad9b2f4acb336b15b3a8b4958a585adafd5c",
       "note": "A vitest test body that returns early is reported PASSED, not skipped (measured on vitest 4.1.11), so these two CDP suites went green on a Chrome-less runner without asserting anything. The guards now call ctx.skip(); no substantive assertion changed. Upstream M1 source hash kept in sha256."
     },
     {
@@ -428,7 +434,8 @@
       "destination": "packages/graph/tests/golden/webgl-preflight.mjs",
       "gitBlob": "f892d99084ead813747c95545390db84372e540f",
       "sha256": "602482f575470795575ac770c64cd221c866f7d0af06f23b7f56f46d8469d8f6",
-      "status": "copied-byte-identical"
+      "status": "adapted-engram-rename",
+      "destinationSha256": "b337dd699c0ba24d25e2640d875a98466e1a4480201b575ab27228258f9fc407"
     },
     {
       "repository": "engram",
@@ -8667,8 +8674,9 @@
       "destination": "packages/graph/src/processing/graph-layout.ts",
       "gitBlob": "ce1bde16245fe85b8ce360ad0e93a54741c7645a",
       "sha256": "7f75f50a6aeba6e3e6b04d818817eeb9f7644184a697dfc5f86d665277acb806",
-      "status": "copied-byte-identical",
-      "note": "GD-M2-PROCESSING: pinned to engram origin/main (not 58feb61e). Spec section 2.1 claimed byte-identity with 58feb61e; measured drift at main: graph-layout.ts and scene-layout.ts read ENGRAM_* with ENGRAM_* fallback via src/env.ts, hierarchy-layout.ts renames one comment word. env.ts copied alongside because the main revisions import ./env.js."
+      "status": "adapted-engram-rename",
+      "note": "GD-M2-PROCESSING: pinned to engram origin/main (not 58feb61e). Spec section 2.1 claimed byte-identity with 58feb61e; measured drift at main: graph-layout.ts and scene-layout.ts read Engram environment settings with legacy aliases via src/env.ts, hierarchy-layout.ts renames one comment word. env.ts copied alongside because the main revisions import ./env.js.",
+      "destinationSha256": "61c0753626fc6bf5d97facb163ecf5d7415dac40fdede8efd27f383e4f683e26"
     },
     {
       "repository": "engram",
@@ -8678,7 +8686,7 @@
       "gitBlob": "04366ee1f07a7a00a54f18b9d7001d082e0853d8",
       "sha256": "692bb0fbc6f424c24368cd06fd75cd49a490ef3ea29211789d7f44e4ab07d178",
       "status": "copied-byte-identical",
-      "note": "GD-M2-PROCESSING: pinned to engram origin/main (not 58feb61e). Spec section 2.1 claimed byte-identity with 58feb61e; measured drift at main: graph-layout.ts and scene-layout.ts read ENGRAM_* with ENGRAM_* fallback via src/env.ts, hierarchy-layout.ts renames one comment word. env.ts copied alongside because the main revisions import ./env.js."
+      "note": "GD-M2-PROCESSING: pinned to engram origin/main (not 58feb61e). Spec section 2.1 claimed byte-identity with 58feb61e; measured drift at main: graph-layout.ts and scene-layout.ts read Engram environment settings with legacy aliases via src/env.ts, hierarchy-layout.ts renames one comment word. env.ts copied alongside because the main revisions import ./env.js."
     },
     {
       "repository": "engram",
@@ -8687,8 +8695,9 @@
       "destination": "packages/graph/src/processing/scene-layout.ts",
       "gitBlob": "42b204c805d7084c5c3afff8bb9c970e78ece675",
       "sha256": "f72f2e8f3819408d6e6fd0b6ff009f4df695eb355c1add5e8b873a53b6a04f0a",
-      "status": "copied-byte-identical",
-      "note": "GD-M2-PROCESSING: pinned to engram origin/main (not 58feb61e). Spec section 2.1 claimed byte-identity with 58feb61e; measured drift at main: graph-layout.ts and scene-layout.ts read ENGRAM_* with ENGRAM_* fallback via src/env.ts, hierarchy-layout.ts renames one comment word. env.ts copied alongside because the main revisions import ./env.js."
+      "status": "adapted-engram-rename",
+      "note": "GD-M2-PROCESSING: pinned to engram origin/main (not 58feb61e). Spec section 2.1 claimed byte-identity with 58feb61e; measured drift at main: graph-layout.ts and scene-layout.ts read Engram environment settings with legacy aliases via src/env.ts, hierarchy-layout.ts renames one comment word. env.ts copied alongside because the main revisions import ./env.js.",
+      "destinationSha256": "b759050885da0117daf4a029ac07ed18612204ecdd39e55963c4f1e911805f9a"
     },
     {
       "repository": "engram",
@@ -8697,8 +8706,9 @@
       "destination": "packages/graph/src/processing/env.ts",
       "gitBlob": "382bde1c1daf85841823af8dc21a75e060b2a550",
       "sha256": "58a6951fb7e06a779c2702ebb7afaa1df86dc35a3e896552b57937624b362134",
-      "status": "copied-byte-identical",
-      "note": "GD-M2-PROCESSING: pinned to engram origin/main (not 58feb61e). Spec section 2.1 claimed byte-identity with 58feb61e; measured drift at main: graph-layout.ts and scene-layout.ts read ENGRAM_* with ENGRAM_* fallback via src/env.ts, hierarchy-layout.ts renames one comment word. env.ts copied alongside because the main revisions import ./env.js."
+      "status": "adapted-engram-rename",
+      "note": "GD-M2-PROCESSING: pinned to engram origin/main (not 58feb61e). Spec section 2.1 claimed byte-identity with 58feb61e; measured drift at main: graph-layout.ts and scene-layout.ts read Engram environment settings with legacy aliases via src/env.ts, hierarchy-layout.ts renames one comment word. env.ts copied alongside because the main revisions import ./env.js.",
+      "destinationSha256": "3f88cab89cb1810e63dde98460eb3877200d849f2a869c40fcc606a8b9b629b5"
     },
     {
       "repository": "engram",
@@ -8708,7 +8718,7 @@
       "gitBlob": "4a882052c11a940328bf267a5e91c29f20c9decc",
       "sha256": "48e80b648ce38861af2b65b6106b20ef50dcd00b8bc3d0ad11fed83f4a4b210b",
       "status": "adapted-import-path-only",
-      "destinationSha256": "65a3087e95d836792af677b92d67deb4b397dd7256edfcf6e906529cdf072a3d",
+      "destinationSha256": "f89810a1dc0bb342c960d8e054214df0b8fbb46d6c0577a8250614a3205b4993",
       "note": "GD-M2-PROCESSING: byte-identical to origin/main except the relative import specifiers (../src/*.js -> ../../src/processing/*.js) required by the target directory the spec names. Both suites are byte-identical between 58feb61e and main."
     },
     {
@@ -8725,20 +8735,26 @@
     {
       "destination": "packages/graph/src/processing/register.ts",
       "status": "local-monorepo-helper",
-      "sha256": "c0b0251be52a601a7a5cff4f705d84a09d0b97f83c2ce5958b96a16a0b50e62e",
+      "sha256": "c82d5dcb6a205665c94f321237a10b6eb684d16cbf2dfa1ed693aafa4c796e64",
       "note": "GD-M2-PROCESSING: monorepo-authored, no upstream source; hash-pinned"
     },
     {
       "destination": "packages/graph/src/processing/index.ts",
       "status": "local-monorepo-helper",
-      "sha256": "1a212be4173683bdf28c9d2fc4184908d027d519dd5cccd70e9168ed5515a2f2",
-      "note": "GD-M2-PROCESSING: monorepo-authored, no upstream source; hash-pinned; fastLayoutEnabled no longer re-exported: it reads ENGRAM_FAST_LAYOUT, writes a deprecation line naming another product, and answers about a switch this package does not obey"
+      "sha256": "cc5fd9f27c2f2bf3eff577a9ed5e80d9d7507a8b08f005a28d5db139a2daf3c4",
+      "note": "GD-M2-PROCESSING: monorepo-authored, no upstream source; hash-pinned; the registered force-fa2 adapter exposes sentropicFastLayoutEnabled for SENTROPIC_FAST_LAYOUT"
     },
     {
       "destination": "packages/graph/tests/processing/register-adapter.test.ts",
       "status": "local-monorepo-helper",
-      "sha256": "691c0a5216d0dbc053cf9ff9ca16106df868c35e4ca82bd75ef7ef51c253e95f",
+      "sha256": "f2569bbd771eac51ba195edea994e58eaa513ea82b3109053f49c3f04fff8c9a",
       "note": "GD-M2-PROCESSING: monorepo-authored, no upstream source; hash-pinned"
+    },
+    {
+      "destination": "packages/graph/tests/processing/engram-env-push.test.ts",
+      "status": "local-monorepo-helper",
+      "sha256": "8e21d2ab4b74fce5143796a2c132121bcea4592c683cc463f8bf743487d03272",
+      "note": "Monorepo-authored for the Engram rename to test pushEngramEnv."
     },
     {
       "destination": "packages/graph/tests/processing/registry-compat.test.ts",
@@ -10568,7 +10584,7 @@
       "gitBlob": "d9f921a3559cefadd0c34d0a7bea3a87bf9174ae",
       "sha256": "59a19a472c9fab8f4da645251ab83c6d574d77e04f80a8ff731911d4c3dd9407",
       "status": "adapted-studio",
-      "destinationSha256": "685f1a98b655c08c3ab4eb8c5d2f8def335bbb3eee2e812c5965c9fb205582cf"
+      "destinationSha256": "7901eddedd600363e7b4776c5e1f57ebe8ced4e46769db53216b9ac5f30386ed"
     },
     {
       "repository": "engram",
@@ -10588,7 +10604,7 @@
       "gitBlob": "d9f921a3559cefadd0c34d0a7bea3a87bf9174ae",
       "sha256": "59a19a472c9fab8f4da645251ab83c6d574d77e04f80a8ff731911d4c3dd9407",
       "status": "adapted-studio",
-      "destinationSha256": "977c99f2953e30c52b6c55dff78922397a9e3d81ead5012e1000fd3d5489172d"
+      "destinationSha256": "5b7eb5a2d7272adfc0148288bb7b367f7ff1c2041d3187d644cb1c080062b2bf"
     },
     {
       "repository": "engram",
@@ -10598,7 +10614,7 @@
       "gitBlob": "d9f921a3559cefadd0c34d0a7bea3a87bf9174ae",
       "sha256": "59a19a472c9fab8f4da645251ab83c6d574d77e04f80a8ff731911d4c3dd9407",
       "status": "adapted-studio",
-      "destinationSha256": "a2b7ecfa1bf5d57ffada8a8ec6dff79414ff5ed670cc50c9478725fc52747f4d"
+      "destinationSha256": "a92b76d3412578905cc262d94471cbd79e089918d343e0230f6d5004a8d3c50d"
     },
     {
       "destination": "packages/graph/tests/scene/contract.test.ts",
@@ -10854,7 +10870,7 @@
       "gitBlob": "3674bbe355982e5960cfacf135631861c9c649a2",
       "sha256": "4d62553b6cf2382aec0040118ee3e17d43da29cff38249aa3b75e1d933207b90",
       "status": "adapted-studio",
-      "destinationSha256": "8648054dc2a643d02f1a575697d668afcc076ca566bc43f0773591efb8e0deb3"
+      "destinationSha256": "9acd9fabea19c9dc92230097fe6e7ec3103a10103798fbc61cbf87b9830642df"
     },
     {
       "repository": "engram",
@@ -10910,7 +10926,7 @@
       "gitBlob": "65e6b2e91a7c56eb651b98f29b715aa0746814a9",
       "sha256": "76845486c1b665ce7eba04831bf0f688bb70bbd041c4a07be1b85e76c3f336fb",
       "status": "adapted-studio",
-      "destinationSha256": "a34e7661f4c1bf04ee0c2e4b0282fdf1a0583692cbde94d709946358a471dcfc"
+      "destinationSha256": "4014a773d15244fdf618e6aac7d3526b102ee90fddcf670231c90748a9f7116c"
     },
     {
       "repository": "engram",
@@ -10982,7 +10998,7 @@
       "gitBlob": "0a85f05e0ff17ee8b0be5de680e24dbcf4aa5577",
       "sha256": "3f77d53e2ce1141ee664d34fc7d447af272f14285ff67c15a616fec42c512609",
       "status": "adapted-studio",
-      "destinationSha256": "a59a7775dc5d3eaf7abf705ee653a7513da0a2bad455f70fa08b705a43d57704"
+      "destinationSha256": "a2305eba894810eff77ed2cec79da0a4855731b60ee9cc603d985267c84d39b0"
     },
     {
       "repository": "engram",

@@ -97,6 +97,8 @@
   - [ ] `GD-M6-SENTROPIC` : auditer ports canvas/comments/ressources/live effectifs et intégrer sans dépendance inverse.
   - [ ] Gate : imports/build/types/pack/usages produits, release OIDC et versions consommées ; retrait source seulement après bascule.
 
+Le journal Track conserve son libellé d’origine et le rejeu terminé ne doit pas être relancé.
+
 ## Feedback Loop
 
 - [x] `attention` : CLI track 0.94.3 attribue les écritures à `human:<git.email>` ; API publique `Track` + `EventStore`, acteur agent et provenance proposée non signée utilisés conformément au mandat prioritaire.
