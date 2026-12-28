@@ -63,16 +63,19 @@ export const grid = (options: GridOptions = {}): Layout => ({
       return Math.max(borders * pad + (borders ? spacing.gapBase : 0), labelGap(input, graph.links, link => {
         const { a, b } = at(link);
         return !!a && !!b && a.col !== b.col && Math.min(a.col, b.col) === from;
-      }, options.columnGap ?? spacing.gapMin, options.labelRoom ?? room));
+      }, options.columnGap ?? spacing.gapMin, Math.max(options.labelRoom ?? 0, room)));
     });
     const y = centres(rows, (from, to) => {
       const header = Math.max(0, ...edges.filter(g => g.top === to).map(g => g.header));
       const borders = Number(edges.some(g => g.bottom === from)) + Number(header > 0);
+      // Where a label crosses a group edge, allow for the border as well
+      // as the arrowhead. Interior rows keep the normal spacing.
+      const labelRoom = 2 * spacing.routeSpacing + borders * spacing.gapBaseBlock;
       return Math.max(borders * pad + header + (borders ? spacing.gapBase : 0), options.rowGap ?? spacing.gapMinBlock,
         ...graph.links.filter(link => {
           const { a, b } = at(link);
           return link.label !== undefined && !!a && !!b && a.row !== b.row && Math.min(a.row, b.row) === from;
-        }).map(link => input.labelSize(link).height + 2 * spacing.routeSpacing));
+        }).map(link => input.labelSize(link).height + labelRoom));
     });
     const cx = (col: number) => x.at.get(col) ?? (x.at.get(Math.floor(col))! + x.at.get(Math.ceil(col))!) / 2;
     const boxes = new Map<string, Rect>([...cells].map(([id, cell]) => [id, boxAt(input, id, cx(cell.col), y.at.get(cell.row)!)]));
@@ -92,5 +95,7 @@ export const grid = (options: GridOptions = {}): Layout => ({
   },
 });
 
-/** Domain spacing shared by lazy and synchronous view planning. */
-export const erd = grid({ columnGap: spacing.gapMin + 2 * spacing.routeSpacing, pad: spacing.routeSpacing });
+/** Leave space for the two cardinality markers even when a table is folded. */
+export const erd = grid({
+  columnGap: spacing.gapMin + 2 * spacing.routeSpacing, pad: spacing.routeSpacing, labelRoom: spacing.gapBase,
+});

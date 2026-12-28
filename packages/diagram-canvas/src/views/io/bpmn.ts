@@ -97,8 +97,8 @@ export function readBpmn(xml: string, diagramIndex = 0): BpmnFile {
   if (subject && subject.localName === "collaboration") {
     members.add(subject.id);
     for (const pool of kids(subject, "participant")) {
-      const process = attr(pool, "processRef");
-      if (process) members.add(process);
+      const processId = attr(pool, "processRef");
+      if (processId) members.add(processId);
     }
   } else if (subject && subject.localName === "process") members.add(subject.id);
   function onPlane(el: XmlNode) {

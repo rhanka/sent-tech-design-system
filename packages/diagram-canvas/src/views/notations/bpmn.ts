@@ -126,12 +126,9 @@ export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) =
   }
 
   const APP = { font: 25, line: 30, chrome: k(31), min: k(80), margin: k(10), overlap: k(10), gap: k(4) };
-  const wordWidth = (title: string, size: number, role: "title" | "body" = "body") =>
-    title.split(/[ \n]+/).reduce((max, word) => Math.max(max, textWidth(word, role, size)), 0);
   function appSize(name: string, host: number): Size {
     const wanted = textWidth(name, "title", APP.font) + APP.chrome;
-    const width = Math.max(APP.min, Math.ceil(wordWidth(name, APP.font, "title") + APP.chrome),
-      Math.min(host - 2 * APP.margin, Math.ceil(wanted)));
+    const width = Math.max(APP.min, Math.min(host - 2 * APP.margin, Math.ceil(wanted)));
     const lines = wrapText(name, "title", APP.font, width - APP.chrome).length;
     return { width, height: Math.max(k(30), lines * APP.line + 16) };
   }
@@ -170,6 +167,16 @@ export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) =
     })) };
   }
 
+  // Preserve the exact DI rectangle on opening. An impossibly small task
+  // uses the same external caption placement as the gateway next to it.
+  function externalTaskName(card: Card) {
+    const box = card.pins?.fileSize as Size | undefined;
+    // Typed tasks have a dedicated fitting pass below their pictogram.
+    if (Object.hasOwn(TASK_ICON, card.type) && /\s/.test(card.title)) return false;
+    return card.pins?.placed && box && (card.type.endsWith("task") || card.type === "call") &&
+      wrapText(card.title, "body", font - 3, box.width - k(12)).length * (font + 2) > box.height - 12;
+  }
+
   function task(card: Card, box: Size, toggle: PlanContext["toggle"]): CardPlan {
     const c = own(card), call = card.type === "call", stroke = c.stroke ?? lineOf(call ? "external" : "task"), { width: w, height: h } = box;
     const hung = card.pins?.hung === true ? APP.overlap : 0;
@@ -194,7 +201,7 @@ export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) =
         }] : []),
       ],
       glyph: icon === undefined ? undefined : pictogram(icon, taskIcon.x, taskIcon.y, taskIcon.size, stroke, card.type === "send-task"),
-      text: lines.map((text, i): TextLine => ({ slot: "title", text, x: w / 2, y: top + i * lh + size * 0.93, size, weight: 400, anchor: "middle", fill: ink })),
+      text: externalTaskName(card) ? [] : lines.map((text, i): TextLine => ({ slot: "title", text, x: w / 2, y: top + i * lh + size * 0.93, size, weight: 400, anchor: "middle", fill: ink })),
       toggle: toggle && { x: w / 2 - MARK / 2, y: h - hung - k(18), size: MARK, kind: "marker", ink: stroke },
     };
   }
@@ -297,7 +304,7 @@ export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) =
       if (PAGE.has(card.type)) return file ?? { width: k(40), height: k(50) };
       if (card.type === "store") return file ?? { width: k(50), height: k(48) };
       if (card.type === "document") {
-        const width = Math.max(file?.width ?? k(120), Math.ceil(wordWidth(card.title, DOC.font) + k(12)));
+        const width = Math.min(file?.width ?? taskSize.width, taskSize.width);
         // A compact file box can keep four units below the last line before the wave.
         const content = k(20) + docLines(card, width).length * DOC.line;
         return { width, height: Math.max(file?.height ?? 0, Math.ceil((content + (file ? 4 : 10)) / 0.74)) };
@@ -308,12 +315,19 @@ export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) =
         const width = Math.max(file?.width ?? 0, Math.ceil(lines.reduce((max, line) => Math.max(max, textWidth(line, "body", NOTE.size)), 30)) + 30);
         return { width, height: Math.max(file?.height ?? 0, wrapText(card.title, "body", NOTE.size, width - 24).length * NOTE.line + 18) };
       }
-      // A closed pool and a folded lane keep the width of the drawing.
-      if (card.type === "pool" || card.type === "lane") return { width: Math.max(k(120), Math.ceil(textWidth(card.title, "title", 28)) + 120), height: k(folded ? 36 : 50), elastic: true };
+      if (card.type === "pool" || card.type === "lane") {
+        // A tree presents the name as a leaf. Keep the ordinary width
+        // unless the layout stretches this strip across a workflow.
+        if (!card.container && !file) return {
+          width: taskSize.width, elastic: true,
+          height: Math.max(k(50), bandLines(card, taskSize.width - 30).length * 34 + 16),
+        };
+        return { width: Math.max(taskSize.width, Math.ceil(textWidth(card.title, "title", 28)) + 120), height: k(folded ? 36 : 50), elastic: true };
+      }
       if (card.type === "stage") return { width: k(120), height: k(50) };
-      // DI sets a minimum. Wrap sentences, but give an indivisible name its full width.
+      // Keep the automatic footprint, including for an unbroken identifier.
       const call = card.type === "call";
-      const width = Math.max(file?.width ?? (call ? k(108) : taskSize.width), Math.ceil(wordWidth(card.title, font) + k(14)));
+      const width = Math.min(file?.width ?? taskSize.width, call ? k(108) : taskSize.width);
       const lines = wrapText(card.title, "body", font - 3, width - k(12)).length;
       const hung = card.pins?.hung === true ? APP.overlap : 0;
       const icon = Object.hasOwn(TASK_ICON, card.type) && lines > 2 ? 28 : 0;
@@ -325,7 +339,7 @@ export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) =
       return { top: 48, right: 0, bottom: k(20), left: 0, least: tightest(card.title, "body", font) + 48 };
     },
     outside(card): Outside | undefined {
-      if (!(EVENT.has(card.type) || Object.hasOwn(GATEWAY, card.type) || PAGE.has(card.type) || card.type === "store") || card.title === "") return undefined;
+      if (!(EVENT.has(card.type) || Object.hasOwn(GATEWAY, card.type) || PAGE.has(card.type) || card.type === "store" || externalTaskName(card)) || card.title === "") return undefined;
       // At the positions of a file the title keeps the 90 px of BPMN tools; our layouts wrap it sooner.
       const size = font - 2, line = font + 2;
       const wrapped = (room: number): Outside => { const lines = wrapText(card.title, "body", size, room); return { lines, size, line, weight: 400, ink: own(card).label ?? t("labelText"), width: Math.ceil(lines.reduce((max, text) => Math.max(max, textWidth(text, "body", size)), 0)), height: lines.length * line }; };

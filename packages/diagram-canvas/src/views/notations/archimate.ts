@@ -95,13 +95,16 @@ function cardSize(source: Card, folded: boolean): Size {
   const card = source, s = subject(card);
   let box: Size = ARCHIMATE_CARD;
   // Each additional line grows the box, without changing the type or width.
-  // Stop if a slot cannot use extra height (e.g. a fixed label band).
-  let previous = Infinity;
+  // A taller box can restore the full title size, consuming the first
+  // increment. Compare missing space only at the same typography.
+  let previous = Infinity, titleSize = 0;
   for (;;) {
-    const missing = cardText(card, box, s, folded).laid.overflow
+    const { geo, overflow } = cardText(card, box, s, folded).laid;
+    const missing = overflow
       .filter(item => item.slot !== "kicker")
       .reduce((sum, item) => sum + Math.max(0, item.neededPx - item.allocatedPx), 0);
-    if (!missing || missing >= previous) break;
+    if (!missing || (geo.title.size === titleSize && missing >= previous)) break;
+    titleSize = geo.title.size;
     previous = missing;
     box = { ...box, height: box.height + missing };
   }

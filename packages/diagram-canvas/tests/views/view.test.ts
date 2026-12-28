@@ -2,10 +2,44 @@ import { describe, expect, it } from "vitest";
 import { createDocument, documentRef, entityRef, text, type SemanticDocument } from "@sentropic/diagram-core";
 import { processStageFixture6 } from "../../test-support/processStageFixtures.js";
 import { planView, serializeView, type Graph, type Shape } from "../../src/views/index.js";
-import { fixtureNotations, viewFixtures } from "../../src/views/fixtures/index.js";
+import { fixtureNotations, stressGraph, viewFixtures } from "../../src/views/fixtures/index.js";
 
 const options = { title: "Test", prefix: "one-" };
 const flat = (s: Shape): Shape[] => [s, ...(s.children ?? []).flatMap(flat)];
+
+for (const notation of fixtureNotations) {
+  it(`${notation} wraps class text vertically and applies a lower theme ceiling once`, async () => {
+    const draw = (title: string, maxDisplayScale?: number) => planView({
+      cards: [{ id: "book", type: "class", title, rows: [{ name: title }] }], links: [],
+    }, { ...options, layout: "class", notation, ...(maxDisplayScale && { maxDisplayScale }) });
+    const word = "Catalogue".repeat(12);
+    const short = await draw("Livre"), long = await draw(word);
+    const [box] = long.facts.boxes;
+    expect(box!.rect.width).toBe(short.facts.boxes[0]!.rect.width);
+    expect(box!.rect.height).toBeGreaterThan(short.facts.boxes[0]!.rect.height);
+    expect(long.maxDisplayScale).toBe(short.maxDisplayScale);
+    for (const slot of ["title", "row"]) {
+      const lines = flat(long.root).filter(node => node.attrs["data-slot"] === slot);
+      expect(lines.map(line => line.content).join("")).toBe(word);
+    }
+    expect((await draw(word, 1)).maxDisplayScale).toBe(long.maxDisplayScale);
+    const reduced = await draw(word, .31);
+    expect(reduced.maxDisplayScale).toBeCloseTo(long.maxDisplayScale / 2);
+    expect(reduced.root.attrs.width).toBeCloseTo(reduced.width * reduced.maxDisplayScale);
+  });
+}
+
+it("keeps long lane names within a BPMN tree leaf and the complete subtitle on folded ArchiMate cards", async () => {
+  const graph = stressGraph(true);
+  const tree = await planView(graph, { ...options, layout: "tree", notation: "bpmn" });
+  const rect = (id: string) => tree.facts.boxes.find(box => box.id === id)!.rect;
+  expect(rect("sales").x + rect("sales").width).toBeLessThan(rect("accounts").x);
+  expect(rect("sales").width).toBeLessThanOrEqual(rect("check").width);
+  const workflow = await planView(graph, { ...options, notation: "archimate", layout: "workflow", collapsed: ["accounts", "prepare"] });
+  const prepare = flat(workflow.root).find(n => n.attrs["data-card"] === "prepare")!;
+  expect(flat(prepare).filter(n => n.attrs["data-slot"] === "body").map(n => n.content).join(" "))
+    .toBe(graph.cards.find(c => c.id === "prepare")!.subtitle);
+});
 
 describe("host conformance", () => {
   for (const fixture of viewFixtures) for (const notation of fixtureNotations) {
@@ -18,6 +52,9 @@ describe("host conformance", () => {
       expect(serializeView(JSON.parse(JSON.stringify(open)))).toBe(svg);
       expect(svg).not.toMatch(/NaN|Infinity|undefined|<foreignObject/);
       const nodes = flat(open.root);
+      for (const label of nodes.filter(n => n.attrs["data-label"])) {
+        expect(Number(label.attrs["font-size"]) * open.maxDisplayScale).toBeGreaterThanOrEqual(11);
+      }
       const expected = fixture.graph.cards;
       const ids = nodes.filter(n => n.attrs["data-card"]).map(n => n.attrs["data-card"]);
       expect(ids.sort()).toEqual(expected.map(c => c.id).sort());

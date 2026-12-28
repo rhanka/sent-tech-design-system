@@ -1,5 +1,5 @@
 // Content, notation, layout: the three choices meet here, and nowhere else.
-import { cardDisplayScale, themedDisplayScale } from "../displayScale.js";
+import { cardDisplayScale, DEFAULT_EDGE_LABEL_SIZE, themedDisplayScale } from "../displayScale.js";
 import type { Card, CardPlan, CardSize, Graph, Insets, Layout, LayoutPlan, Link, Outside, Rect, Vec } from "./model.js";
 import type { NotationAdapter, Shape } from "./model.js";
 import { viewLabels } from "./labels.js";
@@ -16,7 +16,7 @@ export interface SceneOptions {
   readonly compactSteps?: boolean;
   readonly maxDisplayScale?: number | undefined;
   readonly pad?: number | undefined;
-  /** Text size of the link labels, in drawing units (18 by default). */
+  /** Requested label size in drawing units. Compact steps have their own phone typography. */
   readonly label?: number | undefined;
 }
 /** Geometry of the drawing, for the sweep. */
@@ -85,7 +85,8 @@ export function foldGraph(graph: Graph, collapsed: ReadonlySet<string>, labels: 
 const BAND = new Set(["lane", "pool"]);
 const ZERO: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 export function planScene(source: Graph, options: SceneOptions): ViewPlan {
-  const { adapter, labels, layout, label: text = 18 } = options;
+  const { adapter, labels, layout, label = DEFAULT_EDGE_LABEL_SIZE } = options;
+  const text = options.compactSteps ? label : Math.max(DEFAULT_EDGE_LABEL_SIZE, label);
   const parentIds = new Set(source.cards.map(card => card.parent));
   const normalized = { ...source, cards: source.cards.map(card => ({ ...card, container: parentIds.has(card.id) })) };
   const raw = layout.prepare?.(normalized) ?? normalized;
@@ -283,13 +284,13 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
     const { width, height } = plan.boxes.get(item.id)!;
     const leaf = !isOpen(item) && !stretched(item);
     const title = Math.max(0, ...plans.get(item.id)!.text.filter(t => t.slot === "title").map(t => t.size));
-    const fixedHeight = item.authored || item.pins?.size || item.pins?.fileSize;
+    const fixedHeight = item.authored || item.pins?.size || (item.pins?.placed && item.pins.fileSize);
     maxDisplayScale = Math.min(maxDisplayScale,
       cardDisplayScale(leaf ? width : 0, leaf && fixedHeight ? height : 0, title));
   }
   maxDisplayScale = themedDisplayScale(maxDisplayScale, options.maxDisplayScale);
   const root: Shape = {
-    tag: "svg", attrs: { xmlns: "http://www.w3.org/2000/svg", viewBox: [x, y, width, height].join(" "), width: width * maxDisplayScale, height: height * maxDisplayScale, role: "img", "aria-label": options.title, "font-family": "var(--st-font-sans, system-ui, sans-serif)" },
+    tag: "svg", attrs: { xmlns: "http://www.w3.org/2000/svg", viewBox: [x, y, width, height].join(" "), width: width * maxDisplayScale, height: height * maxDisplayScale, role: "img", "aria-label": options.title, "font-family": "var(--st-font-sans, system-ui, sans-serif)", "text-rendering": "geometricPrecision" },
     children: [{ tag: "title", attrs: {}, content: options.title }, ...body],
   };
   return {

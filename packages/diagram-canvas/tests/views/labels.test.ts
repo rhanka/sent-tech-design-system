@@ -1,6 +1,6 @@
 import { nearestFree } from "../../src/views/fileLabel.js";
 import { expect, it } from "vitest";
-import { files } from "../../src/views/fixtures/index.js";
+import { files, viewFixtures } from "../../src/views/fixtures/index.js";
 import { planView, readBpmn, serializeView } from "../../src/views/index.js";
 import { routeLinks } from "../../src/views/links.js";
 import { atlas } from "../../src/views/notations/atlas.js";
@@ -54,6 +54,19 @@ it("wraps between parallel messages before detaching a label", async () => {
     expect(label?.lines).toEqual(["avis de", "rupture"]);
     expect(label!.box.x + label!.box.width / 2).toBeCloseTo(points[0]!.x);
     expect(label!.box.x).toBeGreaterThan(plan.facts.links.find(l => l.id === "m1")!.points[0]!.x);
+  }
+});
+
+it("allows for a group border or two table markers without detaching relation labels", async () => {
+  for (const notation of ["simple", "atlas"] as const) {
+    for (const layout of ["architecture", "erd"] as const) {
+      const { graph, label } = viewFixtures.find(f => f.layout === layout)!;
+      const plan = await planView(graph, {
+        title: layout, prefix: "label-", layout, notation, label, locale: "fr",
+        collapsed: layout === "erd" ? ["t-commande"] : [],
+      });
+      expect(plan.facts.links.filter(link => link.label?.fallback)).toEqual([]);
+    }
   }
 });
 

@@ -71,8 +71,17 @@ Consecutive steps connect downwards across a 28 px gap, with extra room
 for labelled links. Open subprocesses and their folds use the same column.
 Lanes, pools, phases and authored grids retain their layout. An absent width selects the wide plan for export and server rendering.
 
+On desktop the SVG's intrinsic dimensions are its size at 100%. Keep
+them when embedding a small drawing. The engine derives each notation's
+ceiling from its leaf width, ordinary height and title size. The reference
+is an Atlas card at `diagramScene.maxDisplayScale` (460 × 200 at 0.62,
+with a 32-unit title). Text can add height to a leaf. Groups enclose
+their children. To reduce the ceiling, set
+`--st-component-diagramScene-maxDisplayScale` on the live reader or pass
+`maxDisplayScale` when preparing a static drawing.
+
 ```css
-main > svg { display: block; width: 100%; height: auto }
+main > svg { display: block; max-width: 100%; height: auto; margin-inline: auto }
 [data-toggle], [data-call] { cursor: pointer }
 [data-toggle]:focus-visible, [data-call]:focus-visible {
   outline: 3px solid var(--st-semantic-feedback-info)
@@ -287,8 +296,9 @@ positions follow the table above.
   names as outputs, for example `(onSelect)="select($event)"`. The application
   must match navigation against its own allowed ids. No URL is opened.
 * Tab reaches the toolbar, scroll region, cards, fold and call controls.
-  Enter and Space activate. Arrow keys pan. Plus and minus zoom, 0 fits
-  the width up to actual size, 1 restores one CSS pixel per world unit.
+  Enter and Space activate. Arrow keys pan. Plus and minus zoom. Press
+  0 to fit the drawing or 1 to return to 100%. The reader centres small
+  drawings and respects the same ceiling in full screen.
   Drag to pan, scroll on touch, use Ctrl + wheel to zoom. Fold focus follows
   the card. Changing the scene cancels an active drag.
 * The opt-in synchronous registry in `views/host` uses the same validation,

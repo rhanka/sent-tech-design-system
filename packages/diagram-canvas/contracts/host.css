@@ -39,6 +39,10 @@ st-diagram-view { display: block; min-width: 0 }
   height: auto;
   margin-inline: auto;
 }
+/* Keep both lines on their SVG baselines when fitting a wide flow on a phone. */
+@media (max-width: 600px) {
+  .st-diagramView-stage [data-card]:not([data-container]) [data-slot="kicker"] { text-rendering: geometricPrecision }
+}
 .st-diagramView-stage :is([data-card][tabindex], [data-toggle], [data-call]) { cursor: pointer }
 .st-diagramView-stage:focus-visible,
 .st-diagramView-stage [tabindex]:focus-visible,

@@ -28,7 +28,7 @@ for (const fixture of bpmnFixtures) {
     }
     if (fixture.id === "typed-tasks") expect(ids("data-icon")).toEqual(["manual", "message", "receive", "rule", "script", "service", "user"]);
     if (fixture.id === "unbroken-name") {
-      for (const card of shown) expect(inside(card.id).filter(s => s.tag === "text").map(s => s.content)).toEqual([card.title]);
+      for (const card of shown) expect(inside(card.id).filter(s => s.tag === "text").map(s => s.content).join("")).toBe(card.title);
     }
     if (fixture.id === "flow-name") expect(shapes.find(s => s.attrs["data-label"] === "a-b-flow")?.children?.map(c => c.content)).toEqual([undefined, "accepté"]);
     if (fixture.id === "attached-app") {
@@ -69,9 +69,11 @@ for (const fixture of bpmnFixtures) {
       case "lane-column":
       case "pool-strip": {
         const pool = fixture.id === "pool-strip";
-        const strip = inside(pool ? "p" : "l1").filter(s => s.tag === "rect")[1]!;
+        const band = inside(pool ? "p" : "l1");
+        const strip = band.filter(s => s.tag === "rect")[1]!;
         expect(strip.attrs.width).toBe(pool ? 66 : 88);
         expect(strip.attrs.fill).toContain(pool ? "--st-bpmn-poolFill" : "--st-bpmn-laneHeaderFill");
+        expect(band.find(s => s.attrs["data-slot"] === "title")?.attrs.transform).toMatch(/^rotate\(-90 /);
         break;
       }
       case "notched-flow":
@@ -183,8 +185,8 @@ it("rejects invalid DI numbers and unsupported XML declarations", async () => {
   await expect(readBpmn('<!DOCTYPE definitions><definitions/>')).rejects.toThrow(/DOCTYPE/);
 });
 
-it("grows automatic cards around an indivisible name and respects narrow DI on opening", async () => {
-  const title = "InternationalIdentifier".repeat(4);
+it("wraps unbroken names vertically and keeps narrow DI with an external caption on opening", async () => {
+  const title = "InternationalIdentifier".repeat(8);
   const graph: Graph = { cards: [
     { id: "task", type: "task", title }, { id: "doc", type: "document", title },
     { id: "call", type: "call", title }, { id: "app", type: "component", title, attach: "task" },
@@ -194,10 +196,16 @@ it("grows automatic cards around an indivisible name and respects narrow DI on o
   for (const plan of [await planView(graph, base), await planView(file, base), await planView(file, { ...base, layout: "file" })]) {
     const shapes = flat(plan.root);
     for (const box of plan.facts.boxes) {
-      if (plan.commands[0]?.layout === "workflow") expect(box.rect).toEqual(file.positions.boxes.get("a"));
-      else expect(box.rect.width).toBeGreaterThan(900);
-      const card = shapes.find(s => s.attrs["data-card"] === box.id)!;
-      expect(flat(card).filter(s => s.tag === "text").map(s => s.content)).toEqual([title]);
+      const opening = plan.commands[0]?.layout === "workflow";
+      if (opening) expect(box.rect).toEqual(file.positions.boxes.get("a"));
+      else {
+        expect(box.rect.width * plan.maxDisplayScale).toBeLessThanOrEqual(285.2);
+        expect(box.rect.height * plan.maxDisplayScale).toBeGreaterThan(124);
+      }
+      const caption = shapes.find(s => s.attrs[opening ? "data-outside" : "data-card"] === box.id)!;
+      const lines = flat(caption).filter(s => s.tag === "text").map(s => s.content);
+      expect(lines.length).toBeGreaterThan(1);
+      expect(lines.join("")).toBe(title);
     }
   }
   expect(file.positions.boxes.get("a")!.width).toBe(88);
