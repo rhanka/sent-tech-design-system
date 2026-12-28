@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Preact 0.2.3
+
+- `@sentropic/design-system-preact` 0.2.3 carries the same components and styles as the unpublished `preact-v0.2.2` tag. The release checks now wait for Chrome to close and retry profile removal after transient filesystem errors.
+
 ## Unreleased — Angular Modal defaults
 
 - **Breaking change.** An open Angular `Modal` now locks body scrolling and ignores backdrop clicks by default, matching React, Preact and Vue. To retain the previous behavior, set `[closeOnOutsideClick]="true" [lockScroll]="false"` on `<st-modal>` and handle `(close)`.
