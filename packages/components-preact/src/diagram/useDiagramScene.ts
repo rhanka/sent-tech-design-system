@@ -265,6 +265,7 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
     // Before the frame is measured (server render, hidden mount) the fit box
     // is the nominal 16:9 box of the layout target width.
     viewWidth: frameWidth ?? props.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
+    phoneLegendsBelowFrame: frameWidth === undefined ? "links" as const : "all" as const,
     windowHeight: state.windowHeight ?? Number.POSITIVE_INFINITY,
     architecture,
     portrait: narrowCards || undefined,

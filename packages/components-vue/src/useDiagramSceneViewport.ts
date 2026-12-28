@@ -255,6 +255,7 @@ export function useDiagramSceneViewport(
         : undefined);
     const sceneFitInput = computed(() => ({
         viewWidth: frameWidth.value ?? props.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
+        phoneLegendsBelowFrame: frameWidth.value === undefined ? "links" as const : "all" as const,
         windowHeight: windowHeight.value ?? Number.POSITIVE_INFINITY,
         architecture: architecture.value,
         ...(narrowCardsFit.value ? { portrait: true } : narrowLayout.value ? { narrowFrame: true } : {}),

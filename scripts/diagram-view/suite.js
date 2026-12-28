@@ -98,12 +98,7 @@ export async function suite(mount) {
     check(events.at(-1).join() === "navigate,payment", "navigate");
     arrow.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     check(events.slice(-2).every(e => e.join() === "navigate,payment"), "keyboard navigation");
-    control("Tout replier").click();
-    await next();
-    check(main.querySelector('[data-card="summary"]') && !main.querySelector("[role=alert]"), "flat process summary");
-    control("Tout déplier").click();
-    await next();
-    check(main.querySelector("[data-call]"), "restored call activity");
+    check(!control("Tout replier") && !control("Tout déplier"), "no fold control without containers");
     await show({ ...initial, notation: "bpmn", layout: "tree" });
     check(!main.querySelector(".st-diagramView-stage > svg") && main.querySelector("[role=alert]")?.textContent.includes("BPMN"), "unsupported BPMN layout");
     await show({ ...initial, locale: "en", collapsed: [], selected: "runtime", labels: { fit: "Frame" } });

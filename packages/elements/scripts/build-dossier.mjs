@@ -137,7 +137,11 @@ async function buildDossier(input, outDir, entryFileNames, { lazyPainters = fals
   let iconsStubbed = false;
   const buildResult = await build({
     ...dossierConfig,
-    define: lazyPainters ? { __ST_FOCUS_AUTO_LAYOUT_ONLY__: "true", __ST_FOCUS_SYNC_LAYOUT_ONLY__: "true" } : {},
+    define: lazyPainters ? {
+      __ST_FOCUS_AUTO_LAYOUT_ONLY__: "true",
+      __ST_FOCUS_SYNC_LAYOUT_ONLY__: "true",
+      __ST_FOCUS_DOSSIER__: "true",
+    } : {},
     plugins: [
       ...(lazyPainters
         ? [
@@ -435,6 +439,8 @@ for (const { key, entryCode } of painterSpecs) {
     root: packageDir,
     publicDir: false,
     logLevel: "warn",
+    // These chunks only paint Focus scenes. DiagramView uses the full painters.
+    define: { __ST_FOCUS_DOSSIER__: "true" },
     plugins: [
       {
         name: `focus-painter-bridge-${key}`,

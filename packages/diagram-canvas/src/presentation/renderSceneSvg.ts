@@ -26,6 +26,7 @@ import {
   sceneNodesOnPlane,
   sceneUsesFlowConnectors,
   type SceneLayoutInput,
+  type PhoneLegendsBelowFrame,
   type SceneNodeModel,
 } from './diagramSceneModel.js';
 import { PHONE_MAX_WIDTH } from '../layout/types.js';
@@ -59,6 +60,8 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
   title?: string;
   fitToWindow?: boolean;
   windowHeight?: number;
+  /** Choose which legends use the reader's full-width position below phone drawings. */
+  phoneLegendsBelowFrame?: PhoneLegendsBelowFrame;
   /** Optional lower diagramScene.maxDisplayScale token for a static theme. */
   maxDisplayScale?: number;
   /** Inspect the exact component geometry used for the nested SVG. */
@@ -76,7 +79,8 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
   const architecture = architectureLinks(input.document, input.view, input.hints, input.presentation, input.legacyConnectors);
   const {scale}=sceneNotation(input.document);
   const maxDisplayScale=sceneMaxDisplayScale(input.document,options.maxDisplayScale,result.fit.erdScale);
-  const viewport={architecture,maxDisplayScale,viewWidth:viewportWidth,windowHeight:options.windowHeight??900,fitToWindow:options.fitToWindow??false,...(scale===undefined?{}:{minReadableScale:scale.min}),...(result.fit.narrowCards?{portrait:true,...(input.minReadableScale===undefined||scale!==undefined?{}:{minReadableScale:input.minReadableScale})}:{})};
+  const viewport={architecture,maxDisplayScale,viewWidth:viewportWidth,windowHeight:options.windowHeight??900,fitToWindow:options.fitToWindow??false,...(scale===undefined?{}:{minReadableScale:scale.min}),...(result.fit.narrowCards?{portrait:true,...(input.minReadableScale===undefined||scale!==undefined?{}:{minReadableScale:input.minReadableScale})}:{}),
+    phoneLegendsBelowFrame: options.phoneLegendsBelowFrame ?? "none"};
   // sequence@1 paints its own time-space matrix: lifelines, message rows,
   // activations and frames are geometry, not routed connectors.
   if(input.document.profileRefs.length===1&&input.document.profileRefs[0]==='sequence@1'){

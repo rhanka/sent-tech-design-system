@@ -722,6 +722,8 @@
     // Before the frame is measured (server render, hidden mount) the fit
     // box is the nominal 16:9 box of the layout target width.
     viewWidth: frameWidth ?? targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
+    // Roles uses the measured frame before moving out of the drawing.
+    phoneLegendsBelowFrame: frameWidth === undefined ? "links" as const : "all" as const,
     windowHeight: windowHeight ?? Number.POSITIVE_INFINITY,
     architecture,
     ...(narrowCardsFit ? { portrait: true } : narrowLayout ? { narrowFrame: true } : {}),
@@ -1950,8 +1952,7 @@
     </div>
   </div>{#if scene?.linkLegend?.belowFrame}
     {@render automaticLegend(scene.linkLegend)}
-  {/if}
-  {#if scene?.processLegend?.belowFrame}
+  {/if}{#if scene?.processLegend?.belowFrame}
     {@render processLegend(scene.processLegend)}
   {/if}
   {#if editorPhase !== "idle"}

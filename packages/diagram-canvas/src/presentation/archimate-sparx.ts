@@ -21,6 +21,8 @@ import { toggleGlyph } from "./foldToggle.js";
 import { archimateFoldSide, foldToggleBox, CARD_GEOMETRY, type CardLineMeasure } from "./diagramCardModel.js";
 import { escapeXml as esc } from "./xmlEscape.js";
 
+declare const __ST_FOCUS_DOSSIER__: boolean;
+
 /**
  * World-unit anatomy of one card. The label tab reads its sizes and its padding from
  * `ARCHIMATE_ZONE_TAB`, which the layout engine reads too: the tab a route goes round, the barrier
@@ -267,8 +269,11 @@ function cardHeader(input: ArchimateSparxNodeInput, entity: Entity, visual: Arch
     input.type?.kickerLines ?? (base === g && one.kicker.size === g.kicker.size ? 2 : 1));
   const lines = Math.max(1, fit.lines.length);
   const geo = lines > 1 && one.kicker.size !== base.kicker.size ? geometryOf(base, input.type, lines) : one;
-  const band = Math.max(geo.icon, lines * geo.kicker.lineHeight) + 2 * geo.inset;
-  return { geo: input.paddedHeader && lines > 1 && band > geo.band ? { ...geo, band } : geo, kicker, fit, lines };
+  if ((typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) && input.paddedHeader && lines > 1) {
+    const band = Math.max(geo.icon, lines * geo.kicker.lineHeight) + 2 * geo.inset;
+    if (band > geo.band) return { geo: { ...geo, band }, kicker, fit, lines };
+  }
+  return { geo, kicker, fit, lines };
 }
 
 /** Height of a folded archimate@2 leaf card (same width, body hidden). */

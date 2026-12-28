@@ -25,6 +25,6 @@ export async function mountRoleFixture(framework, target, props) {
     const { renderSceneSvg } = await import('@sentropic/diagram-canvas/diagram-render');
     const { cardLineMeasurer } = await import('@sentropic/diagram-canvas/diagramCardModel');
     target.innerHTML = renderSceneSvg({ ...props, measureLines: cardLineMeasurer(), collapsed: [],
-      targetWidth: document.documentElement.clientWidth }).svg;
+      targetWidth: document.documentElement.clientWidth }, { phoneLegendsBelowFrame: "roles" }).svg;
   } else throw new Error(`Unknown framework: ${framework}`);
 }
