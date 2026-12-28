@@ -66,6 +66,7 @@ export function placeArchitectureLabels(
   measure: LineMeasurer = pinned,
   fixedCaptions = false,
   cleanWrap = false,
+  allowMeasuredCallouts = false,
 ) {
   const blocked = [...shapes, ...links.flatMap(link => link.head ? [link.head.box] : [])];
   const routes = new Map(links.map(link => [link.occurrence, runs(link)]));
@@ -148,12 +149,15 @@ export function placeArchitectureLabels(
     // even on a short straight with no room for two rounded turns.
     const crowded = portrait && best && best.lines.length > 3 && best.box.height > shaft / 2
       && (best.box.height > shaft || own.points.length > 2 || best.box.width + 4 * own.cornerRadius <= shaft);
-    if (best && (score >= 10_000 || (crosses && (composed || crowded)))) {
+    // A live font can leave no clear seat on a retained wide route. Use a
+    // readable callout instead of stacking fragments across another shaft.
+    const measuredCallout = crosses && !portrait && !composed && allowMeasuredCallouts;
+    if (best && (score >= 10_000 || (crosses && (composed || crowded || measuredCallout)))) {
       const routes = links.map(link => ({
         occurrence: link.occurrence, points: link.points, extraMargin: link.strokeWidth / 2,
         paintPoints: parseConnectorPath(connectorPath(link.points, link.cornerRadius, link.head?.pullbackWorld)),
       }));
-      const { onRoute: _onRoute, ...callout } = crowded ? options[0]! : best;
+      const { onRoute: _onRoute, ...callout } = crowded || measuredCallout ? options[0]! : best;
       const [cleared] = attachPortraitLabels([callout], routes, blocked, 10, own.cornerRadius, undefined, true);
       if (cleared) best = cleared;
     }

@@ -1,8 +1,8 @@
 {
   "componentId": "popper",
   "contractSource": "derived",
-  "digest": "sha256:819475f068126bc82eb490beb298eb42c491f236fee4f519b5732581dcd5a7d4",
-  "entryDigest": "sha256:0bf23f4c4a61947ca7991c9fcf899da50be9733d110406525d61d827596deb8c",
+  "digest": "sha256:83a779e2e5159c691504bcac371769a5f982699a1d2244eb853bf1e129c8c7d9",
+  "entryDigest": "sha256:c71b0cd287888eacb1555767acdb4759da93e44a5a69373c9a27b8d0a6083434",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -106,7 +106,7 @@
         "declarationPath": "packages/components-angular/dist/Popper.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "PopperProps",
-        "version": "0.41.2"
+        "version": "0.42.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -124,9 +124,9 @@
           "payload": {
             "enum": [
               "top",
-              "left",
               "right",
               "bottom",
+              "left",
               "top-start",
               "top-end",
               "bottom-start",
@@ -182,9 +182,9 @@
             "description": "Wanted placement of the panel relative to the anchor.",
             "enum": [
               "top",
-              "left",
               "right",
               "bottom",
+              "left",
               "top-start",
               "top-end",
               "bottom-start",
@@ -238,7 +238,7 @@
         "declarationPath": "packages/components-react/dist/Popper.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "PopperProps",
-        "version": "0.41.2"
+        "version": "0.42.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -370,7 +370,7 @@
         "declarationPath": "packages/components-svelte/dist/Popper.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PopperProps",
-        "version": "0.75.2"
+        "version": "0.76.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -534,7 +534,7 @@
         "declarationPath": "packages/components-vue/dist/Popper.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PopperProps",
-        "version": "0.68.1-next.0"
+        "version": "0.69.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

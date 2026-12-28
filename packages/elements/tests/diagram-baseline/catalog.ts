@@ -36,6 +36,7 @@ import organization from "../../../diagram-canvas/tests/fixtures/archimate-sparx
 import principles from "../../../diagram-canvas/tests/fixtures/archimate-sparx/principles.scene.json";
 // Inputs of the docs pages and of the Apps Script demo, frozen: their sources need the SvelteKit tsconfig.
 import docs from "./docs-scenes.json";
+import dataflowLegendLabels from "../../../../apps/docs/src/lib/diagram-scenes/dataflow-legend-labels.json";
 import erdCore from "../../../diagram-canvas/tests/fixtures/erd/erd-core-4.json";
 import erdHub from "../../../diagram-canvas/tests/fixtures/erd/erd-hub-12.json";
 import fiveZones from "../fixtures/diag-narrow-five-zones-dossier.json";
@@ -220,6 +221,15 @@ const erd = (scene: unknown) => {
 function r7ContractScenes(): BaselineScene[] {
   const lab = buildFoldClickScene();
   const { request } = docs;
+  const governance = {
+    ...docs.governance,
+    presentation: {
+      ...docs.governance.presentation,
+      // The live governance scene keeps the approved title layout on leaf cards.
+      entities: Object.fromEntries(Object.entries(docs.governance.presentation.entities)
+        .map(([id, entry]) => [id, entry.form === "card" ? { ...entry, completeTitle: false } : entry])),
+    },
+  };
   const emphasis = r7ConnectorsFixture(true) as unknown as { presentation: { relations: Record<string, { emphasis?: string }> } };
   for (const id of ["relation:r-dashed", "relation:r-dotted"]) emphasis.presentation.relations[id]!.emphasis = "emphasis";
   const compact = {
@@ -232,9 +242,9 @@ function r7ContractScenes(): BaselineScene[] {
     direct("r7-contract/compact-foldable-cards", "atlas", { document: request.document, presentation: compact }, true),
     direct("r7-contract/styles", "atlas", r7ConnectorsFixture(true) as unknown as Props),
     direct("r7-contract/emphasis", "atlas", emphasis as unknown as Props),
-    direct("r7-contract/governance", "atlas", docs.governance),
+    direct("r7-contract/governance", "atlas", governance),
     direct("r7-contract/lab", "atlas", lab as unknown as Props),
-    direct("r7-contract/governance-bridges", "atlas", { ...docs.governance, linkBridges: "on" }),
+    direct("r7-contract/governance-bridges", "atlas", { ...governance, linkBridges: "on" }),
   ];
 }
 
@@ -260,7 +270,11 @@ export function baselineScenes(): readonly BaselineScene[] {
     direct("erd/hub-12", "erd", erd(erdHub)),
     direct("process/stages-6", "process", { document: processStageFixture6(), presentation: EMPTY_PRESENTATION }),
     direct("process/stages-14", "process", { document: processStageFixture14(), presentation: EMPTY_PRESENTATION }),
-    direct("dataflow/docs", "process", { ...docs.dataflow, presentation: EMPTY_PRESENTATION }),
+    direct("dataflow/docs", "process", {
+      ...docs.dataflow,
+      presentation: EMPTY_PRESENTATION,
+      legendLabels: dataflowLegendLabels.en,
+    }),
     direct("state/example", "state", { document: stateExampleDocument(), presentation: EMPTY_PRESENTATION }),
     direct("sequence/docs", "sequence", docs.sequence),
   ];

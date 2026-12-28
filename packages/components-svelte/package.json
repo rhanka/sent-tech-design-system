@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/design-system-svelte",
-  "version": "0.75.2",
+  "version": "0.76.0",
   "license": "MIT",
   "type": "module",
   "publishConfig": {
@@ -84,7 +84,7 @@
     "@sentropic/design-system-review-core": "0.2.1",
     "@sentropic/design-system-rich-text": "0.1.1",
     "@sentropic/design-system-themes": "0.23.3",
-    "@sentropic/diagram-canvas": "0.36.0",
+    "@sentropic/diagram-canvas": "0.37.0",
     "@sentropic/graph": "0.5.0"
   },
   "peerDependencies": {
@@ -120,6 +120,7 @@
     "test:browser:decision-dossier": "node tests/browser/decision-dossier.browser.test.mjs",
     "test:browser:floating-comments": "node tests/browser/floating-comments.browser.test.mjs",
     "test:browser:erd-docs": "node tests/browser/erd-docs.browser.test.mjs",
+    "test:browser:diagram-bilingual": "node tests/browser/diagram-bilingual.browser.test.mjs",
     "test:browser:diagram-title": "node tests/browser/diagram-title.browser.test.mjs",
     "test:browser:ontology-docs": "node tests/browser/ontology-docs.browser.test.mjs",
     "test:dist": "node --conditions=svelte --test \"tests/packaging/*.test.mjs\"",
@@ -128,6 +129,7 @@
     "test:dev-mount:esbuild": "node tests/packaging/dev-mount.mjs --mode esbuild"
   },
   "devDependencies": {
+    "@fontsource-variable/inter": "5.2.8",
     "@lucide/svelte": "^0.562.0",
     "@sentropic/design-system-theme-dsfr": "0.2.2",
     "@sentropic/design-system-themes": "0.23.3",

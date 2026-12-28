@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { occurrenceRef } from "@sentropic/diagram-core";
+import { placeArchitectureLabels } from "../../src/presentation/architectureLabels.js";
 import { distanceToPolyline } from "../../src/geometry.js";
 import { connectorPath, parseConnectorPath } from "../../src/presentation/connectorPath.js";
 import { connectorStrokeWidth } from "../../src/presentation/connectorStyle.js";
@@ -250,4 +252,23 @@ it("fits the live font inside architecture pills when browser advances exceed th
     const ink = measureLines({ role: "edge-label", text, availableWidth: Infinity, allocatedLines: 1, folded: false });
     expect(pill.box.width).toBeGreaterThanOrEqual((ink.width + 12) * scale);
   }
+});
+
+it("moves a measured architecture pill to a callout only when allowed to leave its straight run", () => {
+  const id = occurrenceRef("r.measured");
+  const labels = [{
+    occurrence: id, lines: ["Service publication"], box: { x: 20, y: 40, width: 140, height: 22 },
+  }];
+  const links = [
+    { occurrence: id, pairKey: "a-b", points: [{ x: 20, y: 50 }, { x: 160, y: 50 }], strokeWidth: 3.5, cornerRadius: 16 },
+    { occurrence: "occurrence:r.foreign", pairKey: "c-d", points: [{ x: 0, y: 52 }, { x: 180, y: 52 }], strokeWidth: 3.5, cornerRadius: 16 },
+  ] as const;
+  const measure = cardLineMeasurer(sceneCardMeasure(defaultCardMeasure));
+  expect(placeArchitectureLabels(labels, links, [], 1, false, false, measure)[0]?.onRoute).toBe(true);
+  const [label] = placeArchitectureLabels(labels, links, [], 1, false, false, measure, false, false, true);
+  expect(label?.onRoute).toBeUndefined();
+  expect(label?.leader).toBeDefined();
+  const { x, y, width, height } = label!.box;
+  expect(segmentDistance({ left: x, right: x + width, top: y, bottom: y + height }, { x: 0, y: 52 }, { x: 180, y: 52 }))
+    .toBeGreaterThan(THEME_METRICS.labelMargin);
 });

@@ -553,9 +553,9 @@ export async function runProjectedChainFoldContract(
     arrowhead: "none",
     markerKind: "none",
   });
-  // Live legend update: single visible style hides `[data-scene-legend]`.
-  expect(view.container.querySelector("[data-scene-legend]")).toBeNull();
-  expect(innerFolded.legend).toBeNull();
+  // The surviving connector supplies the legend's only link row.
+  expect(innerFolded.legend?.entries.map((entry) => entry.key)).toEqual(["dotted:none:default"]);
+  expect(view.container.querySelector("[data-legend-style] .st-diagramSceneFigure-legendLabel")?.textContent).toBe("hands off");
 
   // 3. Unfold inner zone live: full restoration of geometry, 3 edges, `<path d>`, and 3-entry legend.
   await fireEvent.click(toggleFor(f.foldOccurrence)!);

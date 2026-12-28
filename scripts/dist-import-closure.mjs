@@ -1,5 +1,5 @@
 // Import packed packages with registry dependencies by default.
-// Verify can exercise an explicitly selected pair of co-developed packages.
+// Verify can exercise explicitly selected pairs of co-developed packages.
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -44,7 +44,9 @@ export function packWorkspace(workspace, destination) {
   return join(destination, result[0].filename);
 }
 
-export async function checkPackage(workspace, { workspaces = [], tarball, localSibling, log = console.log } = {}) {
+export async function checkPackage(workspace, {
+  workspaces = [], tarball, localSibling, localSiblings = new Map(), log = console.log,
+} = {}) {
   const temp = mkdtempSync(join(tmpdir(), 'sent-dist-import-'));
   try {
     const byName = new Map(workspaces.map(w => [w.manifest.name, w]));
@@ -53,16 +55,20 @@ export async function checkPackage(workspace, { workspaces = [], tarball, localS
     const siblings = [];
     const dependencies = {};
     const seen = new Set();
+    const visitedCheckout = new Set();
     function visit(manifest) {
       const identity = `${manifest.name}@${manifest.version}`;
-      if (seen.has(identity)) return;
-      seen.add(identity);
+      const checkout = manifest === workspace.manifest || byName.get(manifest.name)?.manifest === manifest;
+      const visited = checkout ? visitedCheckout : seen;
+      if (visited.has(identity)) return;
+      visited.add(identity);
       for (const [name, range] of Object.entries({ ...manifest.dependencies, ...manifest.optionalDependencies, ...manifest.peerDependencies })) {
         if (/^(?:file:|link:|workspace:|\.\.?\/)/.test(range)) throw new Error(`Non-registry dependency ${identity}: ${name}@${range}`);
         if (isPreactStudioPeer(manifest, name)) continue;
         const sibling = byName.get(name);
         if (sibling) {
-          const useCheckout = manifest === workspace.manifest && name === localSibling;
+          const useCheckout = (manifest === workspace.manifest && name === localSibling) ||
+            (checkout && localSiblings.get(manifest.name)?.has(name) === true);
           const published = useCheckout ? null : registryManifest(name, range, temp);
           if (published) {
             visit(published);
@@ -73,7 +79,7 @@ export async function checkPackage(workspace, { workspaces = [], tarball, localS
           if (!packed.has(name)) {
             packed.set(name, packWorkspace(sibling, temp));
             if (useCheckout) {
-              log(`CHECKOUT SIBLING ${name}@${range} (local npm pack for ${workspace.manifest.name})`);
+              log(`CHECKOUT SIBLING ${name}@${range} (local npm pack for ${manifest.name})`);
             } else {
               siblings.push(`${name}@${range}`);
               log(`UNPUBLISHED SIBLING ${name}@${range} (local npm pack; registry lookup returned no matching version)`);
@@ -155,16 +161,20 @@ async function main() {
   const workspaces = getOrderedWorkspaces(root).filter(w => !w.manifest.private);
   const targets = workspaces.filter(w => !selected || selected.has(w.name));
   if (!targets.length || selected && targets.length !== selected.size) throw new Error('Select existing publishable workspaces; an empty gate is an error');
-  const localArg = process.argv.find(arg => arg.startsWith('--local-sibling='));
-  const [consumer, sibling, extra] = localArg?.slice('--local-sibling='.length).split(':') ?? [];
-  if (localArg && (extra !== undefined || !targets.some(w => w.name === consumer && w.manifest.dependencies?.[sibling]) ||
-    !workspaces.some(w => w.name === sibling))) {
-    throw new Error('--local-sibling requires a selected consumer and a direct workspace dependency (consumer:sibling)');
+  const localSiblings = new Map();
+  for (const arg of process.argv.filter(arg => arg.startsWith('--local-sibling='))) {
+    const [consumer, sibling, extra] = arg.slice('--local-sibling='.length).split(':');
+    if (extra !== undefined || !workspaces.some(w => w.name === consumer && w.manifest.dependencies?.[sibling]) ||
+        !workspaces.some(w => w.name === sibling)) {
+      throw new Error('--local-sibling requires a direct workspace dependency (consumer:sibling)');
+    }
+    if (!localSiblings.has(consumer)) localSiblings.set(consumer, new Set());
+    localSiblings.get(consumer).add(sibling);
   }
   const failures = [];
   for (const workspace of targets) {
     console.log(`DIST IMPORT CLOSURE ${workspace.name}@${workspace.manifest.version}`);
-    try { await checkPackage(workspace, { workspaces, localSibling: workspace.name === consumer ? sibling : undefined }); }
+    try { await checkPackage(workspace, { workspaces, localSiblings }); }
     catch (error) { failures.push(workspace.name); console.error(error.message); }
   }
   if (failures.length) throw new Error(`Dist import closure failed: ${failures.join(', ')}`);

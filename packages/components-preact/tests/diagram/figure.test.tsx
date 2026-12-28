@@ -267,3 +267,21 @@ it.each(["diagramRenderedBounds.ts", "diagramFontMeasure.ts"])("%s is the Svelte
   const read = (path: string) => readFileSync(resolve(import.meta.dirname, path, file), "utf8");
   expect(read("../../src/diagram")).toBe(read("../../../components-svelte/src/lib"));
 });
+
+it("resolves page language and explicit locale for atlas controls, folds and accessible relationships", () => {
+  const previous = document.documentElement.lang;
+  document.documentElement.lang = "fr-CA";
+  try {
+    const view = mount({ labels: { fit: "Cadrage", legend: "Legend" } });
+    expect(view.getByRole("button", { name: "Zoom avant" })).toBeTruthy();
+    expect(view.getByRole("button", { name: "Cadrage" })).toBeTruthy();
+    expect(view.toggle(folds[0]).getAttribute("aria-label")).toMatch(/^Déplier /);
+    expect(view.query(".st-diagramSceneFigure-fallback").textContent).toContain("comprend");
+    view.update({ locale: "en-CA" });
+    expect(view.getByRole("button", { name: "Zoom in" })).toBeTruthy();
+    expect(view.query("figure").lang).toBe("en");
+    expect(view.toggle(folds[0]).getAttribute("aria-label")).toMatch(/^Expand /);
+  } finally {
+    document.documentElement.lang = previous;
+  }
+});

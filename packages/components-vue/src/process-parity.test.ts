@@ -2,7 +2,7 @@ import { mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { render, cleanup } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createDocument,
   createProcessFlowExtension,
@@ -410,4 +410,27 @@ describe("process@1 Svelte / Vue / static SVG parity (L1e)", () => {
       vueOff.unmount();
     }
   });
+});
+
+it("uses the process portrait glyph while a profile change is being laid out", async () => {
+  vi.stubGlobal("Worker", class { postMessage() {} terminate() {} });
+  const process = processFixture();
+  const props = {
+    document: createDocument({ documentId: process.documentId, profileRefs: [] }),
+    presentation: { contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN, entities: {}, legends: {}, categoryTokens: [] },
+    registry: m3ProfileRegistry,
+    bindings: shippedExecutorBindings,
+    labels: { portrait: true as const },
+  };
+  const vue = mount(VueFigure, { props, attachTo: document.body });
+  try {
+    expect(vue.attributes("data-scene-refused")).toBeDefined();
+    expect(vue.get(".st-diagramSceneFigure-portrait .lucide-smartphone")).toBeDefined();
+    await vue.setProps({ document: process });
+    expect(vue.attributes("data-scene-layout-pending")).toBe("");
+    expect(vue.get(".st-diagramSceneFigure-portrait .lucide-phone")).toBeDefined();
+  } finally {
+    vue.unmount();
+    vi.unstubAllGlobals();
+  }
 });

@@ -1,5 +1,5 @@
 import { useImperativeHandle, useMemo, useRef } from "preact/hooks";
-import { Maximize2, Minimize2, Minus, Phone, Plus, Scan } from "lucide-preact";
+import { Maximize2, Minimize2, Minus, Phone, Plus, Scan, Smartphone } from "lucide-preact";
 import {
   archimateEdgeFragments,
   archimateHeadLayer,
@@ -23,6 +23,8 @@ import {
   sceneLabelPillStyle,
   sceneNodesOnPlane,
   sceneTextRows,
+  resolveSceneLabels,
+  sceneUsesFlowConnectors,
   type DiagramSceneCamera,
   type DiagramSceneFigureLabels,
   type DiagramSceneFigureProps as SceneFigureContract,
@@ -131,13 +133,13 @@ export const DiagramSceneFigure = forwardRef<DiagramSceneFigureHandle, DiagramSc
   return (
     <figure className="st-diagramSceneFigure" aria-label={label ?? title} data-scene-refused={refusal}>
       {title === undefined ? null : <figcaption className="st-diagramSceneFigure-title">{title}</figcaption>}
-      <div className="st-diagramSceneFigure-frame"><Refusal code={refusal} /></div>
+      <div className="st-diagramSceneFigure-frame"><Refusal message={resolveSceneLabels(undefined, resolved.labels).unavailable(refusal)} /></div>
     </figure>
   );
 });
 
-function Refusal({ code }: { code: string }) {
-  return <p className="st-diagramSceneFigure-refused" role="alert">Diagram unavailable ({code})</p>;
+function Refusal({ message }: { message: string }) {
+  return <p className="st-diagramSceneFigure-refused" role="alert">{message}</p>;
 }
 
 const GLYPH_SIZE = "var(--st-component-button-anatomy-density-sm-fontSize)";
@@ -146,6 +148,7 @@ const CONTROL_GLYPH_SIZE = `var(--st-component-diagramScene-controlIconSize, ${G
 function SceneFigure({ figure, handle }: { figure: ResolvedSceneFigureProps; handle: ForwardedRef<DiagramSceneFigureHandle> }) {
   const state = useDiagramScene(figure);
   const { strings, scene, layout, pending, placement, zoom, readout, fit, animating, eased } = state;
+  const PortraitGlyph = sceneUsesFlowConnectors(figure.document.profileRefs) ? Phone : Smartphone;
   const { setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, getCamera } = state;
   useImperativeHandle(handle, () => ({ setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, getCamera }));
 
@@ -192,7 +195,7 @@ function SceneFigure({ figure, handle }: { figure: ResolvedSceneFigureProps; han
     pinch.current = undefined;
   }
 
-  const rows = useMemo(() => (scene === undefined ? [] : sceneTextRows(scene, figure.document, strings)), [scene, figure.document, strings.contains]);
+  const rows = useMemo(() => (scene === undefined ? [] : sceneTextRows(scene, figure.document, figure.labels)), [scene, figure.document, figure.labels]);
 
   return (
     <figure
@@ -205,6 +208,7 @@ function SceneFigure({ figure, handle }: { figure: ResolvedSceneFigureProps; han
         state.fallbackFullscreen && "st-diagramSceneFigure--fullscreenFallback",
         state.stackedHeader && "st-diagramSceneFigure--stackedHeader",
       )}
+      lang={state.figureLanguage}
       aria-label={figure.label ?? figure.title}
       data-zoom={zoom}
       data-zoom-readout={readout}
@@ -221,7 +225,7 @@ function SceneFigure({ figure, handle }: { figure: ResolvedSceneFigureProps; han
         <IconButton size="sm" variant="secondary" aria-label={strings.zoomOut} disabled={zoom <= fit.minZoom} onClick={zoomOut}>
           <Minus size={GLYPH_SIZE} aria-hidden="true" />
         </IconButton>
-        <output className="st-diagramSceneFigure-readout" aria-live="polite" aria-label={strings.zoomLevel(readout)}>{`${readout} %`}</output>
+        <output className="st-diagramSceneFigure-readout" aria-live="polite" aria-label={strings.zoomLevel(readout)}>{strings.zoomReadout(readout)}</output>
         <IconButton size="sm" variant="secondary" aria-label={strings.zoomIn} disabled={zoom >= fit.maxZoom} onClick={zoomIn}>
           <Plus size={GLYPH_SIZE} aria-hidden="true" />
         </IconButton>
@@ -232,7 +236,7 @@ function SceneFigure({ figure, handle }: { figure: ResolvedSceneFigureProps; han
         </Button>
         {strings.portrait === undefined ? null : (
           <Button size="sm" variant="secondary" className="st-diagramSceneFigure-portrait" aria-pressed={state.portraitActive} onClick={state.togglePortrait}>
-            <Phone size={CONTROL_GLYPH_SIZE} aria-hidden="true" />
+            <PortraitGlyph size={CONTROL_GLYPH_SIZE} aria-hidden="true" />
             <span>{strings.portrait}</span>
           </Button>
         )}
@@ -241,7 +245,7 @@ function SceneFigure({ figure, handle }: { figure: ResolvedSceneFigureProps; han
         </IconButton>
       </div>
       <div ref={state.frameRef} className="st-diagramSceneFigure-frame">
-        {layout.status === "refused" ? <Refusal code={layout.refusals[0]?.code ?? "refused"} /> : null}
+        {layout.status === "refused" ? <Refusal message={strings.unavailable(layout.refusals[0]?.code ?? "refused")} /> : null}
         {/* Focusable, so the keyboard reaches both the scroll (arrow keys) and the camera (+, −, 0). */}
         <div
           ref={state.viewportRef}
@@ -323,6 +327,7 @@ function SceneWorld({ figure, state, scene, opacity }: SceneWorldProps) {
           className="st-diagramSceneFigure-legend"
           aria-label={scene.linkLegend.title}
           data-scene-legend=""
+          lang={scene.legendLanguage}
           data-legend-anchor={scene.linkLegend.anchor}
           style={css(linkLegendBoxStyle(scene.linkLegend, opacity))}
         >
@@ -376,6 +381,7 @@ function SceneNode({ figure, state, scene, node, opacity }: SceneWorldProps & { 
       data-scene-occurrence={node.occurrence}
       data-scene-kind={node.kind}
       data-authored-legend={authoredLegend ? "" : undefined}
+      lang={authoredLegend ? scene.legendLanguage : undefined}
       style={css(`left:${rect.x}px;top:${rect.y}px;width:${rect.width}px;height:${rect.height}px${entering ? `;opacity:${opacity}` : ""}`)}
     >
       {content}
@@ -416,7 +422,7 @@ function nodeContent(figure: ResolvedSceneFigureProps, state: DiagramSceneState,
     completeText: (state.narrowCards && !state.architecture && !state.portraitActive && authoredGeometry === undefined) || undefined,
   });
   if (node.kind === "card") {
-    const projected = projectCardProps(node.presentation, { entityId: node.entity, resolveGlyph });
+    const projected = projectCardProps(node.presentation, { entityId: node.entity, resolveGlyph, profile: figure.document.entities[node.entity]?.profile });
     return projected.kind !== "card" ? null : (
       <DiagramCard
         {...projected.props}

@@ -15,7 +15,7 @@ const WHOLE = Number.MAX_SAFE_INTEGER;
 export function measureSceneBox(
   presentation: (EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned) | undefined, occurrence: OccurrenceRef,
   width: number | undefined, collapsed: boolean, measure: LineMeasurer, containerPadding?: number, completeText = false, fixedHeight?: number,
-  foldableCard = false,
+  foldableCard = false, profile?: string, rowHeight?: number,
 ) {
   const zone = presentation?.form === "container" || presentation?.form === "legend";
   const measured = new Map<string, LineLayout>();
@@ -41,7 +41,7 @@ export function measureSceneBox(
   const resolveGlyph = () => ({ face: "" });
   const projected = zone
     ? projectZoneProps(presentation, { entityId: occurrence, collapsed, ...(width === undefined ? {} : { width }), ...(containerPadding === undefined ? {} : { containerPadding }), toggleLabel: "toggle", resolveGlyph })
-    : projectCardProps(presentation, { entityId: occurrence, resolveGlyph });
+    : projectCardProps(presentation, { entityId: occurrence, resolveGlyph, profile });
   const props = projected.kind === "label" ? { entityId: occurrence, title: presentation?.text.title ?? "", body: [] } : projected.props;
   const fixedSize = supportsAuthoredGeometry && width !== undefined && fixedHeight !== undefined ? { width, height: fixedHeight } : undefined;
   const layout = projected.kind === "zone"
@@ -50,6 +50,7 @@ export function measureSceneBox(
         ...props,
         autoSize: true,
         ...(fixedSize && { fixedSize }),
+        ...(rowHeight === undefined ? {} : { height: rowHeight }),
         ...(foldableCard ? { toggle: { collapsed, label: "toggle" } } : {}),
         ...(foldableCard && collapsed ? { collapsed: true } : {}),
         completeText,
@@ -103,6 +104,7 @@ export function measureSceneBox(
     overflow: card.diagnostics.some(diagnostic => diagnostic.slot === "footer" && diagnostic.reason === "truncated"),
   } : undefined;
   return { width: layout.box.width, height: layout.box.height, header: measuredHeader,
+    grewForTitle: card?.grewForTitle,
     bodyWidth: card?.bodyWidth ?? innerWidth,
     footerWidth, cardFooter, footerReserve, diagnostics: layout.diagnostics };
 }

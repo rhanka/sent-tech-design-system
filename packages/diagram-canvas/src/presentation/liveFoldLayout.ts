@@ -7,6 +7,9 @@ import {
 } from "./diagramSceneModel.js";
 import { measureRequestKey, type FoldInput, type MeasuredLine, type WorkerReply, type WorkerRequest, type WorkerScene } from "./sceneLayoutWorker.js";
 
+declare const __ST_FOCUS_SYNC_LAYOUT_ONLY__: boolean;
+const supportsWorker = typeof __ST_FOCUS_SYNC_LAYOUT_ONLY__ === "undefined" || !__ST_FOCUS_SYNC_LAYOUT_ONLY__;
+
 interface LayoutPort {
   onmessage: ((event: { data: WorkerReply }) => void) | null;
   onerror: (() => void) | null;
@@ -62,6 +65,8 @@ export function createLiveFoldLayout(
   let revision = 0;
   let inputs: readonly unknown[] | undefined;
   let documentId: string | undefined;
+  let locale: SceneLayoutInput["locale"];
+  let hostLocale: SceneLayoutInput["hostLocale"];
   let narrowLayout = false;
   let orientations: SceneOrientations | undefined;
   let current: LayoutResult | undefined;
@@ -193,8 +198,10 @@ export function createLiveFoldLayout(
       measured.length = 0;
     }
     const narrow = isNarrowLayoutWidth(input.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH);
-    if (documentId !== input.document.documentId || narrowLayout !== narrow) {
+    if (documentId !== input.document.documentId || narrowLayout !== narrow || locale !== input.locale || hostLocale !== input.hostLocale) {
       documentId = input.document.documentId;
+      locale = input.locale;
+      hostLocale = input.hostLocale;
       narrowLayout = narrow;
       current = undefined;
       orientations = undefined;
@@ -202,15 +209,19 @@ export function createLiveFoldLayout(
     }
     if (inputs === undefined || keys.length !== inputs.length || keys.some((key, i) => !Object.is(key, inputs![i]))) {
       inputs = keys;
-      revision += 1;
-      packed = undefined;
-      plans = [];
+      if (supportsWorker) {
+        revision += 1;
+        packed = undefined;
+        plans = [];
+      }
       wanted = "";
       currentKey = undefined;
-      stopWarm();
-      close(foreground);
-      close(background);
-      foreground = background = undefined;
+      if (supportsWorker) {
+        stopWarm();
+        close(foreground);
+        close(background);
+        foreground = background = undefined;
+      }
       seeds.clear();
       results.clear();
     }
@@ -219,10 +230,12 @@ export function createLiveFoldLayout(
       wanted = key;
       // Keep the seed of this transition through worker completion and rerenders.
       wantedSeed = orientations;
-      stopWarm();
-      if (foreground?.id !== undefined) {
-        close(foreground);
-        foreground = undefined;
+      if (supportsWorker) {
+        stopWarm();
+        if (foreground?.id !== undefined) {
+          close(foreground);
+          foreground = undefined;
+        }
       }
     }
     const previousOrientation = reuseFoldSeed && seeds.has(key) ? seeds.get(key) : wantedSeed;
@@ -232,7 +245,7 @@ export function createLiveFoldLayout(
     const cacheKey = reuseFoldSeed ? key : warmKey;
     let result = (currentKey === cacheKey ? current : undefined) ?? results.get(cacheKey) ?? results.get(warmKey);
     if (result === undefined) {
-      if (!enabled || current === undefined) {
+      if (!supportsWorker || !enabled || current === undefined) {
         const measureLines = Object.assign((request: MeasureRequest) => exactMeasure(input, request),
           input.measureLines.version === undefined ? {} : { version: input.measureLines.version });
         result = layoutSync({ ...input, ...fold, measureLines });
@@ -274,7 +287,7 @@ export function createLiveFoldLayout(
   }
 
   function prewarm(input: SceneLayoutInput, presets: readonly (readonly SceneOccurrenceRef[])[], reuseFoldSeed: boolean) {
-    if (!enabled || current?.status !== "laid-out" || foreground?.id !== undefined || cancelWarm !== undefined) return;
+    if (!supportsWorker || !enabled || current?.status !== "laid-out" || foreground?.id !== undefined || cancelWarm !== undefined) return;
     const { entityOccurrences, groups } = current.view;
     const collapsed = new Set(input.collapsed);
     const candidates = [
@@ -332,8 +345,9 @@ export function createLiveFoldLayout(
   return {
     read,
     prewarm,
-    start() { enabled = true; changed(); },
+    start() { if (supportsWorker) { enabled = true; changed(); } },
     dispose() {
+      if (!supportsWorker) return;
       running = false;
       stopWarm();
       close(foreground);

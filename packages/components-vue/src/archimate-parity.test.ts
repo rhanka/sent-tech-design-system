@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { mount } from '@vue/test-utils';
-import { computed, nextTick, ref, shallowRef } from 'vue';
+import { createSSRApp, h, computed, nextTick, ref, shallowRef } from 'vue';
+import { renderToString } from "@vue/server-renderer";
 import { render, cleanup } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -235,7 +236,7 @@ describe('ArchiMate Vue/Svelte parity and unit contracts', () => {
     try {
       await nextTick();
       const tabAttr = view.element.querySelector('[data-archimate-tab]')?.getAttribute('data-archimate-tab');
-      const toggle = view.element.querySelector<HTMLElement>('.st-diagramArchimate-toggle')!;
+      const toggle = (view.element as Element).querySelector<HTMLElement>('.st-diagramArchimate-toggle')!;
       expect(tabAttr).toBeDefined();
       expect(toggle.matches('button.st-iconButton--sm.st-iconButton--ghost')).toBe(true);
       expect(toggle.querySelector('.lucide-minus')).not.toBeNull();
@@ -363,7 +364,7 @@ describe('ArchiMate Vue/Svelte parity and unit contracts', () => {
       await nextTick();
       // Active flow navigator proves steps.length > 0, so captureClick is active!
       expect(view.element.querySelector('.st-diagramSceneFigure-flowNavigator')).not.toBeNull();
-      const toggle = view.element.querySelector<HTMLButtonElement>('.st-diagramArchimate-toggle')!;
+      const toggle = (view.element as Element).querySelector<HTMLButtonElement>('.st-diagramArchimate-toggle')!;
       expect(toggle).not.toBeNull();
       expect(toggle.getAttribute('aria-expanded')).toBe('true');
 
@@ -373,7 +374,7 @@ describe('ArchiMate Vue/Svelte parity and unit contracts', () => {
       expect(onFoldChange.mock.calls[0]![1]).toEqual({ occurrence: 'occurrence:e.grp', collapsed: true });
       expect(onSelect).toHaveBeenCalledTimes(0);
 
-      const collapsedToggle = view.element.querySelector<HTMLButtonElement>('.st-diagramArchimate-toggle')!;
+      const collapsedToggle = (view.element as Element).querySelector<HTMLButtonElement>('.st-diagramArchimate-toggle')!;
       expect(collapsedToggle.getAttribute('aria-expanded')).toBe('false');
       expect(collapsedToggle.querySelector('.lucide-plus')).not.toBeNull();
       expect(view.element.querySelector('[data-archimate-zone="collapsed"][data-archimate-card]')).not.toBeNull();
@@ -383,11 +384,103 @@ describe('ArchiMate Vue/Svelte parity and unit contracts', () => {
       expect(onFoldChange.mock.calls[1]![1]).toEqual({ occurrence: 'occurrence:e.grp', collapsed: false });
 
       // Clicking the ArchiMate card emits selection exactly once.
-      view.element.querySelector<HTMLElement>('[data-scene-occurrence="occurrence:e.app"] .st-diagramArchimate-svg')!.click();
+      (view.element as Element).querySelector<HTMLElement>('[data-scene-occurrence="occurrence:e.app"] .st-diagramArchimate-svg')!.click();
       await nextTick();
       expect(onSelect).toHaveBeenCalledExactlyOnceWith({ entityId: 'entity:app' });
     } finally {
       view.unmount();
     }
   });
+});
+
+it("resolves the page language for automatic ArchiMate labels across Svelte and both Vue hosts", async () => {
+  const { document: source, presentation } = buildPureArchimateScene();
+  const props = {
+    document: source,
+    presentation: {
+      ...presentation,
+      entities: {
+        ...presentation.entities,
+        "occurrence:e.grp": { form: "container", anatomy: "v2", text: { title: "Application Layer" } },
+        "occurrence:e.app": { form: "card", anatomy: "v2", text: { title: "Core CRM" } },
+      },
+    } satisfies ScenePresentation,
+    registry: shippedSceneRegistry,
+    bindings: shippedSceneBindings,
+    labels: { fit: "Cadrage" },
+  };
+  const previous = document.documentElement.lang;
+  document.documentElement.lang = "fr-CA";
+  const svelteView = render(SvelteFigure, props);
+  const vueStandard = mount(VueFigure, { props, attachTo: document.body });
+  const vueNumbered = mount(VueFigure, { props: { ...props, flows: {} }, attachTo: document.body });
+  try {
+    await tick();
+    await nextTick();
+    const figures: readonly Element[] = [svelteView.container, vueStandard.element, vueNumbered.element];
+    for (const figure of figures) {
+      const kicker = (id: string) => Array.from(
+        figure.querySelectorAll(`[data-scene-occurrence="occurrence:e.${id}"] [data-archimate-role="kicker"]`), (node) => node.textContent,
+      ).join(" ");
+      expect(figure.querySelector('[aria-label="Diagramme"]')).toBeTruthy();
+      expect(figure.querySelector('[aria-label="Zoom avant"]')).toBeTruthy();
+      expect(figure.textContent).toContain("Cadrage");
+      expect(figure.textContent).toContain("Tout voir");
+      expect(kicker("app")).toBe("COMPOSANT APPLICATIF");
+      expect(kicker("svc")).toBe("APPLICATION SERVICE");
+      expect(kicker("grp")).toBe("REGROUPEMENT");
+      expect(figure.querySelector(".st-diagramSceneFigure-fallback")?.textContent).toContain("réalisation");
+      expect(figure.textContent).toContain("Core CRM");
+    }
+    await svelteView.rerender({ ...props, locale: "en-GB" });
+    await vueStandard.setProps({ locale: "en-GB" });
+    await vueNumbered.setProps({ locale: "en-GB" });
+    for (const figure of figures) {
+      expect(figure.querySelector('[aria-label="Zoom in"]')).toBeTruthy();
+      expect(figure.querySelector('[aria-label="Zoom avant"]')).toBeNull();
+      expect(figure.querySelector(".st-diagramSceneFigure-fallback")?.textContent).toContain("Realization");
+    }
+    document.documentElement.lang = "";
+    await svelteView.rerender({ ...props, locale: undefined });
+    await vueStandard.setProps({ locale: undefined });
+    await vueNumbered.setProps({ locale: undefined });
+    await tick();
+    await nextTick();
+    for (const figure of figures) {
+      expect(figure.querySelector(".st-diagramSceneFigure-fallback")?.textContent).toContain("realization");
+    }
+    document.documentElement.lang = "en-CA";
+    await tick();
+    await nextTick();
+    for (const figure of figures) {
+      expect(figure.querySelector(".st-diagramSceneFigure-fallback")?.textContent).toContain("Realization");
+    }
+  } finally {
+    svelteView.unmount();
+    vueStandard.unmount();
+    vueNumbered.unmount();
+    document.documentElement.lang = previous;
+  }
+});
+
+it("hydrates Vue in the declared host language before reading the page lang", async () => {
+  const props = { ...buildPureArchimateScene(), registry: shippedSceneRegistry, bindings: shippedSceneBindings, hostLocale: "fr_CA" };
+  const makeApp = () => createSSRApp({ render: () => h(VueFigure, props) });
+  const html = await renderToString(makeApp());
+  expect(html).toContain('aria-label="Zoom avant"');
+  const target = document.createElement("div");
+  target.innerHTML = html;
+  document.body.append(target);
+  const zoom = target.querySelector('button[aria-label="Zoom avant"]');
+  const app = makeApp();
+  app.mount(target);
+  try {
+    expect(target.querySelector('button[aria-label="Zoom avant"]')).toBe(zoom);
+    expect(target.querySelector("figure")?.lang).toBe("fr");
+    await nextTick();
+    expect(target.querySelector('button[aria-label="Zoom avant"]')).toBe(zoom);
+  } finally {
+    app.unmount();
+    target.remove();
+  }
 });

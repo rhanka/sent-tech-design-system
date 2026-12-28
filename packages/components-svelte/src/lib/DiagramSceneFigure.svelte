@@ -2,7 +2,7 @@
   import { createLiveFoldLayout } from "@sentropic/diagram-canvas/liveFoldLayout";
   import { getDiagramGlyph } from "./diagram-icons/registry.js";
   import { tick, untrack } from "svelte";
-  import { Maximize2, Minimize2, Minus, Phone, Plus, Scan } from "./lucide/index.js";
+  import { Maximize2, Minimize2, Minus, Phone, Plus, Scan, Smartphone } from "./lucide/index.js";
   import { getProfilePainter } from "@sentropic/diagram-canvas/profile-painters";
   import {
     drawElement,
@@ -33,7 +33,7 @@
   import DiagramLinkLayer from "./DiagramLinkLayer.svelte";
   import IconButton from "./IconButton.svelte";
   import { committedWorldScale, measureRenderedBounds, shouldRefitRenderedBounds } from "./diagramRenderedBounds.js";
-  import { measureRenderedSceneFont } from "./diagramFontMeasure.js";
+  import { measureRenderedSceneFont, type BrowserCardMeasure } from "./diagramFontMeasure.js";
   import Select from "./Select.svelte";
   import { DEFAULT_FLOW_TOKENS, type FlowTokens } from "@sentropic/diagram-canvas";
   import { INITIAL_FLOW_STATE, visibleOf, effectiveTarget, highlightOf, flowStateOf, reduce, describeTarget, announce, flowHitSize, stepChange, stepsOf, type FlowState, type FlowAction, type Visible, type StepChange, type EffectiveTarget, type FlowStrings } from "@sentropic/diagram-canvas/flowModel";
@@ -53,7 +53,12 @@
     connectorMarkerIds,
     DEFAULT_EDGE_CORNER_RADIUS,
     DEFAULT_EDGE_LABEL_SIZE,
-    DEFAULT_SCENE_LABELS,
+    resolveSceneLabels,
+    resolveSceneLocale,
+    resolveSceneEditorLabels,
+    sceneLabelOptions,
+    sceneUsesFlowConnectors,
+    type DiagramSceneFigureLabels as SharedSceneLabels,
     parseCssLengthPx,
     resolveEdgeLabelSizeToken,
     sceneContentSize,
@@ -127,46 +132,7 @@
    * and handlers only; a server render draws the scene at its fit in a
    * nominal 16:9 box.
    */
-  export interface DiagramSceneFigureLabels {
-    navigator: string;
-    step: string;
-    scenario: string;
-    count: string;
-    node: string;
-    previous: string;
-    next: string;
-    allScenarios: string;
-    /** Accessible name of the camera control group. */
-    controls: string;
-    zoomIn: string;
-    zoomOut: string;
-    /** Visible text of the fit / reset control (« Ajuster »). */
-    fit: string;
-    /** Visible text of the whole-scene fit control (« Tout voir »). */
-    viewAll?: string;
-    /** Visible text of the portrait phone-layout control (« Portrait 9:16 »). */
-    portrait?: string;
-    /** Accessible name of the fullscreen control (« Plein écran »). */
-    fullscreen?: string;
-    /** Visible text of the Edit control, shown only for an enabled editing capability (V01). */
-    edit?: string;
-    /** Visible text of the Done control, shown while an editor activation is live (V02). */
-    done?: string;
-    /** Local explanation shown when an editor import fails (V02); {message} is the error text. */
-    editorError?: (message: string) => string;
-    /** Accessible name of the readout, e.g. « Zoom 85 % ». */
-    zoomLevel: (percent: number) => string;
-    /** Accessible name of the scrollable drawing region. */
-    viewport: string;
-    expand: (title: string) => string;
-    collapse: (title: string) => string;
-    /** Templates for a generated folded footer. {n} is the direct member count. */
-    memberCount?: { one: string; other: string };
-    /** Localized fallback label for containment relations without an explicit edge label (DE-1b). */
-    contains?: string;
-    /** Heading for the automatic link-style legend strip (DE-2). */
-    legend?: string;
-  }
+  export type DiagramSceneFigureLabels = SharedSceneLabels;
 
   export interface DiagramSceneCamera {
     readonly zoom: number;
@@ -280,6 +246,10 @@
     compact?: boolean;
     /** Opt-in fit-to-window host framing (`max-height: calc(100vh - 24px)`, `max-width: 100%`, centred; DE-2 ask 9). Default `false` preserves `Z-3 / AC-23`. */
     fitToWindow?: boolean;
+    /** Generated labels use this language tag, then the page language, then English. */
+    locale?: string | undefined;
+    /** Host language available during SSR and hydration. */
+    hostLocale?: string | undefined;
     labels?: Partial<DiagramSceneFigureLabels>;
     iconBindings?: import("@sentropic/diagram-canvas/diagramSceneModel").SceneIconBindings;
     strictIcons?: boolean;
@@ -315,7 +285,6 @@
     editing?: DiagramSceneEditingCapability;
   }
 
-  const DEFAULT_LABELS = DEFAULT_SCENE_LABELS;
 
   const TOKEN_MAX_DISPLAY_SCALE = "--st-component-diagramScene-maxDisplayScale";
   const TOKEN_MIN_READABLE_SCALE = "--st-component-diagramScene-minReadableScale";
@@ -346,6 +315,8 @@
     label,
     compact = false,
     fitToWindow = false,
+    locale,
+    hostLocale,
     labels,
     resolveGlyph = getDiagramGlyph,
     iconBindings,
@@ -377,11 +348,25 @@
   const ownedCache = createLayoutCache();
   let publishedSize: DiagramSceneSize | undefined;
 
-  const strings = $derived({ ...DEFAULT_LABELS, ...labels });
+  let pageLanguage = $state<string>();
+  $effect(() => {
+    const root = figureEl?.ownerDocument.documentElement;
+    if (root === undefined) return;
+    const update = () => { pageLanguage = root.lang; };
+    update();
+    const observer = new MutationObserver(update);
+    observer.observe(root, { attributes: true, attributeFilter: ["lang"] });
+    return () => observer.disconnect();
+  });
+  const resolvedLocale = $derived(resolveSceneLocale(semanticDocument.profileRefs, locale, hostLocale ?? pageLanguage));
+  const strings = $derived(resolveSceneLabels(resolvedLocale, labels));
+  const textOptions = $derived(sceneLabelOptions(semanticDocument.profileRefs, labels, locale, hostLocale ?? pageLanguage));
   const flowOptions = $derived({ ...flows, countTemplate: strings.count });
   let flowTokens = $state.raw<FlowTokens>(DEFAULT_FLOW_TOKENS);
 
   /* ── editing capability (V01) and slot lifecycle (V02) ──────────── */
+
+  const editorStrings = $derived(resolveSceneEditorLabels(resolvedLocale, labels));
 
   // Effects never run on the server: this flag is the hydration witness that
   // gates the Edit control, so SSR and static markup stay byte-identical.
@@ -406,7 +391,7 @@
   // exit back to idle. A generation counter invalidates pending loads on
   // revocation, replacement or destruction (plan §4).
   let editorPhase = $state<"idle" | "loading" | "active">("idle");
-  let editorError = $state<string>();
+  let editorError = $state<{ text: string } | { label: "editorEntryUnavailable" | "editorSlotUnavailable" }>();
   let editorGeneration = 0;
   // Plain let, not $state: the attachment is an opaque external handle never
   // read in the template, and a deep reactive proxy would break #private
@@ -485,13 +470,13 @@
         if (generation !== editorGeneration || editorPhase !== "loading") return;
         if (loaded === null || typeof loaded !== "object" || typeof loaded.attach !== "function") {
           editorPhase = "idle";
-          editorError = "the editor entry resolved without an attach function";
+          editorError = { label: "editorEntryUnavailable" };
           return;
         }
         const slot = editorSlotEl;
         if (slot === undefined) {
           editorPhase = "idle";
-          editorError = "the editor slot is unavailable";
+          editorError = { label: "editorSlotUnavailable" };
           return;
         }
         // A synchronous throw from attach must not bypass the rejection handler:
@@ -509,7 +494,7 @@
         } catch (reason: unknown) {
           if (generation !== editorGeneration) return;
           editorPhase = "idle";
-          editorError = reason instanceof Error ? reason.message : String(reason);
+          editorError = { text: reason instanceof Error ? reason.message : String(reason) };
           return;
         }
         editorAttachment = attachment ?? undefined;
@@ -518,7 +503,7 @@
       (reason: unknown) => {
         if (generation !== editorGeneration) return;
         editorPhase = "idle";
-        editorError = reason instanceof Error ? reason.message : String(reason);
+        editorError = { text: reason instanceof Error ? reason.message : String(reason) };
       },
     );
   }
@@ -545,7 +530,7 @@
   const arrowId = "diagram-arrow-" + arrowInstance;
   const markerIds = connectorMarkerIds(arrowId);
   const maskId = "diagram-connector-mask-" + arrowInstance;
-  let browserMeasure = $state.raw<CardLineMeasure>();
+  let browserMeasure = $state.raw<BrowserCardMeasure>();
   let frameWidth = $state<number>();
   /** DS-1: the phone column width the Portrait 9:16 mode lays the scene out at. */
   const PORTRAIT_LAYOUT_WIDTH = 390;
@@ -562,7 +547,7 @@
     }
     return rest as H;
   }
-  const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1" || semanticDocument.profileRefs[0] === "state@1"));
+  const isFlowScene = $derived(sceneUsesFlowConnectors(semanticDocument.profileRefs));
   // sequence@1 is a time-space matrix, not a card scene: it paints its own SVG
   // from the shared geometry so the live host and renderSceneSvg stay identical.
   const isSequence = $derived(semanticDocument.profileRefs.length === 1 && semanticDocument.profileRefs[0] === "sequence@1");
@@ -635,9 +620,7 @@
     resolveGlyph,
     bindings,
     legend,
-    strings.legend,
-    strings.memberCount?.one,
-    strings.memberCount?.other,
+    JSON.stringify(textOptions),
     legendLabels,
     palette,
   ]);
@@ -660,8 +643,7 @@
     ...(supportsAuthoredGeometry && authoredGeometry !== undefined ? { authoredGeometry } : {}),
     ...(effectiveHints === undefined ? {} : { hints: effectiveHints }),
     ...(legend === undefined ? {} : { legend }),
-    ...(strings.legend === undefined ? {} : { legendTitle: strings.legend }),
-    ...(strings.memberCount === undefined ? {} : { memberCount: strings.memberCount }),
+    ...textOptions,
     ...(legendLabels === undefined ? {} : { legendLabels }),
     ...(palette === undefined ? {} : { palette }),
     metrics: effectiveMetrics,
@@ -770,8 +752,7 @@
       strictIcons,
       ...(depthParityStart === undefined ? {} : { depthParityStart }),
       ...(legend === undefined ? {} : { legend }),
-      ...(strings.legend === undefined ? {} : { legendTitle: strings.legend }),
-      ...(strings.memberCount === undefined ? {} : { memberCount: strings.memberCount }),
+      ...textOptions,
       ...(legendLabels === undefined ? {} : { legendLabels }),
       ...(palette === undefined ? {} : { palette }),
       resolveGlyph,
@@ -978,6 +959,8 @@
   // fading layers: no read happens while it runs, one happens when it settles.
   function readRenderedBounds(): void {
     if (frameEl === undefined || scene === undefined || animating) return;
+    const retry = browserMeasure?.refitOverflowingTitle?.(frameEl, scene);
+    if (retry) { browserMeasure = retry; return; }
     const readScale = committedWorldScale(frameEl, zoom);
     const strokeFloor = Math.min(DEFAULT_MIN_READABLE_SCALE, fit.minZoom, readScale);
     const bounds = measureRenderedBounds(frameEl, scene.bounds, zoom, strokeFloor);
@@ -1060,7 +1043,9 @@
     fittedFonts = ready;
     // A later scene can supply a card to measure within the same font load.
     if (useBrowserMeasure) {
-      browserMeasure = measureRenderedSceneFont(frameEl, scene, effectiveMeasure);
+      browserMeasure = measureRenderedSceneFont(frameEl, scene, effectiveMeasure, {
+        prewarm: foldPresets.length ? effectivePresentation : undefined,
+      });
     }
     if (fontsChanged) resetToFit();
     else if (browserMeasure === undefined) return;
@@ -1693,6 +1678,7 @@
   bind:this={figureEl}
   class={`st-diagramSceneFigure${compact ? " st-diagramSceneFigure--compact" : ""}${fitToWindow ? " st-diagramSceneFigure--fitToWindow" : ""}${fullscreen ? " st-diagramSceneFigure--fullscreen" : ""}${fallbackFullscreen ? " st-diagramSceneFigure--fullscreenFallback" : ""}`}
   class:st-diagramSceneFigure--stackedHeader={stackedHeader}
+  lang={locale !== undefined || hostLocale !== undefined || resolvedLocale === "fr" ? resolvedLocale : undefined}
   aria-label={label ?? title}
   data-zoom={zoom}
   data-layout-target={narrowLayout ? "narrow" : undefined}
@@ -1712,7 +1698,7 @@
       <Minus size="var(--st-component-button-anatomy-density-sm-fontSize)" aria-hidden="true" />
     </IconButton>
     <output class="st-diagramSceneFigure-readout" aria-live="polite" aria-label={strings.zoomLevel(readout)}>
-      {readout} %
+      {strings.zoomReadout(readout)}
     </output>
     <IconButton size="sm" variant="secondary" aria-label={strings.zoomIn} disabled={!canZoomIn} onclick={zoomIn}>
       <Plus size="var(--st-component-button-anatomy-density-sm-fontSize)" aria-hidden="true" />
@@ -1723,8 +1709,9 @@
       <span>{strings.viewAll}</span>
     </Button>
     {#if strings.portrait !== undefined}
+      {@const PortraitGlyph = isFlowScene ? Phone : Smartphone}
       <Button size="sm" variant="secondary" class="st-diagramSceneFigure-portrait" aria-pressed={portraitActive} onclick={() => { portrait = !portraitActive; }}>
-        <Phone size="var(--st-component-diagramScene-controlIconSize, var(--st-component-button-anatomy-density-sm-fontSize))" aria-hidden="true" />
+        <PortraitGlyph size="var(--st-component-diagramScene-controlIconSize, var(--st-component-button-anatomy-density-sm-fontSize))" aria-hidden="true" />
         <span>{strings.portrait}</span>
       </Button>
     {/if}
@@ -1740,9 +1727,9 @@
     <!-- The Edit/Done controls sit outside the Zoom group: they are not camera
          controls and must not inherit its accessible name. -->
     {#if editorPhase === "active"}
-      <Button size="sm" variant="secondary" class="st-diagramSceneFigure-done" onclick={finishEdit}>{strings.done}</Button>
+      <Button size="sm" variant="secondary" class="st-diagramSceneFigure-done" onclick={finishEdit}>{editorStrings.done}</Button>
     {:else}
-      <Button size="sm" variant="secondary" class="st-diagramSceneFigure-edit" disabled={editorPhase === "loading"} aria-busy={editorPhase === "loading"} onclick={requestEdit}>{strings.edit}</Button>
+      <Button size="sm" variant="secondary" class="st-diagramSceneFigure-edit" disabled={editorPhase === "loading"} aria-busy={editorPhase === "loading"} onclick={requestEdit}>{editorStrings.edit}</Button>
     {/if}
   {/if}
   {#if flowSteps.length > 0}
@@ -1763,7 +1750,7 @@
     <!-- m5: a refused layout draws visible text, not only the data attribute. -->
     {#if layoutResult.status === "refused"}
       <p class="st-diagramSceneFigure-refused" role="alert">
-        Diagram unavailable ({layoutResult.refusals[0]?.code ?? "refused"})
+        {strings.unavailable(layoutResult.refusals[0]?.code ?? "refused")}
       </p>
     {/if}
     <!-- The scrollable drawing region is focusable so the keyboard reaches
@@ -1863,6 +1850,7 @@
                 data-scene-occurrence={node.occurrence}
                 data-scene-kind={node.kind}
                 data-authored-legend={scene.r7Connectors && node.presentation?.form === "legend" ? "" : undefined}
+                lang={node.presentation?.form === "legend" ? scene.legendLanguage : undefined}
                 data-flow-state={stateOf(node.occurrence)}
                 style={`left:${rect.x}px;top:${rect.y}px;width:${rect.width}px;height:${rect.height}px${entering(node) ? `;opacity:${eased}` : ""}`}
               >
@@ -1932,6 +1920,7 @@
               <aside
                 class="st-diagramSceneFigure-legend"
                 aria-label={scene.linkLegend.title}
+                lang={scene.legendLanguage}
                 data-scene-legend=""
                 data-legend-anchor={scene.linkLegend.anchor}
                 style={linkLegendBoxStyle(scene.linkLegend, animating ? eased : undefined)}
@@ -1980,9 +1969,9 @@
     <div class="st-diagramSceneFigure-editorSlot" bind:this={editorSlotEl}></div>
   {/if}
   {#if editorError !== undefined}
-    <p class="st-diagramSceneFigure-editorError" role="alert">{strings.editorError(editorError)}</p>
+    <p class="st-diagramSceneFigure-editorError" role="alert">{editorStrings.editorError("text" in editorError ? editorError.text : editorStrings[editorError.label])}</p>
   {/if}
-  {#if scene}<div class="st-diagramSceneFigure-fallback">{#each sceneTextRows(scene, semanticDocument, strings) as row}<p>{row}</p>{/each}</div>{/if}
+  {#if scene}<div class="st-diagramSceneFigure-fallback">{#each sceneTextRows(scene, semanticDocument, labels) as row}<p>{row}</p>{/each}</div>{/if}
   {#if erdTable}<div class="st-diagramErd-fallback">{@html erdTable}</div>{/if}
   {#if processTable}<div class="st-diagramProcess-fallback">{@html processTable}</div>{/if}
   {#if dataFlowTable}<div class="st-diagramDataFlow-fallback">{@html dataFlowTable}</div>{/if}

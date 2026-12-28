@@ -9,14 +9,14 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ChatQuestion.svelte",
-      "version": "0.75.2"
+      "version": "0.76.0"
     }
   ],
   "description": {
     "en": "CLI question form: single or multiple choice, free text, cancel, and an \"Answer on the device\" fallback.",
     "fr": "Formulaire de question de la CLI : choix simple ou multiple, texte libre, annulation, repli « Réponds sur le poste »."
   },
-  "digest": "sha256:0bcbe6f338ea653fe6bba934b5a37af82fc22d30dc1ab9c159a6bfc996835127",
+  "digest": "sha256:5c13b48602ba155a18c2327e37e128a396eb4ae3a75485cf63bd2df4139af7d8",
   "displayName": "ChatQuestion",
   "format": "component-entry/v1",
   "frameworks": [

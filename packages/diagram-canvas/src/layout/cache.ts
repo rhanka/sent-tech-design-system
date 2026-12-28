@@ -170,7 +170,7 @@ export function createLayoutCache(config: LayoutCacheOptions = {}, initialPlans:
     const hasAuthoredLegend =
       r7Routing && Object.values(options.presentation?.entities ?? {}).some((entry) => entry.form === "legend");
     if (measured && (options.hints?.composition !== undefined || hasAuthoredLegend) && options.measureLines !== undefined) {
-      const legendProbe = measureLegendProbe(options.measureLines, options.legendTitle, options.legendLabels);
+      const legendProbe = measureLegendProbe(options.measureLines, options.legendTitle, options.legendLabels, options.legendLocale ?? options.legendHostLocale, options.legendMarks);
       options.measureLines.checkpoint?.();
       return digest + digestOf(canonicalise(legendProbe));
     }

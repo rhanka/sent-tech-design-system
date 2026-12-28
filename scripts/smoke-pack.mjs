@@ -524,7 +524,7 @@ const deepVerify = {
   },
   "@sentropic/design-system-elements": { closure: ["@sentropic/dataviz-core", "@sentropic/design-system-svelte"], peers: [] },
   "@sentropic/design-system-react": {
-    closure: ["@sentropic/design-system-themes", "@sentropic/design-system-tokens"],
+    closure: ["@sentropic/design-system-themes", "@sentropic/design-system-tokens", "@sentropic/diagram-canvas"],
     peers: [
       ["react", reactManifest.devDependencies.react],
       ["react-dom", reactManifest.devDependencies["react-dom"]],
@@ -545,7 +545,7 @@ const deepVerify = {
     peers: [["vue", vueManifest.devDependencies.vue]],
   },
   "@sentropic/design-system-angular": {
-    closure: ["@sentropic/design-system-themes", "@sentropic/design-system-tokens"],
+    closure: ["@sentropic/design-system-themes", "@sentropic/design-system-tokens", "@sentropic/diagram-canvas", "@sentropic/design-system-preact"],
     peers: [
       ["@angular/core", angularManifest.devDependencies["@angular/core"]],
       // @angular/compiler is an OPTIONAL peer of @angular/core and a real

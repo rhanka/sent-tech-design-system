@@ -92,7 +92,11 @@ function jsxProps(checker: ts.TypeChecker, componentName: string, component: ts.
       for (const field of branch.getProperties()) {
         if (["ref", "key", "children", "className"].includes(field.name)) continue;
         const name = field.name === "readOnly" ? "readonly" : field.name;
-        const own = field.declarations?.find(d => !d.getSourceFile().isDeclarationFile);
+        // Canvas declares the shared figure inputs. Include those declarations
+        // in the comparison, along with the props defined in the JSX sources.
+        const own = field.declarations?.find(d =>
+          !d.getSourceFile().isDeclarationFile || /\/diagram-canvas\/dist\//.test(d.getSourceFile().fileName)
+        );
         if (!own) {
           // Angular explicitly forwards some native inputs (aria-label, disabled, etc.).
           if (inputs?.has(name) && !props.has(name)) props.set(name, "native");
@@ -199,6 +203,12 @@ export function readPorts(packages: string): Components[] {
   const program = ts.createProgram(files, {
     target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.NodeNext,
     jsx: ts.JsxEmit.ReactJSX, strict: true, skipLibCheck: true, types: [],
+    // Angular indexes the Preact export for each figure input. Resolve the
+    // shared types from this checkout even when the shard has no sibling dists.
+    paths: {
+      "@sentropic/design-system-preact": [files[1]!],
+      "@sentropic/diagram-canvas/diagramSceneModel": [join(packages, "diagram-canvas/src/presentation/diagramSceneModel.ts")],
+    },
   });
   const checker = program.getTypeChecker();
   const catalogs = files.map((): Components => new Map());

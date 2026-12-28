@@ -237,6 +237,7 @@ export interface CardPresentationInput extends LegacyFooterCaption, AnatomyPinne
     readonly footer?: string;
   };
   readonly icon?: string;
+  readonly completeTitle?: boolean;
   readonly categoryRef?: string;
   /** Neutral status prop: drawn as a dashed border, independent of tint. */
   readonly proposed?: boolean;
@@ -329,10 +330,13 @@ export interface DiagramCardTonePaint {
 export interface DiagramCardProps extends LegacyFooterCaption {
   /** Wrap every populated slot and grow the card vertically for portrait layout. */
   readonly completeText?: boolean;
+  /** Wrap the full title of a scene card, growing its height if needed. */
+  readonly completeTitle?: boolean;
   /** Fold a leaf card to its header-only box (same width, body and footer hidden). */
   readonly collapsed?: boolean;
   /** Legacy sizing hints; component cards keep the fixed token geometry (A14). */
   readonly autoSize?: boolean;
+  /** Measured scene height, a floor for wrapped leaf cards, never a wrapping budget. */
   readonly height?: number;
   /** Exact occurrence dimensions when the scene owns placement. */
   readonly fixedSize?: { readonly width: number; readonly height: number };
@@ -415,6 +419,7 @@ export type CardResolveResult =
   | { readonly kind: "label" };
 
 export interface ProjectCardOptions {
+  readonly profile?: string | undefined;
   readonly entityId: string;
   readonly toggle?: DiagramCardToggle;
   readonly resolveGlyph?: (name: string) => DiagramGlyphPaths | undefined;
@@ -464,6 +469,8 @@ export function projectCardProps(
         : { kicker: presentation.text.kicker }),
       title,
       body: bodyLines,
+      ...((presentation.completeTitle ?? (opts.profile === "generic@2" && !presentation.fixedComponent
+        && !presentation.titlePriority && !presentation.legacyFooterCaption)) ? { completeTitle: true } : {}),
       ...(presentation.fixedComponent ? { preferAtomic: true } : {}),
       ...(detailCount === 0 ? {} : { detailCount }),
       ...(presentation.text.footer === undefined || presentation.text.footer === ""
@@ -509,12 +516,16 @@ export interface CardMeasuredText {
   readonly lineHeight?: number;
 }
 
-export type CardLineMeasure = (
-  text: string,
-  role: "kicker" | "title" | "body" | "footer",
-  availableWidth: number,
-  allocatedLines: number,
-) => CardMeasuredText;
+export type CardLineMeasure = {
+  (
+    text: string,
+    role: "kicker" | "title" | "body" | "footer",
+    availableWidth: number,
+    allocatedLines: number,
+  ): CardMeasuredText;
+  /** Mounted scene hosts can measure the connector face at its base size. */
+  readonly edgeLabel?: (text: string, availableWidth: number, allocatedLines: number) => CardMeasuredText;
+};
 
 /** The same deterministic wrapper with widths supplied by a mounted host. */
 export function createCardMeasure(
@@ -557,11 +568,12 @@ export function createCardMeasure(
 export function sceneCardMeasure(measure: CardLineMeasure): CardLineMeasure {
   const version = (measure as { readonly version?: string }).version;
   if (version?.endsWith(":scene-wrap") || measure("Mm09", "body", 1000, 1).lineWidths === undefined) return measure;
-  return createCardMeasure((text, role) => {
+  const wrapped = createCardMeasure((text, role) => {
     const measured = measure(text, role, Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER);
     const width = Math.max(0, ...(measured.lineWidths ?? [text.length * CARD_GEOMETRY[role].size]));
     return measure === defaultCardMeasure ? (width === 0 ? 0 : (width - 2) * CARD_FALLBACK_WIDTH_FACTOR + 2) : width;
   }, `${version ?? "inter-fallback-1.12-v2"}:scene-wrap`, true, role => measure("Mg", role, 1000, 1).lineHeight);
+  return measure.edgeLabel === undefined ? wrapped : Object.assign(wrapped, { edgeLabel: measure.edgeLabel });
 }
 
 /**
@@ -881,11 +893,9 @@ export interface CardLineLayout {
  * widest emitted line, `height` the line count at the role's line box, and
  * `overflow` reports a too-wide line or a line-count overflow.
  *
- * The edge label has its own size (`EDGE_LABEL_GEOMETRY`, 18 px on 22 px):
- * it is the body face scaled by 18/24. The injected measure only knows the
- * four card roles, so the label is wrapped as body text in a width scaled up
- * by 24/18 and its line widths are scaled back down — advances are linear in
- * the font size, so this is the 18 px measurement.
+ * The edge label has its own size (`EDGE_LABEL_GEOMETRY`, 18 px on 22 px).
+ * Without mounted connector metrics, scale the pinned 24 px body measurement
+ * to that size. Flow badges continue to use the body face.
  */
 export function cardLineMeasurer(
   measure: CardLineMeasure = defaultCardMeasure,
@@ -898,8 +908,11 @@ export function cardLineMeasurer(
     if (request.role === "edge-label" || request.role === "flow-badge") {
       const labelSize = request.role === "flow-badge" ? FLOW_BADGE_GEOMETRY.size : EDGE_LABEL_GEOMETRY.size;
       const labelHeight = request.role === "flow-badge" ? FLOW_BADGE_GEOMETRY.lineHeight : EDGE_LABEL_GEOMETRY.lineHeight;
-      const scale = labelSize / CARD_GEOMETRY.body.size;
-      const label = measure(request.text, "body", request.availableWidth / scale, request.allocatedLines);
+      const edgeMeasure = request.role === "edge-label" ? measure.edgeLabel : undefined;
+      const scale = edgeMeasure === undefined ? labelSize / CARD_GEOMETRY.body.size : 1;
+      const label = edgeMeasure === undefined
+        ? measure(request.text, "body", request.availableWidth / scale, request.allocatedLines)
+        : edgeMeasure(request.text, request.availableWidth, request.allocatedLines);
       return {
         lines: label.lines,
         width:
@@ -1110,6 +1123,8 @@ export function zoneDescriptionOf(text: { readonly body?: string | undefined; re
 export interface CardLayout {
   readonly icon: { readonly name: string; readonly glyph: DiagramGlyphPaths };
   readonly box: { readonly width: number; readonly height: number };
+  /** Only intrinsic title growth can ask the other cards on this row to align. */
+  readonly grewForTitle?: true;
   readonly contentTop: number;
   readonly contentRight: number;
   readonly iconBox?: { readonly x: number; readonly y: number; readonly size: number };
@@ -1255,12 +1270,17 @@ function completeCardBox(
   return { width, height: Math.max(base.height, Math.ceil(needed)) };
 }
 
+function truncated(layout: CardLayout, slot: "title" | "body"): boolean {
+  return layout.diagnostics.some(d => d.slot === slot && d.reason === "truncated");
+}
+
 function layoutCardAt(
   props: DiagramCardProps,
   measure: CardLineMeasure,
   anatomy: DiagramAnatomy | undefined,
   align: "left" | "center",
   originSlot = false,
+  recoverTitle?: CardLayout,
 ): CardLayout {
   const icon = props.icon ?? "base";
   const suppressed = icon === "none";
@@ -1288,6 +1308,11 @@ function layoutCardAt(
   // text then starts at the content inset and no space is reserved.
   const hasIcon = !suppressed && props.icon !== undefined && props.iconGlyph !== undefined;
   const toggle = props.toggle !== undefined;
+  // If both slots overflowed, give them one standard width increment
+  // before growing vertically. A title alone uses the existing card.
+  if (recoverTitle && truncated(recoverTitle, "body")) {
+    base = { ...base, width: base.width + COMPLETE_CARD_GEOMETRY.widthStep };
+  }
   // Owner 02/12 — a complete box (folded container) sizes itself to hold its
   // full text; every other card keeps the frozen anatomy box.
   const complete = props.complete !== undefined && !fixedSize;
@@ -1390,7 +1415,9 @@ function layoutCardAt(
     }
     titleBudget = budgetWith(reservedBodyLines - yieldedBodyLines, kickerTexts.length - yieldedKickerLines);
   }
-  const titleTexts = fitSlot(props.title, "title", headerTextWidth, titleBudget);
+  const titleTexts = recoverTitle
+    ? wrapCompleteSlot(props.title, "title", headerTextWidth, measure)
+    : fitSlot(props.title, "title", headerTextWidth, titleBudget);
   // Re-fit the yielding slots against their reduced budgets so they ellipsize
   // instead of overflowing into the title's lines.
   const fittedKickerTexts = yieldedKickerLines > 0
@@ -1444,14 +1471,31 @@ function layoutCardAt(
   }
   const bodySlot = subtitleMode ? "collapsed-subtitle" : "body";
   const bodySourceText = props.body.join("\n");
-  const completeBody = !collapsed && props.completeText ? wrapCompleteSlot(bodySourceText, "body", bodyWidth, measure) : undefined;
-  const completeHeight = bodyY + (completeBody?.length ?? 0) * bodyHeight
+  // A normal two-line heading keeps the ordinary body allocation. For
+  // longer headings remeasure the complete body before moving the footer.
+  const completeBody = !collapsed && (props.completeText || (recoverTitle && titleTexts.length > g.allocatedLines.title))
+    ? wrapCompleteSlot(bodySourceText, "body", bodyWidth, measure) : undefined;
+  const completeHeight = bodyY + (completeBody?.length ?? recoverTitle?.body.length ?? 0) * bodyHeight
     + (props.footer === undefined
       ? g.borderWidth + g.padding
       : footerReserve + extraFooterLines * footerHeight);
-  const height = collapsed
+  const naturalHeight = collapsed
     ? contentTop + headerBlockHeight + g.padding + g.borderWidth
-    : fixedSize?.height ?? (props.completeText ? Math.max(g.height, props.height ?? 0, completeHeight) : g.height + extraFooterLines * footerHeight);
+    : fixedSize?.height ?? (props.completeText
+      ? Math.max(g.height, completeHeight)
+      : Math.max(g.height + extraFooterLines * footerHeight, recoverTitle ? Math.ceil(completeHeight) : 0));
+  // The scene passes the seated height to every painter. Keep the original
+  // slot budgets so extra space cannot change the fallback anatomy or width.
+  const rowCard = props.completeTitle && !complete && !collapsed && !fixedSize;
+  const height = rowCard || (props.completeText && !collapsed && !fixedSize)
+    ? Math.max(naturalHeight, props.height ?? 0) : naturalHeight;
+  // Portrait already wraps every slot on its first pass. Only count growth
+  // that would disappear with the title back inside its original budget.
+  const extraTitleHeight = Math.min((titleTexts.length - titleBudget) * titleHeight,
+    headerBlockHeight - (hasIcon ? g.iconSize : 0));
+  const grewForTitle = rowCard && (recoverTitle
+    ? naturalHeight > recoverTitle.box.height
+    : props.completeText && completeHeight > g.height && completeHeight - extraTitleHeight <= g.height);
   const footerBottom = height - g.borderWidth - g.footerBottomInset;
   // Footer: wrapped as measured (never joined back), pinned bottom-up — the
   // last line's box bottom sits at footerBottom; the rule stays ruleMargin
@@ -1479,7 +1523,7 @@ function layoutCardAt(
   // Title priority: the body area already reflects the title's real line
   // count through headerBlockHeight; a body that yielded its reserve is
   // ellipsized into whatever area remains, with reason "title-priority".
-  const bodyBudget = collapsed ? 0 : Math.max(0, Math.floor((bodyAreaBottom - bodyY) / bodyHeight));
+  const bodyBudget = collapsed ? 0 : Math.max(0, Math.floor((bodyAreaBottom - bodyY - (height - naturalHeight)) / bodyHeight));
   const bodyTexts = collapsed ? [] : completeBody ?? fitSlot(bodySourceText, "body", bodyWidth, bodyBudget, bodySlot,
     yieldedBodyLines > 0 ? "title-priority" : "truncated");
   // The line block is centred vertically inside the remaining body area on
@@ -1528,6 +1572,7 @@ function layoutCardAt(
   return {
     icon: { name: props.icon!, glyph: props.iconGlyph! },
     box: { width: g.width, height },
+    ...(grewForTitle ? { grewForTitle: true } : {}),
     contentTop,
     contentRight,
     ...(iconBox === undefined ? {} : { iconBox }),
@@ -1564,20 +1609,26 @@ export function layoutCard(props: DiagramCardProps, measure: CardLineMeasure): C
   const align = resolveDiagramAlign(props.anatomy, props.align);
   const primary = layoutCardAt(props, measure, props.anatomy, align);
   if (supportsAuthoredGeometry && props.fixedSize) return primary;
+  const overflow = (d: CardDiagnostic) => d.code === "card-overflow";
   // The Focus component gate identifies v1 by its exact 460 × 200 footprint.
   // Retry only when the original type would grow the box or lose copy.
   if (props.preferAtomic && props.anatomy === "v1" && props.footer && !props.complete && !props.legacyFooterCaption
-    && (primary.box.height > CARD_GEOMETRY.height || primary.diagnostics.some(d => d.code === "card-overflow"))) {
+    && (primary.box.height > CARD_GEOMETRY.height || primary.diagnostics.some(overflow))) {
     const compact = layoutCardAt({ ...props, completeText: true }, measure, "v1", align, true);
-    if (compact.box.height === CARD_GEOMETRY.height && !compact.diagnostics.some(d => d.code === "card-overflow")) return compact;
+    if (compact.box.height === CARD_GEOMETRY.height && !compact.diagnostics.some(overflow)) return compact;
   }
-  if (props.completeText || props.anatomy !== "v2") return primary;
+  // Spend the available width before growing vertically at the theme size.
+  if (props.completeText || props.anatomy !== "v2") {
+    return props.completeTitle && truncated(primary, "title")
+      ? layoutCardAt(props, measure, props.anatomy, align, false, primary) : primary;
+  }
+  const v2Overflows = primary.diagnostics.filter(overflow);
   if (props.complete !== undefined) {
     // Owner 02/12: a complete (folded container) v2 box stays compact only
     // when its full text fits the compact box untouched; otherwise it falls
     // back per box to the v1 complete box — never to a shortened slot.
     const fits = primary.box.width <= CARD_GEOMETRY_V2.width && primary.box.height === CARD_GEOMETRY_V2.height
-      && !primary.diagnostics.some((diagnostic) => diagnostic.code === "card-overflow");
+      && v2Overflows.length === 0;
     if (fits) return primary;
     const fallback = layoutCardAt(props, measure, "v1", "left");
     return {
@@ -1589,9 +1640,11 @@ export function layoutCard(props: DiagramCardProps, measure: CardLineMeasure): C
       ],
     };
   }
-  const v2Overflows = primary.diagnostics.filter((diagnostic) => diagnostic.code === "card-overflow");
   if (v2Overflows.length === 0) return primary;
   const fallback = layoutCardAt(props, measure, "v1", "left");
+  if (props.completeTitle && truncated(fallback, "title")) {
+    return { ...layoutCardAt(props, measure, "v1", "left", false, fallback), anatomyFallback: "v1" };
+  }
   // A title-priority yield on the v1 box keeps the title whole: it is not a
   // blocking overflow, so the compact box's overflow still maps to the
   // informational fallback-v1 reason. Only a real truncation on v1 blocks.

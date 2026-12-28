@@ -138,6 +138,28 @@ test('Preact checks every required dependency and leaves only Studio to the sepa
   }
 });
 
+for (const port of ['react', 'angular']) {
+  test(`${port} builds the diagram dependencies and rejects unpublished siblings before release`, () => {
+    const pkg = '@sentropic/design-system-' + port;
+    const directory = 'packages/components-' + port;
+    const file = port + '-publish.yml';
+    const workflow = readFileSync(new URL('../.github/workflows/' + file, import.meta.url), 'utf8');
+    const steps = publishJobLines(workflow, file).map(line => line.trim());
+    const build = steps.indexOf('node scripts/ensure-theme-dists.mjs --no-hash --workspaces=' + pkg);
+    const gate = steps.indexOf('run: node scripts/verify-deps-published.mjs --workspace ' + directory + ' --runtime');
+    const publish = steps.findIndex(line => line.startsWith('run: npm publish --workspace ' + pkg + ' '));
+    assert.ok(build >= 0 && build < gate && gate < publish);
+    const dependencies = ['@sentropic/diagram-canvas'];
+    if (port === 'angular') dependencies.push('@sentropic/design-system-preact');
+    const manifest = JSON.parse(readFileSync(new URL('../' + directory + '/package.json', import.meta.url), 'utf8'));
+    const deps = collectRuntimeDeps(manifest);
+    for (const missing of dependencies) {
+      const absent = verifyRuntimeDeps(deps, (name, range) => name === missing ? null : /^\d/.test(range) ? range : '1.0.0');
+      assert.deepEqual(absent.map(dep => dep.name), [missing]);
+    }
+  });
+}
+
 test('Preact publish builds graph before Preact and checks packed imports and registry availability before publishing', () => {
   const workflow = readFileSync(new URL('../.github/workflows/preact-publish.yml', import.meta.url), 'utf8');
   const job = publishJobLines(workflow, 'preact-publish.yml').map(line => line.trim());

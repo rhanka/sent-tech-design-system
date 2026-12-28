@@ -52,6 +52,7 @@
     entityId,
     autoSize,
     completeText,
+    completeTitle,
     height,
     kicker,
     title,
@@ -85,6 +86,7 @@
       {
         entityId,
         ...(completeText ? { completeText: true } : {}),
+        ...(completeTitle ? { completeTitle: true } : {}),
         ...(autoSize === undefined ? {} : { autoSize }),
         ...(height === undefined ? {} : { height }),
         ...(kicker === undefined ? {} : { kicker }),

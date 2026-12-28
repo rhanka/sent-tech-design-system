@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:45f6e9b200e7a25480b3ec1b7b0cc885417daffe2e0c969c1aa6db12acdaafa7",
-  "entryDigest": "sha256:0a4b471f445b014ad5cd83cc27241ba7d26dc76196b2a6101be01edac211c9f1",
+  "digest": "sha256:ce4eeacea28daf07de7a10bb35c5868e019371f587e31ec57b497b95c0d61f5a",
+  "entryDigest": "sha256:c27023a77f511636e5203d9a2e42226ca6b45f2e5fc3ea4020e493baaedcf548",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -16,11 +16,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:4e2e7c97b0a59bda8b579b811ec37a5dcd319e521e5da9d3d77a41cbe7a643e6",
+        "declarationDigest": "sha256:cdd33362ee17b3b86d268aaa42ac3ffb38c5d3b9c52c9e873cddcaea631b45ea",
         "declarationPath": "packages/components-angular/dist/DiagramCard.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DiagramCardProps",
-        "version": "0.41.2"
+        "version": "0.42.0"
       },
       "status": "none",
       "unresolved": [],
@@ -39,11 +39,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:49276bbe0d3c7e1a0767c3cf6d33d5299dd832d30d197573ab1006a88cd63dcc",
+        "declarationDigest": "sha256:a2c4c728edd92c826610b2ca8df72e0334c1ce4fc28f85b49a33488bec4b9ea0",
         "declarationPath": "packages/components-react/dist/DiagramCard.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DiagramCardProps",
-        "version": "0.41.2"
+        "version": "0.42.0"
       },
       "status": "none",
       "unresolved": [],
@@ -316,6 +316,10 @@
             "description": "Wrap every populated slot and grow the card vertically for portrait layout.",
             "type": "boolean"
           },
+          "completeTitle": {
+            "description": "Wrap the full title of a scene card, growing its height if needed.",
+            "type": "boolean"
+          },
           "detailCount": {
             "type": "number"
           },
@@ -351,6 +355,7 @@
             "type": "string"
           },
           "height": {
+            "description": "Measured scene height, a floor for wrapped leaf cards, never a wrapping budget.",
             "type": "number"
           },
           "icon": {
@@ -435,7 +440,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramCard.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramCardProps",
-        "version": "0.75.2"
+        "version": "0.76.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -740,6 +745,10 @@
             "description": "Wrap every populated slot and grow the card vertically for portrait layout.",
             "type": "boolean"
           },
+          "completeTitle": {
+            "description": "Wrap the full title of a scene card, growing its height if needed.",
+            "type": "boolean"
+          },
           "detailCount": {
             "type": "number"
           },
@@ -775,6 +784,7 @@
             "type": "string"
           },
           "height": {
+            "description": "Measured scene height, a floor for wrapped leaf cards, never a wrapping budget.",
             "type": "number"
           },
           "icon": {
@@ -859,7 +869,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramCard.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramCardProps",
-        "version": "0.68.1-next.0"
+        "version": "0.69.0-next.0"
       },
       "status": "partial",
       "unresolved": [],
