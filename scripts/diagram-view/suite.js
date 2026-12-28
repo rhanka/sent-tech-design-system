@@ -60,7 +60,7 @@ export async function suite(mount) {
       exported.removeAttribute("y");
       compare(live, exported, "key");
       check(key.querySelector("summary").textContent.trim() === legend.title, "translated legend");
-      check(key.getBoundingClientRect().top >= svg().getBoundingClientRect().bottom - 1, "key below drawing");
+      check(key.getBoundingClientRect().top >= main.querySelector(".st-diagramView-stage").getBoundingClientRect().bottom - 1, "key below stage");
       check(key.clientWidth === main.querySelector(".st-diagramView-stage").clientWidth, "full width key");
     }
     check(!main.querySelector("[role=alert]"), "unexpected error " + main.querySelector("[role=alert]")?.textContent);
@@ -170,11 +170,11 @@ export async function suite(mount) {
   };
   const small = () => show({ scene: { cards: cards.slice(0, 1), links: [] }, prefix: "one-", locale: "fr" });
   const cases = views.flatMap(({ layout }) => viewNotations(layout).map(n => [layout, n]));
-  const gallery = async (layout, notation) => {
+  const preview = async props => { await show(props); await verify(props); };
+  const gallery = async (layout, notation, locale = "fr", showLegend = true) => {
     const { title, scene } = views.find(view => view.layout === layout);
-    const props = { title, scene, layout, notation, prefix: "sizes-", locale: "fr" };
-    await show(props);
-    await verify(props);
+    const props = { title, scene: showLegend ? scene : { ...scene, legend: undefined }, layout, notation, prefix: "sizes-", locale };
+    await preview(props);
   };
-  window.testView = { cases, gallery, sweep, behavior, events, flat, small, file: () => show({ scene: files.commande, prefix: "one-", locale: "fr" }), show: (index, mode) => show(example(viewFixtures[index], mode)) };
+  window.testView = { cases, gallery, preview, sweep, behavior, events, flat, small, file: () => show({ scene: files.commande, prefix: "one-", locale: "fr" }), show: (index, mode) => show(example(viewFixtures[index], mode)) };
 }

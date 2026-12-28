@@ -36,12 +36,14 @@ const dataflow = graph([
 ], [["buy","books","titres"], ["gift","books","auteurs"], ["books","public","extraits"], ["books","local","cotes"]]);
 
 const sequence = graph([
-  card("lea", "actor", "Léa"), card("portal", "service", "Portail"), card("catalogue", "component", "Catalogue"),
+  card("lea", "actor", "Léa", undefined, { tone: "category5" }),
+  card("portal", "service", "Portail", undefined, { tone: "category1" }),
+  card("catalogue", "component", "Catalogue", undefined, { tone: "category1" }),
 ], [
   ["lea", "portal", "Chercher un roman"], ["portal", "catalogue", "Vérifier le stock"],
   ["catalogue", "portal", "Un exemplaire", "return"], ["portal", "lea", "Proposer le retrait", "return"],
   ["lea", "portal", "Réserver"], ["portal", "lea", "Confirmer", "return"],
-]);
+], { legend: [{ tone: "category5", label: "Lectrice" }, { tone: "category1", label: "Applications" }] });
 
 const lifecycle = graph([
   card("ready", "state", "Disponible", undefined, { rank: 0, pins: { mark: "initial" } }),

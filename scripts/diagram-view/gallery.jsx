@@ -1,4 +1,5 @@
 import { render } from "preact";
+import { viewNotations } from "@sentropic/diagram-canvas/views";
 import { useMemo, useState } from "preact/hooks";
 import { DiagramView } from "../../packages/components-preact/src/DiagramView.tsx";
 import { ContentSwitcher } from "../../packages/components-preact/src/ContentSwitcher.tsx";
@@ -18,7 +19,8 @@ function Gallery() {
   const [theme, setTheme] = useState("light");
   const { title, scene, layout } = views[index];
   const file = layout === "file";
-  const notation = file ? "bpmn" : mode;
+  const choices = viewNotations(layout);
+  const notation = choices.includes(mode) ? mode : choices[0];
   const edit = layout === "architecture" && examples[notation];
   // Reuse the source and journal when changing the page theme mid-edit.
   const props = useMemo(() => edit ? edit() : { scene, locale: "fr", layout, title, prefix: "lecture-", notation }, [index, notation]);
@@ -32,7 +34,7 @@ function Gallery() {
       <ContentSwitcher size="sm" aria-label="Thème" value={theme} items={[{ id: "light", label: "Clair" }, { id: "dark", label: "Sombre" }]}
         onChange={value => { document.documentElement.dataset.colorMode = value; setTheme(value); }} />
     </header>
-    <main>
+    <main data-layout={layout}>
       <nav aria-label="Parcourir les vues">
         <div className="layout-picker">
           <Select aria-label="Disposition" value={layout} options={layouts}
@@ -40,7 +42,7 @@ function Gallery() {
           <IconButton variant="secondary" aria-label="Vue précédente" onClick={() => move(-1)}><Icon name="arrow-left" /></IconButton>
           <IconButton variant="secondary" aria-label="Vue suivante" onClick={() => move(1)}><Icon name="arrow-right" /></IconButton>
         </div>
-        <ContentSwitcher aria-label="Notation" value={notation} items={modes.map(item => ({ ...item, disabled: file && item.id !== "bpmn" }))}
+        <ContentSwitcher aria-label="Notation" value={notation} items={modes.filter(item => choices.includes(item.id))}
           onChange={change(setMode)} />
       </nav>
       <div className="story">
@@ -51,7 +53,7 @@ function Gallery() {
       <footer>
         <p><a href="tailles.html">Comparer la taille des cartes avant et après</a></p>
         <p>{file ? "Le plan reprend les positions du fichier BPMN. « Ranger » propose une autre disposition."
-          : "Choisissez une notation pour comparer les dessins. Utilisez « 100 % » pour lire les détails."}</p>
+          : "BPMN est proposé pour les étapes et le plan du fichier. Utilisez « 100 % » pour lire les détails."}</p>
         <p><strong>Édition limitée.</strong> « Modifier » fonctionne sur l’architecture Atlas et ArchiMate.
           {" "}Les autres vues, Simple et BPMN restent en lecture seule. Il n’existe pas encore d’éditeur BPMN.
           {" "}Les changements enregistrés dans cette galerie disparaissent à la fermeture ou au rechargement de la page.</p>

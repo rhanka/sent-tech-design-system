@@ -96,6 +96,31 @@ export async function mobile(page, name, out) {
     await page.screenshot({ path: resolve(out, name + "-" + width + "-steps.png"), fullPage: true });
   }
 
+  // The same sequence has an authored Atlas key and automatic ArchiMate layers.
+  // Its fit must be independent of disclosure state and legend presence.
+  const key = page.locator("main .st-diagramView-legend");
+  for (const full of [false, true]) {
+    if (full) await page.locator("main").evaluate(el => el.requestFullscreen());
+    for (const locale of ["fr", "en"]) for (const notation of ["atlas", "archimate"]) {
+      const show = enabled => page.evaluate(args => testView.gallery(...args), ["sequence", notation, locale, enabled]);
+      await show(false);
+      const bare = await scale();
+      await show(true);
+      assert.equal(await scale(), bare);
+      const summary = key.locator("summary");
+      assert.equal((await summary.textContent()).trim(), locale === "fr" ? "Légende" : "Legend");
+      assert.ok(await key.locator("text").first().evaluate(el =>
+        parseFloat(getComputedStyle(el).fontSize) * el.getScreenCTM().a >= 15.9));
+      for (const open of [false, true]) {
+        await summary.click();
+        assert.equal(await key.evaluate(el => el.open), open);
+        assert.equal(await scale(), bare);
+      }
+    }
+    if (full) await page.evaluate(() => document.exitFullscreen());
+  }
+  console.log(name, "390 px Atlas and ArchiMate legends passed in both languages and window modes");
+
   // Take all captures before tapping. Chromium can keep a transient tap
   // highlight on the same SVG node across responsive replans.
   for (const width of [1440, 412, 390]) {

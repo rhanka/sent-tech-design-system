@@ -1082,11 +1082,15 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
     expect(overviewLaid.status).toBe("laid-out");
     if (overviewLaid.status !== "laid-out") return;
     expect(overviewLaid.linkLegend?.anchor).toBe("pocket");
-    const overviewScene = resolveScene(
+    const overview = (viewWidth: number) => resolveScene(
       overviewLaid,
       { document: longLabelDoc, presentation: pocketPres, measureLines },
-      { viewWidth: 390, windowHeight: 300, fitToWindow: true },
+      { viewWidth, windowHeight: 300, fitToWindow: true },
     );
+    // A phone uses a separate full-width legend even if the nominal layout
+    // found a pocket. A wider frame still protects that pocket from labels.
+    expect(overview(390).linkLegend).toMatchObject({ anchor: "bottom", belowFrame: true });
+    const overviewScene = overview(600);
     expect(overviewScene.overviewEdgeLabelSize).toBeDefined();
     expect(overviewScene.linkLegend?.anchor).toBe("pocket");
     for (const label of overviewScene.labels) {

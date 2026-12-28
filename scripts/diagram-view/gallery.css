@@ -28,6 +28,8 @@ h2 { font-size: 1.25rem; line-height: 1.3; font-weight: 630; letter-spacing: -.0
   outline: 1px solid var(--st-semantic-border-subtle);
   outline-offset: -1px;
 }
+/* Keep the last event in the page flow on short desktop windows. */
+main[data-layout="timeline"] .st-diagramView-stage { max-height: none }
 .st-diagramView-stage > svg { margin-block: 22px }
 .st-diagramView-controls { gap: 6px }
 footer { margin: 22px 0 32px; max-width: 78ch; font-size: .875rem; color: var(--st-semantic-text-secondary) }
