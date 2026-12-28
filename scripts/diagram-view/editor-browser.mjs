@@ -470,6 +470,27 @@ async function lifecycle(page, { url, name }, lang) {
   assert.equal(await page.evaluate(() => editorTest.journal()), null);
   assert.deepEqual((await captureState(page)).drawing, before.drawing);
   await open();
+  await page.click(edit);
+  await page.waitForSelector(panel);
+  await page.press(owner, "Enter");
+  await page.fill(field("name"), "Pending first name");
+  await page.press(card("occurrence:occ-card-d"), "Enter");
+  await page.fill(field("name"), "Pending second name");
+  await page.click(action("add"));
+  await page.fill(field("name"), "Unconfirmed new card");
+  await page.click(action("connect"));
+  await page.click(action("add"));
+  assert.equal(await page.inputValue(field("name")), "Unconfirmed new card");
+  await page.click(action("save"));
+  await page.waitForFunction(() => editorTest.state.writes === 1);
+  assert.equal(await page.inputValue(field("name")), "Unconfirmed new card");
+  const saved = await captureState(page);
+  assert(saved.names.includes("Pending first name"));
+  assert(saved.names.includes("Pending second name"));
+  assert(!saved.names.includes("Unconfirmed new card"));
+  await page.click(action("create"));
+  assert((await captureState(page)).names.includes("Unconfirmed new card"));
+  await open();
   for (const code of ["off", "denied", "bpmn"]) {
     await change(code);
     assert.equal(await page.locator(edit).count(), 0);

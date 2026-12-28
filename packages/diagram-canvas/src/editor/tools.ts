@@ -92,6 +92,8 @@ export async function openTools(entry: Entry, capability: ViewEditingCapability,
 }
 
 type Mode = "inspect" | "add" | "connect" | "links";
+type CardFields = { name: string; type: string };
+type AddFields = CardFields & { search: string; parent: string; operator: "and" | "or" };
 type Direction = "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
 const directions = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"] as const;
 const keyOf = (target: Target, name: string) => target.closest("[" + name + "]")?.getAttribute(name);
@@ -116,6 +118,8 @@ export class EditorTools {
   private type = "";
   private parent = "";
   private operator: "and" | "or" = "and";
+  private readonly edits = new Map<OccurrenceRef, Partial<CardFields>>();
+  private addDraft: AddFields | undefined;
   private ends: OccurrenceRef[] = [];
   private linkChoices: OccurrenceRef[] = [];
   private saving = false;
@@ -241,20 +245,36 @@ export class EditorTools {
   }
 
   private get pendingAdd() {
-    return this.mode === "add" && (this.type === "junction" || !!this.name);
+    const draft = this.mode === "add" ? this.addFields : this.addDraft;
+    return draft && (draft.type === "junction" || !!draft.name) ? draft : undefined;
   }
 
-  private get pendingEdits() {
-    const pending: ViewAction[] = [];
-    const id = this.selected;
-    if (this.mode === "inspect" && id) {
-      if (this.name !== this.label(id)) pending.push({ kind: "rename", id, name: this.name });
-      if (this.type) pending.push({ kind: "change-type", id, type: this.type });
-    }
-    return pending;
+  private get addFields(): AddFields {
+    const { name, type, search, parent, operator } = this;
+    return { name, type, search, parent, operator };
   }
 
-  private get dirty() { return this.snapshot.dirty || this.pendingAdd || this.pendingEdits.length > 0; }
+  private get dirty() { return this.snapshot.dirty || !!this.pendingAdd || this.edits.size > 0; }
+
+  private setEdit(id: OccurrenceRef, field: keyof CardFields, value?: string) {
+    const edit = this.edits.get(id) ?? {};
+    if (value === undefined) delete edit[field];
+    else edit[field] = value;
+    if (edit.name !== undefined || edit.type !== undefined) this.edits.set(id, edit);
+    else this.edits.delete(id);
+  }
+
+  private applyEdit(change: Extract<ViewAction, { kind: "rename" | "change-type" }>) {
+    const decision = this.editor.perform(change);
+    if (decision.status === "accepted") this.setEdit(change.id, change.kind === "rename" ? "name" : "type");
+    return decision;
+  }
+
+  private remove(id: OccurrenceRef) {
+    const decision = this.editor.perform({ kind: "remove", id });
+    if (decision.status === "accepted") this.edits.delete(id);
+    this.result(decision);
+  }
 
   private discard() {
     // The parent may be echoing the latest draft back as its scene.
@@ -270,11 +290,12 @@ export class EditorTools {
   }
 
   private select(id?: OccurrenceRef) {
+    if (this.mode === "add") this.addDraft = this.pendingAdd;
     this.selected = id;
     this.confirming = false;
     this.folded = false;
-    this.name = id ? this.label(id) : "";
-    this.type = "";
+    this.name = id ? this.edits.get(id)?.name ?? this.label(id) : "";
+    this.type = id ? this.edits.get(id)?.type ?? "" : "";
     this.mode = "inspect";
     this.ends = [];
     this.linkChoices = [];
@@ -295,8 +316,12 @@ export class EditorTools {
     this.clearFeedback();
     this.mode = mode;
     if (mode === "add") {
-      this.name = this.search = this.parent = "";
-      this.type = this.editor.palette()[0]?.id ?? "";
+      const draft = this.addDraft;
+      this.name = draft?.name ?? "";
+      this.search = draft?.search ?? "";
+      this.parent = draft?.parent ?? "";
+      this.operator = draft?.operator ?? "and";
+      this.type = draft?.type ?? this.editor.palette()[0]?.id ?? "";
       this.focus = '[data-field="search"] input';
     } else if (mode === "connect") {
       this.type = this.editor.relationKinds([])[0]?.relationType ?? "";
@@ -338,17 +363,26 @@ export class EditorTools {
   private async save() {
     if (this.saving) return;
     const close = this.confirming;
-    const pending = this.pendingAdd ? [this.newCard()] : this.pendingEdits;
-    for (const change of pending) {
-      const decision = this.editor.perform(change);
-      if (decision.status !== "accepted") {
-        this.confirming = false;
-        return this.result(decision);
+    for (const [id, { name, type }] of this.edits) {
+      if (name !== undefined) {
+        if (name === this.label(id)) this.setEdit(id, "name");
+        else {
+          const decision = this.applyEdit({ kind: "rename", id, name });
+          if (decision.status !== "accepted") return this.result(decision);
+        }
       }
-      if (change === pending.at(-1)) {
-        this.result(decision);
-        if (close) this.focus = undefined;
+      if (type) {
+        const decision = this.applyEdit({ kind: "change-type", id, type });
+        if (decision.status !== "accepted") return this.result(decision);
+        if (this.mode === "inspect" && this.selected === id) this.type = "";
       }
+    }
+    const add = close ? this.pendingAdd : undefined;
+    if (add) {
+      const decision = this.createCard(add);
+      if (decision.status !== "accepted") return this.result(decision);
+      this.result(decision);
+      this.focus = undefined;
     }
     this.saving = true;
     this.confirming = close;
@@ -453,7 +487,7 @@ export class EditorTools {
         return true;
       }
       if (key === "Delete" && id) {
-        this.result(this.editor.perform({ kind: "remove", id }));
+        this.remove(id);
         return true;
       }
       if (key !== "Enter" && key !== " ") return false;
@@ -485,12 +519,12 @@ export class EditorTools {
 
   /** Place a new item in a free row in an existing column, then extend the
    * drawing if necessary. Positions are measured, never screen coordinates. */
-  private position(parent?: OccurrenceRef): Point {
+  private position(type: string, parent?: OccurrenceRef): Point {
     const boxes = this.plan.facts.boxes;
     const frame = boxes.find(b => b.id === parent)?.rect;
     const siblings = boxes.filter(b => b.parents.at(-1) === parent).map(b => b.rect);
-    const size = this.editor.palette().find(i => i.id === this.type)?.defaultSize ?? { width: 220, height: 110 };
-    const like = boxes.filter(b => b.type === this.type && !b.folded);
+    const size = this.editor.palette().find(i => i.id === type)?.defaultSize ?? { width: 220, height: 110 };
+    const like = boxes.filter(b => b.type === type && !b.folded);
     const width = like.length ? Math.max(size.width, Math.min(...like.map(b => b.rect.width))) : size.width;
     const height = like.length ? Math.max(size.height, Math.min(...like.map(b => b.rect.height))) : size.height;
     const x = frame ? frame.x + 36 : 24, y = frame ? frame.y + 110 : 36;
@@ -502,10 +536,16 @@ export class EditorTools {
     return { x, y: Math.max(y, ...siblings.map(b => b.y + b.height + 48)) };
   }
 
-  private newCard(): ViewAction {
-    const parent = this.view.entityOccurrences[this.parent]?.id;
-    return { kind: "add", type: this.type, at: this.position(parent), ...(parent && { parent }),
-      ...(this.type === "junction" ? { operator: this.operator } : { name: this.name }) };
+  private createCard(draft: AddFields) {
+    const { type, name, operator } = draft;
+    const parent = this.view.entityOccurrences[draft.parent]?.id;
+    const decision = this.editor.perform({ kind: "add", type, at: this.position(type, parent), ...(parent && { parent }),
+      ...(type === "junction" ? { operator } : { name }) });
+    if (decision.status === "accepted") {
+      this.addDraft = undefined;
+      this.mode = "inspect";
+    }
+    return decision;
   }
 
   private handles(parts: ViewPart[]): ToolPanel["handles"] {
@@ -590,14 +630,19 @@ export class EditorTools {
       button("redo", t("Redo", "Rétablir"), () => this.result(editor.redo()), confirm || !this.snapshot.canRedo),
     ];
     const dirty = this.dirty;
-    const save = button("save", t("Save", "Enregistrer"), () => void this.save(), !dirty, "primary");
+    const save = button("save", confirm && this.pendingAdd
+      ? t("Create card and save", "Créer la carte et enregistrer") : t("Save", "Enregistrer"), () => void this.save(),
+      !confirm && !this.snapshot.dirty && !this.edits.size, "primary");
     const disclosure = {
       ...button(this.folded ? "expand" : "collapse",
         this.folded ? t("Show fields", "Afficher les champs") : t("Hide fields", "Masquer les champs"),
         () => { this.folded = !this.folded; this.bridge.refresh(); }),
       expanded: !this.folded,
     };
-    const name = () => field("name", t("Name", "Nom"), this.name, value => this.name = value);
+    const name = () => field("name", t("Name", "Nom"), this.name, value => {
+      this.name = value;
+      if (mode === "inspect" && id) this.setEdit(id, "name", value === this.label(id) ? undefined : value);
+    });
     const cancel = button("cancel", mode === "confirm" ? t("Keep editing", "Continuer à modifier") : t("Cancel", "Fermer"),
       () => confirm ? this.keepEditing() : this.choose(id));
     const cards = parts.filter(p => p.kind === "body");
@@ -632,7 +677,7 @@ export class EditorTools {
       const parents = plan.facts.boxes.filter(box => containers.has(box.type) && !box.folded);
       if (parents.length) field("parent", t("Group", "Groupe"), this.parent, value => this.parent = value,
         [{ value: "", label: t("No group", "Sans groupe") }, ...parents.map(p => ({ value: p.id, label: names.get(p.id)! }))]);
-      actions.push(button("create", t("Create", "Créer"), () => this.result(editor.perform(this.newCard())), !this.type || !allowed("add"), "primary"), cancel);
+      actions.push(button("create", t("Create", "Créer"), () => this.result(this.createCard(this.addFields)), !this.type || !allowed("add"), "primary"), cancel);
     } else if (mode === "connect") {
       const kinds = editor.relationKinds([]);
       field("kind", t("Link type", "Type de lien"), this.type, v => {
@@ -670,25 +715,27 @@ export class EditorTools {
         if (box?.type !== "junction") {
           name();
           fields.at(-1)!.action = button("rename", t("Rename", "Renommer"), () =>
-            this.result(editor.perform({ kind: "rename", id, name: this.name })), !allowed("edit-label"));
+            this.result(this.applyEdit({ kind: "rename", id, name: this.name })), !allowed("edit-label"));
         }
         const types = editor.changeTypes(id);
         if (types.length) {
           const current = editor.palette().find(item => item.id === box?.type);
-          field("type", t("Type", "Type"), this.type, v => this.type = v, [
+          field("type", t("Type", "Type"), this.type, v => {
+            this.type = v;
+            this.setEdit(id, "type", v || undefined);
+          }, [
             { value: "", label: current?.label ?? t("Choose…", "Choisir…") },
             ...types.map(o => ({ value: o.targetType, label: o.label + (o.legal ? "" : " · " + o.reasons[0]?.message), disabled: !o.legal })),
           ]);
           fields.at(-1)!.action = button("retype", t("Change type", "Changer le type"), () =>
-            this.result(editor.perform({ kind: "change-type", id, type: this.type })), !allowed("retype") || !this.type);
+            this.result(this.applyEdit({ kind: "change-type", id, type: this.type })), !allowed("retype") || !this.type);
           if (types.every(o => !o.legal)) hint = types[0]?.reasons[0]?.message ?? "";
         }
         if (box && allowed("move")) {
           const labels = [t("Left", "Gauche"), t("Right", "Droite"), t("Up", "Haut"), t("Down", "Bas")];
           directions.forEach((key, index) => actions.push(button(key, labels[index]!, () => this.result(editor.nudge(id, key)))));
         }
-        actions.push(button("remove", t("Remove from view", "Retirer de la vue"), () =>
-          this.result(editor.perform({ kind: "remove", id })), !allowed("remove"), "danger"));
+        actions.push(button("remove", t("Remove from view", "Retirer de la vue"), () => this.remove(id), !allowed("remove"), "danger"));
         hint ||= controls("edit-label") || controls("retype") || controls("remove");
       } else hint = t("Select an element to edit it.", "Sélectionnez un élément à modifier.");
     }
