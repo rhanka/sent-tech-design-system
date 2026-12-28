@@ -55,6 +55,8 @@ Give the canvas a nonzero CSS size before mounting. Call `frame` when content ch
 
 The host owns the render loop, context-loss UI and theme changes. After context restoration, draw again. `GLRenderer` requires WebGL2. An `onSimple` callback can observe a fallback to plain shading when lighting cannot initialize.
 
+Since 0.1.1, `GLRenderer` and `GlyphAtlas` use JavaScript private fields for drawing buffers, glyph caches and other internal state. Keep the original instance when calling methods. A reactive proxy used as the method receiver cannot access these fields. In a reactive UI, keep the renderer outside deep reactive state and update its public properties directly.
+
 ## Caller-supplied palette
 
 Resolve the colours in your application and pass straight RGBA tuples with channels in `[0, 1]`. Change themes by assigning a new object to `renderer.theme` and drawing again.
