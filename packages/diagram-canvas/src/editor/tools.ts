@@ -4,8 +4,8 @@ import type { OccurrenceRef, Point } from "@sentropic/diagram-core";
 import type { ViewPlan, ViewSource } from "../views/index.js";
 import type { DiagramViewProps, PointerSample, Surface, Target, ViewFrame } from "../views/host.js";
 import { editingFor, sourceForView } from "../views/host.js";
-import type { EditorAction, EditorDecision, EditorExitReason, EditorPack, EditorViewportState } from "./core/contracts.js";
-import type { ViewBinding, ViewController, ViewEditingCapability, ViewSnapshot } from "./controller.js";
+import type { EditorAction, EditorDecision, EditorExitReason, EditorPack, EditorReason, EditorViewportState } from "./core/contracts.js";
+import type { ViewAction, ViewBinding, ViewController, ViewEditingCapability, ViewSnapshot } from "./controller.js";
 import { reason } from "./messages.js";
 import { viewportFor, type ViewPart } from "./scene/view-parts.js";
 import { PointerInput } from "./pointer.js";
@@ -30,11 +30,28 @@ interface Bridge {
 }
 type Entry = { pack: EditorPack; attach: typeof ViewController.attach };
 type Option = { value: string; label: string; disabled?: boolean };
-type Button = { id: string; label: string; variant: "primary" | "secondary" | "danger"; disabled: boolean; run(): void };
-type Field = { id: string; label: string; value: string; options?: Option[]; set(value: string): void };
+const icons = {
+  add: "plus", connect: "link", links: "list", undo: "undo-2", redo: "redo-2", save: "save",
+  create: "plus", join: "link", cancel: "close", rename: "pencil", retype: "shapes", remove: "trash",
+  ArrowLeft: "arrow-left", ArrowRight: "arrow-right", ArrowUp: "arrow-up", ArrowDown: "arrow-down",
+  collapse: "chevron-down", expand: "chevron-up",
+} as const;
+type Button = {
+  id: string; label: string; icon?: typeof icons[keyof typeof icons];
+  variant: "primary" | "secondary" | "danger"; disabled: boolean;
+  pressed?: boolean; expanded?: boolean; run(): void;
+};
+type Field = {
+  id: string; label: string; value: string; options?: Option[]; action?: Button; set(value: string): void;
+};
 export interface ToolPanel {
   label: string;
-  toolbar: Button[];
+  modes: Button[];
+  history: Button[];
+  save: Button;
+  disclosure: Button;
+  empty: boolean;
+  confirm: boolean;
   fields: Field[];
   actions: Button[];
   handles: { id: string; kind: string; name: string; left: number; top: number }[];
@@ -74,7 +91,7 @@ export async function openTools(entry: Entry, capability: ViewEditingCapability,
   return tools;
 }
 
-type Mode = "inspect" | "add" | "connect" | "links" | "confirm";
+type Mode = "inspect" | "add" | "connect" | "links";
 type Direction = "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
 const directions = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"] as const;
 const keyOf = (target: Target, name: string) => target.closest("[" + name + "]")?.getAttribute(name);
@@ -82,13 +99,15 @@ const keyOf = (target: Target, name: string) => target.closest("[" + name + "]")
 export class EditorTools {
   private snapshot: ViewSnapshot;
   private durable: ViewSnapshot;
-  private readonly locale: string | undefined;
+  private locale: string | undefined;
   private readonly pointers: PointerInput;
   private readonly initial: DiagramViewProps["scene"];
   private readonly viewId;
   private source: ViewSource;
   private viewport: EditorViewportState | undefined;
   private mode: Mode = "inspect";
+  private confirming = false;
+  private folded = false;
   private selected: OccurrenceRef | undefined;
   private focus: string | undefined;
   private opening = true;
@@ -101,7 +120,7 @@ export class EditorTools {
   private linkChoices: OccurrenceRef[] = [];
   private saving = false;
   private message = "";
-  private refusal = "";
+  private refusal: EditorReason | undefined;
   preview: ViewSource | undefined;
 
   constructor(private readonly editor: ViewController, private readonly bridge: Bridge, private binding: ViewBinding,
@@ -136,7 +155,7 @@ export class EditorTools {
 
   matches(props: DiagramViewProps) {
     const next = editingFor(props)?.binding, old = this.binding;
-    return !!next && props.locale === this.locale && old.storage === next.storage && old.actor === next.actor &&
+    return !!next && old.storage === next.storage && old.actor === next.actor &&
       old.activeViewId === next.activeViewId && old.coverage === next.coverage && old.projectId === next.projectId &&
       old.profile === next.profile && old.packVersion === next.packVersion &&
       (props.scene === this.initial || next.project === this.snapshot.project || next.project === old.project);
@@ -150,6 +169,15 @@ export class EditorTools {
   }
 
   committed(frame: ViewFrame) {
+    // Localize only the committed session. A speculative render must never
+    // change the active controller, draft, field values or focus.
+    if (this.locale !== frame.props.locale) {
+      this.locale = frame.props.locale;
+      this.editor.updateLocale(this.locale);
+      if (this.message) this.message = this.t("Saved", "Enregistré");
+      if (this.refusal) this.refusal = reason(this.locale, this.refusal.code);
+      this.bridge.refresh();
+    }
     const next = frame.props.editing!.binding;
     if (next !== this.binding) {
       const changed = this.binding.allowedActions.join() !== next.allowedActions.join();
@@ -195,9 +223,38 @@ export class EditorTools {
 
   done() {
     if (this.saving) return;
-    if (this.snapshot.dirty) return this.start("confirm");
-    this.dispose("user");
+    if (!this.dirty) return this.dispose("user");
+    // Keep the current form intact until the user chooses how to leave.
+    this.pointers.reset();
+    this.confirming = true;
+    this.folded = false;
+    this.focus = '[data-action="cancel"] button';
+    this.bridge.refresh();
   }
+
+  private keepEditing() {
+    this.confirming = false;
+    this.focus = this.mode === "add" && this.type === "junction" ? '[data-field="operator"] select'
+      : this.mode === "add" || (this.selected && this.mode === "inspect")
+      ? '[data-field="name"] input' : ".st-diagramView-stage";
+    this.bridge.refresh();
+  }
+
+  private get pendingAdd() {
+    return this.mode === "add" && (this.type === "junction" || !!this.name);
+  }
+
+  private get pendingEdits() {
+    const pending: ViewAction[] = [];
+    const id = this.selected;
+    if (this.mode === "inspect" && id) {
+      if (this.name !== this.label(id)) pending.push({ kind: "rename", id, name: this.name });
+      if (this.type) pending.push({ kind: "change-type", id, type: this.type });
+    }
+    return pending;
+  }
+
+  private get dirty() { return this.snapshot.dirty || this.pendingAdd || this.pendingEdits.length > 0; }
 
   private discard() {
     // The parent may be echoing the latest draft back as its scene.
@@ -214,6 +271,8 @@ export class EditorTools {
 
   private select(id?: OccurrenceRef) {
     this.selected = id;
+    this.confirming = false;
+    this.folded = false;
     this.name = id ? this.label(id) : "";
     this.type = "";
     this.mode = "inspect";
@@ -224,7 +283,7 @@ export class EditorTools {
 
   private choose(id?: OccurrenceRef, focus = true) {
     this.select(id);
-    this.refusal = this.message = "";
+    this.clearFeedback();
     if (focus) this.focus = id && this.view.entityOccurrences[id] ? this.cardFocus(id) : ".st-diagramView-stage";
     if (id) this.bridge.frame().props.onSelect?.(id);
     this.bridge.refresh();
@@ -233,7 +292,7 @@ export class EditorTools {
   private start(mode: Mode) {
     this.pointers.reset();
     this.select(this.selected);
-    this.message = this.refusal = "";
+    this.clearFeedback();
     this.mode = mode;
     if (mode === "add") {
       this.name = this.search = this.parent = "";
@@ -243,21 +302,24 @@ export class EditorTools {
       this.type = this.editor.relationKinds([])[0]?.relationType ?? "";
     } else if (mode === "links") {
       this.focus = '[data-field="link"] select';
-    } else if (mode === "confirm") {
-      this.focus = '[data-action="save"] button';
     }
     this.bridge.refresh();
   }
 
-  private fail(message: string) {
-    this.refusal = message;
+  private clearFeedback() {
+    this.refusal = undefined;
+    this.message = "";
+  }
+
+  private fail(detail: EditorReason) {
+    this.refusal = detail;
     this.message = "";
     this.bridge.refresh();
   }
 
   private result(result: EditorDecision | { status: "started" }) {
-    if (result.status === "refused" || result.status === "conflict") return this.fail(result.reason.message);
-    this.message = this.refusal = "";
+    if (result.status === "refused" || result.status === "conflict") return this.fail(result.reason);
+    this.clearFeedback();
     if (result.status === "accepted") {
       const change = this.snapshot.change;
       const added = change?.action === "add" && change.affected.find(id => this.view.entityOccurrences[id]);
@@ -275,15 +337,32 @@ export class EditorTools {
 
   private async save() {
     if (this.saving) return;
+    const close = this.confirming;
+    const pending = this.pendingAdd ? [this.newCard()] : this.pendingEdits;
+    for (const change of pending) {
+      const decision = this.editor.perform(change);
+      if (decision.status !== "accepted") {
+        this.confirming = false;
+        return this.result(decision);
+      }
+      if (change === pending.at(-1)) {
+        this.result(decision);
+        if (close) this.focus = undefined;
+      }
+    }
     this.saving = true;
-    this.refusal = "";
+    this.confirming = close;
+    this.refusal = undefined;
     this.bridge.refresh();
     const saved = await this.editor.save();
     if (!this.bridge.isCurrent()) return;
     this.saving = false;
-    if (saved.status !== "saved") return this.fail(saved.reason.message);
-    if (this.mode === "confirm") return this.dispose("user");
-    this.message = this.t("Saved", "Enregistré");
+    if (saved.status !== "saved") {
+      if (close) this.focus = '[data-action="cancel"] button';
+      return this.fail(saved.reason);
+    }
+    if (close) return this.dispose("user");
+    if (!this.dirty) this.message = this.t("Saved", "Enregistré");
     this.bridge.refresh();
   }
 
@@ -292,7 +371,9 @@ export class EditorTools {
     this.result(this.editor.fold(ids as OccurrenceRef[]));
   }
 
-  foldAll() { this.result(this.editor.foldAll(!this.editor.summary && !this.collapsed.length)); }
+  foldAll() {
+    if (!this.confirming && !this.saving) this.result(this.editor.foldAll(!this.editor.summary && !this.collapsed.length));
+  }
 
   private pick(id: OccurrenceRef) {
     if (this.mode !== "connect") return this.choose(id);
@@ -303,9 +384,9 @@ export class EditorTools {
     }
     if (this.multi) {
       const option = this.editor.targets(this.type, this.ends).find(end => end.occurrence === id);
-      if (!option?.legal) return this.fail(option?.reasons[0]?.message ?? reason(this.locale, "unsupported").message);
+      if (!option?.legal) return this.fail(option?.reasons[0] ?? reason(this.locale, "unsupported"));
       this.ends.push(id);
-      this.refusal = "";
+      this.refusal = undefined;
       return this.bridge.refresh();
     }
     this.ends = [];
@@ -321,15 +402,17 @@ export class EditorTools {
     this.bridge.refresh();
   }
 
-  down(e: PointerSample & { button: number }) { return this.pointers.down(e); }
+  down(e: PointerSample & { button: number }) { return this.confirming || this.saving || this.pointers.down(e); }
   move(e: PointerSample) { return this.pointers.move(e); }
   up(e: PointerSample) { this.pointers.up(e); }
   cancel(id: number) { this.pointers.cancel(id); }
 
   private shortcut(key: string, mods: { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }) {
+    if (this.saving || (this.confirming && key !== "Escape")) return false;
     if (key === "Escape") {
       this.pointers.reset();
-      this.choose(this.selected);
+      if (this.confirming) this.keepEditing();
+      else this.choose(this.selected);
     } else if (key.toLowerCase() === "z" && (mods.ctrlKey || mods.metaKey)) {
       this.pointers.reset();
       this.result(mods.shiftKey ? this.editor.redo() : this.editor.undo());
@@ -338,6 +421,10 @@ export class EditorTools {
   }
 
   activate(target: Target, mods: { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }, key?: string) {
+    if (this.confirming || this.saving) {
+      if (key === "Escape") this.shortcut(key, mods);
+      return key !== "Tab";
+    }
     if (!key && this.pointers.consumeClick()) return true;
     const part = keyOf(target, "data-handle");
     const hit = part && this.parts.find(p => p.id === part);
@@ -415,15 +502,15 @@ export class EditorTools {
     return { x, y: Math.max(y, ...siblings.map(b => b.y + b.height + 48)) };
   }
 
-  private add() {
+  private newCard(): ViewAction {
     const parent = this.view.entityOccurrences[this.parent]?.id;
-    this.result(this.editor.perform({ kind: "add", type: this.type, at: this.position(parent), ...(parent && { parent }),
-      ...(this.type === "junction" ? { operator: this.operator } : { name: this.name }) }));
+    return { kind: "add", type: this.type, at: this.position(parent), ...(parent && { parent }),
+      ...(this.type === "junction" ? { operator: this.operator } : { name: this.name }) };
   }
 
   private handles(parts: ViewPart[]): ToolPanel["handles"] {
     const v = this.viewport;
-    if (!v || this.preview) return [];
+    if (!v || this.preview || this.confirming) return [];
     const connecting = this.mode === "connect";
     return parts.flatMap(p => {
       if (connecting ? p.kind !== "port" :
@@ -438,17 +525,23 @@ export class EditorTools {
         if (box.x >= v.width || box.y >= v.height || box.x + box.width <= 0 || box.y + box.height <= 0) return [];
         const midX = box.x + box.width / 2, midY = box.y + box.height / 2;
         const seats = [
-          { x: box.x + box.width + 22, y: midY }, { x: box.x - 22, y: midY },
           { x: midX, y: box.y + box.height + 22 }, { x: midX, y: box.y - 22 },
+          { x: box.x + box.width + 22, y: midY }, { x: box.x - 22, y: midY },
+          { x: midX, y: Math.min(v.height - 22, box.y + box.height + 22) },
+          { x: midX, y: Math.max(22, box.y - 22) },
           { x, y }, { x: box.x, y: midY }, { x: midX, y: box.y + box.height },
         ];
-        const clear = seats.find(s => s.x >= 22 && s.x <= v.width - 22 && s.y >= 22 && s.y <= v.height - 22 &&
+        const clear = seats.filter(s => s.x >= 22 && s.x <= v.width - 22 && s.y >= 22 && s.y <= v.height - 22 &&
           parts.every(({ kind, css: r }) => {
             if (kind === "toggle") return Math.abs(r.x + r.width / 2 - s.x) >= 44 || Math.abs(r.y + r.height / 2 - s.y) >= 44;
             return kind !== "label" || r.x + r.width <= s.x - 22 || r.x >= s.x + 22 ||
               r.y + r.height <= s.y - 22 || r.y >= s.y + 22;
           }));
-        if (clear) ({ x, y } = clear);
+        // Prefer free space over obscuring a short connector or its arrow.
+        const seat = clear.find(s => parts.every(({ kind, css: r }) =>
+          (kind !== "head" && kind !== "shaft") || r.x + r.width <= s.x - 22 || r.x >= s.x + 22 ||
+          r.y + r.height <= s.y - 22 || r.y >= s.y + 22)) ?? clear[0];
+        if (seat) ({ x, y } = seat);
       }
       return [{ id: p.id, kind: p.kind, name: connecting ? this.portName(p) : this.t("Move ", "Déplacer ") + p.accessibleName,
         left: Math.max(0, Math.min(x - 22, v.width - 44)) + v.scrollLeft,
@@ -465,35 +558,48 @@ export class EditorTools {
 
   panel(plan: ViewPlan): ToolPanel {
     const t = this.t.bind(this), editor = this.editor, parts = editor.parts(plan);
-    const toolbar: Button[] = [], fields: Field[] = [], actions: Button[] = [];
-    const button = (id: string, label: string, run: () => void, disabled = false, variant: Button["variant"] = "secondary") =>
-      ({ id, label, run, disabled: this.saving || disabled, variant });
+    const modes: Button[] = [], fields: Field[] = [], actions: Button[] = [];
+    const confirm = this.confirming, mode = confirm ? "confirm" : this.mode, id = this.selected;
+    const button = (id: keyof typeof icons | "discard", label: string, run: () => void, disabled = false,
+      variant: Button["variant"] = "secondary"): Button => ({
+        id, label, run, disabled: this.saving || disabled, variant,
+        ...(id !== "discard" && !(id === "cancel" && confirm) && { icon: icons[id] }),
+      });
     const field = (id: string, label: string, value: string, change: (value: string) => void, options?: Option[]) => {
       fields.push({ id, label, value, ...(options && { options }), set: next => {
-        this.refusal = this.message = "";
+        this.clearFeedback();
         change(next);
         this.bridge.refresh();
       } });
     };
-    const mode = this.mode, id = this.selected;
     const add = t("Add", "Ajouter"), connect = t("Connect", "Relier"), links = t("Links", "Liens");
-    const tab = (mode: Mode, label: string) => button(mode, label, () => this.start(mode), false, this.mode === mode ? "primary" : "secondary");
+    const tab = (target: "add" | "connect" | "links", label: string) => ({
+      ...button(target, label, () => this.start(mode === target ? "inspect" : target), confirm),
+      pressed: mode === target,
+    });
     const origins = new Map(editor.linksFor(plan).map(o => [o.id, o]));
     const allowed = (command: EditorAction) => editor.can(command);
     const controls = (command: EditorAction) => {
       if (!allowed(command)) return reason(this.locale, this.binding.allowedActions.includes(command) ? "coverage" : "denied").message;
       return "";
     };
-    if (mode !== "confirm") {
-      toolbar.push(tab("add", add), tab("connect", connect));
-      if (origins.size) toolbar.push(tab("links", links));
-      toolbar.push(button("undo", t("Undo", "Annuler"), () => this.result(editor.undo()), !this.snapshot.canUndo),
-        button("redo", t("Redo", "Rétablir"), () => this.result(editor.redo()), !this.snapshot.canRedo));
-    }
-    toolbar.push(button("save", t("Save", "Enregistrer"), () => void this.save(), !this.snapshot.dirty, this.snapshot.dirty ? "primary" : "secondary"));
+    modes.push(tab("add", add), tab("connect", connect));
+    if (origins.size) modes.push(tab("links", links));
+    const history = [
+      button("undo", t("Undo", "Annuler"), () => this.result(editor.undo()), confirm || !this.snapshot.canUndo),
+      button("redo", t("Redo", "Rétablir"), () => this.result(editor.redo()), confirm || !this.snapshot.canRedo),
+    ];
+    const dirty = this.dirty;
+    const save = button("save", t("Save", "Enregistrer"), () => void this.save(), !dirty, "primary");
+    const disclosure = {
+      ...button(this.folded ? "expand" : "collapse",
+        this.folded ? t("Show fields", "Afficher les champs") : t("Hide fields", "Masquer les champs"),
+        () => { this.folded = !this.folded; this.bridge.refresh(); }),
+      expanded: !this.folded,
+    };
     const name = () => field("name", t("Name", "Nom"), this.name, value => this.name = value);
     const cancel = button("cancel", mode === "confirm" ? t("Keep editing", "Continuer à modifier") : t("Cancel", "Fermer"),
-      () => this.choose(id));
+      () => confirm ? this.keepEditing() : this.choose(id));
     const cards = parts.filter(p => p.kind === "body");
     const names = new Map<string, string>();
     const seen = new Map<string, number>(), counts = new Map<string, number>();
@@ -510,8 +616,7 @@ export class EditorTools {
     for (const p of parts) if (p.kind === "port") names.set(p.occurrence, this.portName(p));
     let hint = "";
     if (mode === "confirm") {
-      hint = t("Save before closing or discard the changes?", "Enregistrer avant de fermer ou abandonner les modifications ?");
-      actions.push(button("discard", t("Discard changes", "Abandonner les modifications"), () => this.discard(), false, "danger"), cancel);
+      actions.push(cancel, button("discard", t("Discard changes", "Abandonner les modifications"), () => this.discard(), false, "danger"));
     } else if (mode === "add") {
       const palette = editor.palette(this.search);
       hint = controls("add") || (!palette.length ? t("No matching types.", "Aucun type correspondant.") : "");
@@ -527,7 +632,7 @@ export class EditorTools {
       const parents = plan.facts.boxes.filter(box => containers.has(box.type) && !box.folded);
       if (parents.length) field("parent", t("Group", "Groupe"), this.parent, value => this.parent = value,
         [{ value: "", label: t("No group", "Sans groupe") }, ...parents.map(p => ({ value: p.id, label: names.get(p.id)! }))]);
-      actions.push(button("create", t("Create", "Créer"), () => this.add(), !this.type || !allowed("add"), "primary"), cancel);
+      actions.push(button("create", t("Create", "Créer"), () => this.result(editor.perform(this.newCard())), !this.type || !allowed("add"), "primary"), cancel);
     } else if (mode === "connect") {
       const kinds = editor.relationKinds([]);
       field("kind", t("Link type", "Type de lien"), this.type, v => {
@@ -564,7 +669,8 @@ export class EditorTools {
         const box = plan.facts.boxes.find(b => b.id === id);
         if (box?.type !== "junction") {
           name();
-          actions.push(button("rename", t("Rename", "Renommer"), () => this.result(editor.perform({ kind: "rename", id, name: this.name })), !allowed("edit-label")));
+          fields.at(-1)!.action = button("rename", t("Rename", "Renommer"), () =>
+            this.result(editor.perform({ kind: "rename", id, name: this.name })), !allowed("edit-label"));
         }
         const types = editor.changeTypes(id);
         if (types.length) {
@@ -573,8 +679,8 @@ export class EditorTools {
             { value: "", label: current?.label ?? t("Choose…", "Choisir…") },
             ...types.map(o => ({ value: o.targetType, label: o.label + (o.legal ? "" : " · " + o.reasons[0]?.message), disabled: !o.legal })),
           ]);
-          actions.push(button("retype", t("Change type", "Changer le type"), () =>
-            this.result(editor.perform({ kind: "change-type", id, type: this.type })), !allowed("retype") || !this.type));
+          fields.at(-1)!.action = button("retype", t("Change type", "Changer le type"), () =>
+            this.result(editor.perform({ kind: "change-type", id, type: this.type })), !allowed("retype") || !this.type);
           if (types.every(o => !o.legal)) hint = types[0]?.reasons[0]?.message ?? "";
         }
         if (box && allowed("move")) {
@@ -584,17 +690,20 @@ export class EditorTools {
         actions.push(button("remove", t("Remove from view", "Retirer de la vue"), () =>
           this.result(editor.perform({ kind: "remove", id })), !allowed("remove"), "danger"));
         hint ||= controls("edit-label") || controls("retype") || controls("remove");
-      } else hint = t("Select an element to move, rename or change its type.", "Sélectionnez un élément pour le déplacer, le renommer ou changer son type.");
+      } else hint = t("Select an element to edit it.", "Sélectionnez un élément à modifier.");
     }
-    const status = this.saving ? t("Saving…", "Enregistrement…") : this.message ||
-      (this.snapshot.dirty ? t("Unsaved changes", "Modifications en attente") : t("Editing", "Modification en cours"));
-    return { toolbar, actions, fields, handles: this.handles(parts), status, hint, refusal: this.refusal,
+    const status = this.saving ? t("Saving…", "Enregistrement…")
+      : confirm ? t("Save changes before closing?", "Enregistrer avant de fermer ?") : this.message ||
+      (dirty ? t("Unsaved changes", "Modifications en attente") : t("Editing", "Modification en cours"));
+    return { modes, history, save, disclosure, empty: !id && mode === "inspect", confirm,
+      actions, fields, handles: this.handles(parts), status, hint, refusal: this.refusal?.message ?? "",
       label: t("Editing tools", "Outils de modification"), key: e => {
         const target = e.target as Target;
         if (target.closest("input,select,textarea,[contenteditable]")) {
           if (e.key !== "Enter" || !target.closest('[data-field="name"]')) return;
           e.preventDefault();
-          actions.find(a => !a.disabled && ["create", "rename"].includes(a.id))?.run();
+          const apply = fields.find(f => f.id === "name")?.action ?? actions.find(a => a.id === "create");
+          if (apply && !apply.disabled) apply.run();
         } else if (this.shortcut(e.key, e)) e.preventDefault();
       } };
   }

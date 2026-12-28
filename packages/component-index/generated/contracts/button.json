@@ -1,7 +1,7 @@
 {
   "componentId": "button",
   "contractSource": "derived",
-  "digest": "sha256:cdb4f394055fccc2971e16c74fa61d1ad29d76e5b297933572b7e9c2318aef68",
+  "digest": "sha256:25538d6e9a64f14f0ccb614ccc72e9e0a168eee40f460c43b90345d55ebf804e",
   "entryDigest": "sha256:77badbf12324089b0c48c5a3f29ed76f0a82db9789a9482023f097268b237061",
   "format": "component-contract/v1",
   "frameworks": {
@@ -56,7 +56,26 @@
               "history",
               "rotate-ccw",
               "user-plus",
-              "list-checks"
+              "list-checks",
+              "plus",
+              "list",
+              "undo-2",
+              "redo-2",
+              "save",
+              "pencil",
+              "shapes",
+              "arrow-left",
+              "arrow-right",
+              "arrow-up",
+              "arrow-down",
+              "move",
+              "chevron-up",
+              "zoom-out",
+              "zoom-in",
+              "scan",
+              "maximize-2",
+              "fold-vertical",
+              "unfold-vertical"
             ]
           },
           "size": {
@@ -120,11 +139,11 @@
           "icon": {
             "description": "Optional leading decorative DS icon (spaced via `--st-component-button-anatomy-icon-gap`).",
             "enum": [
-              "target",
               "settings",
               "eye",
               "eye-off",
               "layers",
+              "target",
               "close",
               "chevron-down",
               "chevron-right",
@@ -138,7 +157,26 @@
               "rotate-ccw",
               "user-plus",
               "list-checks",
-              "pawn"
+              "pawn",
+              "plus",
+              "list",
+              "undo-2",
+              "redo-2",
+              "save",
+              "pencil",
+              "shapes",
+              "arrow-left",
+              "arrow-right",
+              "arrow-up",
+              "arrow-down",
+              "move",
+              "chevron-up",
+              "zoom-out",
+              "zoom-in",
+              "scan",
+              "maximize-2",
+              "fold-vertical",
+              "unfold-vertical"
             ]
           },
           "size": {
@@ -291,7 +329,25 @@
               "check",
               "comment-add",
               "panel-right",
-              "send"
+              "send",
+              "plus",
+              "list",
+              "undo-2",
+              "redo-2",
+              "save",
+              "pencil",
+              "shapes",
+              "arrow-right",
+              "arrow-up",
+              "arrow-down",
+              "move",
+              "chevron-up",
+              "zoom-out",
+              "zoom-in",
+              "scan",
+              "maximize-2",
+              "fold-vertical",
+              "unfold-vertical"
             ]
           },
           "size": {
@@ -355,7 +411,6 @@
           "icon": {
             "description": "Optional leading decorative DS icon (spaced via `--st-component-button-anatomy-icon-gap`).",
             "enum": [
-              "x",
               "settings",
               "eye",
               "eye-off",
@@ -379,6 +434,7 @@
               "arrow-up",
               "chevron-left",
               "send",
+              "x",
               "check",
               "copy",
               "upload",
@@ -386,7 +442,25 @@
               "circle-chevron-down",
               "ellipsis",
               "search",
-              "clock"
+              "clock",
+              "plus",
+              "list",
+              "undo-2",
+              "redo-2",
+              "save",
+              "pencil",
+              "shapes",
+              "arrow-left",
+              "arrow-right",
+              "arrow-down",
+              "move",
+              "chevron-up",
+              "zoom-out",
+              "zoom-in",
+              "scan",
+              "maximize-2",
+              "fold-vertical",
+              "unfold-vertical"
             ]
           },
           "size": {

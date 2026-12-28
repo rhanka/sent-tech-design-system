@@ -3,6 +3,9 @@ import { createElement } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { DiagramViewHost, jsxStyle, type DiagramViewProps, type Shape } from "@sentropic/diagram-canvas/views/host";
 import { Button } from "./Button.js";
+import { Icon } from "./Icon.js";
+import { IconButton } from "./IconButton.js";
+import { Tooltip } from "./Tooltip.js";
 export type { DiagramViewProps };
 
 // Preact's runtime adapter normalizes the same JSX spellings on SVG nodes.
@@ -57,11 +60,21 @@ export function DiagramView(props: DiagramViewProps) {
           onChange={event => host.chooseDiagram(event.currentTarget.selectedIndex)}>
           {frame.chooser.names.map((name, i) => <option key={i} value={i}>{name}</option>)}
         </select>}
-        {frame.controls.map(c => (
+        {frame.edit ? <>
+          <strong className="st-diagramView-title">{frame.title}</strong>
+          <div className="st-diagramView-camera">
+            {frame.edit.camera.map(c => <Tooltip key={c.action} content={c.label} placement="bottom">
+              <IconButton variant="secondary" aria-label={c.label} onClick={() => host.command(stage.current!, c.action)}>
+                <Icon name={c.icon} />
+              </IconButton>
+            </Tooltip>)}
+          </div>
+          <span className="st-diagramView-edit"><Button onClick={edit}>{frame.edit.label}</Button></span>
+          {frame.panel && Tools && <Tools panel={frame.panel} />}
+        </> : frame.controls.map(c => (
           <Button key={c.action} variant="secondary" size="sm" aria-label={c.label}
             onClick={() => host.command(stage.current!, c.action)}>{c.text}</Button>
         ))}
-        {frame.edit && <span className="st-diagramView-edit"><Button onClick={edit}>{frame.edit.label}</Button></span>}
       </div>
       {frame.notes && <details><summary>{frame.notes.summary}</summary><p>{frame.notes.text}</p></details>}
       {frame.error && <p role="alert">{frame.error}</p>}
@@ -76,11 +89,12 @@ export function DiagramView(props: DiagramViewProps) {
         {frame.plan && node(frame.plan.root, 0)}
         {frame.panel?.handles.map(h => (
           <button type="button" key={h.id} className="st-diagramView-handle" aria-label={h.name}
-            data-handle={h.id} data-kind={h.kind} style={{ left: h.left, top: h.top }} />
+            title={h.name} data-handle={h.id} data-kind={h.kind} style={{ left: h.left, top: h.top }}>
+            {h.kind === "handle" && <Icon name="move" />}
+          </button>
         ))}
       </div>
       {frame.notice && <p role="status">{frame.notice}</p>}
-      {frame.panel && Tools && <Tools panel={frame.panel} />}
     </figure>
   );
 }

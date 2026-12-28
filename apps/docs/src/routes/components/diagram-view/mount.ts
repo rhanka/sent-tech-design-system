@@ -6,7 +6,7 @@ export type ViewFramework = FrameworkId | "preact";
 /** The page owns the mount point. Each tab loads its own public entry only. */
 export async function mountView(
   name: Exclude<ViewFramework, "svelte">, target: HTMLElement, props: DiagramViewProps,
-): Promise<() => void> {
+): Promise<{ setLocale(locale: string): void; destroy(): void }> {
   switch (name) {
     case "react": {
       const [{ createRoot }, { createElement }, { DiagramView }] = await Promise.all([
@@ -14,22 +14,29 @@ export async function mountView(
       ]);
       const root = createRoot(target);
       root.render(createElement(DiagramView, props));
-      return () => root.unmount();
+      return {
+        setLocale: locale => root.render(createElement(DiagramView, { ...props, locale })),
+        destroy: () => root.unmount(),
+      };
     }
     case "preact": {
       const [{ render, h }, { DiagramView }] = await Promise.all([
         import("preact"), import("@sentropic/design-system-preact/diagram-view"),
       ]);
       render(h(DiagramView, props), target);
-      return () => render(null, target);
+      return {
+        setLocale: locale => render(h(DiagramView, { ...props, locale }), target),
+        destroy: () => render(null, target),
+      };
     }
     case "vue": {
-      const [{ createApp }, { DiagramView }] = await Promise.all([
+      const [{ createApp, h, shallowRef }, { DiagramView }] = await Promise.all([
         import("vue"), import("@sentropic/design-system-vue/diagram-view"),
       ]);
-      const app = createApp(DiagramView, { ...props });
+      const language = shallowRef(props.locale);
+      const app = createApp({ render: () => h(DiagramView, { ...props, locale: language.value }) });
       app.mount(target);
-      return () => app.unmount();
+      return { setLocale: locale => { language.value = locale; }, destroy: () => app.unmount() };
     }
     case "angular": {
       const [{ createApplication }, core, { DiagramView }] = await Promise.all([
@@ -40,7 +47,10 @@ export async function mountView(
       for (const [key, value] of Object.entries(props)) ref.setInput(key, value);
       app.attachView(ref.hostView);
       app.tick();
-      return () => app.destroy();
+      return {
+        setLocale: locale => { ref.setInput("locale", locale); app.tick(); },
+        destroy: () => app.destroy(),
+      };
     }
   }
 }

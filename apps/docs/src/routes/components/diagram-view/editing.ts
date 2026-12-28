@@ -7,7 +7,7 @@ import type { Project, EditorStorage } from "@sentropic/diagram-canvas/editor/co
 import type { ViewBinding } from "@sentropic/diagram-canvas/editor/controller";
 
 // Two ordinary retained projects. The reader needs no palette, pack or journal code.
-export function libraryProject(archimate: boolean, fr: boolean): Project {
+export function libraryProject(archimate: boolean, fr: boolean, tall = false): Project {
   const documentId = documentRef("library"), viewId = viewRef("publishing");
   const profile = archimate ? "archimate@2" : "generic@2";
   const entities: Record<string, Entity> = {}, entityOccurrences: Record<string, EntityOccurrence> = {};
@@ -40,6 +40,14 @@ export function libraryProject(archimate: boolean, fr: boolean): Project {
   if (!archimate) {
     card("archive", "Archives", "node", 944, 152, 248, 154);
     connect("publisher", "archive");
+    if (tall) {
+      const shelves = fr ? ["Romans", "Essais", "Poésie", "Théâtre", "Revues", "Voyages", "Sciences", "Histoire"]
+        : ["Novels", "Essays", "Poetry", "Drama", "Journals", "Travel", "Science", "History"];
+      shelves.forEach((label, i) => {
+        card("shelf-" + i, label, "node", 944, 460 + i * 224, 352, 154);
+        connect(i ? "shelf-" + (i - 1) : "archive", "shelf-" + i);
+      });
+    }
   }
   return {
     schema: "ds:diagram-editor-project/1", profile, projectId: "library-" + profile,

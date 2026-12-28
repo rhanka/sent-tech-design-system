@@ -1,8 +1,8 @@
 {
   "componentId": "icon",
   "contractSource": "derived",
-  "digest": "sha256:23c584343f74b73e68430c67a6511cdedc96a0e1dc1f4acf8446522b471ad3b8",
-  "entryDigest": "sha256:2b70ba66e48c88d3892a5ca78d4171a10f5ef6065cf0f639e6567883cb83d3dc",
+  "digest": "sha256:55248f57ac73a6cb03c7b56be9dacde7d586c6da5ec52fdf6c2259cf76422118",
+  "entryDigest": "sha256:fc6e9705a60d4f93e6afeb4e7e565253989fad60fd5553f2ebf3bf7a6bed059a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -58,7 +58,26 @@
               "history",
               "rotate-ccw",
               "user-plus",
-              "list-checks"
+              "list-checks",
+              "plus",
+              "list",
+              "undo-2",
+              "redo-2",
+              "save",
+              "pencil",
+              "shapes",
+              "arrow-left",
+              "arrow-right",
+              "arrow-up",
+              "arrow-down",
+              "move",
+              "chevron-up",
+              "zoom-out",
+              "zoom-in",
+              "scan",
+              "maximize-2",
+              "fold-vertical",
+              "unfold-vertical"
             ]
           },
           "size": {
@@ -86,7 +105,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a0c59bee6a70f8ed5cd79a8133e7c33eaae76f832a1b3631ce1aa96ae1c7c4ff",
+        "declarationDigest": "sha256:a571212100892c9432485b5c55e3512701f4aa7213c5b0a9593af2bd552221c3",
         "declarationPath": "packages/components-angular/dist/Icon.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "IconProps",
@@ -1130,11 +1149,11 @@
           "name": {
             "description": "Canonical DS icon name.\n\nExactly one of `name` or `glyph` is expected: `glyph` wins when both\nare set, and neither renders nothing (returns null).",
             "enum": [
-              "target",
               "settings",
               "eye",
               "eye-off",
               "layers",
+              "target",
               "close",
               "chevron-down",
               "chevron-right",
@@ -1148,7 +1167,26 @@
               "rotate-ccw",
               "user-plus",
               "list-checks",
-              "pawn"
+              "pawn",
+              "plus",
+              "list",
+              "undo-2",
+              "redo-2",
+              "save",
+              "pencil",
+              "shapes",
+              "arrow-left",
+              "arrow-right",
+              "arrow-up",
+              "arrow-down",
+              "move",
+              "chevron-up",
+              "zoom-out",
+              "zoom-in",
+              "scan",
+              "maximize-2",
+              "fold-vertical",
+              "unfold-vertical"
             ]
           },
           "size": {
@@ -1200,15 +1238,15 @@
               },
               "alignmentBaseline": {
                 "enum": [
-                  "auto",
-                  "middle",
-                  "baseline",
                   "alphabetic",
                   "hanging",
                   "ideographic",
                   "mathematical",
+                  "auto",
+                  "baseline",
                   "before-edge",
                   "text-before-edge",
+                  "middle",
                   "central",
                   "after-edge",
                   "text-after-edge",
@@ -1322,8 +1360,8 @@
                 "enum": [
                   false,
                   true,
-                  "step",
                   "date",
+                  "step",
                   "true",
                   "false",
                   "page",
@@ -1357,9 +1395,9 @@
                 "enum": [
                   "copy",
                   "link",
+                  "move",
                   "none",
                   "execute",
-                  "move",
                   "popup"
                 ]
               },
@@ -1934,13 +1972,13 @@
               },
               "dominantBaseline": {
                 "enum": [
-                  "auto",
-                  "middle",
                   "alphabetic",
                   "hanging",
                   "ideographic",
                   "mathematical",
+                  "auto",
                   "text-before-edge",
+                  "middle",
                   "central",
                   "text-after-edge",
                   "inherit",
@@ -3002,34 +3040,25 @@
               "role": {
                 "anyOf": [
                   {
-                    "type": "string"
-                  },
-                  {
-                    "const": "region"
-                  },
-                  {
                     "const": "form"
                   },
                   {
                     "const": "link"
                   },
                   {
+                    "const": "list"
+                  },
+                  {
                     "const": "button"
                   },
                   {
-                    "const": "list"
+                    "const": "document"
                   },
                   {
                     "const": "none"
                   },
                   {
                     "const": "tree"
-                  },
-                  {
-                    "const": "document"
-                  },
-                  {
-                    "const": "row"
                   },
                   {
                     "const": "menu"
@@ -3149,6 +3178,12 @@
                     "const": "radiogroup"
                   },
                   {
+                    "const": "region"
+                  },
+                  {
+                    "const": "row"
+                  },
+                  {
                     "const": "rowgroup"
                   },
                   {
@@ -3210,6 +3245,9 @@
                   },
                   {
                     "const": "treeitem"
+                  },
+                  {
+                    "type": "string"
                   }
                 ]
               },
@@ -3457,10 +3495,10 @@
               },
               "strokeLinecap": {
                 "enum": [
-                  "square",
                   "inherit",
                   "butt",
-                  "round"
+                  "round",
+                  "square"
                 ]
               },
               "strokeLinejoin": {
@@ -3563,10 +3601,10 @@
               },
               "textAnchor": {
                 "enum": [
-                  "start",
                   "end",
                   "middle",
-                  "inherit"
+                  "inherit",
+                  "start"
                 ]
               },
               "textDecoration": {
@@ -3975,7 +4013,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
+        "declarationDigest": "sha256:d13931b04d5e0fdedd3de188d28654d8199e75a225eeb9240f326bd59c329d29",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "IconProps",
@@ -4114,7 +4152,25 @@
               "check",
               "comment-add",
               "panel-right",
-              "send"
+              "send",
+              "plus",
+              "list",
+              "undo-2",
+              "redo-2",
+              "save",
+              "pencil",
+              "shapes",
+              "arrow-right",
+              "arrow-up",
+              "arrow-down",
+              "move",
+              "chevron-up",
+              "zoom-out",
+              "zoom-in",
+              "scan",
+              "maximize-2",
+              "fold-vertical",
+              "unfold-vertical"
             ]
           },
           "size": {
@@ -4207,7 +4263,6 @@
           },
           "name": {
             "enum": [
-              "x",
               "settings",
               "eye",
               "eye-off",
@@ -4231,6 +4286,7 @@
               "arrow-up",
               "chevron-left",
               "send",
+              "x",
               "check",
               "copy",
               "upload",
@@ -4238,7 +4294,25 @@
               "circle-chevron-down",
               "ellipsis",
               "search",
-              "clock"
+              "clock",
+              "plus",
+              "list",
+              "undo-2",
+              "redo-2",
+              "save",
+              "pencil",
+              "shapes",
+              "arrow-left",
+              "arrow-right",
+              "arrow-down",
+              "move",
+              "chevron-up",
+              "zoom-out",
+              "zoom-in",
+              "scan",
+              "maximize-2",
+              "fold-vertical",
+              "unfold-vertical"
             ]
           },
           "size": {

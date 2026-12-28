@@ -1,7 +1,7 @@
 {
   "componentId": "progress-indicator",
   "contractSource": "derived",
-  "digest": "sha256:5e041f7f58d8f51df65243a2ce00100b1c76ffe19f42a5267239507466dbb012",
+  "digest": "sha256:3da1db3474d2d13e303a7418c78ee549c9bab8256d938c123922e80964b377f8",
   "entryDigest": "sha256:215e5febc94ea5a4bc27c82a5b74c44c12f40d19e90b14d46bdfac59545ff069",
   "format": "component-contract/v1",
   "frameworks": {
@@ -176,7 +176,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
+        "declarationDigest": "sha256:d13931b04d5e0fdedd3de188d28654d8199e75a225eeb9240f326bd59c329d29",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ProgressIndicatorProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "multi-select",
   "contractSource": "derived",
-  "digest": "sha256:bd27d2bf932dee9b5fc0cb4b46159fcc542d7f3f42edf736053bcc59c8295b2d",
+  "digest": "sha256:ff243bbb1e930816df9ac4e5bb21c69f7d0662939c4742c846cf6ac40bf56add",
   "entryDigest": "sha256:297ea92152efcdf3db232d6887f1999be4e3b72574cdfc1be7e1d3a38b13e602",
   "format": "component-contract/v1",
   "frameworks": {
@@ -300,7 +300,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
+        "declarationDigest": "sha256:d13931b04d5e0fdedd3de188d28654d8199e75a225eeb9240f326bd59c329d29",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "MultiSelectProps",

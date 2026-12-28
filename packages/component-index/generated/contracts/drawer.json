@@ -1,7 +1,7 @@
 {
   "componentId": "drawer",
   "contractSource": "derived",
-  "digest": "sha256:165129985860599d91bda3323b9e9588e0d3d6683b59642f2c5789e0f0845057",
+  "digest": "sha256:a3215c9682b697887099e3eaf67b9fe3ddef4148b6ab82cf1304b728050ae753",
   "entryDigest": "sha256:e66c1cf7395ed995eda95374a3d6ae2d4d79606bd61b462fa5e7c66ab2a89905",
   "format": "component-contract/v1",
   "frameworks": {
@@ -128,7 +128,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
+        "declarationDigest": "sha256:d13931b04d5e0fdedd3de188d28654d8199e75a225eeb9240f326bd59c329d29",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DrawerProps",

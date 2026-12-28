@@ -1,7 +1,7 @@
 {
   "componentId": "labelled-icon-button",
   "contractSource": "derived",
-  "digest": "sha256:c254f3691b2dfd4a3a6f887035d18497093c8d986147f03b187c051b4a80ccc6",
+  "digest": "sha256:57e7deb64f9335ac7049dc276493b936dfb772035f24a123c583a8084abde38f",
   "entryDigest": "sha256:341378f9626b02d9e7245acd09849edde9d601eb8b066d3234b8997bddc08fda",
   "format": "component-contract/v1",
   "frameworks": {
@@ -180,7 +180,25 @@
               "check",
               "comment-add",
               "panel-right",
-              "send"
+              "send",
+              "plus",
+              "list",
+              "undo-2",
+              "redo-2",
+              "save",
+              "pencil",
+              "shapes",
+              "arrow-right",
+              "arrow-up",
+              "arrow-down",
+              "move",
+              "chevron-up",
+              "zoom-out",
+              "zoom-in",
+              "scan",
+              "maximize-2",
+              "fold-vertical",
+              "unfold-vertical"
             ]
           },
           "iconSize": {
@@ -300,7 +318,6 @@
           },
           "icon": {
             "enum": [
-              "x",
               "settings",
               "eye",
               "eye-off",
@@ -324,6 +341,7 @@
               "arrow-up",
               "chevron-left",
               "send",
+              "x",
               "check",
               "copy",
               "upload",
@@ -331,7 +349,25 @@
               "circle-chevron-down",
               "ellipsis",
               "search",
-              "clock"
+              "clock",
+              "plus",
+              "list",
+              "undo-2",
+              "redo-2",
+              "save",
+              "pencil",
+              "shapes",
+              "arrow-left",
+              "arrow-right",
+              "arrow-down",
+              "move",
+              "chevron-up",
+              "zoom-out",
+              "zoom-in",
+              "scan",
+              "maximize-2",
+              "fold-vertical",
+              "unfold-vertical"
             ]
           },
           "label": {

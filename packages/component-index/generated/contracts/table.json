@@ -1,7 +1,7 @@
 {
   "componentId": "table",
   "contractSource": "derived",
-  "digest": "sha256:671fb4d6f56f75de1875852249cb1e4193f491bb1830311989369d748342ef10",
+  "digest": "sha256:6a25744b78fa9d9fbd837fee6eb9c19601e078016f5ca720fb99f0a7a785fe67",
   "entryDigest": "sha256:92cd9f1a58973a37448e7b44ff50df4bdf63a84ffe908229f2ea6e91943586b0",
   "format": "component-contract/v1",
   "frameworks": {
@@ -178,7 +178,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
+        "declarationDigest": "sha256:d13931b04d5e0fdedd3de188d28654d8199e75a225eeb9240f326bd59c329d29",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TableProps",

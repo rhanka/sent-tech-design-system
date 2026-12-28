@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:03425bbf360af03309aa01f87414763bd1fef8da16ba3e51b751993ff984fc30",
+      "digest": "sha256:02dfb120db80930690af0639936bd5b7a9fe21848c8384905674c61fe3fadd09",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/diagram-view/DiagramView.svelte",
@@ -13,7 +13,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:9c21726d5c35e72a862e0a3bc96b4c9af242f65becab21d9577b5f874575f87b",
+      "digest": "sha256:6dd617d3d6de14ee9b2cdf7097552914c42ddef2f563568452a6ab220f2407c5",
       "framework": "react",
       "package": "@sentropic/design-system-react",
       "path": "packages/components-react/src/DiagramView.tsx",
@@ -21,7 +21,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:ec84767cdeb0ba5bfefdc41c49781cb97d00fc03609101ea551906b44c225a42",
+      "digest": "sha256:91dd73ce965a141e1bb6fac89480583a4a0cc41d2133c66b4b4ee31990c0912b",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/DiagramView.ts",
@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:07a47348f135f71be8650c56bcaa3ffe4179a13e0e680187c946401561271f7a",
+      "digest": "sha256:e0cace20ed17c3d5c58b10993404574eeca6cbe73d48a16da4b7859fe628281b",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/DiagramView.ts",
@@ -40,7 +40,7 @@
     "en": "Explore Atlas, ArchiMate, Simple and BPMN diagrams. With editing access, add, move and connect elements in Atlas and ArchiMate views.",
     "fr": "Explorez un diagramme Atlas, ArchiMate, Simple ou BPMN. Avec les droits de modification, ajoutez, déplacez et reliez des éléments dans les vues Atlas et ArchiMate."
   },
-  "digest": "sha256:b4c831e56c22604587d768f08c86da706a01d8849246ca7360362c0f3eb9ab87",
+  "digest": "sha256:bdad005c21ea1448e17d58092e65237050cad0a983ec40a99002de57cb3e6183",
   "displayName": "DiagramView",
   "format": "component-entry/v1",
   "frameworks": [

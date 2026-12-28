@@ -1,20 +1,25 @@
 @font-face { font-family: Inter; src: url("./inter.woff2") format("woff2"); font-weight: 100 900 }
-:root[data-st-theme] { --st-font-sans: Inter, sans-serif; background: var(--st-semantic-surface-default) }
-body { margin: 0 auto; max-width: 80rem; padding: 24px; color: var(--st-semantic-text-primary); font: 1rem/1.45 Inter, sans-serif }
+:root[data-st-theme] { background: var(--st-semantic-surface-default) }
+body { margin: 0 auto; max-width: 80rem; padding: 24px; color: var(--st-semantic-text-primary); font-family: var(--st-font-sans); font-size: 1rem; line-height: 1.45 }
 header, form { display: flex; align-items: center; gap: 16px; flex-wrap: wrap }
-header { justify-content: space-between; padding-bottom: 20px; border-bottom: 1px solid var(--st-semantic-border-subtle); margin-bottom: 20px }
-h1 { font-size: 1.75rem; margin: 0; font-weight: 650; letter-spacing: -.025em }
+header { font-size: .875rem; justify-content: space-between; padding-bottom: 20px; border-bottom: 1px solid var(--st-semantic-border-subtle); margin-bottom: 20px }
+h1 { font-family: var(--st-font-display); font-size: 1.375rem; margin: 0; font-weight: 650; letter-spacing: -.025em }
+header details[open] summary { display: none }
+header summary { cursor: pointer; line-height: 44px; font-weight: 550 }
 header label { display: grid; gap: 4px; font-weight: 550; min-width: 0 }
 header select { min-height: 44px; font: inherit; font-weight: 400; color: inherit; background: var(--st-semantic-surface-default);
   padding: 0 12px; border: 1px solid var(--st-semantic-border-strong); border-radius: var(--st-radius-sm, 4px); min-width: 0; width: 100% }
-footer { color: var(--st-semantic-text-secondary); margin: 1rem 0 }
+footer { color: var(--st-semantic-text-secondary); margin: 1rem 0; font-size: .8125rem }
 main[data-kind="trace"] ~ footer, body:has([data-kind="trace"]) header { display: none }
 body:has([data-kind="trace"]) { max-width: none; padding: 0 }
 @media(max-width: 640px) {
   body { padding: 12px }
-  header { gap: 8px; margin-bottom: 12px; padding-bottom: 12px }
+  header { position: relative; gap: 8px; margin-bottom: 12px; padding-bottom: 12px }
   form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100% }
   header select { padding-inline: 8px }
-  h1 { font-size: 1.5rem }
+  header details { width: 100% }
+  header summary, header details[open] summary { display: list-item; width: fit-content; margin-inline-start: auto }
+  header select { font-size: 1rem }
+  h1 { position: absolute; top: 0; font-size: 1.125rem; line-height: 44px }
 }
 @media print { header, footer { display: none } }

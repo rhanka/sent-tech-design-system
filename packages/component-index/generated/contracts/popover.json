@@ -1,7 +1,7 @@
 {
   "componentId": "popover",
   "contractSource": "derived",
-  "digest": "sha256:52acce8496b646c4ea1a1fcd77a360875d9b91e465012ea06e156519e6254642",
+  "digest": "sha256:125c43d4ad874aff6d8443f4622748b4ba785cd4bd164a2165981b5439620fc6",
   "entryDigest": "sha256:c04f6487d9d420b2bd65339bc3eb5bbf904dc067ed3361099437fe2d7de6d3a4",
   "format": "component-contract/v1",
   "frameworks": {
@@ -120,7 +120,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
+        "declarationDigest": "sha256:d13931b04d5e0fdedd3de188d28654d8199e75a225eeb9240f326bd59c329d29",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "PopoverProps",

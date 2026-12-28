@@ -31,6 +31,14 @@ const props: DiagramViewProps = {
 
 The shared host owns the mount and source generation. Its `isCurrent()` becomes false on revocation, replacement or unmount, even during a pending load. `bundle(profile).openTools` passes the stage as an opaque slot to `attach`, along with the reader's viewport, collapsed occurrence IDs and transient summary. Attachment installs no DOM, styles, listeners or workers. A load failure leaves the reader mounted and reports a localized message in the page and through `onEditorError`.
 
+## Using the tools
+
+For a view with editing enabled, include the design system's Icon, IconButton, Tooltip, Input, Select and Button styles. The reader reserves the drawing area before activation. From 1024 px, the controls stay in a sticky 20 rem column. On smaller screens the edit modes and history sit above the drawing and the fields fold below it. Fit shows the entire drawing, using page scrolling for tall views. Actual size and zoom allow panning inside the stage.
+
+The framed controls have localized names and tooltips. They measure 36 px on desktop and 44 px on touch screens. With no selection, the Selection list stays in the tab order and becomes visible on focus. Enter on a card focuses its name. Use the field's adjacent button to rename it or apply a new type.
+
+Changing `locale` updates the interface and diagnostics in place. Keep the same project, actor, view and storage when doing so. The controller preserves the draft, unsubmitted fields, selection and history. Authored labels stay in their original language.
+
 ## Binding the commands
 
 Read `controller.can(action)` for permission. Only complete coverage can add, connect, rename or retype. Local-only coverage permits changes to the current view and checks historical restores against the whole retained state. Preserve the distinction between an occurrence ID and a semantic ID even when only one card is visible.
@@ -67,7 +75,7 @@ A gesture returns `accepted` with one receipt, or `refused` or `conflict` with a
 
 Call `await controller.save()` explicitly. Only `saved` confirms durability. A refused save or conflict retains the draft and history. Keep it available for retry or reconciliation before disposing. Storage supplies `load()` and atomic `compareAndSwap(expectedBytes, nextBytes)`. An absent record is `null`. Preserve the original bytes for comparison. The parent may read the winning project with `readJournal(raw, initialProject, packVersion)` from the lazy `/editor/core` entry. A stale authoritative project cannot attach over a different saved head.
 
-Done on a dirty draft offers Save, Discard changes and Cancel. Discard sends the previous clean snapshot back to parents that mirror the draft. It performs no write. The host keeps a successful save across repeated activations on the same source. For a new mount, supply the saved project.
+Done asks whether to save, discard changes or keep editing, including when a name or type is pending in the form. Save applies pending changes before writing the journal. Keep editing and Escape return to the form. Discard sends the previous clean snapshot back to parents that mirror the draft. It performs no write. The host keeps a successful save across repeated activations on the same source. For a new mount, supply the saved project.
 
 The v2 project keeps the DiagramState document and views, placement locks and explicit bend presence. Settings hold the active and default choices, view version, summary and inactive layout snapshots. Editor journal v1 migrates its own undo and redo images and retains original receipts. The cooperation demo has a different schema and stays on its own codec. Only a subsequent save writes the migration.
 
@@ -82,4 +90,4 @@ node scripts/diagram-view/build.mjs <framework> <output-directory> editor
 node scripts/diagram-view/browser.mjs <framework> <output-directory> editor
 ```
 
-Run `node scripts/diagram-view/editor-parity.mjs <output-directory>` after all five runs. It compares the actual focus, selection, camera, drawing, fields, accessible names, journal and snapshots at each step. `node scripts/diagram-view/serve.mjs <output-directory> 4187` serves the local examples on loopback. The examples save in session storage for the current browser tab.
+Run `node scripts/diagram-view/editor-parity.mjs <output-directory>` after all five runs at 1440, 1024, 390 and 320 px in both themes and languages. It compares the actual focus, selection, camera, drawing, fields, accessible names, journal and snapshots at each step. `node scripts/diagram-view/serve.mjs <output-directory> 4187` serves the local examples on loopback. The examples save in session storage for the current browser tab.

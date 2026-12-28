@@ -1,7 +1,7 @@
 {
   "componentId": "toast",
   "contractSource": "derived",
-  "digest": "sha256:c518e1b6ef33cec4898e28c1d1266714afd7dce3e6c5d96da7a9db8a36d04a46",
+  "digest": "sha256:98c26b4f7d9e16a4b7aa2fb89e0aecaa8746c5c291b3e6c1a2a0bd077b5e8391",
   "entryDigest": "sha256:d27aad832e7c9cbe7e32b6bd35815f47da9d542010bc62db3a6a63c84fd68507",
   "format": "component-contract/v1",
   "frameworks": {
@@ -192,7 +192,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
+        "declarationDigest": "sha256:d13931b04d5e0fdedd3de188d28654d8199e75a225eeb9240f326bd59c329d29",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ToastProps",

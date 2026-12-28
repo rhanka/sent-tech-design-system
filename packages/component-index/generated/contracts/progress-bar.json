@@ -1,7 +1,7 @@
 {
   "componentId": "progress-bar",
   "contractSource": "derived",
-  "digest": "sha256:6b67048b3e1cc50d239875330208ed71e58ab16a01b8b2b2f11774802dbb9883",
+  "digest": "sha256:cca17eae4d7691a09eae4008ebc1ad1a9eae6330a350b7bed6a6a090d314f158",
   "entryDigest": "sha256:1ab1a65c7ac672c50d3c305e24afd5c5b0e1e71061fe83bb8a9e83e5a43a2d01",
   "format": "component-contract/v1",
   "frameworks": {
@@ -140,7 +140,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
+        "declarationDigest": "sha256:d13931b04d5e0fdedd3de188d28654d8199e75a225eeb9240f326bd59c329d29",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ProgressBarProps",

@@ -1,8 +1,8 @@
 {
   "componentId": "icon-button",
   "contractSource": "derived",
-  "digest": "sha256:6ac42f463b877b964a370c80c8d85bd4a669f0a5e9ef49b0e59ea0aee8371441",
-  "entryDigest": "sha256:5a98d38d28bc4afe0f2d8da89869a57fffa857ff48ccae676a5b3f0390c1b052",
+  "digest": "sha256:60093c9ca331c793884673891a97f852766356b73d4da80a0ad8213278c5bc3c",
+  "entryDigest": "sha256:958b4383c3a5856a1672fa414b3e483539db67d94fbd06fc8a56723341048ec4",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -15,8 +15,14 @@
       "props": {
         "additionalProperties": false,
         "properties": {
+          "aria-expanded": {
+            "type": "boolean"
+          },
           "aria-label": {
             "type": "string"
+          },
+          "aria-pressed": {
+            "type": "boolean"
           },
           "class": {
             "type": "string"
@@ -55,7 +61,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:cdb961c5a09b3060dd83d334b6fa0b77e2853bbe8ca012fb2b67aa85212a9f7d",
+        "declarationDigest": "sha256:973c6d3cf762669eee588d12ad2d54aa1d42ab66d73a8617e04cf533117dfa54",
         "declarationPath": "packages/components-angular/dist/IconButton.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "IconButtonProps",
@@ -99,7 +105,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6075d855c5c3384080251adf893ec727ff218630e7964f8b410faa05e02e80c5",
+        "declarationDigest": "sha256:d13931b04d5e0fdedd3de188d28654d8199e75a225eeb9240f326bd59c329d29",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "IconButtonProps",

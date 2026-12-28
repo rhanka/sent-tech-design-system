@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-view",
   "contractSource": "derived",
-  "digest": "sha256:77ca263ee01105760284c067d2431803011507c58804b099a1f5ceb0d01941c1",
-  "entryDigest": "sha256:b4c831e56c22604587d768f08c86da706a01d8849246ca7360362c0f3eb9ab87",
+  "digest": "sha256:0a4b51f3bc1b0fb5315566e9eeed707cf5deb2461d943cac00cded476ef940a9",
+  "entryDigest": "sha256:bdad005c21ea1448e17d58092e65237050cad0a983ec40a99002de57cb3e6183",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -646,10 +646,10 @@
             "properties": {
               "action": {
                 "enum": [
+                  "move",
                   "select",
                   "add",
                   "connect",
-                  "move",
                   "fold",
                   "edit-label",
                   "retype",
@@ -3835,10 +3835,10 @@
                   "allowedActions": {
                     "items": {
                       "enum": [
+                        "move",
                         "select",
                         "add",
                         "connect",
-                        "move",
                         "fold",
                         "edit-label",
                         "retype",
@@ -4101,8 +4101,8 @@
                 "properties": {
                   "layout": {
                     "enum": [
-                      "sequence",
                       "class",
+                      "sequence",
                       "tree",
                       "timeline",
                       "erd",
@@ -4131,8 +4131,8 @@
               "inactive": {},
               "layout": {
                 "enum": [
-                  "sequence",
                   "class",
+                  "sequence",
                   "tree",
                   "timeline",
                   "erd",
@@ -4210,8 +4210,8 @@
           },
           "layout": {
             "enum": [
-              "sequence",
               "class",
+              "sequence",
               "tree",
               "timeline",
               "erd",
@@ -5241,10 +5241,10 @@
             "properties": {
               "action": {
                 "enum": [
+                  "move",
                   "select",
                   "add",
                   "connect",
-                  "move",
                   "fold",
                   "edit-label",
                   "retype",
@@ -6599,12 +6599,12 @@
               },
               "refKind": {
                 "enum": [
+                  "resource",
                   "view",
                   "document",
                   "entity",
                   "relation",
                   "port",
-                  "resource",
                   "occurrence"
                 ]
               },
@@ -8039,12 +8039,12 @@
                         },
                         "refKind": {
                           "enum": [
+                            "resource",
                             "view",
                             "document",
                             "entity",
                             "relation",
                             "port",
-                            "resource",
                             "occurrence"
                           ]
                         },
@@ -8430,10 +8430,10 @@
                   "allowedActions": {
                     "items": {
                       "enum": [
+                        "move",
                         "select",
                         "add",
                         "connect",
-                        "move",
                         "fold",
                         "edit-label",
                         "retype",
@@ -9095,7 +9095,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:451a55d6eb1e5aab9569f045d108e934554914587d747723a51027a8ad12d7e3",
+        "declarationDigest": "sha256:d451a108a1bf537eadffb42a51ce7e1f2c53f573407ee6bcb92292306f4df196",
         "declarationPath": "packages/diagram-canvas/dist/views/host.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DiagramViewProps",
@@ -9710,10 +9710,10 @@
             "properties": {
               "action": {
                 "enum": [
+                  "move",
                   "select",
                   "add",
                   "connect",
-                  "move",
                   "fold",
                   "edit-label",
                   "retype",
@@ -11068,12 +11068,12 @@
               },
               "refKind": {
                 "enum": [
+                  "resource",
                   "view",
                   "document",
                   "entity",
                   "relation",
                   "port",
-                  "resource",
                   "occurrence"
                 ]
               },
@@ -12508,12 +12508,12 @@
                         },
                         "refKind": {
                           "enum": [
+                            "resource",
                             "view",
                             "document",
                             "entity",
                             "relation",
                             "port",
-                            "resource",
                             "occurrence"
                           ]
                         },
@@ -12899,10 +12899,10 @@
                   "allowedActions": {
                     "items": {
                       "enum": [
+                        "move",
                         "select",
                         "add",
                         "connect",
-                        "move",
                         "fold",
                         "edit-label",
                         "retype",
@@ -13165,12 +13165,12 @@
                 "properties": {
                   "layout": {
                     "enum": [
-                      "sequence",
                       "class",
+                      "workflow",
+                      "sequence",
                       "tree",
                       "timeline",
                       "erd",
-                      "workflow",
                       "dataflow",
                       "lifecycle",
                       "architecture",
@@ -13195,12 +13195,12 @@
               "inactive": {},
               "layout": {
                 "enum": [
-                  "sequence",
                   "class",
+                  "workflow",
+                  "sequence",
                   "tree",
                   "timeline",
                   "erd",
-                  "workflow",
                   "dataflow",
                   "lifecycle",
                   "architecture",
@@ -13274,12 +13274,12 @@
           },
           "layout": {
             "enum": [
-              "sequence",
               "class",
+              "workflow",
+              "sequence",
               "tree",
               "timeline",
               "erd",
-              "workflow",
               "dataflow",
               "lifecycle",
               "architecture",
@@ -14218,10 +14218,10 @@
             "properties": {
               "action": {
                 "enum": [
+                  "move",
                   "select",
                   "add",
                   "connect",
-                  "move",
                   "fold",
                   "edit-label",
                   "retype",
@@ -17407,10 +17407,10 @@
                   "allowedActions": {
                     "items": {
                       "enum": [
+                        "move",
                         "select",
                         "add",
                         "connect",
-                        "move",
                         "fold",
                         "edit-label",
                         "retype",
@@ -17673,16 +17673,16 @@
                 "properties": {
                   "layout": {
                     "enum": [
-                      "sequence",
+                      "file",
                       "class",
+                      "sequence",
                       "tree",
                       "timeline",
                       "erd",
                       "workflow",
                       "dataflow",
                       "lifecycle",
-                      "architecture",
-                      "file"
+                      "architecture"
                     ]
                   },
                   "notation": {
@@ -17703,16 +17703,16 @@
               "inactive": {},
               "layout": {
                 "enum": [
-                  "sequence",
+                  "file",
                   "class",
+                  "sequence",
                   "tree",
                   "timeline",
                   "erd",
                   "workflow",
                   "dataflow",
                   "lifecycle",
-                  "architecture",
-                  "file"
+                  "architecture"
                 ]
               },
               "notation": {
@@ -17782,16 +17782,16 @@
           },
           "layout": {
             "enum": [
-              "sequence",
+              "file",
               "class",
+              "sequence",
               "tree",
               "timeline",
               "erd",
               "workflow",
               "dataflow",
               "lifecycle",
-              "architecture",
-              "file"
+              "architecture"
             ]
           },
           "locale": {

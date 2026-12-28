@@ -6,12 +6,15 @@ import {
 import { DiagramViewHost, type DiagramViewProps as SharedViewProps, type ViewFrame } from "@sentropic/diagram-canvas/views/host";
 import { ViewAttributes } from "./diagram-view-attributes.js";
 import { Button } from "./Button.js";
+import { Icon } from "./Icon.js";
+import { IconButton } from "./IconButton.js";
+import { Tooltip } from "./Tooltip.js";
 export type DiagramViewProps = SharedViewProps;
 
 @Component({
   selector: "st-diagram-view",
   standalone: true,
-  imports: [Button, NgComponentOutlet, NgTemplateOutlet, ViewAttributes],
+  imports: [Button, Icon, IconButton, Tooltip, NgComponentOutlet, NgTemplateOutlet, ViewAttributes],
   encapsulation: ViewEncapsulation.None,
   template: `
     <figure class="st-diagramView" [attr.aria-label]="frame.title">
@@ -23,12 +26,26 @@ export type DiagramViewProps = SharedViewProps;
             }
           </select>
         }
-        @for (control of frame.controls; track control.action) {
-          <st-button variant="secondary" size="sm" [aria-label]="control.label"
-            (click)="host.command(stage, control.action)">{{control.text}}</st-button>
-        }
         @if (frame.edit; as editControl) {
+          <strong class="st-diagramView-title">{{frame.title}}</strong>
+          <div class="st-diagramView-camera">
+            @for (control of editControl.camera; track control.action) {
+              <st-tooltip [content]="control.label" placement="bottom">
+                <st-icon-button variant="secondary" [aria-label]="control.label" (click)="host.command(stage, control.action)">
+                  <st-icon [name]="control.icon" />
+                </st-icon-button>
+              </st-tooltip>
+            }
+          </div>
           <span class="st-diagramView-edit"><st-button (click)="edit()">{{editControl.label}}</st-button></span>
+          @if (frame.panel; as panel) {
+            <ng-container *ngComponentOutlet="tools; inputs: { panel: panel }" />
+          }
+        } @else {
+          @for (control of frame.controls; track control.action) {
+            <st-button variant="secondary" size="sm" [aria-label]="control.label"
+              (click)="host.command(stage, control.action)">{{control.text}}</st-button>
+          }
         }
       </div>
       @if (frame.notes; as notes) { <details><summary>{{notes.summary}}</summary><p>{{notes.text}}</p></details> }
@@ -47,13 +64,12 @@ export type DiagramViewProps = SharedViewProps;
         }
         @for (h of frame.panel?.handles; track h.id) {
           <button type="button" class="st-diagramView-handle" [attr.aria-label]="h.name"
-            [attr.data-handle]="h.id" [attr.data-kind]="h.kind" [style.left.px]="h.left" [style.top.px]="h.top"></button>
+            [title]="h.name" [attr.data-handle]="h.id" [attr.data-kind]="h.kind" [style.left.px]="h.left" [style.top.px]="h.top">
+            @if (h.kind === "handle") { <st-icon name="move" /> }
+          </button>
         }
       </div>
       @if (frame.notice) { <p role="status">{{frame.notice}}</p> }
-      @if (frame.panel; as panel) {
-        <ng-container *ngComponentOutlet="tools; inputs: { panel: panel }" />
-      }
     </figure>
     <ng-template #nodes let-children>
       @for (s of children; track $index) {

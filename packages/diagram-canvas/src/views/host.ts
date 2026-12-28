@@ -5,6 +5,7 @@ import { WHEEL_ZOOM_RATE, ZOOM_STEP_RATIO } from "../presentation/diagramSceneMo
 import { steps } from "./layouts/steps.js";
 import { narrow, prepareView, type ViewSource } from "./prepare.js";
 import { viewLabels } from "./labels.js";
+import { textWidth } from "./text.js";
 import type { EditorExitReason, ViewEditingCapability, ViewSnapshot } from "../editor/controller.js";
 import type { EditorTools, ToolPanel, EditorSurface } from "../editor/tools.js";
 import { ViewLimitError, viewLimits } from "./limits.js";
@@ -78,6 +79,11 @@ export function matchesView(scene: DiagramViewProps["scene"], b: import("../edit
 type Command = "out" | "in" | "fit" | "actual" | "fold" | "layout";
 const shortcuts = new Map<string, Command>([["+", "in"], ["=", "in"], ["-", "out"], ["0", "fit"], ["1", "actual"]]);
 interface Control { action: Command; label: string; text: string }
+interface CameraControl {
+  action: Exclude<Command, "layout">;
+  label: string;
+  icon: "zoom-out" | "zoom-in" | "scan" | "maximize-2" | "fold-vertical" | "unfold-vertical";
+}
 export interface ViewFrame {
   props: DiagramViewProps;
   title: string;
@@ -88,7 +94,7 @@ export interface ViewFrame {
   chooser?: { label: string; index: number; names: string[] };
   notes?: { summary: string; text: string };
   error?: string;
-  edit?: { label: string; loading: boolean };
+  edit?: { label: string; loading: boolean; camera: CameraControl[] };
   panel?: ToolPanel;
   notice?: string;
   summary?: boolean;
@@ -116,7 +122,29 @@ function importInfo(file: BpmnFile, labels: ReturnType<typeof viewLabels>) {
   return { file, ...(chooser && { chooser }), ...(text && { notes: { summary: labels.importNotes, text } }) };
 }
 
-function drawing(source: ViewSource, options: ViewOptions, selected?: string | null, summary = false): ViewPlan {
+// A retained drawing cannot reflow at phone width without moving the
+// author's cards. Use the spare space in a single-line label instead.
+// Keep the measured size in the live plan so the grip avoids the text.
+function fitTitle(shape: Shape, width: number, zoom: number): Shape {
+  const children = shape.children;
+  if (!children) return shape;
+  const lines = children.filter(c => c.attrs["data-slot"]);
+  if (lines.some(c => c.attrs["data-slot"] !== "kicker" && c.attrs["data-slot"] !== "title") ||
+      lines.filter(c => c.attrs["data-slot"] === "title").length > 1) return shape;
+  return { ...shape, children: children.map(child => {
+    if (child.tag === "svg") return fitTitle(child, Number(child.attrs.width), zoom);
+    const a = child.attrs;
+    if (!child.content || a["data-slot"] !== "title" || a["text-anchor"] !== "middle") return child;
+    const x = Number(a.x), size = Number(a["font-size"]);
+    const room = 2 * Math.min(x, width - x) - 24;
+    const limit = room * size / textWidth(child.content, "title", size);
+    const next = Math.floor(Math.min(14 / zoom, limit, Number(a.y) + 2, size * 2));
+    return next > size ? { ...child, attrs: { ...a, "font-size": next,
+      y: Number(a.y) + Math.round((next - size) * .3) } } : child;
+  }) };
+}
+
+function drawing(source: ViewSource, options: ViewOptions, selected?: string | null, summary = false, scale?: number | "fit"): ViewPlan {
   const { graph, selected: notation, labels, file, opening, id, finish, stack } = prepareView(source, options);
   if (summary) {
     const subtitle = labels.members(graph.cards.filter(c => !c.junctionFor).length) + " · " + labels.links(graph.links.length);
@@ -129,10 +157,13 @@ function drawing(source: ViewSource, options: ViewOptions, selected?: string | n
   // Give the live drawing a navigable group instead of an atomic image.
   // Attachment cards remain passive. The export keeps its original semantics.
   const names = new Map(graph.cards.filter(c => !c.attach && !c.junctionFor).map(c => [c.id, c.title || labels.gateway(c.type) || c.id]));
+  const zoom = scale === "fit" ? options.containerWidth! / plan.width : scale ?? 1;
+  const widths = zoom < .6 ? new Map(plan.facts.boxes.map(b => [b.id, b.rect.width])) : undefined;
   const children = plan.root.children?.map(shape => {
     const key = shape.attrs["data-card"];
     if (typeof key !== "string" || !names.has(key)) return shape;
-    return { ...shape, attrs: { ...shape.attrs, role: "group", tabindex: 0, "aria-label": names.get(key),
+    const width = widths?.get(key);
+    return { ...(width ? fitTitle(shape, width, zoom) : shape), attrs: { ...shape.attrs, role: "group", tabindex: 0, "aria-label": names.get(key),
       "aria-current": String(key === selected) } };
   });
   return { ...plan, root: { ...plan.root, attrs: { ...plan.root.attrs, role: "group" }, children: children ?? [] } };
@@ -235,7 +266,7 @@ export class DiagramViewHost {
       this.tools = session;
     } catch {
       if (this.pending !== frame) return;
-      this.notice = diagnostic ?? (frame.props.locale?.startsWith("fr")
+      this.notice = diagnostic ?? (frame.props.locale?.toLowerCase().startsWith("fr")
         ? "Impossible de charger l’éditeur. Réessayez." : "Could not load the editor. Try again.");
       frame.props.onEditorError?.(this.notice);
     } finally {
@@ -276,26 +307,32 @@ export class DiagramViewHost {
       const summary = editor?.summary ?? (same && props.scene !== this.echo ? this.summary : !!retained && !!retained.summary);
       const drawingSource = retained && !!retained.summary !== summary
         ? { ...source, authored: { ...retained, summary } } : source;
-      let plan = drawing(drawingSource, options, selected, summary && !retained);
+      const phoneScale = capability && narrow(this.containerWidth) ? this.scale ?? "fit" : undefined;
+      let plan = drawing(drawingSource, options, selected, summary && !retained, phoneScale);
       if (editor?.preview && this.current?.plan) {
         const { width, height, root } = this.current.plan;
         plan = { ...plan, width, height, root: { ...plan.root, attrs: root.attrs } };
       }
       const controls: Control[] = [];
-      const add = (action: Command, label: string, text = label) => controls.push({ action, label, text });
-      add("out", labels.zoomOut, "−");
-      add("in", labels.zoomIn, "+");
-      add("fit", labels.fit);
-      add("actual", labels.realSize);
-      add("fold", collapsed.length || summary ? labels.expandAll : labels.collapseAll);
-      for (const command of plan.commands) add("layout", command.label);
+      const camera: CameraControl[] = [];
+      const add = (action: CameraControl["action"], label: string, icon: CameraControl["icon"], text = label) => {
+        controls.push({ action, label, text });
+        if (capability) camera.push({ action, label, icon });
+      };
+      add("out", labels.zoomOut, "zoom-out", "−");
+      add("in", labels.zoomIn, "zoom-in", "+");
+      add("fit", labels.fit, "scan");
+      add("actual", labels.realSize, "maximize-2");
+      if (collapsed.length || summary) add("fold", labels.expandAll, "unfold-vertical");
+      else add("fold", labels.collapseAll, "fold-vertical");
+      for (const { label } of plan.commands) controls.push({ action: "layout", label, text: label });
       const frame: ViewFrame = { title, props, plan, controls, collapsed, summary, ...("positions" in source && importInfo(source, labels)) };
       const fr = props.locale?.toLowerCase().startsWith("fr");
       if (capability) {
         const loading = !!this.pending && this.pending.props.scene === props.scene;
         const label = editor ? labels.done ?? (fr ? "Terminer" : "Done")
           : loading ? (fr ? "Annuler" : "Cancel") : labels.edit ?? (fr ? "Modifier" : "Edit");
-        frame.edit = { label, loading };
+        frame.edit = { label, loading, camera };
         if (editor) frame.panel = editor.panel(plan);
         else if (loading) frame.notice = fr ? "Chargement de l’éditeur…" : "Loading editor…";
         else if (same && this.notice) frame.notice = this.notice;
@@ -370,6 +407,8 @@ export class DiagramViewHost {
     this.containerWidth = surface.clientWidth;
     if (changed && !this.current?.error) this.invalidate();
     surface.style.setProperty("--st-view-width", this.scale ? this.scale * width + "px" : "");
+    surface.style.setProperty("--st-view-limit", this.scale ? "var(--st-view-zoom-height)" : "");
+    surface.style.setProperty("--st-view-touch", this.scale ? "none" : "");
     surface.style.setProperty("--st-diagram-zoom", String(this.scale ?? Math.min(1, surface.clientWidth / width)));
     this.scroll();
   }
@@ -413,6 +452,7 @@ export class DiagramViewHost {
     surface.scrollLeft = this.scale ? x * ratio - surface.clientWidth / 2 : 0;
     surface.scrollTop = this.scale ? y * ratio - surface.clientHeight / 2 : 0;
     this.scroll();
+    if (frame.edit && narrow(surface.clientWidth)) this.invalidate();
   }
 
   activate(surface: Surface, target: Target, event: { preventDefault(): void; shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }, key?: string) {

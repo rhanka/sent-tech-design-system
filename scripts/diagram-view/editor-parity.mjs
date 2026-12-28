@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 
 const [out, ...requested] = process.argv.slice(2);
 const hosts = ["svelte", "react", "preact", "vue", "angular"];
-const widths = requested.length ? requested : [1440, 390, 320];
+const widths = requested.length ? requested : [1440, 1024, 390, 320];
 let steps = 0;
 for (const width of widths) for (const locale of ["en", "fr"]) for (const theme of ["light", "dark"]) {
   const file = [width, locale, theme, "frames.json"].join("-");

@@ -1,6 +1,9 @@
 import { defineComponent, h, onMounted, onUpdated, onBeforeUnmount, ref, type VNode } from "vue";
 import { DiagramViewHost, type DiagramViewProps, type Shape } from "@sentropic/diagram-canvas/views/host";
 import Button from "./Button.vue";
+import Icon from "./Icon.vue";
+import IconButton from "./IconButton.vue";
+import Tooltip from "./Tooltip.vue";
 export type { DiagramViewProps };
 
 function node(shape: Shape): VNode {
@@ -32,10 +35,17 @@ export const DiagramView = defineComponent((props: DiagramViewProps) => {
         frame.chooser && h("select", { "aria-label": frame.chooser.label, value: frame.chooser.index,
           onChange: (e: Event) => host.chooseDiagram((e.currentTarget as HTMLSelectElement).selectedIndex) },
           frame.chooser.names.map((name, i) => h("option", { value: i }, name))),
-        ...frame.controls.map(c =>
-        h(Button, { key: c.action, variant: "secondary", size: "sm", "aria-label": c.label,
-          onClick: () => host.command(stage.value!, c.action) }, () => c.text)),
-        frame.edit && h("span", { class: "st-diagramView-edit" }, [h(Button, { onClick: edit }, () => frame.edit?.label)]),
+        ...(frame.edit ? [
+          h("strong", { class: "st-diagramView-title" }, frame.title),
+          h("div", { class: "st-diagramView-camera" }, frame.edit.camera.map(c =>
+            h(Tooltip, { key: c.action, content: c.label, placement: "bottom" }, () =>
+              h(IconButton, { variant: "secondary", "aria-label": c.label, onClick: () => host.command(stage.value!, c.action) },
+                () => h(Icon, { name: c.icon }))))),
+          h("span", { class: "st-diagramView-edit" }, [h(Button, { onClick: edit }, () => frame.edit?.label)]),
+          frame.panel && Tools && h(Tools, { panel: frame.panel }),
+        ] : frame.controls.map(c =>
+          h(Button, { key: c.action, variant: "secondary", size: "sm", "aria-label": c.label,
+            onClick: () => host.command(stage.value!, c.action) }, () => c.text))),
       ]),
       frame.notes && h("details", [h("summary", frame.notes.summary), h("p", frame.notes.text)]),
       frame.error && h("p", { role: "alert" }, frame.error),
@@ -52,10 +62,10 @@ export const DiagramView = defineComponent((props: DiagramViewProps) => {
       }, [
         frame.plan && node(frame.plan.root),
         ...frame.panel?.handles.map(p => h("button", { type: "button", key: p.id, class: "st-diagramView-handle",
-          "aria-label": p.name, "data-handle": p.id, "data-kind": p.kind, style: { left: p.left + "px", top: p.top + "px" } })) ?? [],
+          "aria-label": p.name, title: p.name, "data-handle": p.id, "data-kind": p.kind,
+          style: { left: p.left + "px", top: p.top + "px" } }, p.kind === "handle" ? [h(Icon, { name: "move" })] : [])) ?? [],
       ]),
       frame.notice && h("p", { role: "status" }, frame.notice),
-      frame.panel && Tools && h(Tools, { panel: frame.panel }),
     ]);
   };
 }, {

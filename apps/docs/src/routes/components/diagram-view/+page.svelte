@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { ContentSwitcher, Select } from "@sentropic/design-system-svelte";
   import { DiagramView, type DiagramViewProps } from "@sentropic/design-system-svelte/diagram-view";
   import { viewExamples } from "@sentropic/diagram-canvas/views/examples";
@@ -22,7 +23,9 @@
   }
   let example = $state("workflow");
   const editable = $derived(example === "library" || example === "publishing");
-  const demos = $derived({ library: libraryDemo(false, fr), publishing: libraryDemo(true, fr) });
+  // Choose the authored language when opening an example. A live locale
+  // switch translates the controls without replacing its project or storage.
+  const demos = new Map<string, ReturnType<typeof libraryDemo>>();
   let notation = $state<NotationId>("atlas");
   const current = $derived(viewExamples.find(f => f.id === example)!);
   const names = { atlas: "Atlas", archimate: "ArchiMate", simple: "Simple", bpmn: "BPMN" };
@@ -30,7 +33,11 @@
   const props = $derived.by<DiagramViewProps>(() => {
     if (example === "library" || example === "publishing") {
       void active;
-      return demos[example]();
+      const french = untrack(() => fr);
+      const key = example + (french ? "-fr" : "-en");
+      const demo = demos.get(key) ?? libraryDemo(example === "publishing", french);
+      demos.set(key, demo);
+      return demo();
     }
     return {
       scene: current.graph, title: current.title, layout: current.layout, label: current.label,
@@ -42,6 +49,7 @@
   });
 
   let host = $state<HTMLDivElement>();
+  let mounted = $state.raw<Awaited<ReturnType<typeof mountView>>>();
   let failure = $state("");
   $effect(() => {
     const target = host, name = active, input = props;
@@ -49,19 +57,23 @@
     if (!target || name === "svelte") return;
     const mount = document.createElement("div");
     target.append(mount);
-    let dispose: (() => void) | undefined;
     let stale = false;
-    mountView(name, mount, input).then(cleanup => {
-      if (stale) cleanup();
-      else dispose = cleanup;
+    mountView(name, mount, input).then(view => {
+      if (stale) view.destroy();
+      else mounted = view;
     }).catch(error => {
       if (!stale) failure = String(error);
     });
     return () => {
       stale = true;
-      dispose?.();
+      mounted?.destroy();
+      mounted = undefined;
       mount.remove();
     };
+  });
+
+  $effect(() => {
+    if (editable) mounted?.setLocale(locale.value);
   });
 
   const sample = $derived.by(() => {
@@ -162,7 +174,7 @@ export function Example() {
       value={active} onchange={choose} />
     <div class="preview" role="tabpanel" aria-label={active}>
       {#if active === "svelte"}
-        <DiagramView {...props} />
+        <DiagramView {...props} locale={locale.value} />
       {:else}
         <div bind:this={host}></div>
       {/if}
@@ -177,16 +189,16 @@ export function Example() {
 
   <h2>{fr ? "Modifier un dessin" : "Edit a drawing"}</h2>
   <p>{fr
-    ? "Choisissez Bibliothèque ou Publications, puis Modifier. Sélectionnez une carte pour la renommer, changer son type ou la déplacer avec Maj et les flèches. Appuyez sur C et choisissez deux extrémités pour les relier. Enregistrer conserve le dessin pendant votre visite. Terminer ferme les outils."
-    : "Choose Library or Publishing, then Edit. Select a card to rename it, change its type or move it with Shift and the arrow keys. Press C and choose two ends to connect them. Save keeps the drawing for this visit. Done closes the tools."}</p>
+    ? "Choisissez Bibliothèque ou Publications, puis Modifier. Sélectionnez une carte pour la renommer, changer son type ou la déplacer avec Maj et les flèches. Appuyez sur C et choisissez deux extrémités pour les relier. Enregistrer conserve le dessin pendant votre visite. Si vous avez des modifications en attente, Terminer vous permet de les enregistrer, de les abandonner ou de continuer."
+    : "Choose Library or Publishing, then Edit. Select a card to rename it, change its type or move it with Shift and the arrow keys. Press C and choose two ends to connect them. Save keeps the drawing for this visit. If you have unsaved changes, Done lets you save, discard or keep editing."}</p>
   <h2>{fr ? "Explorer le dessin" : "Explore the drawing"}</h2>
   <p>{fr
     ? "Tab atteint les cartes et leurs commandes. Entrée ou Espace active la sélection, le repli ou l’appel. Utilisez + et − pour zoomer, les flèches pour déplacer la vue, 0 pour ajuster et 1 pour la taille réelle."
     : "Tab to cards and controls. Enter or Space selects a card, folds a group or follows a call. Use + and − to zoom, arrows to pan, 0 to fit and 1 for actual size."}</p>
   <h2>{fr ? "Intégration" : "Integration"}</h2>
   <p>{fr
-    ? "Chargez le thème et les styles de Button. Pour l’édition, incluez également les styles de Input et Select. Donnez à chaque vue un prefix unique, identique sur le serveur et le client. La propriété scene accepte un graphe, un document avec sa vue facultative, du XML BPMN ou le résultat de readBpmn. Atlas est la notation par défaut d’un graphe. Le profil d’un document peut définir une autre notation."
-    : "Load the theme and Button styles. For editing, also include the Input and Select styles. Give each view a unique prefix that stays the same on server and client. The scene prop accepts a graph, a document with an optional view, BPMN XML or the result of readBpmn. A plain graph defaults to Atlas. A document profile can specify a different notation."}</p>
+    ? "Chargez le thème et les styles de Button. Pour l’édition, ajoutez les styles de Icon, IconButton, Tooltip, Input et Select. Donnez à chaque vue un prefix unique, identique sur le serveur et le client. La propriété scene accepte un graphe, un document avec sa vue facultative, du XML BPMN ou le résultat de readBpmn. Atlas est la notation par défaut d’un graphe. Le profil d’un document peut définir une autre notation."
+    : "Load the theme and Button styles. For editing, also include the Icon, IconButton, Tooltip, Input and Select styles. Give each view a unique prefix that stays the same on server and client. The scene prop accepts a graph, a document with an optional view, BPMN XML or the result of readBpmn. A plain graph defaults to Atlas. A document profile can specify a different notation."}</p>
   <p>{fr
     ? "Pour piloter la vue, passez collapsed et selected puis appliquez les valeurs reçues par onCollapsedChange et onSelect. Omettez ces propriétés pour laisser la vue gérer son état. Vérifiez l’identifiant transmis à onNavigate dans votre liste de processus autorisés. Les libellés générés suivent locale et les substitutions de labels."
     : "To control the view, pass collapsed and selected and apply values from onCollapsedChange and onSelect. Omit these props to keep state local. Check the id from onNavigate against your allowed processes. Generated labels follow locale and the overrides in labels."}</p>

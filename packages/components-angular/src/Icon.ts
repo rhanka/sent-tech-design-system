@@ -2,7 +2,7 @@
  * @license
  * This file REDISTRIBUTES third-party work.
  *
- * The SVG path data of the glyphs in ICON_NODES below (18 canonical UI glyphs)
+ * The SVG path data of the glyphs in ICON_NODES below (canonical UI glyphs)
  * is copied verbatim from lucide (lucide-react 0.562.0). The other framework
  * ports depend on a lucide package; this one inlines the data instead, so the
  * copy ships inside dist/Icon.js and inside the published tarball. That makes
@@ -55,7 +55,26 @@ export type IconName =
   | "history"
   | "rotate-ccw"
   | "user-plus"
-  | "list-checks";
+  | "list-checks"
+  | "plus"
+  | "list"
+  | "undo-2"
+  | "redo-2"
+  | "save"
+  | "pencil"
+  | "shapes"
+  | "arrow-left"
+  | "arrow-right"
+  | "arrow-up"
+  | "arrow-down"
+  | "move"
+  | "chevron-up"
+  | "zoom-out"
+  | "zoom-in"
+  | "scan"
+  | "maximize-2"
+  | "fold-vertical"
+  | "unfold-vertical";
 
 export type IconProps = {
   size?: number;
@@ -181,6 +200,110 @@ const ICON_NODES: Record<IconName, IconNode> = {
     ["path", { d: "M13 19h8" }],
     ["path", { d: "m3 17 2 2 4-4" }],
     ["path", { d: "m3 7 2 2 4-4" }],
+  ],
+  "plus": [
+    ["path", { d: "M5 12h14" }],
+    ["path", { d: "M12 5v14" }],
+  ],
+  "list": [
+    ["path", { d: "M3 5h.01" }],
+    ["path", { d: "M3 12h.01" }],
+    ["path", { d: "M3 19h.01" }],
+    ["path", { d: "M8 5h13" }],
+    ["path", { d: "M8 12h13" }],
+    ["path", { d: "M8 19h13" }],
+  ],
+  "undo-2": [
+    ["path", { d: "M9 14 4 9l5-5" }],
+    ["path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" }],
+  ],
+  "redo-2": [
+    ["path", { d: "m15 14 5-5-5-5" }],
+    ["path", { d: "M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13" }],
+  ],
+  "save": [
+    ["path", { d: "M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" }],
+    ["path", { d: "M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" }],
+    ["path", { d: "M7 3v4a1 1 0 0 0 1 1h7" }],
+  ],
+  "pencil": [
+    ["path", { d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" }],
+    ["path", { d: "m15 5 4 4" }],
+  ],
+  "shapes": [
+    ["path", { d: "M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z" }],
+    ["rect", { x: "3", y: "14", width: "7", height: "7", rx: "1" }],
+    ["circle", { cx: "17.5", cy: "17.5", r: "3.5" }],
+  ],
+  "arrow-left": [
+    ["path", { d: "m12 19-7-7 7-7" }],
+    ["path", { d: "M19 12H5" }],
+  ],
+  "arrow-right": [
+    ["path", { d: "M5 12h14" }],
+    ["path", { d: "m12 5 7 7-7 7" }],
+  ],
+  "arrow-up": [
+    ["path", { d: "m5 12 7-7 7 7" }],
+    ["path", { d: "M12 19V5" }],
+  ],
+  "arrow-down": [
+    ["path", { d: "M12 5v14" }],
+    ["path", { d: "m19 12-7 7-7-7" }],
+  ],
+  "move": [
+    ["path", { d: "M12 2v20" }],
+    ["path", { d: "m15 19-3 3-3-3" }],
+    ["path", { d: "m19 9 3 3-3 3" }],
+    ["path", { d: "M2 12h20" }],
+    ["path", { d: "m5 9-3 3 3 3" }],
+    ["path", { d: "m9 5 3-3 3 3" }],
+  ],
+  "chevron-up": [
+    ["path", { d: "m18 15-6-6-6 6" }],
+  ],
+  "zoom-out": [
+    ["circle", { cx: "11", cy: "11", r: "8" }],
+    ["line", { x1: "21", x2: "16.65", y1: "21", y2: "16.65" }],
+    ["line", { x1: "8", x2: "14", y1: "11", y2: "11" }],
+  ],
+  "zoom-in": [
+    ["circle", { cx: "11", cy: "11", r: "8" }],
+    ["line", { x1: "21", x2: "16.65", y1: "21", y2: "16.65" }],
+    ["line", { x1: "11", x2: "11", y1: "8", y2: "14" }],
+    ["line", { x1: "8", x2: "14", y1: "11", y2: "11" }],
+  ],
+  "scan": [
+    ["path", { d: "M3 7V5a2 2 0 0 1 2-2h2" }],
+    ["path", { d: "M17 3h2a2 2 0 0 1 2 2v2" }],
+    ["path", { d: "M21 17v2a2 2 0 0 1-2 2h-2" }],
+    ["path", { d: "M7 21H5a2 2 0 0 1-2-2v-2" }],
+  ],
+  "maximize-2": [
+    ["path", { d: "M15 3h6v6" }],
+    ["path", { d: "m21 3-7 7" }],
+    ["path", { d: "m3 21 7-7" }],
+    ["path", { d: "M9 21H3v-6" }],
+  ],
+  "fold-vertical": [
+    ["path", { d: "M12 22v-6" }],
+    ["path", { d: "M12 8V2" }],
+    ["path", { d: "M4 12H2" }],
+    ["path", { d: "M10 12H8" }],
+    ["path", { d: "M16 12h-2" }],
+    ["path", { d: "M22 12h-2" }],
+    ["path", { d: "m15 19-3-3-3 3" }],
+    ["path", { d: "m15 5-3 3-3-3" }],
+  ],
+  "unfold-vertical": [
+    ["path", { d: "M12 22v-6" }],
+    ["path", { d: "M12 8V2" }],
+    ["path", { d: "M4 12H2" }],
+    ["path", { d: "M10 12H8" }],
+    ["path", { d: "M16 12h-2" }],
+    ["path", { d: "M22 12h-2" }],
+    ["path", { d: "m15 19-3 3-3-3" }],
+    ["path", { d: "m15 5-3-3-3 3" }],
   ],
 };
 

@@ -77,13 +77,13 @@ export async function buildEditor(name, out, options) {
   writeFileSync(resolve(out, "reader.css"), [text("packages/themes/css/sent-tech.css"), css,
     text("packages/diagram-canvas/contracts/host.css").replace('@import "./bpmn.css";', text("packages/diagram-canvas/contracts/bpmn.css")),
     text(resolve(dir, "editor-page.css"))].join("\n"));
-  for (const kind of ["atlas", "archimate", "trace"]) for (const lang of ["fr", "en"]) {
+  for (const kind of ["atlas", "archimate", "tall", "trace"]) for (const lang of ["fr", "en"]) {
     const fixture = kind === "trace" ? JSON.parse(text("packages/diagram-canvas/tests/editor/trace-input.json")) : null;
     const html = await ssr(input(kind, lang, fixture, null), kind);
     assert(html.includes("data-card") && html.includes(lang === "fr" ? "Modifier" : "Edit") && !html.includes("st-diagramView-panel"));
     writeFileSync(resolve(out, kind + "-" + lang + ".html"), page(html, kind, name, lang, fixture));
   }
-  console.log(name, "SSR × 6, reader", gz, "gzip bytes, editor", editorChunks.length, "lazy files");
+  console.log(name, "SSR × 8, reader", gz, "gzip bytes, editor", editorChunks.length, "lazy files");
 }
 
 function page(html, kind, name, lang, fixture) {
@@ -95,14 +95,14 @@ function page(html, kind, name, lang, fixture) {
   <title>${fr ? "Bibliothèque" : "Library"} · Sentropic</title><link rel="icon" href="data:,">
   <script>document.documentElement.dataset.colorMode = new URLSearchParams(location.search).get("theme")==="dark"?"dark":"light"</script>
   <link rel="stylesheet" href="./reader.css">
-  <header><h1>${fr ? "Bibliothèque" : "Library"}</h1><form>
-    ${select("example", kind, [["atlas","Atlas"],["archimate","ArchiMate"]],fr ? "Dessin" : "Drawing")}
+  <header><h1>${fr ? "Bibliothèque" : "Library"}</h1>
+    <details open><summary>${fr ? "Affichage" : "Display"}</summary><form>
+    ${select("example", kind, [["atlas","Atlas"],["archimate","ArchiMate"],["tall",fr ? "Rayons" : "Shelves"]],fr ? "Dessin" : "Drawing")}
     ${select("framework", name, ["Svelte", "React", "Preact", "Vue", "Angular"].map(x=>[x.toLowerCase(),x]), fr ? "Interface" : "Framework")}
     ${select("language", lang, [["fr","Français"],["en","English"]],fr ? "Langue" : "Language")}
     ${select("theme", "light", [["light",fr ? "Clair" : "Light"],["dark",fr ? "Sombre" : "Dark"]],fr ? "Thème" : "Theme")}
-  </form></header>${name === "angular" ? html : `<main data-kind="${kind}">${html}</main>`}
-  <footer>${fr ? "Enregistrement local dans cet onglet. Utilisez Taille réelle pour lire une petite carte." :
-    "Changes save in this tab. Use Actual size to read a small card."}</footer>
+  </form></details></header>${name === "angular" ? html : `<main data-kind="${kind}">${html}</main>`}
+  <footer>${fr ? "Enregistrement local dans cet onglet." : "Changes save in this tab."}</footer>
   <script type="application/json" id="fixture">${JSON.stringify(fixture)}</script>
   <script type="module" src="./reader.js"></script></html>`;
 }

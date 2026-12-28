@@ -3,6 +3,9 @@
   import { DiagramViewHost, type DiagramViewProps } from "@sentropic/diagram-canvas/views/host";
   import Drawing from "./Drawing.svelte";
   import Button from "../Button.svelte";
+  import Icon from "../Icon.svelte";
+  import IconButton from "../IconButton.svelte";
+  import Tooltip from "../Tooltip.svelte";
 
   let props: DiagramViewProps = $props();
   let stage: HTMLDivElement;
@@ -36,12 +39,24 @@
         {#each frame.chooser.names as name, i}<option value={i}>{name}</option>{/each}
       </select>
     {/if}
-    {#each frame.controls as control (control.action)}
-      <Button variant="secondary" size="sm" aria-label={control.label}
-        onclick={() => host.command(stage, control.action)}>{control.text}</Button>
-    {/each}
     {#if frame.edit}
+      <strong class="st-diagramView-title">{frame.title}</strong>
+      <div class="st-diagramView-camera">
+        {#each frame.edit.camera as control (control.action)}
+          <Tooltip content={control.label} placement="bottom">
+            <IconButton variant="secondary" aria-label={control.label} onclick={() => host.command(stage, control.action)}>
+              <Icon name={control.icon} />
+            </IconButton>
+          </Tooltip>
+        {/each}
+      </div>
       <span class="st-diagramView-edit"><Button onclick={edit}>{frame.edit.label}</Button></span>
+      {#if frame.panel && Tools}<Tools panel={frame.panel} />{/if}
+    {:else}
+      {#each frame.controls as control (control.action)}
+        <Button variant="secondary" size="sm" aria-label={control.label}
+          onclick={() => host.command(stage, control.action)}>{control.text}</Button>
+      {/each}
     {/if}
   </div>
   {#if frame.notes}<details><summary>{frame.notes.summary}</summary><p>{frame.notes.text}</p></details>{/if}
@@ -59,9 +74,10 @@
     {/if}
     {#each frame.panel?.handles ?? [] as h (h.id)}
       <button type="button" class="st-diagramView-handle" aria-label={h.name} data-handle={h.id} data-kind={h.kind}
-        style:left={h.left + "px"} style:top={h.top + "px"}></button>
+        title={h.name} style:left={h.left + "px"} style:top={h.top + "px"}>
+        {#if h.kind === "handle"}<Icon name="move" />{/if}
+      </button>
     {/each}
   </div>
   {#if frame.notice}<p role="status">{frame.notice}</p>{/if}
-  {#if frame.panel && Tools}<Tools panel={frame.panel} />{/if}
 </figure>

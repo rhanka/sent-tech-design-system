@@ -32,7 +32,7 @@ async function reference() {
 
 async function captureState(page) {
   return page.evaluate(() => {
-    const svg = document.querySelector("main svg"), stage = svg.parentElement;
+    const svg = document.querySelector(".st-diagramView-stage > svg"), stage = svg.parentElement;
     const state = window.editorTest?.state;
     const cards = [...svg.querySelectorAll("[data-card]")];
     const rect = svg.getBoundingClientRect(), origin = stage.getBoundingClientRect();
@@ -54,7 +54,11 @@ async function captureState(page) {
       snapshot: state?.controller?.snapshot(), writes: state?.writes, journal: window.editorTest?.journal(),
       events: state?.snapshots.map(s => [s.sequence, s.head.projectDigest, s.dirty]),
       controls: [...document.querySelectorAll("main button, main .st-field__label, main [role=status], main [role=alert]")]
-        .map(el => [el.getAttribute("aria-label") ?? el.innerText.trim(), !!el.disabled]),
+        .map(el => [el.getAttribute("aria-label") ?? el.innerText.trim(), !!el.disabled,
+          el.getAttribute("aria-pressed"), el.getAttribute("aria-expanded"),
+          el.closest(".st-tooltip")?.querySelector('[role="tooltip"]')?.textContent,
+          [...el.querySelectorAll("svg > *")].map(n => [n.localName, ...n.getAttributeNames()
+            .filter(a => !a.startsWith("_ng")).sort().map(a => [a, n.getAttribute(a)])])]),
       fields: [...document.querySelectorAll("main input, main select")]
         .map(el => [el.value, Array.from(el.options ?? [], o => [o.label, o.disabled])]),
     };
@@ -64,10 +68,18 @@ async function captureState(page) {
 async function reachable(page) {
   const issue = await page.evaluate(() => {
     if (document.documentElement.scrollWidth > innerWidth) return "horizontal page overflow";
+    const touch = matchMedia("(pointer: coarse), (max-width: 600px)").matches;
     for (const control of document.querySelectorAll("button, select, input")) {
       const b = control.getBoundingClientRect();
-      if (b.width && (Math.min(b.width, b.height) < 43.99 || b.left < -0.01 || b.right > innerWidth + .01))
+      const size = touch || control.hasAttribute("data-handle") ? 44 : 36;
+      if (b.width && (Math.min(b.width, b.height) < size - .01 || b.left < -.01 || b.right > innerWidth + .01))
         return [control.outerHTML.slice(0, 200), b.toJSON()];
+      if (!b.width || !control.classList.contains("st-iconButton")) continue;
+      const label = control.getAttribute("aria-label");
+      if (b.width !== size || b.height !== size || !label || control.textContent.trim() ||
+          control.closest(".st-tooltip")?.querySelector('[role="tooltip"]')?.textContent !== label ||
+          !control.querySelector('svg[aria-hidden="true"] > *') || !parseFloat(getComputedStyle(control).borderWidth))
+        return ["icon", label, size, b.toJSON(), control.closest(".st-tooltip")?.outerHTML.slice(0, 950)];
     }
     return document.querySelector("main").innerText.match(/(occurrence|relation|entity|view):|business-actor|generic@|archimate@/)?.[0] ?? null;
   });
@@ -202,17 +214,17 @@ async function replay(page, ctx, lang, theme, width, expected) {
 
 export async function editorBrowser(name, out, filter = "") {
   const { frames, trace } = await reference();
-  const { server, url } = await serve(out);
+  const { server, url } = process.env.EDITOR_URL ? { url: process.env.EDITOR_URL } : await serve(out);
   const chunks = json(resolve(out, name, "chunks.json"));
   const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ["--renderer-process-limit=2"] });
-  const captures = resolve(out, "captures");
+  const captures = resolve(process.env.EDITOR_CAPTURES ?? resolve(out, "captures"));
   mkdirSync(captures, { recursive: true });
   try {
-    const widths = process.env.EDITOR_WIDTH ? [Number(process.env.EDITOR_WIDTH)] : [1440, 390, 320];
+    const widths = process.env.EDITOR_WIDTH ? [Number(process.env.EDITOR_WIDTH)] : [1440, 1024, 390, 320];
     const cases = filter === "smoke" ? [[1440, "en", "light"]] : widths.flatMap(width =>
       ["en", "fr"].flatMap(lang => ["light", "dark"].map(theme => [width, lang, theme])));
     for (const [width, lang, theme] of cases) {
-      const page = await browser.newPage({ hasTouch: true, viewport: { width, height: width === 1440 ? 900 : 844 } });
+      const page = await browser.newPage({ hasTouch: width < 600, viewport: { width, height: width === 1440 ? 900 : 844 } });
       page.setDefaultTimeout(6000);
       const errors = [], requests = [];
       page.on("pageerror", e => { errors.push(e.message); console.error(String(e).slice(0, 500)); });
@@ -220,6 +232,7 @@ export async function editorBrowser(name, out, filter = "") {
         errors.push(m.text()); console.error(m.text().slice(0, 500)); } });
       page.on("request", r => requests.push(new URL(r.url()).pathname.split("/").at(-1)));
       const shot = async (page, example, step) => {
+        await page.mouse.move(0, 0);
         await idle(page);
         await page.screenshot({ path: resolve(captures, [name, width, lang, theme, example, step].join("-") + ".png"),
           animations: "disabled", fullPage: true });
@@ -238,7 +251,7 @@ export async function editorBrowser(name, out, filter = "") {
       }
       await page.close();
     }
-  } finally { await browser.close(); server.close(); }
+  } finally { await browser.close(); server?.close(); }
 }
 
 async function examples(page, { url, name, shot }, lang, theme, width) {
@@ -246,13 +259,34 @@ async function examples(page, { url, name, shot }, lang, theme, width) {
     await page.goto(url + "/" + name + "/" + kind + "-" + lang + ".html?theme=" + theme);
     await page.waitForSelector("main[data-ready]");
     const before = await captureState(page);
+    const library = page.locator(card("occurrence:library"));
+    const box = await library.boundingBox();
     await page.click(edit);
     await page.waitForSelector(panel);
+    await idle(page);
     const opened = await captureState(page);
     assert.deepEqual(opened.camera, before.camera);
     assert.deepEqual(opened.drawing, before.drawing);
+    assert.deepEqual(await library.boundingBox(), box, "the card stays under the pointer");
+    await layout(page, width);
     await reachable(page);
     await shot(page, kind, "edit");
+    const selection = page.locator(field("selection"));
+    await page.focus(action(width < 600 ? "collapse" : "links"));
+    await page.keyboard.press("Tab");
+    assert(await selection.evaluate(el => el === document.activeElement && el.clientWidth > 140), "list revealed on Tab");
+    await selection.selectOption("occurrence:library");
+    await idle(page);
+    await reachable(page);
+    await shot(page, kind, "card");
+    if (width < 600) {
+      await page.tap(action("collapse"));
+      await page.waitForSelector(field("name"), { state: "hidden" });
+      assert.deepEqual(await library.boundingBox(), box);
+      await page.press(action("expand"), "Enter");
+      await page.waitForSelector(field("name"));
+      assert(await page.locator(action("collapse")).evaluate(el => el === document.activeElement), "focus after expansion");
+    }
     await page.click(action("add"));
     await page.waitForSelector(field("type"));
     const count = await page.locator(field("type") + " option").count();
@@ -288,6 +322,71 @@ async function examples(page, { url, name, shot }, lang, theme, width) {
     assert.equal(await page.locator("[data-handle]:visible, svg [data-handle], .st-diagramView-panel:visible").count(), 0);
     await page.emulateMedia({ media: "screen" });
   }
+  await page.goto(url + "/" + name + "/tall-" + lang + ".html?theme=" + theme);
+  await page.waitForSelector("main[data-ready]");
+  const drawing = page.locator(stage + " > svg");
+  const before = await drawing.boundingBox();
+  await page.click(edit);
+  await page.waitForSelector(panel);
+  await idle(page);
+  assert.deepEqual(await drawing.boundingBox(), before);
+  await layout(page, width);
+  await page.click(card("occurrence:shelf-7"));
+  await page.waitForSelector(field("name"));
+  await reachable(page);
+  if (width >= 1024) {
+    const tools = await page.locator(".st-diagramView-controls").boundingBox();
+    assert(tools.y >= 0 && tools.y + tools.height <= page.viewportSize().height, "sticky rail");
+    assert(await page.evaluate(() => scrollY > 0), "page scrolled");
+  }
+  await shot(page, "tall", "last");
+  // Exercise the language picker itself with an unsubmitted rename on a
+  // tall drawing. Done must show the choices without scrolling to the end.
+  await page.fill(field("name"), "November");
+  if (width < 600) await page.click("header summary");
+  const other = lang === "en" ? "fr" : "en";
+  await page.selectOption("header select[name=language]", other);
+  await idle(page);
+  assert.equal(await page.inputValue(field("name")), "November");
+  assert.equal(await page.locator(action("save")).getAttribute("aria-label"), other === "fr" ? "Enregistrer" : "Save");
+  if (width < 600) await page.click("header summary");
+  await page.click(edit);
+  await page.waitForSelector(action("cancel") + ":focus");
+  for (const id of ["save", "cancel", "discard"]) {
+    const rect = await page.locator(action(id)).boundingBox();
+    assert(rect.y >= 0 && rect.y + rect.height <= page.viewportSize().height, "visible closing choice " + id);
+  }
+  await reachable(page);
+  await page.press(stage, "Delete");
+  await page.click(action("cancel"));
+  assert.equal(await page.inputValue(field("name")), "November");
+  await page.click(edit);
+  await page.click(action("save"));
+  await page.waitForSelector(panel, { state: "detached" });
+  await page.reload();
+  await page.waitForSelector("main[data-ready]");
+  assert.equal(await page.locator(card("occurrence:shelf-7")).getAttribute("aria-label"), "November");
+}
+
+async function layout(page, width) {
+  const positions = await page.evaluate(() => {
+    const bounds = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
+    return {
+      svg: bounds(".st-diagramView-stage > svg"), stage: bounds(".st-diagramView-stage"),
+      rail: bounds(".st-diagramView-controls"), tools: bounds(".st-diagramView-tools"),
+      inspector: bounds(".st-diagramView-inspector"), save: bounds('[data-action="save"] button'),
+      done: bounds(".st-diagramView-edit button"),
+      empty: getComputedStyle(document.querySelector('[data-field="selection"]')).clipPath,
+    };
+  });
+  const { svg, stage, rail, tools, inspector, save, done, empty } = positions;
+  assert(svg.left >= stage.left - .1 && svg.right <= stage.right + .1 &&
+    svg.top >= stage.top - .1 && svg.bottom <= stage.bottom + .1, "the entire fitted SVG is reachable");
+  assert.equal(tools.height, width < 600 ? 44 : 36, "one row");
+  assert(Math.abs(save.y - done.y) < 1 && done.x - save.right <= 12, "Save next to Done");
+  assert.notEqual(empty, "none");
+  if (width >= 1024) assert(rail.x >= stage.right && rail.width === 320);
+  else assert(tools.bottom <= stage.top && inspector.top >= stage.bottom);
 }
 
 async function lifecycle(page, { url, name }, lang) {
@@ -314,6 +413,9 @@ async function lifecycle(page, { url, name }, lang) {
   await page.waitForSelector(panel);
   await idle(page);
   assert.deepEqual((await captureState(page)).camera, before.camera);
+  const list = lang === "fr" ? "Sélection" : "Selection";
+  assert((await page.locator("main").ariaSnapshot()).includes('combobox "' + list + '"'),
+    "the selection list stays in the accessibility tree before focus");
   await page.press(owner, "Enter");
   await page.waitForSelector(field("name") + ":focus");
   await page.keyboard.type("s");
@@ -324,6 +426,21 @@ async function lifecycle(page, { url, name }, lang) {
   await page.press(card("occurrence:occ-card-d"), "Enter");
   await idle(page);
   assert.equal(await sequence(), 1);
+  await page.press(owner, "Enter");
+  await page.fill(field("name"), "Still here");
+  await page.locator(field("name")).evaluate(el => el.setSelectionRange(2, 7));
+  const other = lang === "fr" ? "en" : "FR-ca";
+  await page.evaluate(locale => editorTest.change({ locale }), other);
+  assert.equal(await page.inputValue(field("name")), "Still here");
+  assert.deepEqual(await page.locator(field("name")).evaluate(el =>
+    [el === document.activeElement, el.selectionStart, el.selectionEnd]), [true, 2, 7]);
+  assert.equal(await page.locator(action("undo")).getAttribute("aria-label"), lang === "fr" ? "Undo" : "Annuler");
+  assert.equal(await page.evaluate(() => editorTest.state.reads), 1);
+  assert.equal(await sequence(), 1);
+  await change("restore");
+  await page.click(edit);
+  await page.click(action("cancel"));
+  assert.equal(await page.inputValue(field("name")), "Still here");
   await page.press(owner, "Space");
   await page.press(parent, "Space");
   await page.waitForSelector(parent + ":focus");

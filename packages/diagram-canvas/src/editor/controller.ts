@@ -86,6 +86,7 @@ export class ViewController {
   private binding: ViewBinding;
   private boundDigest: string;
   private viewport: EditorViewportState;
+  private locale: string | undefined;
   private transient: readonly OccurrenceRef[] | undefined;
   private transientSummary: boolean | undefined;
   private readonly viewId: ViewRef;
@@ -96,6 +97,7 @@ export class ViewController {
     this.binding = input.binding;
     this.boundDigest = editorDigest(input.binding.project);
     this.viewport = input.viewport;
+    this.locale = input.locale;
     this.viewId = input.binding.activeViewId;
     this.savedSequence = this.head.sequence;
     this.transient = input.collapsed?.slice();
@@ -160,6 +162,7 @@ export class ViewController {
   }
 
   updateViewport(viewport: EditorViewportState) { this.viewport = viewport; }
+  updateLocale(locale: string | undefined) { this.locale = locale; }
   updateBinding(next?: ViewBinding) {
     if (!this.active) return;
     if (!next || !next.allowedActions.length) return this.dispose("revoked");
@@ -187,7 +190,7 @@ export class ViewController {
   private failure(error: unknown): Exclude<EditorDecision, { status: "accepted" }> {
     const code = error instanceof Refusal ? error.code : "invalid";
     return { status: code === "conflict" ? "conflict" : "refused",
-      reason: reason(this.input.locale, code, error instanceof Refusal ? error.detail : undefined) };
+      reason: reason(this.locale, code, error instanceof Refusal ? error.detail : undefined) };
   }
 
   private notify() {
@@ -236,15 +239,18 @@ export class ViewController {
     }
   }
 
-  private localize = (detail: EditorReason) => reason(this.input.locale, detail.code, detail);
+  private localize = (detail: EditorReason) => reason(this.locale, detail.code, detail);
   private name(id: string, label: string) {
-    return localizedName(this.input.locale, this.project.profile, id, label);
+    return localizedName(this.locale, this.project.profile, id, label);
   }
 
   palette(search = "") {
     const query = search.trim().toLowerCase();
-    return this.input.pack.palette.map(item => ({ ...item, label: this.name(item.id, item.label) }))
-      .filter(item => [item.id, item.label, item.group, ...item.keywords ?? []].some(s => s.toLowerCase().includes(query)));
+    // Keep a search and its chosen type valid when the interface changes language.
+    return this.input.pack.palette.filter(item => !query || [item.id, item.label, item.group,
+      localizedName("fr", this.project.profile, item.id, item.label), ...item.keywords ?? []]
+      .some(s => s.toLowerCase().includes(query)))
+      .map(item => ({ ...item, label: this.name(item.id, item.label) }));
   }
 
   changeTypes(id: OccurrenceRef) {
