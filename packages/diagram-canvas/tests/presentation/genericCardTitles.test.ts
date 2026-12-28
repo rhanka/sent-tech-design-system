@@ -10,7 +10,8 @@ import {
   type SemanticDocument,
 } from "@sentropic/diagram-core";
 import {
-  CARD_GEOMETRY, COMPLETE_CARD_GEOMETRY, cardLineMeasurer, defaultCardMeasure, lineBoxHeight, sceneCardMeasure, type CardLayout,
+  CARD_GEOMETRY, COMPLETE_CARD_GEOMETRY, cardLineMeasurer, defaultCardMeasure,
+  layoutCard, lineBoxHeight, sceneCardMeasure, type CardLayout,
 } from "../../src/presentation/diagramCardModel.js";
 import { renderCardSvgFromPresentation } from "../../src/presentation/renderCardSvg.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
@@ -33,6 +34,7 @@ it("uses the free height of the original Atlas card for three full-size lines", 
   if (output.kind !== "card" || output.result.kind !== "rendered") throw new Error("Expected a rendered card");
   const { layout } = output.result;
   expect(layout.box).toEqual({ width: 460, height: 200 });
+  expect(layout.grewForTitle).toBeUndefined();
   expect(layout.title.map(line => line.text)).toEqual(["Coordination", "interservices des", "demandes urgentes"]);
   expectFullSize(layout);
 });
@@ -57,12 +59,14 @@ for (const locale of ["fr", "en"] as const) {
   it.each([320, 390, 1440])(`keeps the ${locale} cluster-mesh titles whole at 32 px in SVG at %i`, targetWidth => {
     const input = atlasTitles(locale);
     const seen: string[] = [];
+    const cards = new Map<string, CardLayout>();
     const measureLines = cardLineMeasurer(sceneCardMeasure(defaultCardMeasure));
     const { svg, scene } = renderSceneSvg({ ...input, measureLines, targetWidth }, {
       onComponentLayout(node, card) {
         if (!("title" in card)) throw new Error("Expected a card");
         const { title, body, footer } = input.presentation.entities[node.occurrence]!.text;
         seen.push(node.occurrence);
+        cards.set(node.occurrence, card);
         expect(card.title.map(line => line.text).join(" ")).toBe(title);
         expect(card.title.length).toBeLessThanOrEqual(2);
         expectFullSize(card);
@@ -75,8 +79,63 @@ for (const locale of ["fr", "en"] as const) {
     expect(seen.sort()).toEqual(Object.keys(input.presentation.entities).sort());
     expect(scene.nodes.some(node => node.rect.height > CARD_GEOMETRY.height)).toBe(true);
     expect(svg).toContain('font-size="32"');
+    const cli = cards.get("occurrence:e.cli")!;
+    const tools = cards.get("occurrence:e.tools")!;
+    expect(cli.box.height).toBe(targetWidth === 1440 ? 211 : 210.40625);
+    expect(tools.box.height).toBe(cli.box.height);
+    expect(tools.ruleY).toBe(cli.ruleY);
+    expect(tools.footerLines[0]!.baseline).toBe(cli.footerLines[0]!.baseline);
+    const bodyHeight = tools.body.length * lineBoxHeight(CARD_GEOMETRY.body.size);
+    expect(tools.bodyBottom - bodyHeight / 2).toBe((tools.bodyArea.top + tools.bodyArea.bottom) / 2);
   });
 }
+
+it("keeps column packing and unrelated rows at their natural heights", () => {
+  const input = atlasTitles("fr");
+  const measureLines = cardLineMeasurer(sceneCardMeasure(defaultCardMeasure));
+  const heights = (direction: "rows" | "columns", title: string, footer = "poste local") => {
+    const cli = input.presentation.entities["occurrence:e.cli"]!;
+    const entities = { ...input.presentation.entities, "occurrence:e.cli": { ...cli, text: { ...cli.text, title, footer } } };
+    const grouping = input.hints.grouping.map(group => ({ ...group, direction }));
+    const { scene } = renderSceneSvg({ ...input, measureLines, targetWidth: 1440,
+      hints: { ...input.hints, grouping }, presentation: { ...input.presentation, entities } });
+    return Object.fromEntries(scene.nodes.map(node => [node.entity, node.rect.height]));
+  };
+  expect(heights("columns", "Agents en ligne de commande")).toMatchObject({ "entity:cli": 211, "entity:tools": 200 });
+  expect(heights("rows", "CLI")).toMatchObject({ "entity:cli": 200, "entity:tools": 200, "entity:rights": 211 });
+  expect(heights("rows", "CLI", "@sentropic/engram/memory-substrate")).toMatchObject({
+    "entity:cli": 200 + lineBoxHeight(CARD_GEOMETRY.footer.size), "entity:tools": 200,
+  });
+});
+
+it("respects an authored box even when its title would grow the card", () => {
+  const fixedSize = { width: 460, height: 200 };
+  const card = layoutCard({
+    entityId: "entity:cli", kicker: "CLI", title: "Agents en ligne de commande",
+    body: ["Agents sur le poste local"], footer: "poste local", icon: "robot", completeTitle: true, fixedSize, height: 211,
+  }, sceneCardMeasure(defaultCardMeasure));
+  expect(card.box).toEqual(fixedSize);
+  expect(card.diagnostics).toContainEqual(expect.objectContaining({ slot: "title", reason: "truncated" }));
+});
+
+it("centres the existing lines without spending row space on additional text", () => {
+  const props = {
+    entityId: "entity:tools", title: "Outils locaux", kicker: "outils locaux", completeTitle: true,
+    body: ["Ligne 1", "Ligne 2", "Ligne 3"], footer: "poste local",
+  };
+  const measure = sceneCardMeasure(defaultCardMeasure);
+  const original = layoutCard(props, measure);
+  const taller = layoutCard({ ...props, height: 273 }, measure);
+  expect(original.body).toHaveLength(2);
+  expect(taller.body.map(line => line.text)).toEqual(original.body.map(line => line.text));
+  expect(taller.body[0]!.baseline - original.body[0]!.baseline).toBe(36.5);
+  expect(taller.ruleY! - original.ruleY!).toBe(73);
+  expect(taller.footerBottom - original.footerBottom).toBe(73);
+  expect(taller.grewForTitle).toBeUndefined();
+  const portrait = layoutCard({ ...props, completeText: true }, measure);
+  expect(portrait.box.height).toBeGreaterThan(CARD_GEOMETRY.height);
+  expect(portrait.grewForTitle).toBeUndefined();
+});
 
 it.each([
   ["Coordination interservices des demandes urgentes", " "],
