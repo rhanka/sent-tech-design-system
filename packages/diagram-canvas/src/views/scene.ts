@@ -39,7 +39,10 @@ export function foldGraph(graph: Graph, collapsed: ReadonlySet<string>, labels: 
   const seat = (id: string): string => {
     // What hangs under a card follows it: it is hidden only when the card itself is.
     const host = cards.get(id)?.attach;
-    if (host !== undefined) return seat(host) === host ? id : seat(host);
+    if (host !== undefined) {
+      const visible = seat(host);
+      return visible === host ? id : visible;
+    }
     let at: string | undefined = id, found = id;
     while (at !== undefined) { const parent: string | undefined = cards.get(at)?.parent; if (parent !== undefined && collapsed.has(parent)) found = parent; at = parent; }
     return found;
@@ -94,7 +97,8 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
     if (boxes) hung.set(id, boxes);
     if (title) outside.set(id, title);
     // A junction is a dot: it keeps room for the stub of its links.
-    const wide = Math.max(size.width < 60 ? 24 : 0, title ? (title.width - size.width) / 2 : 0), tall = title ? title.height + 10 : 0;
+    const overhang = boxes ? Math.max(...[...boxes.values()].map(box => Math.max(-box.x, box.x + box.width - size.width))) : 0;
+    const wide = Math.max(size.width < 60 ? 24 : 0, title ? (title.width - size.width) / 2 : 0, overhang), tall = title ? title.height + 10 : 0;
     margins.set(id, { left: wide, right: wide, top: tall, bottom: Math.max(tall, boxes ? Math.max(...[...boxes.values()].map((box) => box.y + box.height - size.height)) : 0) });
   }
   // What hangs under an open container needs its room too.
@@ -129,8 +133,8 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   // The layout stretched it over the drawing: a closed pool, a folded lane. Elsewhere it is a card like another.
   const elastic = (item: Card) => sizes.get(item.id)?.elastic === true, stretched = (item: Card) => elastic(item) && (plan.boxes.get(item.id)!.width > sizes.get(item.id)!.width + 4 || drawn.every((other) => other.parent !== undefined || elastic(other)));
   const titles = open.flatMap((item) => { const box = plan.boxes.get(item.id)!; return plans.get(item.id)!.text.filter((line) => line.rotate === undefined && line.text !== "").map((line) => { const w = textWidth(line.text, "title", line.size); return { owner: item.id, rect: { x: box.x + (line.anchor === "middle" ? line.x - w / 2 : line.anchor === "end" ? line.x - w : line.x), y: box.y + line.y - line.size, width: w, height: line.size * 1.3 } }; }); });
-  const { routes: routed, repaired } = routeLinks({
-    plan, links: visible, text, headers, contiguous: adapter.gap === 0,
+  const { routes: routed, repaired, arrows } = routeLinks({
+    adapter, plan, links: visible, text, headers, contiguous: adapter.gap === 0,
     nodes: drawn.map((item) => { const rect = plan.boxes.get(item.id)!, { outline } = plans.get(item.id)!; return { id: item.id, rect, outline, open: isOpen(item), parents: parentsOf(item.id), parent: item.parent, strip: !isOpen(item) && stretched(item), band: BAND.has(item.type), halo: outline !== "rect" && rect.width < 60 ? 24 : 0 }; }),
     titles,
     hung: [...hung].flatMap(([host, boxes]) => { const box = plan.boxes.get(host)!; return [...boxes.values()].map((part) => ({ host, rect: { ...part, x: part.x + box.x, y: part.y + box.y } })); }),
@@ -192,7 +196,6 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
       return cardShape(adapter.plan(part, at, { headerSide: "top" }), { ...at, x: rect.x + at.x, y: rect.y + at.y }, part.id, options.prefix);
     })];
   };
-  const arrows = adapter.arrows(visible.filter((link) => routed.has(link.id)).map((link) => ({ link, points: routed.get(link.id)!.points, heads: plan.plain?.has(link.id) ? "none" as const : plan.joins?.has(link.id) ? "start" as const : undefined })));
   const back = plan.guides.filter((guide) => guide.role === "band");
   const front = plan.guides.filter((guide) => guide.role !== "band" && guide.role !== "legend");
   const body: Shape[] = [

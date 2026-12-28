@@ -32,9 +32,15 @@ export function wrapText(text: string, role: TextRole, size: number, width: numb
 /** The shortest room where a text takes at most `count` lines. No word is cut. */
 export function tightest(text: string, role: TextRole, size: number, count = 1): number {
   const words = text.split(/\s+/).filter(Boolean);
-  const runs = words.flatMap((_, from) => words.slice(from).map((_, more) => textWidth(words.slice(from, from + more + 1).join(" "), role, size))).sort((a, b) => a - b);
-  const longest = Math.max(0, ...words.map((word) => textWidth(word, role, size)));
-  return Math.ceil(runs.find((room) => room >= longest && wrapText(text, role, size, room).length <= count) ?? longest);
+  let low = Math.ceil(Math.max(0, ...words.map(word => textWidth(word, role, size))));
+  let high = Math.ceil(textWidth(words.join(" "), role, size));
+  if (count === 1) return high;
+  while (low < high) {
+    const room = Math.floor((low + high) / 2);
+    if (wrapText(text, role, size, room).length <= count) high = room;
+    else low = room + 1;
+  }
+  return low;
 }
 
 export const LABEL = { size: 18, line: 22, padX: 14, padY: 5, maxWidth: 230 } as const;

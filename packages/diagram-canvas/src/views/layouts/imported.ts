@@ -2,6 +2,7 @@
 // stretches the plane at that place, so everything after it is pushed and every route keeps its shape.
 import type { Card, Layout, LayoutInput, Link, Rect, Side, Vec } from "../model.js";
 import { hierarchy, PAD, ranksOf } from "./tools.js";
+import { workflow } from "./workflow.js";
 
 export interface FilePositions { readonly boxes: ReadonlyMap<string, Rect>; readonly routes: ReadonlyMap<string, readonly Vec[]>; readonly ends: ReadonlyMap<string, readonly [string, string]> }
 const centre = (box: Rect): Vec => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
@@ -12,13 +13,23 @@ export const imported = (file: FilePositions): Layout => ({
     const { graph } = input, h = hierarchy(graph);
     const boxes = new Map<string, Rect>(), headers = new Map<string, Side>();
     for (const card of graph.cards) { const box = file.boxes.get(card.id); if (box) boxes.set(card.id, box); if (h.band(card)) headers.set(card.id, card.type === "group" ? "top" : "left"); }
-    const kept = graph.links.filter((link) => { const ends = file.ends.get(link.id); return ends && ends[0] === link.from && ends[1] === link.to && (file.routes.get(link.id)?.length ?? 0) >= 2; });
+    // A missing frame cannot anchor its children. Arrange that hierarchy together.
+    if (graph.cards.some(card => h.open(card) && !boxes.has(card.id))) {
+      return workflow.place({ ...input, graph: workflow.prepare!(graph) });
+    }
+    const kept = graph.links.filter((link) => {
+      const ends = file.ends.get(link.id);
+      return boxes.has(link.from) && boxes.has(link.to) && ends && ends[0] === link.from && ends[1] === link.to && (file.routes.get(link.id)?.length ?? 0) >= 2;
+    });
     let routes = new Map<string, Vec[]>(kept.map((link) => [link.id, [...file.routes.get(link.id)!]]));
 
-    const stretch = (id: string, width: number, height: number) => {
-      const old = boxes.get(id)!, dw = width - old.width, dh = height - old.height, before = new Map(boxes);
+    const stretch = (id: string, width: number, height: number, append = false) => {
+      const old = boxes.get(id)!, dw = width - old.width, dh = height - old.height;
+      if (Math.abs(dw) < 0.001 && Math.abs(dh) < 0.001) return;
+      const before = new Map(boxes);
       const f = (at: number, from: number, size: number, more: number) => at + more * Math.min(1, Math.max(0, (at - from) / size));
-      const fx = (x: number) => f(x, old.x, old.width, dw), fy = (y: number) => f(y, old.y, old.height, dh);
+      const fx = (x: number) => append ? x + (x >= old.x + old.width ? dw : 0) : f(x, old.x, old.width, dw);
+      const fy = (y: number) => f(y, old.y, old.height, dh);
       for (const [key, box] of before) {
         const card = h.card(key);
         if (h.open(card) || key === id || input.size(key).elastic || card.pins?.band === true) boxes.set(key, { x: fx(box.x), y: fy(box.y), width: fx(box.x + box.width) - fx(box.x), height: fy(box.y + box.height) - fy(box.y) });
@@ -49,22 +60,46 @@ export const imported = (file: FilePositions): Layout => ({
       const box = boxes.get(card.id);
       if (!box) continue;
       const size = input.size(card.id);
+      if (!h.open(card) && (size.width > box.width || size.height > box.height)) {
+        stretch(card.id, Math.max(box.width, size.width), Math.max(box.height, size.height));
+      }
       if (card.pins?.band === true && !h.open(card) && card.footer !== undefined) {
         // A folded lane keeps its place in the pool, as a card at the start of the band.
-        stretch(card.id, box.width, size.height + (size.elastic ? 0 : 28));
+        stretch(card.id, Math.max(box.width, size.width), size.height + (size.elastic ? 0 : 28));
         if (!size.elastic) { const now = boxes.get(card.id)!; boxes.set(card.id, { x: now.x + 14, y: now.y + 14, width: size.width, height: size.height }); }
       } else if (h.open(card) && h.children(card.id).some((child) => !file.boxes.has(child.id))) {
-        // A sub-process the file holds closed: its steps take one row.
-        const steps = [...h.children(card.id)], rank = ranksOf(steps, graph.links), frame = input.frame(card.id, "top");
+        // Keep the positioned siblings. A newly opened sub-process with no
+        // child DI uses its whole row, otherwise extend the existing row.
+        const children = h.children(card.id);
+        const steps = children.filter(child => !boxes.has(child.id));
+        const side = headers.get(card.id) ?? "top";
+        const rank = ranksOf(steps, graph.links), frame = input.frame(card.id, side);
+        const append = steps.length < children.length;
+        const start = append ? box.width : frame.left;
         steps.sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
         const tall = Math.max(...steps.map((step) => input.size(step.id).height));
         const width = steps.reduce((sum, step) => sum + input.size(step.id).width, 0) + 84 * (steps.length - 1);
-        stretch(card.id, Math.max(width + 2 * PAD, frame.least), frame.top + 16 + tall + frame.bottom + 14);
+        stretch(card.id, Math.max(box.width, start + width + 2 * PAD, side === "top" ? frame.least : 0),
+          Math.max(box.height, frame.top + 16 + tall + frame.bottom + 14, side === "left" ? frame.least : 0), append);
         const at = boxes.get(card.id)!;
-        let x = at.x + Math.max(PAD, (frame.least - width) / 2);
+        let x = at.x + at.width - width - PAD;
         for (const step of steps) { const own = input.size(step.id); boxes.set(step.id, { x, y: at.y + frame.top + 16 + (tall - own.height) / 2, ...own }); x += own.width + 84; }
-        headers.set(card.id, "top");
+      } else if (h.open(card)) {
+        const side = headers.get(card.id) ?? "top";
+        const { least } = input.frame(card.id, side);
+        if (side === "top" && least > box.width) stretch(card.id, least, box.height);
+        if (side === "left" && least > box.height) stretch(card.id, box.width, least);
       }
+    }
+    // Top-level elements without DI occupy a new block beside the file.
+    const missing = h.roots.filter(card => !boxes.has(card.id));
+    if (missing.length) {
+      const ids = new Set(missing.map(card => card.id));
+      const links = graph.links.filter(link => ids.has(link.from) && ids.has(link.to));
+      const extra = workflow.place({ ...input, graph: workflow.prepare!({ cards: missing, links }) });
+      const right = Math.max(0, ...[...boxes.values()].map(box => box.x + box.width)) + 104;
+      const top = boxes.size ? Math.min(...[...boxes.values()].map(box => box.y)) : 0;
+      for (const [id, box] of extra.boxes) boxes.set(id, { ...box, x: right + box.x, y: top + box.y });
     }
     // A message between two full-width cards keeps the column it has in the file.
     const gates = new Map<string, number>();

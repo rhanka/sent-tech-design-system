@@ -18,15 +18,25 @@ describe("host conformance", () => {
       expect(serializeView(JSON.parse(JSON.stringify(open)))).toBe(svg);
       expect(svg).not.toMatch(/NaN|Infinity|undefined|<foreignObject/);
       const nodes = flat(open.root);
-      expect(nodes.filter(n => n.attrs["data-card"])).toHaveLength(open.facts.boxes.length);
-      expect(nodes.filter(n => n.attrs["data-toggle"])).toHaveLength(open.containers.length);
+      const expected = fixture.graph.cards;
+      const ids = nodes.filter(n => n.attrs["data-card"]).map(n => n.attrs["data-card"]);
+      expect(ids.sort()).toEqual(expected.map(c => c.id).sort());
+      const parents = new Set(expected.map(c => c.parent));
+      const foldable = fixture.layout === "tree" ? [] : expected.filter(c => parents.has(c.id) || c.type === "entity").map(c => c.id);
+      expect([...open.containers].sort()).toEqual(foldable.sort());
+      const toggles = nodes.filter(n => n.attrs["data-toggle"]);
+      expect(toggles).toHaveLength(foldable.length);
+      for (const toggle of toggles) {
+        expect(toggle.attrs).toMatchObject({ role: "button", tabindex: 0, "aria-expanded": "true" });
+        expect(toggle.children?.find(child => child.attrs.class === "hit")).toMatchObject({ tag: "rect" });
+      }
       for (const id of open.containers) {
         const folded = await draw([id]);
         expect(folded.facts.boxes.find(b => b.id === id)).toMatchObject({ folded: true, toggle: true });
         expect(folded.facts.boxes.some(b => b.parents.includes(id))).toBe(false);
         expect(serializeView(folded)).not.toBe(svg);
       }
-      expect(serializeView(await draw([]))).toBe(svg);
+      expect(serializeView(await draw([]))).toBe(svg); // Determinism. The DOM round trip runs in sweep.mjs.
     });
   }
 });
@@ -38,6 +48,23 @@ it("lets each view choose the notation of the same process", async () => {
   expect(serializeView(simple)).toContain('rx="14"');
   expect(serializeView(await planView({ document }, { ...options, notation: "atlas" }))).not.toContain('rx="14"');
   expect(JSON.stringify(document)).toBe(before);
+});
+
+it("applies host overrides to generated gateway, type, legend and field labels", async () => {
+  const graph: Graph = { cards: [
+    { id: "g", type: "choice", title: "" }, { id: "task", type: "task", title: "A" },
+    { id: "service", type: "component", title: "B" },
+  ], links: [], legend: [] };
+  const simple = await planView(graph, { ...options, notation: "simple", labels: { gatewayNames: { choice: "Wahl" } } });
+  expect(serializeView(simple)).toContain("Wahl");
+  const archimate = await planView(graph, { ...options, notation: "archimate", labels: {
+    archimateElementTypes: { "business-process": "Aufgabe" }, layerNames: { application: "Anwendung" },
+  } });
+  expect(serializeView(archimate)).toMatch(/Aufgabe/i);
+  expect(serializeView(archimate)).toContain("Anwendung");
+  const erd = viewFixtures.find(f => f.layout === "erd")!;
+  const table = await planView(erd.graph, { ...options, layout: "erd", collapsed: ["t-client"], labels: { fieldCount: n => `${n} Felder` } });
+  expect(serializeView(table)).toMatch(/\d+ Felder/);
 });
 
 it.each([["sequence@1", "participant"], ["state@1", "state"]] as const)("measures %s titles as simple boxes", async (profile, type) => {
@@ -57,10 +84,27 @@ it("uses the existing localized fold labels, merges redirected links and never f
     { id: "b", parent: "p", title: "C", type: "task" }, { id: "c", title: "D", type: "task" },
   ], links: ["a","b"].map(from => ({ id: from, from, to: "c", type: "flow" })) };
   const draw = (locale: string) => planView(graph, { ...options, notation: "simple", collapsed: ["p","c"], locale });
+  expect(serializeView(await planView(graph, { ...options, notation: "simple" }))).toContain("&lt;B&gt;");
   expect(serializeView(await draw("fr-CA"))).toContain("Déplier A");
   const english = await draw("en");
   expect(serializeView(english)).toContain("Expand A");
   expect(english.containers).toEqual(["p"]);
   expect(english.facts.links).toHaveLength(1);
   expect(english.facts.links[0]?.label?.text).toBe("2 links");
+  const custom = await planView(graph, { ...options, notation: "simple", collapsed: ["p"], labels: { linkCount: "{n} Wege" } });
+  expect(custom.facts.links[0]?.label?.text).toBe("2 Wege");
+});
+
+it.each([
+  ["sequence@1", "simple", "sequence"], ["erd@1", "atlas", "erd"],
+  ["generic@2", "atlas", "architecture"], ["archimate@2", "archimate", "architecture"],
+] as const)("uses the documented defaults for %s", async (profile, notation, layout) => {
+  const id = entityRef("one");
+  const document = {
+    ...createDocument({ documentId: documentRef("one"), profileRefs: [] }), profileRefs: [profile],
+    entities: { [id]: { id, type: profile === "sequence@1" ? "participant" : "business-object", profile, attributes: { name: text("A") } } },
+  } as unknown as SemanticDocument;
+  const automatic = await planView({ document }, options);
+  expect(automatic.facts.boxes).toHaveLength(1);
+  expect(automatic).toEqual(await planView({ document }, { ...options, notation, layout }));
 });

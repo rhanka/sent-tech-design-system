@@ -27,6 +27,33 @@ try {
   const page = await open(resolve(folder, "index.html"));
   const proto = reference && await open(reference);
   await page.evaluate(inspect);
+  // Drive the delegated DOM handlers with trusted browser input. Re-query the
+  // control after every replan, including the focus restoration on keydown.
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const before = await page.evaluate(async () => {
+      await gallery.show("workflow", "bpmn");
+      const group = document.querySelector("#example optgroup:last-child");
+      if (group?.label !== "Cas de notation BPMN" || [...group.children].some(o => !o.text || o.value === "feature-" + o.text))
+        throw Error("BPMN example names");
+      return document.querySelector("main svg").outerHTML;
+    });
+    const toggle = page.locator('[data-card="runtime"] [data-toggle]');
+    const hit = toggle.locator("rect.hit");
+    const box = await hit.boundingBox();
+    if (!box || Math.min(box.width, box.height) < 43.99) throw Error("Undersized fold target");
+    await hit.click({ timeout: 3000 });
+    await page.locator('[data-card="planner"]').waitFor({ state: "detached", timeout: 3000 });
+    if (await toggle.getAttribute("aria-expanded") !== "false") throw Error("Click to collapse");
+    await toggle.focus();
+    for (const key of ["Space", "Enter", "Space"]) {
+      await page.keyboard.press(key);
+      const expanded = key === "Space";
+      await page.locator(`[data-card="runtime"] [data-toggle][aria-expanded="${expanded}"]:focus`).waitFor({ timeout: 3000 });
+      if (await page.locator('[data-card="planner"]').count() !== Number(expanded)) throw Error("Fold visibility");
+    }
+    if (await page.locator("main svg").evaluate(svg => svg.outerHTML) !== before) throw Error("DOM fold round trip");
+  }
   const pairs = await page.evaluate(() => gallery.names.flatMap(id => (["commande","relance"].includes(id) ? ["bpmn"] : gallery.modes).map(mode => [id, mode])));
   const results = [];
   for(const [id, mode] of pairs.filter(p => new RegExp(pattern).test(p.join("/")))) {

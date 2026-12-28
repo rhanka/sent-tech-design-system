@@ -124,9 +124,12 @@ export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) =
   }
 
   const APP = { font: 25, line: 30, chrome: k(31), min: k(80), margin: k(10), overlap: k(10), gap: k(4) };
+  const wordWidth = (title: string, size: number, role: "title" | "body" = "body") =>
+    Math.max(...title.split(/[ \n]+/).map(word => textWidth(word, role, size)));
   function appSize(name: string, host: number): Size {
     const wanted = textWidth(name, "title", APP.font) + APP.chrome;
-    const width = Math.min(Math.max(APP.min, host - 2 * APP.margin), Math.max(APP.min, Math.ceil(wanted)));
+    const width = Math.max(APP.min, Math.ceil(wordWidth(name, APP.font, "title") + APP.chrome),
+      Math.min(host - 2 * APP.margin, Math.ceil(wanted)));
     const lines = wrapText(name, "title", APP.font, width - APP.chrome).length;
     return { width, height: Math.max(k(30), lines * APP.line + 16) };
   }
@@ -258,25 +261,37 @@ export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) =
         const size = card.pins.fileSize as Size | undefined;
         return { width: size?.width ?? k(50), height: size?.height ?? k(50), boundary: card.pins.boundary };
       }
-      if (card.pins?.fileSize) return card.pins.fileSize as Size;
-      if (EVENT.has(card.type) || Object.hasOwn(GATEWAY, card.type)) return { width: k(50), height: k(50) };
-      if (PAGE.has(card.type)) return { width: k(40), height: k(50) };
-      if (card.type === "store") return { width: k(50), height: k(48) };
-      if (card.type === "document") { const width = k(120); return { width, height: Math.ceil((k(20) + docLines(card, width).length * DOC.line + 10) / 0.74) }; }
+      const file = card.pins?.fileSize as Size | undefined;
+      if (EVENT.has(card.type) || Object.hasOwn(GATEWAY, card.type)) return file ?? { width: k(50), height: k(50) };
+      if (PAGE.has(card.type)) return file ?? { width: k(40), height: k(50) };
+      if (card.type === "store") return file ?? { width: k(50), height: k(48) };
+      if (card.type === "document") {
+        const width = Math.max(file?.width ?? k(120), Math.ceil(wordWidth(card.title, DOC.font) + k(12)));
+        // A compact file box can keep four units below the last line before the wave.
+        const content = k(20) + docLines(card, width).length * DOC.line;
+        return { width, height: Math.max(file?.height ?? 0, Math.ceil((content + (file ? 4 : 10)) / 0.74)) };
+      }
       if (card.type === "component") return appSize(card.title, k(120));
-      if (card.type === "annotation") { const lines = wrapText(card.title, "body", NOTE.size, 240); return { width: Math.ceil(Math.max(30, ...lines.map((line) => textWidth(line, "body", NOTE.size)))) + 30, height: lines.length * NOTE.line + 18 }; }
-      if (card.type === "call") return { width: k(108), height: k(62) };
+      if (card.type === "annotation") {
+        const lines = wrapText(card.title, "body", NOTE.size, file ? file.width - 24 : 240);
+        const width = Math.max(file?.width ?? 0, Math.ceil(Math.max(30, ...lines.map(line => textWidth(line, "body", NOTE.size)))) + 30);
+        return { width, height: Math.max(file?.height ?? 0, wrapText(card.title, "body", NOTE.size, width - 24).length * NOTE.line + 18) };
+      }
       // A closed pool and a folded lane keep the width of the drawing.
       if (card.type === "pool" || card.type === "lane") return { width: Math.max(k(120), Math.ceil(textWidth(card.title, "title", 28)) + 120), height: k(folded ? 36 : 50), elastic: true };
       if (card.type === "stage") return { width: k(120), height: k(50) };
-      // The box of the layer, taller when the name needs it. In a file the size of the file wins.
-      const lines = wrapText(card.title, "body", font - 3, k(120) - k(12)).length, hung = card.pins?.hung === true ? APP.overlap : 0;
-      return { width: k(120), height: Math.max(k(80), lines * (font + 2) + hung + (folded ? k(20) : 0) + (Object.hasOwn(TASK_ICON, card.type) && lines > 2 ? 28 : 0) + 16) };
+      // DI sets a minimum. Wrap sentences, but give an indivisible name its full width.
+      const call = card.type === "call";
+      const width = Math.max(file?.width ?? k(call ? 108 : 120), Math.ceil(wordWidth(card.title, font) + k(14)));
+      const lines = wrapText(card.title, "body", font - 3, width - k(12)).length;
+      const hung = card.pins?.hung === true ? APP.overlap : 0;
+      const icon = Object.hasOwn(TASK_ICON, card.type) && lines > 2 ? 28 : 0;
+      return { width, height: Math.max(file?.height ?? k(call ? 62 : 80), lines * (font + 2) + hung + (folded ? k(20) : 0) + icon + 16) };
     },
     frame(card, side) {
       // Two lines at most in a vertical strip: under the fold sign, then centred.
       if (Object.hasOwn(STRIP, card.type) || card.type === "stage") return side === "top" ? { top: 63, right: 0, bottom: 0, left: 0, least: tightest(card.title, "title", 28) + 2 * (MARK + 28) } : { top: 0, right: 0, bottom: 0, left: strip(card), least: tightest(card.title, "title", 28, 2) + 92 };
-      return { top: 48, right: 0, bottom: k(20), left: 0, least: tightest(card.title, "body", 26) + 48 };
+      return { top: 48, right: 0, bottom: k(20), left: 0, least: tightest(card.title, "body", font) + 48 };
     },
     outside(card): Outside | undefined {
       if (!(EVENT.has(card.type) || Object.hasOwn(GATEWAY, card.type) || PAGE.has(card.type) || card.type === "store") || card.title === "") return undefined;

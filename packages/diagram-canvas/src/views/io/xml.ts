@@ -1,5 +1,6 @@
 // Small, non-validating reader for BPMN XML. Keep children and qualified attribute names.
 // Reject DTDs and unknown entities. There is no external resource or entity resolution.
+import { checkLimit } from "../limits.js";
 export interface XmlNode {
   name: string;
   localName: string;
@@ -10,10 +11,19 @@ export interface XmlNode {
   attributes: ReadonlyMap<string, string>;
 }
 const predefined = new Map([["amp", "&"], ["lt", "<"], ["gt", ">"], ["quot", '"'], ["apos", "'"]]);
+// XML 1.0 Char, for literal text (including CDATA) and character references.
+function checkCharacter(n: number) {
+  if (n === 9 || n === 10 || n === 13 || (n >= 32 && n <= 0xd7ff) ||
+      (n >= 0xe000 && n <= 0xfffd) || (n >= 0x10000 && n <= 0x10ffff)) return;
+  throw new Error("Invalid XML character");
+}
 function decode(text: string): string {
   return text.replace(/&(#x[\da-fA-F]+|#\d+|\w+);|&/g, (_, ref: string | undefined) => {
-    if (ref?.startsWith("#x")) return String.fromCodePoint(parseInt(ref.slice(2), 16));
-    if (ref?.startsWith("#")) return String.fromCodePoint(Number(ref.slice(1)));
+    if (ref?.startsWith("#")) {
+      const n = ref.startsWith("#x") ? parseInt(ref.slice(2), 16) : Number(ref.slice(1));
+      checkCharacter(n);
+      return String.fromCodePoint(n);
+    }
     const value = ref && predefined.get(ref);
     if (!value) throw new Error("Invalid XML entity");
     return value;
@@ -21,6 +31,14 @@ function decode(text: string): string {
 }
 
 export function readElements(xml: string): XmlNode[] {
+  checkLimit("bytes", xml.length);
+  let bytes = 0, waypoints = 0;
+  for (const char of xml) {
+    const n = char.codePointAt(0)!;
+    checkCharacter(n);
+    bytes += n < 128 ? 1 : n < 2048 ? 2 : n < 65536 ? 3 : 4;
+    checkLimit("bytes", bytes);
+  }
   const all: XmlNode[] = [], stack: XmlNode[] = [];
   const element = /<([\w:.-]+)/y;
   const attribute = /\s+([\w:.-]+)\s*=\s*(?:"([^"<]*)"|'([^'<]*)')/y;
@@ -57,6 +75,10 @@ export function readElements(xml: string): XmlNode[] {
     element.lastIndex = i;
     const name = element.exec(xml)?.[1];
     if (!name || (!parent && all.length > 0)) throw new Error("Invalid XML element");
+    checkLimit("elements", all.length + 1);
+    checkLimit("xmlDepth", stack.length + 1);
+    const localName = name.split(":").at(-1)!;
+    if (localName === "waypoint") checkLimit("waypoints", ++waypoints);
     i = element.lastIndex;
     const attributes = new Map<string, string>();
     for (;;) {
@@ -65,6 +87,7 @@ export function readElements(xml: string): XmlNode[] {
       if (!match) break;
       const key = match[1]!;
       if (attributes.has(key)) throw new Error("Duplicate XML attribute");
+      checkLimit("attributesPerElement", attributes.size + 1);
       attributes.set(key, decode(match[2] ?? match[3]!));
       i = attribute.lastIndex;
     }
@@ -73,7 +96,7 @@ export function readElements(xml: string): XmlNode[] {
     if (!close) throw new Error("Invalid XML attributes");
     i = finish.lastIndex;
     const node: XmlNode = {
-      name, localName: name.split(":").at(-1)!, attributes, id: attributes.get("id") ?? "",
+      name, localName, attributes, id: attributes.get("id") ?? "",
       textContent: "", children: [], ...(parent && { parent }),
     };
     parent?.children.push(node);

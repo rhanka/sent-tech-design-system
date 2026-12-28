@@ -4,6 +4,7 @@ import type { Card, Graph, Link, Rect, Vec } from "../model.js";
 import { banded, type FilePositions } from "../layouts/imported.js";
 import { readElements, type XmlNode } from "./xml.js";
 import { K } from "../notations/bpmn.js";
+import { checkLimit, validate } from "../limits.js";
 
 const TYPE: Readonly<Record<string, string>> = {
   startEvent: "event-start", endEvent: "event-end", intermediateCatchEvent: "event-catch", intermediateThrowEvent: "event-throw", boundaryEvent: "event-boundary",
@@ -17,6 +18,7 @@ const TRIGGER: Readonly<Record<string, string>> = {
   conditionalEventDefinition: "condition", linkEventDefinition: "link", escalationEventDefinition: "escalation", compensateEventDefinition: "compensation",
 };
 const PREFIX = { document: "[Reference]", component: "[Component]" } as const;
+const localId = /^[\p{L}_][\p{L}\p{M}\p{N}_.-]*$/u;
 
 export interface BpmnFile { readonly graph: Graph; readonly positions: FilePositions; /** Sub-processes the file keeps closed. */ readonly closed: readonly string[] }
 
@@ -25,17 +27,22 @@ export function readBpmn(xml: string): BpmnFile {
   const kids = (el: XmlNode, name: string) => el.children.filter(child => child.localName === name);
   const attr = (el: XmlNode, name: string) => el.attributes.get(name);
   const metric = (el: XmlNode, name: string) => {
-    const n = Number(attr(el, name)) * K;
-    if (!Number.isFinite(n) || ((name === "width" || name === "height") && n <= 0)) throw new Error("Invalid DI " + name);
-    return n;
+    const value = attr(el, name)?.trim(), n = Number(value);
+    if (!value || !Number.isFinite(n) || ((name === "width" || name === "height") && n <= 0)) throw new Error("Invalid DI " + name);
+    checkLimit("coordinate", Math.abs(n));
+    return n * K;
   };
-  const colour = (el: XmlNode, local: string) => [...el.attributes].find(([key]) => key.endsWith(":" + local))?.[1];
+  const colour = (el: XmlNode, local: string) => {
+    const value = [...el.attributes].find(([key]) => key.endsWith(":" + local))?.[1].trim();
+    // Only literal RGB. Expand shorthand so the contrast calculation sees six digits.
+    if (value && /^#[\da-f]{3}$/i.test(value)) return value.replace(/[\da-f]/gi, "$&$&");
+    return value && /^#[\da-f]{6}$/i.test(value) ? value : undefined;
+  };
   const boxes = new Map<string, Rect>(), closed: string[] = [], colours = new Map<string, { fill?: string; stroke?: string; label?: string }>();
   for (const shape of all.filter((el) => el.localName === "BPMNShape")) {
-    const b = kids(shape, "Bounds")[0], id = attr(shape, "bpmnElement")!;
-    if (!b) continue;
-    const n = (name: string) => metric(b, name);
-    boxes.set(id, { x: n("x"), y: n("y"), width: n("width"), height: n("height") });
+    const b = kids(shape, "Bounds")[0], id = attr(shape, "bpmnElement");
+    if (!id) continue;
+    if (b) boxes.set(id, { x: metric(b, "x"), y: metric(b, "y"), width: metric(b, "width"), height: metric(b, "height") });
     if (attr(shape, "isExpanded") === "false") closed.push(id);
     const fill = colour(shape, "fill") ?? colour(shape, "background-color");
     const stroke = colour(shape, "stroke") ?? colour(shape, "border-color");
@@ -43,10 +50,15 @@ export function readBpmn(xml: string): BpmnFile {
     const ink = label && (colour(label, "color") ?? colour(label, "fill"));
     if (fill || stroke || ink) colours.set(id, { ...(fill && { fill }), ...(stroke && { stroke }), ...(ink && { label: ink }) });
   }
-  const ways = new Map<string, Vec[]>(all.filter((el) => el.localName === "BPMNEdge").map((edge) => [attr(edge, "bpmnElement")!, kids(edge, "waypoint").map((p) => ({ x: metric(p, "x"), y: metric(p, "y") }))]));
-
-  const edgeColors = new Map(all.filter(el => el.localName === "BPMNEdge").map(el =>
-    [attr(el, "bpmnElement"), colour(el, "stroke") ?? colour(el, "border-color")]));
+  const ways = new Map<string, Vec[]>(), edgeColors = new Map<string, string>();
+  for (const edge of all.filter(el => el.localName === "BPMNEdge")) {
+    const id = attr(edge, "bpmnElement");
+    if (!id) continue;
+    const points = kids(edge, "waypoint").map(p => ({ x: metric(p, "x"), y: metric(p, "y") }));
+    if (points.length >= 2) ways.set(id, points);
+    const stroke = colour(edge, "stroke") ?? colour(edge, "border-color");
+    if (stroke) edgeColors.set(id, stroke);
+  }
   const pools = all.filter((el) => el.localName === "participant"), lanes = all.filter((el) => el.localName === "lane");
   const inLane = new Map<string, string>(lanes.flatMap((lane) => kids(lane, "flowNodeRef").map((ref) => [ref.textContent!.trim(), lane.id] as const)));
   const poolOf = (key: string) => pools.find((pool) => attr(pool, "processRef") === key)?.id;
@@ -58,14 +70,17 @@ export function readBpmn(xml: string): BpmnFile {
   for (const el of [...pools, ...lanes, ...all.filter((item) => Object.hasOwn(TYPE, item.localName) && !["participant", "lane"].includes(item.localName))]) {
     const base = TYPE[el.localName]!, id = el.id, box = boxes.get(id);
     const step = el.parent!, inside = ["subProcess", "transaction", "adHocSubProcess"].includes(step.localName) ? step.id : undefined;
-    if (!box && boxes.size && inside === undefined) continue;
+    checkLimit("cards", cards.length + 1);
     const text = base === "annotation" ? kids(el, "text")[0]?.textContent ?? "" : base === "group" ? values.get(attr(el, "categoryValueRef") ?? "") ?? "" : attr(el, "name") ?? "";
     const type = text.startsWith(PREFIX.document) ? "document" : text.startsWith(PREFIX.component) ? "component" : base === "subprocess" && attr(el, "triggeredByEvent") === "true" ? "event-subprocess" : base;
     const trigger = [...el.children].map((child) => TRIGGER[child.localName]).find(Boolean);
     const pool = poolOf(ownerProcess(el).id);
     const parent = base === "pool" ? undefined : base === "lane" ? (step.parent?.localName === "lane" ? step.parent.id : pool) : inside ?? inLane.get(id) ?? (box ? within(pool, box) : pool);
+    const called = attr(el, "calledElement");
+    const calledElement = called && localId.test(called) ? called : id;
+    if (base === "call" && !localId.test(calledElement)) throw new Error("Invalid BPMN call id");
     const pins: Record<string, unknown> = {
-      ...(base === "call" && { calledElement: attr(el, "calledElement") ?? id }),
+      ...(base === "call" && { calledElement }),
       ...(base === "event-boundary" && { boundary: attr(el, "attachedToRef") }),
       ...(box && base !== "pool" && base !== "lane" ? { fileSize: { width: box.width, height: box.height } } : {}),
       ...(trigger ? { trigger } : {}),
@@ -76,7 +91,11 @@ export function readBpmn(xml: string): BpmnFile {
     cards.push({ id, type, title: text.replace(/^\[(Reference|Component)\]\s*/, ""), ...(parent ? { parent } : {}), ...(container && base !== "group" ? { container: true } : {}), pins });
   }
   const known = new Map(cards.map((card) => [card.id, card]));
-  const add = (id: string, from: string | undefined, to: string | undefined, type: string, label?: string) => { if (from && to && known.has(from) && known.has(to)) links.push({ id, from, to, colour: edgeColors.get(id), type, ...(label ? { label } : {}) }); };
+  const add = (id: string, from: string | undefined, to: string | undefined, type: string, label?: string) => {
+    if (!from || !to || !known.has(from) || !known.has(to)) return;
+    checkLimit("links", links.length + 1);
+    links.push({ id, from, to, colour: edgeColors.get(id), type, ...(label ? { label } : {}) });
+  };
   const defaults = new Set(all.map((el) => attr(el, "default")).filter(Boolean));
   for (const el of all) {
     const ref = (name: string) => attr(el, name) ?? kids(el, name)[0]?.textContent?.trim();
@@ -100,5 +119,7 @@ export function readBpmn(xml: string): BpmnFile {
     drawn[drawn.indexOf(group)] = { ...group, container: true, pins: {} };
     for (const card of mine) drawn[drawn.indexOf(card)] = { ...card, parent: group.id };
   }
-  return { graph: { cards: drawn.map(banded), links: links.filter((link) => !hosts.has(link.from) && !hosts.has(link.to)) }, positions: { boxes, routes: ways, ends: new Map(links.map((link) => [link.id, [link.from, link.to]])) }, closed };
+  const graph = { cards: drawn.map(banded), links: links.filter((link) => !hosts.has(link.from) && !hosts.has(link.to)) };
+  validate(graph);
+  return { graph, positions: { boxes, routes: ways, ends: new Map(links.map((link) => [link.id, [link.from, link.to]])) }, closed };
 }

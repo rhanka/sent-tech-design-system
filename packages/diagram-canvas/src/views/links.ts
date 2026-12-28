@@ -6,7 +6,7 @@
 //   3. two links never share a tip from two directions, nor run on top of each other;
 //   4. a link never runs along the border of a container;
 //   5. a label stays on its line, clear of cards, borders, other labels and other lines.
-import type { LayoutPlan, Link, Rect, Size, Vec } from "./model.js";
+import type { ArrowPlan, LayoutPlan, Link, NotationAdapter, Rect, Shape, Size, Vec } from "./model.js";
 import { dock, engineRoutes, seatLabel } from "./route.js";
 import { labelSize } from "./text.js";
 
@@ -23,6 +23,7 @@ export interface Node {
   readonly halo: number;
 }
 export interface LinkInput {
+  readonly adapter: NotationAdapter;
   readonly contiguous?: boolean;
   readonly plan: LayoutPlan; readonly links: readonly Link[]; readonly text: number;
   readonly nodes: readonly Node[];
@@ -31,7 +32,30 @@ export interface LinkInput {
   /** Components attached to a card. They belong to it and hide what passes behind. */
   readonly hung: readonly { readonly host: string; readonly rect: Rect }[];
 }
-export interface LinkOutput { readonly routes: ReadonlyMap<string, Route>; readonly repaired: readonly string[] }
+export interface LinkOutput {
+  readonly routes: ReadonlyMap<string, Route>;
+  readonly repaired: readonly string[];
+  readonly arrows: ReadonlyMap<string, ArrowPlan>;
+}
+
+// All head primitives use absolute world coordinates: circles, polygons,
+// polylines and straight M/L paths. Include each stroke and both ends of
+// a relation, even when several relations share the same head layer.
+function headBounds(shape: Shape, inherited = 0): Rect[] {
+  const { attrs, children, tag } = shape;
+  // ERD markers specify a theme variable with a numeric fallback.
+  const stroke = Number(String(attrs["stroke-width"] ?? inherited).replace(/^var\([^,]+,\s*([\d.]+)\)$/, "$1"));
+  if (children) return children.flatMap(child => headBounds(child, stroke));
+  if (tag === "circle") {
+    const r = Number(attrs.r) + stroke / 2;
+    return [{ x: Number(attrs.cx) - r, y: Number(attrs.cy) - r, width: 2 * r, height: 2 * r }];
+  }
+  const values = String(attrs.points ?? attrs.d).match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi)?.map(Number);
+  if (!values?.length) return [];
+  const xs = values.filter((_, i) => i % 2 === 0), ys = values.filter((_, i) => i % 2 === 1);
+  const x = Math.min(...xs), y = Math.min(...ys);
+  return [{ x: x - stroke / 2, y: y - stroke / 2, width: Math.max(...xs) - x + stroke, height: Math.max(...ys) - y + stroke }];
+}
 
 export const overlaps = (a: Rect, b: Rect, pad = 0) => a.x < b.x + b.width + pad && b.x < a.x + a.width + pad && a.y < b.y + b.height + pad && b.y < a.y + a.height + pad;
 export const crosses = (points: readonly Vec[], r: Rect, pad = 0) => points.some((q, i) => {
@@ -269,12 +293,14 @@ export function routeLinks(input: LinkInput): LinkOutput {
       const a = at.get(link.from)!.rect, b = at.get(link.to)!.rect;
       const size = sizeOf(link);
       const gap = Math.max(a.y, b.y) - Math.min(a.y + a.height, b.y + b.height);
-      if (gap >= (size?.height ?? 0) + 32 && !strips.some(n => n.rect.y > Math.min(a.y,b.y) && n.rect.y < Math.max(a.y,b.y))) continue;
+      // A message reserves a circle, a hollow head and clearance at both ends.
+      const ends = link.type === "message" || link.type === "return" ? 76 : 36;
+      if (gap >= (size?.height ?? 0) + ends && !strips.some(n => n.rect.y > Math.min(a.y,b.y) && n.rect.y < Math.max(a.y,b.y))) continue;
       const down = a.y < b.y;
       const y1 = a.y + a.height * (down ? 0.6 : 0.4), y2 = b.y + b.height * (down ? 0.4 : 0.6);
       const top = Math.min(y1, y2), bottom = Math.max(y1, y2);
       const width = size?.width ?? 24;
-      const start = Math.max(...nodes.map(n => n.rect.x + n.rect.width)) + 32;
+      const start = Math.max(...nodes.map(n => n.rect.x + n.rect.width)) + 42;
       const left = Math.max(start, ...tracks.filter(t => t.y < bottom && top < t.y + t.height).map(t => t.x + t.width + 24));
       tracks.push({ x: left, y: top, width, height: bottom - top });
       const x = left + width / 2;
@@ -284,8 +310,16 @@ export function routeLinks(input: LinkInput): LinkOutput {
   }
 
   // ---- labels: on their own line, in the first place that is free
+  const arrows = input.adapter.arrows(links.filter(link => routes.has(link.id)).map(link => ({
+    link, points: routes.get(link.id)!.points,
+    heads: plan.plain?.has(link.id) ? "none" : plan.joins?.has(link.id) ? "start" : undefined,
+  })));
+  const heads = [...arrows.values()].flatMap(arrow => arrow.heads.flatMap(shape => headBounds(shape)));
+  const clearance = new Map(links.filter(link => link.label).map(link => [link.id, 12 + input.adapter.label(link).borderWidth / 2]));
+  const grow = new Set(plan.grow);
   const bodies = [...solid.map((item) => item.rect), ...strips.map((node) => node.rect), ...hung.map((item) => item.rect)];
   const fault = (id: string, box: Rect): number => {
+    if (heads.some(head => overlaps(head, box, clearance.get(id)))) return Infinity;
     let sum = 0;
     for (const rect of bodies) if (overlaps(rect, box, 5)) sum += 40;
     for (const [key, known] of routes) {
@@ -293,19 +327,43 @@ export function routeLinks(input: LinkInput): LinkOutput {
       if (known.label && overlaps(known.label.box, box, 6)) sum += 30;
       if (crosses(known.points, box, 3)) sum += 12;
     }
-    for (const node of open) if (overlaps(node.rect, box, 5) && !within(box, node.rect, 5)) sum += input.contiguous ? 60 : 5;
+    const link = byId.get(id)!;
+    const outside = strip(link.from) && strip(link.to);
+    for (const node of open) {
+      // The right edge of a growable lane follows the chosen label afterwards.
+      const frame = grow.has(node.id) && !outside ? { ...node.rect, width: Infinity } : node.rect;
+      if (overlaps(frame, box, 5) && !within(box, frame, 5)) sum += input.contiguous ? 60 : 5;
+    }
     return sum;
   };
   for (let round = 0; round < 3; round += 1) for (const [id, route] of routes) {
     if (!route.label) continue;
-    const { box } = route.label, now = fault(id, box);
+    const original = route.label.box, now = fault(id, original);
     if (now === 0) continue;
-    let best = { cost: now - 0.5, box };
+    // A single-line router reservation can be wider than the available
+    // space. Use the wrapped pill when it would cover a head.
+    const size = now === Infinity && route.label.lines.length > 1 ? sizeOf(byId.get(id)!) : undefined;
+    const box = size ? { x: original.x + (original.width - size.width) / 2, y: original.y + (original.height - size.height) / 2, width: size.width, height: size.height } : original;
+    let best = { cost: (size ? fault(id, box) : now) - 0.5, box };
     route.points.forEach((q, i) => {
       if (i === 0) return;
       const p = route.points[i - 1]!, length = Math.hypot(q.x - p.x, q.y - p.y), upright = Math.abs(p.x - q.x) < 0.5, half = (upright ? box.height : box.width) / 2;
-      const low = half + (i === 1 ? 12 : 6), high = length - half - (i === route.points.length - 1 ? 24 : 6);
-      for (let step = 0, count = Math.max(0, Math.floor((high - low) / 12)); high >= low && step <= count; step += 1) {
+      let low = half + (i === 1 ? 12 : 6), high = length - half - (i === route.points.length - 1 ? 24 : 6);
+      // Two end markers can leave a legal interval narrower than the search
+      // step. Project their painted extents onto the segment before sampling.
+      const axis = upright ? "y" : "x", cross = upright ? "x" : "y";
+      const dir = Math.sign(q[axis] - p[axis]);
+      const pad = clearance.get(id)! + 0.05;
+      if (now === Infinity) for (const head of heads) {
+        const transverse = upright ? head.width : head.height;
+        if (p[cross] < head[cross] - pad || p[cross] > head[cross] + transverse + pad) continue;
+        const extent = upright ? head.height : head.width;
+        const start = (head[axis] - p[axis]) * dir - (dir < 0 ? extent : 0);
+        const end = start + extent;
+        if (start < pad + half && end > -pad) low = Math.max(low, end + half + pad);
+        if (end > length - pad - half && start < length + pad) high = Math.min(high, start - half - pad);
+      }
+      for (let step = 0, count = Math.min(256, Math.max(0, Math.floor((high - low) / 12))); high >= low && step <= count; step += 1) {
         const part = (low + ((high - low) * (count === 0 ? 0.5 : step / count))) / length;
         const seat = { ...box, x: p.x + (q.x - p.x) * part - box.width / 2, y: p.y + (q.y - p.y) * part - box.height / 2 };
         const cost = fault(id, seat) + Math.abs(part - 0.5) + (1 - Math.min(1, length / 2000));
@@ -314,10 +372,10 @@ export function routeLinks(input: LinkInput): LinkOutput {
     });
     // A pill may straddle an elbow while its centre stays on the link.
     // Check the remaining seats only when the straight spans were too short.
-    if (input.contiguous && best.cost >= 10) {
+    if (best.cost === Infinity || (input.contiguous && best.cost >= 10)) {
       route.points.forEach((q, i) => {
         if (!i) return;
-        const p = route.points[i - 1]!, count = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 4));
+        const p = route.points[i - 1]!, count = Math.min(512, Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 4)));
         for (let n = 0; n <= count; ++n) {
           const part = n / count;
           const seat = { ...box, x: p.x + (q.x - p.x) * part - box.width / 2, y: p.y + (q.y - p.y) * part - box.height / 2 };
@@ -326,7 +384,7 @@ export function routeLinks(input: LinkInput): LinkOutput {
         }
       });
     }
-    if (best.box !== box) routes.set(id, { ...route, label: { ...route.label, box: best.box } });
+    if (best.box !== original) routes.set(id, { ...route, label: { ...route.label, box: best.box } });
   }
-  return { routes, repaired };
+  return { routes, repaired, arrows };
 }

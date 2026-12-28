@@ -16,18 +16,86 @@ const svg = serializeView(plan); // for export
 
 A graph of cards and links can replace the document source. With a view,
 keys are occurrence ids. With only a document they are semantic ids.
-Process, state, sequence and dataflow profiles default to simple in this API.
-ArchiMate defaults to its own notation and other profiles default to atlas.
-For each drawing provide a stable, unique XML id prefix. Labels accept
-the same localized overrides as a scene. Authored content stays as supplied.
+Supply a stable unique XML id prefix per instance, including a separator.
+Keep the original source, selected options, and a set of collapsed ids in
+each host. The first document profile determines these independent defaults.
+
+| Input | Notation | Layout |
+| --- | --- | --- |
+| `process@1` | `simple` | `workflow` |
+| `dataflow@1` | `simple` | `dataflow` |
+| `state@1` | `simple` | `lifecycle` |
+| `sequence@1` | `simple` | `sequence` |
+| `erd@1` | `atlas` | `erd` |
+| `archimate@2` | `archimate` | `architecture` |
+| Other profiles, no profile, plain graph | `atlas` | `architecture` |
+| Result of `readBpmn` | `bpmn` | `file` with DI positions, otherwise `workflow` |
+
+With a BPMN file and a different notation, omitted layout or `file` selects
+`workflow`. An omitted `collapsed` uses `file.closed` for a file, otherwise
+the empty set. Pass `[]` explicitly to open everything. `label` is the link
+font size in world units and defaults to 18.
+
+### Localization
+
+Set `locale` to `fr` or `en` (regional variants work). Authored content stays
+as supplied. For other languages supply `labels` explicitly. `ViewLabels`
+accepts the existing scene overrides, including `collapse(title)`,
+`expand(title)` and `memberCount` with `one` and `other` templates using
+`{n}`. The following keys control the other generated strings.
+
+| Key | Value |
+| --- | --- |
+| `arrange`, `restorePositions` | Command button strings |
+| `openCall` | Function from called card title to accessible action name |
+| `linkCount` | Merged flow count template containing `{n}` |
+| `fieldCount` | Function from field count to text |
+| `gatewayNames` | Map by `parallel`, `choice`, `inclusive`, `event-gateway`, `complex` |
+| `archimateElementTypes` | Map by ArchiMate type such as `application-process` |
+| `layerNames` | Map by `motivation`, `strategy`, `business`, `application`, `technology`, `physical`, `implementation` |
 
 ## Replay
+
+Load `@sentropic/design-system-themes/css/sent-tech.css` for all four
+notations and `@sentropic/diagram-canvas/views/bpmn.css` for BPMN. Set
+`data-st-theme="sent-tech"` and `data-color-mode="light"` or `"dark"` on
+an ancestor. Supply Inter variable weights 100–900 as `--st-font-sans`.
+Wait for the font before comparing captures. Theme and viewport changes
+use the same plan. There is no width option or phone restacking. Keep the
+viewBox and scale the outer SVG uniformly at 390 and 1440 px.
+
+```css
+main > svg { display: block; width: 100%; height: auto }
+[data-toggle], [data-call] { cursor: pointer }
+[data-toggle]:focus-visible, [data-call]:focus-visible {
+  outline: 3px solid var(--st-semantic-feedback-info)
+}
+[data-toggle] > rect.hit {
+  fill: transparent;
+  stroke: none;
+  width: max(44px, 44px / var(--st-diagram-zoom, 1));
+  height: max(44px, 44px / var(--st-diagram-zoom, 1));
+  transform-box: fill-box;
+  transform: translate(-50%, -50%);
+}
+```
+
+The last transparent `rect.hit` is anchored at the glyph centre. Its size
+comes entirely from CSS. Publish the positive uniform scale in screen CSS
+pixels per world unit on the drawing wrapper after mount, replacement, each
+resize (`ResizeObserver`) and each camera zoom. Read the effective transform
+of the group containing the controls, or the outer SVG for a fit-only host.
+For example, with `const m = svg.getScreenCTM()`, when `m` is available use
+`wrapper.style.setProperty("--st-diagram-zoom", String(Math.hypot(m.a, m.b)))`.
+Disconnect the observer on replacement or unmount. Keep this state local
+to the instance. The visible glyph stays unchanged.
 
 * Render `ViewPlan.root` in SVG namespace. Walk children in array order.
   The tag set is closed by `Shape`. Set defined attributes using SVG spelling,
   including hyphenated names, transforms, paint tokens and fragment references.
   Adapt attribute spelling to the host binding when needed. Put `content`
-  in a text node. Only accept plans produced by the engine from trusted inputs.
+  in a text node. Never insert markup. Accept only engine plans, and treat
+  application-provided graphs, token overrides and prefix as trusted.
 * The engine has measured and wrapped every line. Preserve the font, baselines,
   viewBox, nested clipping and order of markers, rules, shafts, heads and pills.
   Scale the outer SVG uniformly. Keep theme variables on its ancestor.
@@ -36,10 +104,21 @@ the same localized overrides as a scene. Authored content stays as supplied.
   `data-outside`, `data-label` and `data-guide` as stable hooks. A toggle is
   present only for a container or foldable table. On click, Enter or Space
   toggle the nearest card id in the collapsed list and request a fresh plan.
-  Keep descendant fold state. Restore keyboard focus by id. Enlarge transparent
-  hit areas in screen space without changing the visible glyph.
-* Discard superseded asynchronous results. Keep selection and camera state in
-  the host. The complete output survives JSON round trip.
+  Keep descendant fold state. `plan.containers` includes hidden descendants.
+  A component with `facts.boxes[i].hung` names its host by id and is
+  display-only. It has no fold or navigation action.
+* Delegate `click` and `keydown` on the wrapper. Accept only `Enter` and
+  `" "` on keydown. Resolve `event.target.closest("[data-call]")` first,
+  otherwise `event.target.closest("[data-toggle]")?.closest("[data-card]")`.
+  For a handled action call `event.preventDefault()` synchronously, including
+  Space to suppress scrolling. Use the card's `data-card` value as `id`.
+  Keep role, tabindex, accessible name and expanded state from the plan.
+  After a keyboard fold and the corresponding DOM commit, restore focus with
+  `wrapper.querySelector('[data-card="' + CSS.escape(id) + '"] [data-toggle]')?.focus()`.
+* Increment a request counter on every new request and unmount. Apply a
+  result, focus change or error only if its counter is still current. Keep
+  selection and camera state in the host. The complete output survives JSON
+  round trip. The input file has Maps and should be retained in memory.
 
 ## Conformance
 
@@ -50,8 +129,12 @@ For each pair, use the fixture title, graph, layout and label size, locale
 geometry with the static serialization in light and dark at 1440 and 390 px.
 Fold each container alone, then all, then restore. Compare exactly with
 the initial drawing. Check keyboard activation and that two instances remain
-independent. The neutral replay is in `tests/views/view.test.ts`. The Chromium
-sweep includes the long names, text and line clearance checks.
+independent. The executable DOM replay is `tests/views/gallery.mjs` and
+`tests/views/build.mjs` bundles it with the font, theme and interaction CSS.
+`tests/views/view.test.ts` checks plan invariants. The Chromium sweep drives
+a real click, Space and Enter, checks focus and restoration, and measures
+text, frames and link labels. Keep each pill inside the drawing with at
+least 12 world units between its painted edge and any arrowhead.
 
 From diagram-canvas after building diagram-core, run
 `node tests/views/build.mjs <output-directory>`, then
@@ -97,15 +180,47 @@ const arranged = await planView(file, { ...options, layout: "workflow" });
   Expose each entry of `plan.commands` as a button using its localized label.
   On activation, replan with that entry's layout and the current folds.
   The file layout restores positions. Use `file.closed` to reset the folds too.
-* A call arrow with `data-call` carries the called element id, falling back to
-  the card id. On click, Enter or Space pass that id to the host's navigation
-  action. Use the supplied accessible label. Command and call labels can be
+* A call arrow with `data-call` carries a local called element id, falling back
+  to the card id. The reader accepts a letter or underscore followed by
+  letters, combining marks, numbers, underscores, dots or hyphens. It rejects
+  the call if neither id qualifies. Resolve it only against the host's allowed process ids.
+  Never interpret this file-supplied value as a URL or assign it to `href`.
+  Use the supplied accessible label. Command and call labels can be
   overridden with `arrange`, `restorePositions` and `openCall`.
 * Each host replays `files` in both positions and each `bpmnFixtures` entry
   with its graph, collapsed ids and token overrides, notation `bpmn` and
   layout `workflow`. Check adjacent lane frames and separate pools in the
-  serialized export and in the live tree. Colours in the file have priority.
+  serialized export and in the live tree. Literal file colours `#RGB` and
+  `#RRGGBB` take priority. Other values are ignored, including paint servers.
   Pass metric and paint overrides in `ViewOptions.bpmn` before measurement.
 * This reader targets horizontal collaborations with DI, including the
   `[Component]` and `[Reference]` annotation conventions. It skips unknown
-  element types and rejects DTDs. It provides no XML editing or validation.
+  element types and unresolved links. It provides no XML editing or schema
+  validation. A shape or edge lacking `bpmnElement` is ignored. A supported
+  element without a shape or Bounds remains in the graph with its flows.
+  Unplaced roots are arranged beside the file, unplaced children in their
+  frame. If a visible parent frame lacks coordinates the workflow arranges
+  the hierarchy together. DI sizes are minima for text-bearing cards.
+
+## Failures
+
+Catch rejections from both async calls. Keep the last good drawing and
+present a localized error. For `error instanceof ViewLimitError` from the
+views entry, use `error.limit` as the key into the exported `viewLimits`.
+
+| Key | Maximum per input |
+| --- | --- |
+| `bytes` | 2,097,152 UTF-8 bytes |
+| `elements`, `attributesPerElement`, `xmlDepth` | 12,000 elements, 64 attributes per element, 64 levels including the root |
+| `waypoints`, `coordinate` | 4,096 points, absolute DI values up to 100,000 before scaling |
+| `cards`, `links`, `containment` | 512 cards, 1,024 links, 32 levels including the root card |
+| `labelLength` | 2,048 UTF-16 code units per card title or link label |
+
+Other failures reject with `Error`. The reader rejects malformed XML,
+DTDs, unknown entities, characters outside XML 1.0, non-finite or missing
+DI metrics and non-positive dimensions. Reading and planning check duplicate
+card or link ids, cyclic containment and conflicting parent and attachment.
+Planning also rejects explicit file layout without positions, non-positive
+or non-finite BPMN `fontSize` or `strokeWidth`, invalid trees and unresolved
+ArchiMate elements. Use the typed layout and notation ids. Do not rely on
+English error strings as stable identifiers.

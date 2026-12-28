@@ -14,6 +14,7 @@ export function inspect() {
     geometry(facts, markup, mode) {
       const faults = [], { boxes, links } = facts, byId = new Map(boxes.map((box) => [box.id, box]));
       if (/NaN|undefined|Infinity/.test(markup)) faults.push("valeur non numérique dans le dessin");
+      if (new DOMParser().parseFromString(markup, "image/svg+xml").querySelector("parsererror")) faults.push("SVG invalide");
       if (boxes.length < (boxes.some((box) => box.folded) ? 1 : 2)) faults.push("dessin vide");
       for (const box of boxes) if (!(box.rect.width > 0 && box.rect.height > 0)) faults.push(`boîte sans taille : ${box.id}`);
       const related = (a, b) => a.parents.includes(b.id) || b.parents.includes(a.id) || a.hung === b.id || b.hung === a.id;
@@ -73,6 +74,22 @@ export function inspect() {
       if (shown.width < 40 || shown.height < 20) faults.push(`dessin trop petit : ${Math.round(shown.width)} × ${Math.round(shown.height)}`);
       const byId = new Map(facts.boxes.map((box) => [box.id, box]));
       const unit = svg.viewBox.baseVal.width / shown.width;
+      const painted = el => {
+        const r = el.getBoundingClientRect(), style = getComputedStyle(el);
+        const pad = style.stroke === "none" ? 0 : parseFloat(style.strokeWidth) / (2 * unit);
+        return { x: r.left - pad, y: r.top - pad, width: r.width + 2 * pad, height: r.height + 2 * pad };
+      };
+      const heads = [...svg.querySelectorAll("[data-head] :is(path, polygon, polyline, circle)")].map(painted);
+      for (const label of svg.querySelectorAll("[data-label]")) {
+        const box = painted(label.querySelector("rect"));
+        if (box.x < shown.x || box.y < shown.y || box.x + box.width > shown.right || box.y + box.height > shown.bottom)
+          faults.push("libellé hors du dessin : " + label.dataset.label);
+        for (const head of heads) {
+          const { w, h } = inter(box, head);
+          if (Math.hypot(Math.min(0, w), Math.min(0, h)) * unit < 11.99)
+            faults.push("libellé à moins de 12 unités d’une flèche : " + label.dataset.label);
+        }
+      }
       for (const card of svg.querySelectorAll("[data-card]")) {
         const box = byId.get(card.getAttribute("data-card"));
         if (!box) continue;

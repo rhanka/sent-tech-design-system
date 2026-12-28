@@ -7,25 +7,130 @@ const base = { title: "Diagram", prefix: "a-", notation: "bpmn", layout: "workfl
 for (const fixture of bpmnFixtures) {
   it("Legend / " + fixture.id, async () => {
     const plan = await planView(fixture.graph, { ...base, ...fixture });
-    expect(plan.facts.boxes).toHaveLength(fixture.graph.cards.length - (fixture.collapsed ? 1 : 0));
-    expect(plan.facts.links).toHaveLength(fixture.graph.links.length);
     const svg = serializeView(plan), shapes = flat(plan.root);
+    const ids = (key: string) => shapes.flatMap(s => s.attrs[key] ?? []).sort();
+    const shown = fixture.graph.cards.filter(card => !card.parent || !fixture.collapsed?.includes(card.parent));
+    expect(ids("data-card")).toEqual(shown.map(c => c.id).sort());
+    expect(ids("data-link")).toEqual(fixture.graph.links.map(l => l.id).sort());
+    const inside = (id: string) => flat(shapes.find(s => s.attrs["data-card"] === id)!);
+    if (fixture.id === "task-gradient") {
+      const gradient = inside("a").find(s => s.tag === "linearGradient")!;
+      expect(gradient.attrs.id).toBe("a-task-a");
+      expect(gradient.children?.map(s => [s.tag, s.attrs.offset, s.attrs["stop-color"]])).toEqual([
+        ["stop", 0, "var(--st-bpmn-taskFill, #f6f1ea)"], ["stop", 1, "var(--st-bpmn-taskFillEnd, #ece2d4)"],
+      ]);
+      expect(inside("a").find(s => s.tag === "rect")?.attrs.fill).toBe("url(#a-task-a)");
+    }
+    if (fixture.id === "event-rings") {
+      const rings = (id: string) => inside(id).filter(s => s.tag === "circle").map(c => c.attrs["stroke-width"]);
+      expect([rings("start"), rings("catch"), rings("end")]).toEqual([[2.2], [2.2, 2.2], [6.6]]);
+    }
+    if (fixture.id === "typed-tasks") expect(ids("data-icon")).toEqual(["manual", "message", "receive", "rule", "script", "service", "user"]);
+    if (fixture.id === "unbroken-name") {
+      for (const card of shown) expect(inside(card.id).filter(s => s.tag === "text").map(s => s.content)).toEqual([card.title]);
+    }
+    if (fixture.id === "flow-name") expect(shapes.find(s => s.attrs["data-label"] === "a-b-flow")?.children?.map(c => c.content)).toEqual([undefined, "accepté"]);
+    if (fixture.id === "attached-app") {
+      expect(inside("app").some(s => s.attrs["data-toggle"] || s.attrs["data-call"])).toBe(false);
+      expect(plan.facts.boxes.find(b => b.id === "app")?.hung).toBe("a");
+    }
     expect(svg).not.toMatch(/NaN|Infinity|<image|<foreignObject|undefined/);
-    const match: Record<string, string> = {
-      "task-gradient": "linearGradient", "call-activity": "externalFill", "event-rings": "eventFill", "gateway-marks": "gatewayFill",
-      "data-page": "dataFill", "input-output": "externalFill", document: "docLink", "lane-column": "laneHeaderFill", "pool-strip": "poolFill",
-      "notched-flow": "data-head", "red-data-link": "#b85450", "file-colours": "#132331", contrast: 'fill="#ffffff"', "outside-ink": "#223344",
-      "instance-prefix": "url(#a-task-", "fold-marker": 'aria-expanded="false"', "attached-app": "appFill", "flow-name": 'data-label=',
-      fontSize: 'font-size="33"', strokeWidth: 'stroke-width="4.4"', fill: "#88aacc", laneFill: "#88aacc", dataLinkArrow: "data-head",
-      "open-call": 'data-call="payment"', "typed-tasks": "taskFill", "triggered-events": "eventFill", boundary: "eventFill", gateways: "gatewayFill",
-      subprocess: "data-toggle", transaction: "data-toggle", "event-subprocess": 'stroke-dasharray="4 7"', group: 'stroke-dasharray="18 7 4 7"',
-      store: "dataFill", annotation: "Révision annuelle", message: "stroke-dasharray", conditional: "data-head", default: "data-head",
-    };
-    if (match[fixture.id]) expect(svg).toContain(match[fixture.id]);
-    if (fixture.id === "red-data-link") expect(svg).not.toContain("data-head");
-    if (fixture.id === "open-call") expect(shapes.find(s => s.attrs["data-call"])?.attrs).toMatchObject({ role: "button", tabindex: 0 });
-    if (fixture.id === "instance-prefix") expect(serializeView(await planView(fixture.graph, { ...base, prefix: "b-" }))).not.toContain("a-task-");
-    if (fixture.id === "attached-app") expect(shapes.map(s => s.content).filter(Boolean).join(" ")).toContain("Suivi logistique régional");
+    const paths = (id: string) => inside(id).filter(s => s.tag === "path");
+    const rect = (id: string) => inside(id).find(s => s.tag === "rect")!.attrs;
+    const text = (id: string) => inside(id).filter(s => s.tag === "text");
+    const heads = shapes.find(s => s.attrs["data-head"])?.children ?? [];
+    const shaft = shapes.find(s => s.attrs["data-link"])?.children?.[0]?.attrs;
+    switch (fixture.id) {
+      case "call-activity":
+        expect(rect("call").fill).toContain("--st-bpmn-externalFill");
+        expect(ids("data-call")).toEqual(["call"]);
+        break;
+      case "gateway-marks":
+      case "gateways":
+        for (const card of shown) {
+          expect(paths(card.id)[0]?.attrs.fill).toContain("--st-bpmn-gatewayFill");
+          expect(inside(card.id).filter(s => s.tag === "path" || s.tag === "circle").length).toBeGreaterThan(1);
+        }
+        break;
+      case "data-page":
+        expect(paths("b")).toHaveLength(2);
+        expect(paths("b")[0]?.attrs.fill).toContain("--st-bpmn-dataFill");
+        break;
+      case "input-output":
+        expect(paths("data-input")[2]?.attrs.fill).toBe("none");
+        expect(paths("data-output")[2]?.attrs.fill).toContain("--st-bpmn-externalLine");
+        break;
+      case "document":
+        expect(paths("b")[0]?.attrs.d).toContain("Q");
+        expect(shaft?.stroke).toContain("--st-bpmn-docLink");
+        expect(heads).toHaveLength(0);
+        break;
+      case "lane-column":
+      case "pool-strip": {
+        const pool = fixture.id === "pool-strip";
+        const strip = inside(pool ? "p" : "l1").filter(s => s.tag === "rect")[1]!;
+        expect(strip.attrs.width).toBe(pool ? 66 : 88);
+        expect(strip.attrs.fill).toContain(pool ? "--st-bpmn-poolFill" : "--st-bpmn-laneHeaderFill");
+        break;
+      }
+      case "notched-flow":
+        expect(heads).toHaveLength(1);
+        expect(heads[0]?.attrs.d).toMatch(/^M[^L]+L[^L]+L[^L]+L[^L]+Z$/);
+        break;
+      case "red-data-link":
+        expect(shaft?.stroke).toContain("#b85450");
+        expect(shaft?.["stroke-dasharray"]).toBe("11 11");
+        expect(heads).toHaveLength(0);
+        break;
+      case "file-colours": expect(rect("a")).toMatchObject({ fill: "#132331", stroke: "#112233" }); break;
+      case "contrast": expect(text("a")[0]?.attrs.fill).toBe("#ffffff"); break;
+      case "outside-ink": expect(shapes.find(s => s.attrs["data-outside"] === "a")?.attrs.fill).toBe("#223344"); break;
+      case "instance-prefix": {
+        const other = flat((await planView(fixture.graph, { ...base, prefix: "b-" })).root);
+        for (const { id } of shown) {
+          expect(rect(id).fill).toBe(`url(#a-task-${id})`);
+          expect(other.some(s => s.attrs.fill === `url(#b-task-${id})`)).toBe(true);
+        }
+        break;
+      }
+      case "no-logo": expect(shapes.filter(s => s.tag === "text").map(s => s.content)).toEqual(["Contrôler"]); break;
+      case "fold-marker": expect(inside("sub").find(s => s.attrs["data-toggle"])?.attrs["aria-expanded"]).toBe("false"); break;
+      case "attached-app":
+        expect(rect("app").fill).toContain("--st-bpmn-appFill");
+        expect(text("app").map(s => s.content).join(" ")).toBe("Suivi logistique régional");
+        break;
+      case "automatic-lanes": expect(ids("data-frame")).toEqual(["l1", "l2"]); break;
+      case "fontSize": expect(text("a")[0]?.attrs["font-size"]).toBe(33); break;
+      case "strokeWidth": expect(shaft?.["stroke-width"]).toBe(4.4); break;
+      case "fill": expect(inside("a").find(s => s.tag === "stop")?.attrs["stop-color"]).toBe("#88aacc"); break;
+      case "laneFill": expect(inside("l1").filter(s => s.tag === "rect")[1]?.attrs.fill).toBe("#88aacc"); break;
+      case "dataLinkArrow": expect(heads[0]?.attrs.fill).toBe("none"); break;
+      case "open-call": expect(shapes.find(s => s.attrs["data-call"] === "payment")?.attrs).toMatchObject({ role: "button", tabindex: 0 }); break;
+      case "triggered-events":
+        expect(ids("data-icon")).toEqual(["compensation", "condition", "error", "escalation", "link", "message", "signal", "timer"]);
+        expect(inside("terminate").filter(s => s.tag === "circle")).toHaveLength(3);
+        break;
+      case "subprocess":
+      case "transaction":
+      case "event-subprocess":
+      case "group":
+        expect(inside("parent").find(s => s.attrs["data-toggle"])?.attrs["aria-expanded"]).toBe("true");
+        if (fixture.id === "transaction") expect(inside("parent").filter(s => s.tag === "rect" && s.attrs.rx)).toHaveLength(2);
+        if (fixture.id === "group") expect(rect("parent")["stroke-dasharray"]).toBe("18 7 4 7");
+        if (fixture.id === "event-subprocess") expect(rect("parent")["stroke-dasharray"]).toBe("4 7");
+        break;
+      case "store": expect(paths("s")[0]?.attrs.fill).toContain("--st-bpmn-dataFill"); break;
+      case "annotation": expect(text("a").map(s => s.content).join(" ")).toBe("Révision annuelle"); break;
+      case "message":
+        expect(shaft?.["stroke-dasharray"]).toBe("17.6 13.2");
+        expect(heads.map(s => s.tag)).toEqual(["circle", "path"]);
+        break;
+      case "conditional":
+      case "default":
+        expect(heads).toHaveLength(2);
+        expect(String(heads[0]?.attrs.d).endsWith("Z")).toBe(fixture.id === "conditional");
+        break;
+    }
     if (fixture.id === "boundary") {
       const [host, event] = ["a", "boundary"].map(id => plan.facts.boxes.find(b => b.id === id)!.rect);
       expect(event!.y + event!.height / 2).toBeCloseTo(host!.y + host!.height);
@@ -60,6 +165,7 @@ for (const [name, xml] of Object.entries(files)) {
     const file = await readBpmn(xml);
     const options = { title: name, prefix: "f-", locale: "fr" };
     const plan = await planView(file, options);
+    expect(plan.facts.boxes.filter(b => b.folded).map(b => b.id)).toEqual(file.closed);
     for (const b of plan.facts.boxes) {
       if (b.hung) continue;
       expect(b.rect).toMatchObject(file.positions.boxes.get(b.id)!);
@@ -74,6 +180,37 @@ for (const [name, xml] of Object.entries(files)) {
 it("rejects invalid DI numbers and unsupported XML declarations", async () => {
   await expect(readBpmn('<definitions><BPMNShape bpmnElement="x"><Bounds x="NaN"/></BPMNShape></definitions>')).rejects.toThrow();
   await expect(readBpmn('<!DOCTYPE definitions><definitions/>')).rejects.toThrow();
+});
+
+it("grows BPMN cards, attached applications and narrow DI around an indivisible name", async () => {
+  const title = "InternationalIdentifier".repeat(4);
+  const graph: Graph = { cards: [
+    { id: "task", type: "task", title }, { id: "doc", type: "document", title },
+    { id: "call", type: "call", title }, { id: "app", type: "component", title, attach: "task" },
+  ], links: [] };
+  const file = await readBpmn(`<definitions><task id="a" name="${title}"/>
+    <BPMNShape bpmnElement="a"><Bounds x="10" y="20" width="40" height="30"/></BPMNShape></definitions>`);
+  for (const plan of [await planView(graph, base), await planView(file, base), await planView(file, { ...base, layout: "file" })]) {
+    const shapes = flat(plan.root);
+    for (const box of plan.facts.boxes) {
+      expect(box.rect.width).toBeGreaterThan(900);
+      const card = shapes.find(s => s.attrs["data-card"] === box.id)!;
+      expect(flat(card).filter(s => s.tag === "text").map(s => s.content)).toEqual([title]);
+    }
+  }
+  expect(file.positions.boxes.get("a")!.width).toBe(88);
+});
+
+it("seats résultat on the long vertical return inside the BPMN workflow frame", async () => {
+  const fixture = viewFixtures.find(f => f.id === "workflow")!;
+  const { facts } = await planView(fixture.graph, { ...base, label: fixture.label });
+  const result = facts.links.find(l => l.label?.text === "résultat")!;
+  const { box } = result.label!, [before, after] = result.points.slice(1, 3);
+  expect(before!.x).toBe(after!.x);
+  expect(box.x + box.width / 2).toBeCloseTo(before!.x);
+  expect(box.y).toBeGreaterThan(after!.y + 12);
+  expect(box.y + box.height).toBeLessThan(before!.y - 12);
+  for (const lane of facts.boxes.filter(b => b.type === "lane")) expect(box.x + box.width).toBeLessThan(lane.rect.x + lane.rect.width - 5);
 });
 
 it("localizes file commands and the call action and keeps token overrides per instance", async () => {

@@ -28,6 +28,7 @@ main {padding:16px;display:grid;place-items:center;overflow:auto;grid-template-c
 main>svg {width:100%;height:auto;display:block}
 main.large>svg {width:auto;max-width:none;justify-self:start}
 [data-toggle],[data-call] {cursor:pointer}
+[data-toggle]>rect.hit {fill:transparent;stroke:none;width:max(44px,44px / var(--st-diagram-zoom,1));height:max(44px,44px / var(--st-diagram-zoom,1));transform-box:fill-box;transform:translate(-50%,-50%)}
 [data-toggle]:focus-visible,[data-call]:focus-visible {outline:3px solid var(--st-semantic-feedback-info)}
 </style>
 <header><h1>Diagrammes</h1><nav><select id="example" aria-label="Exemple"></select><select id="notation" aria-label="Notation"></select>

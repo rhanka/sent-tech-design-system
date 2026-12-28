@@ -20,6 +20,7 @@ const lanes = [node("l1", "lane", "Vente"), node("l2", "lane", "Stock"), { ...ta
 const colored = { ...task, pins: { colour: { fill: "#132331", stroke: "#112233" } } };
 const data = [task, node("b", "data", "Bon")];
 const dataLink = [flow("a", "b", "data")];
+const identifier = "IdentifiantUniqueDeRapprochementDesTransactions";
 const fixture = (id: string, cards: Card[], links: Link[] = [], bpmn?: BpmnTokens): BpmnFixture =>
   ({ id, graph: { cards, links }, ...(bpmn && { bpmn }) });
 
@@ -43,6 +44,10 @@ export const bpmnFixtures: readonly BpmnFixture[] = [
   fixture("no-logo", [task]),
   { ...fixture("fold-marker", sub), collapsed: ["sub"] },
   fixture("attached-app", [task, { ...node("app", "component", "Suivi logistique régional"), attach: "a" }]),
+  fixture("unbroken-name", [
+    { ...task, title: identifier }, { ...node("app", "component", identifier), attach: "a" },
+    node("doc", "document", identifier), node("call", "call", identifier),
+  ]),
   fixture("flow-name", steps, [flow("a", "b", "flow", "accepté")]),
   fixture("automatic-lanes", lanes, transfer),
   fixture("fontSize", [task], [], { fontSize: 15 }),

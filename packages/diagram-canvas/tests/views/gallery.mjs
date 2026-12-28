@@ -7,8 +7,29 @@ for (const { id, title } of viewFixtures) example.add(new Option(title, id));
 const imported = Object.keys(files);
 for (const id of imported) example.add(new Option(id + ".bpmn", id));
 const features = document.createElement("optgroup");
-features.label = "BPMN";
-for (const { id } of bpmnFixtures) features.append(new Option(id, "feature-" + id));
+features.label = "Cas de notation BPMN";
+const names = {
+  "task-gradient": "Dégradé des tâches", "call-activity": "Activité d’appel",
+  "event-rings": "Anneaux des événements", "gateway-marks": "Symboles des passerelles",
+  "data-page": "Objet de données", "input-output": "Entrée et sortie de données",
+  document: "Document de référence", "lane-column": "En-tête de couloir", "pool-strip": "Bandeau du participant",
+  "notched-flow": "Flèche de séquence", "red-data-link": "Association de données",
+  "file-colours": "Couleurs du fichier", contrast: "Contraste automatique",
+  "outside-ink": "Couleur des noms extérieurs", "instance-prefix": "Dégradés indépendants",
+  "no-logo": "Dessin sans logo", "fold-marker": "Sous-processus replié",
+  "attached-app": "Application rattachée", "flow-name": "Libellé de flux",
+  "unbroken-name": "Identifiant sans espaces",
+  "automatic-lanes": "Disposition des couloirs", fontSize: "Taille du texte",
+  strokeWidth: "Épaisseur des traits", fill: "Couleur des tâches", laneFill: "Couleur des couloirs",
+  dataLinkArrow: "Flèche de données", "open-call": "Ouverture du processus appelé",
+  "typed-tasks": "Types de tâches", "triggered-events": "Déclencheurs d’événements",
+  boundary: "Événement de bordure", gateways: "Passerelles avancées",
+  subprocess: "Sous-processus ouvert", transaction: "Transaction",
+  "event-subprocess": "Sous-processus événementiel", group: "Groupe",
+  store: "Magasin de données", annotation: "Annotation", message: "Flux de message",
+  conditional: "Flux conditionnel", default: "Flux par défaut",
+};
+for (const { id } of bpmnFixtures) features.append(new Option(names[id], "feature-" + id));
 example.append(features);
 const arrange = document.querySelector("#arrange");
 for (const name of fixtureNotations) notation.add(new Option(({ simple: "Simple", atlas: "Atlas", archimate: "ArchiMate", bpmn: "BPMN" })[name], name));
@@ -22,6 +43,11 @@ function element({ tag, attrs, content, children }) {
 }
 
 let current, placement, closed = [], serial = 0;
+function updateZoom() {
+  const scale = stage.querySelector("svg")?.getScreenCTM()?.a;
+  if (scale > 0) stage.style.setProperty("--st-diagram-zoom", String(scale));
+}
+const resize = new ResizeObserver(updateZoom);
 async function show(id = example.value, mode = notation.value, folds, stress, requested) {
   const n = ++serial;
   example.value = id;
@@ -29,7 +55,7 @@ async function show(id = example.value, mode = notation.value, folds, stress, re
   const file = imported.includes(id) ? await readBpmn(files[id]) : undefined;
   const feature = bpmnFixtures.find(f => "feature-" + f.id === id);
   const fixture = viewFixtures.find(f => f.id === id);
-  const title = fixture?.title ?? id, label = fixture?.label ?? 22;
+  const title = fixture?.title ?? names[feature?.id] ?? id, label = fixture?.label ?? 22;
   const graph = file ?? feature?.graph ?? fixture?.graph;
   const layout = requested ?? fixture?.layout ?? (feature ? "workflow" : undefined);
   folds ??= feature?.collapsed ?? file?.closed ?? [];
@@ -44,7 +70,10 @@ async function show(id = example.value, mode = notation.value, folds, stress, re
   closed = [...folds];
   current = plan;
   const svg = element(plan.root);
+  resize.disconnect();
   stage.replaceChildren(svg);
+  resize.observe(svg);
+  updateZoom();
   document.querySelector("#fold").hidden = !plan.containers.length;
   document.querySelector("#fold").textContent = folds.length ? "Tout déplier" : "Tout replier";
   return { closed, facts: plan.facts, containers: plan.containers, markup: serializeView(plan) };
@@ -71,8 +100,8 @@ async function activate(event) {
   const id = event.target.closest("[data-toggle]")?.closest("[data-card]")?.dataset.card;
   if (!id) return;
   event.preventDefault();
-  await show(example.value, notation.value, closed.includes(id) ? closed.filter(k => k !== id) : [...closed, id], undefined, placement);
-  if (event.type === "keydown") stage.querySelector(`[data-card="${CSS.escape(id)}"] [data-toggle]`)?.focus();
+  const applied = await show(example.value, notation.value, closed.includes(id) ? closed.filter(k => k !== id) : [...closed, id], undefined, placement);
+  if (applied && event.type === "keydown") stage.querySelector(`[data-card="${CSS.escape(id)}"] [data-toggle]`)?.focus();
 }
 stage.onclick = activate;
 stage.onkeydown = e => { if (e.key === "Enter" || e.key === " ") activate(e); };

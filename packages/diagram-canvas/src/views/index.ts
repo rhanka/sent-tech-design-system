@@ -1,4 +1,6 @@
 import { viewLabels, type ViewLabels } from "./labels.js";
+import { validate } from "./limits.js";
+export { viewLimits, ViewLimitError } from "./limits.js";
 import { projectGraph, type DocumentSource } from "./project.js";
 import { planScene, type ViewPlan } from "./scene.js";
 import type { Graph, Layout, NotationAdapter } from "./model.js";
@@ -49,20 +51,6 @@ function defaults(profiles: readonly string[]): { notation: NotationId; layout: 
     : ["process@1", "dataflow@1", "state@1", "sequence@1"].includes(profile) ? "simple" : "atlas";
   const layout = profile === "erd@1" ? "erd" : profile === "sequence@1" ? "sequence" : profile === "process@1" ? "workflow" : profile === "state@1" ? "lifecycle" : profile === "dataflow@1" ? "dataflow" : "architecture";
   return { notation, layout };
-}
-
-function validate(graph: Graph) {
-  const byId = new Map(graph.cards.map(card => [card.id, card]));
-  if (byId.size !== graph.cards.length || new Set(graph.links.map(link => link.id)).size !== graph.links.length) throw new Error("Duplicate diagram id");
-  for (const card of graph.cards) {
-    const seen = new Set<string>();
-    for (let at = card.id; at;) {
-      if (seen.has(at)) throw new Error("Cyclic diagram containment");
-      seen.add(at);
-      const node = byId.get(at);
-      at = node?.attach ?? node?.parent ?? "";
-    }
-  }
 }
 
 /** The opt-in view boundary. No changes to the semantic document or to the persisted view schema. */

@@ -137,8 +137,9 @@ const flow: Layout = {
       const siblings = card.parent === undefined ? h.roots : h.children(card.parent);
       const foldedSibling = siblings.some(other => input.size(other.id).elastic && other.id !== card.id);
       const adjacent = input.gap === 0 && card.type === "lane" && siblings.some(other => other.type === "lane" && other.id !== card.id);
+      // At a folded sibling the whole label and head fit in this one margin.
       const air = adjacent && (card.parent === undefined || foldedSibling)
-        ? Math.max(68, ...graph.links.filter(l => l.label).map(l => input.labelSize(l).height + 28))
+        ? Math.max(68, ...graph.links.filter(l => l.label).map(l => input.labelSize(l).height + (foldedSibling ? 48 : 28)))
         : foldedSibling && card.parent !== undefined ? 62 : 26;
       if (nested.length === 0) {
         // The steps stay in the middle of a lane that its header makes taller.
