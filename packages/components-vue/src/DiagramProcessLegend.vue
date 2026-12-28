@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { linkLegendBoxStyle, type ProcessRoleLegend } from "./diagramSceneModel.js";
+import { processLegendBoxStyle, type ProcessRoleLegend } from "./diagramSceneModel.js";
 
 defineProps<{ legend: ProcessRoleLegend }>();
 </script>
 
 <template>
   <aside class="st-diagramSceneFigure-legend" role="region" :aria-label="legend.title" data-scene-legend="" :data-legend-anchor="legend.anchor" data-process-legend=""
-    :style="linkLegendBoxStyle(legend)">
+    :style="processLegendBoxStyle(legend)">
     <div class="st-diagramSceneFigure-legendTitle">{{ legend.title }}</div>
     <ul class="st-diagramSceneFigure-legendList">
       <li v-for="entry in legend.entries" :key="entry.category" class="st-diagramSceneFigure-legendItem" :data-process-role="entry.category">

@@ -784,6 +784,7 @@ try {
         assert.deepEqual(content, { title: 'Roles', rows: [['collect', 'Collect'], ['publish', 'Publish'], ['review', 'Review']],
           anchor: phone ? 'bottom' : 'right', below: phone }, `${framework} ${width}: Roles legend`);
         if (phone) assert.ok(font + epsilon >= 16, `${framework}: phone Roles text at ${font}px`);
+        else if (framework !== 'svg') assert.ok(font + epsilon >= 18, `${framework}: desktop Roles text at ${font}px`);
         if (phone && framework !== 'svg') assert.deepEqual(await page.evaluate(inspectPageLegend), [], `${framework}: reachable Roles legend`);
       }
       console.log(`PASS ${framework} process Roles legend at 390 and 1440`);

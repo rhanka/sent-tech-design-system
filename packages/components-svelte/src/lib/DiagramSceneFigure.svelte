@@ -70,6 +70,7 @@
     foldTransitionMs,
     layoutScene,
     linkLegendBoxStyle,
+    processLegendBoxStyle,
     linkLegendSwatchGeometry,
     parseEasing,
     parseScale,
@@ -1727,7 +1728,7 @@
     data-scene-legend=""
     data-legend-anchor={key.anchor}
     data-process-legend=""
-    style={linkLegendBoxStyle(key)}
+    style={processLegendBoxStyle(key)}
   >
     <div class="st-diagramSceneFigure-legendTitle">{key.title}</div>
     <ul class="st-diagramSceneFigure-legendList">

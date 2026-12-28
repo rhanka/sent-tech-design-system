@@ -619,7 +619,7 @@ export function buildSceneLinkLegend(input: BuildSceneLinkLegendInput): SceneLin
  */
 export function linkLegendBoxStyle(legend: Pick<SceneLinkLegend,
   "rect" | "belowFrame" | "padding" | "headerHeight" | "headerGap" | "rowHeight" | "rowGap" |
-  "swatchWidth" | "swatchHeight" | "swatchGap" | "fontSize">, opacity?: number): string {
+  "swatchWidth" | "swatchHeight" | "swatchGap"> & { readonly fontSize?: number }, opacity?: number): string {
   return (
     (legend.belowFrame ? "" : `left:${legend.rect.x}px;top:${legend.rect.y}px;width:${legend.rect.width}px;height:${legend.rect.height}px;`) +
     `--st-diagram-legend-padding:${legend.padding}px;` +
@@ -630,8 +630,8 @@ export function linkLegendBoxStyle(legend: Pick<SceneLinkLegend,
     `--st-diagram-legend-swatch-width:${legend.swatchWidth}px;` +
     `--st-diagram-legend-swatch-height:${legend.swatchHeight}px;` +
     `--st-diagram-legend-swatch-gap:${legend.swatchGap}px;` +
-    `--st-diagram-legend-radius:${LINK_LEGEND_CORNER_RADIUS}px;` +
-    `--st-diagram-legend-font-size:${legend.fontSize}px` +
+    `--st-diagram-legend-radius:${LINK_LEGEND_CORNER_RADIUS}px` +
+    (legend.fontSize === undefined ? "" : `;--st-diagram-legend-font-size:${legend.fontSize}px`) +
     (opacity === undefined ? "" : `;opacity:${opacity}`)
   );
 }

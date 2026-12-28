@@ -19,6 +19,7 @@ import {
   extraConnectorMarkers,
   linkLegendBoxStyle,
   linkLegendSwatchGeometry,
+  processLegendBoxStyle,
   sceneBridges,
   sceneConnectorMask,
   sceneLabelPillStyle,
@@ -476,7 +477,7 @@ function ProcessLegend({ legend }: { legend: ProcessRoleLegend }) {
   return (
     <aside className="st-diagramSceneFigure-legend" role="region" aria-label={legend.title}
       data-scene-legend="" data-process-legend="" data-legend-anchor={legend.anchor}
-      style={css(linkLegendBoxStyle(legend))}>
+      style={css(processLegendBoxStyle(legend))}>
       <div className="st-diagramSceneFigure-legendTitle">{legend.title}</div>
       <ul className="st-diagramSceneFigure-legendList">
         {legend.entries.map(entry => (

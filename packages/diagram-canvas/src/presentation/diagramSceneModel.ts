@@ -108,6 +108,7 @@ import {
   edgeLabelOf,
   linkStyle,
   legendRowMetrics,
+  linkLegendBoxStyle,
   buildSceneLinkLegend,
   collectLegendEntityMarks,
   findLegendPocket,
@@ -148,6 +149,11 @@ export interface ProcessRoleLegend {
   readonly swatchHeight: number;
   readonly swatchGap: number;
   readonly fontSize: number;
+}
+
+/** Retain the live process legend's themed text size; SVG sizes its own text. */
+export function processLegendBoxStyle({ fontSize: _fontSize, ...box }: ProcessRoleLegend): string {
+  return linkLegendBoxStyle(box);
 }
 import type { DiagramAnatomy } from "./diagramCardModel.js";
 
