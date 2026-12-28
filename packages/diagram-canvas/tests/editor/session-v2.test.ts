@@ -29,6 +29,26 @@ describe("DiagramView session", () => {
     expect(storage.reads).toBe(0);
   });
 
+  it("explains why BPMN is read-only before opening a session or accessing storage", async () => {
+    const { project } = twoViews();
+    const { scene, binding, open, storage } = setup(project);
+    const editing = { enabled: true, binding, load: vi.fn() };
+    const host = new DiagramViewHost(() => {});
+    const xml = '<definitions><task id="a" name="Review"/></definitions>';
+    for (const input of [xml, readBpmn(xml)]) {
+      const frame = host.render({ prefix: "test", scene: input, editing, locale: "fr" });
+      expect(frame.edit).toBeUndefined();
+      expect(frame.notice).toMatch(/BPMN.*lecture seule/);
+      const onError = vi.fn();
+      await expect(open({ scene: input, locale: "fr", onError })).rejects.toMatchObject({ code: "bpmn", message: frame.notice });
+      expect(onError).toHaveBeenCalledWith(expect.objectContaining({ code: "bpmn", message: frame.notice }));
+    }
+    expect(host.render({ prefix: "test", scene, notation: "bpmn", editing }).notice).toMatch(/BPMN.*read-only/);
+    expect(() => bundle("bpmn@1")).toThrow(/BPMN.*read-only/);
+    expect(editing.load).not.toHaveBeenCalled();
+    expect(storage.reads).toBe(0);
+  });
+
   it("denies mismatched authorizations before access and rechecks permission for every gesture and save", async () => {
     const { project, groupOcc } = twoViews();
     const { open, binding, storage } = setup(project);

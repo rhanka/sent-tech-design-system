@@ -139,6 +139,9 @@ async function replay(page, ctx, lang, theme, width, expected) {
         await click(action("connect"));
         await page.selectOption(field("kind"), step.type);
         await click('[data-handle="' + step.from + ':port"]');
+        // The destination at 1024 is behind the inspector. A connection
+        // in progress must survive folding the panel out of the way.
+        if (width >= 1024) await click(action("collapse"));
         await click(card(step.to));
         break;
       case "rename":
@@ -259,6 +262,11 @@ async function examples(page, { url, name, shot }, lang, theme, width) {
     await page.goto(url + "/" + name + "/" + kind + "-" + lang + ".html?theme=" + theme);
     await page.waitForSelector("main[data-ready]");
     const before = await captureState(page);
+    const reader = await page.locator(stage).boundingBox();
+    if (width >= 1024) {
+      const figure = await page.locator(".st-diagramView").boundingBox();
+      assert(Math.abs(reader.width - figure.width) < 2, "the reader has the full figure width");
+    }
     const library = page.locator(card("occurrence:library"));
     const box = await library.boundingBox();
     await page.click(edit);
@@ -268,19 +276,21 @@ async function examples(page, { url, name, shot }, lang, theme, width) {
     assert.deepEqual(opened.camera, before.camera);
     assert.deepEqual(opened.drawing, before.drawing);
     assert.deepEqual(await library.boundingBox(), box, "the card stays under the pointer");
+    if (width >= 1024) assert.deepEqual(await page.locator(stage).boundingBox(), reader, "editing keeps the reader frame");
     await layout(page, width);
     await reachable(page);
     await shot(page, kind, "edit");
     const selection = page.locator(field("selection"));
-    await page.focus(action(width < 600 ? "collapse" : "links"));
+    await page.focus(action("collapse"));
     await page.keyboard.press("Tab");
     assert(await selection.evaluate(el => el === document.activeElement && el.clientWidth > 140), "list revealed on Tab");
     await selection.selectOption("occurrence:library");
     await idle(page);
     await reachable(page);
     await shot(page, kind, "card");
-    if (width < 600) {
-      await page.tap(action("collapse"));
+    if (width < 600 || width >= 1024) {
+      if (width < 600) await page.tap(action("collapse"));
+      else await page.click(action("collapse"));
       await page.waitForSelector(field("name"), { state: "hidden" });
       assert.deepEqual(await library.boundingBox(), box);
       await page.press(action("expand"), "Enter");
@@ -289,9 +299,13 @@ async function examples(page, { url, name, shot }, lang, theme, width) {
     }
     await page.click(action("add"));
     await page.waitForSelector(field("type"));
+    // Opening the palette focuses search after the panel commits. Let
+    // that focus move finish before entering the new card's name.
+    await page.waitForSelector(field("search") + ":focus");
     const count = await page.locator(field("type") + " option").count();
     assert.equal(count, kind === "atlas" ? 2 : 61);
     await page.fill(field("name"), lang === "fr" ? "Catalogue" : "Catalog");
+    assert.equal(await page.inputValue(field("search")), "");
     if (kind === "archimate") await page.selectOption(field("type"), "application-component");
     await reachable(page);
     await page.click(action("create"));
@@ -316,7 +330,10 @@ async function examples(page, { url, name, shot }, lang, theme, width) {
     if (width < 600) await small.tap();
     else await small.click();
     await page.waitForSelector('[data-handle="occurrence:library:handle"]');
-    assert(await small.evaluate(el => el.getBoundingClientRect().width >= 258));
+    const scale = await small.evaluate(el => el.getScreenCTM().a);
+    const natural = kind === "atlas" ? 352 : 276;
+    const title = kind === "atlas" ? 32 : 26;
+    assert(Math.abs(natural * (scale - 32 * .62 / title)) < .1, kind + " scale at 100%: " + scale);
     await reachable(page);
     await page.emulateMedia({ media: "print" });
     assert.equal(await page.locator("[data-handle]:visible, svg [data-handle], .st-diagramView-panel:visible").count(), 0);
@@ -385,7 +402,8 @@ async function layout(page, width) {
   assert.equal(tools.height, width < 600 ? 44 : 36, "one row");
   assert(Math.abs(save.y - done.y) < 1 && done.x - save.right <= 12, "Save next to Done");
   assert.notEqual(empty, "none");
-  if (width >= 1024) assert(rail.x >= stage.right && rail.width === 320);
+  if (width >= 1024) assert(Math.abs(rail.right - stage.right) < 1 && rail.width === 320 &&
+    rail.bottom > stage.top && rail.top < stage.bottom, "the inspector overlays the right side");
   else assert(tools.bottom <= stage.top && inspector.top >= stage.bottom);
 }
 

@@ -33,7 +33,7 @@ The shared host owns the mount and source generation. Its `isCurrent()` becomes 
 
 ## Using the tools
 
-For a view with editing enabled, include the design system's Icon, IconButton, Tooltip, Input, Select and Button styles. The reader uses the full width. From 1024 px, Edit opens a sticky 20 rem panel over the right edge of the drawing without moving the camera. Fold the panel to reach cards underneath. On smaller screens the edit modes and history sit above the drawing and the fields fold below it. Fit shows the entire drawing, using page scrolling for tall views. Actual size and zoom allow panning inside the stage.
+For a view with editing enabled, include the design system's Icon, IconButton, Tooltip, Input, Select and Button styles. The reader uses the full width. From 1024 px, Edit opens a sticky 20 rem panel over the right edge of the drawing without moving the camera. Fold the panel to reach cards underneath. On smaller screens the edit modes and history sit above the drawing and the fields fold below it. Fit shows the entire drawing, using page scrolling for tall views. At 100% the reader uses the notation’s maximum display scale. You can pan the zoomed drawing inside the stage.
 
 The framed controls have localized names and tooltips. They measure 36 px on desktop and 44 px on touch screens. With no selection, the Selection list stays in the tab order and becomes visible on focus. Enter on a card focuses its name. Use the field's adjacent button to rename it or apply a new type.
 

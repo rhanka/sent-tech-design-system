@@ -59,7 +59,7 @@ const french: Record<string, string> = {
   stakeholder: "Partie prenante", "system-software": "Logiciel système", value: "Valeur", "value-stream": "Chaîne de valeur",
   "work-package": "Lot de travail",
 };
-const concepts: Record<string, string> = { process: "Processus", service: "Service", event: "Événement",
+const concepts: Record<string, string> = { "process": "Processus", service: "Service", event: "Événement",
   interaction: "Interaction", interface: "Interface", collaboration: "Collaboration", function: "Fonction" };
 
 export function localizedName(locale: string | undefined, profile: string, id: string, fallback: string) {

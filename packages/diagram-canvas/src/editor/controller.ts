@@ -352,7 +352,10 @@ export class ViewController {
     const drag = this.moving;
     if (!drag || drag.pointerId !== pointerId) refuse("no-gesture");
     const at = this.toWorld(point);
-    return { kind: "move", ids: drag.ids, delta: { x: at.x - drag.start.x, y: at.y - drag.start.y } };
+    // Pointer coordinates round-trip through a float32 screen matrix at
+    // fractional zoom. Keep that noise out of the persisted project digest.
+    const delta = (value: number) => Math.round(value * 1000) / 1000;
+    return { kind: "move", ids: drag.ids, delta: { x: delta(at.x - drag.start.x), y: delta(at.y - drag.start.y) } };
   }
 
   /** Preview the same candidate that pointer-up commits, always relative to pointer-down. */
