@@ -162,7 +162,7 @@
       "| `src/shaders.ts`, `src/moods.ts` | PBR Neutral tone mapping, Copyright 2024 The Khronos Group, Inc. The curve is rewritten with scene-specific exposure and saturation handling. <https://github.com/KhronosGroup/ToneMapping> | [Apache-2.0](LICENSE) |",
       "| `src/random.ts` (`createRandom`) | Mulberry32, Tommy Ettinger, 2017, <https://gist.github.com/tommyettinger/46a874533244883189143505d203312c> | [CC0-1.0](LICENSE.CC0-1.0) |",
       "",
-      "See [per-file provenance](PROVENANCE.md) and the [original stp-games notice](LICENSE.STP-GAMES-MIT)."
+      "The renderer update in `src/atlas.ts` and `src/canvas.ts` comes from stp-games 0.2.180. See [per-file provenance](PROVENANCE.md) and the [original stp-games notice](LICENSE.STP-GAMES-MIT)."
     ],
     "@sentropic/sound": [
       "| File | Source | Licence |",

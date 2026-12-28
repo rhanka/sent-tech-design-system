@@ -4,12 +4,14 @@ The package is distributed under Apache-2.0 and retains the original MIT notice.
 
 ## Engine files
 
+For 0.1.1 the two rows for `src/atlas.ts` and `src/canvas.ts` use [stp-games 0.2.180](https://github.com/rhanka/stp-games/tree/ed5b268c07a38759dff9dd933ad10af11d88662d). The private field and method changes come from that revision. All other rows use the original pin above.
+
 | Package source | Pinned stp-games source | Git blob | Adaptation beyond import paths and comments |
 | --- | --- | --- | --- |
-| `src/atlas.ts` | `src/gl/atlas.ts` | `281f442b3693ff97231bfe3861c337f11cfd69ec` | Optional font fallbacks. |
+| `src/atlas.ts` | `src/gl/atlas.ts` | `f05f69fef09be9d2bc4f06fe9845c5c10aa00309` | Optional font fallbacks. |
 | `src/bake.ts` | `src/gl3d/bake.ts` | `4747b1cb3d8c9e5583f5543e24af55370cb772f1` | Geometry-only import closure. |
 | `src/camera.ts` | `src/gl3d/camera.ts` | `25304af3945e95f4e597aa14c97b010c25616b8a` | — |
-| `src/canvas.ts` | `src/gl/renderer.ts` | `f4f4276ec102069c9f885d4e8de9e09008ce0c19` | Inject palette and optional quality storage. |
+| `src/canvas.ts` | `src/gl/renderer.ts` | `840b036037c85908c9637cd152b24744b9e7eafd` | Inject palette and optional quality storage. |
 | `src/color.ts` | `src/gl/color.ts` | `aed52df509b3837262da2dd3bcab68b9c3270c81` | — |
 | `src/faces.ts` | `src/gl3d/faces.ts` | `a1d753db8b3b371e9557fe9fbe83ff721f7053b7` | — |
 | `src/flat.ts` | `src/gl/types.ts` | `44a843ff8c76a8e8c789fa46d08d8edc91819876` | Canvas palette and optional fonts. |
@@ -53,9 +55,9 @@ Paths under `src/` in this table refer to the pinned stp-games commit. The remai
 | Package test or helper | Origin |
 | --- | --- |
 | `tests/alone.test.ts` | `.h2a/scene-package/tests/alone.test.ts` |
-| `tests/atlas.test.ts` | `src/gl/atlas.test.ts`, adapted through the split |
+| `tests/atlas.test.ts` | `src/gl/atlas.test.ts`, adapted through the split with a local cache and font fallback regression test |
 | `tests/camera.test.ts` | `src/gl3d/camera.test.ts`, adapted through the split |
-| `tests/canvas.test.ts` | `src/gl/renderer.test.ts`, adapted through the split |
+| `tests/canvas.test.ts` | `src/gl/renderer.test.ts`, adapted through the split with a local test for private state and frame probes |
 | `tests/context.ts` | `src/gl3d/testContext.ts`, adapted through the split |
 | `tests/figures.test.ts` | `.h2a/scene-package/tests/figures.test.ts` |
 | `tests/fill.ts` | `src/gl3d/testFill.ts`, adapted through the split |
