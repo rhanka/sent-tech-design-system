@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-view",
   "contractSource": "derived",
-  "digest": "sha256:f66b9a0b04d240bf18414a439a55ecd797f7b805c8ed409c6e632b8565f0b437",
+  "digest": "sha256:e3bd9d537d3ab58ad4362cb80d099edcfe23afe2b3c3fdf6b53b9529f2dd0f68",
   "entryDigest": "sha256:a4bb70c84ed49272df06596ba0c78c4d6989a6a78e3876edf36514bca0bdd051",
   "format": "component-contract/v1",
   "frameworks": {
@@ -2379,6 +2379,10 @@
                 "type": "array"
               },
               "id": {
+                "type": "string"
+              },
+              "label": {
+                "description": "A display label for this drawing of the relation.",
                 "type": "string"
               },
               "relation": {
@@ -6976,6 +6980,10 @@
               "id": {
                 "type": "string"
               },
+              "label": {
+                "description": "A display label for this drawing of the relation.",
+                "type": "string"
+              },
               "relation": {
                 "type": "string"
               },
@@ -9095,7 +9103,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:76d4a3af5b8102dbdfdc05d0b54902fde1a295ef89091e66db9195d2714b35cb",
+        "declarationDigest": "sha256:6b93cf43027e66c54422825c0c6b1864d3ed66c540df7c3f0ff2c2a5bea11455",
         "declarationPath": "packages/diagram-canvas/dist/views/host.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DiagramViewProps",
@@ -11443,6 +11451,10 @@
                 "type": "array"
               },
               "id": {
+                "type": "string"
+              },
+              "label": {
+                "description": "A display label for this drawing of the relation.",
                 "type": "string"
               },
               "relation": {
@@ -15951,6 +15963,10 @@
                 "type": "array"
               },
               "id": {
+                "type": "string"
+              },
+              "label": {
+                "description": "A display label for this drawing of the relation.",
                 "type": "string"
               },
               "relation": {

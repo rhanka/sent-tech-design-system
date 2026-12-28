@@ -40,6 +40,8 @@ const manifest = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8
 const pick = (source, names) => Object.fromEntries(names.map((name) => [name, source[name]]));
 const devDependencies = {
   ...pick(manifest.devDependencies, ["@babel/core", "@preact/preset-vite", "@preact/signals", "@sveltejs/vite-plugin-svelte", "@testing-library/preact", "jsdom", "svelte", "typescript", "vite", "vitest"]),
+  // The source type-check includes Studio, which uses this optional peer.
+  "@sentropic/graph": JSON.parse(readFileSync(join(repoDir, "packages/graph/package.json"), "utf8")).version,
   preact: preactVersion,
 };
 const project = {
@@ -96,7 +98,7 @@ try {
   say("Isolated project outside the repository; recipe: scripts/probe-preact-major.mjs");
   say("");
   say("== Installed ==");
-  for (const name of ["preact", ...Object.keys(devDependencies).filter((name) => name !== "preact"), ...Object.keys(manifest.dependencies)]) {
+  for (const name of ["preact", ...Object.keys(devDependencies).filter((name) => name !== "preact"), ...Object.keys(project.dependencies)]) {
     say(`${name} ${installed(name)}`);
   }
   say(`preact instances in node_modules: ${nestedPreact.length}`);
