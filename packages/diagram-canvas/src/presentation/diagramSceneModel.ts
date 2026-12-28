@@ -1,7 +1,7 @@
 import { supportsAuthoredGeometry } from "../layout/authoredSupport.js";
 import { entityVerdict } from "../visibility.js";
 import { archimateCaptions } from "./archimateLabels.js";
-import { withArchimateMetrics } from "../layout/archimateGeometry.js";
+import { isArchimateDocument, withArchimateMetrics } from "../layout/archimateGeometry.js";
 import type { ArchimateRelationSpec } from "./archimate-sparx.js";
 import { getProfilePainter } from "./profilePainters.js";
 import {
@@ -538,6 +538,12 @@ function sceneInputLocale(document: SceneDocument, input: Pick<SceneLayoutInput,
   return language === undefined ? undefined : resolveSceneLocale(document.profileRefs, language);
 }
 
+// The generated ArchiMate key names the same relationships as the page's
+// accessible descriptions, even when a host supplies a default heading.
+function legendInputLocale(input: Pick<SceneLayoutInput, "document" | "locale" | "hostLocale">) {
+  return sceneInputLocale(input.document, isArchimateDocument(input.document) ? input : { locale: input.locale });
+}
+
 /**
  * One full layout pass (§6.5: fold → measure → place → route, never patched).
  * Authored geometry skips packing. Otherwise an absent `rowPack` uses
@@ -554,7 +560,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
     Object.values(resolved.presentation.entities).some((entry) => entry.form === "legend");
   const forwardLegendMeta = input.hints?.composition !== undefined || hasAuthoredLegend;
   const archimateLayoutMetrics = withArchimateMetrics(input.document, input.metrics);
-  const explicitLocale = sceneInputLocale(input.document, { locale: input.locale });
+  const explicitLocale = legendInputLocale(input);
   const legendTitle = localizeLegendTitle(input.legendTitle, explicitLocale);
   const hostLocale = sceneInputLocale(input.document, { hostLocale: input.hostLocale });
   const options: LayoutOptions = {
@@ -893,7 +899,7 @@ export function resolveSceneAtZoom(
   paintZoom?: number,
 ): SceneModel {
   const archimateMetrics = withArchimateMetrics(rawInput.document, rawInput.metrics);
-  const explicitLocale = sceneInputLocale(rawInput.document, { locale: rawInput.locale });
+  const explicitLocale = legendInputLocale(rawInput);
   const locale = sceneInputLocale(rawInput.document, rawInput);
   const legendTitle = localizeLegendTitle(rawInput.legendTitle, explicitLocale);
   const input: SceneResolveInput = { ...rawInput, ...(legendTitle === undefined ? {} : { legendTitle }), ...(archimateMetrics === undefined ? {} : { metrics: archimateMetrics }) };
@@ -1445,7 +1451,7 @@ export function resolveSceneAtZoom(
     });
   }
   const hasVisibleAuthoredLegend = nodes.some((node) => node.presentation?.form === "legend");
-  const effectiveLegendAnchor = input.legend ?? (isProcessDoc || isStateDoc ? "none" : r7Connectors ? "auto" : "right");
+  const effectiveLegendAnchor = input.legend ?? (isProcessDoc || isStateDoc || isArchimateDocument(input.document) ? "none" : r7Connectors ? "auto" : "right");
   const interiorLegendRect =
     !hasVisibleAuthoredLegend &&
     result.legendResolved &&
@@ -1874,6 +1880,7 @@ export function resolveSceneAtZoom(
           ...(entityMarks.length === 0 ? {} : { entityMarks }),
           locale: legendLocale,
           anchor: effectiveLegendAnchor,
+          includeArchimate: input.legend !== undefined,
           ...(input.legendTitle === undefined ? {} : { title: input.legendTitle }),
           ...(input.legendLabels === undefined ? {} : { labels: input.legendLabels }),
           ...(effectiveInputLabelSize === undefined ? {} : { fontSize: effectiveInputLabelSize }),
