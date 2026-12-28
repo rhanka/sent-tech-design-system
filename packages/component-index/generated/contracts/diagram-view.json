@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-view",
   "contractSource": "derived",
-  "digest": "sha256:f77e4d385ff2b32d9d82903d101b0671f2eec14740fa74cc815e859b639577ae",
-  "entryDigest": "sha256:e74b1d59516eda940ec0e7939bf954d9f8de1e9bd7ce372639520be6dc45eb66",
+  "digest": "sha256:faef4d55058f9ea7cfb6810ba4d5d546e3fcc80ccaf8fadbba57d11fb6166012",
+  "entryDigest": "sha256:549aa054f4437318d1a8419e31b5a03c4aea3c1e81a8b46d117197ef86dd0dd3",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -103,6 +103,122 @@
       ],
       "props": {
         "$defs": {
+          "BpmnDiagnostic": {
+            "additionalProperties": false,
+            "properties": {
+              "attributes": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "code": {
+                "enum": [
+                  "preserved",
+                  "extension",
+                  "projection",
+                  "unresolved",
+                  "missing-bounds",
+                  "short-route",
+                  "duplicate-occurrence"
+                ]
+              },
+              "element": {
+                "type": "number"
+              },
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "element",
+              "id",
+              "name"
+            ],
+            "type": "object"
+          },
+          "BpmnDiagram": {
+            "additionalProperties": false,
+            "properties": {
+              "diagram": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "occurrences": {
+                "items": {
+                  "$ref": "#/$defs/BpmnOccurrence"
+                },
+                "type": "array"
+              },
+              "plane": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "diagram",
+              "name",
+              "occurrences",
+              "plane"
+            ],
+            "type": "object"
+          },
+          "BpmnElement": {
+            "additionalProperties": false,
+            "properties": {
+              "attributes": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "content": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              "end": {
+                "type": "number"
+              },
+              "name": {
+                "type": "string"
+              },
+              "namespace": {
+                "type": "string"
+              },
+              "parent": {
+                "type": "number"
+              },
+              "start": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "attributes",
+              "content",
+              "end",
+              "name",
+              "start"
+            ],
+            "type": "object"
+          },
           "BpmnFile": {
             "additionalProperties": false,
             "properties": {
@@ -112,17 +228,90 @@
                 },
                 "type": "array"
               },
+              "dataAssociations": {
+                "items": {
+                  "$ref": "#/$defs/DataAssociation"
+                },
+                "type": "array"
+              },
+              "diagnostics": {
+                "items": {
+                  "$ref": "#/$defs/BpmnDiagnostic"
+                },
+                "type": "array"
+              },
+              "diagramIndex": {
+                "type": "number"
+              },
+              "diagrams": {
+                "items": {
+                  "$ref": "#/$defs/BpmnDiagram"
+                },
+                "type": "array"
+              },
+              "elements": {
+                "items": {
+                  "$ref": "#/$defs/BpmnElement"
+                },
+                "type": "array"
+              },
               "graph": {
-                "$ref": "#/$defs/Graph"
+                "$ref": "#/$defs/Graph",
+                "description": "The graph is the projection of the selected diagram only."
               },
               "positions": {
                 "$ref": "#/$defs/FilePositions"
+              },
+              "profile": {
+                "const": "bpmn@2"
+              },
+              "xml": {
+                "type": "string"
               }
             },
             "required": [
               "closed",
+              "dataAssociations",
+              "diagnostics",
+              "diagramIndex",
+              "diagrams",
+              "elements",
               "graph",
-              "positions"
+              "positions",
+              "profile",
+              "xml"
+            ],
+            "type": "object"
+          },
+          "BpmnOccurrence": {
+            "additionalProperties": false,
+            "properties": {
+              "bounds": {
+                "$ref": "#/$defs/Rect"
+              },
+              "element": {
+                "type": "number"
+              },
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "$ref": "#/$defs/Rect"
+              },
+              "semantic": {
+                "type": "string"
+              },
+              "waypoints": {
+                "items": {
+                  "$ref": "#/$defs/Vec"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "element",
+              "key",
+              "waypoints"
             ],
             "type": "object"
           },
@@ -326,6 +515,39 @@
             "required": [
               "hops",
               "predicateId"
+            ],
+            "type": "object"
+          },
+          "DataAssociation": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "dataInputAssociation",
+                  "dataOutputAssociation"
+                ]
+              },
+              "owner": {
+                "type": "string"
+              },
+              "sources": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "target": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "owner",
+              "sources"
             ],
             "type": "object"
           },
@@ -751,12 +973,21 @@
             "additionalProperties": false,
             "properties": {
               "boxes": {},
+              "drawingLinks": {
+                "items": {
+                  "$ref": "#/$defs/Link"
+                },
+                "type": "array"
+              },
               "ends": {},
+              "labels": {},
               "routes": {}
             },
             "required": [
               "boxes",
+              "drawingLinks",
               "ends",
+              "labels",
               "routes"
             ],
             "type": "object"
@@ -1228,6 +1459,30 @@
             "required": [
               "kind",
               "units"
+            ],
+            "type": "object"
+          },
+          "Rect": {
+            "additionalProperties": false,
+            "properties": {
+              "height": {
+                "type": "number"
+              },
+              "width": {
+                "type": "number"
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "height",
+              "width",
+              "x",
+              "y"
             ],
             "type": "object"
           },
@@ -2878,6 +3133,22 @@
             ],
             "type": "object"
           },
+          "Vec": {
+            "additionalProperties": false,
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y"
+            ],
+            "type": "object"
+          },
           "ViewDocument": {
             "additionalProperties": false,
             "properties": {
@@ -3097,6 +3368,9 @@
               "count": {
                 "type": "string"
               },
+              "diagram": {
+                "type": "string"
+              },
               "done": {
                 "description": "Visible text of the Done control, shown while an editor activation is live (V02).",
                 "type": "string"
@@ -3129,6 +3403,10 @@
                 "properties": {},
                 "type": "object"
               },
+              "importNotes": {
+                "type": "string"
+              },
+              "importReasons": {},
               "layerNames": {
                 "additionalProperties": {
                   "type": "string"
@@ -3319,6 +3597,12 @@
       },
       "replaced": [
         {
+          "name": "BpmnElement.attributes",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "Readonly<Record<string, string>>"
+        },
+        {
           "name": "Card.pins",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{}",
@@ -3353,6 +3637,12 @@
           "reason": "library type not expanded",
           "replacement": "{}",
           "sourceType": "ReadonlyMap<string, readonly [string, string]>"
+        },
+        {
+          "name": "FilePositions.labels",
+          "reason": "library type not expanded",
+          "replacement": "{}",
+          "sourceType": "ReadonlyMap<string, Rect>"
         },
         {
           "name": "FilePositions.routes",
@@ -3467,6 +3757,12 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"string\"}",
           "sourceType": "Readonly<Record<string, string>>"
+        },
+        {
+          "name": "ViewLabels.importReasons",
+          "reason": "library type not expanded",
+          "replacement": "{}",
+          "sourceType": "Partial<Record<\"preserved\" | \"extension\" | \"projection\" | \"unresolved\" | \"missing-bounds\" | \"short-route\" | \"duplicate-occurrence\", string>>"
         },
         {
           "name": "ViewLabels.layerNames",
@@ -3603,6 +3899,122 @@
       ],
       "props": {
         "$defs": {
+          "BpmnDiagnostic": {
+            "additionalProperties": false,
+            "properties": {
+              "attributes": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "code": {
+                "enum": [
+                  "preserved",
+                  "extension",
+                  "projection",
+                  "unresolved",
+                  "missing-bounds",
+                  "short-route",
+                  "duplicate-occurrence"
+                ]
+              },
+              "element": {
+                "type": "number"
+              },
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "element",
+              "id",
+              "name"
+            ],
+            "type": "object"
+          },
+          "BpmnDiagram": {
+            "additionalProperties": false,
+            "properties": {
+              "diagram": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "occurrences": {
+                "items": {
+                  "$ref": "#/$defs/BpmnOccurrence"
+                },
+                "type": "array"
+              },
+              "plane": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "diagram",
+              "name",
+              "occurrences",
+              "plane"
+            ],
+            "type": "object"
+          },
+          "BpmnElement": {
+            "additionalProperties": false,
+            "properties": {
+              "attributes": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "content": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              "end": {
+                "type": "number"
+              },
+              "name": {
+                "type": "string"
+              },
+              "namespace": {
+                "type": "string"
+              },
+              "parent": {
+                "type": "number"
+              },
+              "start": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "attributes",
+              "content",
+              "end",
+              "name",
+              "start"
+            ],
+            "type": "object"
+          },
           "BpmnFile": {
             "additionalProperties": false,
             "properties": {
@@ -3612,17 +4024,90 @@
                 },
                 "type": "array"
               },
+              "dataAssociations": {
+                "items": {
+                  "$ref": "#/$defs/DataAssociation"
+                },
+                "type": "array"
+              },
+              "diagnostics": {
+                "items": {
+                  "$ref": "#/$defs/BpmnDiagnostic"
+                },
+                "type": "array"
+              },
+              "diagramIndex": {
+                "type": "number"
+              },
+              "diagrams": {
+                "items": {
+                  "$ref": "#/$defs/BpmnDiagram"
+                },
+                "type": "array"
+              },
+              "elements": {
+                "items": {
+                  "$ref": "#/$defs/BpmnElement"
+                },
+                "type": "array"
+              },
               "graph": {
-                "$ref": "#/$defs/Graph"
+                "$ref": "#/$defs/Graph",
+                "description": "The graph is the projection of the selected diagram only."
               },
               "positions": {
                 "$ref": "#/$defs/FilePositions"
+              },
+              "profile": {
+                "const": "bpmn@2"
+              },
+              "xml": {
+                "type": "string"
               }
             },
             "required": [
               "closed",
+              "dataAssociations",
+              "diagnostics",
+              "diagramIndex",
+              "diagrams",
+              "elements",
               "graph",
-              "positions"
+              "positions",
+              "profile",
+              "xml"
+            ],
+            "type": "object"
+          },
+          "BpmnOccurrence": {
+            "additionalProperties": false,
+            "properties": {
+              "bounds": {
+                "$ref": "#/$defs/Rect"
+              },
+              "element": {
+                "type": "number"
+              },
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "$ref": "#/$defs/Rect"
+              },
+              "semantic": {
+                "type": "string"
+              },
+              "waypoints": {
+                "items": {
+                  "$ref": "#/$defs/Vec"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "element",
+              "key",
+              "waypoints"
             ],
             "type": "object"
           },
@@ -3826,6 +4311,39 @@
             "required": [
               "hops",
               "predicateId"
+            ],
+            "type": "object"
+          },
+          "DataAssociation": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "dataInputAssociation",
+                  "dataOutputAssociation"
+                ]
+              },
+              "owner": {
+                "type": "string"
+              },
+              "sources": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "target": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "owner",
+              "sources"
             ],
             "type": "object"
           },
@@ -4251,12 +4769,21 @@
             "additionalProperties": false,
             "properties": {
               "boxes": {},
+              "drawingLinks": {
+                "items": {
+                  "$ref": "#/$defs/Link"
+                },
+                "type": "array"
+              },
               "ends": {},
+              "labels": {},
               "routes": {}
             },
             "required": [
               "boxes",
+              "drawingLinks",
               "ends",
+              "labels",
               "routes"
             ],
             "type": "object"
@@ -4728,6 +5255,30 @@
             "required": [
               "kind",
               "units"
+            ],
+            "type": "object"
+          },
+          "Rect": {
+            "additionalProperties": false,
+            "properties": {
+              "height": {
+                "type": "number"
+              },
+              "width": {
+                "type": "number"
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "height",
+              "width",
+              "x",
+              "y"
             ],
             "type": "object"
           },
@@ -6378,6 +6929,22 @@
             ],
             "type": "object"
           },
+          "Vec": {
+            "additionalProperties": false,
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y"
+            ],
+            "type": "object"
+          },
           "ViewDocument": {
             "additionalProperties": false,
             "properties": {
@@ -6597,6 +7164,9 @@
               "count": {
                 "type": "string"
               },
+              "diagram": {
+                "type": "string"
+              },
               "done": {
                 "description": "Visible text of the Done control, shown while an editor activation is live (V02).",
                 "type": "string"
@@ -6629,6 +7199,10 @@
                 "properties": {},
                 "type": "object"
               },
+              "importNotes": {
+                "type": "string"
+              },
+              "importReasons": {},
               "layerNames": {
                 "additionalProperties": {
                   "type": "string"
@@ -6819,6 +7393,12 @@
       },
       "replaced": [
         {
+          "name": "BpmnElement.attributes",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "Readonly<Record<string, string>>"
+        },
+        {
           "name": "Card.pins",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{}",
@@ -6853,6 +7433,12 @@
           "reason": "library type not expanded",
           "replacement": "{}",
           "sourceType": "ReadonlyMap<string, readonly [string, string]>"
+        },
+        {
+          "name": "FilePositions.labels",
+          "reason": "library type not expanded",
+          "replacement": "{}",
+          "sourceType": "ReadonlyMap<string, Rect>"
         },
         {
           "name": "FilePositions.routes",
@@ -6969,6 +7555,12 @@
           "sourceType": "Readonly<Record<string, string>>"
         },
         {
+          "name": "ViewLabels.importReasons",
+          "reason": "library type not expanded",
+          "replacement": "{}",
+          "sourceType": "Partial<Record<\"preserved\" | \"extension\" | \"projection\" | \"unresolved\" | \"missing-bounds\" | \"short-route\" | \"duplicate-occurrence\", string>>"
+        },
+        {
           "name": "ViewLabels.layerNames",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"string\"}",
@@ -7013,7 +7605,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:699e7a861fc3383e2fc300c6d0ea1bce8207348444a64e91361cd58048cef2c3",
+        "declarationDigest": "sha256:6068498dfda1786ea7a7d4770f39b11a0eaa0f8572e5729d351932de75ce93df",
         "declarationPath": "packages/diagram-canvas/dist/views/host.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DiagramViewProps",
@@ -7103,6 +7695,122 @@
       ],
       "props": {
         "$defs": {
+          "BpmnDiagnostic": {
+            "additionalProperties": false,
+            "properties": {
+              "attributes": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "code": {
+                "enum": [
+                  "preserved",
+                  "extension",
+                  "projection",
+                  "unresolved",
+                  "missing-bounds",
+                  "short-route",
+                  "duplicate-occurrence"
+                ]
+              },
+              "element": {
+                "type": "number"
+              },
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "element",
+              "id",
+              "name"
+            ],
+            "type": "object"
+          },
+          "BpmnDiagram": {
+            "additionalProperties": false,
+            "properties": {
+              "diagram": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "occurrences": {
+                "items": {
+                  "$ref": "#/$defs/BpmnOccurrence"
+                },
+                "type": "array"
+              },
+              "plane": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "diagram",
+              "name",
+              "occurrences",
+              "plane"
+            ],
+            "type": "object"
+          },
+          "BpmnElement": {
+            "additionalProperties": false,
+            "properties": {
+              "attributes": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "content": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              "end": {
+                "type": "number"
+              },
+              "name": {
+                "type": "string"
+              },
+              "namespace": {
+                "type": "string"
+              },
+              "parent": {
+                "type": "number"
+              },
+              "start": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "attributes",
+              "content",
+              "end",
+              "name",
+              "start"
+            ],
+            "type": "object"
+          },
           "BpmnFile": {
             "additionalProperties": false,
             "properties": {
@@ -7112,17 +7820,90 @@
                 },
                 "type": "array"
               },
+              "dataAssociations": {
+                "items": {
+                  "$ref": "#/$defs/DataAssociation"
+                },
+                "type": "array"
+              },
+              "diagnostics": {
+                "items": {
+                  "$ref": "#/$defs/BpmnDiagnostic"
+                },
+                "type": "array"
+              },
+              "diagramIndex": {
+                "type": "number"
+              },
+              "diagrams": {
+                "items": {
+                  "$ref": "#/$defs/BpmnDiagram"
+                },
+                "type": "array"
+              },
+              "elements": {
+                "items": {
+                  "$ref": "#/$defs/BpmnElement"
+                },
+                "type": "array"
+              },
               "graph": {
-                "$ref": "#/$defs/Graph"
+                "$ref": "#/$defs/Graph",
+                "description": "The graph is the projection of the selected diagram only."
               },
               "positions": {
                 "$ref": "#/$defs/FilePositions"
+              },
+              "profile": {
+                "const": "bpmn@2"
+              },
+              "xml": {
+                "type": "string"
               }
             },
             "required": [
               "closed",
+              "dataAssociations",
+              "diagnostics",
+              "diagramIndex",
+              "diagrams",
+              "elements",
               "graph",
-              "positions"
+              "positions",
+              "profile",
+              "xml"
+            ],
+            "type": "object"
+          },
+          "BpmnOccurrence": {
+            "additionalProperties": false,
+            "properties": {
+              "bounds": {
+                "$ref": "#/$defs/Rect"
+              },
+              "element": {
+                "type": "number"
+              },
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "$ref": "#/$defs/Rect"
+              },
+              "semantic": {
+                "type": "string"
+              },
+              "waypoints": {
+                "items": {
+                  "$ref": "#/$defs/Vec"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "element",
+              "key",
+              "waypoints"
             ],
             "type": "object"
           },
@@ -7326,6 +8107,39 @@
             "required": [
               "hops",
               "predicateId"
+            ],
+            "type": "object"
+          },
+          "DataAssociation": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "dataInputAssociation",
+                  "dataOutputAssociation"
+                ]
+              },
+              "owner": {
+                "type": "string"
+              },
+              "sources": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "target": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "owner",
+              "sources"
             ],
             "type": "object"
           },
@@ -7751,12 +8565,21 @@
             "additionalProperties": false,
             "properties": {
               "boxes": {},
+              "drawingLinks": {
+                "items": {
+                  "$ref": "#/$defs/Link"
+                },
+                "type": "array"
+              },
               "ends": {},
+              "labels": {},
               "routes": {}
             },
             "required": [
               "boxes",
+              "drawingLinks",
               "ends",
+              "labels",
               "routes"
             ],
             "type": "object"
@@ -8228,6 +9051,30 @@
             "required": [
               "kind",
               "units"
+            ],
+            "type": "object"
+          },
+          "Rect": {
+            "additionalProperties": false,
+            "properties": {
+              "height": {
+                "type": "number"
+              },
+              "width": {
+                "type": "number"
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "height",
+              "width",
+              "x",
+              "y"
             ],
             "type": "object"
           },
@@ -9878,6 +10725,22 @@
             ],
             "type": "object"
           },
+          "Vec": {
+            "additionalProperties": false,
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y"
+            ],
+            "type": "object"
+          },
           "ViewDocument": {
             "additionalProperties": false,
             "properties": {
@@ -10097,6 +10960,9 @@
               "count": {
                 "type": "string"
               },
+              "diagram": {
+                "type": "string"
+              },
               "done": {
                 "description": "Visible text of the Done control, shown while an editor activation is live (V02).",
                 "type": "string"
@@ -10129,6 +10995,10 @@
                 "properties": {},
                 "type": "object"
               },
+              "importNotes": {
+                "type": "string"
+              },
+              "importReasons": {},
               "layerNames": {
                 "additionalProperties": {
                   "type": "string"
@@ -10319,6 +11189,12 @@
       },
       "replaced": [
         {
+          "name": "BpmnElement.attributes",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "Readonly<Record<string, string>>"
+        },
+        {
           "name": "Card.pins",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{}",
@@ -10353,6 +11229,12 @@
           "reason": "library type not expanded",
           "replacement": "{}",
           "sourceType": "ReadonlyMap<string, readonly [string, string]>"
+        },
+        {
+          "name": "FilePositions.labels",
+          "reason": "library type not expanded",
+          "replacement": "{}",
+          "sourceType": "ReadonlyMap<string, Rect>"
         },
         {
           "name": "FilePositions.routes",
@@ -10467,6 +11349,12 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"string\"}",
           "sourceType": "Readonly<Record<string, string>>"
+        },
+        {
+          "name": "ViewLabels.importReasons",
+          "reason": "library type not expanded",
+          "replacement": "{}",
+          "sourceType": "Partial<Record<\"preserved\" | \"extension\" | \"projection\" | \"unresolved\" | \"missing-bounds\" | \"short-route\" | \"duplicate-occurrence\", string>>"
         },
         {
           "name": "ViewLabels.layerNames",
@@ -10624,6 +11512,122 @@
       ],
       "props": {
         "$defs": {
+          "BpmnDiagnostic": {
+            "additionalProperties": false,
+            "properties": {
+              "attributes": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "code": {
+                "enum": [
+                  "preserved",
+                  "extension",
+                  "projection",
+                  "unresolved",
+                  "missing-bounds",
+                  "short-route",
+                  "duplicate-occurrence"
+                ]
+              },
+              "element": {
+                "type": "number"
+              },
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "element",
+              "id",
+              "name"
+            ],
+            "type": "object"
+          },
+          "BpmnDiagram": {
+            "additionalProperties": false,
+            "properties": {
+              "diagram": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "occurrences": {
+                "items": {
+                  "$ref": "#/$defs/BpmnOccurrence"
+                },
+                "type": "array"
+              },
+              "plane": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "diagram",
+              "name",
+              "occurrences",
+              "plane"
+            ],
+            "type": "object"
+          },
+          "BpmnElement": {
+            "additionalProperties": false,
+            "properties": {
+              "attributes": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "properties": {},
+                "type": "object"
+              },
+              "content": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              "end": {
+                "type": "number"
+              },
+              "name": {
+                "type": "string"
+              },
+              "namespace": {
+                "type": "string"
+              },
+              "parent": {
+                "type": "number"
+              },
+              "start": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "attributes",
+              "content",
+              "end",
+              "name",
+              "start"
+            ],
+            "type": "object"
+          },
           "BpmnFile": {
             "additionalProperties": false,
             "properties": {
@@ -10633,17 +11637,90 @@
                 },
                 "type": "array"
               },
+              "dataAssociations": {
+                "items": {
+                  "$ref": "#/$defs/DataAssociation"
+                },
+                "type": "array"
+              },
+              "diagnostics": {
+                "items": {
+                  "$ref": "#/$defs/BpmnDiagnostic"
+                },
+                "type": "array"
+              },
+              "diagramIndex": {
+                "type": "number"
+              },
+              "diagrams": {
+                "items": {
+                  "$ref": "#/$defs/BpmnDiagram"
+                },
+                "type": "array"
+              },
+              "elements": {
+                "items": {
+                  "$ref": "#/$defs/BpmnElement"
+                },
+                "type": "array"
+              },
               "graph": {
-                "$ref": "#/$defs/Graph"
+                "$ref": "#/$defs/Graph",
+                "description": "The graph is the projection of the selected diagram only."
               },
               "positions": {
                 "$ref": "#/$defs/FilePositions"
+              },
+              "profile": {
+                "const": "bpmn@2"
+              },
+              "xml": {
+                "type": "string"
               }
             },
             "required": [
               "closed",
+              "dataAssociations",
+              "diagnostics",
+              "diagramIndex",
+              "diagrams",
+              "elements",
               "graph",
-              "positions"
+              "positions",
+              "profile",
+              "xml"
+            ],
+            "type": "object"
+          },
+          "BpmnOccurrence": {
+            "additionalProperties": false,
+            "properties": {
+              "bounds": {
+                "$ref": "#/$defs/Rect"
+              },
+              "element": {
+                "type": "number"
+              },
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "$ref": "#/$defs/Rect"
+              },
+              "semantic": {
+                "type": "string"
+              },
+              "waypoints": {
+                "items": {
+                  "$ref": "#/$defs/Vec"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "element",
+              "key",
+              "waypoints"
             ],
             "type": "object"
           },
@@ -10847,6 +11924,39 @@
             "required": [
               "hops",
               "predicateId"
+            ],
+            "type": "object"
+          },
+          "DataAssociation": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "dataInputAssociation",
+                  "dataOutputAssociation"
+                ]
+              },
+              "owner": {
+                "type": "string"
+              },
+              "sources": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "target": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "owner",
+              "sources"
             ],
             "type": "object"
           },
@@ -11272,12 +12382,21 @@
             "additionalProperties": false,
             "properties": {
               "boxes": {},
+              "drawingLinks": {
+                "items": {
+                  "$ref": "#/$defs/Link"
+                },
+                "type": "array"
+              },
               "ends": {},
+              "labels": {},
               "routes": {}
             },
             "required": [
               "boxes",
+              "drawingLinks",
               "ends",
+              "labels",
               "routes"
             ],
             "type": "object"
@@ -11749,6 +12868,30 @@
             "required": [
               "kind",
               "units"
+            ],
+            "type": "object"
+          },
+          "Rect": {
+            "additionalProperties": false,
+            "properties": {
+              "height": {
+                "type": "number"
+              },
+              "width": {
+                "type": "number"
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "height",
+              "width",
+              "x",
+              "y"
             ],
             "type": "object"
           },
@@ -13399,6 +14542,22 @@
             ],
             "type": "object"
           },
+          "Vec": {
+            "additionalProperties": false,
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y"
+            ],
+            "type": "object"
+          },
           "ViewDocument": {
             "additionalProperties": false,
             "properties": {
@@ -13618,6 +14777,9 @@
               "count": {
                 "type": "string"
               },
+              "diagram": {
+                "type": "string"
+              },
               "done": {
                 "description": "Visible text of the Done control, shown while an editor activation is live (V02).",
                 "type": "string"
@@ -13650,6 +14812,10 @@
                 "properties": {},
                 "type": "object"
               },
+              "importNotes": {
+                "type": "string"
+              },
+              "importReasons": {},
               "layerNames": {
                 "additionalProperties": {
                   "type": "string"
@@ -13840,6 +15006,12 @@
       },
       "replaced": [
         {
+          "name": "BpmnElement.attributes",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "Readonly<Record<string, string>>"
+        },
+        {
           "name": "Card.pins",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{}",
@@ -13874,6 +15046,12 @@
           "reason": "library type not expanded",
           "replacement": "{}",
           "sourceType": "ReadonlyMap<string, readonly [string, string]>"
+        },
+        {
+          "name": "FilePositions.labels",
+          "reason": "library type not expanded",
+          "replacement": "{}",
+          "sourceType": "ReadonlyMap<string, Rect>"
         },
         {
           "name": "FilePositions.routes",
@@ -13988,6 +15166,12 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"string\"}",
           "sourceType": "Readonly<Record<string, string>>"
+        },
+        {
+          "name": "ViewLabels.importReasons",
+          "reason": "library type not expanded",
+          "replacement": "{}",
+          "sourceType": "Partial<Record<\"preserved\" | \"extension\" | \"projection\" | \"unresolved\" | \"missing-bounds\" | \"short-route\" | \"duplicate-occurrence\", string>>"
         },
         {
           "name": "ViewLabels.layerNames",

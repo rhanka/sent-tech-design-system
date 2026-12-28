@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:5e4d7178b9e595a2a8efb62b4a2e7ff28d169996f6975c019ad4505707458a20",
+      "digest": "sha256:134c2f9bad051e8617e372dfb2b4c9d511d725df5423ca81fc30322444f29185",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/diagram-view/DiagramView.svelte",
@@ -13,7 +13,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:73f1b79c4b856c47e3fb8c9b9e5abbf70822141dd6fa37f61729d658135ae0c8",
+      "digest": "sha256:2d7136e9b528db1289a236e49f3a9d97bddc4b744c6d91a4306b5c6d7b35e8c7",
       "framework": "react",
       "package": "@sentropic/design-system-react",
       "path": "packages/components-react/src/DiagramView.tsx",
@@ -21,7 +21,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:280dc7e5bfe6a554f8408fe6f909a46783594cde20c21c0cc769584e87cca5a3",
+      "digest": "sha256:4189f9d7338d697d0e28333cbd70741620a092277fb3ec17b09634ab2d28acde",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/DiagramView.ts",
@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:92b594ddc33c3eb5ee6f97aab39f9041c313477dcdd4155b8a40724268f0cf54",
+      "digest": "sha256:5dcda4d9e4b8581930362050b87b15a75a2c7ca4d081524447dd0f8042bc2ed7",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/DiagramView.ts",
@@ -40,7 +40,7 @@
     "en": "Explore a diagram in Atlas, ArchiMate, Simple or BPMN notation. Zoom, fold groups and follow calls with the keyboard.",
     "fr": "Explorez un diagramme en notation Atlas, ArchiMate, Simple ou BPMN. Changez le zoom, repliez les groupes et suivez les appels au clavier."
   },
-  "digest": "sha256:e74b1d59516eda940ec0e7939bf954d9f8de1e9bd7ce372639520be6dc45eb66",
+  "digest": "sha256:549aa054f4437318d1a8419e31b5a03c4aea3c1e81a8b46d117197ef86dd0dd3",
   "displayName": "DiagramView",
   "format": "component-entry/v1",
   "frameworks": [

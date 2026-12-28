@@ -18,7 +18,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
@@ -541,6 +541,8 @@ const TREE_SUBTREES = [
   "packages/tokens/src",
   "packages/themes/css",
   "packages/diagram-canvas/contracts",
+  "packages/diagram-canvas/package.json",
+  "packages/diagram-canvas/dist",
 ];
 const TREE_FILES = ["packages/component-index/contract-baseline.json", "packages/component-index/parity-baseline.json", "packages/component-index/catalog-overlay.json"];
 const TREE_PACKAGES = [
@@ -580,6 +582,11 @@ function buildFaithfulTree() {
       // Most packages hoist to the root node_modules; absence is fine.
     }
   }
+  // React re-exports DiagramViewProps from the canvas package. The shared
+  // node_modules link would resolve the declaration outside the test tree.
+  const scope = join(tree, "packages", "node_modules", "@sentropic");
+  mkdirSync(scope, { recursive: true });
+  symlinkSync(join(tree, "packages", "diagram-canvas"), join(scope, "diagram-canvas"), "dir");
   symlinkSync(join(repoRoot, "node_modules"), join(tree, "node_modules"));
   return tree;
 }

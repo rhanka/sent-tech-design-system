@@ -1,7 +1,7 @@
 {
   "componentId": "rich-text-editor",
   "contractSource": "derived",
-  "digest": "sha256:1a6bf59b0888db140620bee9197bc7c67f2074e64149571fe0e2f43192be72b2",
+  "digest": "sha256:7d5c6d27473b1fb5a409464e6a22e5740ee6f7afe760abd0a5c83a5a55ab7345",
   "entryDigest": "sha256:caab749ad641a019773ea6bbce9b62adea0575d54480acfedfdbe27cacc81a00",
   "format": "component-contract/v1",
   "frameworks": {
@@ -939,8 +939,8 @@
               },
               "kind": {
                 "enum": [
-                  "paragraph",
                   "preserved",
+                  "paragraph",
                   "horizontalRule"
                 ]
               },
@@ -2684,8 +2684,8 @@
               },
               "kind": {
                 "enum": [
-                  "paragraph",
                   "preserved",
+                  "paragraph",
                   "horizontalRule"
                 ]
               },
