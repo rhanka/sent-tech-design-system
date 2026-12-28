@@ -1,7 +1,9 @@
 import type { Graph, LayoutId, NotationId } from "../index.js";
+import { viewNotations } from "../notations.js";
 import { order } from "./order.js";
 import { paymentTypes, cacheMiss, organisation, incident, orderTables, webApp, agentFlow, analytics, agentRun } from "./examples.js";
 
+export { viewNotations };
 export interface ViewExample {
   readonly id: string;
   readonly title: string;
@@ -9,7 +11,7 @@ export interface ViewExample {
   readonly label: number;
   readonly graph: Graph;
 }
-export const exampleNotations: readonly NotationId[] = ["simple", "atlas", "archimate", "bpmn"];
+export const exampleNotations: readonly NotationId[] = viewNotations("workflow");
 export const viewExamples: readonly ViewExample[] = [
   { id: "workflow", title: "Agent avec outils", graph: agentFlow, layout: "workflow", label: 22 },
   { id: "dataflow", title: "Mesure d’audience", graph: analytics, layout: "dataflow", label: 22 },

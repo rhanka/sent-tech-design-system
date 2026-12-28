@@ -2,7 +2,7 @@
   import { untrack } from "svelte";
   import { ContentSwitcher, Select } from "@sentropic/design-system-svelte";
   import { DiagramView, type DiagramViewProps } from "@sentropic/design-system-svelte/diagram-view";
-  import { viewExamples } from "@sentropic/diagram-canvas/views/examples";
+  import { viewExamples, viewNotations } from "@sentropic/diagram-canvas/views/examples";
   import type { NotationId } from "@sentropic/diagram-canvas/views";
   import "@sentropic/diagram-canvas/views/host.css";
   import { framework, FRAMEWORKS } from "$lib/framework.svelte";
@@ -26,8 +26,10 @@
   // Choose the authored language when opening an example. A live locale
   // switch translates the controls without replacing its project or storage.
   const demos = new Map<string, ReturnType<typeof libraryDemo>>();
-  let notation = $state<NotationId>("atlas");
+  let preferred = $state<NotationId>("atlas");
   const current = $derived(viewExamples.find(f => f.id === example)!);
+  const choices = $derived(viewNotations(editable ? "architecture" : current.layout));
+  const notation = $derived(choices.includes(preferred) ? preferred : "atlas");
   const names = { atlas: "Atlas", archimate: "ArchiMate", simple: "Simple", bpmn: "BPMN" };
   let action = $state("");
   const props = $derived.by<DiagramViewProps>(() => {
@@ -165,8 +167,8 @@ export function Example() {
         <option value={item.id}>{item.title}</option>
       {/each}
     </Select>
-    {#if !editable}<Select label="Notation" bind:value={notation}>
-      {#each Object.entries(names) as [id, name]}<option value={id}>{name}</option>{/each}
+    {#if !editable}<Select label="Notation" value={notation} onchange={event => preferred = event.currentTarget.value as NotationId}>
+      {#each choices as id}<option value={id}>{names[id]}</option>{/each}
     </Select>{/if}
   </div>
   <section class="example" aria-label={props.title}>
@@ -197,8 +199,8 @@ export function Example() {
     : "Tab to cards and controls. Enter or Space selects a card, folds a group or follows a call. Use + and − to zoom, arrows to pan, 0 to fit and 1 for 100%."}</p>
   <h2>{fr ? "Intégration" : "Integration"}</h2>
   <p>{fr
-    ? "Chargez le thème et les styles de Button. Pour l’édition, ajoutez les styles de Icon, IconButton, Tooltip, Input et Select. Donnez à chaque vue un prefix unique, identique sur le serveur et le client. La propriété scene accepte un graphe, un document avec sa vue facultative, du XML BPMN ou le résultat de readBpmn. Atlas est la notation par défaut d’un graphe. Le profil d’un document peut définir une autre notation."
-    : "Load the theme and Button styles. For editing, also include the Icon, IconButton, Tooltip, Input and Select styles. Give each view a unique prefix that stays the same on server and client. The scene prop accepts a graph, a document with an optional view, BPMN XML or the result of readBpmn. A plain graph defaults to Atlas. A document profile can specify a different notation."}</p>
+    ? "Chargez le thème et les styles de Button. Pour l’édition, ajoutez les styles de Icon, IconButton, Tooltip, Input et Select. Donnez à chaque vue un prefix unique, identique sur le serveur et le client. La propriété scene accepte un graphe, un document avec sa vue facultative, du XML BPMN ou le résultat de readBpmn. Atlas est la notation par défaut d’un graphe. Le profil d’un document peut définir une autre notation. BPMN est réservé aux processus et aux collaborations en lecture seule."
+    : "Load the theme and Button styles. For editing, also include the Icon, IconButton, Tooltip, Input and Select styles. Give each view a unique prefix that stays the same on server and client. The scene prop accepts a graph, a document with an optional view, BPMN XML or the result of readBpmn. A plain graph defaults to Atlas. A document profile can specify a different notation. BPMN is available for read-only processes and collaborations."}</p>
   <p>{fr
     ? "Pour piloter la vue, passez collapsed et selected puis appliquez les valeurs reçues par onCollapsedChange et onSelect. Omettez ces propriétés pour laisser la vue gérer son état. Vérifiez l’identifiant transmis à onNavigate dans votre liste de processus autorisés. Les libellés générés suivent locale et les substitutions de labels."
     : "To control the view, pass collapsed and selected and apply values from onCollapsedChange and onSelect. Omit these props to keep state local. Check the id from onNavigate against your allowed processes. Generated labels follow locale and the overrides in labels."}</p>

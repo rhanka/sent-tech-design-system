@@ -3,7 +3,7 @@
 import { clampZoom, themedDisplayScale } from "../camera.js";
 import { WHEEL_ZOOM_RATE, ZOOM_STEP_RATIO } from "../presentation/diagramSceneModel.js";
 import { steps } from "./layouts/steps.js";
-import { narrow, prepareView, type ViewSource } from "./prepare.js";
+import { BpmnLayoutError, narrow, prepareView, type ViewSource } from "./prepare.js";
 import { bpmnReadOnly, viewLabels } from "./labels.js";
 import { textWidth } from "./text.js";
 import type { EditorExitReason, ViewEditingCapability, ViewSnapshot } from "../editor/controller.js";
@@ -154,7 +154,8 @@ function drawing(source: ViewSource, options: ViewOptions, selected?: string | n
   if (summary) {
     const subtitle = labels.members(graph.cards.filter(c => !c.junctionFor).length) + " · " + labels.links(graph.links.length);
     return drawing({ cards: [{ id: "summary", type: "node", title: options.title, subtitle }], links: [] },
-      { ...options, layout: "architecture", notation, collapsed: [] });
+      // A folded summary is a count, so it has no BPMN task symbol.
+      { ...options, layout: "architecture", notation: notation === "bpmn" ? "simple" : notation, collapsed: [] });
   }
   const adapter = stack ? stackedAtlas(graph, stack) : notation === "bpmn" ? createBpmn(options.bpmn, labels.openCall)
     : notation === "archimate" ? archimate(labels) : notation === "simple" ? simple : atlas;
@@ -349,6 +350,11 @@ export class DiagramViewHost {
       }
       return frame;
     } catch (error) {
+      // An unsupported request must never leave a stale process on screen.
+      if (error instanceof BpmnLayoutError) return {
+        title, props, collapsed: [], controls: [], error: error.message,
+        ...(props.editing && { notice: bpmnReadOnly(props.locale) }),
+      };
       const reason = error instanceof ViewLimitError ? `ViewLimitError · ${error.limit} (${viewLimits[error.limit]})`
         : error instanceof Error ? `${error.name} · ${error.message}` : String(error);
       const message = labels.unavailable(reason);

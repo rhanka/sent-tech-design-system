@@ -1,6 +1,4 @@
 import { cardDisplayScale } from "../../displayScale.js";
-import { isTable, measureTable, tablePlan, measureRows, rowsPlan } from "./rows.js";
-import { plainLabel, plainStyle } from "./links.js";
 // bpmn: the customised layer of bpmn-canvas (`legend` profile) as the look of BPMN. Every value comes
 // from its tokens, style and renderer; one BPMN pixel is K world pixels. Shapes the layer never
 // covered take the colour of their family and a line pictogram: there is no black-and-white look.
@@ -293,8 +291,6 @@ export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) =
     finish: (card, box, plan, cards, boxes) => bandEdges(card, box, clearTaskIcon(card, plan), cards, boxes, k(30)),
     id: "bpmn", gap: 0, maxDisplayScale: cardDisplayScale(taskSize.width, taskSize.height, font),
     measure(card, folded): CardSize {
-      if (isTable(card)) return measureTable(card, folded);
-      if (card.rows && !folded) return measureRows(card);
       if (card.type === "event-boundary" && typeof card.pins?.boundary === "string") {
         const size = card.pins.fileSize as Size | undefined;
         return { width: size?.width ?? k(50), height: size?.height ?? k(50), boundary: card.pins.boundary };
@@ -316,8 +312,7 @@ export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) =
         return { width, height: Math.max(file?.height ?? 0, wrapText(card.title, "body", NOTE.size, width - 24).length * NOTE.line + 18) };
       }
       if (card.type === "pool" || card.type === "lane") {
-        // A tree presents the name as a leaf. Keep the ordinary width
-        // unless the layout stretches this strip across a workflow.
+        // A pool without a visible process can still participate in a collaboration.
         if (!card.container && !file) return {
           width: taskSize.width, elastic: true,
           height: Math.max(k(50), bandLines(card, taskSize.width - 30).length * 34 + 16),
@@ -352,11 +347,6 @@ export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) =
       return new Map(attached.map((card, i): [string, Rect] => { const at = { x, y: box.height - APP.overlap, ...sizes[i]! }; x += sizes[i]!.width + APP.gap; return [card.id, at]; }));
     },
     plan(card, box, { headerSide, toggle }) {
-      if (isTable(card)) return tablePlan(card, toggle);
-      if (card.rows && !toggle) {
-        const shell = task(card, box, undefined);
-        return { ...rowsPlan(card, box, { ink: t("text"), muted: t("labelText"), rule: lineOf("task"), inset: 0, font: FONT, shell: () => shell.shapes }), gradients: shell.gradients };
-      }
       if (EVENT.has(card.type)) return event(card, box);
       if (Object.hasOwn(GATEWAY, card.type)) return gateway(card, box);
       if (PAGE.has(card.type)) return page(card, box);
@@ -369,9 +359,9 @@ export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) =
       if (strips) return closed(card, box, toggle);
       return task(card, box, toggle);
     },
-    arrows: (links) => drawArrows(links, ({ link }) => link.ends ? plainStyle(link) : bpmnStyle(link)),
+    arrows: (links) => drawArrows(links, ({ link }) => bpmnStyle(link)),
     /** Colour means family of element in BPMN: no legend, and no tone. */
     legend: () => [],
-    label: (link) => link.ends ? plainLabel(link) : ({ surface: "var(--st-semantic-surface-default, #ffffff)", border: LINK.has(link.type) ? t("link") : t("flow"), borderWidth: SW, ink: t("text") }),
+    label: (link) => ({ surface: "var(--st-semantic-surface-default, #ffffff)", border: LINK.has(link.type) ? t("link") : t("flow"), borderWidth: SW, ink: t("text") }),
   };
 }

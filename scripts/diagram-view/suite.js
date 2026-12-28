@@ -1,6 +1,6 @@
 import { views } from "./gallery-data.js";
-import { planView, readBpmn, serializeView } from "@sentropic/diagram-canvas/views";
-import { viewFixtures, fixtureNotations, bpmnFixtures, files } from "@sentropic/diagram-canvas/views/fixtures";
+import { planView, readBpmn, serializeView, viewNotations } from "@sentropic/diagram-canvas/views";
+import { viewFixtures, bpmnFixtures, files } from "@sentropic/diagram-canvas/views/fixtures";
 
 const main = document.querySelector("main");
 const aside = document.querySelector("aside");
@@ -74,7 +74,7 @@ export async function suite(mount) {
   async function sweep(folds) {
     let count = 0;
     const replay = async props => { await show(props); count++; return verify(props); };
-    for (const f of viewFixtures) for (const notation of fixtureNotations) {
+    for (const f of viewFixtures) for (const notation of viewNotations(f.layout)) {
       const props = { ...example(f, notation), collapsed: [] };
       const { containers } = await replay(props);
       if (!folds || !containers.length) continue;
@@ -98,6 +98,14 @@ export async function suite(mount) {
     check(events.at(-1).join() === "navigate,payment", "navigate");
     arrow.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     check(events.slice(-2).every(e => e.join() === "navigate,payment"), "keyboard navigation");
+    control("Tout replier").click();
+    await next();
+    check(main.querySelector('[data-card="summary"]') && !main.querySelector("[role=alert]"), "flat process summary");
+    control("Tout déplier").click();
+    await next();
+    check(main.querySelector("[data-call]"), "restored call activity");
+    await show({ ...initial, notation: "bpmn", layout: "tree" });
+    check(!main.querySelector(".st-diagramView-stage > svg") && main.querySelector("[role=alert]")?.textContent.includes("BPMN"), "unsupported BPMN layout");
     await show({ ...initial, locale: "en", collapsed: [], selected: "runtime", labels: { fit: "Frame" } });
     check(control("Frame") && control("100 %"), "English / overrides");
     const card = main.querySelector('[data-card="runtime"]');
@@ -161,7 +169,7 @@ export async function suite(mount) {
     await verify({ ...props, collapsed: ["prepare"] });
   };
   const small = () => show({ scene: { cards: cards.slice(0, 1), links: [] }, prefix: "one-", locale: "fr" });
-  const cases = views.flatMap(({ layout }) => (layout === "file" ? ["bpmn"] : fixtureNotations).map(n => [layout, n]));
+  const cases = views.flatMap(({ layout }) => viewNotations(layout).map(n => [layout, n]));
   const gallery = async (layout, notation) => {
     const { title, scene } = views.find(view => view.layout === layout);
     const props = { title, scene, layout, notation, prefix: "sizes-", locale: "fr" };

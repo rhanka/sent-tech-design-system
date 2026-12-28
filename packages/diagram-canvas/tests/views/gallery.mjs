@@ -1,5 +1,5 @@
-import { planView, readBpmn, serializeView } from "../../src/views/index.ts";
-import { files, bpmnFixtures, viewFixtures, fixtureNotations, stressGraph } from "../../src/views/fixtures/index.ts";
+import { planView, readBpmn, serializeView, viewNotations } from "../../src/views/index.ts";
+import { files, bpmnFixtures, viewFixtures, stressGraph } from "../../src/views/fixtures/index.ts";
 
 const stage = document.querySelector("main");
 const example = document.querySelector("#example"), notation = document.querySelector("#notation");
@@ -32,7 +32,8 @@ const names = {
 for (const { id } of bpmnFixtures) features.append(new Option(names[id], "feature-" + id));
 example.append(features);
 const arrange = document.querySelector("#arrange");
-for (const name of fixtureNotations) notation.add(new Option(({ simple: "Simple", atlas: "Atlas", archimate: "ArchiMate", bpmn: "BPMN" })[name], name));
+const namesByMode = { simple: "Simple", atlas: "Atlas", archimate: "ArchiMate", bpmn: "BPMN" };
+const modes = id => viewNotations(imported.includes(id) ? "file" : viewFixtures.find(f => f.id === id)?.layout ?? "workflow");
 
 function element({ tag, attrs, content, children }) {
   const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -51,6 +52,9 @@ const resize = new ResizeObserver(updateZoom);
 async function show(id = example.value, mode = notation.value, folds, stress, requested) {
   const n = ++serial;
   example.value = id;
+  const available = modes(id);
+  notation.replaceChildren(...available.map(name => new Option(namesByMode[name], name)));
+  if (!available.includes(mode)) mode = available[0];
   notation.value = mode;
   const file = imported.includes(id) ? await readBpmn(files[id]) : undefined;
   const feature = bpmnFixtures.find(f => "feature-" + f.id === id);
@@ -78,10 +82,8 @@ async function show(id = example.value, mode = notation.value, folds, stress, re
   document.querySelector("#fold").textContent = folds.length ? "Tout déplier" : "Tout replier";
   return { closed, facts: plan.facts, containers: plan.containers, markup: serializeView(plan) };
 }
-example.onchange = () => {
-  if (imported.includes(example.value) || example.value.startsWith("feature-")) notation.value = "bpmn";
-  show();
-};
+example.onchange = () => show(example.value,
+  imported.includes(example.value) || example.value.startsWith("feature-") ? "bpmn" : notation.value);
 notation.onchange = () => show();
 arrange.onclick = () => show(example.value, notation.value, closed, undefined, current.commands[0].layout);
 document.querySelector("#theme").onclick = () => {
@@ -105,4 +107,4 @@ async function activate(event) {
 }
 stage.onclick = activate;
 stage.onkeydown = e => { if (e.key === "Enter" || e.key === " ") activate(e); };
-globalThis.gallery = { show, ready: show(), names: [...viewFixtures.map(f => f.id), ...imported, ...imported.map(id => id + '-arranged')], modes: fixtureNotations };
+globalThis.gallery = { show, ready: show(), names: [...viewFixtures.map(f => f.id), ...imported, ...imported.map(id => id + '-arranged')], modes };

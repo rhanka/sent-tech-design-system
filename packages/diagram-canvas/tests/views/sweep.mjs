@@ -54,7 +54,7 @@ try {
     }
     if (await page.locator("main svg").evaluate(svg => svg.outerHTML) !== before) throw Error("DOM fold round trip");
   }
-  const pairs = await page.evaluate(() => gallery.names.flatMap(id => (["commande","relance"].includes(id) ? ["bpmn"] : gallery.modes).map(mode => [id, mode])));
+  const pairs = await page.evaluate(() => gallery.names.flatMap(id => gallery.modes(id).map(mode => [id, mode])));
   const results = [];
   for(const [id, mode] of pairs.filter(p => new RegExp(pattern).test(p.join("/")))) {
     if (id === "commande" && mode === "bpmn") {

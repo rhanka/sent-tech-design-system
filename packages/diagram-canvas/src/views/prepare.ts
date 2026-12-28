@@ -1,4 +1,6 @@
 import { viewLabels } from "./labels.js";
+import { viewNotations } from "./notations.js";
+import { languageOf } from "../presentation/diagramSceneLabels.js";
 import { STEP } from "./stepTypes.js";
 import { validate } from "./limits.js";
 import { projectGraph, type DocumentSource } from "./project.js";
@@ -18,6 +20,29 @@ function defaults(profiles: readonly string[]): { notation: NotationId; layout: 
 
 export const narrow = (width?: number) => width !== undefined && width > 0 && width < 600;
 
+// A workflow layout alone cannot turn table columns or state nodes into tasks.
+// Imported files have already been projected by the BPMN reader.
+function processCard(card: Graph["cards"][number]): boolean {
+  if (card.rows) return false;
+  if (card.type === "component") return card.attach !== undefined;
+  if (STEP.has(card.type)) return card.type !== "state" && card.type !== "milestone";
+  return ["pool", "lane", "group", "store", "stage"].includes(card.type);
+}
+
+function processSource(source: ViewSource, graph: Graph): boolean {
+  if ("positions" in source) return true;
+  if ("document" in source && !source.document.profileRefs.includes("process@1")) return false;
+  return graph.cards.every(processCard) && !graph.links.some(link => link.ends);
+}
+
+export class BpmnLayoutError extends Error {
+  constructor(locale?: string) {
+    super(languageOf(locale) === "fr"
+      ? "BPMN est réservé aux processus et aux collaborations. Choisissez Étapes ou le plan du fichier BPMN."
+      : "BPMN is for processes and collaborations only. Choose workflow or the BPMN file layout.");
+  }
+}
+
 export function prepareView(source: ViewSource, view: ViewOptions) {
   const file = "positions" in source ? source : undefined;
   const labels = viewLabels(view.locale, view.labels);
@@ -33,6 +58,9 @@ export function prepareView(source: ViewSource, view: ViewOptions) {
   const opening = !!file && folded.size === file.closed.length && file.closed.every(id => folded.has(id));
   const initial = file ? (selected === "bpmn" && positioned ? "file" : "workflow") : fallback.layout;
   const id = view.layout === "file" && selected !== "bpmn" && file ? "workflow" : view.layout ?? initial;
+  if (selected === "bpmn" && (!viewNotations(id).includes("bpmn") || !processSource(source, graph))) {
+    throw new BpmnLayoutError(view.locale);
+  }
   if (id === "file" && !positioned) throw new Error("File positions required");
   function finish(adapter: NotationAdapter, layout: Layout): ViewPlan {
     const plan = planScene(graph, {

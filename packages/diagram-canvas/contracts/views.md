@@ -112,6 +112,10 @@ to the instance. The visible glyph stays unchanged.
   Adapt attribute spelling to the host binding when needed. Put `content`
   in a text node. Never insert markup. Accept only engine plans, and treat
   application-provided graphs, token overrides and prefix as trusted.
+* When a narrow plan supplies `legend`, render `legend.root` below the stage at
+  the measured frame width in an open, foldable disclosure titled
+  `legend.title`. Fit and zoom only the drawing. `serializeView(plan)` includes
+  the legend below the drawing at reading size in static output.
 * The engine has measured and wrapped every line. Preserve the font, baselines,
   viewBox, nested clipping and order of markers, rules, shafts, heads and pills.
   Scale the outer SVG uniformly. Keep theme variables on its ancestor.
@@ -138,9 +142,9 @@ to the instance. The visible glyph stays unchanged.
 
 ## Conformance
 
-Import `viewFixtures` and `fixtureNotations` from
-`@sentropic/diagram-canvas/views/fixtures` in the host test suite only.
-For each pair, use the fixture title, graph, layout and label size, locale
+Import `viewFixtures` from `@sentropic/diagram-canvas/views/fixtures` in the
+host test suite only. For each fixture, iterate `viewNotations(fixture.layout)`
+from `@sentropic/diagram-canvas/views`. Use its title, graph, layout and label size, locale
 `fr` and a unique prefix. Compare the root tree, ordered hooks, text and
 geometry with the static serialization in light and dark at 1440 and 390 px.
 Fold each container alone, then all, then restore. Compare exactly with
@@ -163,7 +167,7 @@ The generated index is self-contained. PNGs and comparison results go alongside 
 
 ## Choosing a layout
 
-Set `layout` independently of `notation`. Process defaults to `workflow`
+Simple, Atlas and ArchiMate support all computed layouts. Process defaults to `workflow`
 (lanes as rows), dataflow to `dataflow` (stages as columns) and state to
 `lifecycle` (normal path and exceptions). Use `architecture` for nested zones.
 The graph's `rank` and `order` supply stage and position. `parent` alone defines
@@ -182,6 +186,21 @@ engine document and entity reference in `pins`. The table and domain fold
 independently. A collapsed table keeps its measured frame and header detail.
 
 ## Read-only BPMN
+
+Use `viewNotations(layout)` to populate the selector. BPMN requires a
+process or collaboration. Use `workflow` for steps, events, gateways, lanes
+and pools, or `file` to follow the positions of an imported BPMN diagram.
+Those are the only layouts that preserve BPMN flow and participant semantics.
+Supply a BPMN file, a `process@1` document, or a graph of process elements.
+Changing a table or a state graph to `workflow` does not make it a process.
+
+Architecture describes components and dependencies. Data flow shows data
+transfers. A life cycle shows states and transitions. None defines a BPMN
+sequence flow. Tables, classes, trees, sequences and timelines also have their
+own semantics. Requesting BPMN for any of these eight layouts rejects
+`planView`. Live readers show a localized error and clear the drawing,
+including when switching from a valid process. An imported file can still
+switch between its original positions and the steps layout.
 
 Load `@sentropic/diagram-canvas/views/bpmn.css` for the light and dark colours.
 For dark mode set `data-color-mode="dark"` on an ancestor. Read a decoded BPMN

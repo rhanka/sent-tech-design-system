@@ -66,7 +66,7 @@ it("reports invalid plans before drawing", async () => {
   await expect(plan([], [edge, edge])).rejects.toThrow("Duplicate diagram id");
   await expect(plan([card("a", "b"), card("b", "a")])).rejects.toThrow("Cyclic diagram containment");
   await expect(planView({ cards: [], links: [] }, { ...opts, layout: "file" })).rejects.toThrow("File positions required");
-  await expect(planView({ cards: [], links: [] }, { ...opts, notation: "bpmn", bpmn: { fontSize: 0 } })).rejects.toThrow("Invalid BPMN fontSize");
+  await expect(planView({ cards: [], links: [] }, { ...opts, layout: "workflow", notation: "bpmn", bpmn: { fontSize: 0 } })).rejects.toThrow("Invalid BPMN fontSize");
 });
 
 it("rejects unknown entities and non-XML literals, CDATA and numeric references", async () => {

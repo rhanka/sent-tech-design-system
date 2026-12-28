@@ -4,6 +4,7 @@ export { viewLimits, ViewLimitError } from "./limits.js";
 import { projectGraph, type DocumentSource } from "./project.js";
 import type { ViewPlan } from "./scene.js";
 export type { ViewSource };
+export { viewNotations } from "./notations.js";
 export type * from "./model.js";
 export type { ViewPlan, SceneFacts } from "./scene.js";
 export type { ViewLabels, DocumentSource };

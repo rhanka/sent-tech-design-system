@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { createDocument, documentRef, entityRef, text, type SemanticDocument } from "@sentropic/diagram-core";
 import { processStageFixture6 } from "../../test-support/processStageFixtures.js";
-import { planView, serializeView, type Graph, type Shape } from "../../src/views/index.js";
-import { fixtureNotations, stressGraph, viewFixtures } from "../../src/views/fixtures/index.js";
+import { planView, serializeView, viewNotations, type Graph, type Shape } from "../../src/views/index.js";
+import { stressGraph, viewFixtures } from "../../src/views/fixtures/index.js";
 
 const options = { title: "Test", prefix: "one-" };
 const flat = (s: Shape): Shape[] => [s, ...(s.children ?? []).flatMap(flat)];
 
-for (const notation of fixtureNotations) {
+for (const notation of viewNotations("class")) {
   it(`${notation} wraps class text vertically and applies a lower theme ceiling once`, async () => {
     const draw = (title: string, maxDisplayScale?: number) => planView({
       cards: [{ id: "book", type: "class", title, rows: [{ name: title }] }], links: [],
@@ -29,12 +29,8 @@ for (const notation of fixtureNotations) {
   });
 }
 
-it("keeps long lane names within a BPMN tree leaf and the complete subtitle on folded ArchiMate cards", async () => {
+it("keeps the complete subtitle on folded ArchiMate cards", async () => {
   const graph = stressGraph(true);
-  const tree = await planView(graph, { ...options, layout: "tree", notation: "bpmn" });
-  const rect = (id: string) => tree.facts.boxes.find(box => box.id === id)!.rect;
-  expect(rect("sales").x + rect("sales").width).toBeLessThan(rect("accounts").x);
-  expect(rect("sales").width).toBeLessThanOrEqual(rect("check").width);
   const workflow = await planView(graph, { ...options, notation: "archimate", layout: "workflow", collapsed: ["accounts", "prepare"] });
   const prepare = flat(workflow.root).find(n => n.attrs["data-card"] === "prepare")!;
   expect(flat(prepare).filter(n => n.attrs["data-slot"] === "body").map(n => n.content).join(" "))
@@ -42,7 +38,7 @@ it("keeps long lane names within a BPMN tree leaf and the complete subtitle on f
 });
 
 describe("host conformance", () => {
-  for (const fixture of viewFixtures) for (const notation of fixtureNotations) {
+  for (const fixture of viewFixtures) for (const notation of viewNotations(fixture.layout)) {
     it(`${fixture.id} / ${notation} · serializable, complete and reversible`, async () => {
       const draw = (collapsed: string[]) => planView(fixture.graph, {
         ...options, layout: fixture.layout, notation, label: fixture.label, locale: "fr", collapsed,

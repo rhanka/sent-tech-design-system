@@ -271,3 +271,27 @@ it("keeps workflow labels clear of shared edges, including links between folded 
     }
   }
 });
+
+it("refuses BPMN outside a process or collaboration, including explicit requests on imported data", async () => {
+  const file = await readBpmn(files.commande);
+  for (const layout of ["architecture", "dataflow", "lifecycle", "erd", "class", "tree", "sequence", "timeline"] as const) {
+    const { graph } = viewFixtures.find(f => f.layout === layout)!;
+    await expect(planView(graph, { ...base, layout })).rejects.toThrow(/BPMN.*process.*collaboration/);
+    await expect(planView(graph, base)).rejects.toThrow(/BPMN.*process.*collaboration/);
+    await expect(planView(file, { ...base, layout, locale: "fr" })).rejects.toThrow(/BPMN.*processus.*collaboration/);
+  }
+});
+
+it("removes the previous BPMN drawing on an incompatible switch", async () => {
+  const { DiagramViewHost } = await import("../../src/views/host.js");
+  const host = new DiagramViewHost(() => {});
+  const scene = await readBpmn(files.commande);
+  const frame = host.render({ scene, ...base });
+  expect(frame.plan).toBeDefined();
+  host.commit(frame, { clientWidth: 390, clientHeight: 600, scrollLeft: 0, scrollTop: 0,
+    setPointerCapture() {}, hasPointerCapture: () => false, releasePointerCapture() {}, style: { setProperty() {} } }, () => {});
+  const refused = host.render({ scene, ...base, layout: "tree", locale: "fr-CA" });
+  expect(refused.error).toMatch(/BPMN.*processus.*collaboration/);
+  expect(refused.plan).toBeUndefined();
+  expect(host.render({ scene, ...base, layout: "file" }).plan).toBeDefined();
+});
