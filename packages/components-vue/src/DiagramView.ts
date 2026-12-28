@@ -26,9 +26,14 @@ export const DiagramView = defineComponent((props: DiagramViewProps) => {
     void revision.value;
     frame = host.render(props);
     return h("figure", { class: "st-diagramView", "aria-label": frame.title }, [
-      h("div", { class: "st-diagramView-controls" }, frame.controls.map(c =>
+      h("div", { class: "st-diagramView-controls" }, [
+        frame.chooser && h("select", { "aria-label": frame.chooser.label, value: frame.chooser.index,
+          onChange: (e: Event) => host.chooseDiagram((e.currentTarget as HTMLSelectElement).selectedIndex) },
+          frame.chooser.names.map((name, i) => h("option", { value: i }, name))),
+        ...frame.controls.map(c =>
         h(Button, { key: c.action, variant: "secondary", size: "sm", "aria-label": c.label,
-          onClick: () => host.command(stage.value!, c.action) }, () => c.text))),
+          onClick: () => host.command(stage.value!, c.action) }, () => c.text))]),
+      frame.notes && h("details", [h("summary", frame.notes.summary), h("p", frame.notes.text)]),
       frame.error && h("p", { role: "alert" }, frame.error),
       h("div", {
         class: "st-diagramView-stage", ref: stage, role: "region", tabindex: 0, "aria-label": frame.title,

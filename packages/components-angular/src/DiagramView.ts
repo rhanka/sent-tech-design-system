@@ -16,11 +16,19 @@ export type DiagramViewProps = SharedViewProps;
   template: `
     <figure class="st-diagramView" [attr.aria-label]="frame.title">
       <div class="st-diagramView-controls">
+        @if (frame.chooser; as chooser) {
+          <select #diagram [attr.aria-label]="chooser.label" (change)="host.chooseDiagram(diagram.selectedIndex)">
+            @for (name of chooser.names; track $index) {
+              <option [selected]="$index === chooser.index" [value]="$index">{{name}}</option>
+            }
+          </select>
+        }
         @for (control of frame.controls; track control.action) {
           <st-button variant="secondary" size="sm" [aria-label]="control.label"
             (click)="host.command(stage, control.action)">{{control.text}}</st-button>
         }
       </div>
+      @if (frame.notes; as notes) { <details><summary>{{notes.summary}}</summary><p>{{notes.text}}</p></details> }
       @if (frame.error) { <p role="alert">{{frame.error}}</p> }
       <div #stage class="st-diagramView-stage" role="region" tabindex="0" [attr.aria-label]="frame.title"
         (click)="activate($event)" (keydown)="activate($event, $event.key)"

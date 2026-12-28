@@ -44,11 +44,16 @@ export function DiagramView(props: DiagramViewProps) {
   return (
     <figure className="st-diagramView" aria-label={frame.title}>
       <div className="st-diagramView-controls">
+        {frame.chooser && <select aria-label={frame.chooser.label} value={frame.chooser.index}
+          onChange={event => host.chooseDiagram(event.currentTarget.selectedIndex)}>
+          {frame.chooser.names.map((name, i) => <option key={i} value={i}>{name}</option>)}
+        </select>}
         {frame.controls.map(c => (
           <Button key={c.action} variant="secondary" size="sm" aria-label={c.label}
             onClick={() => host.command(stage.current!, c.action)}>{c.text}</Button>
         ))}
       </div>
+      {frame.notes && <details><summary>{frame.notes.summary}</summary><p>{frame.notes.text}</p></details>}
       {frame.error && <p role="alert">{frame.error}</p>}
       <div className="st-diagramView-stage" ref={stage} role="region" tabIndex={0} aria-label={frame.title}
         onClick={e => host.activate(e.currentTarget, e.target as Element, e)}

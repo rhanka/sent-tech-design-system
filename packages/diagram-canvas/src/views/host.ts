@@ -6,7 +6,7 @@ import { steps } from "./layouts/steps.js";
 import { narrow, prepareView, type ViewSource } from "./prepare.js";
 import { viewLabels } from "./labels.js";
 import { ViewLimitError, viewLimits } from "./limits.js";
-import { readBpmn } from "./io/bpmn.js";
+import { readBpmn, type BpmnFile } from "./io/bpmn.js";
 import { imported } from "./layouts/imported.js";
 import { sequence } from "./layouts/sequence.js";
 import { classes } from "./layouts/classes.js";
@@ -45,7 +45,26 @@ export interface ViewFrame {
   controls: Control[];
   collapsed: readonly string[];
   plan?: ViewPlan;
+  file?: BpmnFile;
+  chooser?: { label: string; index: number; names: string[] };
+  notes?: { summary: string; text: string };
   error?: string;
+}
+
+function importInfo(file: BpmnFile, labels: ReturnType<typeof viewLabels>) {
+  const chooser = file.diagrams.length > 1 ? {
+    label: labels.diagram, index: file.diagramIndex,
+    names: file.diagrams.map((diagram, i) => (i + 1) + " · " + (diagram.name || labels.diagram)),
+  } : undefined;
+  // Keep individual source indices in the API. Group repeated XML names
+  // for the visible summary so a large file does not create thousands of rows.
+  const counts = new Map<string, number>();
+  for (const note of file.diagnostics) {
+    const key = [note.code, note.name, ...(note.attributes ?? [])].join(" · ");
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const text = [...counts].map(([name, n]) => n > 1 ? name + " × " + n : name).join("\n");
+  return { file, ...(chooser && { chooser }), ...(text && { notes: { summary: labels.importNotes, text } }) };
 }
 
 function drawing(source: ViewSource, options: ViewOptions, selected?: string | null): ViewPlan {
@@ -83,6 +102,7 @@ interface Target {
  * renders can never replace the committed scene, handlers or focus. */
 export class DiagramViewHost {
   private current?: ViewFrame;
+  private diagramIndex: number | undefined;
   private folds: readonly string[] | undefined;
   private placement: LayoutId | undefined;
   private focusId: string | undefined;
@@ -102,7 +122,11 @@ export class DiagramViewHost {
     const same = previous?.scene === props.scene;
     const placement = same && previous.layout === props.layout && previous.notation === props.notation ? this.placement : undefined;
     try {
-      const source = typeof props.scene === "string" ? readBpmn(props.scene) : props.scene;
+      const cached = same ? this.current?.file : undefined;
+      const index = same ? this.diagramIndex : undefined;
+      const source = cached && (index === undefined || index === cached.diagramIndex) ? cached
+        : typeof props.scene === "string" ? readBpmn(props.scene, index)
+        : "positions" in props.scene && index !== undefined ? readBpmn(props.scene.xml, index) : props.scene;
       const collapsed = props.collapsed ?? (same ? this.folds : undefined) ?? ("closed" in source ? source.closed : []);
       const options = { ...props, containerWidth: this.containerWidth, title, collapsed, ...(placement && { layout: placement }) };
       const plan = drawing(source, options, props.selected === undefined && same ? this.selected : props.selected);
@@ -114,7 +138,7 @@ export class DiagramViewHost {
       add("actual", labels.realSize);
       if (plan.containers.length) add("fold", collapsed.length ? labels.expandAll : labels.collapseAll);
       for (const command of plan.commands) add("layout", command.label);
-      return { title, props, plan, controls, collapsed };
+      return { title, props, plan, controls, collapsed, ...("positions" in source && importInfo(source, labels)) };
     } catch (error) {
       const reason = error instanceof ViewLimitError ? `ViewLimitError · ${error.limit} (${viewLimits[error.limit]})`
         : error instanceof Error ? `${error.name} · ${error.message}` : String(error);
@@ -126,7 +150,8 @@ export class DiagramViewHost {
 
   commit(frame: ViewFrame, surface: Surface, focus: (id: string) => void) {
     const prev = this.current?.props;
-    if (prev?.scene !== frame.props.scene) {
+    if (prev?.scene !== frame.props.scene || this.current?.file?.diagramIndex !== frame.file?.diagramIndex) {
+      this.diagramIndex = frame.file?.diagramIndex;
       this.scale = this.selected = this.focusId = undefined;
       surface.scrollLeft = surface.scrollTop = 0;
     }
@@ -137,6 +162,13 @@ export class DiagramViewHost {
     this.resize(surface);
     if (this.focusId !== undefined) focus(this.focusId);
     this.focusId = undefined;
+  }
+
+  chooseDiagram(index: number) {
+    if (!this.current?.file?.diagrams[index] || index === this.current.file.diagramIndex) return;
+    this.diagramIndex = index;
+    this.folds = this.placement = this.selected = this.focusId = undefined;
+    this.invalidate();
   }
 
   resize(surface: Surface) {
