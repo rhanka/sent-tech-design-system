@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
@@ -36,12 +37,18 @@ test("npm packs the entry points, styles and OFL assets without test or map file
 });
 
 test("font-face URLs resolve to the shipped French and English WOFF2 subsets", () => {
+  const upstreamHashes = {
+    "../fonts/caprasimo-fr-en.woff2": "daad718188b0cbcb117176ffc44cb987ee2b8456f3f659e2bcdff25a7a853c89",
+    "../fonts/gabarito-700-fr-en.woff2": "e06308c89e22b3a986969fe9b162076537cb75b653cb0b7efea06e07ac102b79",
+  };
   const fonts = new URL("css/fonts.css", pkg);
   const css = readFileSync(fonts, "utf8");
   const assets = [...css.matchAll(/src: url\("(\.\.\/fonts\/[^"]+)"\)/g)];
-  assert.equal(assets.length, 2);
+  assert.deepEqual(assets.map(([, path]) => path).sort(), Object.keys(upstreamHashes));
   for (const [, path] of assets) {
-    assert.equal(readFileSync(new URL(path, fonts)).subarray(0, 4).toString(), "wOF2");
+    const font = readFileSync(new URL(path, fonts));
+    assert.equal(font.subarray(0, 4).toString(), "wOF2");
+    assert.equal(createHash("sha256").update(font).digest("hex"), upstreamHashes[path], path);
   }
   for (const family of ["caprasimo", "gabarito"]) {
     const license = readFileSync(new URL(`fonts/${family}-LICENSE.txt`, pkg), "utf8");
