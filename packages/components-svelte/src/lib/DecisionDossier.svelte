@@ -45,6 +45,8 @@
     charts?: DossierComponentMap;
     /** Live components available to `component` visuals. */
     components?: DossierComponentMap;
+    /** Stable IDs for hosts that attach comments to dossier blocks. */
+    anchorFor?: (kind: "context" | "question" | "option" | "annex" | "visual", id?: string) => string;
     locale?: DossierLocale;
     labels?: Partial<DossierLabels>;
     /** Level of the title. The sections take the next levels. */
@@ -96,6 +98,7 @@
     charts,
     components = {},
     locale = "fr",
+    anchorFor,
     labels,
     headingLevel = 1,
     class: className,
@@ -178,7 +181,7 @@
 </script>
 
 {#snippet block(content: DossierBlock | undefined)}
-  <DecisionDossierBlock block={content} {registry} labels={text} charts={allCharts} {components} />
+  <DecisionDossierBlock block={content} {registry} labels={text} charts={allCharts} {components} visualAnchor={anchorFor && ((id) => anchorFor?.("visual", id))} />
 {/snippet}
 
 {#snippet status()}
@@ -220,7 +223,7 @@
     </header>
 
     {#if dossier.context}
-      <section class="st-decisionDossier__card" aria-labelledby={`${uid}-context`}>
+      <section class="st-decisionDossier__card" id={anchorFor?.("context")} aria-labelledby={`${uid}-context`}>
         <svelte:element this={heading(1)} id={`${uid}-context`} class="st-decisionDossier__heading">{text.context}</svelte:element>
         {@render block(dossier.context)}
       </section>
@@ -228,7 +231,7 @@
 
     {#each dossier.questions as question, index (question.id)}
       {@const questionId = `${uid}-q${index + 1}`}
-      <section class="st-decisionDossier__card" aria-labelledby={questionId} data-dossier-question={question.id}>
+      <section class="st-decisionDossier__card" id={anchorFor?.("question", question.id)} aria-labelledby={questionId} data-dossier-question={question.id}>
         <div class="st-decisionDossier__meta"><Badge tone="info">{text.question(index + 1)}</Badge></div>
         <svelte:element this={heading(1)} id={questionId} class="st-decisionDossier__heading">{question.question}</svelte:element>
         {@render block(question)}
@@ -246,7 +249,7 @@
           {#each question.options as option, position (option.id)}
             {@const letter = dossierOptionLetter(position)}
             {@const selected = draft.choices[question.id] === option.id && !(readOnly && draft.preselected.includes(question.id))}
-            <div class={["st-decisionDossier__option", selected && "st-decisionDossier__option--selected"]} data-dossier-option={option.id}>
+            <div class={["st-decisionDossier__option", selected && "st-decisionDossier__option--selected"]} id={anchorFor?.("option", option.id)} data-dossier-option={option.id}>
               <!-- Only the heading is the label: a visual inside a label would lose its own clicks. -->
               <svelte:element this={readOnly ? "div" : "label"} class="st-decisionDossier__optionHead">
                 {#if !readOnly}
@@ -302,7 +305,7 @@
       <section class="st-decisionDossier__card" aria-labelledby={`${uid}-annexes`}>
         <svelte:element this={heading(1)} id={`${uid}-annexes`} class="st-decisionDossier__heading">{text.annexes}</svelte:element>
         {#each dossier.annexes as annex (annex.id)}
-          <section class="st-decisionDossier__annex" aria-labelledby={`${uid}-annex-${annex.id}`} data-dossier-annex={annex.id}>
+          <section class="st-decisionDossier__annex" aria-labelledby={`${uid}-annex-${annex.id}`} id={anchorFor?.("annex", annex.id)} data-dossier-annex={annex.id}>
             <svelte:element this={heading(2)} id={`${uid}-annex-${annex.id}`} class="st-decisionDossier__subheading">{annex.title}</svelte:element>
             {@render block(annex)}
           </section>
