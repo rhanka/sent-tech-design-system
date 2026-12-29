@@ -1587,10 +1587,19 @@ export function resolveSceneAtZoom(
               Math.abs(old.y + old.height / 2 - box.y - box.height / 2) > 1e-6);
           });
           if (seatsReserved) {
-            // Keep the already readable seats while correcting the remaining pills.
-            const replacements = arrange(labelText, baseLabelSize / DEFAULT_EDGE_LABEL_SIZE, labels.filter(label => repaired.has(label.occurrence)),
-              [...shapes, ...readable.map(label => label.box)]);
-            const byId = new Map(replacements.map(label => [label.occurrence, label]));
+            // Use the same insets for all regular pills and keep their centers fixed.
+            const paddingScale = baseLabelSize / DEFAULT_EDGE_LABEL_SIZE;
+            const reduction = COMPOSED_LABEL_PADDING * (scale - paddingScale);
+            const kept = readable.map(label => {
+              if (label.bundle || reduction <= 0 || label.box.width <= reduction) return label;
+              const box = { ...label.box, x: label.box.x + reduction / 2, width: label.box.width - reduction };
+              const leader = label.leader?.map((point, index, points) => index < points.length - 1 ? point
+                : { ...point, x: Math.min(box.x + box.width, Math.max(box.x, point.x)) });
+              return { ...label, box, ...(leader === undefined ? {} : { leader }) };
+            });
+            const replacements = arrange(labelText, paddingScale, labels.filter(label => repaired.has(label.occurrence)),
+              [...shapes, ...kept.map(label => label.box)]);
+            const byId = new Map([...kept, ...replacements].map(label => [label.occurrence, label]));
             seated = previous.map(label => byId.get(label.occurrence) ?? label);
           } else seated = corrected;
         }
