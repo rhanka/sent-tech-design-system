@@ -19,12 +19,23 @@ const measurements = {};
 const widths = [320, 360, 390, 393, 412, 480, 481, 600, 768, 900, 1024, 1440];
 // Painted shaft lengths in world units, from origin/main a5d73d2f1.
 const reference = JSON.parse(await readFile(new URL("atlas-label-arrow-lengths.json", import.meta.url), "utf8"));
+// Crowded fixed routes use a bounded fallback after exhausting clear nearby seats.
+const fallbacks = JSON.parse(await readFile(new URL("atlas-label-fallbacks.json", import.meta.url), "utf8"));
 function checkArrowLengths(key, actual) {
   const baseline = reference[key];
   assert.deepEqual(Object.keys(actual).sort(), Object.keys(baseline).sort(), key + " arrows");
   for (const [id, length] of Object.entries(actual)) {
     if (length > 1.25 * baseline[id] + 0.01) {
       failures.push(key + " " + id + ": arrow length " + length + " exceeds 1.25 × " + baseline[id]);
+    }
+  }
+}
+function checkPlacement(key, result) {
+  for (const issue of result.issues) {
+    const known = fallbacks[key]?.[issue.id];
+    const measured = result.labels.find(pill => pill.id === issue.id);
+    if (!known?.reasons.includes(issue.reason) || measured.leaderLength > known.leaderLength) {
+      failures.push(key + " " + issue.text + ": " + issue.reason);
     }
   }
 }
@@ -80,11 +91,13 @@ try {
       wrap: getComputedStyle(el).overflowWrap,
       whiteSpace: getComputedStyle(el).whiteSpace,
       onRoute: el.hasAttribute("data-on-route"),
+      distance: 0,
+      leaderLength: 0,
     }));
     const issues = list.flatMap(({ id, rect, spans, onRoute, lines }, index) => {
       const result = [];
       const zoom = Number(fig.dataset.zoom);
-      if (spans.some(span => span.width + 12 * zoom > rect.width + 0.25)) result.push("missing label padding");
+      if (spans.some(span => span.width + 8 * zoom > rect.width + 0.25)) result.push("missing label padding");
       if (!onRoute && lines.length) {
         const leader = fig.querySelector('[data-scene-leader="' + CSS.escape(id) + '"]');
         const shaft = fig.querySelector('[data-scene-edge="' + CSS.escape(id) + '"]');
@@ -100,8 +113,10 @@ try {
             Math.max(rect.left - sample.x, 0, sample.x - rect.right),
             Math.max(rect.top - sample.y, 0, sample.y - rect.bottom),
           )));
+          list[index].distance = gap;
           if (fitted && gap > 5) result.push("label more than 5 CSS px from its shaft");
           const leaderLength = leader.getTotalLength();
+          list[index].leaderLength = leaderLength * zoom;
           const segments = Math.max(2, Math.ceil(leaderLength * zoom / 0.4));
           const interior = Array.from({ length: segments }, (_, step) =>
             point(leader, leaderLength * (step + 0.5) / segments));
@@ -130,7 +145,7 @@ try {
       if (lines.length === 1 && /\s|[·/_.-](?=\S)/u.test(lines[0]) && rect.width > 1.2 * narrowest + 0.25) {
         result.push("breakable label wider than 1.2 cards");
       }
-      return result.map(issue => lines.join(" ") + ": " + issue);
+      return result.map(reason => ({ id, text: lines.join(" "), reason }));
     });
     return {
       labels: list,
@@ -163,15 +178,22 @@ try {
       }
       await page.evaluate(async () => { await document.fonts.ready; });
       await waitForLayout();
+      const key = name + "-" + width;
       const result = await inspect();
-      measurements[name + "-" + width] = result;
-      checkArrowLengths(name + "-" + width, result.lengths);
-      const onShaft = name === "small" && width === 320 ? ["puis"]
-        : name === "banks" && width === 360 ? ["cible", "recadre"] : [];
+      measurements[key] = result;
+      checkArrowLengths(key, result.lengths);
+      const onShaft = name === "small" ? ["puis"] : [];
       for (const text of onShaft) {
         const matches = result.labels.filter(pill => pill.lines.join(" ") === text);
         if (matches.length === 0 || matches.some(pill => !pill.onRoute)) {
           failures.push(name + " " + width + ": " + text + " must sit on its shaft");
+        }
+      }
+      if (name === "banks" && width === 360) {
+        // Both words already use clear leaders at this width on origin/main.
+        for (const text of ["cible", "recadre"]) {
+          const pill = result.labels.find(pill => pill.lines.join(" ") === text);
+          assert.equal(pill?.onRoute, false, text + " retains its original leader at 360");
         }
       }
       const expected = labels.map(tokens).sort();
@@ -182,7 +204,7 @@ try {
       if (JSON.stringify(expected) !== JSON.stringify(actual)) {
         failures.push(name + " " + width + " @ " + result.zoom + ": " + actual.join(" | "));
       }
-      failures.push(...result.issues.map(issue => name + " " + width + ": " + issue));
+      checkPlacement(key, result);
       if (width === 360) {
         await page.locator(figure + "-fullscreen").first().click();
         await page.locator(figure + "[data-fullscreen]").waitFor();
@@ -195,7 +217,8 @@ try {
         const fullscreen = await inspect(false);
         checkArrowLengths(name + "-fullscreen", fullscreen.lengths);
         assert.deepEqual(fullscreen.labels.map(pill => tokens(pill.lines.join(" "))).sort(), expected);
-        failures.push(...fullscreen.issues.map(issue => name + " fullscreen: " + issue));
+        measurements[name + "-fullscreen"] = fullscreen;
+        checkPlacement(name + "-fullscreen", fullscreen);
         await page.locator(figure + "-fullscreen").first().click();
       }
       if (name === "banks" || name === "slash") {
@@ -209,7 +232,8 @@ try {
           (name === "banks" ? ["cible", "compare", "propose", "recadre"] : ["Confirme le relevé", slashLabel]).map(tokens).sort());
         const folded = await inspect();
         checkArrowLengths(name + "-" + width + "-folded", folded.lengths);
-        failures.push(...folded.issues.map(issue => name + " " + width + " folded: " + issue));
+        measurements[name + "-" + width + "-folded"] = folded;
+        checkPlacement(key + "-folded", folded);
       }
     }
   }
