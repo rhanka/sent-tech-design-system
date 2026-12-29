@@ -96,7 +96,7 @@ import {
 
 import { measureBundleLabel, type BundleLabelGroup } from "../layout/bundleLabel.js";
 import { edgeLabelPlacement, LABEL_CLEARANCE_REFERENCE_SCALE } from "../layout/labels.js";
-import { distanceToPolyline, expandRect, polylineIntersectsRect, rectCenter, segmentRectFraction } from "../geometry.js";
+import { expandRect, segmentRectFraction } from "../geometry.js";
 import { measureWholeEdgeLabel, preservesEdgeLabelWords } from "../layout/measure.js";
 import {
   resolveCategoryTokenToPaint,
@@ -792,6 +792,7 @@ export interface SceneLabelModel {
   readonly erdPill?: true;
   readonly erdPhone?: true | undefined;
   readonly onRoute?: true;
+  readonly repaired?: true;
 }
 
 /** The live hosts use an inset outline so the planned label box never grows. */
@@ -809,6 +810,11 @@ export function sceneLabelPillStyle(label: SceneLabelModel, architecture: boolea
 
 type SceneLabelPlacement = ReturnType<typeof placeSceneLinkLabels<SceneLabelModel>>;
 const labelPlacementByLayout = new WeakMap<SceneLaidOut, Map<string, SceneLabelPlacement>>();
+const labelRepairsByPlacement = new WeakMap<SceneLabelPlacement, {
+  key: string;
+  measure: LineMeasurer;
+  labels: SceneLabelModel[];
+}>();
 
 export interface SceneBadgeModel { readonly id: string; readonly occurrence: SceneOccurrenceRef; readonly kind: "step" | "count"; readonly text: string; readonly box: Rect; readonly target: Visible }
 export interface SceneModel {
@@ -1632,6 +1638,15 @@ export function resolveSceneAtZoom(
   // the segment it labels, with no leader line pushing it off to the side.
   // ERD planned pills, process anchored pills, bundles, and ArchiMate
   // specialization captions keep their authored placement.
+  const distToPolyline = (px: number, py: number, pts: readonly Vec2[]): number => {
+    let best = Infinity;
+    for (let i = 1; i < pts.length; i += 1) {
+      const a = pts[i - 1]!, b = pts[i]!, dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+      const t = l2 ? Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / l2)) : 0;
+      best = Math.min(best, Math.hypot(px - a.x - t * dx, py - a.y - t * dy));
+    }
+    return best;
+  };
   let clearedLabels = (() => {
     if (input.onRouteLabels !== true || keepsPlannedPills || keepsAnchoredPills) return rawClearedLabels;
     const edgeByOcc = new Map(edges.map(e => [e.occurrence, e]));
@@ -1644,9 +1659,22 @@ export function resolveSceneAtZoom(
     const overlap = (a: Rect, b: Rect, pad = 0) =>
       Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) + 2 * pad)
       * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) + 2 * pad);
-    const crossesOf = (box: Rect, own: SceneOccurrenceRef) => {
-      const area = expandRect(box, 1);
-      return edges.filter(edge => edge.occurrence !== own && polylineIntersectsRect(paintedOf(edge), area)).length;
+    const hits = (a: Vec2, b: Vec2, r: Rect, pad = 1) => {
+      const dx = b.x - a.x, dy = b.y - a.y;
+      let t0 = 0, t1 = 1;
+      for (const [p, q] of [[-dx, a.x - r.x + pad], [dx, r.x + r.width + pad - a.x], [-dy, a.y - r.y + pad], [dy, r.y + r.height + pad - a.y]] as const) {
+        if (!p) { if (q < 0) return false; } else if (p < 0) t0 = Math.max(t0, q / p); else t1 = Math.min(t1, q / p);
+        if (t0 > t1) return false;
+      }
+      return true;
+    };
+    const crossesOf = (cand: Rect, own: SceneOccurrenceRef) => {
+      let n = 0;
+      for (const o of edges) if (o.occurrence !== own) {
+        const pts = paintedOf(o);
+        for (let i = 1; i < pts.length; i += 1) if (hits(pts[i - 1]!, pts[i]!, cand)) { n += 1; break; }
+      }
+      return n;
     };
     const lenOf = (pts: readonly Vec2[]) => pts.slice(1).reduce((s, b, i) => s + Math.hypot(b.x - pts[i]!.x, b.y - pts[i]!.y), 0);
     const taken: Rect[] = [];
@@ -1660,7 +1688,7 @@ export function resolveSceneAtZoom(
       }
       const { box } = label;
       const clean = !label.leader
-        && distanceToPolyline(rectCenter(box), paintedOf(edge)) <= 1
+        && distToPolyline(box.x + box.width / 2, box.y + box.height / 2, paintedOf(edge)) <= 1
         && allBlockers.every(b => !overlap(box, b, 1))
         && taken.every(o => !overlap(box, o, 6))
         && !crossesOf(box, label.occurrence);
@@ -1684,16 +1712,15 @@ export function resolveSceneAtZoom(
           for (let k = 1; k < steps; k += 1) fracs.add(k / steps);
           if (span + 16 < len) fracs.add((span / 2 + 8) / len).add(1 - (span / 2 + 8) / len);
           const blocked: [number, number][] = [];
-          if (h || v) {
-            const start = h ? a.x : a.y, end = h ? b.x : b.y;
-            const axis = h ? a.y : a.x, across = (h ? height : width) / 2 + 1;
-            for (const blocker of allBlockers) {
-              const near = h ? blocker.y : blocker.x;
-              if (axis <= near - across || axis >= near + (h ? blocker.height : blocker.width) + across) continue;
-              const offset = h ? blocker.x : blocker.y;
-              const low = offset - span / 2 - 1, high = offset + (h ? blocker.width : blocker.height) + span / 2 + 1;
-              if (Math.max(low, Math.min(start, end)) >= Math.min(high, Math.max(start, end))) continue;
-              const t0 = (low - start) / (end - start), t1 = (high - start) / (end - start);
+          for (const bl of allBlockers) {
+            if (!h && !v) break;
+            const loX = bl.x - width / 2 - 1, hiX = bl.x + bl.width + width / 2 + 1;
+            const loY = bl.y - height / 2 - 1, hiY = bl.y + bl.height + height / 2 + 1;
+            if (h && a.y > loY && a.y < hiY && Math.max(loX, Math.min(a.x, b.x)) < Math.min(hiX, Math.max(a.x, b.x))) {
+              const t0 = (loX - a.x) / (b.x - a.x), t1 = (hiX - a.x) / (b.x - a.x);
+              blocked.push([Math.max(0, Math.min(t0, t1)), Math.min(1, Math.max(t0, t1))]);
+            } else if (v && a.x > loX && a.x < hiX && Math.max(loY, Math.min(a.y, b.y)) < Math.min(hiY, Math.max(a.y, b.y))) {
+              const t0 = (loY - a.y) / (b.y - a.y), t1 = (hiY - a.y) / (b.y - a.y);
               blocked.push([Math.max(0, Math.min(t0, t1)), Math.min(1, Math.max(t0, t1))]);
             }
           }
@@ -1720,7 +1747,14 @@ export function resolveSceneAtZoom(
     }
     return results;
   })();
-  if (wholeWords && clearedLabels.length > 0) {
+  // The original placement already keys the routes and blockers. Repair also
+  // depends on the paint zoom and the measurer, even if its seed boxes match.
+  const placement = clearedLabels === linkLabels?.labels ? linkLabels : undefined;
+  const repairKey = `${clearanceZoom}/${labelScale}/${input.metrics?.bundleLabelMaxWidth}`;
+  const cachedRepair = placement && labelRepairsByPlacement.get(placement);
+  if (wholeWords && cachedRepair?.key === repairKey && cachedRepair.measure === input.measureLines) {
+    clearedLabels = cachedRepair.labels;
+  } else if (wholeWords && clearedLabels.length > 0) {
     const live = input.measureLines.version?.startsWith("computed-font:") === true;
     const repairMeasure = architecture && !live
       ? scaleEdgeLabelMeasurer(pinnedArchitectureLabelMeasure, effectiveInputLabelSize)
@@ -1730,6 +1764,9 @@ export function resolveSceneAtZoom(
       points: edge.points,
       paintPoints: parseConnectorPath(connectorPath(edge.points, edge.r7 ? cornerRadius : 0, edge.head?.pullbackWorld)),
       extraMargin: edge.r7 ? connectorStrokeWidth(edge, strokeMetrics) / 2 : 0.75 / clearanceZoom,
+      ...(edge.combCarrier === undefined ? {} : { combCarrier: edge.combCarrier }),
+      ...(edge.r7 && !result.fit.narrowCards && margin * clearanceZoom >= 1.25
+        ? { leaderClearance: margin } : {}),
     }));
     const shapes = [...allBlockers, ...connectorCutouts];
     const padding = 8;
@@ -1767,7 +1804,7 @@ export function resolveSceneAtZoom(
         if (seen.has(key)) continue;
         seen.add(key);
         choices.push({ ...plain, lines: layout.lines, box: { ...label.box,
-          width: layout.width * labelScale + padding, height: layout.height * labelScale + 6 } });
+          width: layout.width * labelScale + padding, height: layout.height * labelScale + 6 }, repaired: true });
       }
       const fitting = choices.filter(choice => choice.box.width <= maxWidth);
       const compact = fitting.filter(choice => choice.lines.length <= 3);
@@ -1779,12 +1816,19 @@ export function resolveSceneAtZoom(
     clearedLabels = clearedLabels.map((label, index) => {
       const repair = repairs[index];
       if (!repair) return label;
-      const placed = placeFixedRouteLabel(repair.choices, repair.route, routes, [...shapes, ...kept],
-        clearanceZoom, cornerRadius, margin, repair.split) ?? label;
+      const length = (path: readonly Vec2[] | undefined) => path?.slice(1).reduce((sum, b, i) => {
+        const a = path[i]!;
+        return sum + Math.hypot(b.x - a.x, b.y - a.y);
+      }, 0) ?? 0;
+      const candidate = placeFixedRouteLabel(repair.choices, repair.route, routes, [...shapes, ...kept],
+        clearanceZoom, cornerRadius, margin, repair.split);
+      const placed = candidate && (repair.split || !label.leader || length(candidate.leader) < length(label.leader))
+        ? candidate : label;
       kept.push(placed.box);
       if (placed.leader) kept.push(expandRect(rectFromPoints(placed.leader)!, 0.25));
       return placed;
     });
+    if (placement) labelRepairsByPlacement.set(placement, { key: repairKey, measure: input.measureLines, labels: clearedLabels });
   }
   if (result.fit.narrowCards) {
     // On r7, opaque pills already paint above the SVG connector layer. Omit
