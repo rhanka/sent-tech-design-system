@@ -643,105 +643,77 @@ export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence:
     accepts?: (box: Rect) => boolean, centered = true) =>
     placePackedLabel({ id: route.occurrence, route: path, size: box, centered },
       obstacles, [], clearance, clearance, accepts)?.box;
-  const onShaft = (choice: T, box: Rect): T => ({ ...choice, box, onRoute: true });
   const onRouteInk = route.combCarrier === undefined ? foreign : neighbours.flatMap(other =>
     route.combCarrier === other.combCarrier ? combBranches(route, other)
       : routeBounds(other.points, cornerRadius, other.extraMargin));
   const obstacles = [...shapes, ...onRouteInk];
   const leavesInk = (box: Rect) => leavesVisibleShaft(route.paintPoints, box, minClearance);
-  for (const choice of choices) {
-    const box = pack(choice.box, route.paintPoints, obstacles, minClearance, leavesInk)
-      ?? pack(choice.box, route.paintPoints, obstacles, minClearance, leavesInk, false);
-    if (box) return onShaft(choice, box);
-  }
-  if (route.leaderClearance !== undefined) {
-    const padded = [...shapes, ...onRouteInk.map(box => pad(box, minClearance - 0.25))];
+  const seatShaft = (clearance: number, blockers: readonly Rect[], compact = false) => {
     for (const choice of choices) {
-      const compact = { ...choice.box, width: choice.box.width - 2 };
-      const box = pack(compact, route.paintPoints, padded, 0.25, leavesInk, false);
-      if (box) return onShaft(choice, box);
+      const size = compact ? { ...choice.box, width: choice.box.width - 2 } : choice.box;
+      const box = (compact ? undefined : pack(size, route.paintPoints, blockers, clearance, leavesInk))
+        ?? (clearance === minClearance || compact ? pack(size, route.paintPoints, blockers, clearance, leavesInk, false) : undefined);
+      if (box) return { ...choice, box, onRoute: true as const };
     }
-  }
+    return undefined;
+  };
+  const onRoute = seatShaft(minClearance, obstacles) ?? (route.leaderClearance === undefined ? undefined
+    : seatShaft(0.25, [...shapes, ...padBoxes(onRouteInk, minClearance - 0.25)], true));
+  if (onRoute) return onRoute;
   const leaderBlockers = leaderObstacles(route, routes, shapes);
+  const startGap = route.extraMargin + (route.leaderClearance ?? 0.5);
   const beside = (limit: number, blockers: readonly Rect[]) => {
     let best: T | undefined;
     let bestGap = limit / zoom + 1e-6;
     for (const choice of choices) {
       const { width, height } = choice.box;
-      for (let i = 1; i < route.paintPoints.length; i++) {
-        const a = route.paintPoints[i - 1]!, b = route.paintPoints[i]!;
-        const horizontal = a.y === b.y;
-        if (!horizontal && a.x !== b.x) continue;
-        const axis = horizontal ? a.y : a.x;
+      for (const { horizontal, axis, lo: start, hi: end } of straightRuns(route.paintPoints)) {
         const across = horizontal ? height / 2 : width / 2;
         const band = (box: Rect) => horizontal ? [box.y, box.y + box.height] as const : [box.x, box.x + box.width] as const;
         for (const side of [-1, 1]) {
-          const startGap = route.extraMargin + (route.leaderClearance ?? 0.5);
           const gaps = [startGap, ...blockers.map(box => {
             const [lo, hi] = band(box);
             return (side > 0 ? hi - axis : axis - lo) + 0.5;
           }).filter(gap => gap > startGap && gap < bestGap).sort((left, right) => left - right)];
-          for (const gap of gaps) {
+          gapsLoop: for (const gap of gaps) {
             if (gap >= bestGap) break;
             const endAxis = axis + side * gap;
             const labelAxis = endAxis + side * across;
             const along = ({ x, y }: Vec2) => horizontal ? x : y;
             const point = (at: number, cross: number) => horizontal ? { x: at, y: cross } : { x: cross, y: at };
-            const start = Math.min(along(a), along(b)), end = Math.max(along(a), along(b));
-            const blocked = leaderBlockers.filter(box => {
-              const [lo, hi] = band(box);
-              return lo <= Math.max(axis, endAxis) && hi >= Math.min(axis, endAxis);
-            }).map(box => {
-              const lo = along(box) - 0.25;
-              return [lo, lo + (horizontal ? box.width : box.height) + 0.5] as const;
-            }).filter(([lo, hi]) => lo < end && hi > start).sort(([a], [b]) => a - b);
-            const spans: [number, number][] = [];
-            let first = start;
-            for (const [lo, hi] of blocked) {
-              if (lo > first) spans.push([first, lo]);
-              first = Math.max(first, hi);
+            const lower = Math.min(axis, endAxis), upper = Math.max(axis, endAxis);
+            let spans: [number, number][] = start < end ? [[start, end]] : [];
+            for (const blocker of leaderBlockers) {
+              const [lo, hi] = band(blocker);
+              if (lo > upper || hi < lower) continue;
+              const left = along(blocker) - 0.25;
+              spans = subtractTrack(spans, left, left + (horizontal ? blocker.width : blocker.height) + 0.5);
             }
-            if (first < end) spans.push([first, end]);
-            const extension = (horizontal ? width : height) / 2 - 0.25;
-            const seat = (slide: number) => {
+            for (const slide of [0, (horizontal ? width : height) / 2 - 0.25]) {
               for (const [lo, hi] of spans) {
                 const box = pack(choice.box,
                   [point(lo - slide, labelAxis), point(hi + slide, labelAxis)], blockers, 0.25);
                 if (!box) continue;
                 const anchor = Math.max(lo, Math.min(along(rectCenter(box)), hi));
-                return { ...choice, box, leader: [point(anchor, axis), point(anchor, endAxis)] };
+                best = { ...choice, box, leader: [point(anchor, axis), point(anchor, endAxis)] };
+                bestGap = gap;
+                break gapsLoop;
               }
-              return undefined;
-            };
-            const placed = seat(0) ?? seat(extension);
-            if (!placed) continue;
-            best = placed;
-            bestGap = gap;
-            break;
+            }
           }
         }
       }
     }
     return best;
   };
-  const paddedInk = [...shapes, ...foreign.map(box => pad(box, minClearance)), ...own];
-  const clear = beside(40, paddedInk);
-  if (clear && route.leaderClearance !== undefined) return clear;
+  const paddedInk = [...shapes, ...padBoxes(foreign, minClearance), ...own];
+  let clear = beside(40, paddedInk);
   if (route.leaderClearance === undefined) {
-    const [a, b] = clear?.leader ?? [];
-    const clearGap = a && b ? Math.hypot(a.x - b.x, a.y - b.y) * zoom : 40;
-    if (clearGap <= 8) return clear;
-    const shorter = beside(clearGap, [...shapes, ...own]);
-    if (shorter) return shorter;
-    if (clear) return clear;
+    const clearGap = clear ? polylineLength(clear.leader) * zoom : 40;
+    if (clearGap > 8) clear = beside(clearGap, [...shapes, ...own]) ?? clear;
   }
-  if (!fallback) return undefined;
-  for (const choice of choices) {
-    const box = pack(choice.box, route.paintPoints, obstacles, 0.25, leavesInk);
-    if (box) return onShaft(choice, box);
-  }
-
-  return attachPortraitLabels(choices.slice(0, 1), routes, shapes, 0.25, cornerRadius, undefined, true)[0];
+  if (clear) return clear;
+  if (fallback) return seatShaft(0.25, obstacles) ?? attachPortraitLabels(choices.slice(0, 1), routes, shapes, 0.25, cornerRadius, undefined, true)[0];
 }
 
 /** Keep portrait pills on their carrier where there is room for the pill and
@@ -759,20 +731,18 @@ export function attachPortraitLabels<T extends LabelBox & { readonly occurrence:
     if (route === undefined) return label;
     const foreign = [...obstacles, ...routeObstacles.filter((_, i) => i !== index).flat(), ...taken];
     const { box } = label;
+    const straights = straightRuns(route.paintPoints);
+    const shaft = polylineLength(route.paintPoints);
     const canCoverShaft = (candidate: Rect) => {
       let covered = 0;
-      let length = 0;
-      for (const [index, b] of route.paintPoints.slice(1).entries()) {
-        const a = route.paintPoints[index]!;
-        const segmentLength = Math.hypot(b.x - a.x, b.y - a.y);
-        length += segmentLength;
-        if (a.x === b.x && a.x >= candidate.x && a.x <= candidate.x + candidate.width) {
-          covered += Math.max(0, Math.min(Math.max(a.y, b.y), candidate.y + candidate.height) - Math.max(Math.min(a.y, b.y), candidate.y));
-        } else if (a.y === b.y && a.y >= candidate.y && a.y <= candidate.y + candidate.height) {
-          covered += Math.max(0, Math.min(Math.max(a.x, b.x), candidate.x + candidate.width) - Math.max(Math.min(a.x, b.x), candidate.x));
-        }
+      for (const { horizontal, axis, lo, hi } of straights) {
+        const cross = horizontal ? candidate.y : candidate.x;
+        const crossSize = horizontal ? candidate.height : candidate.width;
+        if (axis < cross || axis > cross + crossSize) continue;
+        const start = horizontal ? candidate.x : candidate.y;
+        covered += Math.max(0, Math.min(hi, start + (horizontal ? candidate.width : candidate.height)) - Math.max(lo, start));
       }
-      return covered > 0 && covered < length / 2;
+      return covered > 0 && covered < shaft / 2;
     };
     if (!requireLeader && (limit === undefined || rectContainsRect(limit, box)) &&
         !foreign.some(shape => rectsIntersect(shape, expandRect(box, clearance))) &&
@@ -803,11 +773,8 @@ export function attachPortraitLabels<T extends LabelBox & { readonly occurrence:
       // instead of interpolating on a chord that may lie off the paint.
       const t = dx !== 0 && dy !== 0 ? Number(projected >= 0.5) : Math.max(0, Math.min(1, projected));
       const anchor = { x: a.x + t * dx, y: a.y + t * dy };
-      const end = {
-        x: Math.max(cleared.box.x, Math.min(anchor.x, cleared.box.x + cleared.box.width)),
-        y: Math.max(cleared.box.y, Math.min(anchor.y, cleared.box.y + cleared.box.height)),
-      };
-      const gap = Math.hypot(anchor.x - end.x, anchor.y - end.y);
+      const end = clampToRect(anchor, cleared.box);
+      const gap = segmentDistance(anchor, end);
       const path = [anchor, end];
       const crossesObstacle = foreign.some(shape => polylineIntersectsRect(path, shape));
       if ((crossesObstacle && !obstructed) || (crossesObstacle === obstructed && gap >= distance)) continue;
