@@ -9,8 +9,10 @@ import { collectSubtreeOccurrences, type EditorAction, type EditorPack, type Edi
 import { editorBindings, EDITOR_GEOMETRY_LIMIT } from "./core/project.js";
 import type { EditorProjectV2 } from "./core/v2.js";
 import { refuse } from "./messages.js";
+import type { Geometry } from "@sentropic/diagram-core";
+import { changeChoice, type ViewChoice } from "./view-choices.js";
 
-export type ViewAction =
+export type ViewAction = ViewChoice
   | { kind: "add"; type: string; name?: string; operator?: "and" | "or"; at: Point; parent?: OccurrenceRef }
   | { kind: "rename"; id: OccurrenceRef; name: string }
   | { kind: "connect"; type: string; ends: readonly OccurrenceRef[]; label?: string }
@@ -78,7 +80,8 @@ function newId(p: EditorProjectV2, view: ViewDocument, sequence: number) {
   }
 }
 
-export function execute(p: EditorProjectV2, viewId: ViewRef, pack: EditorPack, actor: string, sequence: number, a: ViewAction) {
+export function execute(p: EditorProjectV2, viewId: ViewRef, pack: EditorPack, actor: string, sequence: number, a: ViewAction,
+  boxes?: ReadonlyMap<string, Geometry>) {
   const ctx = context(p, viewId), view = p.views[viewId]!, profile = p.profile;
   function semantic(commands: Command[], affected: string[], source = view) {
     const result = applyTransaction({ document: p.document, views: { ...p.views, [viewId]: source } },
@@ -90,6 +93,8 @@ export function execute(p: EditorProjectV2, viewId: ViewRef, pack: EditorPack, a
   }
 
   switch (a.kind) {
+    case "set-layout":
+    case "set-notation": return changeChoice(p, viewId, a);
     case "add": {
       const type = a.type, item = pack.palette.find(row => row.id === type);
       if (!item) refuse("unsupported");
@@ -126,7 +131,8 @@ export function execute(p: EditorProjectV2, viewId: ViewRef, pack: EditorPack, a
       const geometry = { x: a.at.x, y: a.at.y, width, height };
       commands.push({ kind: "create-occurrence", view: viewId, occurrence: { of: "entity",
         occurrence: { id, entity, geometry, ...(group && { group }) } } });
-      return semantic(commands, affected, source);
+      const result = semantic(commands, affected, source);
+      return { ...result, project: markManual(result.project, viewId, [id]) };
     }
     case "connect": {
       const type = a.type;
@@ -164,13 +170,20 @@ export function execute(p: EditorProjectV2, viewId: ViewRef, pack: EditorPack, a
       return semantic([{ kind: "retype-entity", entity, type: a.type, attributes: option!.attributeMapping ?? {} }], [a.id, entity]);
     }
     case "remove": return remove(p, view, a.id);
-    case "move": return move(p, view, a.ids, a.delta);
+    case "move": return move(p, view, a.ids, a.delta, boxes);
   }
 }
 
 function advance(p: EditorProjectV2, id: ViewRef) {
   const state = p.settings[id]!;
   return { ...p, settings: { ...p.settings, [id]: { ...state, version: state.version + 1 } } };
+}
+
+function markManual(p: EditorProjectV2, id: ViewRef, ids: Iterable<string>) {
+  const state = p.settings[id]!;
+  if (state.layout === "architecture") return p;
+  const manual = [...new Set([...state.manual ?? [], ...ids])];
+  return { ...p, settings: { ...p.settings, [id]: { ...state, manual } } };
 }
 
 /** Remove a drawing and its dependent drawings only. No cascading semantic deletion. */
@@ -186,22 +199,26 @@ function remove(p: EditorProjectV2, view: ViewDocument, id: OccurrenceRef) {
   const next = { ...view, groups, entityOccurrences: keep(view.entityOccurrences), portOccurrences: keep(view.portOccurrences),
     relationOccurrences: keep(view.relationOccurrences) };
   const placement = p.placements[key], state = p.settings[key]!;
+  const withoutRemoved = (manual?: readonly string[]) => manual && { manual: manual.filter(key => !ids.has(key as OccurrenceRef)) };
   const inactive = Object.fromEntries(Object.entries(state.inactive).map(([layout, s]) => [layout, {
-    ...s, boxes: keep(s.boxes), bends: keep(s.bends), placement: { ...s.placement, locks: keep(s.placement.locks) },
+    ...s, ...withoutRemoved(s.manual), boxes: keep(s.boxes), bends: keep(s.bends),
+    placement: { ...s.placement, locks: keep(s.placement.locks) },
   }]));
   const parents = new Set(Object.values(next.entityOccurrences).map(o => o.group && groups[o.group]?.occurrence));
   const folds = (p.folds[key] ?? []).filter(o => parents.has(o));
   const project = advance({ ...p, views: { ...p.views, [key]: next }, folds: { ...p.folds, [key]: folds },
-    settings: { ...p.settings, [key]: { ...state, inactive } },
+    settings: { ...p.settings, [key]: { ...state, ...withoutRemoved(state.manual), inactive } },
     placements: placement ? { ...p.placements, [key]: { ...placement, locks: keep(placement.locks) } } : p.placements }, key);
   return { project, affected: [...ids] };
 }
 
-function move(p: EditorProjectV2, view: ViewDocument, ids: readonly OccurrenceRef[], delta: Point) {
+function move(p: EditorProjectV2, view: ViewDocument, ids: readonly OccurrenceRef[], delta: Point,
+  boxes?: ReadonlyMap<string, Geometry>) {
   if (!Number.isFinite(delta.x) || !Number.isFinite(delta.y)) refuse("geometry");
   if (!delta.x && !delta.y) refuse("unchanged");
   if (!ids.length || ids.some(id => !view.entityOccurrences[id])) refuse("missing");
   const moved = new Set(ids.flatMap(id => collectSubtreeOccurrences(view, id)));
+  const manual = new Set(p.settings[view.viewId]!.manual);
   const translate = <T extends Point>(point: T) => {
     const x = point.x + delta.x, y = point.y + delta.y;
     if (Math.max(Math.abs(x), Math.abs(y)) > EDITOR_GEOMETRY_LIMIT) refuse("geometry");
@@ -210,7 +227,8 @@ function move(p: EditorProjectV2, view: ViewDocument, ids: readonly OccurrenceRe
   const entityOccurrences = { ...view.entityOccurrences }, relationOccurrences = { ...view.relationOccurrences };
   for (const id of moved) {
     const occ = entityOccurrences[id]!;
-    entityOccurrences[id] = { ...occ, geometry: translate(occ.geometry) };
+    const geometry = manual.has(id) ? occ.geometry : boxes?.get(id) ?? occ.geometry;
+    entityOccurrences[id] = { ...occ, geometry: translate(geometry) };
   }
   for (const port of Object.values(view.portOccurrences)) if (moved.has(port.ownerOccurrence)) moved.add(port.id);
   const affected = new Set(moved);
@@ -225,7 +243,8 @@ function move(p: EditorProjectV2, view: ViewDocument, ids: readonly OccurrenceRe
   const key = view.viewId, placement = p.placements[key];
   const locks = { ...placement?.locks };
   for (const id of moved) if (locks[id]) locks[id] = translate(locks[id]);
-  const project = advance({ ...p, views: { ...p.views, [key]: { ...view, entityOccurrences, relationOccurrences } },
-    placements: placement ? { ...p.placements, [key]: { ...placement, locks } } : p.placements }, key);
+  const project = markManual(advance({ ...p, views: { ...p.views, [key]: { ...view, entityOccurrences, relationOccurrences } },
+    placements: placement ? { ...p.placements, [key]: { ...placement, locks } } : p.placements }, key), key,
+  [...moved].filter(id => view.entityOccurrences[id]));
   return { project, affected: [...affected] };
 }
