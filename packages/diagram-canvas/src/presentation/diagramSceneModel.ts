@@ -163,7 +163,7 @@ export function processLegendBoxStyle({ fontSize: _fontSize, ...box }: ProcessRo
 import type { DiagramAnatomy } from "./diagramCardModel.js";
 
 import { connectorPath, DEFAULT_EDGE_CORNER_RADIUS, parseConnectorPath } from "./connectorPath.js";
-import { placeArchitectureLabels } from "./architectureLabels.js";
+import { COMPOSED_LABEL_PADDING, placeArchitectureLabels } from "./architectureLabels.js";
 import { architectureLinks } from "../r7Mode.js";
 import { connectorStrokeWidth, sceneConnectorPaint, sceneStrokeMetrics } from "./connectorStyle.js";
 import {
@@ -1558,7 +1558,15 @@ export function resolveSceneAtZoom(
           const obstacles = [...shapes, ...seated.filter(label => !ids.has(label.occurrence)).map(label => label.box)];
           const retryOptions = overviewDetours
             ? { routeSpacing: placementOptions.routeSpacing ?? 0, requireClear: true } : placementOptions;
-          const retry = placeSceneLinkLabels(pending, connectors.map(({ fixed: _fixed, ...link }) =>
+          // Keep the ordinary drawing padding around the enlarged text when
+          // space is tight. This can keep a pill on the original straight run.
+          const extraPadding = COMPOSED_LABEL_PADDING * ((overviewEdgeLabelSize ?? baseLabelSize) - baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE;
+          const retryPills = overviewDetours ? pending.map(label => {
+            if (label.bundle) return label;
+            const { box } = label;
+            return { ...label, box: { ...box, x: box.x + extraPadding / 2, width: box.width - extraPadding } };
+          }) : pending;
+          const retry = placeSceneLinkLabels(retryPills, connectors.map(({ fixed: _fixed, ...link }) =>
             ids.has(link.occurrence) ? link : { ...link, fixed: true as const }), obstacles, margin, 0, retryOptions);
           const placed = new Map(retry.labels.map(label => [label.occurrence, label]));
           // Keep the clear callouts if the new lanes cannot seat the whole group.

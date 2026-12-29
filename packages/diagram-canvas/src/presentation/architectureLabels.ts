@@ -15,6 +15,7 @@ interface Link {
 }
 
 const pinned = cardLineMeasurer(defaultCardMeasure);
+export const COMPOSED_LABEL_PADDING = 18;
 
 // Use the computed face when a live host supplies font measurements. Static
 // and cached layouts keep the pinned advances without remeasuring the scene.
@@ -35,7 +36,7 @@ function variants(label: SceneLabelModel, text: string, scale: number, composed:
     seen.add(key);
     // Authored grids cannot spread tracks. Reserve room for browser
     // glyph advances in addition to the two six-unit text insets.
-    const width = (layout.width + (composed ? 18 : 12)) * scale;
+    const width = (layout.width + (composed ? COMPOSED_LABEL_PADDING : 12)) * scale;
     // The layout reserves the host's line box. A count-only bundle already
     // includes its own padding, so its raw height is not a line height.
     const measured = label.box.height / (Math.max(1, label.lines.length) * scale);

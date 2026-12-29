@@ -97,6 +97,7 @@ try {
       }
     }
   }
+  assert.deepEqual(measurements["small-360"].routes, measurements["small-1440"].routes);
 } finally {
   await browser.close();
   await writeFile(resolve(dir, "measurements.json"), JSON.stringify(measurements, null, 2));
