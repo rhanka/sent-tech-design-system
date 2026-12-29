@@ -15,6 +15,8 @@ export interface LayoutSnapshot {
   readonly boxes: Readonly<Record<string, Geometry>>;
   readonly bends: Readonly<Record<string, readonly Point[]>>;
   readonly placement: DiagramPlacement;
+  readonly noPlacement?: true;
+  readonly manual?: readonly string[];
 }
 export interface ViewSettings {
   readonly version: number;
@@ -23,6 +25,8 @@ export interface ViewSettings {
   readonly defaults: { readonly layout: LayoutId; readonly notation: NotationId };
   readonly inactive: Readonly<Partial<Record<LayoutId, LayoutSnapshot>>>;
   readonly summary?: boolean;
+  /** Explicit coordinates in a layout that otherwise computes placement. */
+  readonly manual?: readonly string[];
 }
 export interface EditorProjectV2 extends Omit<EditorProjectV1, "schema"> {
   readonly schema: typeof PROJECT_V2;
@@ -42,15 +46,20 @@ export function validateV2(project: EditorProjectV2) {
   if (!record(project.settings) || Object.keys(project.settings).length !== Object.keys(project.views).length) throw Error("foreign-settings");
   for (const [key, view] of Object.entries(project.views)) {
     const state = project.settings[key];
+    const validManual = (ids: readonly string[] | undefined) => ids === undefined ||
+      (Array.isArray(ids) && new Set(ids).size === ids.length &&
+        ids.every(id => typeof id === "string" && Object.hasOwn(view.entityOccurrences, id)));
     if (!state || !record(state.inactive) || !Number.isSafeInteger(state.version) || state.version < 0 ||
         ![state, state.defaults].every(s => layouts.includes(s.layout) && notations.includes(s.notation)) ||
-        (state.summary !== undefined && typeof state.summary !== "boolean")) throw Error("invalid-settings");
+        !validManual(state.manual) || (state.summary !== undefined && typeof state.summary !== "boolean")) throw Error("invalid-settings");
     for (const rel of Object.values(view.relationOccurrences)) {
       if (rel.waypoints && !rel.waypoints.every(point)) throw Error("invalid-route");
     }
     for (const [id, snapshot] of Object.entries(state.inactive)) {
       if (!layouts.includes(id as LayoutId) || state.layout === id || !record(snapshot.boxes) ||
-          !record(snapshot.bends) || !record(snapshot.placement.locks)) throw Error("invalid-layout");
+          !record(snapshot.bends) || !record(snapshot.placement?.locks) || !validManual(snapshot.manual) ||
+          snapshot.manual?.some(occ => !Object.hasOwn(snapshot.boxes, occ)) ||
+          (snapshot.noPlacement !== undefined && snapshot.noPlacement !== true)) throw Error("invalid-layout");
       for (const [occ, box] of Object.entries(snapshot.boxes)) {
         if (!view.entityOccurrences[occ] || !point(box) || !finite(box.width) || !finite(box.height) ||
             box.width <= 0 || box.height <= 0) throw Error("invalid-override");
