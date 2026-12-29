@@ -19,7 +19,7 @@ export const COMPOSED_LABEL_PADDING = 18;
 
 // Use the computed face when a live host supplies font measurements. Static
 // and cached layouts keep the pinned advances without remeasuring the scene.
-function variants(label: SceneLabelModel, text: string, scale: number, composed: boolean, measure: LineMeasurer) {
+function variants(label: SceneLabelModel, text: string, scale: number, composed: boolean, measure: LineMeasurer, wholeWords: boolean) {
   if (label.bundle?.groups.length) return [label];
   const { bundle, ...plain } = label;
   const source = bundle?.header ?? text;
@@ -27,10 +27,10 @@ function variants(label: SceneLabelModel, text: string, scale: number, composed:
   const seen = new Set<string>();
   for (const availableWidth of [Infinity, 196, 160, 144, 132, 126, 120, 108, 94, 84, 74, 66, 60, 56, 52, 46, 40, 36, 32, 28, 22, 20]) {
     const layout = measure({ text: source, role: "edge-label", folded: false, availableWidth, allocatedLines: 12 });
-    if (layout.lines.length > 12 && (!composed || availableWidth !== Infinity)) continue;
+    if (layout.lines.length > 12 && (!wholeWords || availableWidth !== Infinity)) continue;
     // Atlas stage columns preserve whole words even when a fitted pill
     // becomes wider than its original connector gap.
-    if (composed && !preservesEdgeLabelWords(source, layout.lines)) continue;
+    if (wholeWords && !preservesEdgeLabelWords(source, layout.lines)) continue;
     const key = layout.lines.join("\n");
     if (seen.has(key)) continue;
     seen.add(key);
@@ -73,6 +73,7 @@ export function placeArchitectureLabels(
   allowMeasuredCallouts = false,
   labelText?: ReadonlyMap<string, string>,
 ) {
+  const wholeWords = labelText !== undefined;
   const blocked = [...shapes, ...links.flatMap(link => link.head ? [link.head.box] : [])];
   const routes = new Map(links.map(link => [link.occurrence, runs(link)]));
   const ink = links.flatMap(link => link.points.slice(1).map((b, i) => {
@@ -96,15 +97,15 @@ export function placeArchitectureLabels(
     let crosses = false;
     const foreign = ink.filter(rect => rect.occurrence !== label.occurrence);
     const previousText = label.lines.join(" ");
-    const text = (composed ? labelText?.get(label.occurrence) : undefined) ?? previousText;
-    const options = fixedCaptions ? [label] : variants(label, text, scale, composed, measure);
+    const text = labelText?.get(label.occurrence) ?? previousText;
+    const options = fixedCaptions ? [label] : variants(label, text, scale, composed, measure, wholeWords);
     const own = links.find(link => link.occurrence === label.occurrence)!;
     const shaft = length(label.occurrence);
     const siblings = links.filter(link => link.pairKey === own.pairKey && link !== own)
       .flatMap(link => routes.get(link.occurrence) ?? []);
     for (const { horizontal, lo, hi, axis } of routes.get(label.occurrence) ?? []) {
       for (const option of options) {
-        const splitsWord = !composed && option.lines.join(" ") !== previousText;
+        const splitsWord = !wholeWords && option.lines.join(" ") !== previousText;
         const { width, height } = option.box;
         const half = (horizontal ? width : height) / 2;
         const across = (horizontal ? height : width) / 2;

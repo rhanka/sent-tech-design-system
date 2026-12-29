@@ -106,9 +106,12 @@ function checkFirstPaintCase(
     fitToWindow: name.startsWith("r7-"),
   };
   const scene = resolveSceneAtPaintZoom(laid, input, viewport, false);
-  if (name === "h2-example-a") {
-    expect(scene.labels.filter(l => l.leader).map(l => l.occurrence).sort())
+  if (name === "h2-example-a" && width === 1440) {
+    expect(scene.labels.filter(l => l.leader).map(l => l.occurrence).sort(), `${name} ${width}px`)
       .toEqual(["occurrence:r.e4", "occurrence:r.e5"]);
+  } else if (name === "h2-example-a") {
+    expect(scene.labels.find(label => label.occurrence === "occurrence:r.e1")?.lines).toEqual(["dispatch"]);
+    expect(scene.labels.find(label => label.occurrence === "occurrence:r.e10")?.lines).toEqual(["accounts"]);
   }
   expect(scene.bounds, `${name} ${width}x${height} bounds`).toBeDefined();
   if (!scene.bounds) return;

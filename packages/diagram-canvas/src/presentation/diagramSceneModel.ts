@@ -937,6 +937,7 @@ export function resolveSceneAtZoom(
   const isStateDoc = profile === "state@1";
   const architecture = profile === "generic@1" || profile === "generic@2";
   const composedArchitecture = architecture && result.composition !== undefined;
+  const narrowFrame = isNarrowLayoutWidth(frameWidth);
   const automatic = architecture && (!result.composition || result.fit.narrowCards);
   const isFlowDoc = sceneUsesFlowConnectors(input.document.profileRefs);
   const processDirection: "left-to-right" | "top-to-bottom" =
@@ -1164,6 +1165,8 @@ export function resolveSceneAtZoom(
   const overviewEdgeLabelSize = labelFloor !== undefined && paintZoom !== undefined && baseLabelSize * paintZoom < labelFloor * edgeLabelFloorSlip
     ? Math.ceil(labelFloor * edgeLabelFloorSlip / paintZoom * 64) / 64
     : undefined;
+  const wholeAtlasLabels = composedArchitecture && (overviewEdgeLabelSize !== undefined
+    || (frameWidth > 0 ? narrowFrame : result.fit.phone));
   const labelScale = overviewEdgeLabelSize === undefined ? 1 : overviewEdgeLabelSize / baseLabelSize;
   // Head clearance is computed at the paint zoom: r7 shafts and heads are
   // world-unit geometry (fixed rapport 3.5/2, emphasis 5/2), so the world
@@ -1526,9 +1529,9 @@ export function resolveSceneAtZoom(
     // views keep their authored routes.
     const allowDetours = profile === "generic@2"
       && input.view === undefined && !result.composition && !parallelChannel;
-    const overviewDetours = composedArchitecture && overviewEdgeLabelSize !== undefined
+    const overviewDetours = wholeAtlasLabels && overviewEdgeLabelSize !== undefined
       && input.view === undefined;
-    const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions, liveMeasure?.version, allowDetours, overviewDetours]);
+    const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions, liveMeasure?.version, allowDetours, wholeAtlasLabels, overviewDetours]);
     let memo = labelPlacementByLayout.get(result);
     if (memo === undefined) {
       memo = new Map();
@@ -1543,7 +1546,7 @@ export function resolveSceneAtZoom(
             labels: placeArchitectureLabels(labels, connectors, shapes,
               (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE,
               !!result.fit.narrowCards, !!result.composition, liveMeasure, false, input.onRouteLabels === true,
-              liveMeasure !== undefined && !allowDetours, labelText),
+              liveMeasure !== undefined && !allowDetours, wholeAtlasLabels ? labelText : undefined),
             rerouted: new Map(),
           }
         : placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
@@ -1905,7 +1908,6 @@ export function resolveSceneAtZoom(
   }
   // Use the measured frame, even with a pinned layout or in full screen.
   // The legend is a sibling of the camera and must stay out of every fit pass.
-  const narrowFrame = isNarrowLayoutWidth(frameWidth);
   if (linkLegend && narrowFrame && (phoneLegendsBelowFrame === "all" || phoneLegendsBelowFrame === "links")) {
     linkLegend = { ...linkLegend, anchor: "bottom", belowFrame: true };
   } else if (linkLegend !== undefined) {
