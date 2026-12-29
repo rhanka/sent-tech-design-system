@@ -84,7 +84,7 @@ function otherConnectorInk(route: ConnectorInk, other: ConnectorInk): readonly R
 export function placeSceneLinkLabels<T extends { readonly occurrence: string; readonly box: Rect; readonly leader?: readonly Vec2[] }>(
   labels: readonly T[], connectors: readonly LabelConnector[], shapes: readonly Rect[],
   margin: number, pillPadding: number,
-  options: { readonly limit?: Rect; readonly routeSpacing?: number; readonly nominalFrame?: Rect; readonly requireClear?: boolean } = {},
+  options: { readonly limit?: Rect; readonly routeSpacing?: number; readonly nominalFrame?: Rect; readonly requireClear?: boolean; readonly compactDetours?: boolean } = {},
 ) {
   const { limit, routeSpacing = 0, nominalFrame } = options;
   const routes = new Map(connectors.map(connector => [connector.occurrence, connectorInk(connector)]));
@@ -182,7 +182,8 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
       if (!reserveCorner && route.connector.cornerRadius === 0) continue;
       const clearance = reserveCorner ? elbowInset(route) : route.halfStroke;
       const trialBudget = { remainingCells: labelRemaining };
-      const replacement = routeThroughPill(label, route, others, shapes, taken, margin, routeSpacing, clearance, trialBudget, limit, nominalFrame);
+      const replacement = routeThroughPill(label, route, others, shapes, taken, margin, routeSpacing, clearance,
+        trialBudget, limit, nominalFrame, options.compactDetours);
       const spent = labelRemaining - trialBudget.remainingCells;
       labelRemaining = trialBudget.remainingCells;
       sceneRemainingCells -= spent * workFactor;
@@ -393,7 +394,7 @@ function spreadParallelRoutes<T extends { readonly box: Rect }>(
 function routeThroughPill(
   label: { readonly box: Rect }, route: ConnectorInk, others: readonly ConnectorInk[],
   shapes: readonly Rect[], taken: readonly Rect[], margin: number, routeSpacing: number, clearance: number,
-  trialBudget: { remainingCells: number }, limit?: Rect, nominalFrame?: Rect,
+  trialBudget: { remainingCells: number }, limit?: Rect, nominalFrame?: Rect, compactDetours = false,
 ): { readonly route: ConnectorInk; readonly box: Rect } | undefined {
   const ink = others.flatMap(other => otherConnectorInk(route, other));
   const heads = others.flatMap(({ connector }) => connector.head === undefined ? [] : [connector.head.box]);
@@ -453,6 +454,11 @@ function routeThroughPill(
   const samePair = others.filter(other => pairKey !== undefined && other.connector.pairKey === pairKey)
     .map(other => other.connector.points);
   const routeBounds = rectFromPoints(points)!;
+  const lengthOf = (route: readonly Vec2[]) => route.slice(1).reduce((total, point, index) =>
+    total + Math.abs(point.x - route[index]!.x) + Math.abs(point.y - route[index]!.y), 0);
+  // Keep a fitted label near its original connector rather than accepting
+  // a distant bypass when the router can still try a closer lane.
+  const maxLength = compactDetours ? lengthOf(points) + 3 * (box.width + box.height) : Infinity;
   const allowance = Math.max(180, 4 * box.height, 2 * connector.cornerRadius, 2 * clearance);
   // With many obstacles across the whole diagram or nominal frame, scope the
   // routing grid to a local bypass corridor instead of a full-diagram grid.
@@ -521,7 +527,7 @@ function routeThroughPill(
           const first = outcome.routes.get(firstId)!, second = outcome.routes.get(secondId)!;
           if (routesConflict(first, second)) continue;
           const points = simplifyElbowPoints([...first, ...second]);
-          if (samePair.some(other => routesConflict(points, other))) continue;
+          if ((compactDetours && lengthOf(points) > maxLength) || samePair.some(other => routesConflict(points, other))) continue;
           const head = headInput === undefined ? undefined : resolveConnectorHead({ ...headInput, points });
           if (head !== undefined && (rectsIntersect(head.box, slot)
             || taken.some(box => rectsIntersect(box, head.box))
@@ -591,6 +597,56 @@ interface LabelRoute {
   readonly points: readonly Vec2[];
   readonly paintPoints: readonly Vec2[];
   readonly extraMargin: number;
+}
+
+/** Keep a nearby callout when a straight shaft has a clear side. */
+export function placeAdjacentStraightLabels<T extends LabelBox & { readonly occurrence: string; readonly bundle?: unknown }>(
+  labels: readonly T[], connectors: readonly LabelConnector[], shapes: readonly Rect[], margin: number,
+) {
+  const routes = connectors.map(connectorInk);
+  const routeById = new Map(routes.map(route => [route.connector.occurrence, route]));
+  const labelRoutes = routes.map(({ connector, painted, halfStroke }) => ({
+    occurrence: connector.occurrence, points: connector.points, paintPoints: painted, extraMargin: halfStroke,
+  }));
+  const obstacles = [...shapes, ...connectors.flatMap(link => link.head ? [link.head.box] : [])];
+  const corridors = new Map<string, Rect>();
+  const seats = labels.map(label => label.box);
+  const placed = labels.map((label, index) => {
+    const own = routeById.get(label.occurrence);
+    if (!label.leader || label.bundle || own?.connector.points.length !== 2) return label;
+    const [from, to] = own.connector.points as readonly [Vec2, Vec2];
+    const otherBoxes = seats.filter((_, other) => other !== index);
+    const corridorOf = ({ leader }: T): Rect | undefined => {
+      const start = leader?.[0], end = leader?.[1];
+      if (!start || !end || (start.x !== end.x && start.y !== end.y)) return;
+      if (Math.hypot(end.x - start.x, end.y - start.y) > label.box.height + margin) return;
+      const corridor = pad(rectFromPoints([start, end])!, margin);
+      if ([...obstacles, ...otherBoxes].some(box => polylineIntersectsRect([start, end], box))
+          || connectors.some(link => link !== own.connector && polylineIntersectsRect(link.points, corridor))) return;
+      return corridor;
+    };
+    let chosen = label;
+    let corridor = corridorOf(label);
+    if (corridor === undefined && from.y === to.y) {
+      const x = (from.x + to.x - label.box.width) / 2;
+      const axis = from.y;
+      // Test both sides of the same shaft before turning it.
+      for (const y of [axis + label.box.height, axis - 2 * label.box.height]) {
+        const { leader: _previous, ...seed } = label;
+        const [candidate] = attachPortraitLabels([{ ...seed, box: { ...seed.box, x, y } } as T],
+          labelRoutes, [...obstacles, ...otherBoxes], margin, own.connector.cornerRadius, undefined, true);
+        if (!candidate) continue;
+        corridor = corridorOf(candidate);
+        if (corridor === undefined) continue;
+        chosen = candidate;
+        seats[index] = candidate.box;
+        break;
+      }
+    }
+    if (corridor !== undefined) corridors.set(label.occurrence, corridor);
+    return chosen;
+  });
+  return { labels: placed, corridors };
 }
 
 /** Keep portrait labels on their carrier where there is room for both the
