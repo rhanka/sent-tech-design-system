@@ -216,6 +216,7 @@ export { default as DecompositionTreeChart } from "./DecompositionTreeChart.svel
 export { default as Density2DChart } from "./Density2DChart.svelte";
 export { default as GeoChart } from "./GeoChart.svelte";
 export { default as Header } from "./Header.svelte";
+export { hostReady } from "./host-bridge.js";
 export { default as HeatmapChart } from "./HeatmapChart.svelte";
 export { default as Hidden } from "./Hidden.svelte";
 export { default as Highlight } from "./Highlight.svelte";
