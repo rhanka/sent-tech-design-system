@@ -1,0 +1,79 @@
+import { createView, occurrenceRef, viewRef, type SemanticDocument } from "@sentropic/diagram-core";
+import { describe, expect, it } from "vitest";
+import { atlasDrawing } from "../editor/action-fixture.js";
+import { setup } from "../editor/session-fixture.js";
+import { layoutNames, missingLayoutData, notationNames } from "../../src/views/choices.js";
+import { planView, projectGraph, readBpmn, sourceForView, type DocumentSource, type LayoutId, type NotationId } from "../../src/views/index.js";
+import { erdDocument } from "../../src/views/fixtures/examples.js";
+
+const layoutIds = Object.keys(layoutNames) as LayoutId[];
+const notationIds = Object.keys(notationNames) as NotationId[];
+const options = { title: "Publishing", prefix: "choices-" };
+
+async function content(): Promise<DocumentSource> {
+  const { project, input, output } = atlasDrawing();
+  const editor = await setup(project).open();
+  expect(editor.perform({ kind: "connect", type: "link", ends: [output, input] }).status).toBe("accepted");
+  const document = editor.scene.document;
+  // Supply both date and message order as projection data for the matrix.
+  return { ...editor.scene, document: { ...document,
+    entities: Object.fromEntries(Object.entries(document.entities).map(([id, entity], i) =>
+      [id, entity.type !== "node" ? entity :
+        { ...entity, attributes: { ...entity.attributes, createdAt: { kind: "date", value: "2026-12-01T00:0" + i + ":00Z" } } }])),
+    relations: Object.fromEntries(Object.entries(document.relations).map(([id, relation], i) =>
+      [id, { ...relation, attributes: { ...relation.attributes, step: { kind: "quantity", value: i, unit: "index" } } }])),
+  } };
+}
+
+function tables() {
+  const document = erdDocument as unknown as SemanticDocument, viewId = viewRef("orders");
+  const view = { ...createView({ viewId, semanticDocumentId: document.documentId }),
+    entityOccurrences: Object.fromEntries(Object.values(document.entities).map((entity, index) => {
+      const id = occurrenceRef(entity.id.slice("entity:".length));
+      return [id, { id, entity: entity.id, geometry: { x: index * 320, y: 24, width: 280, height: 180 } }];
+    })),
+  };
+  return sourceForView({ document, views: { [viewId]: view } }, viewId);
+}
+
+describe.each(layoutIds)("retained %s", layout => {
+  it.each(notationIds)("draws with %s when its prerequisite is present", async notation => {
+    const source = layout === "erd" || layout === "class" ? tables() : await content();
+    const input = { ...source, closed: [], authored: { ...source.authored, choice: { layout, notation } } };
+    const graph = projectGraph(input);
+    expect(missingLayoutData(layout, graph, layout === "file")).toBeUndefined();
+    const plan = await planView(input, options);
+    expect(plan.facts.boxes.map(box => box.id).sort()).toEqual(graph.cards.map(card => card.id).sort());
+    expect(plan.width).toBeGreaterThan(0);
+    expect(plan.height).toBeGreaterThan(0);
+    expect(plan.facts.boxes.every(box => Number.isFinite(box.rect.x) && Number.isFinite(box.rect.y))).toBe(true);
+    if (layout === "file") {
+      const anchor = graph.cards.find(card => card.manual)!;
+      expect(plan.facts.boxes.find(box => box.id === anchor.id)?.rect).toMatchObject({ x: anchor.manual!.x, y: anchor.manual!.y });
+    }
+  });
+});
+
+it("uses supplied BPMN file anchors with all four notations and spaces sibling lanes without changing DI", async () => {
+  const bounds = (id: string, x: number, y: number, width: number, height: number) =>
+    `<BPMNShape bpmnElement="${id}"><Bounds x="${x}" y="${y}" width="${width}" height="${height}"/></BPMNShape>`;
+  const file = await readBpmn(`<definitions><process id="process"><laneSet>
+    <lane id="lane-a"><flowNodeRef>a</flowNodeRef></lane>
+    <lane id="lane-b"><flowNodeRef>b</flowNodeRef></lane>
+    </laneSet><task id="a" name="Review"/><task id="b" name="Publish"/></process>
+    <collaboration id="collab"><participant id="pool" processRef="process"/></collaboration>
+    <BPMNDiagram><BPMNPlane bpmnElement="collab">
+      ${bounds("pool", 0, 0, 440, 240)}${bounds("lane-a", 40, 0, 400, 120)}
+      ${bounds("lane-b", 40, 120, 400, 120)}${bounds("a", 110, 25, 130, 70)}${bounds("b", 250, 150, 130, 70)}
+    </BPMNPlane></BPMNDiagram></definitions>`);
+  const imported = [...file.positions.boxes];
+  for (const notation of notationIds) {
+    const plan = await planView(file, { ...options, layout: "file", notation });
+    const box = (id: string) => plan.facts.boxes.find(box => box.id === id)!.rect;
+    expect(box("a").x).toBe(file.positions.boxes.get("a")!.x);
+    expect(box("b").x).toBe(file.positions.boxes.get("b")!.x);
+    const a = box("lane-a"), b = box("lane-b");
+    expect(b.y - a.y - a.height).toBeCloseTo(notation === "bpmn" ? 0 : 18);
+    expect([...file.positions.boxes]).toEqual(imported);
+  }
+});
