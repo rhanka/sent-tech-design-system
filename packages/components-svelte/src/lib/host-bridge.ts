@@ -41,17 +41,18 @@ function makeBridge(frame?: Window, parent?: Window) {
 
   if (!frame || !parent) return bridge;
 
+  const child = frame;
+  const host = parent;
   const timers = new Set<number>();
   function update(next: HostView, late = false) {
     view = next;
-    const root = frame!.document.documentElement;
-    if (root) delete root.dataset.stHostPending;
+    reveal(child);
     resolveReady();
     for (const fn of subscribers) fn(view, late);
   }
 
   function onMessage(event: MessageEvent) {
-    if (!event.isTrusted || event.source !== parent || event.ports.length !== 0) return;
+    if (!event.isTrusted || event.source !== host || event.ports.length !== 0) return;
     const data = event.data;
     if (!data || typeof data !== "object" || Object.keys(data).length !== 3 ||
         !Object.hasOwn(data, "ns") || !Object.hasOwn(data, "type") || !Object.hasOwn(data, "pinned") ||
@@ -59,24 +60,24 @@ function makeBridge(frame?: Window, parent?: Window) {
 
     const late = !answered && view === "full";
     answered = true;
-    for (const timer of timers) frame!.clearTimeout(timer);
+    for (const timer of timers) child.clearTimeout(timer);
     timers.clear();
     update(data.pinned ? "collapsed" : "full", late);
   }
 
   function giveUp() {
-    for (const timer of timers) frame!.clearTimeout(timer);
+    for (const timer of timers) child.clearTimeout(timer);
     timers.clear();
-    frame!.removeEventListener("message", onMessage);
+    child.removeEventListener("message", onMessage);
     update("full");
   }
 
   function hello() {
-    parent!.postMessage({ ns: HOST_NS, type: "page.hello" }, "*");
+    host.postMessage({ ns: HOST_NS, type: "page.hello" }, "*");
   }
 
   function schedule(fn: () => void, delay: number) {
-    const timer = frame!.setTimeout(() => {
+    const timer = child.setTimeout(() => {
       timers.delete(timer);
       try { fn(); } catch { giveUp(); }
     }, delay);
@@ -99,6 +100,11 @@ function makeBridge(frame?: Window, parent?: Window) {
 
 const standalone = makeBridge();
 
+function reveal(frame: Window) {
+  const root = frame.document.documentElement;
+  if (root) delete root.dataset.stHostPending;
+}
+
 export function hostBridge(frame: Window | undefined = typeof window === "undefined" ? undefined : window): HostBridge {
   if (!frame) return standalone;
   try {
@@ -108,17 +114,18 @@ export function hostBridge(frame: Window | undefined = typeof window === "undefi
         typeof existing.claim === "function" && typeof existing.release === "function") return existing;
 
     const parent = frame.parent;
-    if (parent === frame || parent !== frame.top) return standalone;
+    if (parent === frame || parent !== frame.top) return (scope[slot] = makeBridge());
     // Reserve the slot before starting the listener and timers so a failed write
     // cannot leave an unshared listener behind.
     scope[slot] = standalone;
     return (scope[slot] = makeBridge(frame, parent));
   } catch {
+    try { reveal(frame); } catch { /* The pre-paint snippet has its own timeout. */ }
     return standalone;
   }
 }
 
 export function hostReady(): Promise<void> {
   const bridge = hostBridge();
-  return bridge.ready ?? immediately;
+  return bridge.ready instanceof Promise ? bridge.ready : immediately;
 }

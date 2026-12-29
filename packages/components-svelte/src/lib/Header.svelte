@@ -187,7 +187,7 @@
     </div>
   {/if}
   {#if children}
-    {@render children()}
+    <div class="st-header__content">{@render children()}</div>
   {/if}
 </header>
 
@@ -376,131 +376,123 @@
     background: var(--st-component-control-hoverBackground, var(--st-semantic-surface-subtle));
     outline: none;
   }
-  :global {
-    :root {
-      --st-header-button-space: 68px;
-    }
 
-    html[data-st-host-pending] .st-header:not(.st-header--preserve),
-    .st-header[data-st-header-view="pending"],
-    .st-header[data-st-header-view="collapsed"] {
-      block-size: 0 !important;
-      min-block-size: 0 !important;
-      height: 0 !important;
-      min-height: 0 !important;
-      flex-shrink: 0;
-      padding: 0 !important;
-      border: 0 !important;
-      box-shadow: none !important;
-      overflow: clip !important;
-      visibility: hidden !important;
-    }
+  :global(html[data-st-host-pending] .st-header:not(.st-header--preserve)),
+  :global(.st-header[data-st-header-view="pending"]),
+  :global(.st-header[data-st-header-view="collapsed"]) {
+    block-size: 0 !important;
+    min-block-size: 0 !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    flex-shrink: 0;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    overflow: clip !important;
+    visibility: hidden !important;
+  }
 
-    .st-header__page-button {
-      align-items: center;
-      background: var(--st-component-header-background, var(--st-semantic-surface-default, Canvas));
-      border: 1px solid var(--st-component-header-border, var(--st-semantic-border-subtle, GrayText));
-      border-radius: var(--st-radius-md, 0.5rem);
-      box-shadow: var(--st-component-header-shadow, 0 2px 8px rgb(0 0 0 / 0.15));
-      box-sizing: border-box;
-      color: var(--st-component-header-text, var(--st-semantic-text-primary, CanvasText));
-      cursor: pointer;
-      display: grid;
-      height: 44px;
-      justify-items: center;
-      padding: 0;
-      position: fixed;
-      right: calc(12px + env(safe-area-inset-right, 0px));
-      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-      width: 44px;
-      z-index: var(--st-component-header-zIndex, 70);
-    }
+  :global(.st-header__page-button) {
+    align-items: center;
+    background: var(--st-component-header-background, var(--st-semantic-surface-default, Canvas));
+    border: 1px solid var(--st-component-header-border, var(--st-semantic-border-subtle, GrayText));
+    border-radius: var(--st-radius-md, 0.5rem);
+    box-shadow: var(--st-component-header-shadow, 0 2px 8px rgb(0 0 0 / 0.15));
+    box-sizing: border-box;
+    color: var(--st-component-header-text, var(--st-semantic-text-primary, CanvasText));
+    cursor: pointer;
+    display: grid;
+    height: 44px;
+    justify-items: center;
+    padding: 0;
+    position: fixed;
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    width: 44px;
+    z-index: var(--st-component-header-zIndex, 70);
+  }
 
-    .st-header__page-button:focus-visible {
-      outline: 2px solid var(--st-semantic-border-interactive, currentColor);
-      outline-offset: 2px;
-    }
+  :global(.st-header__page-button:focus-visible) {
+    outline: 2px solid var(--st-semantic-border-interactive, currentColor);
+    outline-offset: 2px;
+  }
 
-    .st-header__page-button svg {
-      width: 24px;
-      height: 24px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 2;
-      stroke-linecap: round;
-    }
+  :global(.st-header__page-button svg) {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
 
-    .st-header__page-button[aria-expanded="false"] svg path:last-child,
-    .st-header__page-button[aria-expanded="true"] svg path:first-child {
-      display: none;
-    }
+  :global(.st-header__page-button[aria-expanded="false"] svg path:last-child),
+  :global(.st-header__page-button[aria-expanded="true"] svg path:first-child) {
+    display: none;
+  }
 
-    .st-header[data-st-header-view="sheet"] {
-      position: fixed;
-      inset: auto calc(12px + env(safe-area-inset-right, 0px)) calc(64px + env(safe-area-inset-bottom, 0px)) auto;
-      box-sizing: border-box;
-      display: flex;
-      flex-direction: column;
+  :global(.st-header[data-st-header-view="sheet"]) {
+    position: fixed;
+    inset: auto calc(12px + env(safe-area-inset-right, 0px)) calc(64px + env(safe-area-inset-bottom, 0px)) auto;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    width: max-content;
+    max-width: min(24rem, calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+    height: auto;
+    min-height: 0;
+    max-height: min(70dvh, 28rem);
+    overflow: auto;
+    padding: var(--st-spacing-4, 1rem);
+    border: 1px solid var(--st-component-header-border, var(--st-semantic-border-subtle, GrayText));
+    border-radius: var(--st-radius-md, 0.5rem);
+    box-shadow: var(--st-component-popover-shadow, 0 8px 24px rgb(0 0 0 / 0.18));
+  }
+
+  :global(.st-header[data-st-header-view="sheet"] .st-header__leading) {
+    display: none;
+  }
+
+  :global(.st-header[data-st-header-view="sheet"] .st-header__navigation),
+  :global(.st-header[data-st-header-view="sheet"] .st-header__actions) {
+    align-items: stretch;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: var(--st-spacing-2, 0.5rem);
+    justify-content: flex-start;
+    margin: 0;
+  }
+
+  :global(.st-header[data-st-header-view="sheet"] .st-header__account-menu) {
+    box-sizing: border-box;
+    min-width: 0;
+    position: static;
+    margin-block-start: var(--st-spacing-2, 0.5rem);
+  }
+
+  :global(.st-header__content) {
+    display: contents;
+  }
+
+  @media (width < 1024px) {
+    :global(.st-header--hosted:not([data-st-header-view="sheet"]) .st-header__navigation) {
       flex-wrap: nowrap;
-      align-items: stretch;
+      overflow-x: auto;
       justify-content: flex-start;
-      width: max-content;
-      max-width: min(24rem, calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
-      height: auto;
-      min-height: 0;
-      max-height: min(70dvh, 28rem);
-      overflow: auto;
-      padding: var(--st-spacing-4, 1rem);
-      border: 1px solid var(--st-component-header-border, var(--st-semantic-border-subtle, GrayText));
-      border-radius: var(--st-radius-md, 0.5rem);
-      box-shadow: var(--st-component-popover-shadow, 0 8px 24px rgb(0 0 0 / 0.18));
+      white-space: nowrap;
     }
+  }
 
-    .st-header[data-st-header-view="sheet"] .st-header__leading {
-      display: none;
-    }
-
-    .st-header[data-st-header-view="sheet"] .st-header__navigation,
-    .st-header[data-st-header-view="sheet"] .st-header__actions {
-      align-items: stretch;
-      flex: 0 0 auto;
-      flex-direction: column;
-      gap: var(--st-spacing-2, 0.5rem);
-      justify-content: flex-start;
-      margin: 0;
-    }
-
-    .st-header[data-st-header-view="sheet"] .st-header__account-menu {
-      box-sizing: border-box;
-      min-width: 0;
-      position: static;
-      margin-block-start: var(--st-spacing-2, 0.5rem);
-    }
-
-    .st-header__projected-actions:empty,
-    .st-header__projected-content:empty {
-      display: none;
-    }
-
-    .st-header__projected-actions {
-      display: contents;
-    }
-
-    @media (width < 1024px) {
-      .st-header--hosted:not([data-st-header-view="sheet"]) .st-header__navigation {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        justify-content: flex-start;
-        white-space: nowrap;
-      }
-    }
-
+  @layer st-header-print {
     @media print {
-      html:root {
+      :global(html[data-st-header-clearance]) {
         padding-block-end: 0 !important;
       }
 
-      html .st-header.st-header.st-header {
+      :global(html .st-header) {
         position: static !important;
         background: transparent !important;
         inset: auto !important;
@@ -525,12 +517,12 @@
         overflow: visible !important;
       }
 
-      html .st-header.st-header.st-header > :not(.st-header__leading),
-      html .st-header__page-button {
+      :global(html .st-header > :not(.st-header__leading)),
+      :global(html .st-header__page-button) {
         display: none !important;
       }
 
-      html .st-header.st-header.st-header .st-header__leading {
+      :global(html .st-header .st-header__leading) {
         display: flex !important;
         flex-flow: row nowrap !important;
         visibility: visible !important;

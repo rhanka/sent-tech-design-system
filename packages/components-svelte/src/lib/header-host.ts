@@ -32,9 +32,9 @@ function modalDisplayed(doc: Document) {
 
 export function bindHeader(header: HTMLElement) {
   const doc = header.ownerDocument;
+  if (!doc.defaultView) return;
   const win = doc.defaultView;
   const root = doc.documentElement;
-  if (!win) return;
 
   let hasContent = false;
   let mode: HostMode | undefined;
@@ -47,13 +47,14 @@ export function bindHeader(header: HTMLElement) {
   let bridge: ReturnType<typeof hostBridge> | undefined;
   let observed = false;
   let outsideTimer: number | undefined;
+  let linkTimer: number | undefined;
   let extraPadding = 0;
   let originalPadding = "";
   let originalPaddingPriority = "";
   let listeners: AbortController | undefined;
-  const initiallyInert = header.hasAttribute("inert");
+  let addedInert = false;
 
-  const resize = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
+  const resize = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => measure());
   const attributes = typeof MutationObserver === "undefined" ? undefined : new MutationObserver(() => {
     syncHosted();
     syncButton();
@@ -65,7 +66,7 @@ export function bindHeader(header: HTMLElement) {
     }
   }
 
-  function measure(exclude?: HTMLElement | ResizeObserverEntry[]) {
+  function measure(exclude?: HTMLElement) {
     const bar = [...doc.querySelectorAll<HTMLElement>("header.st-header")].find((candidate) =>
       candidate !== exclude && visible(candidate) && !candidate.hasAttribute("data-st-header-view"));
     if (bar) root.style.setProperty("--st-header-offset", `${bar.getBoundingClientRect().height}px`);
@@ -81,10 +82,12 @@ export function bindHeader(header: HTMLElement) {
       root.style.setProperty("padding-block-end",
         `calc(${base || "0px"} + var(--st-header-button-space, 68px) + env(safe-area-inset-bottom, 0px))`,
         originalPaddingPriority);
+      root.setAttribute("data-st-header-clearance", "");
       extraPadding = Math.max(0, (parseFloat(getComputedStyle(root).paddingBlockEnd) || 0) - (parseFloat(base) || 0));
     } else if (!needsSpace && extraPadding) {
       if (originalPadding) root.style.setProperty("padding-block-end", originalPadding, originalPaddingPriority);
       else root.style.removeProperty("padding-block-end");
+      root.removeAttribute("data-st-header-clearance");
       extraPadding = 0;
     }
   }
@@ -97,7 +100,7 @@ export function bindHeader(header: HTMLElement) {
       header.id = generatedId = `st-page-header-${index}`;
     }
     const lang = header.closest("[lang]")?.getAttribute("lang")?.toLowerCase();
-    button.setAttribute("aria-label", !lang || lang.startsWith("fr")
+    button.setAttribute("aria-label", lang === undefined || lang.startsWith("fr")
       ? "Actions et navigation de la page"
       : "Page navigation and actions");
     button.setAttribute("aria-controls", header.id);
@@ -107,8 +110,15 @@ export function bindHeader(header: HTMLElement) {
   function render() {
     if (view === "full") header.removeAttribute("data-st-header-view");
     else header.dataset.stHeaderView = open ? "sheet" : view;
-    if (initiallyInert || (view !== "full" && !open)) header.setAttribute("inert", "");
-    else header.removeAttribute("inert");
+    if (view !== "full" && !open) {
+      if (!header.hasAttribute("inert")) {
+        header.setAttribute("inert", "");
+        addedInert = true;
+      }
+    } else if (addedInert) {
+      header.removeAttribute("inert");
+      addedInert = false;
+    }
     syncHosted();
 
     if (view === "collapsed" && hasContent) {
@@ -136,11 +146,19 @@ export function bindHeader(header: HTMLElement) {
     measure();
   }
 
-  function closeSheet(returnFocus: boolean) {
-    if (!open) return;
+  function stopSheet() {
     open = false;
     listeners?.abort();
     listeners = undefined;
+    if (linkTimer !== undefined) {
+      win.clearTimeout(linkTimer);
+      linkTimer = undefined;
+    }
+  }
+
+  function closeSheet(returnFocus: boolean) {
+    if (!open) return;
+    stopSheet();
     render();
     if (returnFocus) button?.focus({ preventScroll: true });
   }
@@ -150,7 +168,7 @@ export function bindHeader(header: HTMLElement) {
     if (path.includes(header) || (button && path.includes(button)) || modalDisplayed(doc)) return;
     closeSheet(false);
     // Pointer down's default action assigns focus after this listener returns.
-    outsideTimer = win!.setTimeout(() => {
+    outsideTimer = win.setTimeout(() => {
       outsideTimer = undefined;
       if (button && !open && !doc.activeElement?.matches(controlSelector)) button.focus({ preventScroll: true });
     }, 0);
@@ -164,8 +182,12 @@ export function bindHeader(header: HTMLElement) {
 
   function link(event: MouseEvent) {
     const anchor = (event.target as Element | null)?.closest?.("a[href]");
-    if (!anchor || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    queueMicrotask(() => { if (!event.defaultPrevented) closeSheet(false); });
+    if (!anchor || (event.button !== 0 && event.button !== 1)) return;
+    if (linkTimer !== undefined) win.clearTimeout(linkTimer);
+    linkTimer = win.setTimeout(() => {
+      linkTimer = undefined;
+      if (!event.defaultPrevented) closeSheet(false);
+    }, 0);
   }
 
   function toggle() {
@@ -180,12 +202,13 @@ export function bindHeader(header: HTMLElement) {
     doc.addEventListener("pointerdown", outside, { ...options, capture: true });
     doc.addEventListener("keydown", escape, options);
     header.addEventListener("click", link, options);
+    header.addEventListener("auxclick", link, options);
     focusFirst(header);
   }
 
   function changeView(next: HostView, late: boolean) {
     const wasHosted = hosted;
-    hosted = bridge?.answered?.() ?? (hosted || next === "collapsed");
+    hosted = typeof bridge?.answered === "function" ? bridge.answered() : hosted || next === "collapsed";
     if (next === view && hosted === wasHosted) return;
     const active = doc.activeElement;
     const wasInHeader = header.contains(active);
@@ -199,16 +222,12 @@ export function bindHeader(header: HTMLElement) {
       if (getComputedStyle(root).position === "static") {
         root.style.bottom = root.style.bottom === "0px" ? "" : "0px";
       }
-      if (open) {
-        open = false;
-        listeners?.abort();
-        listeners = undefined;
-      }
+      if (open) stopSheet();
       view = next;
     }
     render();
-    if (height && win!.scrollY > 0) {
-      win!.scrollTo({ top: Math.max(0, win!.scrollY - height), behavior: "instant" });
+    if (height && win.scrollY > 0) {
+      win.scrollTo({ top: Math.max(0, win.scrollY - height), behavior: "instant" });
     }
     if (view === "full" && (wasOnButton || wasInHeader)) {
       if (wasInSheet || !active || !visible(active)) focusFirst(header);
@@ -220,8 +239,8 @@ export function bindHeader(header: HTMLElement) {
 
   function onResize() { measure(); }
   function release() {
-    unsubscribe?.();
-    bridge?.release();
+    try { unsubscribe?.(); } catch { /* A shared bridge may have failed during setup. */ }
+    try { bridge?.release(); } catch { /* Keep the header usable. */ }
     unsubscribe = undefined;
     bridge = undefined;
   }
@@ -233,14 +252,20 @@ export function bindHeader(header: HTMLElement) {
       if (nextMode !== mode) {
         mode = nextMode;
         release();
+        let initial: HostView = "full";
         if (mode === "auto") {
-          const candidate = hostBridge(win!);
-          if (candidate.claim()) {
-            bridge = candidate;
-            unsubscribe = candidate.subscribe(changeView);
+          try {
+            const candidate = hostBridge(win);
+            if (candidate.claim()) {
+              bridge = candidate;
+              unsubscribe = candidate.subscribe(changeView);
+              initial = candidate.view();
+            }
+          } catch {
+            release();
           }
         }
-        changeView(bridge?.view() ?? "full", false);
+        changeView(initial, false);
       }
       if (contentChanged) {
         const restoreBody = !hasContent && (doc.activeElement === button || (open && header.contains(doc.activeElement)));
@@ -253,7 +278,7 @@ export function bindHeader(header: HTMLElement) {
         resize?.observe(header);
         resize?.observe(root);
         if (doc.body) resize?.observe(doc.body);
-        win!.addEventListener("resize", onResize);
+        win.addEventListener("resize", onResize);
         attributes?.observe(header, { attributes: true, attributeFilter: ["class", "id", "lang"] });
         for (let ancestor = header.parentElement; ancestor; ancestor = ancestor.parentElement) {
           attributes?.observe(ancestor, { attributes: true, attributeFilter: ["lang"] });
@@ -263,16 +288,16 @@ export function bindHeader(header: HTMLElement) {
     },
     destroy() {
       release();
-      listeners?.abort();
-      if (outsideTimer !== undefined) win!.clearTimeout(outsideTimer);
+      stopSheet();
+      if (outsideTimer !== undefined) win.clearTimeout(outsideTimer);
       resize?.disconnect();
       attributes?.disconnect();
-      win!.removeEventListener("resize", onResize);
+      win.removeEventListener("resize", onResize);
       button?.remove();
       button = undefined;
       header.removeAttribute("data-st-header-view");
       header.classList.remove("st-header--hosted");
-      if (!initiallyInert) header.removeAttribute("inert");
+      if (addedInert) header.removeAttribute("inert");
       if (header.id === generatedId) header.removeAttribute("id");
       measure(header);
     },

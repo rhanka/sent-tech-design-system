@@ -66,7 +66,7 @@ it("retains the sheet nodes, manages focus and releases on input changes or remo
   const rendered = render(Header, { id: "guide-header", title: "Guide", actions });
   await tick();
   publish("full");
-  const field = rendered.getByLabelText<HTMLInputElement>("Page field");
+  const field = rendered.getByLabelText("Page field") as HTMLInputElement;
   field.focus();
   publish("collapsed");
   const button = selectButton()!;
