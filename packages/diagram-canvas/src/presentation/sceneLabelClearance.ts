@@ -602,6 +602,7 @@ interface LabelRoute {
 /** Keep a nearby callout when a straight shaft has a clear side. */
 export function placeAdjacentStraightLabels<T extends LabelBox & { readonly occurrence: string; readonly bundle?: unknown }>(
   labels: readonly T[], connectors: readonly LabelConnector[], shapes: readonly Rect[], margin: number,
+  eligible?: ReadonlySet<string>,
 ) {
   const routes = connectors.map(connectorInk);
   const routeById = new Map(routes.map(route => [route.connector.occurrence, route]));
@@ -613,7 +614,7 @@ export function placeAdjacentStraightLabels<T extends LabelBox & { readonly occu
   const seats = labels.map(label => label.box);
   const placed = labels.map((label, index) => {
     const own = routeById.get(label.occurrence);
-    if (!label.leader || label.bundle || own?.connector.points.length !== 2) return label;
+    if (!label.leader || label.bundle || own?.connector.points.length !== 2 || (eligible && !eligible.has(label.occurrence))) return label;
     const [from, to] = own.connector.points as readonly [Vec2, Vec2];
     const otherBoxes = seats.filter((_, other) => other !== index);
     const corridorOf = ({ leader }: T): Rect | undefined => {

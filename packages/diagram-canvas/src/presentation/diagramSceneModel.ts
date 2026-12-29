@@ -1556,9 +1556,11 @@ export function resolveSceneAtZoom(
     linkLabels = memo.get(key);
     if (linkLabels === undefined) {
       const repaired = new Set<string>();
+      let seatsReserved = false;
       const scale = (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE;
-      const arrange = (text?: ReadonlyMap<string, string>, paddingScale = scale) =>
-        placeArchitectureLabels(labels, connectors, shapes, scale,
+      const arrange = (text?: ReadonlyMap<string, string>, paddingScale = scale,
+        pending = labels, obstacles = shapes) =>
+        placeArchitectureLabels(pending, connectors, obstacles, scale,
           !!result.fit.narrowCards, !!result.composition, liveMeasure, false, input.onRouteLabels === true,
           liveMeasure !== undefined && !allowDetours, text, paddingScale, maxWidth);
       if (architecture && !parallelChannel) {
@@ -1574,9 +1576,25 @@ export function resolveSceneAtZoom(
         }
         // Keep the existing geometry when all the seated text is readable.
         // Only a genuinely narrow pill bank needs a new pass and shared padding.
-        linkLabels = { labels: repaired.size > 0
-          ? arrange(labelText, composedArchitecture ? baseLabelSize / DEFAULT_EDGE_LABEL_SIZE : scale)
-          : previous, rerouted: new Map() };
+        let seated = previous;
+        if (repaired.size > 0) {
+          const corrected = arrange(labelText, composedArchitecture ? baseLabelSize / DEFAULT_EDGE_LABEL_SIZE : scale);
+          const readable = previous.filter(label => !repaired.has(label.occurrence));
+          const oldSeats = new Map(readable.map(label => [label.occurrence, label.box]));
+          seatsReserved = composedArchitecture && corrected.some(({ occurrence, box }) => {
+            const old = oldSeats.get(occurrence);
+            return old !== undefined && (Math.abs(old.x + old.width / 2 - box.x - box.width / 2) > 1e-6 ||
+              Math.abs(old.y + old.height / 2 - box.y - box.height / 2) > 1e-6);
+          });
+          if (seatsReserved) {
+            // Keep the already readable seats while correcting the remaining pills.
+            const replacements = arrange(labelText, baseLabelSize / DEFAULT_EDGE_LABEL_SIZE, labels.filter(label => repaired.has(label.occurrence)),
+              [...shapes, ...readable.map(label => label.box)]);
+            const byId = new Map(replacements.map(label => [label.occurrence, label]));
+            seated = previous.map(label => byId.get(label.occurrence) ?? label);
+          } else seated = corrected;
+        }
+        linkLabels = { labels: seated, rerouted: new Map() };
       } else {
         linkLabels = placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
       }
@@ -1586,11 +1604,12 @@ export function resolveSceneAtZoom(
       if (allowDetours || repairComposition) {
         const connectorById = new Map<string, (typeof connectors)[number]>(connectors.map(link => [link.occurrence, link]));
         const { labels: nearby, corridors: adjacent } = repairOverview
-          ? placeAdjacentStraightLabels(seated, connectors, shapes, margin)
+          ? placeAdjacentStraightLabels(seated, connectors, shapes, margin, seatsReserved ? repaired : undefined)
           : { labels: seated, corridors: new Map<string, Rect>() };
         seated = nearby;
         linkLabels = { ...linkLabels, labels: seated };
         const pending = seated.filter(label => label.leader && !adjacent.has(label.occurrence)
+          && (!seatsReserved || repaired.has(label.occurrence))
           && (repairOverview || (!label.bundle && (allowDetours || repaired.has(label.occurrence)))));
         if (pending.length) {
           const ids = new Set(pending.map(label => label.occurrence));
