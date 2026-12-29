@@ -70,13 +70,50 @@ export type LineMeasurer = ((request: MeasureRequest) => LineLayout) & {
 
 export function preservesEdgeLabelWords(text: string, lines: readonly string[]): boolean {
   const normalize = (value: string) => value.trim().replace(/\s+/gu, " ");
-  return normalize(lines.join(" ")) === normalize(text);
+  const source = normalize(text);
+  let offset = 0;
+  for (const line of lines.map(normalize).filter(Boolean)) {
+    if (offset > 0) {
+      if (source[offset] === " ") offset++;
+      else if (!/[·/_.-]/u.test(source[offset - 1]!)) return false;
+    }
+    if (!source.startsWith(line, offset)) return false;
+    offset += line.length;
+  }
+  return offset === source.length;
 }
 
-/** An edge-label allocation may grow when its words do not fit. */
+/** Keep the measurer's wrap unless it cuts an unbreakable piece. */
 export function measureWholeEdgeLabel(measure: LineMeasurer, request: MeasureRequest): LineLayout {
   const layout = measure(request);
-  return preservesEdgeLabelWords(request.text, layout.lines) ? layout : measure({ ...request, availableWidth: Infinity });
+  const usable = (candidate: LineLayout) =>
+    Number.isFinite(candidate.width) && preservesEdgeLabelWords(request.text, candidate.lines);
+  if (usable(layout)) return layout;
+
+  const pieces = request.text.match(/[^\s·/_.-]+[·/_.-]?|[·/_.-]/gu) ?? [];
+  const measured = pieces.map(text => measure({ ...request, text, availableWidth: Infinity, allocatedLines: 1 }));
+  const longest = measured.reduce((width, piece) => Math.max(width, piece.width), 0);
+  if (Number.isFinite(longest)) {
+    const width = Math.max(request.availableWidth, longest);
+    // The card bridge scales widths in both directions. Leave one
+    // floating-point tolerance when a piece exactly fills the allocation.
+    const wrapped = measure({ ...request, availableWidth: width + width * Number.EPSILON * 4 });
+    if (usable(wrapped)) return wrapped;
+    return {
+      lines: pieces,
+      width: longest,
+      height: measured.reduce((height, piece) => height + piece.height, 0),
+      overflow: longest > request.availableWidth || pieces.length > request.allocatedLines,
+    };
+  }
+  // Some injected measurers return the allocation as their width. Probe at
+  // finite allocations when they cannot report an unbounded text advance.
+  let width = Math.max(1, Number.isFinite(request.availableWidth) ? request.availableWidth : 1);
+  for (let attempt = 0; attempt < 16; attempt++, width *= 2) {
+    const wrapped = measure({ ...request, availableWidth: width });
+    if (usable(wrapped)) return wrapped;
+  }
+  return Number.isFinite(layout.width) ? layout : { ...layout, width: 0 };
 }
 
 /**
