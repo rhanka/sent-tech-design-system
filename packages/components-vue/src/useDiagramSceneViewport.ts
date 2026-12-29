@@ -120,6 +120,9 @@ export function useDiagramSceneViewport(
         if (bounds === undefined || !shouldRefitRenderedBounds(previous?.bounds, bounds, toleranceScale)) return;
         renderedBounds.value = { scene: scene.value, bounds, scale: readScale };
     }
+    // Read the frame and its tokens before anything asks for the scene again:
+    // each input that changes after such a read costs one more full layout.
+    onMounted(() => measureFrame());
     onMounted(() => {
         watch([scene, animating], () => {
             const current = scene.value;
@@ -506,7 +509,6 @@ export function useDiagramSceneViewport(
         }
     };
     onMounted(() => {
-        measureFrame();
         window.addEventListener('resize', onResize);
         mountedDocument = frameEl.value?.ownerDocument ?? document;
         mountedDocument.addEventListener('fullscreenchange', onFullscreenChange);

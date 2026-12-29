@@ -53,6 +53,7 @@ const ownedCache = createLayoutCache();
 // reads reactively, so the committed scale lands the moment the layout commits
 // — no re-evaluation gap between the layout pass and the camera.
 const committedScale = shallowRef<number>();
+const { strings, textOptions, figureLanguage } = useDiagramSceneLabels(props, () => figureEl.value);
 const { figureEl, controlsEl, frameEl, viewportEl, measure, measureForCard, measureLines, effectiveMetrics, token, layoutWidth, architecture, portraitActive, togglePortrait, narrowCardsFit, narrowLayout, stackedHeader, portraitScale, effectivePresentation, effectiveHints,
     fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
     viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
@@ -66,7 +67,6 @@ const { figureEl, controlsEl, frameEl, viewportEl, measure, measureForCard, meas
             const result = layoutResult.value;
             return result.status === "laid-out" && result.fit.erdPhone === true;
         });
-const { strings, textOptions, figureLanguage } = useDiagramSceneLabels(props, figureEl);
 defineExpose({ setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, getCamera });
 const folds = shallowRef<readonly SceneOccurrenceRef[]>(props.defaultFolds ?? collapsedOccurrencesOf(props.view));
 const collapsedNow = computed(() => props.collapsed ?? folds.value);

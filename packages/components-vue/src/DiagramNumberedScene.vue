@@ -37,6 +37,7 @@ const tokens = shallowRef<FlowTokens>(DEFAULT_FLOW_TOKENS);
 // (`fit.erdScale`) as the camera's default request and cap floor, like the base
 // host. The ref lands the value as soon as the layout commits.
 const committedScale = shallowRef<number>();
+const { strings, textOptions, figureLanguage } = useDiagramSceneLabels(props, () => figureEl.value);
 const { figureEl, controlsEl, frameEl: frame, viewportEl: viewport, measure, measureForCard, measureLines, effectiveMetrics, r7Mode, layoutWidth, architecture, narrowCardsFit: portrait, narrowLayout, portraitScale,
   fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
   viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
@@ -49,7 +50,6 @@ const { figureEl, controlsEl, frameEl: frame, viewportEl: viewport, measure, mea
       const result = layout.value;
       return result.status === "laid-out" && result.fit.erdPhone === true;
     });
-const { strings, textOptions, figureLanguage } = useDiagramSceneLabels(props, figureEl);
 const flowOptions = computed(() => ({ ...props.flows, countTemplate: strings.value.count }));
 defineExpose({ setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, getCamera });
 const foldState = shallowRef<readonly SceneOccurrenceRef[]>(props.defaultFolds ?? collapsedOccurrencesOf(props.view));

@@ -1,4 +1,4 @@
-import { computed, onMounted, onUnmounted, shallowRef, type ShallowRef } from "vue";
+import { computed, onMounted, onUnmounted, shallowRef } from "vue";
 import {
   resolveSceneLabels,
   resolveSceneLocale,
@@ -6,14 +6,15 @@ import {
   type DiagramSceneFigureProps,
 } from "@sentropic/diagram-canvas/diagramSceneModel";
 
+/** Call before `useDiagramSceneViewport`: the page language must be known before the mounted layout. */
 export function useDiagramSceneLabels(
   props: Pick<DiagramSceneFigureProps, "document" | "locale" | "hostLocale" | "labels">,
-  figure: ShallowRef<HTMLElement | undefined>,
+  figure: () => HTMLElement | undefined,
 ) {
   const pageLanguage = shallowRef<string>();
   let observer: MutationObserver | undefined;
   onMounted(() => {
-    const root = figure.value?.ownerDocument.documentElement;
+    const root = figure()?.ownerDocument.documentElement;
     if (root === undefined) return;
     const update = () => { pageLanguage.value = root.lang; };
     update();
