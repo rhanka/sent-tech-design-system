@@ -1,4 +1,4 @@
-import { preservesEdgeLabelWords, type LineMeasurer } from "../layout/measure.js";
+import { measureWholeEdgeLabel, preservesEdgeLabelWords, type LineMeasurer } from "../layout/measure.js";
 import { attachPortraitLabels } from "./sceneLabelClearance.js";
 import type { Rect, Vec2 } from "../transform.js";
 import type { SceneLabelModel } from "./diagramSceneModel.js";
@@ -19,24 +19,27 @@ export const COMPOSED_LABEL_PADDING = 18;
 
 // Use the computed face when a live host supplies font measurements. Static
 // and cached layouts keep the pinned advances without remeasuring the scene.
-function variants(label: SceneLabelModel, text: string, scale: number, composed: boolean, measure: LineMeasurer, wholeWords: boolean) {
+function variants(label: SceneLabelModel, text: string, scale: number, composed: boolean, measure: LineMeasurer, wholeWords: boolean, paddingScale: number, maxWidth: number) {
   if (label.bundle?.groups.length) return [label];
   const { bundle, ...plain } = label;
   const source = bundle?.header ?? text;
   const choices = [];
   const seen = new Set<string>();
-  for (const availableWidth of [Infinity, 196, 160, 144, 132, 126, 120, 108, 94, 84, 74, 66, 60, 56, 52, 46, 40, 36, 32, 28, 22, 20]) {
-    const layout = measure({ text: source, role: "edge-label", folded: false, availableWidth, allocatedLines: 12 });
-    if (layout.lines.length > 12 && (!wholeWords || availableWidth !== Infinity)) continue;
-    // Atlas stage columns preserve whole words even when a fitted pill
-    // becomes wider than its original connector gap.
+  const padding = composed ? COMPOSED_LABEL_PADDING : 12;
+  const goal = wholeWords ? Math.min(400, Math.max(1, (maxWidth - padding * paddingScale) / scale)) : Infinity;
+  for (const availableWidth of [goal, 196, 160, 144, 132, 126, 120, 108, 94, 84, 74, 66, 60, 56, 52, 46, 40, 36, 32, 28, 22, 20]) {
+    if (availableWidth > goal) continue;
+    const request = { text: source, role: "edge-label" as const, folded: false, availableWidth, allocatedLines: 12 };
+    const layout = wholeWords && availableWidth === goal ? measureWholeEdgeLabel(measure, request) : measure(request);
+    if (layout.lines.length > 12 && (!wholeWords || availableWidth !== goal)) continue;
+    if (!Number.isFinite(layout.width)) continue;
     if (wholeWords && !preservesEdgeLabelWords(source, layout.lines)) continue;
     const key = layout.lines.join("\n");
     if (seen.has(key)) continue;
     seen.add(key);
     // Authored grids cannot spread tracks. Reserve room for browser
     // glyph advances in addition to the two six-unit text insets.
-    const width = (layout.width + (composed ? COMPOSED_LABEL_PADDING : 12)) * scale;
+    const width = (layout.width + padding) * scale - padding * (scale - paddingScale);
     // The layout reserves the host's line box. A count-only bundle already
     // includes its own padding, so its raw height is not a line height.
     const measured = label.box.height / (Math.max(1, label.lines.length) * scale);
@@ -44,7 +47,7 @@ function variants(label: SceneLabelModel, text: string, scale: number, composed:
     const height = (lineHeight * layout.lines.length + 8) * scale;
     choices.push({ ...plain, lines: layout.lines, box: { ...label.box, width, height } });
   }
-  return choices;
+  return choices.length === 0 ? [label] : choices;
 }
 
 function runs(link: Link) {
@@ -72,6 +75,8 @@ export function placeArchitectureLabels(
   cleanWrap = false,
   allowMeasuredCallouts = false,
   labelText?: ReadonlyMap<string, string>,
+  paddingScale = scale,
+  maxWidth = Infinity,
 ) {
   const wholeWords = labelText !== undefined;
   const blocked = [...shapes, ...links.flatMap(link => link.head ? [link.head.box] : [])];
@@ -98,7 +103,7 @@ export function placeArchitectureLabels(
     const foreign = ink.filter(rect => rect.occurrence !== label.occurrence);
     const previousText = label.lines.join(" ");
     const text = labelText?.get(label.occurrence) ?? previousText;
-    const options = fixedCaptions ? [label] : variants(label, text, scale, composed, measure, wholeWords);
+    const options = fixedCaptions ? [label] : variants(label, text, scale, composed, measure, wholeWords, paddingScale, maxWidth);
     const own = links.find(link => link.occurrence === label.occurrence)!;
     const shaft = length(label.occurrence);
     const siblings = links.filter(link => link.pairKey === own.pairKey && link !== own)
@@ -159,12 +164,12 @@ export function placeArchitectureLabels(
     // A live font can leave no clear seat on a retained wide route. Use a
     // readable callout instead of stacking fragments across another shaft.
     const measuredCallout = crosses && !portrait && !composed && allowMeasuredCallouts;
-    if (best && (score >= 10_000 || (crosses && (composed || crowded || measuredCallout)))) {
+    if ((!best && wholeWords) || (best && (score >= 10_000 || (crosses && (composed || crowded || measuredCallout))))) {
       const routes = links.map(link => ({
         occurrence: link.occurrence, points: link.points, extraMargin: link.strokeWidth / 2,
         paintPoints: parseConnectorPath(connectorPath(link.points, link.cornerRadius, link.head?.pullbackWorld)),
       }));
-      const { onRoute: _onRoute, ...callout } = crowded || measuredCallout ? options[0]! : best;
+      const { onRoute: _onRoute, ...callout } = crowded || measuredCallout ? options[0]! : best ?? label;
       const [cleared] = attachPortraitLabels([callout], routes, blocked, 10, own.cornerRadius, undefined, true);
       if (cleared) best = cleared;
     }

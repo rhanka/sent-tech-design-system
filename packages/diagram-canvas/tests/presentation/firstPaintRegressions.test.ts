@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { occurrenceRef } from "@sentropic/diagram-core";
+import { occurrenceRef, relationRef } from "@sentropic/diagram-core";
 import { placeArchitectureLabels } from "../../src/presentation/architectureLabels.js";
 import { measureBundleLabel } from "../../src/layout/bundleLabel.js";
-import { distanceToPolyline } from "../../src/geometry.js";
+import { preservesEdgeLabelWords } from "../../src/layout/measure.js";
+import { distanceToPolyline, rectContainsRect, rectsIntersect } from "../../src/geometry.js";
 import { connectorPath, parseConnectorPath } from "../../src/presentation/connectorPath.js";
 import { connectorStrokeWidth } from "../../src/presentation/connectorStyle.js";
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
-import { layoutScene, resolveSceneAtPaintZoom, sceneFit, type SceneLaidOut } from "../../src/presentation/diagramSceneModel.js";
+import { layoutScene, resolveSceneAtPaintZoom, resolveSceneAtZoom, sceneFit, type SceneLaidOut, type SceneLayoutInput } from "../../src/presentation/diagramSceneModel.js";
 import { fixture } from "../../../../tools/diagram-first-paint/fixtures.js";
 import {
   connectorFindings,
@@ -106,10 +107,11 @@ function checkFirstPaintCase(
     fitToWindow: name.startsWith("r7-"),
   };
   const scene = resolveSceneAtPaintZoom(laid, input, viewport, false);
-  if (name === "h2-example-a" && width === 1440) {
+  if (name === "h2-example-a") {
     expect(scene.labels.filter(l => l.leader).map(l => l.occurrence).sort(), `${name} ${width}px`)
       .toEqual(["occurrence:r.e4", "occurrence:r.e5"]);
-  } else if (name === "h2-example-a") {
+  }
+  if (name === "h2-example-a" && width === 390) {
     expect(scene.labels.find(label => label.occurrence === "occurrence:r.e1")?.lines).toEqual(["dispatch"]);
     expect(scene.labels.find(label => label.occurrence === "occurrence:r.e10")?.lines).toEqual(["accounts"]);
   }
@@ -279,11 +281,84 @@ it("moves a measured architecture pill to a callout only when allowed to leave i
 
 it("widens a folded bundle for a complete long word and its row padding", () => {
   const measure = cardLineMeasurer(sceneCardMeasure(defaultCardMeasure));
-  const word = "inventaire-cartographique-intercommunal";
+  const word = "inventairecartographiqueintercommunal";
   const chip = measureBundleLabel([word, "signale le départ"], measure, 160);
   const ink = measure({ text: word, role: "edge-label", availableWidth: Infinity,
     allocatedLines: 1, folded: false });
   expect(chip.groups[0]?.lines).toEqual([word]);
   expect(chip.groups[1]?.lines.join(" ")).toBe("signale le départ");
   expect(chip.layout.width).toBeGreaterThanOrEqual(ink.width + 24);
+});
+
+function relayInput(text: string, composed: boolean): SceneLayoutInput {
+  const { hints, ...input } = firstPaintInput("h2-example-a", 1440) as SceneLayoutInput;
+  const relation = input.document.relations[relationRef("e1")]!;
+  return {
+    ...input,
+    ...(composed && hints !== undefined ? { hints } : {}),
+    document: {
+      ...input.document,
+      relations: {
+        ...input.document.relations,
+        [relation.id]: { ...relation, attributes: { ...relation.attributes, label: { kind: "text", value: text } } },
+      },
+    },
+  };
+}
+
+it.each([true, false])("keeps words whole at every paint zoom on generic drawings (composed=%s)", composed => {
+  const text = "Interoperabilitecartographique recensementdemographique";
+  const input = relayInput(text, composed);
+  const laid = layoutScene(input);
+  if (laid.status !== "laid-out") throw new Error("Expected a laid-out drawing");
+  for (const [frame, zoom] of [[390, 0.25], [600, 0.55], [768, 0.62], [1024, 0.7], [1440, 1]] as const) {
+    const scene = resolveSceneAtZoom(laid, input, zoom, frame);
+    const label = scene.labels.find(label => label.occurrence === "occurrence:r.e1");
+    expect(label, `frame ${frame}, zoom ${zoom}`).toBeDefined();
+    expect(preservesEdgeLabelWords(text, label!.lines), `frame ${frame}, zoom ${zoom}`).toBe(true);
+  }
+});
+
+it("keeps a clear label when a retained route has no clear on-route seat", () => {
+  const text = "W".repeat(100);
+  const input = relayInput(text, true);
+  const laid = layoutScene(input);
+  if (laid.status !== "laid-out") throw new Error("Expected a laid-out drawing");
+  const scene = resolveSceneAtZoom(laid, { ...input, view: laid.view, onRouteLabels: true }, 0.6, 600);
+  const label = scene.labels.find(label => label.occurrence === "occurrence:r.e1")!;
+  expect(label.lines).toEqual([text]);
+  expect(label.leader).toBeDefined();
+  const obstructions = [...scene.nodes.filter(node => node.kind === "card").map(node => node.rect),
+    ...scene.edges.flatMap(edge => edge.head ? [edge.head.box] : []),
+    ...scene.labels.filter(other => label !== other).map(other => other.box)];
+  expect(obstructions.some(box => rectsIntersect(box, label.box))).toBe(false);
+});
+
+it("does not grow a pill that is already wider than the fitted frame", () => {
+  const text = `Publie ${"W".repeat(100)} au registre`;
+  const input = relayInput(text, true);
+  const laid = layoutScene(input);
+  if (laid.status !== "laid-out") throw new Error("Expected a laid-out drawing");
+  const retained = { ...input, view: laid.view };
+  const widths = [0.12, 0.06].map(zoom => {
+    const scene = resolveSceneAtZoom(laid, retained, zoom, 360);
+    const label = scene.labels.find(label => label.occurrence === "occurrence:r.e1")!;
+    expect(label.lines).toEqual(["Publie", "W".repeat(100), "au registre"]);
+    expect(rectContainsRect(scene.bounds!, label.box)).toBe(true);
+    return label.box.width;
+  });
+  expect(widths[0]).toBeCloseTo(widths[1]!, 5);
+});
+
+it("wraps a breakable fitted label before it exceeds the card width limit", () => {
+  const text = "propose une décision au propriétaire";
+  const input = relayInput(text, true);
+  const laid = layoutScene(input);
+  if (laid.status !== "laid-out") throw new Error("Expected a laid-out drawing");
+  const scene = resolveSceneAtZoom(laid, input, 0.115, 320);
+  const label = scene.labels.find(label => label.occurrence === "occurrence:r.e1")!;
+  const narrowest = Math.min(...scene.nodes.filter(node => node.kind === "card").map(node => node.rect.width));
+  expect(label.lines.length).toBeGreaterThan(1);
+  expect(preservesEdgeLabelWords(text, label.lines)).toBe(true);
+  expect(label.box.width).toBeLessThanOrEqual(narrowest * 1.2);
 });

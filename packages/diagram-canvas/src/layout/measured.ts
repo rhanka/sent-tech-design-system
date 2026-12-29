@@ -1731,7 +1731,8 @@ function layoutMeasuredPass(
   // Edge labels, measured once: keyed by the projected relation occurrence id.
   // Scale measured boxes when `metrics.edgeLabelSize` overrides the default 18 px token.
   const edgeLabelMeasure = scaleEdgeLabelMeasurer(measure, r7Routing ? metrics.edgeLabelSize : undefined, DEFAULT_EDGE_LABEL_SIZE);
-  const measureEdgeLabel: LineMeasurer = arch && composition !== undefined
+  const generic = document.profileRefs.length === 1 && ["generic@1", "generic@2"].includes(document.profileRefs[0]!);
+  const measureEdgeLabel: LineMeasurer = generic && presentation.edgeLabelWrap !== "legacy"
     ? request => measureWholeEdgeLabel(edgeLabelMeasure, request) : edgeLabelMeasure;
   const labelSizes = new Map<RelationRef, { width: number; height: number }>();
   const edgeLayouts = new Map<RelationRef, LineLayout>();

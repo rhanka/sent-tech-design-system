@@ -96,7 +96,7 @@ import {
 
 import { measureBundleLabel, type BundleLabelGroup } from "../layout/bundleLabel.js";
 import { edgeLabelPlacement, LABEL_CLEARANCE_REFERENCE_SCALE } from "../layout/labels.js";
-import { measureWholeEdgeLabel } from "../layout/measure.js";
+import { measureWholeEdgeLabel, preservesEdgeLabelWords } from "../layout/measure.js";
 import {
   resolveCategoryTokenToPaint,
   resolveDirectDiagramTone,
@@ -126,7 +126,7 @@ import {
   type LinkLegendAnchor,
   type SceneLinkLegend,
 } from "./linkLegend.js";
-import { attachPortraitLabels, clearSceneLabels, placeSceneLinkLabels } from "./sceneLabelClearance.js";
+import { attachPortraitLabels, clearSceneLabels, placeAdjacentStraightLabels, placeSceneLinkLabels } from "./sceneLabelClearance.js";
 export interface ProcessRoleLegendEntry {
   readonly category: string;
   readonly label: string;
@@ -1151,7 +1151,8 @@ export function resolveSceneAtZoom(
   const processDefaultLabelSize = isFlowDoc ? 12 : undefined;
   const effectiveInputLabelSize = input.metrics?.edgeLabelSize ?? processDefaultLabelSize;
   const edgeLabelMeasure = scaleEdgeLabelMeasurer(input.measureLines, r7Connectors ? effectiveInputLabelSize : undefined, DEFAULT_EDGE_LABEL_SIZE);
-  const measureLabel: LineMeasurer = composedArchitecture ? request => measureWholeEdgeLabel(edgeLabelMeasure, request) : edgeLabelMeasure;
+  const wholeWords = architecture && input.presentation.edgeLabelWrap !== "legacy";
+  const measureLabel: LineMeasurer = wholeWords ? request => measureWholeEdgeLabel(edgeLabelMeasure, request) : edgeLabelMeasure;
   const baseLabelSize = effectiveInputLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
   // Floor slip: downstream fits (measured bounds, scrollbars, zoom quantum)
   // may paint up to ~2% below the resolve zoom, so the 8 CSS px floor holds
@@ -1162,12 +1163,9 @@ export function resolveSceneAtZoom(
   // reference; ERD role labels hold 12 px (owner report of 02/12).
   // An ERD plan sizes its pills itself (12 world units, 8 CSS px floor at the plan scale).
   const labelFloor = r7Connectors ? MIN_EDGE_LABEL_CSS_PX : erd && result.erdLabels === undefined ? MIN_ERD_EDGE_LABEL_CSS_PX : undefined;
-  const overviewEdgeLabelSize = labelFloor !== undefined && paintZoom !== undefined && baseLabelSize * paintZoom < labelFloor * edgeLabelFloorSlip
+  let overviewEdgeLabelSize = labelFloor !== undefined && paintZoom !== undefined && baseLabelSize * paintZoom < labelFloor * edgeLabelFloorSlip
     ? Math.ceil(labelFloor * edgeLabelFloorSlip / paintZoom * 64) / 64
     : undefined;
-  const wholeAtlasLabels = composedArchitecture && (overviewEdgeLabelSize !== undefined
-    || (frameWidth > 0 ? narrowFrame : result.fit.phone));
-  const labelScale = overviewEdgeLabelSize === undefined ? 1 : overviewEdgeLabelSize / baseLabelSize;
   // Head clearance is computed at the paint zoom: r7 shafts and heads are
   // world-unit geometry (fixed rapport 3.5/2, emphasis 5/2), so the world
   // clearance holding the CSS-px stroke and the spec head shrinks as the
@@ -1316,7 +1314,10 @@ export function resolveSceneAtZoom(
         ? getProfilePainter("state").stateTransitionLabel(semantic) ?? edgeLabelOf(input.document, occurrence.relation)
         : edgeLabelOf(input.document, occurrence.relation));
     if (label === undefined) continue;
-    const layout = measuredLabels.get(id) ?? measureLabel({
+    const measured = measuredLabels.get(id);
+    const layout = measured !== undefined && (result.edgeBundles?.[id]?.relations !== undefined || !wholeWords
+      || (Number.isFinite(measured.width) && preservesEdgeLabelWords(label, measured.lines)))
+      ? measured : measureLabel({
       text: label,
       role: "edge-label",
       availableWidth: EDGE_LABEL_ALLOCATION,
@@ -1336,6 +1337,17 @@ export function resolveSceneAtZoom(
     const box = item.kind === "edge" ? item.bounds : item.rect;
     bounds = bounds === undefined ? box : rectUnion(bounds, box);
   }
+  // A piece that already exceeds the frame at the readability floor must
+  // stay whole. Cap its enlargement against the original drawing so fitting
+  // a wider pill cannot repeatedly enlarge it as the camera zoom decreases.
+  if (wholeWords && overviewEdgeLabelSize !== undefined && paintZoom !== undefined && frameWidth > 0 && bounds !== undefined) {
+    const widest = entries.reduce((width, entry) => Math.max(width, entry.size.width + COMPOSED_LABEL_PADDING), 0);
+    if (widest * overviewEdgeLabelSize / baseLabelSize * paintZoom > frameWidth) {
+      const capped = Math.min(overviewEdgeLabelSize, baseLabelSize * Math.max(1, bounds.width / widest));
+      overviewEdgeLabelSize = capped > baseLabelSize ? capped : undefined;
+    }
+  }
+  const labelScale = (overviewEdgeLabelSize ?? baseLabelSize) / baseLabelSize;
   // sequence@1 paints its own time-space matrix. The view only carries the
   // participant headers and the frames, so the camera would frame the header
   // row and clip every lifeline and message under it: it frames the drawing.
@@ -1529,9 +1541,11 @@ export function resolveSceneAtZoom(
     // views keep their authored routes.
     const allowDetours = profile === "generic@2"
       && input.view === undefined && !result.composition && !parallelChannel;
-    const overviewDetours = wholeAtlasLabels && overviewEdgeLabelSize !== undefined
+    const overviewDetours = wholeWords && composedArchitecture && overviewEdgeLabelSize !== undefined
       && input.view === undefined;
-    const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions, liveMeasure?.version, allowDetours, wholeAtlasLabels, overviewDetours]);
+    const maxWidth = wholeWords ? nodes.reduce((width, node) =>
+      node.kind === "card" || node.collapsed ? Math.min(width, 1.2 * node.rect.width) : width, Infinity) : Infinity;
+    const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions, liveMeasure?.version, allowDetours, wholeWords, overviewDetours, maxWidth, input.view === undefined, input.onRouteLabels]);
     let memo = labelPlacementByLayout.get(result);
     if (memo === undefined) {
       memo = new Map();
@@ -1546,34 +1560,60 @@ export function resolveSceneAtZoom(
             labels: placeArchitectureLabels(labels, connectors, shapes,
               (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE,
               !!result.fit.narrowCards, !!result.composition, liveMeasure, false, input.onRouteLabels === true,
-              liveMeasure !== undefined && !allowDetours, wholeAtlasLabels ? labelText : undefined),
+              liveMeasure !== undefined && !allowDetours, wholeWords ? labelText : undefined,
+              (wholeWords && composedArchitecture ? baseLabelSize : (overviewEdgeLabelSize ?? baseLabelSize)) / DEFAULT_EDGE_LABEL_SIZE,
+              maxWidth),
             rerouted: new Map(),
           }
         : placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
       // A crowded pill can use a new lane, keeping all cards and the other
       // pills and routes fixed. Fitted compositions only need this when the
       // readability floor has enlarged the pills.
-      if (allowDetours || overviewDetours) {
-        const seated = linkLabels.labels;
-        const pending = seated.filter(label => label.leader && (!label.bundle || overviewDetours));
+      let seated = linkLabels.labels;
+      const repaired = new Set<string>();
+      if (wholeWords && composedArchitecture && !overviewDetours && input.view === undefined &&
+          seated.some(label => label.leader)) {
+        // Keep the seats of already readable labels in a fixed composition.
+        // Only a callout replacing a previously split pill can get a new route.
+        const previous = placeArchitectureLabels(labels, connectors, shapes, baseLabelSize / DEFAULT_EDGE_LABEL_SIZE,
+          !!result.fit.narrowCards, true, liveMeasure, false, input.onRouteLabels === true);
+        for (const label of previous) {
+          const text = labelText.get(label.occurrence);
+          if (text !== undefined && !label.bundle && !preservesEdgeLabelWords(text, label.lines)) repaired.add(label.occurrence);
+        }
+      }
+      if (allowDetours || overviewDetours || repaired.size > 0) {
+        const connectorById = new Map<string, (typeof connectors)[number]>(connectors.map(link => [link.occurrence, link]));
+        const { labels: nearby, corridors: adjacent } = overviewDetours
+          ? placeAdjacentStraightLabels(seated, connectors, shapes, margin)
+          : { labels: seated, corridors: new Map<string, Rect>() };
+        seated = nearby;
+        linkLabels = { ...linkLabels, labels: seated };
+        const pending = seated.filter(label => label.leader && !adjacent.has(label.occurrence)
+          && (overviewDetours || (!label.bundle && (allowDetours || repaired.has(label.occurrence)))));
         if (pending.length) {
           const ids = new Set(pending.map(label => label.occurrence));
-          const obstacles = [...shapes, ...seated.filter(label => !ids.has(label.occurrence)).map(label => label.box)];
-          const retryOptions = overviewDetours
-            ? { routeSpacing: placementOptions.routeSpacing ?? 0, requireClear: true } : placementOptions;
-          // Keep the ordinary drawing padding around the enlarged text when
-          // space is tight. This can keep a pill on the original straight run.
-          const extraPadding = COMPOSED_LABEL_PADDING * ((overviewEdgeLabelSize ?? baseLabelSize) - baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE;
-          const retryPills = overviewDetours ? pending.map(label => {
-            if (label.bundle) return label;
-            const { box } = label;
-            return { ...label, box: { ...box, x: box.x + extraPadding / 2, width: box.width - extraPadding } };
-          }) : pending;
-          const retry = placeSceneLinkLabels(retryPills, connectors.map(({ fixed: _fixed, ...link }) =>
+          const obstacles = [...shapes, ...adjacent.values(), ...seated.filter(label => !ids.has(label.occurrence)).map(label => label.box)];
+          const requireClear = overviewDetours || !allowDetours;
+          const retryOptions = requireClear
+            ? { routeSpacing: placementOptions.routeSpacing ?? 0, requireClear: true, compactDetours: overviewDetours }
+            : placementOptions;
+          const retry = placeSceneLinkLabels(pending, connectors.map(({ fixed: _fixed, ...link }) =>
             ids.has(link.occurrence) ? link : { ...link, fixed: true as const }), obstacles, margin, 0, retryOptions);
           const placed = new Map(retry.labels.map(label => [label.occurrence, label]));
+          // Preserve the validated arrival room of existing fixed compositions.
+          const completeArrivals = [...retry.rerouted.values()].every(link => {
+            if (!wholeWords || overviewDetours || !link.head) return true;
+            const arrival = (points: readonly Vec2[]) => {
+              const [previous, tip] = points.slice(-2);
+              return previous && tip ? Math.hypot(previous.x - tip.x, previous.y - tip.y) : 0;
+            };
+            const original = connectorById.get(link.occurrence)!;
+            const minimum = Math.min(arrival(original.points), 3 * link.head.lengthWorld + link.cornerRadius);
+            return arrival(link.points) + 1e-6 >= minimum;
+          });
           // Keep the clear callouts if the new lanes cannot seat the whole group.
-          if (!overviewDetours || placed.size === pending.length) {
+          if (completeArrivals && (!requireClear || placed.size === pending.length)) {
             linkLabels = { labels: seated.map(label => placed.get(label.occurrence) ?? label), rerouted: retry.rerouted };
           }
         }
@@ -1674,6 +1714,7 @@ export function resolveSceneAtZoom(
     };
     const lenOf = (pts: readonly Vec2[]) => pts.slice(1).reduce((s, b, i) => s + Math.hypot(b.x - pts[i]!.x, b.y - pts[i]!.y), 0);
     const taken: Rect[] = [];
+    const callouts = wholeWords ? rawClearedLabels.filter(label => label.leader !== undefined) : [];
     const results = new Array<SceneLabelModel>(rawClearedLabels.length);
     const toPlace: number[] = [];
     rawClearedLabels.forEach((label, idx) => {
@@ -1696,6 +1737,7 @@ export function resolveSceneAtZoom(
       const label = rawClearedLabels[idx]!;
       const pts = paintedOf(edgeByOcc.get(label.occurrence)!);
       const { width, height } = label.box;
+      const otherCallouts = callouts.filter(other => other !== label).map(other => other.box);
       let bestBox = label.box, bestScore = Infinity;
       for (let i = 1; i < pts.length; i += 1) {
         const a = pts[i - 1]!, b = pts[i]!, len = Math.hypot(b.x - a.x, b.y - a.y);
@@ -1729,15 +1771,22 @@ export function resolveSceneAtZoom(
         }
         for (const t of fracs) {
           const cand: Rect = { x: a.x + (b.x - a.x) * t - width / 2, y: a.y + (b.y - a.y) * t - height / 2, width, height };
+          if (otherCallouts.some(box => overlap(cand, box, 1)) ||
+              (wholeWords && label.leader && [...allBlockers, ...taken].some(box => overlap(cand, box, 1)))) continue;
           let score = Math.abs(t - 0.5) * 40 - Math.min(len, 400) * 0.05 + (h || v ? 0 : 200) + (v && width > height * 2 ? 20 : 0) + Math.max(0, span - len) * 4;
           for (const bl of allBlockers) { const area = overlap(cand, bl, 1); if (area > 0) score += 500_000 + area * 10; }
           for (const o of taken) { const area = overlap(cand, o, 6); if (area > 0) score += 200_000 + area * 10; }
           const cr = crossesOf(cand, label.occurrence);
+          if (cr > 0 && wholeWords && label.leader) continue;
           if (cr > 0) score += 25_000 + cr * 5_000;
           if (score < bestScore) { bestScore = score; bestBox = cand; }
         }
       }
       taken.push(bestBox);
+      if (bestScore === Infinity && wholeWords && label.leader) {
+        results[idx] = label;
+        continue;
+      }
       const { leader: _l, ...rest } = label;
       results[idx] = { ...rest, box: bestBox, onRoute: true };
     }
