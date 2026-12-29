@@ -1,5 +1,5 @@
 import type { LinkEmphasis, StrokeStyle } from "@sentropic/diagram-core";
-import { simplifyElbowPoints } from "../presentation/connectorPath.js";
+import { cleanPathCoordinate, simplifyElbowPoints } from "../presentation/connectorPath.js";
 import type { Rect, Vec2 } from "../transform.js";
 
 /** Five closed `r7` connector stroke weight tiers mapped to CSS-px arrowhead specs. */
@@ -51,15 +51,6 @@ export interface SceneEdgeHead {
 }
 
 const EPSILON = 1e-6;
-
-function fmt(value: number): string {
-  const cleaned = Number(value.toPrecision(12));
-  return String(cleaned === 0 ? 0 : cleaned);
-}
-
-function clean(value: number): number {
-  return Number(value.toPrecision(12)) === 0 ? 0 : Number(value.toPrecision(12));
-}
 
 export interface EdgeArrivalSegment {
   readonly id: string;
@@ -167,9 +158,9 @@ export function resolveConnectorHead(input: {
   const scale = Math.min(1, maxLengthWorld / rawLengthWorld, maxWidthWorld / rawWidthWorld);
   const nominal = CONNECTOR_HEAD_SPECS.default;
   const ratio = input.worldStroke === undefined ? undefined : input.worldStroke / nominal.strokeCss;
-  const lengthWorld = clean(ratio === undefined ? Math.min(rawLengthWorld * scale, arrival.lastRunLen) : nominal.lengthCss * ratio);
-  const widthWorld = clean(ratio === undefined ? rawWidthWorld * scale : nominal.widthCss * ratio);
-  const pullbackWorld = clean(ratio !== undefined ? nominal.pullbackCss * ratio :
+  const lengthWorld = cleanPathCoordinate(ratio === undefined ? Math.min(rawLengthWorld * scale, arrival.lastRunLen) : nominal.lengthCss * ratio);
+  const widthWorld = cleanPathCoordinate(ratio === undefined ? rawWidthWorld * scale : nominal.widthCss * ratio);
+  const pullbackWorld = cleanPathCoordinate(ratio !== undefined ? nominal.pullbackCss * ratio :
     Math.max(0, Math.min(rawPullbackWorld * scale, lengthWorld - 1.5 / safeZoom, straightRoom)),
   );
 
@@ -188,7 +179,7 @@ export function resolveConnectorHead(input: {
   const maxY = Math.max(tip.y, left.y, right.y);
 
   return {
-    path: `M${fmt(tip.x)} ${fmt(tip.y)} L${fmt(left.x)} ${fmt(left.y)} L${fmt(right.x)} ${fmt(right.y)} Z`,
+    path: `M${cleanPathCoordinate(tip.x)} ${cleanPathCoordinate(tip.y)} L${cleanPathCoordinate(left.x)} ${cleanPathCoordinate(left.y)} L${cleanPathCoordinate(right.x)} ${cleanPathCoordinate(right.y)} Z`,
     tip: { x: tip.x, y: tip.y },
     lengthWorld,
     widthWorld,

@@ -1,3 +1,4 @@
+import { isFinitePoint, segmentBounds, segmentDistance } from "../geometry.js";
 import type { Rect, Vec2 } from "../transform.js";
 
 /**
@@ -8,9 +9,9 @@ export const DEFAULT_EDGE_CORNER_RADIUS = 16;
 
 const EPSILON = 1e-6;
 
-function formatCoord(value: number): string {
-  const cleaned = Number(value.toPrecision(12));
-  return String(cleaned === 0 ? 0 : cleaned);
+export function cleanPathCoordinate(value: number): number {
+  const rounded = Number(value.toPrecision(12));
+  return rounded === 0 ? 0 : rounded;
 }
 
 /**
@@ -60,6 +61,29 @@ export function simplifyElbowPoints(points: readonly Vec2[]): Vec2[] {
   return simplified;
 }
 
+function roundedBend(prev: Vec2, corner: Vec2, next: Vec2, radius: number) {
+  const inX = corner.x - prev.x;
+  const inY = corner.y - prev.y;
+  const outX = next.x - corner.x;
+  const outY = next.y - corner.y;
+  const inLen = Math.hypot(inX, inY);
+  const outLen = Math.hypot(outX, outY);
+  const r = Math.min(radius, inLen / 2, outLen / 2);
+  const cross = inLen > EPSILON && outLen > EPSILON ? (inX * outY - inY * outX) / (inLen * outLen) : 0;
+  if (r <= EPSILON || Math.abs(cross) <= EPSILON) return undefined;
+  return {
+    enter: { x: corner.x - (inX / inLen) * r, y: corner.y - (inY / inLen) * r },
+    exit: { x: corner.x + (outX / outLen) * r, y: corner.y + (outY / outLen) * r },
+  };
+}
+
+function quadraticMidpoint(start: Vec2, control: Vec2, end: Vec2): Vec2 {
+  return { x: 0.25 * start.x + 0.5 * control.x + 0.25 * end.x,
+    y: 0.25 * start.y + 0.5 * control.y + 0.25 * end.y };
+}
+
+const coordinatePair = ({ x, y }: Vec2) => `${cleanPathCoordinate(x)} ${cleanPathCoordinate(y)}`;
+
 /**
  * Shared SVG `<path d="...">` builder for connectors with rounded elbows (DE-2).
  *
@@ -78,50 +102,29 @@ export function connectorPath(
   if (points.length < 2) return "";
   const simplified = simplifyElbowPoints(points);
   const safeRadius = Number.isFinite(cornerRadius) && cornerRadius > 0 ? cornerRadius : 0;
-  const start = simplified[0]!;
-  const parts: string[] = [`M${formatCoord(start.x)} ${formatCoord(start.y)}`];
-  let cursorX = start.x;
-  let cursorY = start.y;
+  let cursor = simplified[0]!;
+  const parts = [`M${coordinatePair(cursor)}`];
 
   for (let i = 1; i < simplified.length - 1; i += 1) {
-    const prev = simplified[i - 1]!;
     const corner = simplified[i]!;
-    const next = simplified[i + 1]!;
-    const inX = corner.x - prev.x;
-    const inY = corner.y - prev.y;
-    const outX = next.x - corner.x;
-    const outY = next.y - corner.y;
-    const inLen = Math.hypot(inX, inY);
-    const outLen = Math.hypot(outX, outY);
-    const r = Math.min(safeRadius, inLen / 2, outLen / 2);
-    const cross = inLen > EPSILON && outLen > EPSILON ? (inX * outY - inY * outX) / (inLen * outLen) : 0;
-
-    if (r <= EPSILON || Math.abs(cross) <= EPSILON) {
-      parts.push(`L${formatCoord(corner.x)} ${formatCoord(corner.y)}`);
-      cursorX = corner.x;
-      cursorY = corner.y;
+    const bend = roundedBend(simplified[i - 1]!, corner, simplified[i + 1]!, safeRadius);
+    if (bend === undefined) {
+      parts.push(`L${coordinatePair(corner)}`);
+      cursor = corner;
       continue;
     }
 
-    const enterX = corner.x - (inX / inLen) * r;
-    const enterY = corner.y - (inY / inLen) * r;
-    const exitX = corner.x + (outX / outLen) * r;
-    const exitY = corner.y + (outY / outLen) * r;
-
-    if (Math.hypot(enterX - cursorX, enterY - cursorY) > EPSILON) {
-      parts.push(`L${formatCoord(enterX)} ${formatCoord(enterY)}`);
-    }
-    parts.push(`Q${formatCoord(corner.x)} ${formatCoord(corner.y)} ${formatCoord(exitX)} ${formatCoord(exitY)}`);
-    cursorX = exitX;
-    cursorY = exitY;
+    if (segmentDistance(bend.enter, cursor) > EPSILON) parts.push(`L${coordinatePair(bend.enter)}`);
+    parts.push(`Q${coordinatePair(corner)} ${coordinatePair(bend.exit)}`);
+    cursor = bend.exit;
   }
 
   const end = simplified[simplified.length - 1]!;
   let finalX = end.x;
   let finalY = end.y;
   if (Number.isFinite(endTrim) && endTrim > EPSILON) {
-    const legDx = end.x - cursorX;
-    const legDy = end.y - cursorY;
+    const legDx = end.x - cursor.x;
+    const legDy = end.y - cursor.y;
     const legLen = Math.hypot(legDx, legDy);
     if (legLen > 1e-3) {
       const safeTrim = Math.min(endTrim, Math.max(0, legLen - 1e-3));
@@ -129,7 +132,7 @@ export function connectorPath(
       finalY = end.y - (legDy / legLen) * safeTrim;
     }
   }
-  parts.push(`L${formatCoord(finalX)} ${formatCoord(finalY)}`);
+  parts.push(`L${coordinatePair({ x: finalX, y: finalY })}`);
   return parts.join(" ");
 }
 
@@ -148,38 +151,12 @@ export function connectorCornerBounds(
   const simplified = simplifyElbowPoints(points);
   const boxes: Rect[] = [];
   for (let i = 1; i < simplified.length - 1; i += 1) {
-    const prev = simplified[i - 1]!;
     const corner = simplified[i]!;
-    const next = simplified[i + 1]!;
-    const inX = corner.x - prev.x;
-    const inY = corner.y - prev.y;
-    const outX = next.x - corner.x;
-    const outY = next.y - corner.y;
-    const inLen = Math.hypot(inX, inY);
-    const outLen = Math.hypot(outX, outY);
-    const r = Math.min(cornerRadius, inLen / 2, outLen / 2);
-    const cross = inLen > EPSILON && outLen > EPSILON ? (inX * outY - inY * outX) / (inLen * outLen) : 0;
-    if (r <= EPSILON || Math.abs(cross) <= EPSILON) continue;
-    const enterX = corner.x - (inX / inLen) * r;
-    const enterY = corner.y - (inY / inLen) * r;
-    const exitX = corner.x + (outX / outLen) * r;
-    const exitY = corner.y + (outY / outLen) * r;
-    const midX = 0.25 * enterX + 0.5 * corner.x + 0.25 * exitX;
-    const midY = 0.25 * enterY + 0.5 * corner.y + 0.25 * exitY;
-    boxes.push(
-      {
-        x: Math.min(enterX, midX),
-        y: Math.min(enterY, midY),
-        width: Math.abs(enterX - midX),
-        height: Math.abs(enterY - midY),
-      },
-      {
-        x: Math.min(midX, exitX),
-        y: Math.min(midY, exitY),
-        width: Math.abs(midX - exitX),
-        height: Math.abs(midY - exitY),
-      },
-    );
+    const bend = roundedBend(simplified[i - 1]!, corner, simplified[i + 1]!, cornerRadius);
+    if (!bend) continue;
+    const { enter, exit } = bend;
+    const mid = quadraticMidpoint(enter, corner, exit);
+    boxes.push(segmentBounds(enter, mid), segmentBounds(mid, exit));
   }
   return boxes;
 }
