@@ -31,7 +31,7 @@ For 0.1.1 the two rows for `src/atlas.ts` and `src/canvas.ts` use [stp-games 0.2
 | `src/quality.ts` | `src/gl3d/quality.ts` | `be1a4e2cf308adb4ec4a986fe1d9045da1571798` | Caller-owned quality storage. |
 | `src/random.ts` | `src/core/random.ts` | `84e1641b900d7623a6f133a86832b1fd016f4d85` | Visual noise only. `createRandom` uses Mulberry32 (CC0-1.0). |
 | `src/renderer.ts` | `src/gl3d/renderer.ts` | `73faa17e02ef47832f7e0d4093e64147e42bdc12` | Caller palette and quality storage. Optional picture per model (`MODEL_ATLAS_UNIT`). |
-| `src/scaled.ts` | `src/gl3d/scaled.ts` | `765861f37964b1701b80423d57a9af9fb45baee7` | — |
+| `src/scaled.ts` | `src/gl3d/scaled.ts` | `765861f37964b1701b80423d57a9af9fb45baee7` | Optional `nativePixels` for a subclass. |
 | `src/scene.ts` | `src/gl3d/scene.ts` | `b28547a183392faa75654bc9e9a85437193d43c8` | Caller palette and storage contract. Optional `atlas` picture on a model, optional `translucent` argument to `still`. |
 | `src/shaders.ts` | `src/gl3d/shaders.ts` | `fa696cd04a78a2fd80af884739a2a9d8855fe70d` | Khronos attribution. Build compacts GLSL for distribution. |
 | `src/shadows.ts` | `src/gl3d/shadows.ts` | `ab0b51f6e3a911e9c5f3762651d7444f5faa0930` | — |

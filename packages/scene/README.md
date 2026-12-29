@@ -82,6 +82,8 @@ A model may carry a picture. Give the baked model an `atlas` image (`Model` of `
 
 `LAY_VERTEX` and `LAY_FRAGMENT`, the shaders that `FluidRenderer` (`./fluid`) links to lay a still picture and its depth on the canvas, are exported by `./testing`, with `BACK`, the depth that their fragment text interpolates. Only tests read these texts, so `./fluid` does not export them; `BACK` remains importable from `./fluid` as before.
 
+`ScaledRenderer` (`./scaled`) has a protected `nativePixels(cssWidth, cssHeight, device)`: it gives the pixels of the device, up to what the card refuses (`MAX_RENDERBUFFER_SIZE`), and draws the scene with all of them. A subclass may call it from its own `pixelRatioFor`. While nobody calls it, the pixels are those of the steps, as before.
+
 ## Package entry points
 
 Import individual modules through their ESM subpaths. Each subpath includes TypeScript declarations.
