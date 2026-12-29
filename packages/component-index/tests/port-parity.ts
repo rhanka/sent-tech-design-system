@@ -154,9 +154,21 @@ function shape(checker: ts.TypeChecker, type: ts.Type): string {
   return [...kinds].sort().join("|") || "content";
 }
 
-function angularProps(checker: ts.TypeChecker, declaration: ts.ClassDeclaration): Props {
+function angularProps(checker: ts.TypeChecker, declaration: ts.ClassDeclaration, slots: Set<string>): Props {
   const props: Props = new Map();
   const outputs = new Map<string, string>();
+  for (const decorator of ts.getDecorators(declaration) ?? []) {
+    const call = decorator.expression;
+    if (!ts.isCallExpression(call) || call.expression.getText() !== "Component") continue;
+    const options = call.arguments[0];
+    if (!options || !ts.isObjectLiteralExpression(options)) continue;
+    for (const property of options.properties) {
+      if (!ts.isPropertyAssignment(property) || property.name.getText() !== "template") continue;
+      if (!ts.isStringLiteralLike(property.initializer)) continue;
+      const selections = property.initializer.text.matchAll(/<ng-content\s+[^>]*?\bselect\s*=\s*(["'])\[slot\s*=\s*(?:["'])?([\w-]+)(?:["'])?\]\1/g);
+      for (const [, , name] of selections) slots.add(name!);
+    }
+  }
   for (const member of declaration.members) {
     if (!member.name || !ts.canHaveDecorators(member)) continue;
     for (const decorator of ts.getDecorators(member) ?? []) {
@@ -212,6 +224,7 @@ export function readPorts(packages: string): Components[] {
   });
   const checker = program.getTypeChecker();
   const catalogs = files.map((): Components => new Map());
+  const projection = new Map<string, Set<string>>();
   // Read Angular first to identify explicitly forwarded native attributes.
   for (const i of [2, 0, 1]) {
     const path = files[i]!;
@@ -226,7 +239,9 @@ export function readPorts(packages: string): Components[] {
       if (ports[i] === "angular") {
         if (ts.isClassDeclaration(declaration) && ts.getDecorators(declaration)?.some(d =>
           ts.isCallExpression(d.expression) && d.expression.expression.getText() === "Component")) {
-          results.set(exported.name, angularProps(checker, declaration));
+          const slots = new Set<string>();
+          results.set(exported.name, angularProps(checker, declaration, slots));
+          projection.set(exported.name, slots);
         }
       } else {
         const component = checker.getTypeOfSymbol(symbol);
@@ -237,6 +252,16 @@ export function readPorts(packages: string): Components[] {
           jsxDefaults(checker, declaration, props);
           results.set(exported.name, props);
         }
+      }
+    }
+  }
+  // A named projection can satisfy a JSX prop. Angular-only selector aliases
+  // are template syntax and explicit inputs still take precedence.
+  for (const [component, slots] of projection) {
+    const angular = catalogs[2]!.get(component)!;
+    for (const name of slots) {
+      if (!angular.has(name) && catalogs.slice(0, 2).some(catalog => catalog.get(component)?.has(name))) {
+        angular.set(name, "content");
       }
     }
   }

@@ -1,7 +1,7 @@
 {
   "componentId": "chat-message",
   "contractSource": "derived",
-  "digest": "sha256:853d2c7236c692b9dedf71c59378cabb97976857aa24cf5b99e7194a410eeafe",
+  "digest": "sha256:4c513b11749d52d116a61f2c3d88aa413e39b7900baa425575823eedc895e0ae",
   "entryDigest": "sha256:969f462e79df528adc1c2b3dc1660732f6a03a1b7933bd98bfc1a2b4b89dd042",
   "format": "component-contract/v1",
   "frameworks": {
@@ -164,7 +164,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d7dfad4e402e1d26edcbb7d5a224e7cb792b3e9975a91559b2cba99012ced7e5",
+        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ChatMessageProps",

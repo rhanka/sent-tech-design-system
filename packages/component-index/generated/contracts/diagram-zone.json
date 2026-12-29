@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-zone",
   "contractSource": "derived",
-  "digest": "sha256:d4e91843336aa5a5fea07168786e8f2c9b0e3ebf553b54c0a18da74c651a4119",
+  "digest": "sha256:9e80530bf74deeb967eb4d10733de5da2fea1355bf0115a7bc8b6e04caa3bf22",
   "entryDigest": "sha256:20c8f8e308190970cdeea4c72e3389ad9a28a4d68ccf691a58e1c6efff32aab2",
   "format": "component-contract/v1",
   "frameworks": {
@@ -16,7 +16,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:cdd33362ee17b3b86d268aaa42ac3ffb38c5d3b9c52c9e873cddcaea631b45ea",
+        "declarationDigest": "sha256:626617cdd85a19a77cf14190624664d7a467dd6f0f40f5f65353573909b5cc97",
         "declarationPath": "packages/components-angular/dist/DiagramZone.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DiagramZoneProps",
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a2c4c728edd92c826610b2ca8df72e0334c1ce4fc28f85b49a33488bec4b9ea0",
+        "declarationDigest": "sha256:46f3c2eb39b56f373b1d3b28c5ae656aa90cac11a6dcd5b4ed1a3b37697fb176",
         "declarationPath": "packages/components-react/dist/DiagramZone.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DiagramZoneProps",

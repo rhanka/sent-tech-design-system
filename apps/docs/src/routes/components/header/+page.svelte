@@ -9,6 +9,8 @@
     email: "alex.martin@sentropic.app"
   };
 
+  const pendingHeadSnippet = `<script>if(parent!==self&&parent===top){const r=document.documentElement;r.dataset.stHostPending="";setTimeout(()=>delete r.dataset.stHostPending,2500)}<\/script>`;
+
   // Exemple de consommation AppHeader (marque par props + classes utilitaires publiées).
   const appHeaderUsageSnippet = `<AppHeader
   brandName="Sentropic"
@@ -83,6 +85,51 @@
       compte gère nativement les trois états d'identité : anonyme, connecté avec photo,
       connecté avec initiales. Une identité connectée affiche
       <strong>toujours le nom</strong> (jamais un carré sans libellé).
+    </p>
+  </section>
+  <section class="docs-section">
+    <h2>Header dans une page hébergée</h2>
+    <p>
+      Dans une <code>iframe</code> directement intégrée par un lecteur, le premier <code>Header</code>
+      se replie lorsque le lecteur épingle sa propre barre. La navigation et les actions de la page
+      restent accessibles depuis le bouton en bas à droite. Avec une marque et un titre seuls, le
+      bouton est absent. Utilisez <code>hostMode="preserve"</code> pour garder la barre visible en permanence.
+    </p>
+    <p>
+      Dans Svelte, React, Preact, Vue et Angular, attendez <code>hostReady()</code> avant de monter
+      la page pour afficher le bon état dès la première image. Si le document HTML contient déjà le
+      Header, ajoutez ce script bloquant dans <code>&lt;head&gt;</code>. Il réaffiche la barre après
+      2,5 secondes si le script principal ne démarre pas.
+    </p>
+    <pre><code>{pendingHeadSnippet}</code></pre>
+    <p>
+      Le lecteur répond à <code>page.hello</code> par <code>host.state</code> dans l’espace de noms
+      <code>sentropic.host.v2</code>, puis envoie le même message à chaque changement de son état
+      <code>pinned</code>. Limitez les lecteurs autorisés avec la directive CSP
+      <code>frame-ancestors</code>. Le lecteur gère le raccourci Alt+H (Option+H sur Mac) et le geste
+      tactile. Une page peut réserver Alt+H avec <code>preventDefault()</code> et utiliser
+      <code>data-st-no-peek</code> pour exclure un élément du geste tactile.
+      Dans un lecteur sans prise en charge du protocole, la barre revient après 120 ms.
+      Déployez le lecteur compatible avant de republier les pages reconstruites avec le nouveau Header.
+    </p>
+    <p>
+      Un ancêtre transformé ou filtré sert de repère au panneau. Sous 1024 px, dans un lecteur
+      compatible, la navigation défile horizontalement. Placez les fenêtres contextuelles
+      ancrées dans cette navigation dans la couche supérieure du navigateur.
+      Un clic dans une fenêtre contextuelle rendue par un portail hors du Header est
+      traité comme un clic extérieur au panneau.
+    </p>
+    <p>
+      Si la première barre quitte le document, une autre barre déjà montée peut prendre
+      le relais automatiquement. Le mode <code>preserve</code> est aussi disponible
+      sur la variante site de l’AppShell Svelte.
+    </p>
+    <p>
+      <strong>Changements de comportement.</strong> Le contenu enfant s’affiche en dernier
+      dans React et Preact, comme le slot par défaut dans Vue et la projection par défaut
+      dans Angular, y compris sur une page autonome. Dans Angular, l’attribut <code>id</code>
+      identifie <code>&lt;st-header&gt;</code>. Le bouton référence un identifiant généré
+      pour le <code>&lt;header&gt;</code> interne.
     </p>
   </section>
   <section class="docs-section">

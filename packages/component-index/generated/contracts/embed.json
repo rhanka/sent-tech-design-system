@@ -1,7 +1,7 @@
 {
   "componentId": "embed",
   "contractSource": "derived",
-  "digest": "sha256:da62fd7670334b1dfed9caad353e90d29802bd36925db3ba74594e5400580c1f",
+  "digest": "sha256:d5987ab46bc6e48b48e980b099169102e87d656429700d5bf7f4a9da678ae3df",
   "entryDigest": "sha256:8871813ee794f3b29737676d3ed5d271d6fa7407f10120cd02c8df568c304f5e",
   "format": "component-contract/v1",
   "frameworks": {
@@ -112,7 +112,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:47e6bfd44966f8c168a954cbae67fe126f392b1d0a7f4ff77b494c416da9c0d3",
+        "declarationDigest": "sha256:99ca9729c2b21ab33b4bb0abe07a77880cf515eecef8c778c51d8524e82ab743",
         "declarationPath": "packages/components-react/dist/Embed.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "EmbedProps",

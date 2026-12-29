@@ -1,7 +1,7 @@
 {
   "componentId": "overline",
   "contractSource": "derived",
-  "digest": "sha256:f6d60211429351203186d0f350af8102248a1cc2891b6a7f7c725abde41fa6e7",
+  "digest": "sha256:646a2cea06b980b32f40b460285c7cbae75bd46f18f687ab7865ce5bb6f723b0",
   "entryDigest": "sha256:ca53d13c7ebf9108fc3ba3437bb14ecf6119a6cd77b1d439e763eb548bc121df",
   "format": "component-contract/v1",
   "frameworks": {
@@ -84,7 +84,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:8587faaf18e859689567bf817c54825022caadac405b49db3f61add13ee9240b",
+        "declarationDigest": "sha256:54cbb0b392603bc68702067ae14f361af4faf8d9575348af518609315478eed4",
         "declarationPath": "packages/components-react/dist/Overline.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "OverlineProps",
