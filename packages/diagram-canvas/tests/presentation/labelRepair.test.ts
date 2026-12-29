@@ -2,7 +2,7 @@ import { DIAGRAM_PRESENTATION_CONTRACT_PIN } from "@sentropic/diagram-core";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { r7ConnectorsFixture } from "../../test-support/r7ConnectorsFixture.js";
-import { rectsIntersect } from "../../src/geometry.js";
+import { polylineIntersectsRect, rectsIntersect } from "../../src/geometry.js";
 import { parseConnectorPath } from "../../src/presentation/connectorPath.js";
 import {
   layoutScene, resolveSceneAtZoom, shippedSceneBindings, shippedSceneRegistry,
@@ -39,14 +39,14 @@ it("clears plain connector elbows with zero radius", () => {
   expect(clear.mock.calls[0]?.[4]).toBe(0);
 });
 
-function resolveRepairs(withPendingLabel: boolean) {
+function resolveRepairs(withPendingLabel: boolean, reserveLeader = false) {
   const { input, result } = legacyScene();
   const relationOccurrences = { ...result.view.relationOccurrences };
   const a = Object.values(relationOccurrences).find(relation => relation.relation === "relation:r-solid")!;
   const b = Object.values(relationOccurrences).find(relation => relation.relation === "relation:r-emph")!;
   relationOccurrences[a.id] = { ...a, waypoints: [{ x: 0, y: -1000 }, { x: 200, y: -1000 }] };
   relationOccurrences[b.id] = { ...b, waypoints: [{ x: 99, y: -1060 }, { x: 101, y: -1058 }] };
-  const oldB = { x: 80, y: -1010, width: 40, height: 20 };
+  const oldB = { x: 80, y: reserveLeader ? -965 : -1010, width: 40, height: 20 };
   vi.spyOn(clearance, "clearSceneLabels").mockImplementation(labels => [a.id, b.id].flatMap(id => {
     const raw = labels.find(label => (label as SceneLabelModel).occurrence === id);
     if (raw === undefined) return [];
@@ -57,7 +57,7 @@ function resolveRepairs(withPendingLabel: boolean) {
     }];
     if (withPendingLabel && label.occurrence === b.id) return [{
       ...label, lines: ["critical"], box: oldB,
-      leader: [{ x: 100, y: -1059 }, { x: 100, y: -1010 }],
+      leader: [{ x: 100, y: -1059 }, { x: 100, y: oldB.y }],
     }];
     return [];
   }));
@@ -76,6 +76,14 @@ it("keeps a pending label's old box clear when its repair fails", () => {
   expect(repaired?.lines).toEqual(["sync"]);
   expect(unchanged?.box).toEqual(oldB);
   expect(rectsIntersect(repaired!.box, oldB)).toBe(false);
+});
+
+it("keeps both footprints clear when a pending label keeps its old leader", () => {
+  const { labels: [repaired, unchanged], oldB } = resolveRepairs(true, true);
+  expect(repaired?.lines).toEqual(["sync"]);
+  expect(unchanged?.box).toEqual(oldB);
+  expect(polylineIntersectsRect(unchanged!.leader!, repaired!.box)).toBe(false);
+  expect(polylineIntersectsRect(repaired!.leader ?? [], oldB)).toBe(false);
 });
 
 const points = [{ x: 0, y: 0 }, { x: 200, y: 0 }];

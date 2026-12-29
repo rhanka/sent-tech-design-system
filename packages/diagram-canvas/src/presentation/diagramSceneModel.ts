@@ -1775,25 +1775,28 @@ export function resolveSceneAtZoom(
     const repairLabels = (reservePending: boolean) => {
       const kept = shapes.concat(untouched.flatMap(footprint));
       const headsAndPills = heads.concat(untouched.map(label => label.box));
-      const pending = reservePending ? clearedLabels.flatMap((label, i) => repairs[i] ? [label.box] : []) : [];
+      const pending = reservePending ? clearedLabels.flatMap((label, i) => repairs[i] ? footprint(label) : []) : [];
       const moved: Rect[] = [];
       return clearedLabels.map((label, index) => {
         const repair = repairs[index];
         if (!repair) return label;
-        pending.shift();
+        const old = footprint(label);
+        pending.splice(0, old.length);
         const candidate = placeFixedRouteLabel<SceneLabelModel>(repair.choices, repair.route, routes,
           kept.concat(pending), clearanceZoom, cornerRadius, margin, repair.split, headsAndPills.concat(pending));
-        const placed = candidate && !pending.some(box => rectsIntersect(candidate.box, box))
+        const next = candidate && footprint(candidate);
+        const placed = candidate && next && !next.some(part => pending.some(box => rectsIntersect(part, box)))
           && (repair.split || !label.leader || polylineLength(candidate.leader) < polylineLength(label.leader))
           ? candidate : label;
-        if (placed !== label) moved.push(placed.box);
-        else retry ||= moved.some(box => rectsIntersect(label.box, box));
-        kept.push(...footprint(placed));
+        const occupied = placed === label ? old : next!;
+        if (placed !== label) moved.push(...occupied);
+        else retry ||= old.some(part => moved.some(box => rectsIntersect(part, box)));
+        kept.push(...occupied);
         headsAndPills.push(placed.box);
         return placed;
       });
     };
-    // Reserve old boxes only if a refused repair would overlap an earlier move.
+    // Reserve old footprints only if a refused repair would overlap an earlier move.
     const repaired = repairLabels(false);
     clearedLabels = retry ? repairLabels(true) : repaired;
     if (placement) placement.repair = { key: repairKey, measure: input.measureLines, labels: clearedLabels };
