@@ -122,6 +122,10 @@ jobs:
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: node packages/diagram-canvas/tests/browser/sequence-host.browser.test.mjs
+      - name: Atlas arrow labels through fit, fold and fullscreen
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: node packages/diagram-canvas/tests/browser/atlas-label-words.browser.test.mjs "${{ runner.temp }}/diagram-first-paint/atlas-label-words" --source
       - name: ERD paint and narrow frames (Svelte and Vue)
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}

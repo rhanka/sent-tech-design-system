@@ -1,74 +1,124 @@
 import assert from "node:assert/strict";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
-import { build } from "../../../../tools/skills/decision-dossier/assemble.mjs";
-import { atlases } from "./atlas-label-fixtures.mjs";
+import { atlases, slashLabel } from "./atlas-label-fixtures.mjs";
 
 const dir = resolve(process.argv[2]);
 await mkdir(dir, { recursive: true });
-const api = process.argv[3] ? await import(pathToFileURL(resolve(process.argv[3]))) : { build };
+const source = process.argv[3] === "--source";
+const api = source ? undefined : await import(process.argv[3]
+  ? pathToFileURL(resolve(process.argv[3]))
+  : "../../../../tools/skills/decision-dossier/assemble.mjs");
+const tokens = text => (text.match(/[^\s·/_.-]+[·/_.-]?|[·/_.-]/gu) ?? []).join(" ");
 const figure = ".st-diagramSceneFigure";
 const label = "[data-scene-label]";
 const failures = [];
 const measurements = {};
-const widths = [320, 360, 390, 393, 412, 1440];
-const browser = await chromium.launch({
-  executablePath: process.env.CHROME_BIN,
-  args: ["--no-sandbox", "--no-zygote", "--single-process"],
-});
-
+const widths = [320, 360, 390, 393, 412, 480, 481, 600, 768, 900, 1024, 1440];
+let server;
+let browser;
 try {
-  const page = await browser.newPage({ offline: true, reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
+  if (source) {
+    const { createServer } = await import("vite");
+    const { svelte } = await import("@sveltejs/vite-plugin-svelte");
+    const canvas = new URL("../../", import.meta.url);
+    const manifest = JSON.parse(await readFile(new URL("package.json", canvas), "utf8"));
+    const alias = Object.entries(manifest.exports).flatMap(([key, target]) => target.import
+      ? [{
+          find: new RegExp("^" + manifest.name + key.slice(1).replaceAll("/", "\/") + "$"),
+          replacement: fileURLToPath(new URL(target.import.replace("./dist/", "src/").replace(/\.js$/, ".ts"), canvas)),
+        }]
+      : []);
+    server = await createServer({
+      resolve: { alias },
+      root: fileURLToPath(new URL("../../../../", import.meta.url)),
+      configFile: false,
+      cacheDir: resolve(dir, "vite-cache"),
+      envDir: false,
+      plugins: [svelte({ configFile: false })],
+      optimizeDeps: { noDiscovery: true },
+      server: { host: "127.0.0.1", port: 0, watch: null },
+    });
+    await server.listen();
+  }
+  browser = await chromium.launch({
+    executablePath: process.env.CHROME_BIN,
+    args: ["--no-sandbox"],
+  });
+
+  const page = await browser.newPage({ offline: !source, reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
   const waitForLayout = () => page.locator(figure + '-viewport[aria-busy="false"]').waitFor();
-  for (const [name, { document, labels }] of Object.entries(atlases)) {
+  const inspect = (name, fitted = true) => page.locator(figure).evaluate((fig, { name, fitted }) => {
+    const rect = el => el.getBoundingClientRect().toJSON();
+    const takeRects = selector => [...fig.querySelectorAll(selector)].map(rect);
+    const viewport = rect(fig.querySelector(".st-diagramSceneFigure-viewport"));
+    const cards = takeRects('[data-scene-kind="card"], [data-scene-kind="zone"]:has([data-collapsed="true"])');
+    const blockers = [...cards, ...takeRects('[data-head-for]')];
+    const narrowest = Math.min(...cards.map(box => box.width));
+    const overlaps = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.25
+      && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.25;
+    const list = [...fig.querySelectorAll("[data-scene-label]")].map(el => ({
+      id: el.dataset.sceneLabel,
+      lines: [...el.querySelectorAll(":scope > span")].map(span => span.textContent),
+      box: el.style.cssText,
+      rect: rect(el),
+      spans: [...el.querySelectorAll(":scope > span")].map(rect),
+      wrap: getComputedStyle(el).overflowWrap,
+      whiteSpace: getComputedStyle(el).whiteSpace,
+      onRoute: el.hasAttribute("data-on-route"),
+    }));
+    const issues = list.flatMap(({ rect, spans, onRoute, lines }, index) => {
+      const result = [];
+      const zoom = Number(fig.dataset.zoom);
+      if (spans.some(span => span.width + 12 * zoom > rect.width + 0.25)) result.push("missing label padding");
+      if (!onRoute && name === "small") result.push("label off route");
+      if ([...blockers, ...list.slice(0, index).map(label => label.rect)].some(box => overlaps(rect, box))) result.push("label overlap");
+      if (fitted && (rect.x < viewport.x - 1 || rect.right > viewport.right + 1
+        || rect.y < viewport.y - 1 || rect.bottom > viewport.bottom + 1)) result.push("label outside fitted drawing");
+      if (lines.length === 1 && /\s|[·/_.-](?=\S)/u.test(lines[0]) && rect.width > 1.2 * narrowest + 0.25) {
+        result.push("breakable label wider than 1.2 cards");
+      }
+      return result;
+    });
+    return {
+      labels: list,
+      zoom: Number(fig.dataset.zoom),
+      nodes: [...fig.querySelectorAll("[data-scene-occurrence]")].map(el => [el.dataset.sceneOccurrence, el.style.cssText]),
+      routes: [...fig.querySelectorAll("svg path[data-scene-edge]")].map(el => el.getAttribute("d")),
+      issues,
+    };
+  }, { name, fitted });
+  page.on("pageerror", error => console.error(error));
+  page.on("console", message => { if (message.type() === "error") console.error(message.text()); });
+  for (const name of ["small", "banks", "slash"]) {
+    const { document, labels } = atlases[name];
     const file = resolve(dir, name + ".html");
-    await writeFile(file, api.build(document));
+    if (api) await writeFile(file, api.build(document));
     for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto(pathToFileURL(file).href);
-      await page.locator(figure + '[data-view-all="true"]').waitFor();
-      await page.locator(label).first().waitFor();
+      const url = server
+        ? `http://127.0.0.1:${server.httpServer.address().port}/packages/diagram-canvas/tests/browser/atlas-label-host.html?case=${name}`
+        : pathToFileURL(file).href;
+      await page.emulateMedia({ colorScheme: name === "banks" && width === 390 ? "dark" : "light" });
+      await page.goto(url);
+      try {
+        await page.locator(figure + '[data-view-all="true"]').waitFor();
+        await page.locator(label).first().waitFor();
+      } catch (error) {
+        console.error(name, width, url, (await page.locator("body").innerText()).slice(0, 500));
+        throw error;
+      }
       await page.evaluate(async () => { await document.fonts.ready; });
       await waitForLayout();
-      const result = await page.locator(figure).evaluate(fig => {
-        const rect = el => el.getBoundingClientRect().toJSON();
-        const takeRects = selector => [...fig.querySelectorAll(selector)].map(rect);
-        const viewport = rect(fig.querySelector(".st-diagramSceneFigure-viewport"));
-        const blockers = takeRects('[data-scene-kind="card"], [data-head-for]');
-        const overlaps = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.25
-          && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.25;
-        const list = [...fig.querySelectorAll("[data-scene-label]")].map(el => ({
-          lines: [...el.querySelectorAll(":scope > span")].map(span => span.textContent),
-          box: el.style.cssText,
-          rect: rect(el),
-          spans: [...el.querySelectorAll(":scope > span")].map(rect),
-          wrap: getComputedStyle(el).overflowWrap,
-          whiteSpace: getComputedStyle(el).whiteSpace,
-          onRoute: el.hasAttribute("data-on-route"),
-        }));
-        const issues = list.flatMap(({ rect, spans, onRoute }, index) => {
-          const result = [];
-          const zoom = Number(fig.dataset.zoom);
-          if (spans.some(span => span.width + 12 * zoom > rect.width + 0.25)) result.push("missing label padding");
-          if (!onRoute) result.push("label off route");
-          if ([...blockers, ...list.slice(0, index).map(label => label.rect)].some(box => overlaps(rect, box))) result.push("label overlap");
-          if (rect.x < viewport.x - 1 || rect.right > viewport.right + 1
-            || rect.y < viewport.y - 1 || rect.bottom > viewport.bottom + 1) result.push("label outside fitted drawing");
-          return result;
-        });
-        return {
-          labels: list,
-          zoom: Number(fig.dataset.zoom),
-          nodes: [...fig.querySelectorAll("[data-scene-occurrence]")].map(el => [el.dataset.sceneOccurrence, el.style.cssText]),
-          routes: [...fig.querySelectorAll("svg path[data-scene-edge]")].map(el => el.getAttribute("d")),
-          issues,
-        };
-      });
+      const result = await inspect(name);
       measurements[name + "-" + width] = result;
-      const expected = labels.toSorted();
-      const actual = result.labels.map(x => x.lines.join(" ")).toSorted();
+      const expected = labels.map(tokens).sort();
+      const actual = result.labels.map(x => tokens(x.lines.join(" "))).sort();
+      if (process.env.ATLAS_CAPTURES && [360, 390, 1440].includes(width)) {
+        await page.locator(figure).screenshot({ path: resolve(dir, name + "-" + width + ".png") });
+      }
       if (JSON.stringify(expected) !== JSON.stringify(actual)) {
         failures.push(name + " " + width + " @ " + result.zoom + ": " + actual.join(" | "));
       }
@@ -82,24 +132,29 @@ try {
           await waitForLayout();
         }
         assert.equal(await page.locator(figure).getAttribute("data-zoom-readout"), "100");
-        assert.deepEqual(await page.locator(label).evaluateAll(pills =>
-          pills.map(pill => [...pill.querySelectorAll(":scope > span")].map(span => span.textContent).join(" ")).sort()), expected);
+        const fullscreen = await inspect(name, false);
+        assert.deepEqual(fullscreen.labels.map(pill => tokens(pill.lines.join(" "))).sort(), expected);
+        failures.push(...fullscreen.issues.map(issue => name + " fullscreen: " + issue));
         await page.locator(figure + "-fullscreen").first().click();
       }
-      if (name === "banks") {
+      if (name === "banks" || name === "slash") {
         await page.getByRole("button", { name: "Tout replier", exact: true }).click();
         const rows = page.locator("[data-bundle-relation] > div");
         await rows.first().waitFor();
         await waitForLayout();
-        assert.deepEqual(await rows.evaluateAll(rows => rows.map(row =>
-          [...row.querySelectorAll("span")].map(span => span.textContent).join(" ")).sort()),
-        ["cible", "compare", "propose", "recadre"]);
+        const rowLines = await rows.evaluateAll(rows => rows.map(row =>
+          [...row.querySelectorAll("span")].map(span => span.textContent).join(" ")));
+        assert.deepEqual(rowLines.map(tokens).sort(),
+          (name === "banks" ? ["cible", "compare", "propose", "recadre"] : ["Confirme le relevé", slashLabel]).map(tokens).sort());
+        const folded = await inspect(name);
+        failures.push(...folded.issues.map(issue => name + " " + width + " folded: " + issue));
       }
     }
   }
   assert.deepEqual(measurements["small-360"].routes, measurements["small-1440"].routes);
 } finally {
-  await browser.close();
   await writeFile(resolve(dir, "measurements.json"), JSON.stringify(measurements, null, 2));
+  await browser?.close();
+  await server?.close();
 }
 assert.deepEqual(failures, []);

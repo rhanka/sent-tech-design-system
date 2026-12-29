@@ -1,6 +1,16 @@
-import { readFileSync } from "node:fs";
-
-const example = JSON.parse(readFileSync(new URL("../../../../tools/skills/decision-dossier/example-atlas.json", import.meta.url)));
+const example = {
+  ref: "decision:atlas",
+  subject: "Arrow labels",
+  hash: "draft:atlas",
+  cursor: "draft:1",
+  readability: {
+    ownerRequestQuote: "Show every arrow label.",
+    stakes: "Readers need to follow the drawing on a phone.",
+    stakesLevel: "medium",
+    readingBudgetMinutes: 1,
+    glossary: [],
+  },
+};
 const text = value => ({ kind: "text", value });
 const entity = key => "entity:" + key;
 const profile = "generic@2";
@@ -8,7 +18,7 @@ const profile = "generic@2";
 function extension(namespace, data) {
   const source = JSON.stringify(data);
   let hash = 0xcbf29ce484222325n;
-  for (const byte of Buffer.from(source)) hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
+  for (const byte of new TextEncoder().encode(source)) hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
   return { namespace, schemaVersion: "2", scope: { kind: "document" }, validation: "validated",
     contentHash: "fnv1a64:" + hash.toString(16).padStart(16, "0"), source };
 }
@@ -47,10 +57,16 @@ function atlas(title, columns, cards, containment, links, anatomy) {
   );
   const diagram = { kind: "diagram", id: "atlas", targetRef: "atlas", syntax: "mermaid", alt: title,
     source: "flowchart LR\n" + links.map(([a, b, label]) => `${a} -->|${label}| ${b}`).join("\n"), scene };
-  return { document: { ...example, title, sections: example.sections.map(section => section.kind === "diagram" ? diagram : section) }, labels: links.map(([, , label]) => label) };
+  return { diagram, document: { ...example, title, sections: [diagram] }, labels: links.map(([, , label]) => label) };
 }
 
+export const slashLabel = "Envoie au registre partagé les entrées/sorties du mois";
 export const atlases = {
+  slash: atlas("Registre des entrées et sorties", ["origin", "destination"], [
+    ["origin", "Comptabilité", "Prépare le relevé"], ["destination", "Registre partagé", "Conserve le relevé"],
+    ["entry", "Relevé mensuel", "Total des opérations", "db"], ["review", "Contrôle", "Vérifications de juin", "web"],
+  ], [["origin", "entry"], ["destination", "review"]],
+    [["entry", "review", slashLabel], ["entry", "review", "Confirme le relevé"]], "v1"),
   small: atlas("Atelier des lucioles", ["pick", "wash", "dry"], [
     ["pick", "Cueillir", "Trouver les fleurs"], ["wash", "Nettoyer", "Préparer les pétales"],
     ["dry", "Sécher", "Ouvrir les fenêtres"],
