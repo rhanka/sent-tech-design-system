@@ -1,9 +1,9 @@
-import type { LineMeasurer } from "../layout/measure.js";
-import { attachPortraitLabels } from "./sceneLabelClearance.js";
+import { edgeLabelWraps, type LineMeasurer } from "../layout/measure.js";
+import { attachPortraitLabels, routeBounds, straightRuns } from "./sceneLabelClearance.js";
 import type { Rect, Vec2 } from "../transform.js";
 import type { SceneLabelModel } from "./diagramSceneModel.js";
 import { cardLineMeasurer, defaultCardMeasure } from "./diagramCardModel.js";
-import { connectorCornerBounds, connectorPath, parseConnectorPath } from "./connectorPath.js";
+import { paintedConnectorPoints } from "./connectorPath.js";
 
 interface Link {
   readonly occurrence: string;
@@ -22,37 +22,21 @@ function variants(label: SceneLabelModel, scale: number, composed: boolean, meas
   if (label.bundle?.groups.length) return [label];
   const { bundle, ...plain } = label;
   const text = bundle?.header ?? label.lines.join(" ");
-  const choices = [];
-  const seen = new Set<string>();
-  for (const availableWidth of [Infinity, 196, 160, 144, 132, 126, 120, 108, 94, 84, 74, 66, 60, 56, 52, 46, 40, 36, 32, 28, 22, 20]) {
-    const layout = measure({ text, role: "edge-label", folded: false, availableWidth, allocatedLines: 12 });
-    if (layout.lines.length > 12) continue;
-    const key = layout.lines.join("\n");
-    if (seen.has(key)) continue;
-    seen.add(key);
+  const widths = [Infinity, 196, 160, 144, 132, 126, 120, 108, 94, 84, 74, 66, 60, 56, 52, 46, 40, 36, 32, 28, 22, 20];
+  // A count-only bundle already includes padding, so its raw height is not a line height.
+  const measured = label.box.height / (Math.max(1, label.lines.length) * scale);
+  const lineHeight = bundle || measured <= 22.001 ? 22 : measured;
+  return edgeLabelWraps(text, widths, 12, measure, false, 12).map(layout => {
     // Authored grids cannot spread tracks. Reserve room for browser
     // glyph advances in addition to the two six-unit text insets.
     const width = (layout.width + (composed ? 18 : 12)) * scale;
-    // The layout reserves the host's line box. A count-only bundle already
-    // includes its own padding, so its raw height is not a line height.
-    const measured = label.box.height / (Math.max(1, label.lines.length) * scale);
-    const lineHeight = bundle || measured <= 22.001 ? 22 : measured;
     const height = (lineHeight * layout.lines.length + 8) * scale;
-    choices.push({ ...plain, lines: layout.lines, box: { ...label.box, width, height } });
-  }
-  return choices;
+    return { ...plain, lines: layout.lines, box: { ...label.box, width, height } };
+  });
 }
 
 function runs(link: Link) {
-  const points = parseConnectorPath(connectorPath(link.points, link.cornerRadius, link.head?.pullbackWorld));
-  return points.slice(1).flatMap((b, i) => {
-    const a = points[i]!;
-    if (a.x !== b.x && a.y !== b.y) return [];
-    const horizontal = a.y === b.y;
-    const lo = horizontal ? Math.min(a.x, b.x) : Math.min(a.y, b.y);
-    const hi = horizontal ? Math.max(a.x, b.x) : Math.max(a.y, b.y);
-    return [{ horizontal, lo, hi, axis: horizontal ? a.y : a.x }];
-  });
+  return straightRuns(paintedConnectorPoints(link.points, link.cornerRadius, link.head?.pullbackWorld));
 }
 
 /**
@@ -70,19 +54,8 @@ export function placeArchitectureLabels(
 ) {
   const blocked = [...shapes, ...links.flatMap(link => link.head ? [link.head.box] : [])];
   const routes = new Map(links.map(link => [link.occurrence, runs(link)]));
-  const ink = links.flatMap(link => link.points.slice(1).map((b, i) => {
-    const a = link.points[i]!, pad = link.strokeWidth / 2 + 4;
-    return { occurrence: link.occurrence, x: Math.min(a.x, b.x) - pad, y: Math.min(a.y, b.y) - pad,
-      width: Math.abs(a.x - b.x) + 2 * pad, height: Math.abs(a.y - b.y) + 2 * pad };
-  }));
-  // Include the pixels inside rounded corners as well as the raw legs.
-  for (const link of links) {
-    const pad = link.strokeWidth / 2 + 4;
-    for (const box of connectorCornerBounds(link.points, link.cornerRadius)) {
-      ink.push({ occurrence: link.occurrence, x: box.x - pad, y: box.y - pad,
-        width: box.width + 2 * pad, height: box.height + 2 * pad });
-    }
-  }
+  const ink = links.flatMap(link => routeBounds(link.points, link.cornerRadius, link.strokeWidth / 2 + 4)
+    .map(box => ({ ...box, occurrence: link.occurrence })));
   const length = (id: string) => routes.get(id)?.reduce((sum, run) => sum + run.hi - run.lo, 0) ?? 0;
   const seats = new Map<string, SceneLabelModel>();
   for (const label of [...labels].sort((a, b) => length(a.occurrence) - length(b.occurrence))) {
@@ -93,11 +66,13 @@ export function placeArchitectureLabels(
     const options = fixedCaptions ? [label] : variants(label, scale, composed, measure);
     const own = links.find(link => link.occurrence === label.occurrence)!;
     const shaft = length(label.occurrence);
+    const text = label.lines.join(" ");
+    const avoidTallStack = cleanWrap && portrait && !label.bundle?.groups.length && text.split(/\s+/).length <= 3;
     const siblings = links.filter(link => link.pairKey === own.pairKey && link !== own)
       .flatMap(link => routes.get(link.occurrence) ?? []);
     for (const { horizontal, lo, hi, axis } of routes.get(label.occurrence) ?? []) {
       for (const option of options) {
-        const splitWord = option.lines.join(" ") !== label.lines.join(" ");
+        const splitWord = option.lines.join(" ") !== text;
         const { width, height } = option.box;
         const half = (horizontal ? width : height) / 2;
         const across = (horizontal ? height : width) / 2;
@@ -127,7 +102,7 @@ export function placeArchitectureLabels(
           // is on, never split a word or expand a short label to 3+ lines solely to
           // clear the obscurity/foreign-rail threshold.
           const obscures = portrait && half * 4 > shaft;
-          const manyLines = cleanWrap && portrait && !label.bundle?.groups.length && option.lines.length >= 3 && label.lines.join(" ").split(/\s+/).length <= 3;
+          const manyLines = avoidTallStack && option.lines.length >= 3;
           const cost = penalty + (obscures ? 200 : 0) + (overlapsPair ? 1000 : 0) + (splitWord ? (cleanWrap ? 500 : 50) : 0) + (manyLines ? 350 : 0) + option.lines.length * 2 + Math.abs(centre - mid) / (hi - lo)
             + Math.min(20, overhang / 5) + 50 / (hi - lo);
           if (cost >= score) continue;
@@ -155,7 +130,7 @@ export function placeArchitectureLabels(
     if (best && (score >= 10_000 || (crosses && (composed || crowded || measuredCallout)))) {
       const routes = links.map(link => ({
         occurrence: link.occurrence, points: link.points, extraMargin: link.strokeWidth / 2,
-        paintPoints: parseConnectorPath(connectorPath(link.points, link.cornerRadius, link.head?.pullbackWorld)),
+        paintPoints: paintedConnectorPoints(link.points, link.cornerRadius, link.head?.pullbackWorld),
       }));
       const { onRoute: _onRoute, ...callout } = crowded || measuredCallout ? options[0]! : best;
       const [cleared] = attachPortraitLabels([callout], routes, blocked, 10, own.cornerRadius, undefined, true);
