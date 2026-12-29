@@ -1191,3 +1191,17 @@ test("cli align a11y keeps the 44 px minimum for classed buttons", async () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("the static side-tab rule still checks inline left borders at medium severity", async () => {
+  const rules = defaultRules.filter(({ id }) => id === "side-tab-on-rounded");
+  const embedded = join(import.meta.dirname, "side-rail/rejected/embedded.html");
+  const { findings: stylesheetFindings } = await audit({ kind: "file", value: embedded }, { rules });
+  assert.deepEqual(stylesheetFindings, []);
+  const { findings } = await audit({
+    kind: "html",
+    value: '<article id="inline" style="border-left:4px solid red;border-radius:6px">Surface</article>'
+  }, { rules });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].severity, "medium");
+  assert.equal(findings[0].location, "article#inline");
+});

@@ -1,0 +1,19 @@
+<!doctype html>
+<style>
+  .surface { border-inline-start: 5px solid teal; border-radius: 10%; }
+  #pseudo::before { content: ""; border-right: 4px solid teal; border-radius: 4px; }
+  #shadow { box-shadow: inset 5px 0 teal; border-radius: 4px; }
+  #unmeasured { border-radius: 6px; overflow: hidden; }
+</style>
+<main>First panel</main>
+<section hidden><article class="surface" id="slide">Another panel</article></section>
+<div role="tabpanel" hidden><article class="surface" id="tab">Tab panel</article></div>
+<details><summary>More</summary><article class="surface" id="details">More information</article></details>
+<dialog><article class="surface" id="dialog">Dialog content</article></dialog>
+<article id="pseudo" hidden>Pseudo-element edge</article>
+<article id="shadow" hidden>Inset edge</article>
+<div id="unmeasured" hidden>Geometry requires layout</div>
+<script>
+  history.replaceState({ panel: 1 }, "", "./other-path?panel=1");
+  history.pushState({ panel: 2 }, "", "./other-path?panel=2#panel");
+</script>

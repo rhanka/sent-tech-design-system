@@ -10,7 +10,7 @@ import { audit } from "./engine/run.js";
 import { heuristicReview } from "./engine/heuristics.js";
 import { openDom } from "./engine/openDom.js";
 import { visualAudit, VisualAuditDependencyError } from "./engine/visualAudit.js";
-import { parityAudit } from "./engine/parityAudit.js";
+import { auditSideRails } from "./engine/sideRailAudit.js";
 import { defaultRules } from "./rules/index.js";
 import type { AuditTarget, Finding, VisualAuditReport, VisualLocale, ParityAuditReport } from "./types.js";
 
@@ -319,6 +319,7 @@ function printCheckHelp() {
     `  --human, --heuristics Revue heuristique déterministe (charge, structure, a11y), sans IA.\n` +
     `  --fail-under <score>  Gate qualité 0-100; supporte un dossier HTML statique en mode technique.\n` +
     `  --warn-only <ids>     Règles (séparées par des virgules) rapportées dans \`warnings\`, hors score et hors code retour.\n` +
+    `  --no-side-rails      Check rendered local HTML for side bars on rounded surfaces.\n` +
     `  --personas            Non supporté en V1; retourne une erreur explicite.\n` +
     `  -h, --help            Affiche cette aide.\n\n` +
     `\x1b[1mEXEMPLES\x1b[0m\n` +
@@ -907,7 +908,7 @@ async function handleCheck(args: string[]) {
   const warnOnly = parsedWarnOnly.warnOnly;
   const technicalFlags = new Set(["--tech", "--technical"]);
   const humanFlags = new Set(["--human", "--heuristics"]);
-  const allowedFlags = new Set([...technicalFlags, ...humanFlags, "--personas", "--fail-under", "--warn-only"]);
+  const allowedFlags = new Set([...technicalFlags, ...humanFlags, "--personas", "--fail-under", "--warn-only", "--no-side-rails"]);
   const flags = args.filter((arg) => arg.startsWith("-"));
   const unknownFlag = flags.find((arg) => !allowedFlags.has(arg));
   if (unknownFlag) {
@@ -935,6 +936,43 @@ async function handleCheck(args: string[]) {
       `Exemple : design check index.html --tech\n`
     );
     process.exit(2);
+  }
+
+  if (checkArgs.includes("--no-side-rails")) {
+    const targets = checkArgs.filter((arg) => !arg.startsWith("-"));
+    if (targets.length !== 1) {
+      process.stderr.write("--no-side-rails requires exactly one local HTML file or directory.\n");
+      process.exit(2);
+    }
+    if (isTechnical || isHuman || failUnder !== undefined || warnOnly) {
+      process.stderr.write("--no-side-rails cannot be combined with --tech/--technical, --human, --fail-under or --warn-only.\n");
+      process.exit(2);
+    }
+    let report: Awaited<ReturnType<typeof auditSideRails>>;
+    try {
+      report = await auditSideRails(resolve(targets[0]), ({ file, width, theme, elements, hiddenElements, states, warnings, notChecked }) => {
+        process.stderr.write(`Checked ${file} (${width} px, ${theme}, ${elements} element style inspections)\n`);
+        if (states.length > 1) process.stderr.write(`  Document states: ${states.join(", ")}\n`);
+        if (hiddenElements) process.stderr.write(`  Computed styles inspected for ${hiddenElements} hidden or boxless elements.\n`);
+        for (const warning of warnings) process.stderr.write(`  Warning: ${warning}\n`);
+        for (const item of notChecked) process.stderr.write(`  Not checked: ${item}\n`);
+      });
+    } catch (error) {
+      process.stderr.write(`Side rail check incomplete. ${String(error)}\n`);
+      process.exit(2);
+    }
+    if (report.findings.length || !report.unchecked.length) {
+      process.stderr.write(`${prettySummary(report.findings, report.durationMs)}\n`);
+    }
+    for (const { file, width, theme, reason } of report.unchecked) {
+      const context = width === undefined ? "" : ` (${width} px, ${theme})`;
+      process.stderr.write(`Not checked: ${file}${context}. ${reason}\n`);
+    }
+    await Promise.all([
+      new Promise<void>((done) => process.stdout.write(`${JSON.stringify(report, null, 2)}\n`, () => done())),
+      new Promise<void>((done) => process.stderr.write("", () => done()))
+    ]);
+    process.exit(report.unchecked.length ? 2 : report.findings.length ? 1 : 0);
   }
 
   const targetRaw = checkArgs.find(arg => !arg.startsWith("-"));
@@ -1320,6 +1358,7 @@ async function handleAuditParity(args: string[]) {
 
   let report: ParityAuditReport;
   try {
+    const { parityAudit } = await import("./engine/parityAudit.js");
     report = await parityAudit({ siteDir, baseUrl, outDir, locale, pages, threshold, headful });
   } catch (error) {
     if (error instanceof VisualAuditDependencyError) {

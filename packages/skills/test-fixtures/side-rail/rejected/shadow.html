@@ -1,0 +1,8 @@
+<!doctype html>
+<aside id="host"></aside>
+<script>
+  document.querySelector("#host").attachShadow({ mode: "open" }).innerHTML = `
+    <style>#shadow { border-left: 5px solid red; border-radius: 8px; }</style>
+    <article id="shadow">Shadow surface</article>
+  `;
+</script>

@@ -1,0 +1,10 @@
+<!doctype html>
+<main>Ready</main>
+<script>
+  let frame = 0;
+  function tick() {
+    document.querySelector("main").dataset.frame = ++frame;
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+</script>

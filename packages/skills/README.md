@@ -37,6 +37,73 @@ Code retour :
 - avec `--fail-under`, `0` quand le score est supérieur ou égal au seuil, `1` sinon
 - `2` en cas d’erreur d’exécution
 
+## Block side bars on rounded surfaces before publishing
+
+```bash
+design check ./path/to/built-html --no-side-rails
+```
+
+Pass a local HTML file or a directory of built pages. The gate uses Chromium
+via `playwright-core` and checks each page at 390 and 1440 CSS px in light and
+dark mode. It emulates the color scheme, sets existing `data-theme` and
+`data-color-mode` attributes, and toggles `dark` on the document root. It runs
+scripts and includes open shadow roots. For a single file,
+its containing directory is the web root. Pass the build directory when assets
+are shared across pages. From a local build, run
+`node packages/skills/dist/cli.js check ./path/to/built-html --no-side-rails`.
+
+The gate flags a thick vertical side touching a rounded corner, including on
+design system components. Alert, Quote and DiagramCard pass with their shipped
+square corners. Use a Card or Alert without a side bar and show state with a
+badge or an icon.
+
+Exit 0 means all scheduled views completed without a finding. Exit 1 means
+the completed check found side bars. Exit 2 means at least one scheduled view
+or input could not be checked. The gate continues through the directory and
+lists both findings and incomplete views, with findings first in the summary.
+Findings name the file, rendered selector and source line where available.
+Same-document hash and history changes are allowed. Resource and script errors
+on a page that rendered are printed as warnings.
+
+Install the optional peer and, if needed, its Chromium browser:
+
+```bash
+npm install --save-dev playwright-core@^1.60.0
+npx playwright-core install chromium
+```
+
+The gate waits up to two seconds for the load event after the document commits,
+then up to one second for fonts and two animation frames without DOM changes.
+After the first inspection of each view, it watches the DOM for 1.5 seconds
+and inspects once more if it observes changes. Views still changing near the
+end of that window include a `Not checked` entry.
+It checks one-sided borders and horizontal inset shadows, single horizontal
+hard-stop gradient stripes, and full-height child or edge-positioned pseudo bars
+in rounded containers that clip their contents. Child bars can sit inside
+`display: contents` wrappers. For content hidden at first paint, it checks
+computed borders and inset shadows, including those on pseudo-elements. On
+pages with a URL fragment, the gate tries one Right Arrow advance and inspects
+the resulting state if the URL changes within the same document.
+
+### Not checked
+
+- Content mounted or restyled after the 1.5-second observation window,
+  including fetch- or timer-delayed updates. The observation detects DOM
+  changes and stylesheet loads, so CSS-only changes without either signal
+  may also be missed.
+
+- Stripes inside deeper wrappers that create boxes, in rounded containers
+  without clipping, or that cover only part of the side. Layered or explicitly
+  sized background stripes, inset shadows with vertical offsets, border images,
+  and bars drawn inside SVG or canvas are outside the detection rules.
+- Geometry that requires a hidden element to be laid out and uninstantiated
+  templates are listed under `Not checked` per view. Closed shadow roots,
+  scroll-triggered content, other interaction states and widths between the
+  two samples are outside the scheduled views.
+- Directory scans list symlinked HTML files and directories as incomplete.
+  Pass the resolved target directly to check it. Findings in script-capable
+  documents, frames and shadow DOM use rendered selectors without source lines.
+
 ## Audit visuel headless (`audit:visual`)
 
 `design audit` est **statique** (JSDOM, aucun layout calculé) : il ne voit pas les bugs **visuels**.
@@ -52,7 +119,7 @@ design audit:visual apps/docs/build --locale fr
 design audit:visual https://docs.example.com --pages button --fail-under 80
 ```
 
-Prérequis : `playwright-core` (devDependency, chargée dynamiquement) **et** un Chrome/Chromium système. `playwright-core` ne télécharge aucun navigateur — l'audit utilise le Chrome système (`google-chrome`/`chromium`), auto-détecté :
+Prérequis : `playwright-core` (dépendance pair optionnelle, chargée dynamiquement) **et** Chromium. Chromium installé par Playwright est utilisé en priorité, puis Chrome/Chromium système (`google-chrome`/`chromium`), auto-détecté :
 
 ```bash
 # Chrome/Chromium déjà présent sur la plupart des postes et runners CI.

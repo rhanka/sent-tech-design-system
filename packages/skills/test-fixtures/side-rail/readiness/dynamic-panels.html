@@ -1,0 +1,14 @@
+<!doctype html>
+<style>
+  .surface { border-inline-start: 4px solid teal; border-radius: 6px; }
+</style>
+<main>Overview</main>
+<script>
+  history.replaceState(null, "", "#overview");
+  addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowRight") return;
+    history.replaceState(null, "", "#example");
+    document.querySelector("main").innerHTML =
+      '<article class="surface" id="example-panel">Example</article>';
+  });
+</script>

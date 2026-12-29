@@ -1,0 +1,2 @@
+@import "imported.css";
+.linked { border-right: 4px dashed purple; border-radius: 8px; }
