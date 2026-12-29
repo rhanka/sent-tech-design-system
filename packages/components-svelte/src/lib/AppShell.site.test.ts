@@ -41,6 +41,13 @@ describe("AppShell site — headerBackground (additive SiteConfig v1)", () => {
     expect(header.hasAttribute("data-st-header-background")).toBe(false);
   });
 
+  it("passes preserve to its site Header", () => {
+    const { container } = render(AppShell, {
+      props: { config: baseConfig(), hostMode: "preserve" },
+    });
+    expect(container.querySelector("header.st-shell")?.classList.contains("st-header--preserve")).toBe(true);
+  });
+
   it("starts over the hero, then switches to the solid layer past the threshold", async () => {
     const { container } = render(AppShell, {
       props: { config: baseConfig({ headerBackground: { mode: "hero-transparent" } }) }

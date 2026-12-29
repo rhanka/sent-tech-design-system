@@ -19,7 +19,6 @@ export type HeaderProps = {
   account?: HeaderAccount;
   sticky?: boolean;
   hostMode?: HostMode;
-  id?: string;
   label?: string;
   compact?: boolean;
   class?: string;
@@ -37,11 +36,10 @@ export function deriveInitials(name?: string): string {
 
 @Component({
   selector: "st-header",
-  host: { "[attr.id]": "null" },
   standalone: true,
   styles: [".st-header__actions:empty { display: none; }"],
   template: `
-    <header #bar [attr.data-st-component]="componentName" [class]="hostClass" [attr.aria-label]="label" [attr.id]="id">
+    <header #bar [attr.data-st-component]="componentName" [class]="hostClass" [attr.aria-label]="label">
       <div class="st-header__leading">
         @if (brand) {
           <a class="st-header__logo" href="/">{{ brand }}</a>
@@ -79,7 +77,6 @@ export class Header implements OnChanges, AfterViewChecked, OnDestroy {
   @NgInput() account?: HeaderAccount;
   @NgInput() sticky?: boolean;
   @NgInput() hostMode: HostMode = "auto";
-  @NgInput() id?: string;
   @NgInput() label?: string;
   @NgInput() compact = false;
   @NgInput("class") classInput?: string;
@@ -98,8 +95,10 @@ export class Header implements OnChanges, AfterViewChecked, OnDestroy {
   ngAfterViewChecked() {
     if (!this.browser || !this.bar) return;
     this.binding ??= bindHeader(this.bar.nativeElement);
-    this.hasProjection = Boolean(this.projectedActions?.nativeElement.childElementCount ||
-      this.projectedContent?.nativeElement.childElementCount);
+    this.hasProjection = [this.projectedActions, this.projectedContent].some((projection) => {
+      const element = projection?.nativeElement;
+      return element?.childElementCount || element?.textContent?.trim();
+    });
     this.updateHost();
   }
 

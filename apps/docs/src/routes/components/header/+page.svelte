@@ -121,14 +121,15 @@
     </p>
     <p>
       Si la première barre quitte le document, une autre barre déjà montée peut prendre
-      le relais lors de sa prochaine mise à jour. Dans Svelte, cette mise à jour doit
-      modifier le mode ou la présence de contenu transmis à l’action.
+      le relais automatiquement. Le mode <code>preserve</code> est aussi disponible
+      sur la variante site de l’AppShell Svelte.
     </p>
     <p>
       <strong>Changements de comportement.</strong> Le contenu enfant s’affiche en dernier
       dans React et Preact, comme le slot par défaut dans Vue et la projection par défaut
-      dans Angular. Dans Angular, l’attribut <code>id</code> identifie désormais le
-      <code>&lt;header&gt;</code> interne de <code>&lt;st-header&gt;</code>.
+      dans Angular, y compris sur une page autonome. Dans Angular, l’attribut <code>id</code>
+      identifie <code>&lt;st-header&gt;</code>. Le bouton référence un identifiant généré
+      pour le <code>&lt;header&gt;</code> interne.
     </p>
   </section>
   <section class="docs-section">

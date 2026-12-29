@@ -3,7 +3,9 @@
 ## Unreleased — Header in hosted pages
 
 - In Svelte, React, Preact, Vue and Angular, Header can fold when a compatible host pins its own bar. The page button opens the page navigation, actions and account. The Header includes the shared host controller in all five packages.
-- Header now renders children after the account in React and Preact, and renders default slot content in Vue and Angular. Angular applies the supplied `id` to the inner `<header>`, which the page button references.
+- Header renders previously discarded children in React and Preact and default content in Vue and Angular, including on standalone pages. In Angular, text-only projection makes the page button available, and an author-supplied `id` identifies `<st-header>`.
+- A direct frame without a compatible host shows the full bar after about 120 ms. The focused control is restored when the bar returns and focus is still on the body.
+- Svelte's site AppShell accepts `hostMode="preserve"` and uses the Header sheet's positioning and colors over a transparent hero.
 
 ## Unreleased — DiagramView and diagram display sizes
 

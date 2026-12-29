@@ -16,7 +16,7 @@ const Consumer = Component({
   template: `
     <st-header id="guide" title="Guide" [navigation]="[]" [hostMode]="hostMode">
       @if (actions) { <input slot="actions" aria-label="Search guide"> }
-      @if (children) { <span>Guide contents</span> }
+      {{ children ? "Guide contents" : "" }}
     </st-header>
   `,
 })(class Consumer {
@@ -63,7 +63,9 @@ it("reads projection after the view check and folds the inner header", async () 
 
   fixture.instance.actions = true;
   fixture.changeDetectorRef.detectChanges();
-  expect(trigger()?.getAttribute("aria-controls")).toBe("guide");
+  expect(trigger()?.getAttribute("aria-controls")).toBe(header.id);
+  expect(header.id).toMatch(/^st-page-header-/);
+  expect(host.querySelector("st-header")?.id).toBe("guide");
   expect(host.querySelectorAll("#guide")).toHaveLength(1);
   const field = host.querySelector("input")!;
   expect(field.closest(".st-header__actions")).not.toBeNull();
@@ -90,7 +92,11 @@ it("reads projection after the view check and folds the inner header", async () 
   fixture.instance.hostMode = "auto";
   fixture.changeDetectorRef.detectChanges();
   expect(trigger()).not.toBeNull();
-  expect(host.querySelector(".st-header__content")?.textContent).toBe("Guide contents");
+  const content = host.querySelector(".st-header__content")!;
+  expect(content.childElementCount).toBe(0);
+  expect(content.textContent?.trim()).toBe("Guide contents");
+  trigger()!.click();
+  expect(header.dataset.stHeaderView).toBe("sheet");
   fixture.destroy();
   expect(trigger()).toBeNull();
   expect(unsubscribe).toHaveBeenCalledTimes(2);

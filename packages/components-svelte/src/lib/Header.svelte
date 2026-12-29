@@ -269,9 +269,11 @@
   .st-header__account-trigger:hover,
   .st-header__account-trigger:focus-visible {
     background: var(--st-component-control-hoverBackground, var(--st-semantic-surface-subtle));
+    border-color: var(--st-semantic-border-interactive, var(--st-semantic-action-primary));
+    outline: none;
   }
 
-  .st-header__account-trigger:focus-visible {
+  .st-header[data-st-header-view="sheet"] .st-header__account-trigger:focus-visible {
     outline: 2px solid var(--st-semantic-border-interactive, currentColor);
     outline-offset: 2px;
   }

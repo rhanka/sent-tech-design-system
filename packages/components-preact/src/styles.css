@@ -2215,7 +2215,7 @@ button.st-appChrome__drawerLink {
    Header FIXE (le hero passe dessous). Défilé : surface ~95 % + flou + ombre
    medium. Au-dessus du hero : transparent, logo passé en blanc, texte et
    contrôles en `text-inverse`. Mêmes typo/layout dans les deux états. */
-.st-shell.st-header.st-shell--heroTransparent {
+.st-shell.st-header.st-shell--heroTransparent:where(:not([data-st-header-view="sheet"])) {
   inset-block-start: 0;
   inset-inline: 0;
   position: fixed;
@@ -2224,7 +2224,7 @@ button.st-appChrome__drawerLink {
     border-color var(--st-motion-normal, 200ms) ease,
     box-shadow var(--st-motion-normal, 200ms) ease;
 }
-.st-shell.st-header.st-shell--heroTransparent:not(.st-shell--overHero) {
+.st-shell.st-header.st-shell--heroTransparent:where(:not([data-st-header-view="sheet"])):not(.st-shell--overHero) {
   -webkit-backdrop-filter: blur(var(--st-component-header-backdropBlur, 12px));
   backdrop-filter: blur(var(--st-component-header-backdropBlur, 12px));
   background: var(
@@ -2233,30 +2233,30 @@ button.st-appChrome__drawerLink {
   );
   box-shadow: var(--st-component-header-scrolledShadow, var(--st-shadow-medium, 0 8px 24px rgb(15 23 42 / 0.12)));
 }
-.st-shell.st-header.st-shell--overHero {
+.st-shell.st-header.st-shell--overHero:where(:not([data-st-header-view="sheet"])) {
   background: transparent;
   border-bottom-color: transparent;
   box-shadow: none;
   color: var(--st-semantic-text-inverse, #ffffff);
 }
-.st-shell--overHero .st-shell__brandMark { filter: brightness(0) invert(1); }
-.st-shell--overHero .st-shell__brandName,
-.st-shell--overHero .st-shell__brandProduct,
-.st-shell--overHero .st-shell__navLink,
-.st-shell--overHero .st-shell__navLink[aria-current="page"] {
+.st-shell--overHero:where(:not([data-st-header-view="sheet"])) .st-shell__brandMark { filter: brightness(0) invert(1); }
+.st-shell--overHero:where(:not([data-st-header-view="sheet"])) .st-shell__brandName,
+.st-shell--overHero:where(:not([data-st-header-view="sheet"])) .st-shell__brandProduct,
+.st-shell--overHero:where(:not([data-st-header-view="sheet"])) .st-shell__navLink,
+.st-shell--overHero:where(:not([data-st-header-view="sheet"])) .st-shell__navLink[aria-current="page"] {
   color: var(--st-semantic-text-inverse, #ffffff);
 }
-.st-shell--overHero .st-shell__navLink:hover {
+.st-shell--overHero:where(:not([data-st-header-view="sheet"])) .st-shell__navLink:hover {
   background: color-mix(in srgb, var(--st-semantic-text-inverse, #ffffff) 12%, transparent);
 }
-.st-shell.st-shell--overHero .st-button,
-.st-shell.st-shell--overHero .st-iconButton {
+.st-shell.st-shell--overHero:where(:not([data-st-header-view="sheet"])) .st-button,
+.st-shell.st-shell--overHero:where(:not([data-st-header-view="sheet"])) .st-iconButton {
   background: transparent;
   border-color: transparent;
   color: var(--st-semantic-text-inverse, #ffffff);
 }
-.st-shell.st-shell--overHero .st-button:hover,
-.st-shell.st-shell--overHero .st-iconButton:hover {
+.st-shell.st-shell--overHero:where(:not([data-st-header-view="sheet"])) .st-button:hover,
+.st-shell.st-shell--overHero:where(:not([data-st-header-view="sheet"])) .st-iconButton:hover {
   background: color-mix(in srgb, var(--st-semantic-text-inverse, #ffffff) 12%, transparent);
 }
 
@@ -10273,9 +10273,11 @@ button.st-appChrome__drawerLink {
 .st-header__account-trigger:hover,
 .st-header__account-trigger:focus-visible {
   background: var(--st-component-control-hoverBackground, var(--st-semantic-surface-subtle));
+  border-color: var(--st-semantic-border-interactive, var(--st-semantic-action-primary));
+  outline: none;
 }
 
-.st-header__account-trigger:focus-visible {
+.st-header[data-st-header-view="sheet"] .st-header__account-trigger:focus-visible {
   outline: 2px solid var(--st-semantic-border-interactive, currentColor);
   outline-offset: 2px;
 }

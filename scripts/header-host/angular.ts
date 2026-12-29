@@ -19,7 +19,7 @@ interface Options {
   imports: [Header],
   template: `
     @for (key of settings.hidden ? [] : [settings.key]; track key) {
-    <st-header [id]="settings.id" brand="DS" title="Field guide"
+    <st-header [attr.id]="settings.id" brand="DS" title="Field guide"
       [sticky]="settings.sticky" [hostMode]="settings.hostMode"
       [navigation]="settings.content === 'all' ? navigation : []"
       [account]="settings.content === 'account' ? account : undefined">
