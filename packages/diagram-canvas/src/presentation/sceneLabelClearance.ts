@@ -635,6 +635,7 @@ function combBranches(route: LabelRoute, other: LabelRoute): Rect[] {
 export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence: string; readonly onRoute?: true }>(
   choices: readonly T[], route: LabelRoute, routes: readonly LabelRoute[], shapes: readonly Rect[],
   zoom: number, cornerRadius: number, minClearance: number, fallback: boolean,
+  headsAndPills: readonly Rect[],
 ): T | undefined {
   const neighbours = routes.filter(other => other !== route);
   const foreign = neighbours.flatMap(other => routeBounds(other.points, cornerRadius, other.extraMargin));
@@ -646,19 +647,22 @@ export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence:
   const onRouteInk = route.combCarrier === undefined ? foreign : neighbours.flatMap(other =>
     route.combCarrier === other.combCarrier ? combBranches(route, other)
       : routeBounds(other.points, cornerRadius, other.extraMargin));
-  const obstacles = [...shapes, ...onRouteInk];
+  // Heads and pills are also in shapes. In the relaxed R7 pass they need extra padding.
+  const protectedBoxes = route.leaderClearance === undefined ? [] : headsAndPills;
+  const protectedClearance = Math.max(5, minClearance);
+  const obstacles = [...shapes, ...padBoxes(protectedBoxes, protectedClearance - minClearance), ...onRouteInk];
+  const relaxedBlockers = [...shapes, ...padBoxes(protectedBoxes, protectedClearance - 0.25)];
   const leavesInk = (box: Rect) => leavesVisibleShaft(route.paintPoints, box, minClearance);
-  const seatShaft = (clearance: number, blockers: readonly Rect[], compact = false) => {
+  const seatShaft = (clearance: number, blockers: readonly Rect[], slide = false) => {
     for (const choice of choices) {
-      const size = compact ? { ...choice.box, width: choice.box.width - 2 } : choice.box;
-      const box = (compact ? undefined : pack(size, route.paintPoints, blockers, clearance, leavesInk))
-        ?? (clearance === minClearance || compact ? pack(size, route.paintPoints, blockers, clearance, leavesInk, false) : undefined);
+      const box = (slide ? undefined : pack(choice.box, route.paintPoints, blockers, clearance, leavesInk))
+        ?? (clearance === minClearance || slide ? pack(choice.box, route.paintPoints, blockers, clearance, leavesInk, false) : undefined);
       if (box) return { ...choice, box, onRoute: true as const };
     }
     return undefined;
   };
   const onRoute = seatShaft(minClearance, obstacles) ?? (route.leaderClearance === undefined ? undefined
-    : seatShaft(0.25, [...shapes, ...padBoxes(onRouteInk, minClearance - 0.25)], true));
+    : seatShaft(0.25, [...relaxedBlockers, ...padBoxes(onRouteInk, minClearance - 0.25)], true));
   if (onRoute) return onRoute;
   const leaderBlockers = leaderObstacles(route, routes, shapes);
   const startGap = route.extraMargin + (route.leaderClearance ?? 0.5);
@@ -706,14 +710,18 @@ export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence:
     }
     return best;
   };
-  const paddedInk = [...shapes, ...padBoxes(foreign, minClearance), ...own];
+  const paddedInk = [...relaxedBlockers, ...padBoxes(foreign, minClearance), ...own];
   let clear = beside(40, paddedInk);
   if (route.leaderClearance === undefined) {
     const clearGap = clear ? polylineLength(clear.leader) * zoom : 40;
-    if (clearGap > 8) clear = beside(clearGap, [...shapes, ...own]) ?? clear;
+    if (clearGap > 8) clear = beside(clearGap, [...relaxedBlockers, ...own]) ?? clear;
   }
   if (clear) return clear;
-  if (fallback) return seatShaft(0.25, obstacles) ?? attachPortraitLabels(choices.slice(0, 1), routes, shapes, 0.25, cornerRadius, undefined, true)[0];
+  if (fallback) {
+    const placed = seatShaft(0.25, [...relaxedBlockers, ...onRouteInk])
+      ?? attachPortraitLabels(choices.slice(0, 1), routes, relaxedBlockers, 0.25, cornerRadius, undefined, true)[0];
+    if (placed && !protectedBoxes.some(box => rectsIntersect(box, pad(placed.box, protectedClearance)))) return placed;
+  }
 }
 
 /** Keep portrait pills on their carrier where there is room for the pill and

@@ -167,7 +167,7 @@ export function connectorCornerBounds(
  * dock and the last point is always the exact end dock.
  */
 export function parseConnectorPath(d: string): readonly Vec2[] {
-  const tokens = d.match(/[MLQ]|[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi);
+  const tokens = d.match(/[a-z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi);
   if (tokens === null) return [];
   const out: Vec2[] = [];
   let index = 0;
@@ -177,7 +177,8 @@ export function parseConnectorPath(d: string): readonly Vec2[] {
 
   while (index < tokens.length) {
     const token = tokens[index]!;
-    if (/^[MLQ]$/i.test(token)) {
+    if (/^[a-z]$/i.test(token)) {
+      if (!/^[MLQ]$/i.test(token)) break;
       command = token.toUpperCase();
       index += 1;
       continue;

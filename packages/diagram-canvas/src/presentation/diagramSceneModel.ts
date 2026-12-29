@@ -1491,8 +1491,8 @@ export function resolveSceneAtZoom(
     ...blockers,
     ...(interiorLegendRect === undefined ? [] : [interiorLegendRect]),
     ...badges.map(badge => badge.box),
-    ...edges.flatMap(edge => edge.arrows.map(arrow => arrow.box)),
   ];
+  const arrows = edges.flatMap(edge => edge.arrows.map(arrow => arrow.box));
   // Prefer on-route positions inside the stacked phone column.
   const clearLimit = result.fit.phone ? bounds : undefined;
   const pillPadding = margin / 2 * (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE;
@@ -1525,7 +1525,7 @@ export function resolveSceneAtZoom(
     // Link labels are placed on their own routes even in portrait: parallel
     // labelled links need their tracks spread before a pill fits on each one,
     // and the shared-lane shortcut of the wide path would hide that geometry.
-    const shapes = [...labelBlockers, ...connectorCutouts];
+    const shapes = [...labelBlockers, ...arrows, ...connectorCutouts];
     const placementOptions = {
       limit: clearLimit,
       routeSpacing: result.routeSpacing?.routeSpacing,
@@ -1590,7 +1590,8 @@ export function resolveSceneAtZoom(
     ? Math.max(0, connectorStrokeWidth(edge, strokeMetrics) - baseLinkStrokeWidth) / (2 * clearanceZoom)
     : 0;
   const edgeByOcc = new Map(edges.map(edge => [edge.occurrence, edge]));
-  const allBlockers = [...labelBlockers, ...edges.flatMap(edge => edge.head === undefined ? [] : [edge.head.box])];
+  const heads = arrows.concat(edges.flatMap(edge => edge.head === undefined ? [] : [edge.head.box]));
+  const allBlockers = [...labelBlockers, ...heads];
   // A planned pill is final geometry: an ERD pill (DESIGN-r2 §6.1), and a flow
   // whose layout anchored its own pills on their edge (wrapped process), both
   // keep the layout's boxes, since the paint-time clearing would push them
@@ -1609,7 +1610,7 @@ export function resolveSceneAtZoom(
       extraMargin: routeExtraMargin(edge),
     })), allBlockers, paintClearance, cornerRadius, bounds)
     : clearSceneLabels(labels, edges.map(edge => edge.points), allBlockers, paintClearance,
-      cornerRadius, r7Connectors ? edges.map(routeExtraMargin) : undefined, clearLimit));
+      r7Connectors ? cornerRadius : 0, r7Connectors ? edges.map(routeExtraMargin) : undefined, clearLimit));
   const captionLabels = captions.size
     ? archimateCaptions(captions, edges, nodes, cleared, edgeLabelMeasure, labelScale, cornerRadius)
     : [];
@@ -1769,17 +1770,32 @@ export function resolveSceneAtZoom(
     });
     const footprint = (label: SceneLabelModel) => label.leader
       ? [label.box, expandRect(rectFromPoints(label.leader)!, 0.25)] : [label.box];
-    const kept = shapes.concat(clearedLabels.flatMap((label, index) => repairs[index] ? [] : footprint(label)));
-    clearedLabels = clearedLabels.map((label, index) => {
-      const repair = repairs[index];
-      if (!repair) return label;
-      const candidate = placeFixedRouteLabel<SceneLabelModel>(repair.choices, repair.route, routes, kept,
-        clearanceZoom, cornerRadius, margin, repair.split);
-      const placed = candidate && (repair.split || !label.leader || polylineLength(candidate.leader) < polylineLength(label.leader))
-        ? candidate : label;
-      kept.push(...footprint(placed));
-      return placed;
-    });
+    const untouched = clearedLabels.filter((_, index) => !repairs[index]);
+    let retry = false;
+    const repairLabels = (reservePending: boolean) => {
+      const kept = shapes.concat(untouched.flatMap(footprint));
+      const headsAndPills = heads.concat(untouched.map(label => label.box));
+      const pending = reservePending ? clearedLabels.flatMap((label, i) => repairs[i] ? [label.box] : []) : [];
+      const moved: Rect[] = [];
+      return clearedLabels.map((label, index) => {
+        const repair = repairs[index];
+        if (!repair) return label;
+        pending.shift();
+        const candidate = placeFixedRouteLabel<SceneLabelModel>(repair.choices, repair.route, routes,
+          kept.concat(pending), clearanceZoom, cornerRadius, margin, repair.split, headsAndPills.concat(pending));
+        const placed = candidate && !pending.some(box => rectsIntersect(candidate.box, box))
+          && (repair.split || !label.leader || polylineLength(candidate.leader) < polylineLength(label.leader))
+          ? candidate : label;
+        if (placed !== label) moved.push(placed.box);
+        else retry ||= moved.some(box => rectsIntersect(label.box, box));
+        kept.push(...footprint(placed));
+        headsAndPills.push(placed.box);
+        return placed;
+      });
+    };
+    // Reserve old boxes only if a refused repair would overlap an earlier move.
+    const repaired = repairLabels(false);
+    clearedLabels = retry ? repairLabels(true) : repaired;
     if (placement) placement.repair = { key: repairKey, measure: input.measureLines, labels: clearedLabels };
   }
   if (result.fit.narrowCards) {
