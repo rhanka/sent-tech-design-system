@@ -50,7 +50,7 @@ try {
 
   const page = await browser.newPage({ offline: !source, reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
   const waitForLayout = () => page.locator(figure + '-viewport[aria-busy="false"]').waitFor();
-  const inspect = (name, fitted = true) => page.locator(figure).evaluate((fig, { name, fitted }) => {
+  const inspect = (fitted = true) => page.locator(figure).evaluate((fig, fitted) => {
     const rect = el => el.getBoundingClientRect().toJSON();
     const takeRects = selector => [...fig.querySelectorAll(selector)].map(rect);
     const viewport = rect(fig.querySelector(".st-diagramSceneFigure-viewport"));
@@ -69,11 +69,26 @@ try {
       whiteSpace: getComputedStyle(el).whiteSpace,
       onRoute: el.hasAttribute("data-on-route"),
     }));
-    const issues = list.flatMap(({ rect, spans, onRoute, lines }, index) => {
+    const issues = list.flatMap(({ id, rect, spans, onRoute, lines }, index) => {
       const result = [];
       const zoom = Number(fig.dataset.zoom);
       if (spans.some(span => span.width + 12 * zoom > rect.width + 0.25)) result.push("missing label padding");
-      if (!onRoute && name === "small") result.push("label off route");
+      if (!onRoute && lines.length) {
+        const leader = fig.querySelector('[data-scene-leader="' + CSS.escape(id) + '"]');
+        const shaft = fig.querySelector('[data-scene-edge="' + CSS.escape(id) + '"]');
+        if (!leader || !shaft) result.push("label detached from its arrow");
+        else {
+          const point = (path, offset) => path.getPointAtLength(offset).matrixTransform(path.getScreenCTM());
+          const start = point(leader, 0), end = point(leader, leader.getTotalLength());
+          const length = shaft.getTotalLength();
+          const steps = Math.max(1, Math.ceil(length * zoom));
+          const reachesShaft = Array.from({ length: steps + 1 }, (_, step) => point(shaft, length * step / steps))
+            .some(sample => Math.hypot(sample.x - start.x, sample.y - start.y) <= 1);
+          const reachesLabel = end.x >= rect.left - 1 && end.x <= rect.right + 1
+            && end.y >= rect.top - 1 && end.y <= rect.bottom + 1;
+          if (!reachesShaft || !reachesLabel) result.push("invalid label leader");
+        }
+      }
       if ([...blockers, ...list.slice(0, index).map(label => label.rect)].some(box => overlaps(rect, box))) result.push("label overlap");
       if (fitted && (rect.x < viewport.x - 1 || rect.right > viewport.right + 1
         || rect.y < viewport.y - 1 || rect.bottom > viewport.bottom + 1)) result.push("label outside fitted drawing");
@@ -89,7 +104,7 @@ try {
       routes: [...fig.querySelectorAll("svg path[data-scene-edge]")].map(el => el.getAttribute("d")),
       issues,
     };
-  }, { name, fitted });
+  }, fitted);
   page.on("pageerror", error => console.error(error));
   page.on("console", message => { if (message.type() === "error") console.error(message.text()); });
   for (const name of ["small", "banks", "slash"]) {
@@ -112,7 +127,7 @@ try {
       }
       await page.evaluate(async () => { await document.fonts.ready; });
       await waitForLayout();
-      const result = await inspect(name);
+      const result = await inspect();
       measurements[name + "-" + width] = result;
       const expected = labels.map(tokens).sort();
       const actual = result.labels.map(x => tokens(x.lines.join(" "))).sort();
@@ -132,7 +147,7 @@ try {
           await waitForLayout();
         }
         assert.equal(await page.locator(figure).getAttribute("data-zoom-readout"), "100");
-        const fullscreen = await inspect(name, false);
+        const fullscreen = await inspect(false);
         assert.deepEqual(fullscreen.labels.map(pill => tokens(pill.lines.join(" "))).sort(), expected);
         failures.push(...fullscreen.issues.map(issue => name + " fullscreen: " + issue));
         await page.locator(figure + "-fullscreen").first().click();
@@ -146,7 +161,7 @@ try {
           [...row.querySelectorAll("span")].map(span => span.textContent).join(" ")));
         assert.deepEqual(rowLines.map(tokens).sort(),
           (name === "banks" ? ["cible", "compare", "propose", "recadre"] : ["Confirme le relevé", slashLabel]).map(tokens).sort());
-        const folded = await inspect(name);
+        const folded = await inspect();
         failures.push(...folded.issues.map(issue => name + " " + width + " folded: " + issue));
       }
     }
