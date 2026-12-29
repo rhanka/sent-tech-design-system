@@ -1,0 +1,15 @@
+<!doctype html>
+<main>Ready</main>
+<script>
+  const url = location.href;
+  setInterval(() => fetch(url), 80);
+  addEventListener("load", () => {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const panel = document.createElement("article");
+      panel.id = "after-frames";
+      panel.textContent = "Added after load";
+      panel.style.cssText = "border-left: 5px solid teal; border-radius: 6px";
+      document.body.append(panel);
+    }));
+  });
+</script>

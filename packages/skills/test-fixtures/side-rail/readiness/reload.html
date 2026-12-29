@@ -1,0 +1,8 @@
+<!doctype html>
+<main>Ready</main>
+<script>
+  if (!sessionStorage.getItem("reloaded")) {
+    sessionStorage.setItem("reloaded", "yes");
+    addEventListener("load", () => requestAnimationFrame(() => location.reload()));
+  }
+</script>
