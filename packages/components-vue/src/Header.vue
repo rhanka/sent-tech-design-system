@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { scalarContent } from './slotContent.js';
-import { computed, useSlots, useAttrs } from 'vue';
+import { computed, onMounted, onUpdated, onBeforeUnmount, ref, useSlots, useAttrs } from 'vue';
 import { classNames } from './classNames.js';
+import { bindHeader, type HostMode } from './header-host.js';
 export type HeaderNavItem = {
   /** @slot nav-label */
   label?: string | number; href: string };
@@ -17,6 +18,7 @@ export type HeaderProps = {
   navItems?: HeaderNavItem[];
   account?: HeaderAccount;
   sticky?: boolean;
+  hostMode?: HostMode;
   class?: string;
 };
 import { deriveInitials } from './header-initials.js';
@@ -28,24 +30,40 @@ const props = withDefaults(defineProps<HeaderProps>(), {
   navItems: undefined,
   account: undefined,
   sticky: false,
+  hostMode: 'auto',
   class: undefined,
 });
 const slots = useSlots();
 defineSlots<{
   brand?: () => unknown;
   title?: () => unknown;
+  actions?: () => unknown;
+  default?: () => unknown;
   'nav-label'?: (scope: { item: HeaderNavItem }) => unknown;
 }>();
 const attrs = useAttrs();
 const links = computed(() => props.navigation ?? props.navItems ?? []);
+const element = ref<HTMLElement>();
+let binding: ReturnType<typeof bindHeader>;
+function updateHost() {
+  binding?.update(props.hostMode, links.value.length > 0 || !!slots.actions || !!slots.default || !!props.account);
+}
+onMounted(() => {
+  if (element.value) binding = bindHeader(element.value);
+  updateHost();
+});
+onUpdated(updateHost);
+onBeforeUnmount(() => binding?.destroy());
 </script>
 
 <template>
   <header
+      ref="element"
       v-bind="{ ...(attrs), class: (
         classNames(
           'st-header',
           props.sticky && 'st-header--sticky',
+          props.hostMode === 'preserve' && 'st-header--preserve',
           props.class,
         )
       ) }"
@@ -79,6 +97,7 @@ const links = computed(() => props.navigation ?? props.navItems ?? []);
           ></template
         >
       </nav>
+      <div v-if="$slots.actions" class="st-header__actions"><slot name="actions" /></div>
       <template v-if="props.account"
         ><div :class="'st-header__account'">
           <span :class="'st-header__avatar st-header__avatar--initials'">{{
@@ -92,6 +111,8 @@ const links = computed(() => props.navigation ?? props.navItems ?? []);
               props.account.email
             }}</span></template
           ><template v-else></template></div></template
-      ><template v-else></template></header
+      ><template v-else></template>
+      <div v-if="$slots.default" class="st-header__content"><slot /></div>
+    </header
   >
 </template>
