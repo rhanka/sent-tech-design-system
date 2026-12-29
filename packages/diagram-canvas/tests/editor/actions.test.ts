@@ -1,9 +1,51 @@
 import { describe, expect, it } from "vitest";
-import { occurrenceRef } from "@sentropic/diagram-core";
+import { entityRef, occurrenceRef, relationRef, text } from "@sentropic/diagram-core";
 import { readJournal } from "../../src/editor/core/index.js";
 import { context, kinds } from "../../src/editor/actions.js";
 import { setup } from "./session-fixture.js";
 import { archimateDrawing, atlasDrawing } from "./action-fixture.js";
+
+async function openArchiMatePairWithUndrawnAssignment() {
+  const project = archimateDrawing();
+  const { profile } = project;
+  const view = Object.values(project.views)[0]!;
+  const actor = occurrenceRef("actor"), role = occurrenceRef("role"), assignment = occurrenceRef("assignment");
+  const actorEntity = entityRef("actor"), roleEntity = entityRef("role"), relation = relationRef("assignment");
+  const businessActive = {
+    layer: { kind: "enum", value: "business" },
+    aspect: { kind: "enum", value: "active" },
+  } as const;
+  const { open, storage } = setup({
+    ...project,
+    document: {
+      ...project.document,
+      entities: {
+        [actorEntity]: { id: actorEntity, profile, type: "business-actor", attributes: { ...businessActive, name: text("Library") } },
+        [roleEntity]: { id: roleEntity, profile, type: "business-role", attributes: { ...businessActive, name: text("Reader") } },
+      },
+      relations: {
+        [relation]: { id: relation, profile, type: "assignment", attributes: {},
+          endpoints: [{ role: "source", target: actorEntity }, { role: "target", target: roleEntity }] },
+      },
+    },
+    views: {
+      [view.viewId]: {
+        ...view,
+        entityOccurrences: {
+          [actor]: { id: actor, entity: actorEntity, geometry: { x: 20, y: 60, width: 160, height: 96 } },
+          [role]: { id: role, entity: roleEntity, geometry: { x: 540, y: 60, width: 160, height: 96 } },
+        },
+        relationOccurrences: {
+          [assignment]: { id: assignment, relation,
+            endpoints: [{ role: "source", occurrence: actor }, { role: "target", occurrence: role }] },
+        },
+      },
+    },
+  });
+  const editor = await open();
+  expect(editor.perform({ kind: "remove", id: assignment }).status).toBe("accepted");
+  return { editor, storage, role };
+}
 
 describe("DiagramView pack actions", () => {
   it("refuses an association if the pack omits the member row", async () => {
@@ -100,8 +142,8 @@ describe("DiagramView pack actions", () => {
     expect(storage.writes).toBe(1);
   });
 
-  it("checks the directed ArchiMate matrix and revalidates even undrawn incident edges", async () => {
-    const { open, storage } = setup(archimateDrawing());
+  it("checks the directed ArchiMate assignment matrix", async () => {
+    const { open } = setup(archimateDrawing());
     const editor = await open();
     expect(editor.palette()).toHaveLength(61);
     expect(editor.palette("business actor").map(i => i.id)).toEqual(["business-actor"]);
@@ -114,7 +156,10 @@ describe("DiagramView pack actions", () => {
     expect(editor.snapshot()).toEqual(draft);
     expect(editor.beginConnection("assignment", actor).status).toBe("started");
     expect(editor.finishConnection(role)).toMatchObject({ status: "accepted" });
-    expect(editor.perform({ kind: "remove", id: occurrenceRef("edit-3") }).status).toBe("accepted");
+  });
+
+  it("refuses ArchiMate type changes that invalidate an undrawn incident edge", async () => {
+    const { editor, storage, role } = await openArchiMatePairWithUndrawnAssignment();
     const hidden = editor.snapshot();
     const options = editor.changeTypes(role);
     const invalid = options.find(o => o.reasons.some(r => r.code === "invalid-incident-edge"))!;
@@ -122,7 +167,11 @@ describe("DiagramView pack actions", () => {
       .toMatchObject({ status: "refused", reason: { code: "invalid-incident-edge" } });
     expect(editor.snapshot()).toEqual(hidden);
     expect(storage.writes).toBe(0);
-    const valid = options.find(o => o.legal)!;
+  });
+
+  it("saves and reloads a legal ArchiMate type change with an undrawn incident edge", async () => {
+    const { editor, storage, role } = await openArchiMatePairWithUndrawnAssignment();
+    const valid = editor.changeTypes(role).find(o => o.legal)!;
     expect(editor.perform({ kind: "change-type", id: role, type: valid.targetType })).toMatchObject({ status: "accepted" });
     expect(editor.perform({ kind: "rename", id: role, name: "Subscriber" }).status).toBe("accepted");
     expect((await editor.save()).status).toBe("saved");
