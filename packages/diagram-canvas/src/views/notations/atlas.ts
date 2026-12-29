@@ -226,11 +226,11 @@ function sizeScene(cards: readonly Card[]): ReadonlyMap<string, Card> {
       !diagnostics.some(diagnostic => diagnostic.code === "card-overflow");
   };
   if (leaves.every(card => fits(own(card)))) return new Map();
-  const { width, height } = anatomyCardGeometry("v1");
-  return new Map(leaves.map(card => {
-    const full = { ...card, pins: { ...own(card).pins, anatomy: "v1", size: { width, height } } };
-    return [card.id, fits(full) ? full : { ...full, pins: { ...full.pins, completeText: false } }];
-  }));
+  const full = leaves.map(card => ({ ...card, pins: { ...own(card).pins, anatomy: "v1", completeText: true } }));
+  const geometry = anatomyCardGeometry("v1");
+  const height = full.reduce<number>((max, card) => Math.max(max, layoutCard(leafProps(card, undefined), cardMeasure).box.height), geometry.height);
+  const size = { width: geometry.width, height };
+  return new Map(full.map(card => [card.id, { ...card, pins: { ...card.pins, size } }]));
 }
 
 const atlasAdapter: NotationAdapter = {
