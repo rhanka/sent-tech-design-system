@@ -1,0 +1,9 @@
+<!doctype html>
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'">
+<link rel="icon" href="missing-icon.ico">
+<main>Ready</main>
+<script>
+  console.error("Optional feature unavailable");
+  fetch("https://example.invalid/optional").catch(() => {});
+  throw new Error("Optional script failed");
+</script>

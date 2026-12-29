@@ -1,0 +1,12 @@
+<!doctype html>
+<style>
+  @media (width > 48rem) {
+    @supports (border-inline-start: 4px solid red) {
+      main { container-type: inline-size; }
+      @container (width > 48rem) {
+        #wide { border-inline-start: 4px solid red; border-start-start-radius: 8px; }
+      }
+    }
+  }
+</style>
+<main><article id="wide">Wide surface</article></main>

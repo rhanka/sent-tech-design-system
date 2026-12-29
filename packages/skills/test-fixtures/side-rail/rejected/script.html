@@ -1,0 +1,8 @@
+<!doctype html>
+<main></main>
+<script>
+  document.querySelector("main").innerHTML = '<article id="injected">Injected surface</article>';
+  const style = document.createElement("style");
+  style.textContent = "#injected { border-right: 5px solid red; border-radius: 8px; }";
+  document.head.append(style);
+</script>

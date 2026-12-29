@@ -384,6 +384,7 @@ function pageCollect(opts: PageCollectOptions): PageRawFinding[] {
 // ---------------------------------------------------------------------------
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
+  ".htm": "text/html; charset=utf-8",
   ".js": "text/javascript",
   ".mjs": "text/javascript",
   ".css": "text/css",
@@ -498,6 +499,30 @@ export function detectSystemChrome(): string | undefined {
   return undefined;
 }
 
+export async function launchAuditBrowser(headful = false) {
+  let chromium: import("playwright-core").BrowserType;
+  try {
+    chromium = (await import("playwright-core")).chromium;
+  } catch {
+    throw new VisualAuditDependencyError("Browser checks require playwright-core. Run: npm install --save-dev playwright-core@^1.60.0");
+  }
+
+  // Lancement navigateur (cache Playwright, sinon Chrome système).
+  const launchOpts = { headless: !headful };
+  let browser: import("playwright-core").Browser;
+  let usedExecutable: string | undefined;
+  try {
+    browser = await chromium.launch(launchOpts);
+  } catch (err) {
+    const sys = detectSystemChrome();
+    if (!sys) throw err;
+    usedExecutable = sys;
+    browser = await chromium.launch({ ...launchOpts, executablePath: sys });
+  }
+
+  return { browser, usedExecutable };
+}
+
 function visualScore(findings: Finding[], pages: number): number {
   const weighted = findings.reduce((total, f) => {
     if (f.severity === "high") return total + 4;
@@ -514,15 +539,6 @@ function visualScore(findings: Finding[], pages: number): number {
 export async function visualAudit(options: VisualAuditOptions): Promise<VisualAuditReport> {
   const start = Date.now();
   const componentsSubpath = options.componentsSubpath ?? "components";
-
-  let chromium: import("playwright-core").BrowserType;
-  try {
-    chromium = (await import("playwright-core")).chromium;
-  } catch {
-    throw new VisualAuditDependencyError(
-      "playwright-core requis pour `audit:visual` (`npm i -D playwright-core`). Un Chrome/Chromium système est nécessaire au runtime (auto-détecté, ou via --executable-path)."
-    );
-  }
 
   // Cible : serveur statique local OU URL de base déjà servie.
   let baseUrl = options.baseUrl ? options.baseUrl.replace(/\/$/, "") : "";
@@ -564,18 +580,7 @@ export async function visualAudit(options: VisualAuditOptions): Promise<VisualAu
 
     mkdirSync(options.outDir, { recursive: true });
 
-    // Lancement navigateur (cache Playwright, sinon Chrome système).
-    const launchOpts = { headless: !options.headful };
-    let browser: import("playwright-core").Browser;
-    let usedExecutable: string | undefined;
-    try {
-      browser = await chromium.launch(launchOpts);
-    } catch (err) {
-      const sys = detectSystemChrome();
-      if (!sys) throw err;
-      usedExecutable = sys;
-      browser = await chromium.launch({ ...launchOpts, executablePath: sys });
-    }
+    const { browser, usedExecutable } = await launchAuditBrowser(options.headful);
 
     const context = await browser.newContext({
       viewport: { width: 1280, height: 900 },
