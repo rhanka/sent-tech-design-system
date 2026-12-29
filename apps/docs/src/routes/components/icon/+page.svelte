@@ -97,7 +97,26 @@
     check: { fr: "Valider, marquer comme résolu.", en: "Confirm, mark as resolved." },
     "comment-add": { fr: "Nouveau commentaire, ouvrir un fil.", en: "New comment, start a thread." },
     "panel-right": { fr: "Panneau latéral droit, vue d'ensemble.", en: "Right side panel, overview." },
-    send: { fr: "Envoyer, publier.", en: "Send, post." }
+    send: { fr: "Envoyer, publier.", en: "Send, post." },
+    // Diagram view and editing set (additive).
+    plus: { fr: "Ajouter, créer un élément.", en: "Add, create an element." },
+    list: { fr: "Afficher en liste, liste des liens.", en: "Show as a list, list of links." },
+    "undo-2": { fr: "Annuler la dernière action.", en: "Undo the last action." },
+    "redo-2": { fr: "Rétablir l'action annulée.", en: "Redo the undone action." },
+    save: { fr: "Enregistrer les modifications.", en: "Save changes." },
+    pencil: { fr: "Modifier, renommer.", en: "Edit, rename." },
+    shapes: { fr: "Changer le type d'un élément.", en: "Change an element's type." },
+    "arrow-right": { fr: "Déplacer vers la droite, suivant.", en: "Move right, next." },
+    "arrow-up": { fr: "Déplacer vers le haut, retour en haut.", en: "Move up, back to top." },
+    "arrow-down": { fr: "Déplacer vers le bas.", en: "Move down." },
+    move: { fr: "Poignée pour déplacer un élément.", en: "Handle for moving an element." },
+    "chevron-up": { fr: "Déplier vers le haut.", en: "Expand upwards." },
+    "zoom-out": { fr: "Zoom arrière, réduire la vue.", en: "Zoom out, shrink the view." },
+    "zoom-in": { fr: "Zoom avant, agrandir la vue.", en: "Zoom in, enlarge the view." },
+    scan: { fr: "Ajuster la vue au contenu.", en: "Fit the view to the content." },
+    "maximize-2": { fr: "Afficher à la taille réelle (100 %).", en: "Show at actual size (100%)." },
+    "fold-vertical": { fr: "Tout replier.", en: "Collapse all." },
+    "unfold-vertical": { fr: "Tout déplier.", en: "Expand all." }
   };
 
   const SITE_SET_NOTE = {
