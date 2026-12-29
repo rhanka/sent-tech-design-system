@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { occurrenceRef } from "@sentropic/diagram-core";
 import { placeArchitectureLabels } from "../../src/presentation/architectureLabels.js";
+import { measureBundleLabel } from "../../src/layout/bundleLabel.js";
 import { distanceToPolyline } from "../../src/geometry.js";
 import { connectorPath, parseConnectorPath } from "../../src/presentation/connectorPath.js";
 import { connectorStrokeWidth } from "../../src/presentation/connectorStyle.js";
@@ -271,4 +272,15 @@ it("moves a measured architecture pill to a callout only when allowed to leave i
   const { x, y, width, height } = label!.box;
   expect(segmentDistance({ left: x, right: x + width, top: y, bottom: y + height }, { x: 0, y: 52 }, { x: 180, y: 52 }))
     .toBeGreaterThan(THEME_METRICS.labelMargin);
+});
+
+it("widens a folded bundle for a complete long word and its row padding", () => {
+  const measure = cardLineMeasurer(sceneCardMeasure(defaultCardMeasure));
+  const word = "inventaire-cartographique-intercommunal";
+  const chip = measureBundleLabel([word, "signale le départ"], measure, 160);
+  const ink = measure({ text: word, role: "edge-label", availableWidth: Infinity,
+    allocatedLines: 1, folded: false });
+  expect(chip.groups[0]?.lines).toEqual([word]);
+  expect(chip.groups[1]?.lines.join(" ")).toBe("signale le départ");
+  expect(chip.layout.width).toBeGreaterThanOrEqual(ink.width + 24);
 });

@@ -96,6 +96,7 @@ import {
 
 import { measureBundleLabel, type BundleLabelGroup } from "../layout/bundleLabel.js";
 import { edgeLabelPlacement, LABEL_CLEARANCE_REFERENCE_SCALE } from "../layout/labels.js";
+import { measureWholeEdgeLabel } from "../layout/measure.js";
 import {
   resolveCategoryTokenToPaint,
   resolveDirectDiagramTone,
@@ -935,6 +936,7 @@ export function resolveSceneAtZoom(
   const isDataflowDoc = profile === "dataflow@1";
   const isStateDoc = profile === "state@1";
   const architecture = profile === "generic@1" || profile === "generic@2";
+  const composedArchitecture = architecture && result.composition !== undefined;
   const automatic = architecture && (!result.composition || result.fit.narrowCards);
   const isFlowDoc = sceneUsesFlowConnectors(input.document.profileRefs);
   const processDirection: "left-to-right" | "top-to-bottom" =
@@ -1148,6 +1150,7 @@ export function resolveSceneAtZoom(
   const processDefaultLabelSize = isFlowDoc ? 12 : undefined;
   const effectiveInputLabelSize = input.metrics?.edgeLabelSize ?? processDefaultLabelSize;
   const edgeLabelMeasure = scaleEdgeLabelMeasurer(input.measureLines, r7Connectors ? effectiveInputLabelSize : undefined, DEFAULT_EDGE_LABEL_SIZE);
+  const measureLabel: LineMeasurer = composedArchitecture ? request => measureWholeEdgeLabel(edgeLabelMeasure, request) : edgeLabelMeasure;
   const baseLabelSize = effectiveInputLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
   // Floor slip: downstream fits (measured bounds, scrollbars, zoom quantum)
   // may paint up to ~2% below the resolve zoom, so the 8 CSS px floor holds
@@ -1310,7 +1313,7 @@ export function resolveSceneAtZoom(
         ? getProfilePainter("state").stateTransitionLabel(semantic) ?? edgeLabelOf(input.document, occurrence.relation)
         : edgeLabelOf(input.document, occurrence.relation));
     if (label === undefined) continue;
-    const layout = measuredLabels.get(id) ?? edgeLabelMeasure({
+    const layout = measuredLabels.get(id) ?? measureLabel({
       text: label,
       role: "edge-label",
       availableWidth: EDGE_LABEL_ALLOCATION,
@@ -1519,11 +1522,13 @@ export function resolveSceneAtZoom(
     // Both live hosts tag their canvas measurer with the loaded font.
     // A font load can change the advances even if the seed boxes match.
     const liveMeasure = input.measureLines.version?.startsWith("computed-font:") ? input.measureLines : undefined;
-    // Only automatic grids can add lanes. Keep retained views on their
-    // layout routes so overview labels do not enlarge the fitted frame.
+    // Automatic grids and fitted Atlas stage columns can add lanes. Retained
+    // views keep their authored routes.
     const allowDetours = profile === "generic@2"
       && input.view === undefined && !result.composition && !parallelChannel;
-    const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions, liveMeasure?.version, allowDetours]);
+    const overviewDetours = composedArchitecture && overviewEdgeLabelSize !== undefined
+      && input.view === undefined;
+    const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions, liveMeasure?.version, allowDetours, overviewDetours]);
     let memo = labelPlacementByLayout.get(result);
     if (memo === undefined) {
       memo = new Map();
@@ -1538,22 +1543,28 @@ export function resolveSceneAtZoom(
             labels: placeArchitectureLabels(labels, connectors, shapes,
               (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE,
               !!result.fit.narrowCards, !!result.composition, liveMeasure, false, input.onRouteLabels === true,
-              liveMeasure !== undefined && !allowDetours),
+              liveMeasure !== undefined && !allowDetours, labelText),
             rerouted: new Map(),
           }
         : placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
-      // On automatic generic@2 grids a crowded label can use a new lane. Keep
-      // the other pills and their routes fixed while trying that detour.
-      if (allowDetours) {
+      // A crowded pill can use a new lane, keeping all cards and the other
+      // pills and routes fixed. Fitted compositions only need this when the
+      // readability floor has enlarged the pills.
+      if (allowDetours || overviewDetours) {
         const seated = linkLabels.labels;
-        const pending = seated.filter(label => label.leader && !label.bundle);
+        const pending = seated.filter(label => label.leader && (!label.bundle || overviewDetours));
         if (pending.length) {
           const ids = new Set(pending.map(label => label.occurrence));
           const obstacles = [...shapes, ...seated.filter(label => !ids.has(label.occurrence)).map(label => label.box)];
+          const retryOptions = overviewDetours
+            ? { routeSpacing: placementOptions.routeSpacing ?? 0, requireClear: true } : placementOptions;
           const retry = placeSceneLinkLabels(pending, connectors.map(({ fixed: _fixed, ...link }) =>
-            ids.has(link.occurrence) ? link : { ...link, fixed: true as const }), obstacles, margin, 0, placementOptions);
+            ids.has(link.occurrence) ? link : { ...link, fixed: true as const }), obstacles, margin, 0, retryOptions);
           const placed = new Map(retry.labels.map(label => [label.occurrence, label]));
-          linkLabels = { labels: seated.map(label => placed.get(label.occurrence) ?? label), rerouted: retry.rerouted };
+          // Keep the clear callouts if the new lanes cannot seat the whole group.
+          if (!overviewDetours || placed.size === pending.length) {
+            linkLabels = { labels: seated.map(label => placed.get(label.occurrence) ?? label), rerouted: retry.rerouted };
+          }
         }
       }
       if (memo.size >= 8) memo.delete(memo.keys().next().value!);

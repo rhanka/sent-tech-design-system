@@ -1,4 +1,4 @@
-import type { LineMeasurer } from "../layout/measure.js";
+import { preservesEdgeLabelWords, type LineMeasurer } from "../layout/measure.js";
 import { attachPortraitLabels } from "./sceneLabelClearance.js";
 import type { Rect, Vec2 } from "../transform.js";
 import type { SceneLabelModel } from "./diagramSceneModel.js";
@@ -18,15 +18,18 @@ const pinned = cardLineMeasurer(defaultCardMeasure);
 
 // Use the computed face when a live host supplies font measurements. Static
 // and cached layouts keep the pinned advances without remeasuring the scene.
-function variants(label: SceneLabelModel, scale: number, composed: boolean, measure: LineMeasurer) {
+function variants(label: SceneLabelModel, text: string, scale: number, composed: boolean, measure: LineMeasurer) {
   if (label.bundle?.groups.length) return [label];
   const { bundle, ...plain } = label;
-  const text = bundle?.header ?? label.lines.join(" ");
+  const source = bundle?.header ?? text;
   const choices = [];
   const seen = new Set<string>();
   for (const availableWidth of [Infinity, 196, 160, 144, 132, 126, 120, 108, 94, 84, 74, 66, 60, 56, 52, 46, 40, 36, 32, 28, 22, 20]) {
-    const layout = measure({ text, role: "edge-label", folded: false, availableWidth, allocatedLines: 12 });
-    if (layout.lines.length > 12) continue;
+    const layout = measure({ text: source, role: "edge-label", folded: false, availableWidth, allocatedLines: 12 });
+    if (layout.lines.length > 12 && (!composed || availableWidth !== Infinity)) continue;
+    // Atlas stage columns preserve whole words even when a fitted pill
+    // becomes wider than its original connector gap.
+    if (composed && !preservesEdgeLabelWords(source, layout.lines)) continue;
     const key = layout.lines.join("\n");
     if (seen.has(key)) continue;
     seen.add(key);
@@ -67,6 +70,7 @@ export function placeArchitectureLabels(
   fixedCaptions = false,
   cleanWrap = false,
   allowMeasuredCallouts = false,
+  labelText?: ReadonlyMap<string, string>,
 ) {
   const blocked = [...shapes, ...links.flatMap(link => link.head ? [link.head.box] : [])];
   const routes = new Map(links.map(link => [link.occurrence, runs(link)]));
@@ -90,14 +94,16 @@ export function placeArchitectureLabels(
     let score = Infinity;
     let crosses = false;
     const foreign = ink.filter(rect => rect.occurrence !== label.occurrence);
-    const options = fixedCaptions ? [label] : variants(label, scale, composed, measure);
+    const previousText = label.lines.join(" ");
+    const text = (composed ? labelText?.get(label.occurrence) : undefined) ?? previousText;
+    const options = fixedCaptions ? [label] : variants(label, text, scale, composed, measure);
     const own = links.find(link => link.occurrence === label.occurrence)!;
     const shaft = length(label.occurrence);
     const siblings = links.filter(link => link.pairKey === own.pairKey && link !== own)
       .flatMap(link => routes.get(link.occurrence) ?? []);
     for (const { horizontal, lo, hi, axis } of routes.get(label.occurrence) ?? []) {
       for (const option of options) {
-        const splitWord = option.lines.join(" ") !== label.lines.join(" ");
+        const splitsWord = !composed && option.lines.join(" ") !== previousText;
         const { width, height } = option.box;
         const half = (horizontal ? width : height) / 2;
         const across = (horizontal ? height : width) / 2;
@@ -123,12 +129,11 @@ export function placeArchitectureLabels(
           const centre = Math.max(start, Math.min(mid, end));
           const overhang = Math.max(0, half - Math.min(centre - lo, hi - centre));
           if (fixedCaptions && (penalty > 0 || overhang > 0)) continue;
-          // Prefer wrapping to obscuring over half the visible shaft; when cleanWrap
-          // is on, never split a word or expand a short label to 3+ lines solely to
-          // clear the obscurity/foreign-rail threshold.
+          // Prefer wrapping to obscuring over half the visible shaft. Keep
+          // short portrait labels compact even when their words can wrap.
           const obscures = portrait && half * 4 > shaft;
-          const manyLines = cleanWrap && portrait && !label.bundle?.groups.length && option.lines.length >= 3 && label.lines.join(" ").split(/\s+/).length <= 3;
-          const cost = penalty + (obscures ? 200 : 0) + (overlapsPair ? 1000 : 0) + (splitWord ? (cleanWrap ? 500 : 50) : 0) + (manyLines ? 350 : 0) + option.lines.length * 2 + Math.abs(centre - mid) / (hi - lo)
+          const manyLines = cleanWrap && portrait && !label.bundle?.groups.length && option.lines.length >= 3 && text.trim().split(/\s+/).length <= 3;
+          const cost = penalty + (obscures ? 200 : 0) + (overlapsPair ? 1000 : 0) + (splitsWord ? (cleanWrap ? 500 : 50) : 0) + (manyLines ? 350 : 0) + option.lines.length * 2 + Math.abs(centre - mid) / (hi - lo)
             + Math.min(20, overhang / 5) + 50 / (hi - lo);
           if (cost >= score) continue;
           score = cost;

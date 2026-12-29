@@ -150,6 +150,7 @@ import {
   innerWidthOf,
   LEGEND_KEY_HEIGHT,
   measureHeader,
+  measureWholeEdgeLabel,
   scaleEdgeLabelMeasurer,
   SWATCH_ALLOCATION,
   TOGGLE_ALLOCATION,
@@ -1730,6 +1731,8 @@ function layoutMeasuredPass(
   // Edge labels, measured once: keyed by the projected relation occurrence id.
   // Scale measured boxes when `metrics.edgeLabelSize` overrides the default 18 px token.
   const edgeLabelMeasure = scaleEdgeLabelMeasurer(measure, r7Routing ? metrics.edgeLabelSize : undefined, DEFAULT_EDGE_LABEL_SIZE);
+  const measureEdgeLabel: LineMeasurer = arch && composition !== undefined
+    ? request => measureWholeEdgeLabel(edgeLabelMeasure, request) : edgeLabelMeasure;
   const labelSizes = new Map<RelationRef, { width: number; height: number }>();
   const edgeLayouts = new Map<RelationRef, LineLayout>();
   for (const edge of drawnEdges) {
@@ -1738,7 +1741,7 @@ function layoutMeasuredPass(
     if (label === undefined) continue;
     const bundle = edgeBundles[edge.occurrence];
     const chip = bundle?.relations === undefined ? undefined : measureBundleLabel(bundle.relations, edgeLabelMeasure, metrics.bundleLabelMaxWidth, bundle.members.length);
-    const layout = chip === undefined ? edgeLabelMeasure({
+    const layout = chip === undefined ? measureEdgeLabel({
       text: label,
       role: "edge-label",
       availableWidth: EDGE_LABEL_WIDTH,
@@ -5157,7 +5160,7 @@ function layoutMeasuredPass(
         const existingLayout = edgeLayouts.get(carrierId);
         const measuredCombLabel =
           existingLayout ??
-          edgeLabelMeasure({
+          measureEdgeLabel({
             text: comb.label,
             role: "edge-label",
             availableWidth: EDGE_LABEL_WIDTH,

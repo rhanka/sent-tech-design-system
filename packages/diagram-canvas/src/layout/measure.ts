@@ -68,6 +68,17 @@ export type LineMeasurer = ((request: MeasureRequest) => LineLayout) & {
   readonly checkpoint?: () => void;
 };
 
+export function preservesEdgeLabelWords(text: string, lines: readonly string[]): boolean {
+  const normalize = (value: string) => value.trim().replace(/\s+/gu, " ");
+  return normalize(lines.join(" ")) === normalize(text);
+}
+
+/** An edge-label allocation may grow when its words do not fit. */
+export function measureWholeEdgeLabel(measure: LineMeasurer, request: MeasureRequest): LineLayout {
+  const layout = measure(request);
+  return preservesEdgeLabelWords(request.text, layout.lines) ? layout : measure({ ...request, availableWidth: Infinity });
+}
+
 /**
  * Scale an injected `LineMeasurer` for the `edge-label` role when a caller
  * overrides `metrics.edgeLabelSize` away from the default 18 px token size

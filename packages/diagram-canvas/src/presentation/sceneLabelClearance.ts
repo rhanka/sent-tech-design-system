@@ -84,7 +84,7 @@ function otherConnectorInk(route: ConnectorInk, other: ConnectorInk): readonly R
 export function placeSceneLinkLabels<T extends { readonly occurrence: string; readonly box: Rect; readonly leader?: readonly Vec2[] }>(
   labels: readonly T[], connectors: readonly LabelConnector[], shapes: readonly Rect[],
   margin: number, pillPadding: number,
-  options: { readonly limit?: Rect; readonly routeSpacing?: number; readonly nominalFrame?: Rect } = {},
+  options: { readonly limit?: Rect; readonly routeSpacing?: number; readonly nominalFrame?: Rect; readonly requireClear?: boolean } = {},
 ) {
   const { limit, routeSpacing = 0, nominalFrame } = options;
   const routes = new Map(connectors.map(connector => [connector.occurrence, connectorInk(connector)]));
@@ -198,7 +198,7 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
   // is possible, and otherwise keeps its measured on-route slot: it never
   // moves beside its path behind a leader line.
   spreadBanks();
-  for (const label of pending) {
+  for (const label of options.requireClear ? [] : pending) {
     if (placed.has(label.occurrence)) continue;
     const route = routes.get(label.occurrence);
     if (route === undefined || route.painted.length === 0) continue;
