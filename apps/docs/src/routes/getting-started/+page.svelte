@@ -133,6 +133,7 @@ import { quebecTheme } from "@sentropic/design-system-theme-quebec";
         ? "Les thèmes disponibles : Sent Tech (défaut), DSFR (France), Canada, Québec."
         : "Available themes: Sent Tech (default), DSFR (France), Canada, Québec."}
     </p>
+    <p><a href="/themes/games">{fr ? "Thème Jeux" : "Games theme"}</a></p>
   </section>
 
   <section class="docs-section">
