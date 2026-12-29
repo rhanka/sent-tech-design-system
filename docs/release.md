@@ -11,6 +11,7 @@ Sent Tech Design System releases public npm packages from this private workspace
 - `@sentropic/design-system-angular`
 - `@sentropic/design-system-theme-canada`
 - `@sentropic/design-system-theme-dsfr`
+- `@sentropic/design-system-theme-games` (tag `theme-games-v<version>`, via `games-publish.yml`)
 - `@sentropic/design-system-theme-quebec`
 - `@sentropic/design-system-theme-latex`
 - `@sentropic/design-system-codemirror`

@@ -16,8 +16,12 @@
 
 @container st-game-name (inline-size > 0px) {
   .st-game-name {
-    /* Leave room for wide glyphs before falling back to wrapping at 1rem. */
-    font-size: clamp(1rem, 85cqi / max(1, var(--g-letters, 10)), 2.9375rem);
+    --st-game-name-letters: max(1, var(--g-letters, 10));
+    font-size: clamp(
+      1rem,
+      138cqi / var(--st-game-name-letters),
+      min(2.9375rem, 31.25rem / var(--st-game-name-letters))
+    );
   }
 }
 

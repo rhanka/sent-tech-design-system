@@ -130,10 +130,12 @@ import { quebecTheme } from "@sentropic/design-system-theme-quebec";
 // <ThemeProvider theme={canadaTheme}>`}</code></pre>
     <p>
       {fr
-        ? "Les thèmes disponibles : Sent Tech (défaut), DSFR (France), Canada, Québec."
-        : "Available themes: Sent Tech (default), DSFR (France), Canada, Québec."}
+        ? "Thèmes pour ThemeProvider : Sent Tech (défaut), DSFR (France), Canada, Québec."
+        : "Themes for ThemeProvider: Sent Tech (default), DSFR (France), Canada, Québec."}
     </p>
-    <p><a href="/themes/games">{fr ? "Thème Jeux" : "Games theme"}</a></p>
+    <p><a href="/themes/games">{fr ? "Thème Jeux" : "Games theme"}</a>{fr
+      ? " s’ajoute en CSS à un thème de base."
+      : " is a CSS overlay for a base theme."}</p>
   </section>
 
   <section class="docs-section">

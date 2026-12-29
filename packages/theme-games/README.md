@@ -25,16 +25,21 @@ you want them to follow the same toggle.
 Spacing and other roles outside the overlay come from the base theme.
 Control, menu and dropdown roles can stay light in an evening section on a day
 page. The Games mode sets the native color scheme for controls and scrollbars.
-Match the base theme mode to the Games mode to align their colors.
+Match the base theme mode to the Games mode for legibility. With different
+modes, danger button text has a contrast ratio of 3.40:1 to 3.63:1, below the
+4.5:1 minimum. Teen by day is 4.46:1 even when both modes are light, as in
+the published Games.
 
 The optional `fonts.css` loads local French and English subsets of Caprasimo
 (house display) and Gabarito 700 (teen display and labels). Both fonts ship
 with their SIL Open Font License 1.1.
 
 With the optional `long-name.css`, add `st-game-name-container` to the card and
-`st-game-name` to its title. Set `--g-letters` to the number of visible characters,
-including spaces. The title shrinks with the card, down to 1 rem. At that size
-it can break a word to fit. Let the card grow vertically to show the full name.
+`st-game-name` to its title. Give the card a width set by its parent layout or
+an explicit width. Set `--g-letters` to the number of visible characters,
+including spaces. The title uses `138cqi` divided by that count, about 41 px
+for 12 letters in a 360 px container. At the 1 rem minimum it can break a word
+to fit. Let the card grow vertically to show the full name.
 
 ```html
 <article class="st-game-name-container" style="inline-size: min(100%, 18rem)">

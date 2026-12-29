@@ -1,9 +1,8 @@
 name: Themes Publish
 
-# Publication des thèmes gouvernementaux uniquement
-# (@sentropic/design-system-theme-dsfr). Les autres thèmes client/provider
-# (carbon, airbus, accor, etc.) sont private:true et ne doivent pas être publiés.
-# Canada/Québec ont leurs workflows dédiés canada-publish.yml/quebec-publish.yml.
+# Publication du thème DSFR (@sentropic/design-system-theme-dsfr).
+# Canada, Québec, LaTeX et Games ont leurs workflows de publication dédiés
+# (canada-publish.yml, quebec-publish.yml, latex-publish.yml, games-publish.yml).
 # Déclenchée par un tag `themes-v<version>` pour le thème DSFR.
 #
 # Publication via npm Trusted Publishing (OIDC) : trusted publisher

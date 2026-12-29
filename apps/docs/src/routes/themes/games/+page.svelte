@@ -70,7 +70,7 @@
               <h3>{fr ? age.fr : age.en}</h3>
               <Badge tone="neutral">{fr ? mode.fr : mode.en}</Badge>
             </div>
-            <p class="st-game-name" style:--g-letters={name.length}>{name}</p>
+            <div class="st-game-name" style:--g-letters={name.length}>{name}</div>
           </Card>
         {/each}
       {/each}
