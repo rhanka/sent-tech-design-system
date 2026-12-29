@@ -8,6 +8,7 @@ import { planScene, type ViewPlan } from "./scene.js";
 import type { Graph, Layout, NotationAdapter, Shape } from "./model.js";
 import { textWidth } from "./text.js";
 import type { ViewOptions, LayoutId, NotationId, BpmnFile } from "./index.js";
+import { flatLayout, manualLayout, spaceLanes } from "./layouts/view-choice.js";
 
 export type ViewSource = Graph | DocumentSource | BpmnFile;
 
@@ -87,6 +88,7 @@ export class BpmnLayoutError extends Error {
 
 export function prepareView(source: ViewSource, view: ViewOptions) {
   const file = "positions" in source ? source : undefined;
+  const choice = "document" in source ? source.authored?.choice : undefined;
   const labels = viewLabels(view.locale, view.labels);
   const retained = "document" in source && source.authored?.summary ? source.view : undefined;
   const graph: Graph = retained ? { cards: [{ id: "summary/" + retained.viewId, type: "node", title: view.title,
@@ -94,19 +96,24 @@ export function prepareView(source: ViewSource, view: ViewOptions) {
     links: [] } : "document" in source ? projectGraph(source) : "graph" in source ? source.graph : source;
   validate(graph);
   const fallback = defaults("document" in source ? source.document.profileRefs : []);
-  const selected = view.notation ?? (file ? "bpmn" : fallback.notation);
+  const selected = view.notation ?? choice?.notation ?? (file ? "bpmn" : fallback.notation);
   const positioned = file && file.positions.boxes.size > 0;
   const folded = new Set(view.collapsed ?? ("closed" in source ? source.closed : undefined));
   const opening = !!file && folded.size === file.closed.length && file.closed.every(id => folded.has(id));
-  const initial = file ? (selected === "bpmn" && positioned ? "file" : "workflow") : fallback.layout;
-  const id = view.layout === "file" && selected !== "bpmn" && file ? "workflow" : view.layout ?? initial;
-  if (selected === "bpmn" && (!viewNotations(id).includes("bpmn") || !processSource(source, graph))) {
+  const initial = file ? (positioned ? "file" : "workflow") : fallback.layout;
+  const id = view.layout ?? choice?.layout ?? initial;
+  if (selected === "bpmn" && !choice && (!viewNotations(id).includes("bpmn") || !processSource(source, graph))) {
     throw new BpmnLayoutError(view.locale);
   }
-  if (id === "file" && !positioned) throw new Error("File positions required");
+  if (id === "file" && !positioned && choice?.layout !== "file") throw new Error(
+    languageOf(view.locale) === "fr" ? "Positions du fichier requises." : "File positions required.");
   function finish(adapter: NotationAdapter, layout: Layout, fit = true): ViewPlan {
+    const authored = choice?.layout === id;
+    const base = authored && (id === "lifecycle" || id === "sequence") ? flatLayout(layout, id === "sequence") : layout;
+    const arranged = authored && id !== "architecture" ? manualLayout(base) : base;
+    const spaced = authored || (id === "file" && selected !== "bpmn") ? spaceLanes(arranged, adapter.gap) : arranged;
     let plan = planScene(graph, {
-      adapter, layout, labels, maxDisplayScale: view.maxDisplayScale, title: view.title, prefix: view.prefix,
+      adapter, layout: spaced, labels, maxDisplayScale: view.maxDisplayScale, title: view.title, prefix: view.prefix,
       legendWidth: narrow(view.containerWidth) ? view.containerWidth : undefined,
       compactSteps: !!stack, pad: stack ? 0 : undefined, label: view.label ?? (stack ? 13 : undefined),
       collapsed: folded,
@@ -124,5 +131,5 @@ export function prepareView(source: ViewSource, view: ViewOptions) {
     && !graph.phases?.length && graph.cards.length > 1
     && graph.cards.every(card => (STEP.has(card.type) || card.type === "group") && !card.attach && !card.pins?.cell)
     ? view.containerWidth : undefined;
-  return { graph, file, opening, selected, labels, id, finish, stack };
+  return { graph, file, opening, selected, labels, id, finish, stack, choice };
 }

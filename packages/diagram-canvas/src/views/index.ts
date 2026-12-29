@@ -54,12 +54,15 @@ export interface ViewOptions {
 
 /** The opt-in view boundary. Load just the requested layout and notation. */
 export async function planView(source: ViewSource, view: ViewOptions): Promise<ViewPlan> {
-  const { graph, selected, labels, id, file, opening, finish, stack } = prepareView(source, view);
+  const { graph, selected, labels, id, file, opening, finish, stack, choice } = prepareView(source, view);
   if (stack) {
     const { stackedAtlas } = await import("./notations/atlas.js");
     return finish(stackedAtlas(graph, stack), (await import("./layouts/steps.js")).steps);
   }
   const adapter = await notations[selected](labels, view);
-  const layout = id === "file" ? (await import("./layouts/imported.js")).imported(file!.positions, opening) : await layouts[id](labels);
+  const layout = id === "file" ? await import("./layouts/imported.js").then(({ imported, retainedFile }) =>
+    file ? imported(file.positions, opening) : retainedFile(!view.collapsed?.length)) :
+    id === "tree" && choice ? (await import("./layouts/tree.js")).retainedTree :
+    id === "timeline" && choice ? (await import("./layouts/timeline.js")).timeline(labels, true) : await layouts[id](labels);
   return finish(adapter, layout);
 }
