@@ -253,8 +253,9 @@ export function placePackedLabel(
     const inRange = (values: Set<number>, range: [number, number]): number[] =>
       [...values].filter((value) => value >= range[0] && value <= range[1]);
     const candidates: { x: number; y: number; cost: number; across: number }[] = [];
+    const usableYs = inRange(ys, yRange);
     for (const x of inRange(xs, xRange)) {
-      for (const y of inRange(ys, yRange)) {
+      for (const y of usableYs) {
         const dx = Math.abs(x - preferred.x);
         const dy = Math.abs(y - preferred.y);
         candidates.push({ x, y, cost: dx + dy, across: horizontal ? dy : dx });
@@ -263,15 +264,10 @@ export function placePackedLabel(
     candidates.sort((left, right) => left.cost - right.cost || left.across - right.across || left.x - right.x || left.y - right.y);
     for (const candidate of candidates) {
       const box = centeredLabelBox(candidate, entry.size);
-      if (
-        bounds.some(
-          (rect) => box.x < rect.x || box.y < rect.y || box.x + box.width > rect.x + rect.width || box.y + box.height > rect.y + rect.height,
-        )
-      ) {
-        continue;
-      }
-      const padded: Rect = { x: box.x - padX, y: box.y - padY, width: width + 2 * padX, height: height + 2 * padY };
-      if (near.some((shape) => rectsIntersect(shape, padded)) || accepts?.(box) === false) continue;
+      if (bounds.some(rect => box.x < rect.x || box.y < rect.y
+        || box.x + width > rect.x + rect.width || box.y + height > rect.y + rect.height)) continue;
+      const padded = { x: box.x - padX, y: box.y - padY, width: width + 2 * padX, height: height + 2 * padY };
+      if (near.some(shape => rectsIntersect(shape, padded)) || accepts?.(box) === false) continue;
       return { segment, centre: { x: candidate.x, y: candidate.y }, box };
     }
   }

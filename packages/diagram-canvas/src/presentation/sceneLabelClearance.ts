@@ -623,7 +623,7 @@ function combBranches(route: LabelRoute, other: LabelRoute): Rect[] {
 export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence: string; readonly onRoute?: true }>(
   choices: readonly T[], route: LabelRoute, routes: readonly LabelRoute[], shapes: readonly Rect[],
   zoom: number, cornerRadius: number, minClearance: number,
-  headsAndPills: readonly Rect[], retained = false,
+  headsAndPills: readonly Rect[], retained = false, leaderLimit = Infinity,
 ): T | undefined {
   const neighbours = routes.filter(other => other !== route);
   const neighbourInk = neighbours.map(other => routeBounds(other.points, cornerRadius, other.extraMargin));
@@ -636,7 +636,8 @@ export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence:
   const onRouteInk = route.combCarrier === undefined ? foreign : neighbours.flatMap((other, i) =>
     route.combCarrier === other.combCarrier ? combBranches(route, other) : neighbourInk[i]!);
   // Heads and pills are also in shapes. In the relaxed R7 pass they need extra padding.
-  const protect = (clearance: number) => route.leaderClearance === undefined ? shapes
+  const requireClearance = route.leaderClearance !== undefined;
+  const protect = (clearance: number) => !requireClearance ? shapes
     : shapes.concat(padBoxes(headsAndPills, Math.max(5, minClearance) - clearance));
   const obstacles = protect(minClearance).concat(onRouteInk);
   const relaxedBlockers = protect(0.25);
@@ -662,24 +663,25 @@ export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence:
     }
     return undefined;
   };
-  const onRoute = seatShaft(minClearance, obstacles) ?? (route.leaderClearance === undefined ? undefined
+  const onRoute = seatShaft(minClearance, obstacles) ?? (!requireClearance ? undefined
     : seatShaft(0.25, [...relaxedBlockers, ...padBoxes(onRouteInk, minClearance - 0.25)], true));
   if (onRoute) return onRoute;
   const leaderBlockers = leaderObstacles(route, routes, shapes);
   const startGap = route.extraMargin + (route.leaderClearance ?? 0.5);
-  const beside = (limit: number, blockers: readonly Rect[]) => {
+  const beside = (blockers: readonly Rect[], limit = 40) => {
     let best: T | undefined;
-    let bestGap = limit / zoom + 1e-6;
+    let bestGap = Math.min(limit, leaderLimit) / zoom;
     for (const choice of choices) {
-      const { width, height } = choice.box;
       for (const { horizontal, axis, lo: start, hi: end } of runs) {
-        const across = horizontal ? height / 2 : width / 2;
         const [along, cross, length, depth] = horizontal
           ? ["x", "y", "width", "height"] as const : ["y", "x", "height", "width"] as const;
         const point = (at: number, normal: number) => horizontal ? { x: at, y: normal } : { x: normal, y: at };
-        const span = horizontal ? width : height;
-        const local = blockers.filter(box => box[along] < end + span && box[along] + box[length] > start - span);
-        const tracks = leaderBlockers.filter(box => box[along] - 0.25 < end && box[along] + box[length] + 0.25 > start);
+        const span = choice.box[length];
+        const across = choice.box[depth] / 2;
+        const band = bestGap + 2 * across + 0.5;
+        const reach = segmentBounds(point(start - span, axis - band), point(end + span, axis + band));
+        const local = blockers.filter(box => rectsIntersect(box, reach));
+        const tracks = leaderBlockers.filter(box => rectsIntersect(box, reach));
         for (const side of [-1, 1]) {
           const gaps = new Set([startGap]);
           for (const box of local) {
@@ -706,7 +708,7 @@ export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence:
                 const box = pack(choice.box,
                   [point(lo - slide, labelAxis), point(hi + slide, labelAxis)], local, 0.25);
                 if (!box) continue;
-                const anchor = Math.max(lo, Math.min(rectCenter(box)[along], hi));
+                const anchor = Math.max(lo, Math.min(box[along] + span / 2, hi));
                 best = { ...choice, box, leader: [point(anchor, axis), point(anchor, endAxis)] };
                 bestGap = gap;
                 break gapsLoop;
@@ -719,10 +721,10 @@ export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence:
     return best;
   };
   const paddedInk = [...relaxedBlockers, ...padBoxes(foreign, minClearance), ...own];
-  let clear = route.leaderClearance === undefined ? beside(40, [...relaxedBlockers, ...own]) : undefined;
+  let clear = requireClearance ? undefined : beside([...relaxedBlockers, ...own]);
   // A short callout with full shaft clearance takes precedence.
-  if (route.leaderClearance !== undefined || (clear && polylineLength(clear.leader) * zoom <= 8)) {
-    clear = beside(clear ? 8 : 40, paddedInk) ?? clear;
+  if (requireClearance || (clear && polylineLength(clear.leader) * zoom <= 8)) {
+    clear = beside(paddedInk, clear ? 8 : undefined) ?? clear;
   }
   if (clear || !retained) return clear;
   const [callout] = attachPortraitLabels(choices.slice(0, 1), routes, relaxedBlockers, minClearance, cornerRadius, undefined, "clear");

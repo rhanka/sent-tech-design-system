@@ -1732,7 +1732,7 @@ export function resolveSceneAtZoom(
       paintPoints: paintedConnectorPoints(edge.points, edge.r7 ? cornerRadius : 0, edge.head?.pullbackWorld),
       extraMargin: edge.r7 ? connectorStrokeWidth(edge, strokeMetrics) / 2 : 0.75 / clearanceZoom,
       combCarrier: edge.combCarrier,
-      leaderClearance: edge.r7 && (liveMeasure || (!result.fit.narrowCards && margin * clearanceZoom >= 1.25)) ? margin : undefined,
+      leaderClearance: edge.r7 && !result.fit.narrowCards && (liveMeasure || margin * clearanceZoom >= 1.25) ? margin : undefined,
     }));
     const shapes = [...allBlockers, ...connectorCutouts];
     // Legacy SVG markers do not have a scene head box. Reserve the marker
@@ -1778,26 +1778,28 @@ export function resolveSceneAtZoom(
     const footprint = (label: SceneLabelModel) => label.leader
       ? [label.box, expandRect(rectFromPoints(label.leader)!, 0.25)] : [label.box];
     const original = clearedLabels.map(footprint);
+    const retained = input.view !== undefined || result.composition !== undefined;
     const seatLabels = (reserve: boolean) => {
       const occupied = original.map((parts, i) => reserve || !repairs[i] ? parts : []);
       return clearedLabels.map((label, i) => {
         const repair = repairs[i];
         if (!repair) return label;
         occupied[i] = [];
+        const leaderLimit = repair.split ? undefined : polylineLength(label.leader) * clearanceZoom;
         const candidate = placeFixedRouteLabel<SceneLabelModel>(repair.choices, repair.route, routes,
           shapes.concat(occupied.flat()), clearanceZoom, cornerRadius, margin,
           heads.concat(occupied.flatMap(parts => parts.slice(0, 1))),
-          repair.split && (input.view !== undefined || result.composition !== undefined));
-        const placed = candidate && (repair.split || !label.leader || polylineLength(candidate.leader) < polylineLength(label.leader))
-          ? candidate : label;
+          repair.split && retained, leaderLimit);
+        const placed = candidate ?? label;
         occupied[i] = footprint(placed);
         return placed;
       });
     };
-    const moved = seatLabels(false);
-    const changes = moved.flatMap((label, i) => label === clearedLabels[i] ? [] : footprint(label));
-    // Reserve pending pills and leaders if an unsuccessful repair needs its old space.
-    clearedLabels = moved.some((label, i) => repairs[i] && label === clearedLabels[i]
+    const moved = seatLabels(!retained);
+    // A retained drawing can reuse all of its preferred seats if no refused
+    // pill needs its old space. Automatic grids reserve it from the outset.
+    const changes = retained ? moved.flatMap((label, i) => label === clearedLabels[i] ? [] : footprint(label)) : [];
+    clearedLabels = retained && moved.some((label, i) => repairs[i] && label === clearedLabels[i]
       && original[i]!.some(part => changes.some(box => rectsIntersect(part, box)))) ? seatLabels(true) : moved;
     if (placement) placement.repair = { key: repairKey, measure: input.measureLines, labels: clearedLabels };
   }
