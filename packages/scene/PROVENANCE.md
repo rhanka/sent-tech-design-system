@@ -15,7 +15,7 @@ For 0.1.1 the two rows for `src/atlas.ts` and `src/canvas.ts` use [stp-games 0.2
 | `src/color.ts` | `src/gl/color.ts` | `aed52df509b3837262da2dd3bcab68b9c3270c81` | — |
 | `src/faces.ts` | `src/gl3d/faces.ts` | `a1d753db8b3b371e9557fe9fbe83ff721f7053b7` | — |
 | `src/flat.ts` | `src/gl/types.ts` | `44a843ff8c76a8e8c789fa46d08d8edc91819876` | Canvas palette and optional fonts. |
-| `src/fluid.ts` | `src/gl3d/fluid.ts` | `450bfbf2596ee07b1d82468bdc7fd99c4ea5ecf2` | Caller palette. Overlay shaders are module internals. |
+| `src/fluid.ts` | `src/gl3d/fluid.ts` | `450bfbf2596ee07b1d82468bdc7fd99c4ea5ecf2` | Caller palette. The lay shader texts and `BACK` live in `src/testing.ts`; this file imports the texts and gives `BACK` back. |
 | `src/fluidMeter.ts` | `src/gl3d/fluidMeter.ts` | `93cbb488bea3bc86350a7eeaa6b5d61cc62bd1b6` | Caller-owned quality storage and key. |
 | `src/geometry.ts` | `src/gl3d/geometry.ts` | `78d6e2a0d555a55d41785825398cc6668bace583` | — |
 | `src/hazards.ts` | `src/gl3d/hazards.ts` | `382a9c5dfe0ed1ffd75757859e44e029f70bfe48` | Inline original burst curve from `src/core/rhythm.ts`. |
@@ -41,7 +41,7 @@ For 0.1.1 the two rows for `src/atlas.ts` and `src/canvas.ts` use [stp-games 0.2
 | `src/stepped.ts` | `src/gl3d/stepped.ts` | `39a013611ab80c91e05ff99aa65516c4e62932fc` | Caller palette and quality storage. |
 | `src/stuffs.ts` | `src/gl3d/stuffs.ts` | `f6631fc2f407abe4d4e5aad7ceab28e5a216923e` | — |
 | `src/surfaces.ts` | `src/gl3d/surfaces.ts` | `8eb35917692702ba4d09a72672bf8c45f85bedc6` | — |
-| `src/testing.ts` | `src/gl3d/testing.ts` | `dd65e7238d7a57dc1cc15d1f6e5be6b866f1157e` | Standalone recording fixture and draw contract. |
+| `src/testing.ts` | `src/gl3d/testing.ts` | `dd65e7238d7a57dc1cc15d1f6e5be6b866f1157e` | Standalone recording fixture and draw contract. Exports the lay shader texts and `BACK` for the tests that read them. |
 | `src/theme.ts` | `src/gl3d/theme.ts` | `977f1cb0d5538d31d3a54995463a6ceed83fcf5e` | — |
 | `src/turning.ts` | `src/gl3d/turning.ts` | `b72d50e4b549e3e9708728003ebb08099d152568` | — |
 | `src/types.ts` | `src/gl3d/types.ts` | `cafee6480ab91cd69131689ce83bf261cb3418c9` | RGBA from `src/gl/types.ts` and the scene palette contract. Optional `translucent` argument to `still`. |

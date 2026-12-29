@@ -13,8 +13,11 @@ import { type Batch, Scene, type SceneInit } from './scene.js';
 import { litFragment, LIT_VERTEX } from './shaders.js';
 import { ALL, Maps } from './shadows.js';
 import { SteppedRenderer } from './stepped.js';
+import { LAY_FRAGMENT, LAY_VERTEX } from './testing.js';
 import type { Camera, Mat4, Renderer3D, SceneLook } from './types.js';
 import type { SceneTheme } from './types.js';
+
+export { BACK } from './testing.js';
 
 type Draw = (renderer: Renderer3D) => void;
 
@@ -29,11 +32,6 @@ const SETTLED = 20;
 const IDLE = 300;
 /** A lamp that changes less than this share is not worth a new picture. */
 const FAINT = 0.12;
-/**
- * The depth of the still picture goes back a little, or what lies on the floor would go in and out of it when the picture has few pixels: as far as
- * the depth changes over `slope` pixels, and `most` at most. More than that, and the edge of a wall would let the ball through.
- */
-export const BACK = { slope: 0.75, most: 0.0006 };
 
 /** Takes apart what stays where it is. */
 export class FluidScene extends Scene {
@@ -94,36 +92,6 @@ export function slide(out: Float32Array, from: Mat4, to: Mat4): boolean {
   out.set(place);
   return true;
 }
-
-const LAY_VERTEX = `#version 300 es
-uniform vec4 last; // of each picture: scale, then shift
-uniform vec4 next;
-out vec2 vLast;
-out vec2 vNext;
-void main() {
-  vec2 at = vec2(gl_VertexID == 1 ? 2.0 : 0.0, gl_VertexID == 2 ? 2.0 : 0.0);
-  vLast = at * last.xy + last.zw;
-  vNext = at * next.xy + next.zw;
-  gl_Position = vec4(at * 2.0 - 1.0, 0.0, 1.0);
-}`;
-
-const LAY_FRAGMENT = `#version 300 es
-precision highp float;
-precision highp sampler2D;
-in vec2 vLast;
-in vec2 vNext;
-uniform sampler2D lastColor;
-uniform sampler2D nextColor;
-uniform sampler2D nextDepth;
-uniform float share; // of the new picture
-out vec4 result;
-void main() {
-  vec3 color = texture(nextColor, vNext).rgb;
-  if (share < 1.0) color = mix(texture(lastColor, vLast).rgb, color, share);
-  float depth = texture(nextDepth, vNext).r;
-  gl_FragDepth = depth + min(${BACK.slope} * fwidth(depth), ${BACK.most});
-  result = vec4(color, 1.0);
-}`;
 
 interface Sheet { color: WebGLTexture; depth: WebGLTexture; frame: WebGLFramebuffer; projection: Mat4; view: Mat4 }
 

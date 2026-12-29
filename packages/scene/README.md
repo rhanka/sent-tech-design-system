@@ -80,6 +80,8 @@ A model may carry a picture. Give the baked model an `atlas` image (`Model` of `
 
 `still` (`./scene`, and `Renderer3D` of `./types`) takes a fifth argument, `translucent`: the model is then drawn with the translucent shapes, after the shadows, instead of with the opaque ones. The shapes inside the model stay opaque. Without the argument, the model is drawn as before.
 
+`LAY_VERTEX` and `LAY_FRAGMENT`, the shaders that `FluidRenderer` (`./fluid`) links to lay a still picture and its depth on the canvas, are exported by `./testing`, with `BACK`, the depth that their fragment text interpolates. Only tests read these texts, so `./fluid` does not export them; `BACK` remains importable from `./fluid` as before.
+
 ## Package entry points
 
 Import individual modules through their ESM subpaths. Each subpath includes TypeScript declarations.
