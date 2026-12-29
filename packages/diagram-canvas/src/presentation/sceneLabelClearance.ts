@@ -312,16 +312,17 @@ function parallelLabelBanks<T extends { readonly occurrence: string }>(labels: r
     const elbow = simplifyElbowPoints(points);
     if (elbow.length !== 4) continue;
     const [start, first, second, end] = elbow as [Vec2, Vec2, Vec2, Vec2];
-    const verticalExit = start.x === first.x && second.x === end.x && first.y === second.y;
-    const horizontalExit = start.y === first.y && second.y === end.y && first.x === second.x;
-    if (!verticalExit && !horizontalExit) continue;
-    const outward = verticalExit ? first.y - start.y : first.x - start.x;
-    const arrival = verticalExit ? second.y - end.y : second.x - end.x;
+    const verticalExit = start.x === first.x;
+    const along = verticalExit ? "y" : "x";
+    const across = verticalExit ? "x" : "y";
+    if (start[across] !== first[across] || end[across] !== second[across] || first[along] !== second[along]) continue;
+    const outward = first[along] - start[along];
+    const arrival = second[along] - end[along];
     if (outward * arrival <= 0) continue;
     const direction = Math.sign(outward);
     const key = `${pairKey}|${verticalExit}|${direction}`;
     const bank = banks.get(key) ?? [];
-    bank.push({ label, route, start, end, lane: direction * (verticalExit ? first.y : first.x), verticalExit, direction });
+    bank.push({ label, route, start, end, lane: direction * first[along], verticalExit, direction });
     banks.set(key, bank);
   }
   return [...banks.values()].filter(bank => bank.length > 1).map(bank => bank.sort((a, b) => a.lane - b.lane));
@@ -347,12 +348,15 @@ function spreadParallelRoutes<T extends { readonly box: Rect }>(
   const point = (across: number, outward: number): Vec2 =>
     verticalExit ? { x: across, y: direction * outward } : { x: direction * outward, y: across };
   const centre = (across(start) + across(end)) / 2;
-  const radius = Math.max(...bank.map(({ route }) => route.connector.cornerRadius));
-  const halfStroke = Math.max(...bank.map(({ route }) => route.halfStroke));
-  const headRoom = Math.max(...bank.map(({ route }) => route.connector.head?.lengthWorld ?? 0));
-  const crossOf = ({ label }: ParallelLabelRoute<T>) => verticalExit ? label.box.height : label.box.width;
-  const firstTurn = Math.max(...bank.flatMap(({ start, end }) => [outward(start), outward(end)]))
-    + headRoom + radius + routeSpacing;
+  let radius = -Infinity, halfStroke = -Infinity, headRoom = -Infinity, outerDock = -Infinity;
+  for (const segment of bank) {
+    const { route } = segment;
+    radius = Math.max(radius, route.connector.cornerRadius);
+    halfStroke = Math.max(halfStroke, route.halfStroke);
+    headRoom = Math.max(headRoom, route.connector.head?.lengthWorld ?? 0);
+    outerDock = Math.max(outerDock, outward(segment.start), outward(segment.end));
+  }
+  const firstTurn = outerDock + headRoom + radius + routeSpacing;
   let leftTrack = centre - routeSpacing;
   let rightTrack = centre + routeSpacing;
   let lane = firstTurn;
@@ -367,7 +371,8 @@ function spreadParallelRoutes<T extends { readonly box: Rect }>(
     rightDock = across(right);
     leftTrack = Math.min(leftDock, leftTrack);
     rightTrack = Math.max(rightDock, rightTrack);
-    lane += crossOf(bank[index]!) / 2 + margin + halfStroke;
+    const halfLane = (verticalExit ? label.box.height : label.box.width) / 2 + margin + halfStroke;
+    lane += halfLane;
     const turn = firstTurn + routeSpacing * (bank.length - 1 - index);
     const join = [left, point(leftDock, turn), point(leftTrack, turn), point(leftTrack, lane),
       point(rightTrack, lane), point(rightTrack, turn), point(rightDock, turn), right];
@@ -376,7 +381,7 @@ function spreadParallelRoutes<T extends { readonly box: Rect }>(
     const head = connector.headInput === undefined ? undefined : resolveConnectorHead({ ...connector.headInput, points });
     if (previousHead !== undefined && head === undefined) return undefined;
     routes.push(connectorInk({ ...connector, points, ...(head === undefined ? {} : { head }) }));
-    lane += crossOf(bank[index]!) / 2 + margin + halfStroke;
+    lane += halfLane;
     leftTrack -= routeSpacing;
     rightTrack += routeSpacing;
   }
@@ -391,18 +396,17 @@ function routeThroughPill(
   trialBudget: { remainingCells: number }, limit?: Rect, nominalFrame?: Rect,
 ): { readonly route: ConnectorInk; readonly box: Rect } | undefined {
   const ink = others.flatMap(other => otherConnectorInk(route, other));
-  const heads = others.flatMap(({ connector }) => connector.head === undefined ? [] : [connector.head.box]);
-  const blockers = [...shapes, ...taken.map(box => pad(box, margin))];
+  const heads = connectorHeads(others);
+  const blockers = [...shapes, ...padBoxes(taken, margin)];
   const pillBlockers = [...blockers, ...heads, ...ink];
   const drawing = pillBlockers.reduce(rectUnion, label.box);
   const { box } = label;
   const outside = 2 * margin + route.halfStroke;
-  const seeds = [
-    { ...box, x: drawing.x - box.width - outside },
-    { ...box, x: drawing.x + drawing.width + outside },
-    { ...box, y: drawing.y - box.height - outside },
-    { ...box, y: drawing.y + drawing.height + outside },
-  ];
+  const seeds = (["x", "y"] as const).flatMap(axis => {
+    const span = axis === "x" ? "width" : "height";
+    return [{ ...box, [axis]: drawing[axis] - box[span] - outside },
+      { ...box, [axis]: drawing[axis] + drawing[span] + outside }];
+  });
   // For a nominal frame, try lanes that cost the least framing area first.
   const frameArea = (slot: Rect): number => {
     const frame = rectUnion(drawing, slot);
@@ -431,15 +435,13 @@ function routeThroughPill(
   const startExit = direction(start, points[1]!);
   const endExit = direction(end, points.at(-2)!);
   if (Math.abs(startExit.x) + Math.abs(startExit.y) !== 1 || Math.abs(endExit.x) + Math.abs(endExit.y) !== 1) return undefined;
-  const previousBend = points.at(-2)!;
-  const approachLength = Math.hypot(end.x - previousBend.x, end.y - previousBend.y);
+  const approachLength = segmentDistance(end, points.at(-2)!);
   const headRoom = connector.head === undefined ? 0 : connector.head.lengthWorld + connector.cornerRadius + 1;
   const endStubLength = Math.max(
     approachLength >= headRoom ? headRoom : 0,
     Math.min(approachLength, connector.strokeWidth + 1e-6),
   );
-  const firstBend = points[1]!;
-  const departureLength = Math.hypot(firstBend.x - start.x, firstBend.y - start.y);
+  const departureLength = segmentDistance(start, points[1]!);
   const startStubLength = Math.min(departureLength, connector.strokeWidth + 1e-6);
   const phoneSlots = within === undefined || limit === undefined ? [] : clearSceneLabels(
     [-1, 1, -2, 2].map(offset => ({ box: { ...box, y: box.y + offset * (box.height + margin) } })),
@@ -486,11 +488,9 @@ function routeThroughPill(
       const rects = new Map(routingBlockers.map((rect, index) => [String(index) as EntityRef, rect]));
       rects.set(slotId, area);
       const scope = searchRoom === undefined ? {} : { within: searchRoom };
-      const centre = { x: slot.x + slot.width / 2, y: slot.y + slot.height / 2 };
-      const axes = [{ x: 1, y: 0 }, { x: 0, y: 1 }];
-      let blockedFirst = 0;
-      let blockedSecond = 0;
-      for (const axis of axes) {
+      const centre = rectCenter(slot);
+      const blocked = [0, 0];
+      for (const axis of [{ x: 1, y: 0 }, { x: 0, y: 1 }]) {
         const extent = axis.x === 0 ? area.height / 2 : area.width / 2;
         const sign = Math.sign((end.x - start.x) * axis.x + (end.y - start.y) * axis.y) || 1;
         for (const forward of [sign, -sign]) {
@@ -508,8 +508,8 @@ function routeThroughPill(
           });
           if (outcome.obstructed.length > 0 || outcome.escaped.length > 0) {
             if (outcome.escaped.length === 0 && outcome.obstructed.length === 1) {
-              if (outcome.obstructed[0] === firstId) blockedFirst += 1;
-              else if (outcome.obstructed[0] === secondId) blockedSecond += 1;
+              const index = outcome.obstructed[0] === firstId ? 0 : 1;
+              blocked[index] = blocked[index]! + 1;
             }
             continue;
           }
@@ -529,8 +529,8 @@ function routeThroughPill(
       }
       // If all 4 directions fail solely on one far-away endpoint under corner
       // clearance, that endpoint cannot exit at this clearance on any slot.
-      if (clearance > route.halfStroke && ((blockedFirst === 4 && !rectsIntersect(area, pad({ x: start.x, y: start.y, width: 0, height: 0 }, clearance + routeSpacing)))
-        || (blockedSecond === 4 && !rectsIntersect(area, pad({ x: end.x, y: end.y, width: 0, height: 0 }, clearance + routeSpacing))))) {
+      if (clearance > route.halfStroke && [start, end].some((point, index) => blocked[index] === 4
+        && !rectsIntersect(area, pad({ ...point, width: 0, height: 0 }, clearance + routeSpacing)))) {
         return undefined;
       }
     }
@@ -560,8 +560,8 @@ function routeThroughPill(
   return escapedResult;
 }
 
-function routeBounds(route: readonly Vec2[], cornerRadius: number, extra: number): Rect[] {
-  return [...segmentBoxes(route), ...connectorCornerBounds(route, cornerRadius)].map(box => pad(box, extra));
+export function routeBounds(route: readonly Vec2[], cornerRadius: number, extra: number): Rect[] {
+  return padBoxes([...segmentBoxes(route), ...connectorCornerBounds(route, cornerRadius)], extra);
 }
 
 interface LabelBox {
@@ -574,40 +574,45 @@ interface LabelRoute {
   readonly points: readonly Vec2[];
   readonly paintPoints: readonly Vec2[];
   readonly extraMargin: number;
-  readonly leaderClearance?: number;
-  readonly combCarrier?: string;
+  readonly leaderClearance?: number | undefined;
+  readonly combCarrier?: string | undefined;
 }
 
 function leaderObstacles(route: LabelRoute, routes: readonly LabelRoute[], shapes: readonly Rect[]) {
   return [...shapes, ...routes.filter(other => other !== route)
-    .flatMap(other => segmentBoxes(other.paintPoints).map(box => pad(box, other.extraMargin)))];
+    .flatMap(other => padBoxes(segmentBoxes(other.paintPoints), other.extraMargin))];
 }
 
 export function blockedLabelLeader(
   leader: readonly Vec2[], route: LabelRoute, routes: readonly LabelRoute[], shapes: readonly Rect[], zoom: number,
 ): boolean {
   const a = leader[0]!, b = leader.at(-1)!;
-  return Math.hypot(a.x - b.x, a.y - b.y) * zoom > 5.01
+  return segmentDistance(a, b) * zoom > 5.01
     || leaderObstacles(route, routes, shapes).some(box => polylineIntersectsRect(leader, box));
 }
 
 function leavesVisibleShaft(points: readonly Vec2[], box: Rect, margin: number): boolean {
-  let covered = 0, total = 0, fits = false;
-  for (let index = 1; index < points.length; index++) {
-    const b = points[index]!;
-    const a = points[index - 1]!;
-    const length = Math.hypot(a.x - b.x, a.y - b.y);
-    total += length;
-    const fraction = segmentRectFraction(a, b, box);
-    if (fraction <= 0) continue;
-    covered += fraction * length;
-    const horizontal = a.y === b.y;
-    if (!horizontal && a.x !== b.x) continue;
-    const [start, end, lo, hi] = horizontal
-      ? [a.x, b.x, box.x, box.x + box.width] : [a.y, b.y, box.y, box.y + box.height];
-    fits ||= Math.min(start, end) + margin <= lo && hi <= Math.max(start, end) - margin;
+  const fits = straightRuns(points).some(({ horizontal, axis, lo, hi }) => {
+    const start = horizontal ? box.x : box.y;
+    const end = start + (horizontal ? box.width : box.height);
+    const cross = horizontal ? box.y : box.x;
+    return lo + margin <= start && end <= hi - margin
+      && (lo === hi || Math.max(lo, start) < Math.min(hi, end))
+      && axis >= cross && axis <= cross + (horizontal ? box.height : box.width);
+  });
+  return fits && polylineLength(points, box) <= polylineLength(points) / 2;
+}
+
+function subtractTrack(ranges: readonly (readonly [number, number])[], start: number, end: number): [number, number][] {
+  const remaining: [number, number][] = [];
+  for (const [lo, hi] of ranges) {
+    if (end <= lo || start >= hi) remaining.push([lo, hi]);
+    else {
+      if (lo < start) remaining.push([lo, start]);
+      if (end < hi) remaining.push([end, hi]);
+    }
   }
-  return fits && covered <= total / 2;
+  return remaining;
 }
 
 function combBranches(route: LabelRoute, other: LabelRoute): Rect[] {
@@ -615,14 +620,12 @@ function combBranches(route: LabelRoute, other: LabelRoute): Rect[] {
   return segmentBoxes(other.paintPoints).flatMap(segment => {
     const vertical = segment.width === 0;
     if (!vertical && segment.height !== 0) return [segment];
-    const cross = vertical ? "x" : "y", along = vertical ? "y" : "x";
-    const span = vertical ? "height" : "width";
+    const [cross, along, span] = vertical ? ["x", "y", "height"] as const : ["y", "x", "width"] as const;
     let ranges: [number, number][] = [[segment[along], segment[along] + segment[span]]];
     for (const track of own) {
       if (track[cross] !== segment[cross] || track[vertical ? "width" : "height"] !== 0) continue;
-      const min = track[along], max = min + track[span];
-      ranges = ranges.flatMap(([lo, hi]): [number, number][] => max <= lo || min >= hi ? [[lo, hi]]
-        : [...(lo < min ? [[lo, min] as [number, number]] : []), ...(max < hi ? [[max, hi] as [number, number]] : [])]);
+      const start = track[along];
+      ranges = subtractTrack(ranges, start, start + track[span]);
     }
     return ranges.map(([lo, hi]) => ({ ...segment, [along]: lo, [span]: hi - lo }));
   }).map(box => pad(box, other.extraMargin));
