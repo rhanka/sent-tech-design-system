@@ -57,6 +57,7 @@ export function bindHeader(header: HTMLElement) {
   let listeners: AbortController | undefined;
   const dialogEscapes = new WeakSet<KeyboardEvent>();
   let addedInert = false;
+  let pendingFocus: HTMLElement | undefined;
 
   const resize = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => measure());
   const attributes = typeof MutationObserver === "undefined" ? undefined : new MutationObserver(() => {
@@ -259,6 +260,9 @@ export function bindHeader(header: HTMLElement) {
     if (next === view && hosted === wasHosted) return;
     const active = doc.activeElement;
     const wasInHeader = header.contains(active);
+    if (next === "pending" && wasInHeader && active instanceof HTMLElement) pendingFocus = active;
+    const restoreFocus = next === "full" && active === doc.body ? pendingFocus : undefined;
+    if (next !== "pending") pendingFocus = undefined;
     const wasOnButton = active === button;
     const wasInSheet = open && wasInHeader;
     const height = view === "full" && next === "collapsed" && late
@@ -274,7 +278,9 @@ export function bindHeader(header: HTMLElement) {
     if (height && win.scrollY > 0) {
       win.scrollTo({ top: Math.max(0, win.scrollY - height), behavior: "instant" });
     }
-    if (view === "full" && (wasOnButton || wasInHeader)) {
+    if (restoreFocus && header.contains(restoreFocus) && visible(restoreFocus)) {
+      restoreFocus.focus({ preventScroll: true });
+    } else if (view === "full" && (wasOnButton || wasInHeader)) {
       if (wasInSheet || !active || !visible(active)) focusFirst(header);
     } else if (view !== "full" && !open && wasInHeader) {
       if (button) button.focus({ preventScroll: true });

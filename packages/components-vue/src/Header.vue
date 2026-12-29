@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { scalarContent } from './slotContent.js';
-import { computed, onMounted, onUpdated, onBeforeUnmount, ref, useSlots, useAttrs } from 'vue';
+import { computed, onMounted, onUpdated, onUnmounted, onActivated, onDeactivated, ref, useSlots, useAttrs } from 'vue';
 import { classNames } from './classNames.js';
 import { bindHeader, type HostMode } from './header-host.js';
 export type HeaderNavItem = {
@@ -48,12 +48,20 @@ let binding: ReturnType<typeof bindHeader>;
 function updateHost() {
   binding?.update(props.hostMode, links.value.length > 0 || !!slots.actions || !!slots.default || !!props.account);
 }
-onMounted(() => {
-  if (element.value) binding = bindHeader(element.value);
+function activate() {
+  if (element.value) binding ??= bindHeader(element.value);
   updateHost();
-});
+}
+function deactivate() {
+  binding?.destroy();
+  binding = undefined;
+}
+onMounted(activate);
+onActivated(activate);
 onUpdated(updateHost);
-onBeforeUnmount(() => binding?.destroy());
+onDeactivated(deactivate);
+// Vue can use the adjacent page button as an anchor during vnode replacement.
+onUnmounted(deactivate);
 </script>
 
 <template>

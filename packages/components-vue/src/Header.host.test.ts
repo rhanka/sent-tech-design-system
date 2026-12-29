@@ -1,6 +1,7 @@
-import { createApp, h, nextTick, reactive, type App } from "vue";
+import { createApp, h, KeepAlive, nextTick, reactive, ref, type App } from "vue";
 import { afterEach, expect, it, vi } from "vitest";
 import Header from "./Header.vue";
+import { bindHeader } from "./header-host.js";
 import { HOST_NS, type HostView } from "./host-bridge.js";
 
 const slot = Symbol.for(HOST_NS);
@@ -77,4 +78,65 @@ it("preserves the sheet nodes and finds supplied slots, even when empty", async 
   expect(trigger()).toBeNull();
   expect(unsubscribe).toHaveBeenCalledTimes(2);
   expect(release).toHaveBeenCalledTimes(2);
+});
+
+it("releases the claim and removes the page button when KeepAlive caches Header", async () => {
+  let claimed = false;
+  Object.assign(window, { [slot]: {
+    view: () => "collapsed",
+    claim() {
+      if (claimed) return false;
+      claimed = true;
+      return true;
+    },
+    release() { claimed = false; },
+    subscribe() { return () => {}; },
+  } });
+  const cached = ref(true);
+  const root = document.body.appendChild(document.createElement("div"));
+  const navigation = [{ label: "Guide", href: "#guide" }];
+  const OtherPage = { render: () => h(Header, { navigation }) };
+  app = createApp(() => h(KeepAlive, null, () => cached.value
+    ? h(Header, { navigation })
+    : h(OtherPage)));
+  app.mount(root);
+  const header = root.querySelector("header");
+  expect(trigger()).not.toBeNull();
+
+  cached.value = false;
+  await nextTick();
+  expect(root.querySelector("header")).not.toBe(header);
+  expect(root.querySelectorAll(".st-header__page-button")).toHaveLength(1);
+  expect(root.querySelector("header")?.dataset.stHeaderView).toBe("collapsed");
+
+  cached.value = true;
+  await nextTick();
+  expect(root.querySelector("header")).toBe(header);
+  expect(root.querySelectorAll(".st-header__page-button")).toHaveLength(1);
+  expect(header?.dataset.stHeaderView).toBe("collapsed");
+});
+
+it.each([false, true])("restores pending focus only if it stayed on body (moved: %s)", (moved) => {
+  let notify: ((next: HostView, late: boolean) => void) | undefined;
+  Object.assign(window, { [slot]: {
+    view: () => "pending",
+    claim: () => true,
+    release() {},
+    subscribe(fn: typeof notify) { notify = fn; return () => {}; },
+  } });
+  vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+  const header = document.body.appendChild(document.createElement("header"));
+  const field = header.appendChild(document.createElement("input"));
+  const outside = document.body.appendChild(document.createElement("button"));
+  field.focus();
+  const binding = bindHeader(header)!;
+  try {
+    binding.update("auto", true);
+    expect(document.activeElement).toBe(document.body);
+    if (moved) outside.focus();
+    notify?.("full", false);
+    expect(document.activeElement).toBe(moved ? outside : field);
+  } finally {
+    binding.destroy();
+  }
 });
