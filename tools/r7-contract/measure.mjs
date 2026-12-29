@@ -1,5 +1,6 @@
 import { assertDetour, assertDocks } from './geometry.mjs';
 import assert from 'node:assert/strict';
+import { segmentInterval } from '../diagram-first-paint/geometry.mjs';
 
 const distance = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 const near = (a, b) => Math.abs(a - b) < 0.001;
@@ -18,15 +19,29 @@ export function inspectPaint() {
   const coords = path => (path.match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi) ?? []).map(Number);
   const zoom = root.getBoundingClientRect().width / root.viewBox.baseVal.width;
   const heads = new Map([...root.querySelectorAll('[data-head-for]')].map(el => [el.dataset.headFor, el]));
+  const edges = [...root.querySelectorAll('[data-scene-edge]')];
   const labels = [...root.querySelectorAll('[data-scene-label]')].map(el => {
     const text = el.querySelector('text');
     const border = el.querySelector('rect');
     const font = parseFloat(getComputedStyle(text).fontSize);
-    return { id: el.dataset.sceneLabel, font, size: font * zoom,
+    const id = el.dataset.sceneLabel;
+    const leader = root.querySelector('[data-scene-leader="' + CSS.escape(id) + '"]');
+    const leaderLength = leader?.getTotalLength() ?? 0;
+    const samples = Math.max(2, Math.ceil(leaderLength * zoom * 4));
+    const crossesShaft = leader && edges.some(edge => {
+      if (edge.dataset.sceneEdge === id) return false;
+      const inverse = edge.getScreenCTM().inverse();
+      for (let i = 0; i <= samples; i++) {
+        const point = leader.getPointAtLength(leaderLength * i / samples).matrixTransform(leader.getScreenCTM());
+        if (edge.isPointInStroke(point.matrixTransform(inverse))) return true;
+      }
+      return false;
+    });
+    return { id, font, size: font * zoom, crossesShaft,
       border: parseFloat(getComputedStyle(border).strokeWidth), ink: getComputedStyle(border).stroke,
       text: [...el.querySelectorAll('text')].map(t => t.textContent).join('') };
   });
-  const paths = [...root.querySelectorAll('[data-scene-edge]')].map(el => {
+  const paths = edges.map(el => {
     const id = el.dataset.sceneEdge;
     const style = getComputedStyle(el);
     const path = el.getAttribute('d') ?? el.getAttribute('points');
@@ -146,14 +161,26 @@ export function measure({ name, width, folded }, { scene, result }, paint, check
       assert.ok(near(label.font, overview ? 27.203125 : 18), key + ' ' + id + ' world label size');
       const model = scene.labels.find(item => item.occurrence === id);
       const box = model.box;
-      const mid = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-      assert.ok(!model.leader && model.onRoute && p.slice(1).some((b, i) =>
-        near(distance(p[i], mid) + distance(mid, b), distance(p[i], b))), id + ' L-1');
       const obstacles = [
         ...scene.nodes.filter(n => n.kind === 'card' || n.collapsed).map(n => n.rect),
         ...scene.edges.flatMap(e => e.head ? [e.head.box] : []),
         ...scene.labels.filter(other => model !== other).map(other => other.box),
       ];
+      const clip = (rect, a, b) => segmentInterval({
+        left: rect.x, top: rect.y, right: rect.x + rect.width, bottom: rect.y + rect.height,
+      }, a, b);
+      if (model.leader) {
+        assert.equal(model.leader.length, 2, id + ' leader segments');
+        const [start, end] = model.leader;
+        assert.ok(Math.hypot(start.x - end.x, start.y - end.y) * zoom <= 5.01 && !label.crossesShaft, id + ' short clear leader');
+        assert.ok(p.slice(1).some((b, i) => near(distance(p[i], start) + distance(start, b), distance(p[i], b))),
+          id + ' leader anchor');
+        const touchesPill = end.x >= box.x - 1e-6 && end.x <= box.x + box.width + 1e-6
+          && end.y >= box.y - 1e-6 && end.y <= box.y + box.height + 1e-6;
+        assert.ok(touchesPill && !obstacles.some(rect => clip(rect, start, end)), id + ' leader clearance');
+      } else {
+        assert.ok(model.onRoute && p.slice(1).some((b, i) => clip(box, p[i], b)), id + ' L-1');
+      }
       assert.ok(!obstacles.some(rect => hits(rect, box)), id + ' occluded');
     }
   }

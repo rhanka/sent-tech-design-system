@@ -647,10 +647,9 @@ function check(state, scene, viewportWidth) {
       assert.ok(segmentDistance(pill, leader.end, leader.end) <= epsilon, `label ${id} leader must reach its pill`);
       continue;
     }
-    const x = (pill.left + pill.right) / 2, y = (pill.top + pill.bottom) / 2;
     assert.ok(own.segments.some(([a, b]) => (a.x === b.x || a.y === b.y)
-      && segmentDistance({ left: x, right: x, top: y, bottom: y }, a, b) <= epsilon),
-    `label ${id} must be centred on a straight visible run of its connector`);
+      && segmentInterval(pill, a, b) !== undefined),
+    `label ${id} must touch a straight visible run of its connector`);
     centres.set(id, own);
   }
   for (const label of state.labels) {

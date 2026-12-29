@@ -599,6 +599,17 @@ export function blockedLabelLeader(
     || leaderObstacles(route, routes, shapes).some(box => polylineIntersectsRect(leader, box));
 }
 
+function coveredShaft(points: readonly Vec2[], box: Rect, fraction: number): boolean {
+  let covered = 0, total = 0;
+  for (let index = 1; index < points.length; index++) {
+    const a = points[index - 1]!, b = points[index]!;
+    const length = Math.hypot(a.x - b.x, a.y - b.y);
+    total += length;
+    covered += Math.max(0, segmentRectFraction(a, b, box)) * length;
+  }
+  return covered > total * fraction;
+}
+
 /** Seat a repaired pill using only the already-painted connector geometry. */
 export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence: string; readonly onRoute?: true }>(
   choices: readonly T[], route: LabelRoute, routes: readonly LabelRoute[], shapes: readonly Rect[],
@@ -614,19 +625,14 @@ export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence:
   const onShaft = (choice: T, box: Rect): T => ({ ...choice, box, onRoute: true });
   const obstacles = [...shapes, ...foreign];
   const leaderBlockers = leaderObstacles(route, routes, shapes);
-  const leavesInk = (box: Rect) => route.paintPoints.some(point =>
-    !rectContainsRect(box, { ...point, width: 0, height: 0 }));
+  const leavesInk = (box: Rect) => !coveredShaft(route.paintPoints, box, 0.5);
   for (const choice of choices) {
     const box = pack(choice.box, route.paintPoints, obstacles, minClearance, leavesInk)
-      ?? (fallback ? pack(choice.box, route.paintPoints, obstacles, 0.25, leavesInk) : undefined);
+      ?? (fallback ? pack(choice.box, route.paintPoints, obstacles, 0.25, leavesInk) : undefined)
+      ?? pack(choice.box, route.paintPoints, obstacles, minClearance,
+        candidate => leavesInk(candidate) && polylineIntersectsRect(route.paintPoints, candidate), false);
     if (box) return onShaft(choice, box);
   }
-  for (const choice of choices) {
-    const box = pack(choice.box, route.paintPoints, obstacles, fallback ? 0.25 : minClearance,
-      candidate => leavesInk(candidate) && polylineIntersectsRect(route.paintPoints, candidate), false);
-    if (box) return onShaft(choice, box);
-  }
-
   const beside = (limit: number, blockers: readonly Rect[], accepts?: (box: Rect) => boolean) => {
     let best: T | undefined;
     let bestGap = limit / zoom + 1e-6;
@@ -677,17 +683,7 @@ export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence:
   const side = beside(fallback ? 8 : 5, paddedInk);
   if (side || !fallback) return side;
   // Prefer a clear leader and leave most of every shaft exposed in crowded banks.
-  const smallMask = (box: Rect) => routes.every(other => {
-    if (other === route) return true;
-    let covered = 0, total = 0;
-    for (let index = 1; index < other.paintPoints.length; index++) {
-      const a = other.paintPoints[index - 1]!, b = other.paintPoints[index]!;
-      const length = Math.hypot(a.x - b.x, a.y - b.y);
-      total += length;
-      covered += Math.max(0, segmentRectFraction(a, b, box)) * length;
-    }
-    return covered <= total * 0.125;
-  });
+  const smallMask = (box: Rect) => routes.every(other => other === route || !coveredShaft(other.paintPoints, box, 0.125));
   const besideShaft = [...shapes, ...own];
   const calloutNearby = beside(12, besideShaft, smallMask) ?? beside(40, paddedInk) ?? beside(40, clearInk)
     ?? beside(40, besideShaft, smallMask) ?? beside(40, besideShaft);
