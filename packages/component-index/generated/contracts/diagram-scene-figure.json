@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:a41bfc3dc13752cbb74bf8d7bb4e1f5cb19fce7284d55edc6704dcaef88ad8fb",
+  "digest": "sha256:e2d885613d535e2504514304768facaa67d82c6a94be256109a7d503702deb36",
   "entryDigest": "sha256:e0fecfa27f754033ae407776b378b8b40e5ca58e1fec93a08198d6e87cf3dcfe",
   "format": "component-contract/v1",
   "frameworks": {
@@ -3944,6 +3944,14 @@
                         }
                       ]
                     },
+                    "properties": {},
+                    "type": "object"
+                  },
+                  "fullSizeCards": {
+                    "additionalProperties": {
+                      "const": true
+                    },
+                    "description": "Implicit compact cards promoted to the scene's full footprint.",
                     "properties": {},
                     "type": "object"
                   },
@@ -9092,6 +9100,12 @@
           "sourceType": "Readonly<Record<string, FlowVisibleTarget>>"
         },
         {
+          "name": "result.fullSizeCards",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"const\":true}",
+          "sourceType": "Readonly<Record<string, true>>"
+        },
+        {
           "name": "result.labelBoxes",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"object\",\"properties\":{\"height\":{\"type\":\"number\"},\"width\":{\"type\":\"number\"},\"x\":{\"type\":\"number\"},\"y\":{\"type\":\"number\"}},\"additionalProperties\":false,\"required\":[\"height\",\"width\",\"x\",\"y\"]}",
@@ -9476,6 +9490,14 @@
                         }
                       ]
                     },
+                    "properties": {},
+                    "type": "object"
+                  },
+                  "fullSizeCards": {
+                    "additionalProperties": {
+                      "const": true
+                    },
+                    "description": "Implicit compact cards promoted to the scene's full footprint.",
                     "properties": {},
                     "type": "object"
                   },
@@ -14852,6 +14874,12 @@
           "sourceType": "Readonly<Record<string, FlowVisibleTarget>>"
         },
         {
+          "name": "result.fullSizeCards",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"const\":true}",
+          "sourceType": "Readonly<Record<string, true>>"
+        },
+        {
           "name": "result.labelBoxes",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"object\",\"properties\":{\"height\":{\"type\":\"number\"},\"width\":{\"type\":\"number\"},\"x\":{\"type\":\"number\"},\"y\":{\"type\":\"number\"}},\"additionalProperties\":false,\"required\":[\"height\",\"width\",\"x\",\"y\"]}",
@@ -15427,6 +15455,14 @@
                     "properties": {},
                     "type": "object"
                   },
+                  "fullSizeCards": {
+                    "additionalProperties": {
+                      "const": true
+                    },
+                    "description": "Implicit compact cards promoted to the scene's full footprint.",
+                    "properties": {},
+                    "type": "object"
+                  },
                   "labelBoxes": {
                     "additionalProperties": {
                       "additionalProperties": false,
@@ -15781,6 +15817,14 @@
                         }
                       ]
                     },
+                    "properties": {},
+                    "type": "object"
+                  },
+                  "fullSizeCards": {
+                    "additionalProperties": {
+                      "const": true
+                    },
+                    "description": "Implicit compact cards promoted to the scene's full footprint.",
                     "properties": {},
                     "type": "object"
                   },
@@ -21092,6 +21136,12 @@
           "sourceType": "Readonly<Record<string, FlowVisibleTarget>>"
         },
         {
+          "name": "args.fullSizeCards",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"const\":true}",
+          "sourceType": "Readonly<Record<string, true>>"
+        },
+        {
           "name": "args.labelBoxes",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"object\",\"properties\":{\"height\":{\"type\":\"number\"},\"width\":{\"type\":\"number\"},\"x\":{\"type\":\"number\"},\"y\":{\"type\":\"number\"}},\"additionalProperties\":false,\"required\":[\"height\",\"width\",\"x\",\"y\"]}",
@@ -21234,6 +21284,12 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"badge\":{\"type\":\"boolean\"},\"kind\":{\"const\":\"edge\"},\"occurrence\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"badge\",\"kind\",\"occurrence\"]},{\"type\":\"object\",\"properties\":{\"badge\":{\"type\":\"boolean\"},\"id\":{\"type\":\"string\"},\"kind\":{\"const\":\"bundle\"},\"occurrence\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"badge\",\"id\",\"kind\",\"occurrence\"]},{\"type\":\"object\",\"properties\":{\"box\":{\"type\":\"string\"},\"kind\":{\"const\":\"internal\"}},\"additionalProperties\":false,\"required\":[\"box\",\"kind\"]}]}",
           "sourceType": "Readonly<Record<string, FlowVisibleTarget>>"
+        },
+        {
+          "name": "result.fullSizeCards",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"const\":true}",
+          "sourceType": "Readonly<Record<string, true>>"
         },
         {
           "name": "result.labelBoxes",
