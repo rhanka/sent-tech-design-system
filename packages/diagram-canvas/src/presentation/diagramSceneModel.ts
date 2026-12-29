@@ -96,7 +96,7 @@ import {
 
 import { measureBundleLabel, type BundleLabelGroup } from "../layout/bundleLabel.js";
 import { edgeLabelPlacement, LABEL_CLEARANCE_REFERENCE_SCALE } from "../layout/labels.js";
-import { expandRect, segmentRectFraction } from "../geometry.js";
+import { expandRect, padRect, polylineLength, segmentRectFraction } from "../geometry.js";
 import { measureWholeEdgeLabel, preservesEdgeLabelWords } from "../layout/measure.js";
 import {
   resolveCategoryTokenToPaint,
@@ -163,7 +163,7 @@ export function processLegendBoxStyle({ fontSize: _fontSize, ...box }: ProcessRo
 }
 import type { DiagramAnatomy } from "./diagramCardModel.js";
 
-import { connectorPath, DEFAULT_EDGE_CORNER_RADIUS, parseConnectorPath } from "./connectorPath.js";
+import { connectorPath, DEFAULT_EDGE_CORNER_RADIUS, paintedConnectorPoints, parseConnectorPath } from "./connectorPath.js";
 import { pinnedArchitectureLabelMeasure, placeArchitectureLabels } from "./architectureLabels.js";
 import { architectureLinks } from "../r7Mode.js";
 import { connectorStrokeWidth, sceneConnectorPaint, sceneStrokeMetrics } from "./connectorStyle.js";
@@ -738,9 +738,8 @@ export interface SceneConnectorMask {
  */
 export function sceneConnectorMask(scene: Pick<SceneModel, "bounds" | "connectorCutouts">): SceneConnectorMask | undefined {
   if (scene.bounds === undefined || scene.connectorCutouts.length === 0) return undefined;
-  const { x, y, width, height } = scene.bounds;
   return {
-    region: { x: x - CONNECTOR_MASK_MARGIN, y: y - CONNECTOR_MASK_MARGIN, width: width + 2 * CONNECTOR_MASK_MARGIN, height: height + 2 * CONNECTOR_MASK_MARGIN },
+    region: padRect(scene.bounds, CONNECTOR_MASK_MARGIN),
     cutouts: scene.connectorCutouts,
   };
 }
@@ -1447,47 +1446,42 @@ export function resolveSceneAtZoom(
     }
   }
   for (const { node, inner, lineHeight, bottom } of pendingCutouts) {
-    if (!r7Connectors) {
-      const pad = paintClearance + CONNECTOR_CUTOUT_SLACK;
-      connectorCutouts.push({
-        x: node.rect.x + zoneInset - pad,
-        y: bottom - lineHeight - pad,
-        width: Math.min(footerWidths.get(node.occurrence) ?? inner, inner) + 2 * pad,
-        height: lineHeight + 2 * pad,
-      });
-      continue;
+    const left = node.rect.x + zoneInset;
+    const width = Math.min(footerWidths.get(node.occurrence) ?? inner, inner);
+    const slab = (pad: number) => {
+      const y = bottom - lineHeight - pad;
+      const height = r7Connectors
+        ? Math.min(node.rect.y + node.rect.height, bottom + pad) - y
+        : lineHeight + 2 * pad;
+      return { x: left - pad, y, width: width + 2 * pad, height };
+    };
+    let pad = paintClearance + CONNECTOR_CUTOUT_SLACK;
+    if (r7Connectors) {
+      const r7CutoutPad = (width: number) => {
+        const strokeRoom = margin + width / (2 * clearanceZoom);
+        return Math.max(strokeRoom + CONNECTOR_CUTOUT_SLACK,
+          margin + width / (2 * DEFAULT_MIN_READABLE_SCALE) + width / (2 * clearanceZoom) + 1.15);
+      };
+      // Compact footers reserve both overview and reading clearance until fit.
+      if (!architecture || (node.presentation?.anatomy === "v2" && paintZoom === undefined)) {
+        pad = r7CutoutPad(baseLinkStrokeWidth);
+      }
+      for (const edge of edges) {
+        if (!edge.r7) continue;
+        const edgePad = r7CutoutPad(connectorStrokeWidth(edge, input.metrics));
+        if (edgePad <= pad) continue;
+        const x = left - edgePad;
+        const right = x + width + 2 * edgePad;
+        const top = bottom - lineHeight - edgePad;
+        const floor = Math.min(node.rect.y + node.rect.height, bottom + edgePad);
+        if (edge.points.slice(1).some((point, i) => {
+          const prev = edge.points[i]!;
+          return Math.min(prev.x, point.x) <= right && x <= Math.max(prev.x, point.x)
+            && Math.min(prev.y, point.y) <= floor && top <= Math.max(prev.y, point.y);
+        })) pad = edgePad;
+      }
     }
-    const r7CutoutPad = (width: number) => Math.max(
-      margin + width / (2 * clearanceZoom) + CONNECTOR_CUTOUT_SLACK,
-      margin + width / (2 * DEFAULT_MIN_READABLE_SCALE) + width / (2 * clearanceZoom) + 1.15,
-    );
-    // Compact footers reserve both overview and reading clearance until
-    // fit. Full-size footers only need the extra space for a nearby route.
-    const compactBeforeFit = node.presentation?.anatomy === "v2" && paintZoom === undefined;
-    let pad = architecture && !compactBeforeFit
-      ? paintClearance + CONNECTOR_CUTOUT_SLACK : r7CutoutPad(baseLinkStrokeWidth);
-    for (const edge of edges) {
-      if (!edge.r7) continue;
-      const edgePad = r7CutoutPad(connectorStrokeWidth(edge, input.metrics));
-      if (edgePad <= pad) continue;
-      const cutoutLeft = node.rect.x + zoneInset - edgePad;
-      const cutoutRight = cutoutLeft + Math.min(footerWidths.get(node.occurrence) ?? inner, inner) + 2 * edgePad;
-      const cutoutTop = bottom - lineHeight - edgePad;
-      const cutoutBottom = Math.min(node.rect.y + node.rect.height, bottom + edgePad);
-      if (edge.points.slice(1).some((point, i) => {
-        const prev = edge.points[i]!;
-        return Math.min(prev.x, point.x) <= cutoutRight && cutoutLeft <= Math.max(prev.x, point.x)
-          && Math.min(prev.y, point.y) <= cutoutBottom && cutoutTop <= Math.max(prev.y, point.y);
-      })) pad = edgePad;
-    }
-    const cutoutTop = bottom - lineHeight - pad;
-    const cutoutBottom = Math.min(node.rect.y + node.rect.height, bottom + pad);
-    connectorCutouts.push({
-      x: node.rect.x + zoneInset - pad,
-      y: cutoutTop,
-      width: Math.min(footerWidths.get(node.occurrence) ?? inner, inner) + 2 * pad,
-      height: cutoutBottom - cutoutTop,
-    });
+    connectorCutouts.push(slab(pad));
   }
   const hasVisibleAuthoredLegend = nodes.some((node) => node.presentation?.form === "legend");
   const effectiveLegendAnchor = input.legend ?? (isProcessDoc || isStateDoc || isArchimateDocument(input.document) ? "none" : r7Connectors ? "auto" : "right");
@@ -1834,37 +1828,19 @@ export function resolveSceneAtZoom(
     // On r7, opaque pills already paint above the SVG connector layer. Omit
     // the mask cutout when a zoomed pill covers enough of any painted edge
     // that the remaining exposed stroke would drop near the visibility floor.
-    const paintedEdges = linkLabels === undefined ? [] : edges.map(edge => ({
-      painted: parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld)),
-    })).map(({ painted }) => ({
-      painted,
-      total: painted.slice(1).reduce((sum, pt, idx) => sum + Math.hypot(pt.x - painted[idx]!.x, pt.y - painted[idx]!.y), 0),
-    }));
-    const hidesTooMuch = (label: SceneLabelModel): boolean => {
-      if (linkLabels === undefined || architecture) return false;
-      for (const { painted, total } of paintedEdges) {
-        if (total <= 0) continue;
-        let covered = 0;
-        for (let i = 1; i < painted.length; i += 1) {
-          const a = painted[i - 1]!, b = painted[i]!;
-          covered += Math.max(0, segmentRectFraction(a, b, label.box)) * Math.hypot(b.x - a.x, b.y - a.y);
-        }
-        if (covered > 0 && (covered >= total * 0.30 || total - covered < Math.min(22, total * 0.65))) {
-          return true;
-        }
-      }
-      return false;
-    };
-    connectorCutouts.push(
-      ...clearedLabels.filter(label => label.leader === undefined && !hidesTooMuch(label)).map(label => label.box),
-    );
+    const paintedEdges = linkLabels && !architecture ? edges.map(edge => {
+      const painted = paintedConnectorPoints(edge.points, cornerRadius, edge.head?.pullbackWorld);
+      return { painted, total: polylineLength(painted) };
+    }) : [];
+    const hidesTooMuch = (box: Rect) => paintedEdges.some(({ painted, total }) => {
+      const covered = polylineLength(painted, box);
+      return covered > 0 && (covered >= total * 0.30 || total - covered < Math.min(22, total * 0.65));
+    });
+    for (const label of clearedLabels) {
+      if (label.leader === undefined && !hidesTooMuch(label.box)) connectorCutouts.push(label.box);
+    }
   }
-  const clearedLabelBoxes = clearedLabels.map(({ box }) => ({
-    x: box.x - margin,
-    y: box.y - margin,
-    width: box.width + 2 * margin,
-    height: box.height + 2 * margin,
-  }));
+  const clearedLabelBoxes = clearedLabels.map(({ box }) => padRect(box, margin));
   for (const padded of clearedLabelBoxes) {
     bounds = bounds === undefined ? padded : rectUnion(bounds, padded);
   }
