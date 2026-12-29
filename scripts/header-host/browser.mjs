@@ -68,6 +68,38 @@ async function check(name, item, run) {
   }
 }
 
+async function standalonePrint(name, page, servers) {
+  await check(name, "standalone print", async () => {
+    await page.goto(optionsURL(servers.child.origin, { short: 1 }));
+    await ready(page.mainFrame());
+    await page.emulateMedia({ media: "print" });
+    try {
+      const traits = await page.locator(header).evaluate((node) => {
+        const styles = () => [node, ...node.children].map((element) => {
+          const css = getComputedStyle(element);
+          return Object.fromEntries([...css].map((property) => [property, css.getPropertyValue(property)]));
+        });
+        const withHostPrint = styles();
+        for (const sheet of document.styleSheets) {
+          for (let i = sheet.cssRules.length - 1; i >= 0; i--) {
+            if (sheet.cssRules[i].name === "st-header-print") sheet.deleteRule(i);
+          }
+        }
+        return { withHostPrint, withoutHostPrint: styles() };
+      });
+      assert.deepEqual(traits.withHostPrint, traits.withoutHostPrint);
+      assert.ok(await page.getByRole("link", { name: "Overview" }).isVisible());
+      assert.ok(await page.getByRole("button", { name: "Settings" }).isVisible());
+      if (screenshots) {
+        const path = resolve(captureDir, `${name}-print-standalone.pdf`);
+        assert.ok((await page.pdf({ path })).length > 500);
+      }
+    } finally {
+      await page.emulateMedia({ media: "screen" });
+    }
+  });
+}
+
 async function basics(name, page, servers, size, mode) {
   const label = `${name} ${size.width} ${mode}`;
   await check(label, 1, async () => {
@@ -400,6 +432,7 @@ try {
           if (compatibilityOnly) await compatibility(name, page, servers);
           else {
             for (const mode of ["light", "dark"]) await basics(name, page, servers, size, mode);
+            if (size.width === 1440) await standalonePrint(name, page, servers);
             if (name === "svelte" && size.width === 1440) await extended(page, servers);
           }
         } finally { await page.close(); }

@@ -1,6 +1,6 @@
 import { isPlatformBrowser } from "@angular/common";
 import {
-  ChangeDetectorRef, Component, ElementRef, inject, Input as NgInput, PLATFORM_ID, ViewChild,
+  Component, ElementRef, inject, Input as NgInput, PLATFORM_ID, ViewChild,
   type AfterViewChecked, type OnChanges, type OnDestroy,
 } from "@angular/core";
 
@@ -66,7 +66,7 @@ export function deriveInitials(name?: string): string {
           }
         </div>
       }
-      <div #projectedContent class="st-header__projected-content"><ng-content /></div>
+      <div #projectedContent class="st-header__content"><ng-content /></div>
     </header>
   `,
 })
@@ -89,7 +89,6 @@ export class Header implements OnChanges, AfterViewChecked, OnDestroy {
   @ViewChild("projectedActions") private projectedActions?: ElementRef<HTMLElement>;
   @ViewChild("projectedContent") private projectedContent?: ElementRef<HTMLElement>;
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
-  private readonly changeDetector = inject(ChangeDetectorRef);
   private binding: ReturnType<typeof bindHeader>;
   private hasProjection = false;
 
@@ -100,12 +99,8 @@ export class Header implements OnChanges, AfterViewChecked, OnDestroy {
   ngAfterViewChecked() {
     if (!this.browser || !this.bar) return;
     this.binding ??= bindHeader(this.bar.nativeElement);
-    const hasProjection = Boolean(this.projectedActions?.nativeElement.childElementCount ||
+    this.hasProjection = Boolean(this.projectedActions?.nativeElement.childElementCount ||
       this.projectedContent?.nativeElement.childElementCount);
-    if (hasProjection !== this.hasProjection) {
-      this.hasProjection = hasProjection;
-      this.changeDetector.markForCheck();
-    }
     this.updateHost();
   }
 

@@ -19234,6 +19234,14 @@ button.st-appChrome__drawerLink {
 
 .st-codeSnippet.compact { font-size: .6875rem; line-height: 1rem; padding: .25rem .5rem; border-radius: .25rem; }
 
+.st-header__actions:has(> .st-header__projected-actions:empty) {
+  display: none;
+}
+
+.st-header__projected-actions {
+  display: contents;
+}
+
 /* Header in a host frame */
 html[data-st-host-pending] .st-header:not(.st-header--preserve),
 .st-header[data-st-header-view="pending"],
@@ -19331,6 +19339,10 @@ html[data-st-host-pending] .st-header:not(.st-header--preserve),
   margin-block-start: var(--st-spacing-2, 0.5rem);
 }
 
+.st-header__content {
+  display: contents;
+}
+
 @media (width < 1024px) {
   .st-header--hosted:not([data-st-header-view="sheet"]) .st-header__navigation {
     flex-wrap: nowrap;
@@ -19346,7 +19358,7 @@ html[data-st-host-pending] .st-header:not(.st-header--preserve),
       padding-block-end: 0 !important;
     }
 
-    html .st-header {
+    :is(html .st-header--hosted, html .st-header[data-st-header-view], html[data-st-host-pending] .st-header:not(.st-header--preserve)) {
       position: static !important;
       background: transparent !important;
       inset: auto !important;
@@ -19371,24 +19383,15 @@ html[data-st-host-pending] .st-header:not(.st-header--preserve),
       overflow: visible !important;
     }
 
-    html .st-header > :not(.st-header__leading),
+    :is(html .st-header--hosted, html .st-header[data-st-header-view], html[data-st-host-pending] .st-header:not(.st-header--preserve)) > :not(.st-header__leading),
     html .st-header__page-button {
       display: none !important;
     }
 
-    html .st-header .st-header__leading {
+    :is(html .st-header--hosted, html .st-header[data-st-header-view], html[data-st-host-pending] .st-header:not(.st-header--preserve)) .st-header__leading {
       display: flex !important;
       flex-flow: row nowrap !important;
       visibility: visible !important;
     }
   }
-}
-
-.st-header__actions:has(> .st-header__projected-actions:empty),
-.st-header__projected-content:empty {
-  display: none;
-}
-
-.st-header__projected-actions {
-  display: contents;
 }

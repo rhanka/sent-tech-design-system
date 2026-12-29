@@ -187,7 +187,7 @@
     </div>
   {/if}
   {#if children}
-    <div class="st-header__content">{@render children()}</div>
+    {@render children()}
   {/if}
 </header>
 
@@ -492,7 +492,7 @@
         padding-block-end: 0 !important;
       }
 
-      :global(html .st-header) {
+      :global(:is(html .st-header--hosted, html .st-header[data-st-header-view], html[data-st-host-pending] .st-header:not(.st-header--preserve))) {
         position: static !important;
         background: transparent !important;
         inset: auto !important;
@@ -517,12 +517,12 @@
         overflow: visible !important;
       }
 
-      :global(html .st-header > :not(.st-header__leading)),
+      :global(:is(html .st-header--hosted, html .st-header[data-st-header-view], html[data-st-host-pending] .st-header:not(.st-header--preserve)) > :not(.st-header__leading)),
       :global(html .st-header__page-button) {
         display: none !important;
       }
 
-      :global(html .st-header .st-header__leading) {
+      :global(:is(html .st-header--hosted, html .st-header[data-st-header-view], html[data-st-host-pending] .st-header:not(.st-header--preserve)) .st-header__leading) {
         display: flex !important;
         flex-flow: row nowrap !important;
         visibility: visible !important;

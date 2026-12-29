@@ -90,7 +90,7 @@ it("reads projection after the view check and folds the inner header", async () 
   fixture.instance.hostMode = "auto";
   fixture.changeDetectorRef.detectChanges();
   expect(trigger()).not.toBeNull();
-  expect(host.querySelector(".st-header__projected-content")?.textContent).toBe("Guide contents");
+  expect(host.querySelector(".st-header__content")?.textContent).toBe("Guide contents");
   fixture.destroy();
   expect(trigger()).toBeNull();
   expect(unsubscribe).toHaveBeenCalledTimes(2);

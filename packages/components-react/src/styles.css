@@ -19350,7 +19350,7 @@ html[data-st-host-pending] .st-header:not(.st-header--preserve),
       padding-block-end: 0 !important;
     }
 
-    html .st-header {
+    :is(html .st-header--hosted, html .st-header[data-st-header-view], html[data-st-host-pending] .st-header:not(.st-header--preserve)) {
       position: static !important;
       background: transparent !important;
       inset: auto !important;
@@ -19375,12 +19375,12 @@ html[data-st-host-pending] .st-header:not(.st-header--preserve),
       overflow: visible !important;
     }
 
-    html .st-header > :not(.st-header__leading),
+    :is(html .st-header--hosted, html .st-header[data-st-header-view], html[data-st-host-pending] .st-header:not(.st-header--preserve)) > :not(.st-header__leading),
     html .st-header__page-button {
       display: none !important;
     }
 
-    html .st-header .st-header__leading {
+    :is(html .st-header--hosted, html .st-header[data-st-header-view], html[data-st-host-pending] .st-header:not(.st-header--preserve)) .st-header__leading {
       display: flex !important;
       flex-flow: row nowrap !important;
       visibility: visible !important;
