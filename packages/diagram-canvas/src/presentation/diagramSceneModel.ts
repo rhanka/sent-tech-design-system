@@ -1732,7 +1732,10 @@ export function resolveSceneAtZoom(
       paintPoints: paintedConnectorPoints(edge.points, edge.r7 ? cornerRadius : 0, edge.head?.pullbackWorld),
       extraMargin: edge.r7 ? connectorStrokeWidth(edge, strokeMetrics) / 2 : 0.75 / clearanceZoom,
       combCarrier: edge.combCarrier,
-      leaderClearance: edge.r7 && !result.fit.narrowCards && (liveMeasure || margin * clearanceZoom >= 1.25) ? margin : undefined,
+      // Enlarged overview pills can exhaust clearance on fixed routes even
+      // on wide cards. Use the same callout clearance as the initial overview.
+      leaderClearance: edge.r7 && !result.fit.narrowCards
+        && (margin * clearanceZoom >= 1.25 || (liveMeasure && overviewEdgeLabelSize === undefined)) ? margin : undefined,
     }));
     const shapes = [...allBlockers, ...connectorCutouts];
     // Legacy SVG markers do not have a scene head box. Reserve the marker

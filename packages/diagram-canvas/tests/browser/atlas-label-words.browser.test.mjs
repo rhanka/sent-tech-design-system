@@ -22,6 +22,8 @@ const reference = JSON.parse(await readFile(new URL("atlas-label-arrow-lengths.j
 // Crowded fixed routes use a bounded fallback after exhausting clear nearby seats.
 const fallbacks = JSON.parse(await readFile(new URL("atlas-label-fallbacks.json", import.meta.url), "utf8"));
 const usedFallbacks = new Set();
+// The browser can shift the fitted origin and quantized zoom by subpixels.
+const placementTolerance = 0.1;
 function checkArrowLengths(key, actual) {
   const baseline = reference[key];
   assert.deepEqual(Object.keys(actual).sort(), Object.keys(baseline).sort(), key + " arrows");
@@ -36,8 +38,8 @@ function checkPlacement(key, result) {
     const known = fallbacks[key]?.[issue.id];
     const measured = result.labels.find(pill => pill.id === issue.id);
     if (known?.reasons.includes(issue.reason)) usedFallbacks.add(key + "/" + issue.id);
-    if (!known?.reasons.includes(issue.reason) || measured.leaderLength > known.leaderLength
-      || measured.distance > known.distance) {
+    if (!known?.reasons.includes(issue.reason) || measured.leaderLength > known.leaderLength + placementTolerance
+      || measured.distance > known.distance + placementTolerance) {
       failures.push(key + " " + issue.text + ": " + issue.reason
         + ` (gap ${measured.distance.toFixed(2)} px, leader ${measured.leaderLength.toFixed(2)} px`
         + (known ? `, limits ${known.distance} and ${known.leaderLength} px)` : ")"));
@@ -77,7 +79,7 @@ try {
 
   const page = await browser.newPage({ offline: !source, reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
   const waitForLayout = () => page.locator(figure + '-viewport[aria-busy="false"]').waitFor();
-  const inspect = (fitted = true, allowSubpixel = false) => page.locator(figure).evaluate((fig, { fitted, allowSubpixel }) => {
+  const inspect = (fitted = true, allowSubpixel = false, checkBankShafts = false) => page.locator(figure).evaluate((fig, { fitted, allowSubpixel, checkBankShafts }) => {
     const rect = el => el.getBoundingClientRect().toJSON();
     const takeRects = selector => [...fig.querySelectorAll(selector)].map(rect);
     const viewport = rect(fig.querySelector(".st-diagramSceneFigure-viewport"));
@@ -152,6 +154,22 @@ try {
         }
       }
       if ([...blockers, ...list.slice(0, index).map(label => label.rect)].some(box => overlaps(rect, box))) result.push("label overlap");
+      if (checkBankShafts && onRoute && ["cible", "recadre"].includes(lines.join(" "))) {
+        const contains = point => point.x > rect.left && point.x < rect.right
+          && point.y > rect.top && point.y < rect.bottom;
+        for (const shaft of shafts) {
+          const length = shaft.getTotalLength();
+          const steps = Math.max(1, Math.ceil(length * zoom * 2));
+          const covered = Array.from({ length: steps + 1 }, (_, i) =>
+            contains(shaft.getPointAtLength(length * i / steps).matrixTransform(shaft.getScreenCTM())));
+          if (shaft.dataset.sceneEdge === id) {
+            const hidden = covered.filter(Boolean).length;
+            if (!hidden || hidden > steps / 2 || covered[0] || covered.at(-1)) {
+              result.push("on-shaft label must leave ink visible on both sides");
+            }
+          } else if (covered.includes(true)) result.push("on-shaft label covers another shaft");
+        }
+      }
       if (fitted && (rect.x < viewport.x - 1 || rect.right > viewport.right + 1
         || rect.y < viewport.y - 1 || rect.bottom > viewport.bottom + 1)) result.push("label outside fitted drawing");
       if (lines.length === 1 && /\s|[·/_.-](?=\S)/u.test(lines[0]) && rect.width > 1.2 * narrowest + 0.25) {
@@ -167,7 +185,7 @@ try {
       lengths: Object.fromEntries(shafts.map(path => [path.dataset.sceneEdge, path.getTotalLength()])),
       issues,
     };
-  }, { fitted, allowSubpixel });
+  }, { fitted, allowSubpixel, checkBankShafts });
   page.on("pageerror", error => console.error(error));
   page.on("console", message => { if (message.type() === "error") console.error(message.text()); });
   for (const name of ["small", "banks", "slash", "leaders"]) {
@@ -192,7 +210,7 @@ try {
       await waitForLayout();
       const key = name + "-" + width;
       const allowSubpixel = name === "small" && width <= 393;
-      const result = await inspect(true, allowSubpixel);
+      const result = await inspect(true, allowSubpixel, name === "banks" && width === 360);
       measurements[key] = result;
       checkArrowLengths(key, result.lengths);
       const onShaft = name === "small" ? ["puis"] : [];
@@ -201,13 +219,6 @@ try {
         if (matches.length === 0 || matches.some(pill => !pill.onRoute
           && !(allowSubpixel && pill.distance < 1 && pill.leaderLength === 0))) {
           failures.push(name + " " + width + ": " + text + " must sit on its shaft or within 1 px without a leader at narrow widths");
-        }
-      }
-      if (name === "banks" && width === 360) {
-        // Both words already use clear leaders at this width on origin/main.
-        for (const text of ["cible", "recadre"]) {
-          const pill = result.labels.find(pill => pill.lines.join(" ") === text);
-          assert.equal(pill?.onRoute, false, text + " retains its original leader at 360");
         }
       }
       const expected = labels.map(tokens).sort();
