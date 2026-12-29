@@ -28,9 +28,26 @@ Sent Tech Design System releases public npm packages from this private workspace
 
 The release model follows Engram: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
+### DiagramView and diagram display sizes
+
+The five framework packages expose `DiagramView` through `./diagram-view`. The editor loads on request for retained Atlas and ArchiMate architecture drawings. BPMN import is read-only. The shared camera treats 100% as the display limit for the notation, including exported SVG.
+
+| Order | Release | Direct requirements |
+| --- | --- | --- |
+| 1 | `diagram-core-v0.24.0` | — |
+| 2 | `diagram-canvas-v0.38.0` | Diagram Core 0.24.0 |
+| 3 | `svelte-v0.77.0` | Canvas 0.38.0 and Graph 0.6.0 (published) |
+| 4 | `react-v0.43.0` | Canvas 0.38.0 |
+| 5 | `preact-v0.4.0` | Canvas 0.38.0 and React 0.43.0 for the build checks |
+| 6 | `angular-v0.43.0` | Canvas 0.38.0 and Preact 0.4.0 |
+| 7 | `elements-v0.28.0` | Canvas 0.38.0 and Svelte 0.77.0 |
+| 8 | `vue-v0.70.0-next.0` on `next` | Canvas 0.38.0, Graph 0.6.0 (published) and the optional Elements 0.28.0 peer |
+
+The other workspaces take the updated pins on their next release. Citation Svelte adds `^0.77.0` to its existing peer ranges.
+
 ### Bilingual diagrams and complete Atlas titles
 
-These minor versions add language inputs and deliver complete card titles across the five frameworks. Finish the site controls releases first, including Elements 0.26.0. Publish from the merged commit in the order below. Wait for each post-publish check and registry propagation before continuing.
+These published versions added language inputs and complete card titles across the five frameworks. The table records their release order.
 
 | Order | Release | Direct requirements for this group |
 | --- | --- | --- |
@@ -78,7 +95,7 @@ Sound’s npm history shows a `0.0.0-stage` placeholder, an authenticated `0.1.1
 
 ### Graph 0.6.0
 
-Publish `graph-v0.6.0` with `graph-publish.yml` before releasing Svelte or Vue from this checkout. The renamed settings are `ENGRAM_RENDER_BACKEND`, `ENGRAM_LAYOUT` and `ENGRAM_FAST_LAYOUT`. The DS adapter reads only `SENTROPIC_FAST_LAYOUT`. The docs app, Svelte and Vue pin `@sentropic/graph` to `0.6.0`.
+`@sentropic/graph@0.6.0` is published on npm. The renamed settings are `ENGRAM_RENDER_BACKEND`, `ENGRAM_LAYOUT` and `ENGRAM_FAST_LAYOUT`. The DS adapter reads only `SENTROPIC_FAST_LAYOUT`. The docs app, Svelte and Vue pin `@sentropic/graph` to `0.6.0`.
 
 ### r7 arrows release train (#519)
 

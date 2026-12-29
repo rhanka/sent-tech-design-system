@@ -9,6 +9,8 @@
  */
 import type { SemanticDocument } from "@sentropic/diagram-core";
 import type { Rect } from "../transform.js";
+import { cardDisplayScale, DEFAULT_MAX_DISPLAY_SCALE, themedDisplayScale } from "../displayScale.js";
+import { PROCESS_LEAF, LIFECYCLE_LEAF, SEQUENCE_LEAF } from "../layout/flowGeometry.js";
 import {
   ARCHIMATE_MAX_DISPLAY_SCALE,
   ARCHIMATE_MIN_READABLE_SCALE,
@@ -166,6 +168,18 @@ const ADAPTERS: readonly NotationAdapter[] = [erd, processBoxes, state, archimat
 /** The notation a whole document is written in: it sets the camera bounds. */
 export const sceneNotation = (document: SemanticDocument): NotationAdapter => isArchimateDocument(document) ? archimate : atlas;
 
+/** Same camera limit for static SVG, presentation, inline and fullscreen readers. */
+export function sceneMaxDisplayScale(document: SemanticDocument, token?: number, erdScale?: number): number {
+  if (erdScale !== undefined) return themedDisplayScale(erdScale, token);
+  const profile = document.profileRefs.length === 1 ? document.profileRefs[0] : undefined;
+  const box = profile === "state@1" ? LIFECYCLE_LEAF
+    : profile === "process@1" || profile === "dataflow@1" ? PROCESS_LEAF : undefined;
+  const limit = box ? cardDisplayScale(box.maxWidth, box.maxHeight, box.titleSize)
+    : profile === "sequence@1" ? cardDisplayScale(SEQUENCE_LEAF.headerWidth, SEQUENCE_LEAF.headerHeight, SEQUENCE_LEAF.headerFontSize)
+    : sceneNotation(document).scale?.max ?? DEFAULT_MAX_DISPLAY_SCALE;
+  return themedDisplayScale(limit, token);
+}
+
 const adapterOf = (node: SceneNodeModel, document: SemanticDocument) => ADAPTERS.find((adapter) => adapter.owns(node, document))!;
 
 /** The notation's own drawing of a node, or undefined when the shared component lays its text out. */
@@ -240,7 +254,7 @@ export function sceneElement(
     ...paint,
     autoSize: true,
     ...(folds ? { collapsed, toggle: { collapsed, label: label(node.text), onToggle: () => context.onToggle?.(node) } } : {}),
-    ...(supportsAuthoredGeometry && fixed ? { fixedSize: node.rect } : {}),
+    ...(supportsAuthoredGeometry && (fixed || node.fullSizeCard) ? { fixedSize: node.rect } : {}),
     height: node.rect.height,
     measure: context.measureFor(false),
   } };

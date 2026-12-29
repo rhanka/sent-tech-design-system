@@ -1,8 +1,8 @@
 {
   "componentId": "unordered-list",
   "contractSource": "derived",
-  "digest": "sha256:60b13627f4a0cc24dd7e33970f050aac73d532753cb490bf9f962cab880d3109",
-  "entryDigest": "sha256:e7631ba17faf39a9e66316e892509f69931c784a4f86c9e006238d1c5adbc171",
+  "digest": "sha256:3ca10fd1a2591de3967a1df1c1ac39feb9848e0b89b3b48c120e46f0bcb2738c",
+  "entryDigest": "sha256:8541295ef9c709adce00bd066b3f4a993cde971dac8b00a11f477038618e14c0",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -81,7 +81,7 @@
         "declarationPath": "packages/components-angular/dist/UnorderedList.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "UnorderedListProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -117,11 +117,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:380fe74401d925f9ec4be20d359fb2d529cbf03847388fc83233ef64b02fb553",
+        "declarationDigest": "sha256:d7dfad4e402e1d26edcbb7d5a224e7cb792b3e9975a91559b2cba99012ced7e5",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "UnorderedListProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -204,7 +204,7 @@
         "declarationPath": "packages/components-svelte/dist/UnorderedList.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "UnorderedListProps",
-        "version": "0.76.0"
+        "version": "0.77.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -332,7 +332,7 @@
         "declarationPath": "packages/components-vue/dist/UnorderedList.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "UnorderedListProps",
-        "version": "0.69.0-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

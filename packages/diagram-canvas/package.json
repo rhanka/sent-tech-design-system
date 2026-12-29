@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/diagram-canvas",
-  "version": "0.37.0",
+  "version": "0.38.0",
   "description": "Headless diagram scenes, layout, hit testing and pure presentation models/SVG helpers. No DOM or framework.",
   "publishConfig": {
     "access": "public"
@@ -23,6 +23,25 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./views/host": {
+      "types": "./dist/views/host.d.ts",
+      "import": "./dist/views/host.js"
+    },
+    "./views/host.css": "./contracts/host.css",
+    "./editor/controls.css": "./contracts/controls.css",
+    "./views/bpmn.css": "./contracts/bpmn.css",
+    "./views": {
+      "types": "./dist/views/index.d.ts",
+      "import": "./dist/views/index.js"
+    },
+    "./views/examples": {
+      "types": "./dist/views/fixtures/gallery.d.ts",
+      "import": "./dist/views/fixtures/gallery.js"
+    },
+    "./views/fixtures": {
+      "types": "./dist/views/fixtures/index.d.ts",
+      "import": "./dist/views/fixtures/index.js"
+    },
     "./r7-scene": {
       "types": "./dist/r7Scene.d.ts",
       "import": "./dist/r7Scene.js"
@@ -30,6 +49,10 @@
     "./editor": {
       "types": "./dist/editor/index.d.ts",
       "import": "./dist/editor/index.js"
+    },
+    "./editor/controller": {
+      "types": "./dist/editor/controller.d.ts",
+      "import": "./dist/editor/controller.js"
     },
     "./editor/core": {
       "types": "./dist/editor/core/index.d.ts",
@@ -115,9 +138,9 @@
   },
   "types": "./dist/index.d.ts",
   "main": "./dist/index.js",
-  "sideEffects": false,
+  "sideEffects": ["**/*.css"],
   "dependencies": {
-    "@sentropic/diagram-core": "0.23.0"
+    "@sentropic/diagram-core": "0.24.0"
   },
   "scripts": {
     "build": "node ../../scripts/sync-diagram-spacing.mjs && tsc -p tsconfig.json",

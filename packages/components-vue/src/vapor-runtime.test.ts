@@ -1,3 +1,4 @@
+import { ARCHIMATE_MAX_DISPLAY_SCALE } from '@sentropic/diagram-canvas';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -441,7 +442,7 @@ it('should render Sparx archimate@2 nodes, shared relation heads, reactive scene
   for (const el of root.querySelectorAll('[data-archimate-type]')) {
     expect(el.namespaceURI).toBe(SVG_NS);
   }
-  expect(vm.getCamera().maxZoom).toBeCloseTo(0.8, 6);
+  expect(vm.getCamera().maxZoom).toBeCloseTo(ARCHIMATE_MAX_DISPLAY_SCALE, 6);
 
   // Fold the first zone via its ghost toggle and verify live relayout + single foldChange.
   const toggle = root.querySelector<HTMLButtonElement>('.st-diagramArchimate-toggle')!;
@@ -520,7 +521,7 @@ it('should render Sparx archimate@2 notation and live button folding in native V
   for (const el of root.querySelectorAll('[data-archimate-type]')) {
     expect(el.namespaceURI).toBe(SVG_NS);
   }
-  expect(vm.getCamera().maxZoom).toBeCloseTo(0.8, 6);
+  expect(vm.getCamera().maxZoom).toBeCloseTo(ARCHIMATE_MAX_DISPLAY_SCALE, 6);
 
   // Fold then unfold the first zone through its ghost toggle.
   const toggle = root.querySelector<HTMLButtonElement>('.st-diagramArchimate-toggle')!;

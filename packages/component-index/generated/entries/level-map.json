@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/LevelMap.svelte",
-      "version": "0.76.0"
+      "version": "0.77.0"
     },
     {
       "channel": "source",
@@ -17,7 +17,7 @@
       "framework": "react",
       "package": "@sentropic/design-system-react",
       "path": "packages/components-react/src/LevelMap.tsx",
-      "version": "0.42.0"
+      "version": "0.43.0"
     },
     {
       "channel": "source",
@@ -25,14 +25,14 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/LevelMap.vue",
-      "version": "0.69.0-next.0"
+      "version": "0.70.0-next.0"
     }
   ],
   "description": {
     "en": "Accessible chapter-based level selection with progress, rewards and finite or endless navigation.",
     "fr": "Carte de niveaux accessible par chapitre, avec progression, récompenses et navigation finie ou continue."
   },
-  "digest": "sha256:bab07355d2774daa5725627534851fdebd9e3a37708136853a6ff52587aa6aa8",
+  "digest": "sha256:d23f12380581dd58e5660a6500679d3f2b61ea806abdd7ab2c556213037381a7",
   "displayName": "LevelMap",
   "format": "component-entry/v1",
   "frameworks": [

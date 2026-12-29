@@ -1,8 +1,8 @@
 {
   "componentId": "composer-editor",
   "contractSource": "derived",
-  "digest": "sha256:bdb5c2b0c681398fc47c541a89bb05d38a4f6cf2a352ef5279f384d555fe4623",
-  "entryDigest": "sha256:e4306b779af0e43d91794ff6fe6572434b916d758ab634b2e31af680c8a31019",
+  "digest": "sha256:ab9b21512efd88e82f6a48257d211a47130e8dd7e949b6f7632c8a5b74b28055",
+  "entryDigest": "sha256:9f10647176f5f16e88db426f553d5c584e650b834d3c744dd513a955f220b77e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/ComposerEditor.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ComposerEditorProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "none",
       "unresolved": [],
@@ -43,7 +43,7 @@
         "declarationPath": "packages/components-react/dist/ComposerEditor.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ComposerEditorProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "none",
       "unresolved": [],
@@ -270,7 +270,7 @@
         "declarationPath": "packages/components-svelte/dist/rich-text-editor/ComposerEditor.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ComposerEditorProps",
-        "version": "0.76.0"
+        "version": "0.77.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -550,7 +550,7 @@
         "declarationPath": "packages/components-vue/dist/rich-text-editor/ComposerEditor.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ComposerEditorProps",
-        "version": "0.69.0-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

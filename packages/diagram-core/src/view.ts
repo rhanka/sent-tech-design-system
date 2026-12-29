@@ -88,6 +88,8 @@ export interface RelationOccurrence {
   readonly id: OccurrenceRef;
   readonly relation: RelationRef;
   readonly endpoints: readonly RelationOccurrenceEndpoint[];
+  /** A display label for this drawing of the relation. */
+  readonly label?: string;
   /** Persisted route hints. An empty/absent list means "the renderer routes it". */
   readonly waypoints?: readonly Point[];
   /** Explicit stroke weight override. */

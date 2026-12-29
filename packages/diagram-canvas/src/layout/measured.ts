@@ -4,7 +4,7 @@ import { relationVerdict } from "../visibility.js";
 import { DEFAULT_FLOW_TOKENS, planFlows, placeFlowMarks } from "./flows.js";
 import { getProfilePainter } from "../presentation/profilePainters.js";
 import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_LINK_EMPHASIS_STROKE_WIDTH, FIT_PAINT_INSET, PHONE_READING_FLOOR, resolveMinReadableScale } from "../camera.js";
-import { persistableDiagramPresentation } from "./persistablePresentation.js";
+import { inheritedAnatomy, persistableDiagramPresentation } from "./persistablePresentation.js";
 import { authoredLayout } from "./authoredSupport.js";
 import { architectureRoutes, arrivalRun, type PortraitCorridorSpec } from "./architectureRoutes.js";
 import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
@@ -884,8 +884,10 @@ function layoutMeasuredPass(
    * absent everywhere means `"v1"` so existing views keep the frozen `460 × 200`
    * footprint by construction.
    */
+  let fullSizeCards: Readonly<Record<string, true>> | undefined;
+  let uniformFullHeight: number = CARD_GEOMETRY.height;
   const occurrenceAnatomy = (occurrence: OccurrenceRef): DiagramAnatomy =>
-    diagramAnatomyOf(presentation, sourceView, occurrence);
+    fullSizeCards?.[occurrence] ? "v1" : diagramAnatomyOf(presentation, sourceView, occurrence);
   if (options.measureLines === undefined) {
     return refusedLayout([
       {
@@ -901,6 +903,7 @@ function layoutMeasuredPass(
     ? authoredLayout.retainedRects(sourceView, options.authoredGeometry) : undefined;
   if (typeof retained === "string") return refusedLayout([{ code: "document-invalid", path: "authoredGeometry", message: retained }]);
   const narrowCards = !retained && isNarrowLayoutWidth(options.targetWidth);
+  const completeText = narrowCards && options.compactPortrait !== true && !options.architectureLinks;
   const cardWidthOf = (occurrence: OccurrenceRef): number =>
     anatomyCardGeometry(occurrenceAnatomy(occurrence)).width;
   const narrowScale = resolveMinReadableScale(options.minReadableScale, 1);
@@ -915,12 +918,12 @@ function layoutMeasuredPass(
       const entry = rawEntry === undefined ? undefined : { ...rawEntry, anatomy: occurrenceAnatomy(id) };
       const kind = kinds.get(keyOf(id)!);
       const expanded = kind === "container-expanded" || kind === "legend-expanded";
-      // DS-1 Portrait 9:16 keeps every card box identical to the wide layout:
-      // never grow card heights via completeText.
-      const completeText = narrowCards && options.compactPortrait !== true && !options.architectureLinks;
+      const fullHeight = fullSizeCards?.[id] ? uniformFullHeight : undefined;
       box = measureSceneBox(expanded && entry?.form === "card" ? { ...entry, form: "container" } : entry,
-        id, width, collapsed, measure, metrics.containerPadding, completeText, fixed?.get(keyOf(id)!)?.height,
-        foldableCard && kind === "leaf", archimateEntity?.profile, rowHeight);
+        id, fullHeight === undefined ? width : CARD_GEOMETRY.width, collapsed, measure, metrics.containerPadding,
+        completeText,
+        fullHeight ?? fixed?.get(keyOf(id)!)?.height,
+        foldableCard && kind === "leaf", archimateEntity?.profile, fullHeight ?? rowHeight);
       // ArchiMate keeps one card size per sheet and 72 above the first row.
       if (archimateEntity && usesArchimateNotation(archimateEntity, rawEntry?.fixedComponent)) {
         if (kind === "leaf" || collapsed) {
@@ -1034,6 +1037,31 @@ function layoutMeasuredPass(
   // to the visible projected occurrences. Every transition recomputes from
   // the retained source.
   const occurrenceOf = (entity: EntityRef): OccurrenceRef => occurrenceRef(`e.${localIdOf(entity)}`);
+  // Authored 16:9 grids rely on their individual card measurements for text and aspect.
+  if (!retained && hints.composition?.aspect !== "16:9" && sourceView?.presentation.anatomy === "v2") {
+    const groups = new Set(Object.values(sourceView.groups).map(group => group.occurrence));
+    const leaves = Object.values(sourceView.entityOccurrences).filter(({ id, entity }) => {
+      const entry = presentation.entities[id];
+      const profile = document.entities[entity]?.profile;
+      return entry?.form === "card" && !entry.fixedComponent && !entry.bandLayer &&
+        (entry.anatomy === undefined || inheritedAnatomy in entry) &&
+        sourceView.presentation.entityAnatomy?.[id] === undefined && !groups.has(id) &&
+        semanticGraph.nodes.get(entity)?.kind === "node" && (profile === "generic@1" || profile === "generic@2");
+    });
+    const compact = anatomyCardGeometry("v2");
+    const probe = ({ id, entity }: typeof leaves[number], anatomy: DiagramAnatomy, completeText: boolean) =>
+      measureSceneBox({ ...presentation.entities[id]!, anatomy }, id, undefined, false,
+        measure, undefined, completeText, undefined, options.foldableCards, document.entities[entity]?.profile);
+    const original = leaves.map(leaf => probe(leaf, "v2", completeText));
+    if (original.some(box => box.width > compact.width || box.height > compact.height ||
+      box.diagnostics.some(diagnostic => diagnostic.code === "card-overflow"))) {
+      // Reserve the full anatomy's text height only under the original complete-text policy.
+      if (completeText) {
+        uniformFullHeight = leaves.reduce((max, leaf) => Math.max(max, probe(leaf, "v1", true).height), uniformFullHeight);
+      }
+      fullSizeCards = Object.fromEntries(leaves.map(({ id }) => [id, true]));
+    }
+  }
   const collapsedOccurrences =
     options.collapsed !== undefined
       ? new Set<OccurrenceRef>(options.collapsed)
@@ -2616,7 +2644,7 @@ function layoutMeasuredPass(
         const anatomyWidth = cardWidthOf(occurrence);
         // A leaf wider than the phone frame is never capped below its anatomy.
         const narrowCap = folded ? narrowZoneMax : (options.phoneKeepsWideCards === true && anatomyWidth > narrowZoneMax ? anatomyWidth : narrowLeafMax);
-        const cap = options.compactPortrait === true ? Infinity : (narrowRestackActive && !arch ? narrowCap : Infinity);
+        const cap = options.compactPortrait === true || fullSizeCards?.[occurrence] ? Infinity : (narrowRestackActive && !arch ? narrowCap : Infinity);
         const foldedWidth = cap <= anatomyWidth ? cap : undefined;
         let measured = entry === undefined ? { width: FIXED_CARD_WIDTH, height: FIXED_CARD_HEIGHT }
           : sceneBoxAt(occurrence, folded ? foldedWidth : anatomyWidth, folded || leafCollapsed);
@@ -4501,7 +4529,7 @@ function layoutMeasuredPass(
       }
     }
     const architecture = chooseFaces && !parallelChannel && !combPlan && !layerStack
-      ? architectureRoutes(rects, portraitBarriers, requests, finalDocks, routeSpacing, borderClearance, portPitch, portraitSpec, nativeComposed, nativeComposed ? 2 * routeSpacing : borderClearance, nativeComposed ? (id) => kinds.get(id) !== "leaf" : undefined)
+      ? architectureRoutes(rects, portraitBarriers, requests, finalDocks, routeSpacing, borderClearance, portPitch, portraitSpec, nativeComposed, nativeComposed ? 2 * routeSpacing : borderClearance, (id) => kinds.get(id) !== "leaf")
       : undefined;
     if (architecture) {
       // Only discard south-U container demand when architectureRoutes actually ran.
@@ -6021,6 +6049,7 @@ function layoutMeasuredPass(
     }
     const result: LayoutResult = {
       status: "laid-out",
+      ...(fullSizeCards === undefined ? {} : { fullSizeCards }),
       ...(hasFlows ? { badgeBoxes: marks.badges, arrowBoxes: marks.arrows, flowBundles: flowPlan.bundles, flowTargets: marks.targets, flowRepairPasses: 0 as const } : {}),
       view,
       fit: {

@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/design-system-svelte",
-  "version": "0.76.0",
+  "version": "0.77.0",
   "license": "MIT",
   "type": "module",
   "publishConfig": {
@@ -17,6 +17,11 @@
   "svelte": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
+    "./diagram-view": {
+      "svelte": "./dist/diagram-view/index.js",
+      "types": "./dist/diagram-view/index.d.ts",
+      "import": "./dist/diagram-view/index.js"
+    },
     ".": {
       "svelte": "./dist/index.js",
       "types": "./dist/index.d.ts",
@@ -84,7 +89,7 @@
     "@sentropic/design-system-review-core": "0.2.1",
     "@sentropic/design-system-rich-text": "0.1.1",
     "@sentropic/design-system-themes": "0.23.3",
-    "@sentropic/diagram-canvas": "0.37.0",
+    "@sentropic/diagram-canvas": "0.38.0",
     "@sentropic/graph": "0.6.0"
   },
   "peerDependencies": {

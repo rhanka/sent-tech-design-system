@@ -514,6 +514,12 @@
       "vue": "match",
       "angular": "match"
     },
+    "diagram-view": {
+      "svelte": "source-of-truth",
+      "react": "match",
+      "vue": "match",
+      "angular": "match"
+    },
     "diagram-zone": {
       "svelte": "source-of-truth",
       "react": "missing",

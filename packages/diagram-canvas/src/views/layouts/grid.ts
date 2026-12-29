@@ -1,0 +1,101 @@
+// Rows and columns: the common ground of lifecycle, class and entity views. Containers group cells.
+import { DIAGRAM_SCENE_SPACING as spacing } from "../../layout/spacing.generated.js";
+import type { Card, Graph, Guide, Layout, LayoutInput, LayoutPlan, Link, Rect, Side } from "../model.js";
+import { boxAt, centres, extent, hierarchy, labelGap, ranksOf, tracks, union } from "./tools.js";
+
+export interface GridOptions {
+  /** Column and row of a card. Defaults: rank and order. */
+  readonly cell?: (card: Card, rank: ReadonlyMap<string, number>) => { readonly col: number; readonly row: number };
+  readonly columnGap?: number; readonly rowGap?: number; readonly pad?: number;
+  /** The frames are zones of the engine: its router goes around their headers. */
+  readonly zones?: boolean;
+  /** Free length around a label in a column gap: room for the turn of a second link. */
+  readonly labelRoom?: number;
+  readonly guides?: (input: LayoutInput, boxes: ReadonlyMap<string, Rect>) => readonly Guide[];
+  readonly routes?: (input: LayoutInput, boxes: ReadonlyMap<string, Rect>) => ReadonlyMap<string, readonly { readonly x: number; readonly y: number }[]>;
+}
+/** A folded container takes the first column and the middle row of what it holds. */
+export const seated = (graph: Graph, options: GridOptions = {}): Graph => {
+  const h = hierarchy(graph), rank = ranksOf(graph.cards.filter((card) => !h.open(card) && card.attach === undefined), graph.links);
+  const cells = (card: Card): { readonly col: number; readonly row: number }[] => (h.open(card) ? h.children(card.id).flatMap(cells) : [options.cell?.(card, rank) ?? { col: rank.get(card.id) ?? 0, row: card.order ?? 0 }]);
+  return { ...graph, cards: graph.cards.map((card) => { if (!h.open(card)) return card; const own = cells(card), rows = own.map((cell) => cell.row); return { ...card, rank: Math.min(...own.map((cell) => cell.col)), order: Math.round(rows.reduce((sum, row) => sum + row, 0) / rows.length - 0.01) }; }) };
+};
+export const grid = (options: GridOptions = {}): Layout => ({
+  prepare: (graph) => seated(graph, options),
+  place(input): LayoutPlan {
+    const { graph } = input, h = hierarchy(graph);
+    const cards = graph.cards.filter((card) => !h.open(card) && card.attach === undefined);
+    const rank = ranksOf(cards, graph.links);
+    const cells = new Map(cards.map((card) => [card.id, options.cell?.(card, rank) ?? { col: rank.get(card.id)!, row: card.order ?? 0 }]));
+    // Assign a free row when two unpositioned tables have the same graph rank.
+    const taken = new Set<string>();
+    for (const [id, cell] of cells) {
+      let { col, row } = cell;
+      while (taken.has(col + "/" + row)) row++;
+      cells.set(id, { col, row });
+      taken.add(col + "/" + row);
+    }
+    const groups = graph.cards.filter(h.open);
+    const pad = options.pad ?? 26;
+    const at = (link: Link) => ({ a: cells.get(link.from), b: cells.get(link.to) });
+    // A group needs padding at its edges only. Charging every interior
+    // row for the header leaves a blank header-sized strip between cards.
+    const edges = groups.map(group => {
+      const inside = cards.filter(c => c.parent === group.id).map(c => cells.get(c.id)!);
+      return {
+        first: Math.min(...inside.map(p => p.col)), last: Math.max(...inside.map(p => p.col)),
+        top: Math.min(...inside.map(p => p.row)), bottom: Math.max(...inside.map(p => p.row)),
+        header: input.frame(group.id, "top").top,
+      };
+    });
+    // On a contiguous grid, make room for both domain insets and the pill.
+    const room = groups.length && input.gap === 0 ? 2 * pad + 24 : 52;
+    // A half-column represents a common superclass centred on its two
+    // children. It doesn't reserve another column in the children's row.
+    const columns = new Set([...cells.values()].map(c => c.col));
+    const between = (col: number) => !Number.isInteger(col) &&
+      columns.has(Math.floor(col)) && columns.has(Math.ceil(col));
+    const cols = tracks([...cells].filter(([, c]) => !between(c.col))
+      .map(([id, cell]) => ({ at: cell.col, extent: extent(input, id).x })));
+    const rows = tracks([...cells].map(([id, cell]) => ({ at: cell.row, extent: extent(input, id).y })));
+    const x = centres(cols, (from, to) => {
+      const borders = Number(edges.some(g => g.last === from)) + Number(edges.some(g => g.first === to));
+      return Math.max(borders * pad + (borders ? spacing.gapBase : 0), labelGap(input, graph.links, link => {
+        const { a, b } = at(link);
+        return !!a && !!b && a.col !== b.col && Math.min(a.col, b.col) === from;
+      }, options.columnGap ?? spacing.gapMin, Math.max(options.labelRoom ?? 0, room)));
+    });
+    const y = centres(rows, (from, to) => {
+      const header = Math.max(0, ...edges.filter(g => g.top === to).map(g => g.header));
+      const borders = Number(edges.some(g => g.bottom === from)) + Number(header > 0);
+      // Where a label crosses a group edge, allow for the border as well
+      // as the arrowhead. Interior rows keep the normal spacing.
+      const labelRoom = 2 * spacing.routeSpacing + borders * spacing.gapBaseBlock;
+      return Math.max(borders * pad + header + (borders ? spacing.gapBase : 0), options.rowGap ?? spacing.gapMinBlock,
+        ...graph.links.filter(link => {
+          const { a, b } = at(link);
+          return link.label !== undefined && !!a && !!b && a.row !== b.row && Math.min(a.row, b.row) === from;
+        }).map(link => input.labelSize(link).height + labelRoom));
+    });
+    const cx = (col: number) => x.at.get(col) ?? (x.at.get(Math.floor(col))! + x.at.get(Math.ceil(col))!) / 2;
+    const boxes = new Map<string, Rect>([...cells].map(([id, cell]) => [id, boxAt(input, id, cx(cell.col), y.at.get(cell.row)!)]));
+    const headers = new Map<string, Side>();
+    const wrap = (group: Card): Rect => {
+      const known = boxes.get(group.id);
+      if (known) return known;
+      const inside = union(h.children(group.id).map((child) => (h.open(child) ? wrap(child) : boxes.get(child.id)!)));
+      const frame = input.frame(group.id, "top");
+      const width = Math.max(inside.width + 2 * pad, frame.least);
+      const box = { x: inside.x - (width - inside.width) / 2, y: inside.y - pad - frame.top, width, height: inside.height + 2 * pad + frame.top };
+      boxes.set(group.id, box); headers.set(group.id, "top");
+      return box;
+    };
+    groups.forEach(wrap);
+    return { boxes, headers, guides: options.guides?.(input, boxes) ?? [], routes: options.routes?.(input, boxes), ...(options.zones ? { zones: true } : {}) };
+  },
+});
+
+/** Leave space for the two cardinality markers even when a table is folded. */
+export const erd = grid({
+  columnGap: spacing.gapMin + 2 * spacing.routeSpacing, pad: spacing.routeSpacing, labelRoom: spacing.gapBase,
+});

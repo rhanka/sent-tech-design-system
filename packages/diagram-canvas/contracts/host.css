@@ -1,0 +1,212 @@
+@import "./bpmn.css";
+
+st-diagram-view { display: block; min-width: 0 }
+.st-diagramView {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  font-family: var(--st-font-sans, system-ui, sans-serif);
+  color: var(--st-semantic-text-primary);
+  background: var(--st-semantic-surface-default);
+}
+.st-diagramView-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--st-spacing-1, 4px);
+  align-items: center;
+  margin-block-end: var(--st-spacing-3, 12px);
+}
+.st-diagramView .st-diagramView-controls button.st-button {
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.st-diagramView [role="alert"] { overflow-wrap: anywhere }
+.st-diagramView-legend {
+  margin-block-start: var(--st-spacing-3, 12px);
+  background: var(--st-semantic-surface-raised);
+  font-size: 1rem;
+}
+.st-diagramView-legend > summary { padding: var(--st-spacing-3, 12px); cursor: pointer; font-weight: 600 }
+.st-diagramView-legend > svg { display: block; max-width: 100%; height: auto }
+.st-diagramView-stage {
+  overflow: auto;
+  max-height: 80vh;
+  overscroll-behavior: contain;
+  user-select: none;
+}
+.st-diagramView-stage > svg {
+  display: block;
+  /* Fit preserves the intrinsic SVG width, including before hydration.
+     Explicit zoom pins both bounds to the requested pixel width. */
+  min-width: var(--st-view-width, 0);
+  max-width: var(--st-view-width, 100%);
+  height: auto;
+  margin-inline: auto;
+}
+/* Keep both lines on their SVG baselines when fitting a wide flow on a phone. */
+@media (max-width: 600px) {
+  .st-diagramView-stage [data-card]:not([data-container]) [data-slot="kicker"] { text-rendering: geometricPrecision }
+}
+.st-diagramView-stage :is([data-card][tabindex], [data-toggle], [data-call]) { cursor: pointer }
+.st-diagramView-stage:focus-visible,
+.st-diagramView-stage [tabindex]:focus-visible,
+.st-diagramView-stage [aria-current="true"] {
+  outline: 3px solid var(--st-semantic-feedback-info, currentColor);
+  outline-offset: -3px;
+}
+.st-diagramView-stage :is([data-toggle], [data-call]) > rect.hit {
+  fill: transparent;
+  stroke: none;
+  width: max(44px, 44px / var(--st-diagram-zoom, 1));
+  height: max(44px, 44px / var(--st-diagram-zoom, 1));
+  transform-box: fill-box;
+  transform: translate(-50%, -50%);
+}
+/* Only the reader's diagram chooser is native. Nested editor selects
+   use the design system's field styles in every framework. */
+.st-diagramView-controls > select {
+  max-width: 100%;
+  min-height: 44px;
+  font: inherit;
+  color: inherit;
+  background: var(--st-semantic-surface-default);
+  border: 1px solid var(--st-semantic-border-strong);
+  border-radius: var(--st-radius-sm, 4px);
+}
+.st-diagramView > details { margin-block-end: var(--st-spacing-3, 12px) }
+.st-diagramView > details summary { cursor: pointer }
+.st-diagramView > details p {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  max-height: 25vh;
+  overflow: auto;
+}
+
+/* The stage stays mounted across reading, loading and editing. */
+.st-diagramView:has(.st-diagramView-edit) {
+  --view-tool-size: 36px;
+  --view-gap: var(--st-spacing-2, 8px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--view-gap);
+  align-items: center;
+}
+.st-diagramView-controls:has(.st-diagramView-edit) { display: contents }
+.st-diagramView-title {
+  grid-area: 1 / 1;
+  font-size: 1rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-diagramView-edit { grid-area: 1 / 3; display: flex }
+.st-diagramView .st-diagramView-edit button.st-button {
+  min-width: 5.75rem;
+  min-height: var(--view-tool-size);
+  padding-inline: 1rem;
+  font-size: .875rem;
+}
+.st-diagramView:has(.st-diagramView-edit) > :is(.st-diagramView-stage, p) {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.st-diagramView:has(.st-diagramView-edit) > .st-diagramView-stage {
+  grid-row: 3;
+  --st-view-zoom-height: 48vh;
+  /* Fit uses the page for vertical scrolling. Only a magnified view needs
+     an inner viewport for panning. */
+  max-height: var(--st-view-limit, none);
+  overscroll-behavior: auto;
+  overflow-anchor: none;
+}
+.st-diagramView-camera {
+  grid-area: 2 / 1 / auto / -1;
+  display: flex;
+  gap: var(--view-gap);
+  flex-wrap: wrap;
+}
+.st-diagramView-camera > :last-child { margin-inline-start: auto }
+.st-diagramView-controls:where(:has(.st-diagramView-edit)) :where(st-icon-button, st-button, st-tooltip, [data-action]) { display: flex }
+.st-diagramView-controls button.st-iconButton {
+  box-sizing: border-box;
+  height: var(--view-tool-size);
+  width: var(--view-tool-size);
+  border: 1px solid var(--st-semantic-border-strong);
+  background: var(--st-semantic-surface-default);
+}
+.st-diagramView-controls button.st-iconButton:disabled {
+  border-color: var(--st-semantic-border-subtle);
+  color: var(--st-semantic-text-muted);
+  background: var(--st-semantic-surface-subtle);
+}
+.st-diagramView-controls button.st-iconButton:hover:not(:disabled) {
+  background: var(--st-semantic-action-secondaryHover);
+  border-color: var(--st-semantic-border-interactive);
+}
+.st-diagramView-controls .st-tooltip__content {
+  font: 500 .8125rem/1.4 var(--st-font-sans, system-ui, sans-serif);
+  max-width: min(16rem, 65vw);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.st-diagramView-controls .st-diagramView-camera > :first-child .st-tooltip__content {
+  left: 0;
+  transform: none;
+}
+.st-diagramView-controls .st-diagramView-camera > :last-child .st-tooltip__content {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+@media (pointer: coarse), (max-width: 600px) {
+  .st-diagramView:has(.st-diagramView-edit) { --view-tool-size: 44px }
+}
+@media (max-width: 600px) {
+  /* Clear space for the grip on a small card, even at the bottom edge. */
+  .st-diagramView:has(.st-diagramView-edit) > .st-diagramView-stage > svg { margin-block: 20px }
+}
+@media screen and (min-width: 1024px) {
+  .st-diagramView:has(.st-diagramView-edit) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--view-tool-size) auto;
+    align-items: start;
+  }
+  .st-diagramView:has(.st-diagramView-edit) > .st-diagramView-stage {
+    grid-area: 2 / 1;
+    --st-view-zoom-height: 80vh;
+  }
+  .st-diagramView-controls:has(.st-diagramView-edit) {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: var(--st-spacing-3, 12px) var(--view-gap);
+    margin: 0;
+    min-width: 0;
+    z-index: 1;
+  }
+  .st-diagramView-controls:has(.st-diagramView-edit) .st-diagramView-camera {
+    grid-area: 1 / 2;
+  }
+  .st-diagramView:has(.st-diagramView-panel) {
+    grid-template-columns: minmax(0, 1fr) min(20rem, 40%);
+    column-gap: var(--st-spacing-3, 12px);
+  }
+  .st-diagramView:has(.st-diagramView-edit) > .st-diagramView-stage[data-editing] {
+    grid-area: 1 / 1 / 3;
+  }
+  .st-diagramView-controls:has(.st-diagramView-panel) {
+    grid-area: 1 / 2 / 3;
+    padding: var(--st-spacing-4, 16px);
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100dvh - 2rem);
+    overflow: auto;
+    box-sizing: border-box;
+    border: 1px solid var(--st-semantic-border-subtle);
+    background: var(--st-semantic-surface-raised, var(--st-semantic-surface-default));
+  }
+}

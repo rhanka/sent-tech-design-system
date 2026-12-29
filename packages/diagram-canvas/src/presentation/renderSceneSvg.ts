@@ -26,12 +26,13 @@ import {
   sceneNodesOnPlane,
   sceneUsesFlowConnectors,
   type SceneLayoutInput,
+  type PhoneLegendsBelowFrame,
   type SceneNodeModel,
 } from './diagramSceneModel.js';
 import { PHONE_MAX_WIDTH } from '../layout/types.js';
 import { cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, sceneCardMeasure, type CardLineMeasure, type CardLayout, type ZoneLayout } from './diagramCardModel.js';
 import { renderCardSvg, toggleStyle } from './renderCardSvg.js';
-import { leaderKey, sceneElement, sceneLinks, sceneMarkers, sceneNotation, type ElementContext, type LinkPlan, type PlanAttributes } from './notation.js';
+import { leaderKey, sceneElement, sceneLinks, sceneMarkers, sceneMaxDisplayScale, sceneNotation, type ElementContext, type LinkPlan, type PlanAttributes } from './notation.js';
 import { withArchimateMetrics } from '../layout/archimateGeometry.js';
 import { renderZoneSvg } from './renderZoneSvg.js';
 import { getDiagramGlyph } from './registry.js';
@@ -59,6 +60,10 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
   title?: string;
   fitToWindow?: boolean;
   windowHeight?: number;
+  /** Choose which legends use the reader's full-width position below phone drawings. */
+  phoneLegendsBelowFrame?: PhoneLegendsBelowFrame;
+  /** Optional lower diagramScene.maxDisplayScale token for a static theme. */
+  maxDisplayScale?: number;
   /** Inspect the exact component geometry used for the nested SVG. */
   onComponentLayout?: (node: SceneNodeModel, layout: CardLayout | ZoneLayout) => void;
 } = {}) {
@@ -73,7 +78,9 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
   const viewportWidth=input.targetWidth??1440;
   const architecture = architectureLinks(input.document, input.view, input.hints, input.presentation, input.legacyConnectors);
   const {scale}=sceneNotation(input.document);
-  const viewport={architecture,viewWidth:viewportWidth,windowHeight:options.windowHeight??900,fitToWindow:options.fitToWindow??false,...(scale===undefined?{}:{maxDisplayScale:scale.max,minReadableScale:scale.min}),...(result.fit.narrowCards?{portrait:true,...(input.minReadableScale===undefined||scale!==undefined?{}:{minReadableScale:input.minReadableScale})}:{})};
+  const maxDisplayScale=sceneMaxDisplayScale(input.document,options.maxDisplayScale,result.fit.erdScale);
+  const viewport={architecture,maxDisplayScale,viewWidth:viewportWidth,windowHeight:options.windowHeight??900,fitToWindow:options.fitToWindow??false,...(scale===undefined?{}:{minReadableScale:scale.min}),...(result.fit.narrowCards?{portrait:true,...(input.minReadableScale===undefined||scale!==undefined?{}:{minReadableScale:input.minReadableScale})}:{}),
+    phoneLegendsBelowFrame: options.phoneLegendsBelowFrame ?? "none"};
   // sequence@1 paints its own time-space matrix: lifelines, message rows,
   // activations and frames are geometry, not routed connectors.
   if(input.document.profileRefs.length===1&&input.document.profileRefs[0]==='sequence@1'){
@@ -82,21 +89,16 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
     const sequencePainter=getProfilePainter('sequence');
     const lines=measuredInput.measureLines;
     const geometry=sequencePainter.sequenceGeometry(input.document,lines===undefined?undefined:(request)=>({width:lines(request).width}));
-    const svg=sequencePainter.renderSequenceSvg(input.document,geometry);
+    const svg=sequencePainter.renderSequenceSvg(input.document,geometry,maxDisplayScale);
     // The scene model stays part of the result for every profile: its bounds
     // are the drawing, which is what a host camera frames.
-    const scene=resolveSceneAtPaintZoom(result,measuredInput,{...viewport,maxDisplayScale:1},true);
+    const scene=resolveSceneAtPaintZoom(result,measuredInput,viewport,true);
     return {svg,result,scene};
   }
   const isProcess=sceneUsesFlowConnectors(input.document.profileRefs);
-  // DESIGN-r2 §6.1: the ERD grid plan commits its own scale, so the camera must
-  // not fit the same drawing a second time. Pinning both the display cap and the
-  // readable floor to the planned scale makes the applied zoom exactly `plan.scale`;
-  // without it the 0.62 default cap would silently unzoom a committed skeleton.
-  const erdScale=result.fit.erdScale;
-  const resolvedViewport=isProcess?{...viewport,maxDisplayScale:1}
-    :erdScale===undefined?viewport
-    :{...viewport,maxDisplayScale:erdScale,minReadableScale:erdScale};
+  // The committed fit can lower the camera ceiling.
+  const resolvedViewport=result.fit.erdScale===undefined?viewport
+    :{...viewport,minReadableScale:maxDisplayScale};
   // Defect B (rapport fixe + défilement): r7 heads, label clearances and
   // cutouts sized at the actual paint zoom (shared helper, also used by the
   // live hosts), so the 3.5/2 and 5/2 ratios hold in every state.
@@ -143,10 +145,17 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
       padSouth=Math.max(0,routeViewBoxMargin-(frameY+svgBox.height-maxY));
     }
   }
-  const viewX=frameX-padWest;
-  const viewY=frameY-padNorth;
-  const viewWidth=svgBox.width+padWest+padEast;
-  const viewHeight=svgBox.height+padNorth+padSouth;
+  const below = scene.linkLegend?.belowFrame ? scene.linkLegend : undefined;
+  const rolesBelow = scene.processLegend?.belowFrame ? scene.processLegend : undefined;
+  const legendGap = 12;
+  const drawingWidth = svgBox.width + padWest + padEast;
+  const drawingHeight = svgBox.height + padNorth + padSouth;
+  const linkLegendHeight = below ? below.rect.height + legendGap : 0;
+  const rolesHeight = rolesBelow ? rolesBelow.rect.height + legendGap : 0;
+  const viewWidth = below || rolesBelow ? Math.max(drawingWidth, viewportWidth / fit.zoom) : drawingWidth;
+  const viewHeight = drawingHeight + (linkLegendHeight + rolesHeight) / fit.zoom;
+  const viewX = frameX - padWest - (viewWidth - drawingWidth) / 2;
+  const viewY = frameY - padNorth;
   // Defect B: r7 shafts, leaders and legend swatches are world-unit geometry
   // (no vector-effect), so the validated ratio holds at every zoom. v1 and
   // flow scenes keep their pinned paint (REQ-R7-28).
@@ -245,11 +254,10 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
     const border=label.pill === undefined
       ? 'stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"'
       : `stroke="${label.pill.stroke}" stroke-width="${label.pill.width}"${label.pill.nonScaling?' vector-effect="non-scaling-stroke"':''}`;
-    // DESIGN-r2 §8.1: an ERD pill is planned, not measured here: 12-unit text on a 16-unit
-    // line, 4-unit vertical padding, corner radius half the height, no leader.
-    const labelSize=label.erdPill ? 12 : edgeLabelSize;
-    const labelLineHeight=label.erdPill ? 16 : Math.round(22*(edgeLabelSize/DEFAULT_EDGE_LABEL_SIZE));
-    const firstBaseline=label.erdPill ? 15.5 : Math.round(edgeLabelSize + (architecture && label.pill ? 2 * edgeLabelSize / DEFAULT_EDGE_LABEL_SIZE : 0));
+    // Phone panels retain compact labels. Grid labels use the scene metrics.
+    const labelSize=label.erdPhone ? 12 : edgeLabelSize;
+    const labelLineHeight=label.erdPhone ? 16 : Math.round(22*(edgeLabelSize/DEFAULT_EDGE_LABEL_SIZE));
+    const firstBaseline=label.erdPhone ? 15.5 : label.erdPill ? 21 : Math.round(edgeLabelSize + (architecture && label.pill ? 2 * edgeLabelSize / DEFAULT_EDGE_LABEL_SIZE : 0));
     let text='';
     if(label.bundle){
       text=`<text x="${b.width/2}" y="${labelLineHeight}" text-anchor="middle">${escape(label.bundle.header)}</text>`;
@@ -271,12 +279,25 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
     const titleY=l.padding+l.headerHeight/2+l.fontSize*0.35;
     return `<g data-scene-legend="" data-legend-anchor="${escape(l.anchor)}"${mark} transform="translate(${r.x} ${r.y})"><rect width="${r.width}" height="${r.height}" rx="${LINK_LEGEND_CORNER_RADIUS}" fill="var(--st-component-diagramScene-labelSurface, #ffffff)" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)" stroke-width="1.5"/><text x="${l.padding}" y="${titleY}" font-size="${l.fontSize}" font-weight="700" fill="var(--st-component-diagramScene-labelText, #172033)">${escape(l.title)}</text><path d="M${l.padding} ${ruleY}H${r.width-l.padding}" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/>${rows}</g>`;
   };
-  const legend=(()=>{
-    const l=scene.linkLegend;
+  const belowLegendSvg = (l: Parameters<typeof legendSvg>[0], rows: string, offset: number, mark: string) => {
+    const rect = { x: 1, y: 10, width: viewportWidth - 2, height: l.rect.height };
+    return `<g transform="translate(${viewX - westShift} ${viewY + drawingHeight + offset / fit.zoom}) scale(${1 / fit.zoom})">${legendSvg({ ...l, rect }, rows, mark)}</g>`;
+  };
+  const linkLegend=(()=>{
+    // A compact scene can use 12px connector labels. Its standalone key
+    // follows the live legend's 1rem reading size instead.
+    const l = below ? { ...below, fontSize: Math.max(16, below.fontSize) } : scene.linkLegend;
     if(l!==undefined){
-      return legendSvg(l,drawLegendRowsSvg(l.entries,l.entityMarks,l),legendLang);
+      const rows = drawLegendRowsSvg(l.entries, l.entityMarks, l);
+      if (!below) return legendSvg(l, rows, legendLang);
+      // Reserve the extra height only after fitting. Keep the swatches and text
+      // in CSS pixels even when the drawing needs a much smaller scale.
+      return belowLegendSvg(l, rows, 0, legendLang);
     }
-    const p=(scene as { processLegend?: { title: string; rect: { x: number; y: number; width: number; height: number }; anchor: string; entries: readonly { category: string; label: string; fill: string; stroke: string; rowY: number; rowHeight: number }[]; padding: number; headerHeight: number; rowHeight: number; rowGap: number; swatchWidth: number; swatchHeight: number; swatchGap: number; fontSize: number } }).processLegend;
+    return '';
+  })();
+  const processLegend=(()=>{
+    const p = rolesBelow ? { ...rolesBelow, fontSize: Math.max(16, rolesBelow.fontSize) } : scene.processLegend;
     if(p===undefined)return '';
     const rows=p.entries.map((entry)=>{
       const swatchY=entry.rowY+(entry.rowHeight-p.swatchHeight)/2;
@@ -284,7 +305,8 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
       const textY=entry.rowY+entry.rowHeight/2+p.fontSize*0.35;
       return `<g data-process-role="${escape(entry.category)}"><rect x="${p.padding}" y="${swatchY}" width="${p.swatchWidth}" height="${p.swatchHeight}" rx="4" fill="${escape(entry.fill)}" stroke="${escape(entry.stroke)}" stroke-width="1.5"/><text x="${textX}" y="${textY}" font-size="${p.fontSize}" fill="var(--st-component-diagramScene-labelText, #172033)">${escape(entry.label)}</text></g>`;
     }).join('');
-    return legendSvg(p,rows,' data-process-legend=""');
+    const mark = ' data-process-legend=""';
+    return rolesBelow ? belowLegendSvg(p, rows, linkLegendHeight, mark) : legendSvg(p, rows, mark);
   })();
   // Defect B scroll frame: a scene the readability floor cannot fit (fit pans)
   // keeps its native width inside the horizontally scrolling viewport instead
@@ -292,7 +314,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
   // for `data-pans`). `Tout voir` stays the opt-in whole-scene fit.
   // The F3 west shift wraps the paint so the translated content and the
   // viewBox origin agree; metadata attributes keep world coordinates.
-  const paintInner=`${frames}${connectors}${boxes}${labels}${legend}`;
+  const paintInner=`${frames}${connectors}${boxes}${labels}${linkLegend}${processLegend}`;
   // An ERD scene is the only family whose standalone document needs the ERD
   // paint tokens: every other family keeps its exact bytes, and the committed
   // references in tests/layout/__references__ prove it.
@@ -302,4 +324,23 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
   const toggleCss=scene.nodes.some(node=>node.kind==='zone'||node.kind==='erd')?`svg[data-display-scale="${fit.zoom}"]{--st-diagram-fit:${fit.zoom}}${toggleStyle}`:'';
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewX} ${viewY} ${viewWidth} ${viewHeight}" width="${viewWidth*fit.zoom}" height="${viewHeight*fit.zoom}" data-viewport-width="${viewportWidth}"${scene.locale === undefined ? "" : ` lang="${scene.locale}"`} data-display-scale="${fit.zoom}"${fit.pans?' data-pans="true"':''} role="img" aria-label="${escape(options.title??input.document.documentId)}" font-family="Inter, system-ui, sans-serif"><title>${escape(options.title??input.document.documentId)}</title><style>@font-face{font-family:Inter;src:local('Inter');font-weight:100 900}svg:root{--st-font-sans:Inter,system-ui,sans-serif;--st-semantic-surface-raised:#fff;--st-semantic-surface-subtle:#f8fafc;--st-component-diagramZone-surface1:#fff;--st-component-diagramZone-surface2:#e9ebed;--st-semantic-text-primary:#172033;--st-semantic-text-secondary:#475569;--st-semantic-border-strong:#64748b;--st-semantic-border-subtle:#cbd5e1;${scene.r7Connectors ? `--st-semantic-border-interactive:#2563eb;--st-semantic-feedback-info:#2563eb;--st-component-diagramScene-edgeStroke:#64748b;--st-component-diagramScene-linkStroke:${LINK_STROKE_FALLBACK};--st-component-diagramScene-linkStrokeWidth:3.5px;--st-component-diagramScene-linkRelatedStrokeWidth:3.5px;--st-component-diagramScene-linkPrimaryStrokeWidth:3.5px;--st-component-diagramScene-linkEmphasisStroke:${LINK_EMPHASIS_STROKE_FALLBACK};--st-component-diagramScene-linkEmphasisStrokeWidth:5px;--st-component-diagramScene-linkDashDashed:8 6;--st-component-diagramScene-linkDashDotted:2 5;--st-component-diagramScene-edgeCornerRadius:16px;--st-component-diagramScene-edgeLabelSize:18px;${diagramToneCssDefaults()}}` : `--st-semantic-feedback-info:#2563eb${erdPaint?";"+erdStyleTokens:""}}`}${toggleCss}</style><defs>${markerDefs}${maskDef}</defs>${paint}</svg>`;
   return {svg,result,scene};
+}
+
+/** Static output of the same ordered shapes consumed by interactive hosts. */
+export function serializeView(plan: import("../views/scene.js").ViewPlan): string {
+  const print = (shape: import("../views/model.js").Shape): string => {
+    const open = `<${shape.tag}${attributes(shape.attrs)}`;
+    if (!shape.children && shape.content === undefined) return open + "/>";
+    return open + ">" + escape(shape.content ?? "") + (shape.children ?? []).map(print).join("") + `</${shape.tag}>`;
+  };
+  if (!plan.legend) return print(plan.root);
+  const key = plan.legend.root;
+  const width = Number(key.attrs.width);
+  const scale = Math.min(width / plan.width, plan.maxDisplayScale);
+  const drawing = { ...plan.root, attrs: { ...plan.root.attrs, width, height: plan.height * scale } };
+  const height = plan.height * scale + Number(key.attrs.height);
+  return print({ tag: "svg", attrs: {
+    xmlns: plan.root.attrs.xmlns, role: "img", "aria-label": plan.root.attrs["aria-label"],
+    "font-family": plan.root.attrs["font-family"], width, height, viewBox: [0, 0, width, height].join(" "),
+  }, children: [drawing, { ...key, attrs: { ...key.attrs, y: plan.height * scale } }] });
 }

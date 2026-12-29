@@ -173,7 +173,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
 
   it("is publishable, like the public dependency it names (DC-2a BF-5)", () => {
     expect(manifest.name).toBe("@sentropic/diagram-canvas");
-    expect(manifest.version).toBe("0.37.0");
+    expect(manifest.version).toBe("0.38.0");
     // DC-2a BF-5: `@sentropic/design-system-svelte` depends on this package for
     // the scene host (`DiagramSceneFigure`), and a PUBLISHED package naming a
     // private one installs broken for everyone. The manifest therefore drops
@@ -186,7 +186,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
   });
 
   it("declares exactly one dependency, and no dependency of any other kind", () => {
-    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.23.0" });
+    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.24.0" });
     expect(manifest.devDependencies).toBeUndefined();
     expect(manifest.peerDependencies).toBeUndefined();
     expect(manifest.optionalDependencies).toBeUndefined();
@@ -248,14 +248,14 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     const section = (file: string, level: string, title: string): string | undefined =>
       sections(file, level).find((entry) => entry.startsWith(level) && entry.split("\n")[0]!.includes(title));
     const releases = [
-      ["packages/diagram-canvas", "0.37.0", "diagram-canvas", "Bilingual diagrams and complete Atlas titles", "Bilingual diagrams and complete Atlas titles"],
-      ["packages/elements", "0.27.0", "elements", "Bilingual diagrams and complete Atlas titles", "Bilingual diagrams and complete Atlas titles"],
-      ["packages/components-svelte", "0.76.0", "svelte", "Bilingual diagrams and complete Atlas titles", "Bilingual diagrams and complete Atlas titles"],
-      ["packages/components-vue", "0.69.0-next.0", "vue", "Bilingual diagrams and complete Atlas titles", "Bilingual diagrams and complete Atlas titles"],
-      ["packages/diagram-core", "0.23.0", "diagram-core", "Diagram Core 0.23.0: retype command and placement size locks", "Diagram Core 0.23.0: retype command and placement size locks"],
-      ["packages/components-react", "0.42.0", "react", "Bilingual diagrams and complete Atlas titles", "Bilingual diagrams and complete Atlas titles"],
-      ["packages/components-preact", "0.3.0", "preact", "Bilingual diagrams and complete Atlas titles", "Bilingual diagrams and complete Atlas titles"],
-      ["packages/components-angular", "0.42.0", "angular", "Bilingual diagrams and complete Atlas titles", "Bilingual diagrams and complete Atlas titles"],
+      ["packages/diagram-canvas", "0.38.0", "diagram-canvas", "DiagramView and diagram display sizes", "DiagramView and diagram display sizes"],
+      ["packages/elements", "0.28.0", "elements", "DiagramView and diagram display sizes", "DiagramView and diagram display sizes"],
+      ["packages/components-svelte", "0.77.0", "svelte", "DiagramView and diagram display sizes", "DiagramView and diagram display sizes"],
+      ["packages/components-vue", "0.70.0-next.0", "vue", "DiagramView and diagram display sizes", "DiagramView and diagram display sizes"],
+      ["packages/diagram-core", "0.24.0", "diagram-core", "DiagramView and diagram display sizes", "DiagramView and diagram display sizes"],
+      ["packages/components-react", "0.43.0", "react", "DiagramView and diagram display sizes", "DiagramView and diagram display sizes"],
+      ["packages/components-preact", "0.4.0", "preact", "DiagramView and diagram display sizes", "DiagramView and diagram display sizes"],
+      ["packages/components-angular", "0.43.0", "angular", "DiagramView and diagram display sizes", "DiagramView and diagram display sizes"],
       ["packages/diagram-codecs", "0.11.1", "diagram-codecs", "Diagram Codecs 0.11.1", "Diagram Codecs 0.11.1"],
       ["packages/dataviz-svelte", "0.8.0", "dataviz-svelte", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
       ["packages/dataviz-vue", "0.11.0-next.0", "dataviz-vue", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
@@ -275,6 +275,14 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     // Earlier releases that the current versions supersede keep their own
     // CHANGELOG and release-guide sections.
     for (const [version, tag, title] of [
+      ["0.23.0", "diagram-core", "Diagram Core 0.23.0: retype command and placement size locks"],
+      ["0.37.0", "diagram-canvas", "Bilingual diagrams and complete Atlas titles"],
+      ["0.76.0", "svelte", "Bilingual diagrams and complete Atlas titles"],
+      ["0.69.0-next.0", "vue", "Bilingual diagrams and complete Atlas titles"],
+      ["0.42.0", "react", "Bilingual diagrams and complete Atlas titles"],
+      ["0.3.0", "preact", "Bilingual diagrams and complete Atlas titles"],
+      ["0.42.0", "angular", "Bilingual diagrams and complete Atlas titles"],
+      ["0.27.0", "elements", "Bilingual diagrams and complete Atlas titles"],
       ["0.36.0", "diagram-canvas", "Diagram Canvas 0.36.0: shared notation adapters and headless decision dossier"],
       ["0.26.0", "elements", "Elements 0.26.0: Portrait 9:16 dossier mount and public layout subpath"],
       ["0.75.2", "svelte", "Button labels"],
@@ -302,7 +310,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       ["apps/docs", "dependencies", "@sentropic/design-system-vue", vue],
       ["packages/artifact-shell", "peerDependencies", "@sentropic/design-system-svelte", svelte],
       ["packages/artifact-shell", "devDependencies", "@sentropic/design-system-svelte", svelte],
-      ["packages/citation-svelte", "peerDependencies", "@sentropic/design-system-svelte", "^0.68.0 || ^0.72.0 || ^0.73.0 || ^0.74.0 || ^0.75.1 || ^0.76.0"],
+      ["packages/citation-svelte", "peerDependencies", "@sentropic/design-system-svelte", "^0.68.0 || ^0.72.0 || ^0.73.0 || ^0.74.0 || ^0.75.1 || ^0.76.0 || ^0.77.0"],
       ["apps/docs", "dependencies", "@sentropic/design-system-preact", preact],
       ["apps/docs", "dependencies", "@sentropic/design-system-react", react],
       ["apps/docs", "dependencies", "@sentropic/design-system-angular", angular],

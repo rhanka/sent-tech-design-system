@@ -1,0 +1,12 @@
+/* BPMN layer: one token per colour. The light values are those of the bpmn-canvas `legend` profile. */
+:root {
+  --st-bpmn-text: #000000; --st-bpmn-labelText: #22242a; --st-bpmn-headerText: #595959; --st-bpmn-line: #000000; --st-bpmn-flow: #000000; --st-bpmn-link: #b85450;
+  --st-bpmn-taskFill: #f6f1ea; --st-bpmn-taskFillEnd: #ece2d4; --st-bpmn-eventFill: #e27676; --st-bpmn-gatewayFill: #60be89; --st-bpmn-poolFill: #eee7df; --st-bpmn-laneHeaderFill: #ffffff;
+  --st-bpmn-externalFill: #ffff99; --st-bpmn-docFill: #ffe599; --st-bpmn-dataFill: #f6f1ea; --st-bpmn-appFill: #99ffff;
+}
+/* Dark: derived per token, same families. New: the layer has no dark theme today. */
+[data-color-mode="dark"] {
+  --st-bpmn-text: #f7f2ea; --st-bpmn-labelText: #e5e9f0; --st-bpmn-headerText: #ddd6cb; --st-bpmn-line: #d9d3c8; --st-bpmn-flow: #d9d3c8; --st-bpmn-link: #f0a39d;
+  --st-bpmn-taskFill: #4a4238; --st-bpmn-taskFillEnd: #3a332a; --st-bpmn-eventFill: #8e3535; --st-bpmn-gatewayFill: #23704a; --st-bpmn-poolFill: #3a352f; --st-bpmn-laneHeaderFill: #262c37;
+  --st-bpmn-externalFill: #5f5f16; --st-bpmn-docFill: #69531a; --st-bpmn-dataFill: #4a4238; --st-bpmn-appFill: #145c66;
+}

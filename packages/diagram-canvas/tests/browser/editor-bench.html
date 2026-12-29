@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-st-theme="sent-tech" data-color-mode="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas · E1</title>
+<link rel="stylesheet" href="./theme.css">
+<style>
+  @font-face {font-family: Inter; src: url(./inter.woff2); font-weight: 100 900}
+  :root {--st-font-sans: Inter, sans-serif}
+  body {margin: 0; background: var(--st-semantic-surface-default); color: var(--st-semantic-text-primary); font: 16px var(--st-font-sans)}
+  header {display: flex; align-items: center; gap: 1rem; padding: 1.25rem 3vw; border-bottom: 1px solid var(--st-semantic-border-subtle)}
+  strong {font-size: 1.25rem; margin-inline-end: auto}
+  small {font-variant-numeric: tabular-nums; color: var(--st-semantic-text-secondary)}
+  main {padding: 3vw; display: grid; place-items: center; grid-template-columns: minmax(0,1fr); min-height: 65vh}
+  main > svg {display: block; max-width: 100%; height: auto}
+</style>
+<header><strong>Atlas</strong><output aria-live="polite"></output><small></small></header>
+<main></main>
+<script type="module">
+  import { DiagramViewHost, sourceForView } from "./reader.js";
+  import { serializeView } from "./serialize.js";
+  const locale = new URLSearchParams(location.search).get("lang") || "en";
+  const fr = locale === "fr";
+  document.documentElement.lang = locale;
+  document.documentElement.dataset.colorMode = new URLSearchParams(location.search).get("theme") || "light";
+  const titles = fr
+    ? ["Lecture", "Modification", "Ajout", "Connexion", "Renommage", "Changement de type", "Groupe replié", "Groupe déplacé", "Annulation", "Rétablissement", "Enregistrement", "Réouverture"]
+    : ["Open", "Edit", "Add", "Connect", "Rename", "Change type", "Fold group", "Move group", "Undo", "Redo", "Save", "Reopen"];
+  const seed = await (await fetch("./trace-input.json")).json();
+  const reader = new DiagramViewHost(() => {});
+  const start = reader.render({ prefix: "e1-", title: "Atlas", scene: sourceForView(seed.project, seed.viewId), locale });
+  let index = 0;
+  function paint(plan) {
+    const svg = new DOMParser().parseFromString(serializeView(plan), "image/svg+xml").documentElement;
+    if (svg.localName !== "svg") throw Error(svg.textContent);
+    document.querySelector("main").replaceChildren(svg);
+    document.querySelector("output").value = titles[index];
+    document.querySelector("small").textContent = String(index + 1).padStart(2, "0") + " / " + titles.length;
+  }
+  paint(start.plan);
+  let replay;
+  window.advance = async () => {
+    if (!replay) {
+      const {playTrace} = await import("./trace.js");
+      replay = playTrace(seed, locale);
+      const {value} = await replay.next();
+      if (serializeView(value.plan) !== serializeView(start.plan)) throw Error("Reader mismatch");
+    }
+    const {value, done} = await replay.next();
+    if (done) return;
+    index++;
+    paint(value.plan);
+    return value.step;
+  };
+</script>
+</html>

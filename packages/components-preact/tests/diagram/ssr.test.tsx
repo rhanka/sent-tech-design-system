@@ -84,8 +84,8 @@ it("uses the host locale and the portrait glyph on the server", () => {
   expect(nodes.some(node => node.attributes.class?.includes("lucide-smartphone"))).toBe(true);
 });
 
-it("refuses process@1 before rendering a portrait control", () => {
-  const document = { ...scenes.request.document, profileRefs: ["process@1" as const] };
+it("refuses an unsupported profile before rendering a portrait control", () => {
+  const document = { ...scenes.request.document, profileRefs: ["erd@1" as const] };
   const nodes = renderOnServer(<DiagramSceneFigure {...scenes.request} document={document} labels={{ portrait: true }} />);
   expect(nodes.find(node => node.localName === "figure")?.attributes["data-scene-refused"]).toBe("unsupported-profile");
   expect(nodes.some(node => node.attributes.class?.includes("st-diagramSceneFigure-portrait"))).toBe(false);

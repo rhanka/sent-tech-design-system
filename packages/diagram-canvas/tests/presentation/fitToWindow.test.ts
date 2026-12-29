@@ -16,7 +16,7 @@ import {
   fitBox,
 } from "../../src/camera.js";
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
-import { sceneFit, scenePlacement, type ScenePresentation } from "../../src/presentation/diagramSceneModel.js";
+import { sceneFit, scenePlacement, sceneViewportFit, type ScenePresentation } from "../../src/presentation/diagramSceneModel.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 import { r7ConnectorsFixture } from "../../test-support/r7ConnectorsFixture.js";
 
@@ -26,6 +26,16 @@ describe("fit-to-window host framing (DE-2 ask 9)", () => {
     expect(fitBox(1440, 900)).toEqual({ width: 1440, height: Math.min(1440 / FIT_ASPECT, FIT_WINDOW_HEIGHT_SHARE * 900) });
     expect(fitBox(1440, 900, false)).toEqual(fitBox(1440, 900));
     expect(fitBox(1600, 500)).toEqual({ width: 1600, height: 0.85 * 500 });
+  });
+
+  it("preserves the outer phone frame height when a panning drawing has a page legend", () => {
+    const input = { bounds: { x: 0, y: 0, width: 1770, height: 5880 },
+      viewWidth: 390, windowHeight: 844, architecture: true, narrowFrame: true };
+    const ordinary = sceneViewportFit(input, 375, 15, false);
+    const withLegend = sceneViewportFit(input, 375, 15, true);
+    expect(withLegend.height).toBe(sceneFit(input).fitHeight);
+    expect(ordinary.height).toBeLessThan(withLegend.height);
+    expect(withLegend.fit).toMatchObject({ fitWidth: 375, fitHeight: withLegend.height - 15, zoom: 0.45, pans: true });
   });
 
   it("frames against calc(100vh - 24px) × 100% and centres the drawing when fitToWindow is true", () => {

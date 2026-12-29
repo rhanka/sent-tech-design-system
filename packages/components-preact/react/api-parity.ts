@@ -13,6 +13,10 @@ import type * as HandWrittenPriorityLabels from "../../components-react/src/prio
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 type Expect<T extends true> = T;
 
+type ReactView = typeof import("../../components-react/src/DiagramView.js");
+type EmittedView = typeof import("../.react-emit/src/DiagramView.js");
+export type DiagramViewParity = Expect<Equal<ReactView["DiagramView"], EmittedView["DiagramView"]>>;
+
 export type PropsParity = [
   Expect<Equal<Emitted.DiagramSceneFigureProps, HandWritten.DiagramSceneFigureProps>>,
   Expect<Equal<Emitted.DiagramSceneFigureHandle, HandWritten.DiagramSceneFigureHandle>>,

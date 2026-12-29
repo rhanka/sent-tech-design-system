@@ -1,8 +1,8 @@
 {
   "componentId": "search",
   "contractSource": "derived",
-  "digest": "sha256:c9b599aa2b98aa103437e6ce75705a50c717e07cae8477aedf385424ce8cf2ca",
-  "entryDigest": "sha256:b4c02ad02f20b7be8da8b73500a1ddb1f923f5aa3c5c360ebd26a84b901ba995",
+  "digest": "sha256:7537337e61920b33804d006b87cb8b9e566a3878f54d0adea7abf4fbceaf6366",
+  "entryDigest": "sha256:c036fe5c10be0dbc0d8cab8e008986bdc6da5ba0b4e8ef70aef35cc8d540336e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -126,7 +126,7 @@
         "declarationPath": "packages/components-angular/dist/Search.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "SearchProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [
@@ -193,11 +193,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:380fe74401d925f9ec4be20d359fb2d529cbf03847388fc83233ef64b02fb553",
+        "declarationDigest": "sha256:d7dfad4e402e1d26edcbb7d5a224e7cb792b3e9975a91559b2cba99012ced7e5",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SearchProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -269,7 +269,7 @@
         "declarationPath": "packages/components-svelte/dist/Search.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SearchProps",
-        "version": "0.76.0"
+        "version": "0.77.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -375,11 +375,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:3f3df7e7a4bbc637cd77f4fa654fc9d5e3dd06fc38c7f64b3b3853dcf2fe6857",
+        "declarationDigest": "sha256:23165bc0f7d22735c5301803f8c5cf8e1806c1cacc1edee7515fe543fb9bec84",
         "declarationPath": "packages/components-vue/dist/Search.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SearchProps",
-        "version": "0.69.0-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "partial",
       "unresolved": [

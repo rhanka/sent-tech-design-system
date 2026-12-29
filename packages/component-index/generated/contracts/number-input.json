@@ -1,8 +1,8 @@
 {
   "componentId": "number-input",
   "contractSource": "derived",
-  "digest": "sha256:0fc05e6f922f18a7b0721f83f9d25026164190b538536e7a8b8e5ad7f6232ece",
-  "entryDigest": "sha256:534359f6a81292ec18f2bd524c8acfb9d132ce50dbfc64a1a4e47a729b87d624",
+  "digest": "sha256:27930a8a29934bf447dcd0f6bb283d3ac915983a389e83f931f24e194db99f71",
+  "entryDigest": "sha256:4590626d45c9ed957a98a5bf4302a30059f8e0bea0c0684a03addd9193535865",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -152,7 +152,7 @@
         "declarationPath": "packages/components-angular/dist/NumberInput.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "NumberInputProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [
@@ -226,11 +226,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:380fe74401d925f9ec4be20d359fb2d529cbf03847388fc83233ef64b02fb553",
+        "declarationDigest": "sha256:d7dfad4e402e1d26edcbb7d5a224e7cb792b3e9975a91559b2cba99012ced7e5",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "NumberInputProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -310,7 +310,7 @@
         "declarationPath": "packages/components-svelte/dist/NumberInput.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "NumberInputProps",
-        "version": "0.76.0"
+        "version": "0.77.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -485,11 +485,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:ebf38b98a1294c5cebd953c83f2aee9afeb29856d32954c74fdf425788ad6f9e",
+        "declarationDigest": "sha256:eb58b912fb194d756552bbb0afd948d4d34bf5fced28c2cf16e0a97a70e2ded2",
         "declarationPath": "packages/components-vue/dist/NumberInput.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "NumberInputProps",
-        "version": "0.69.0-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "partial",
       "unresolved": [

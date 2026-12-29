@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:9412362e1ce1f797767073da2c3085ebbd12151fd692c8c7b856da0d00de0e2f",
-  "entryDigest": "sha256:4c4adb78d6b95e154e12cc07ba6ca97d25935799134582edc4dd06561fdae02e",
+  "digest": "sha256:e2d885613d535e2504514304768facaa67d82c6a94be256109a7d503702deb36",
+  "entryDigest": "sha256:e0fecfa27f754033ae407776b378b8b40e5ca58e1fec93a08198d6e87cf3dcfe",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -1655,6 +1655,10 @@
                 "type": "array"
               },
               "id": {
+                "type": "string"
+              },
+              "label": {
+                "description": "A display label for this drawing of the relation.",
                 "type": "string"
               },
               "relation": {
@@ -3614,7 +3618,7 @@
         "declarationPath": "packages/components-angular/dist/DiagramSceneFigure.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [
@@ -3940,6 +3944,14 @@
                         }
                       ]
                     },
+                    "properties": {},
+                    "type": "object"
+                  },
+                  "fullSizeCards": {
+                    "additionalProperties": {
+                      "const": true
+                    },
+                    "description": "Implicit compact cards promoted to the scene's full footprint.",
                     "properties": {},
                     "type": "object"
                   },
@@ -6788,6 +6800,10 @@
               "id": {
                 "type": "string"
               },
+              "label": {
+                "description": "A display label for this drawing of the relation.",
+                "type": "string"
+              },
               "relation": {
                 "type": "string"
               },
@@ -7012,6 +7028,10 @@
                   "free-cell",
                   "pocket"
                 ]
+              },
+              "belowFrame": {
+                "const": true,
+                "description": "Render after the viewport in CSS pixels, independently of pan and zoom."
               },
               "entityMarks": {
                 "description": "Conditional entity marks (proposed status, folded `[+]` zone); omitted when none apply.",
@@ -9080,6 +9100,12 @@
           "sourceType": "Readonly<Record<string, FlowVisibleTarget>>"
         },
         {
+          "name": "result.fullSizeCards",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"const\":true}",
+          "sourceType": "Readonly<Record<string, true>>"
+        },
+        {
           "name": "result.labelBoxes",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"object\",\"properties\":{\"height\":{\"type\":\"number\"},\"width\":{\"type\":\"number\"},\"x\":{\"type\":\"number\"},\"y\":{\"type\":\"number\"}},\"additionalProperties\":false,\"required\":[\"height\",\"width\",\"x\",\"y\"]}",
@@ -9112,11 +9138,11 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:1f83c9ec0112d58fb8b471803ecdd2e8d288d3aeb2c23d7e2f5ddc8d46d5e926",
+        "declarationDigest": "sha256:69b25756cbc77f74fc314779f400d480d088dd5ee6cafd8575aadca06b8f0109",
         "declarationPath": "packages/components-react/dist/diagram-port/DiagramSceneFigure.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [
@@ -9464,6 +9490,14 @@
                         }
                       ]
                     },
+                    "properties": {},
+                    "type": "object"
+                  },
+                  "fullSizeCards": {
+                    "additionalProperties": {
+                      "const": true
+                    },
+                    "description": "Implicit compact cards promoted to the scene's full footprint.",
                     "properties": {},
                     "type": "object"
                   },
@@ -12417,6 +12451,10 @@
               "id": {
                 "type": "string"
               },
+              "label": {
+                "description": "A display label for this drawing of the relation.",
+                "type": "string"
+              },
               "relation": {
                 "type": "string"
               },
@@ -12641,6 +12679,10 @@
                   "free-cell",
                   "pocket"
                 ]
+              },
+              "belowFrame": {
+                "const": true,
+                "description": "Render after the viewport in CSS pixels, independently of pan and zoom."
               },
               "entityMarks": {
                 "description": "Conditional entity marks (proposed status, folded `[+]` zone); omitted when none apply.",
@@ -14832,6 +14874,12 @@
           "sourceType": "Readonly<Record<string, FlowVisibleTarget>>"
         },
         {
+          "name": "result.fullSizeCards",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"const\":true}",
+          "sourceType": "Readonly<Record<string, true>>"
+        },
+        {
           "name": "result.labelBoxes",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"object\",\"properties\":{\"height\":{\"type\":\"number\"},\"width\":{\"type\":\"number\"},\"x\":{\"type\":\"number\"},\"y\":{\"type\":\"number\"}},\"additionalProperties\":false,\"required\":[\"height\",\"width\",\"x\",\"y\"]}",
@@ -14868,7 +14916,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramSceneFigure.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.76.0"
+        "version": "0.77.0"
       },
       "status": "partial",
       "unresolved": [
@@ -15407,6 +15455,14 @@
                     "properties": {},
                     "type": "object"
                   },
+                  "fullSizeCards": {
+                    "additionalProperties": {
+                      "const": true
+                    },
+                    "description": "Implicit compact cards promoted to the scene's full footprint.",
+                    "properties": {},
+                    "type": "object"
+                  },
                   "labelBoxes": {
                     "additionalProperties": {
                       "additionalProperties": false,
@@ -15761,6 +15817,14 @@
                         }
                       ]
                     },
+                    "properties": {},
+                    "type": "object"
+                  },
+                  "fullSizeCards": {
+                    "additionalProperties": {
+                      "const": true
+                    },
+                    "description": "Implicit compact cards promoted to the scene's full footprint.",
                     "properties": {},
                     "type": "object"
                   },
@@ -18745,6 +18809,10 @@
               "id": {
                 "type": "string"
               },
+              "label": {
+                "description": "A display label for this drawing of the relation.",
+                "type": "string"
+              },
               "relation": {
                 "type": "string"
               },
@@ -18982,6 +19050,10 @@
                   "free-cell",
                   "pocket"
                 ]
+              },
+              "belowFrame": {
+                "const": true,
+                "description": "Render after the viewport in CSS pixels, independently of pan and zoom."
               },
               "entityMarks": {
                 "description": "Conditional entity marks (proposed status, folded `[+]` zone); omitted when none apply.",
@@ -21064,6 +21136,12 @@
           "sourceType": "Readonly<Record<string, FlowVisibleTarget>>"
         },
         {
+          "name": "args.fullSizeCards",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"const\":true}",
+          "sourceType": "Readonly<Record<string, true>>"
+        },
+        {
           "name": "args.labelBoxes",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"object\",\"properties\":{\"height\":{\"type\":\"number\"},\"width\":{\"type\":\"number\"},\"x\":{\"type\":\"number\"},\"y\":{\"type\":\"number\"}},\"additionalProperties\":false,\"required\":[\"height\",\"width\",\"x\",\"y\"]}",
@@ -21208,6 +21286,12 @@
           "sourceType": "Readonly<Record<string, FlowVisibleTarget>>"
         },
         {
+          "name": "result.fullSizeCards",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"const\":true}",
+          "sourceType": "Readonly<Record<string, true>>"
+        },
+        {
           "name": "result.labelBoxes",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"object\",\"properties\":{\"height\":{\"type\":\"number\"},\"width\":{\"type\":\"number\"},\"x\":{\"type\":\"number\"},\"y\":{\"type\":\"number\"}},\"additionalProperties\":false,\"required\":[\"height\",\"width\",\"x\",\"y\"]}",
@@ -21244,7 +21328,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramSceneFigure.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.69.0-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "partial",
       "unresolved": [

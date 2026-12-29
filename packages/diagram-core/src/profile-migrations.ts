@@ -27,9 +27,11 @@ import { bindingRowFor } from "./bindings.js";
 import { genericProfile } from "./profiles/generic.js";
 import { generic2Profile } from "./profiles/generic2.js";
 import { bpmnSkeletonProfile } from "./profiles/skeletons.js";
+import { bpmn2Profile } from "./profiles/generated/bpmn.js";
 import { createTypeResolver } from "./resolver.js";
 import type { DiagramState } from "./state.js";
 
+// The read catalogue does not authorize migrations or persistence (A′ G3).
 export const BPMN_BLOCKED_ON_APRIME = true as const;
 
 export type ProfileMigrationReason =
@@ -142,6 +144,7 @@ function fullRegistry() {
     genericProfile,
     archimateSkeletonProfile,
     bpmnSkeletonProfile,
+    bpmn2Profile,
     umlSkeletonProfile,
     generic2Profile,
     archimate2Profile,

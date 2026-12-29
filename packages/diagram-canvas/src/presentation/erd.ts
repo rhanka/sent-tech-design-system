@@ -7,6 +7,9 @@ import { type SemanticDocument, type SemanticPort, type EntityRef, type ErdCardi
 import { escapeXml } from './xmlEscape.js';
 import type { LineMeasurer } from '../layout/measure.js';
 import type { Vec2 } from '../transform.js';
+
+declare const __ST_FOCUS_DOSSIER__: boolean;
+
 /** Numeric mirrors of component.diagramErd; verified against the token source. */
 export const ERD_GEOMETRY = {
   "width": 448,
@@ -357,6 +360,8 @@ function erdRowOrder(fields: readonly SemanticPort[]): SemanticPort[] {
   return [...fields].sort((a, b) => rank(a) - rank(b));
 }
 export interface MeasureErdCardOptions {
+  /** Read rows and their field numbers in ordinal order in a diagram view. */
+  readonly sourceOrder?: boolean;
   /** Allow rows to wrap and grow the card vertically beyond the 16:9 frame. */
   readonly grow?: boolean;
   /** Minimum world font size for field names when shrinking. */
@@ -382,8 +387,12 @@ export function measureErdCard(
   const fields = erdFields(document, entity);
   const keyed = fields.filter(field => erdKeyBadges(field).length > 0);
   const detail = erdCardDetailLevel(fields.length, keyed.length, erdRowCapacity(width), collapsed);
-  const ordered = detail === 'full' ? erdRowOrder(fields) : detail === 'keys' ? erdRowOrder(keyed) : [];
-  const codes = erdFieldCodes(document, entity);
+  const shown = detail === 'full' ? fields : detail === 'keys' ? keyed : [];
+  const sourceOrder = (typeof __ST_FOCUS_DOSSIER__ === 'undefined' || !__ST_FOCUS_DOSSIER__) && options?.sourceOrder;
+  const ordered = sourceOrder ? shown : erdRowOrder(shown);
+  const codes = sourceOrder
+    ? new Map(fields.map((field, index) => [field.id, 'F' + (index + 1)]))
+    : erdFieldCodes(document, entity);
   const inner = width - 2 * t.padding;
   const badgeWidths = ordered.map(field => erdKeyBadges(field).join('/'));
   const widestBadge = badgeWidths.reduce((a, b) => (b.length > a.length ? b : a), '');
@@ -574,7 +583,10 @@ export function renderErdCardSvg(card: ErdCard, options: { live?: boolean } = {}
   });
   // The PK block closes with its own rule, so the primary key reads as a block
   // instead of an accident of row order (§4.2/§4.3).
-  const pkEndRow = pkRows > 0 ? card.rows[pkRows - 1] : undefined;
+  const focusDossier = typeof __ST_FOCUS_DOSSIER__ !== 'undefined' && __ST_FOCUS_DOSSIER__;
+  const pkEndRow = pkRows > 0 && (focusDossier || card.rows.slice(0, pkRows).every(row => row.keys.includes('PK')))
+    ? card.rows[pkRows - 1]
+    : undefined;
   const pkRule = card.detail === 'full' && pkEndRow !== undefined && pkRows < card.rows.length
     ? rule(pkEndRow.y + pkEndRow.height, ' data-erd-pk-rule=""')
     : '';

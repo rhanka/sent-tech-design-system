@@ -26,6 +26,7 @@ function fixture(overrides = {}) {
     exports: {
       ".": { types: "./dist/index.d.ts", import: "./dist/index.js" },
       "./styles.css": "./dist/styles.css",
+      "./diagram-view": { types: "./dist/diagram-view/index.d.ts", import: "./dist/diagram-view/index.js" },
       "./ontology-studio": { types: "./dist/ontology-studio/index.d.ts", import: "./dist/ontology-studio/index.js" },
     },
     files: ["dist", "!dist/.srchash", "LICENSE", "LICENSE.THIRD-PARTY.md"],

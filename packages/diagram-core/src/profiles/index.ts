@@ -13,6 +13,7 @@ import { erdProfile } from "./erd.js";
 import { lineageProfile } from "./lineage.js";
 import { genericProfile } from "./generic.js";
 import { generic2Profile } from "./generic2.js";
+import { bpmn2Profile } from "./generated/bpmn.js";
 import { processProfile } from "./process.js";
 import { stateProfile } from "./state.js";
 import { dataflowProfile } from "./dataflow.js";
@@ -26,6 +27,11 @@ export * from "./erd.js";
 export * from "./lineage.js";
 export * from "./generic.js";
 export * from "./generic2.js";
+export * from "./generated/bpmn.js";
+
+export function createBpmnModdleRegistry(): ProfileRegistry {
+  return createProfileRegistry([bpmn2Profile]);
+}
 export * from "./process.js";
 export * from "./sequence.js";
 export * from "./state.js";
@@ -66,6 +72,7 @@ export const m3ProfileRegistry: ProfileRegistry = /* @__PURE__ */ workerDefault(
   ...completeProfiles,
   ...skeletonProfiles,
   generic2Profile,
+  bpmn2Profile,
   archimate2Profile,
   uml2Profile,
   erdProfile,
@@ -76,11 +83,12 @@ export const m3ProfileRegistry: ProfileRegistry = /* @__PURE__ */ workerDefault(
   stateProfile,
 ]));
 
-/** All six @1/@2 ids for coexistence and reload witnesses (§3.13.2). */
+/** All @1/@2 ids for coexistence and reload witnesses (§3.13.2). */
 export const allProfilesRegistry: ProfileRegistry = /* @__PURE__ */ createProfileRegistry([
   ...completeProfiles,
   ...skeletonProfiles,
   generic2Profile,
+  bpmn2Profile,
   archimate2Profile,
   uml2Profile,
   erdProfile,
@@ -115,6 +123,7 @@ export const shippedExecutorBindings: ExecutorProfileBindings = /* @__PURE__ */ 
   ...completeProfiles,
   ...skeletonProfiles,
   generic2Profile,
+  bpmn2Profile,
   archimate2Profile,
   uml2Profile,
   erdProfile,

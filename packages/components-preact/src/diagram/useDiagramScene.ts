@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
-  ARCHIMATE_MAX_DISPLAY_SCALE,
+  sceneMaxDisplayScale,
   ARCHIMATE_MIN_READABLE_SCALE,
   architectureLinks,
   clampZoom,
@@ -43,7 +43,7 @@ import {
   sameRects,
   scaleEdgeLabelMeasurer,
   sceneContentSize,
-  sceneFit,
+  sceneViewportFit,
   scenePlacement,
   WHEEL_ZOOM_RATE,
   ZOOM_STEP_RATIO,
@@ -206,10 +206,9 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
 
   const metricsKey = JSON.stringify({ ...state.tokenMetrics, ...props.metrics });
   const metrics = useMemo(() => JSON.parse(metricsKey) as Record<string, number>, [metricsKey]);
-  const maxDisplayScale = archimate ? ARCHIMATE_MAX_DISPLAY_SCALE : state.maxDisplayScale;
   const minReadableScale = archimate ? ARCHIMATE_MIN_READABLE_SCALE : state.minReadableScale;
   const portraitScale = isNarrowLayoutWidth(layoutWidth ?? DEFAULT_SCENE_TARGET_WIDTH) && hints?.composition === undefined
-    ? resolveMinReadableScale(minReadableScale, maxDisplayScale)
+    ? resolveMinReadableScale(minReadableScale, sceneMaxDisplayScale(source, state.maxDisplayScale))
     : undefined;
   const resolveGlyph = (props.resolveGlyph ?? getDiagramGlyph) as typeof getDiagramGlyph;
   const onRouteLabels = props.onRouteLabels === true || portraitActive;
@@ -251,6 +250,7 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
   const { result: layout, pending } = useLiveDiagramLayout(layoutInput, layoutKeys, props.foldPresets ?? NO_PRESETS);
 
   const laidOut = layout.status === "laid-out" ? layout : undefined;
+  const maxDisplayScale = sceneMaxDisplayScale(source, state.maxDisplayScale, laidOut?.fit.erdScale);
   const narrowCards = laidOut?.fit.narrowCards === true;
   const stackedHeader = !narrowCards && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth);
   const architecture = useMemo(() => architectureLinks(source, view, hints, presentation), [source, view, contentKey, portraitActive, presentation]);
@@ -265,6 +265,7 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
     // Before the frame is measured (server render, hidden mount) the fit box
     // is the nominal 16:9 box of the layout target width.
     viewWidth: frameWidth ?? props.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
+    phoneLegendsBelowFrame: frameWidth === undefined ? "links" as const : "all" as const,
     windowHeight: state.windowHeight ?? Number.POSITIVE_INFINITY,
     architecture,
     portrait: narrowCards || undefined,
@@ -291,17 +292,13 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
     ...sceneFitInput,
     ...(portraitFullHeight ? {
       fitFullWidth: true,
-      viewHeight: Math.ceil((bounds.height * Math.min(maxDisplayScale ?? 0.62, (sceneFitInput.viewWidth - 2) / bounds.width) + 2) * 64) / 64,
+      viewHeight: Math.ceil((bounds.height * Math.min(maxDisplayScale, (sceneFitInput.viewWidth - 2) / bounds.width) + 2) * 64) / 64,
     } : {}),
   };
-  // Try the full width first: the scrollbars of a reader zoom must not trap
-  // the next fit at the floor. If it still pans, account for the bars.
-  const frameFit = sceneFit(fitInput);
-  const fit = frameFit.pans
-    ? sceneFit({ ...fitInput, viewWidth: state.viewWidth ?? fitInput.viewWidth, scrollbarHeight: state.scrollbarHeight })
-    : frameFit;
-  const viewportHeight = fit.fitHeight + (frameFit.pans ? state.scrollbarHeight : 0);
-  const zoom = resolveZoom(state.requestedZoom, fit);
+  const { fit, height: viewportHeight } = sceneViewportFit(fitInput, state.viewWidth, state.scrollbarHeight,
+    !!(scene?.linkLegend?.belowFrame || scene?.processLegend?.belowFrame));
+  const committedScale = viewAll || fullscreen ? undefined : laidOut?.fit.erdScale;
+  const zoom = resolveZoom(state.requestedZoom ?? committedScale, fit);
   const readout = zoomReadout(zoom, fit.maxZoom);
   const placementAt = (scale: number) => scenePlacement(bounds, scale, scale > fit.zoom
     ? { fitWidth: state.viewWidth ?? fit.fitWidth, fitHeight: Math.max(0, viewportHeight - state.scrollbarHeight) }

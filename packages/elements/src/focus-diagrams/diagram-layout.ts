@@ -566,8 +566,12 @@ export function drawDossierDiagram(
   let drawing: SceneDrawing;
   try {
     // renderSceneSvg uses layoutScene and resolveScene for the drawing.
-    drawing = renderSceneSvg(input, isFlowScene(layout.document) ? { title } : {
-      title, measure, onComponentLayout: (node, component) => components.set(node.occurrence, component),
+    drawing = renderSceneSvg(input, {
+      title,
+      phoneLegendsBelowFrame: "all",
+      ...(isFlowScene(layout.document) ? {} : {
+        measure, onComponentLayout: (node, component) => components.set(node.occurrence, component),
+      }),
     });
   } catch (error) {
     const result = layoutScene(input);

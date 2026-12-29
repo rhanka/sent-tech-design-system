@@ -6,11 +6,12 @@
  * endpoint at the default `http://127.0.0.1:9333`. Mounts the compiled
  * `dist/vapor/index.js` + `dist/styles.css` without interop, and verifies:
  * - real SVG namespace & non-zero painted bounding boxes for Sparx cards/zones/shafts/heads;
- * - browser-level ArchiMate camera scale bounds (maxDisplayScale = 0.8);
+ * - browser-level ArchiMate camera scale bounds (measured display ceiling);
  * - the ghost button occupies the upper-right slot clear of the painted tab;
  * - real pointer click on the ghost icon folds and expands a zone with single `foldChange`;
  * - reactive scene replacement (`organization` -> `cross-layer-relationships`) updates SVG notation cleanly.
  */
+import { ARCHIMATE_MAX_DISPLAY_SCALE } from "@sentropic/diagram-canvas";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -211,8 +212,8 @@ try {
   assert.equal(initial.allSvgNs, true, "every ArchiMate node must be in SVG namespace");
   assert.equal(initial.nonZeroBoxes, true, "every ArchiMate node must have non-zero rendered bounds");
   assert.equal(initial.genericCount, 0, "no generic cards or icons may be painted");
-  assert.ok(Math.abs(initial.cam.maxZoom - 0.8) < 1e-6, `expected maxZoom=0.8, got ${initial.cam.maxZoom}`);
-  assert.ok(initial.zoom <= 0.8 + 1e-6, `expected zoom <= 0.8, got ${initial.zoom}`);
+  assert.ok(Math.abs(initial.cam.maxZoom - ARCHIMATE_MAX_DISPLAY_SCALE) < 1e-6, `expected maxZoom=${ARCHIMATE_MAX_DISPLAY_SCALE}, got ${initial.cam.maxZoom}`);
+  assert.ok(initial.zoom <= ARCHIMATE_MAX_DISPLAY_SCALE + 1e-6, `expected zoom <= ${ARCHIMATE_MAX_DISPLAY_SCALE}, got ${initial.zoom}`);
   assert.ok(initial.minus && initial.frame && initial.toggleBox && initial.titleBox);
   const { frame, toggleBox, titleBox, zoom } = initial;
   assert.ok(titleBox.width > 0 && toggleBox.x + toggleBox.width <= titleBox.x);
@@ -293,7 +294,7 @@ try {
   assert.equal(afterSwitch.genericNodes, 0, "no generic cards/zones");
   assert.equal(afterSwitch.allSvgNs, true, "all shafts and heads must be in SVG namespace");
   assert.equal(afterSwitch.nonZeroHeads, true, "all heads must paint non-zero bounding boxes");
-  assert.ok(Math.abs(afterSwitch.cam.maxZoom - 0.8) < 1e-6);
+  assert.ok(Math.abs(afterSwitch.cam.maxZoom - ARCHIMATE_MAX_DISPLAY_SCALE) < 1e-6);
   assert.deepEqual(errors, [], `unexpected browser errors: ${errors.join("; ")}`);
 
   console.log(

@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased — Graph 0.6.0
+## Unreleased — DiagramView and diagram display sizes
+
+- DiagramView is available in Svelte, React, Preact, Vue and Angular. Simple, Atlas and ArchiMate support architecture, workflow, data flow, sequence, lifecycle, tables, classes, trees and timelines. BPMN uses the workflow layout for processes and collaborations. The file layout preserves positions from an imported BPMN diagram.
+- The optional editor opens beside retained Atlas and ArchiMate architecture views on desktop and fits the drawing to the available space. BPMN diagrams are read-only.
+- DiagramView corrects class compartments and relation ends, separates folded BPMN message ports, pads wrapped ArchiMate type labels, and fixes table numbering, sequence icons, timeline times, dark link labels, phone title sizes and inactive fold controls.
+- DiagramView follows the page language when no locale is supplied. DiagramSceneFigure shows its link and Roles legends below the drawing on phones.
+- At 100%, DiagramView, DiagramSceneFigure and the static SVG renderers use the Atlas reference card as their display limit. A theme can lower the limit. Fit and fullscreen keep small drawings centred.
+- Diagram Core 0.24.0 adds the generated `bpmn@2` profile, its registry entries and its binding.
+- Core 0.24.0, Canvas 0.38.0, Svelte 0.77.0, React 0.43.0, Preact 0.4.0, Angular 0.43.0, Elements 0.28.0 and Vue 0.70.0-next.0 ship together. Elements includes the updated dossier and Focus diagram readers. Vue remains on the next channel.
+
+## Graph 0.6.0
 
 - Renamed Graph settings: `ENGRAM_RENDER_BACKEND` selects the WebGL render backend, `ENGRAM_LAYOUT` selects the scene layout, and `ENGRAM_FAST_LAYOUT` enables the copied fast layout. The DS adapter now reads only `SENTROPIC_FAST_LAYOUT`. The former setting names are no longer read.
 
@@ -14,12 +24,12 @@
 - One node gets one route. It lasts until the caller uses the returned function, the source fires `ended` or the audio context closes. It stays through `pause`, `open`, `end` and `close`, so the caller silences its own voices. Removing a route neither stops the source nor disturbs its other outputs. Another call with the same node restores a route that the caller disconnected, and returns the same function.
 - Code that implements the `Engine` interface itself, such as a test double, must add the `connectEffect` method.
 
-## Unreleased — Bilingual diagrams and complete Atlas titles
+## Bilingual diagrams and complete Atlas titles
 
 - Atlas cards keep the complete title, including at phone widths. The figure measures title lines and link labels at their painted sizes. A saved title policy still takes precedence.
 - The diagram figure uses French or English for controls, automatically generated labels and accessible descriptions. Set `locale` to override the page, or `hostLocale` for server rendering. Authored text stays as written. Legends describe the links they identify and omit ambiguous automatic rows.
 - In `@sentropic/diagram-canvas` 0.37.0, `edit`, `done` and `editorError` moved from `DEFAULT_SCENE_LABELS` to the result of `resolveSceneEditorLabels(locale, overrides)`. Both exports are available from `@sentropic/diagram-canvas/diagramSceneModel`.
-- Canvas 0.37.0, Svelte 0.76.0, React 0.42.0, Preact 0.3.0, Angular 0.42.0, Elements 0.27.0 and Vue 0.69.0-next.0 ship together after the site controls. React and Angular now export `DiagramSceneFigure` for the same Atlas and ArchiMate scenes as Preact. Angular uses the Preact figure in the browser and renders the accessible description on the server. The Vue release remains on `next`.
+- This release shipped Canvas 0.37.0, Svelte 0.76.0, React 0.42.0, Preact 0.3.0, Angular 0.42.0, Elements 0.27.0 and Vue 0.69.0-next.0. React and Angular now export `DiagramSceneFigure` for the same Atlas and ArchiMate scenes as Preact. Angular uses the Preact figure in the browser and renders the accessible description on the server. The Vue release remains on `next`.
 
 ## Unreleased — Preact 0.2.3
 

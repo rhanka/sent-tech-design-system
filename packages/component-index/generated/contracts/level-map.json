@@ -1,8 +1,8 @@
 {
   "componentId": "level-map",
   "contractSource": "derived",
-  "digest": "sha256:5d95d1a4560827e968f36085e9b69e8d711285430d27cbb1fee5e08f1a483233",
-  "entryDigest": "sha256:bab07355d2774daa5725627534851fdebd9e3a37708136853a6ff52587aa6aa8",
+  "digest": "sha256:56fc244c259e657df96dd66c8ba2b95549f97596c8623b4ce50c7483f4734551",
+  "entryDigest": "sha256:d23f12380581dd58e5660a6500679d3f2b61ea806abdd7ab2c556213037381a7",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/LevelMap.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "LevelMapProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "none",
       "unresolved": [],
@@ -223,7 +223,7 @@
         "declarationPath": "packages/components-react/dist/LevelMap.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "LevelMapProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -424,7 +424,7 @@
         "declarationPath": "packages/components-svelte/dist/LevelMap.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LevelMapProps",
-        "version": "0.76.0"
+        "version": "0.77.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -651,7 +651,7 @@
         "declarationPath": "packages/components-vue/dist/LevelMap.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LevelMapProps",
-        "version": "0.69.0-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

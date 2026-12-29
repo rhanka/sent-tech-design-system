@@ -1,10 +1,10 @@
 {
   "commit": "73c9cef21",
-  "note": "Desktop 16:9 frames from #445 with link-matched ERD pills and the shared ghost fold control in the header.",
+  "note": "Desktop 16:9 frames from #445 with the shared ghost fold control, grids within the Atlas display ceiling and relationship labels measured at the scene text size.",
   "targetWidth": 1440,
   "digests": {
-    "erd-core-4": "6efadbbae1738c489398375d784d09c23a495d11736291a46a2cb2670476133a",
-    "erd-hub-12": "cdac6ae497ca26effdaa92fb6680fa23d4f03daa13e24dc025bbdb81eac1e465",
-    "engram:engram-spec@1": "3b652e792fcf39d50d028cb754ac86e58872bc87741ca64f51839b234285abb4"
+    "erd-core-4": "07e993d111aedfabd28e8f65c47cc52ede472f7cf5cfe2e6d5a8e55c36ef2b2e",
+    "erd-hub-12": "45cb8f960c74cbbfff92ac0af4041ed9509e791c632052947e5e5b0949a646c9",
+    "engram:engram-spec@1": "2a402edaba9695ccc26e7070245483d0dc1b76cd7492098de3ebcd5fd282ad52"
   }
 }

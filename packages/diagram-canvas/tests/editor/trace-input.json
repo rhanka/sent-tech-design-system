@@ -1,0 +1,311 @@
+{
+  "viewId": "view:stage0-view",
+  "project": {
+    "schema": "ds:diagram-editor-project/1",
+    "projectId": "proj-stage0",
+    "profile": "generic@2",
+    "document": {
+      "documentId": "document:stage0-doc",
+      "schemaVersion": {
+        "major": 1,
+        "minor": 1
+      },
+      "revision": 0,
+      "profileRefs": [
+        "generic@2"
+      ],
+      "typeDefinitions": {},
+      "entities": {
+        "entity:zone-a": {
+          "id": "entity:zone-a",
+          "profile": "generic@2",
+          "type": "container",
+          "attributes": {
+            "name": {
+              "kind": "text",
+              "value": "Platform"
+            }
+          }
+        },
+        "entity:zone-b": {
+          "id": "entity:zone-b",
+          "profile": "generic@2",
+          "type": "container",
+          "attributes": {
+            "name": {
+              "kind": "text",
+              "value": "Collections"
+            }
+          }
+        },
+        "entity:card-c": {
+          "id": "entity:card-c",
+          "profile": "generic@2",
+          "type": "node",
+          "attributes": {
+            "name": {
+              "kind": "text",
+              "value": "Library"
+            }
+          }
+        },
+        "entity:card-d": {
+          "id": "entity:card-d",
+          "profile": "generic@2",
+          "type": "node",
+          "attributes": {
+            "name": {
+              "kind": "text",
+              "value": "Publisher"
+            }
+          }
+        }
+      },
+      "relations": {
+        "relation:contains-a-b": {
+          "id": "relation:contains-a-b",
+          "profile": "generic@2",
+          "type": "contains",
+          "endpoints": [
+            {
+              "role": "parent",
+              "target": "entity:zone-a"
+            },
+            {
+              "role": "child",
+              "target": "entity:zone-b"
+            }
+          ],
+          "attributes": {}
+        },
+        "relation:contains-b-c": {
+          "id": "relation:contains-b-c",
+          "profile": "generic@2",
+          "type": "contains",
+          "endpoints": [
+            {
+              "role": "parent",
+              "target": "entity:zone-b"
+            },
+            {
+              "role": "child",
+              "target": "entity:card-c"
+            }
+          ],
+          "attributes": {}
+        }
+      },
+      "ports": {
+        "port:output": {
+          "id": "port:output",
+          "profile": "generic@2",
+          "type": "port",
+          "owner": "entity:card-c",
+          "name": "output",
+          "direction": "out",
+          "attributes": {}
+        },
+        "port:input": {
+          "id": "port:input",
+          "profile": "generic@2",
+          "type": "port",
+          "owner": "entity:card-d",
+          "name": "input",
+          "direction": "in",
+          "attributes": {}
+        }
+      },
+      "resources": {},
+      "extensions": []
+    },
+    "views": {
+      "view:stage0-view": {
+        "viewId": "view:stage0-view",
+        "semanticDocumentId": "document:stage0-doc",
+        "revision": 0,
+        "entityOccurrences": {
+          "occurrence:occ-zone-a": {
+            "id": "occurrence:occ-zone-a",
+            "entity": "entity:zone-a",
+            "geometry": {
+              "x": 24,
+              "y": 24,
+              "width": 832,
+              "height": 492
+            }
+          },
+          "occurrence:occ-zone-b": {
+            "id": "occurrence:occ-zone-b",
+            "entity": "entity:zone-b",
+            "geometry": {
+              "x": 66,
+              "y": 148,
+              "width": 748,
+              "height": 322
+            },
+            "group": "g-a"
+          },
+          "occurrence:occ-card-c": {
+            "id": "occurrence:occ-card-c",
+            "entity": "entity:card-c",
+            "geometry": {
+              "x": 100,
+              "y": 278,
+              "width": 264,
+              "height": 126
+            },
+            "group": "g-b"
+          },
+          "occurrence:second-card": {
+            "id": "occurrence:second-card",
+            "entity": "entity:card-c",
+            "geometry": {
+              "x": 510,
+              "y": 278,
+              "width": 264,
+              "height": 126
+            },
+            "group": "g-b"
+          },
+          "occurrence:occ-card-d": {
+            "id": "occurrence:occ-card-d",
+            "entity": "entity:card-d",
+            "geometry": {
+              "x": 1024,
+              "y": 278,
+              "width": 264,
+              "height": 126
+            }
+          }
+        },
+        "relationOccurrences": {},
+        "portOccurrences": {
+          "occurrence:output": {
+            "id": "occurrence:output",
+            "port": "port:output",
+            "ownerOccurrence": "occurrence:second-card",
+            "side": "east",
+            "order": 0,
+            "anchor": 0.4
+          },
+          "occurrence:input": {
+            "id": "occurrence:input",
+            "port": "port:input",
+            "ownerOccurrence": "occurrence:occ-card-d",
+            "side": "west",
+            "order": 0,
+            "anchor": 0.4
+          }
+        },
+        "groups": {
+          "g-a": {
+            "id": "g-a",
+            "occurrence": "occurrence:occ-zone-a"
+          },
+          "g-b": {
+            "id": "g-b",
+            "occurrence": "occurrence:occ-zone-b"
+          }
+        },
+        "filters": [],
+        "presentation": {
+          "camera": {
+            "x": 0,
+            "y": 0,
+            "zoom": 1
+          }
+        }
+      },
+      "view:second": {
+        "viewId": "view:second",
+        "semanticDocumentId": "document:stage0-doc",
+        "revision": 0,
+        "entityOccurrences": {
+          "occurrence:occ-zone-a": {
+            "id": "occurrence:occ-zone-a",
+            "entity": "entity:zone-a",
+            "geometry": {
+              "x": 40,
+              "y": 40,
+              "width": 400,
+              "height": 300
+            }
+          },
+          "occurrence:occ-zone-b": {
+            "id": "occurrence:occ-zone-b",
+            "entity": "entity:zone-b",
+            "geometry": {
+              "x": 80,
+              "y": 100,
+              "width": 240,
+              "height": 180
+            },
+            "group": "g-a"
+          },
+          "occurrence:occ-card-c": {
+            "id": "occurrence:occ-card-c",
+            "entity": "entity:card-c",
+            "geometry": {
+              "x": 110,
+              "y": 150,
+              "width": 160,
+              "height": 72
+            },
+            "group": "g-b"
+          },
+          "occurrence:occ-card-d": {
+            "id": "occurrence:occ-card-d",
+            "entity": "entity:card-d",
+            "geometry": {
+              "x": 520,
+              "y": 40,
+              "width": 160,
+              "height": 72
+            }
+          }
+        },
+        "relationOccurrences": {},
+        "portOccurrences": {},
+        "groups": {
+          "g-a": {
+            "id": "g-a",
+            "occurrence": "occurrence:occ-zone-a"
+          },
+          "g-b": {
+            "id": "g-b",
+            "occurrence": "occurrence:occ-zone-b"
+          }
+        },
+        "filters": [],
+        "presentation": {
+          "camera": {
+            "x": 0,
+            "y": 0,
+            "zoom": 1
+          }
+        }
+      }
+    },
+    "placements": {
+      "view:stage0-view": {
+        "schema": "ds:diagram-placement/1",
+        "documentId": "document:stage0-doc",
+        "viewId": "view:stage0-view",
+        "layoutMode": "manual",
+        "locks": {
+          "occurrence:occ-card-c": {
+            "w": 270,
+            "h": 124,
+            "occurrence": "occurrence:occ-card-c",
+            "x": 106,
+            "y": 290
+          }
+        }
+      }
+    },
+    "presentations": {},
+    "folds": {
+      "view:stage0-view": []
+    }
+  }
+}

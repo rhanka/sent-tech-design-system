@@ -1,5 +1,6 @@
+import { isNarrowLayoutWidth } from "../layout/types.js";
 import { supportsAuthoredGeometry } from "../layout/authoredSupport.js";
-import { implicitTitle } from "../layout/persistablePresentation.js";
+import { implicitTitle, inheritedAnatomy } from "../layout/persistablePresentation.js";
 import { entityVerdict } from "../visibility.js";
 import { archimateCaptions } from "./archimateLabels.js";
 import { isArchimateDocument, withArchimateMetrics } from "../layout/archimateGeometry.js";
@@ -53,6 +54,7 @@ import type { EntityRef, ErdCardinality } from "@sentropic/diagram-core";
  * (layout, scene, camera). The semantic-document and view types are read
  * off the layout signature, so this package names no other diagram layer.
  */
+import { DEFAULT_EDGE_LABEL_LINE_HEIGHT } from "../camera.js";
 import {
   buildScene,
   cameraFit,
@@ -106,6 +108,7 @@ import {
   edgeLabelOf,
   linkStyle,
   legendRowMetrics,
+  linkLegendBoxStyle,
   buildSceneLinkLegend,
   collectLegendEntityMarks,
   findLegendPocket,
@@ -134,16 +137,27 @@ export interface ProcessRoleLegendEntry {
 export interface ProcessRoleLegend {
   readonly title: string;
   readonly rect: Rect;
-  readonly anchor: "right";
+  readonly anchor: "right" | "bottom";
+  readonly belowFrame?: true;
   readonly entries: readonly ProcessRoleLegendEntry[];
   readonly padding: number;
   readonly headerHeight: number;
+  readonly headerGap: number;
   readonly rowHeight: number;
   readonly rowGap: number;
   readonly swatchWidth: number;
   readonly swatchHeight: number;
   readonly swatchGap: number;
   readonly fontSize: number;
+}
+
+/** Retain the live process legend's themed text size; SVG sizes its own text. */
+export function processLegendBoxStyle({ fontSize: _fontSize, ...box }: ProcessRoleLegend): string {
+  if (!box.belowFrame) {
+    const { x, y, width, height } = box.rect;
+    return `left:${x}px;top:${y}px;width:${width}px;height:${height}px`;
+  }
+  return linkLegendBoxStyle(box);
 }
 import type { DiagramAnatomy } from "./diagramCardModel.js";
 
@@ -307,7 +321,9 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
    */
   const withViewAnatomy = <T extends { readonly anatomy?: DiagramAnatomy; readonly align?: "left" | "center" }>(id: string, entry: T): T => {
     const anatomy = diagramAnatomyOf(presentation, view, id);
-    const resolved = entry.anatomy === undefined && anatomy === "v2" ? { ...entry, anatomy } : entry;
+    const resolved = entry.anatomy === undefined && anatomy === "v2"
+      ? { ...entry, anatomy, ...(view?.presentation.entityAnatomy?.[id] === undefined && { [inheritedAnatomy]: true }) }
+      : entry;
     // View-level centring applies only when explicitly requested on compact v2 anatomy.
     if (resolved.anatomy !== "v2" && resolved.align === "center") {
       const { align: _ignored, ...rest } = resolved;
@@ -634,6 +650,7 @@ export interface SceneNodeModel {
   readonly rect: Rect;
   readonly z?: number;
   readonly presentation?: SceneEntityPresentation;
+  readonly fullSizeCard?: true;
   /** Distance up to the preceding band on this column grid. */
   readonly columnRise?: number;
   /** Text of a node with no card form (L-R12 label) or of a legend key. */
@@ -769,8 +786,9 @@ export interface SceneLabelModel {
   readonly bundle?: { readonly header: string; readonly groups: readonly BundleLabelGroup[] };
   readonly leader?: readonly Vec2[];
   readonly erd?: boolean;
-  /** A pill sized and placed by the ERD plan: painted at 12 world units on its own box (§8). */
+  /** The grid uses ordinary scene labels. Phone panels retain their compact type. */
   readonly erdPill?: true;
+  readonly erdPhone?: true | undefined;
   readonly onRoute?: true;
 }
 
@@ -784,7 +802,7 @@ export function sceneLabelPillStyle(label: SceneLabelModel, architecture: boolea
     : pill.nonScaling ? "var(--st-component-diagramScene-processStrokeWidth, 2.5px)" : `${pill.width}px`;
   return `;border-radius:${radius}px;--st-component-diagramScene-labelBorderWidth:${width};--st-component-diagramScene-labelBorder:${pill.stroke}`
     + (pill.surface ? `;--st-component-diagramScene-labelSurface:${pill.surface};--st-component-diagramScene-labelText:${pill.text}` : "")
-    + (label.erdPill ? ";box-sizing:border-box;font-size:12px;line-height:16px;padding:4px 8px" : "");
+    + (label.erdPill ? `;box-sizing:border-box;font-size:${label.erdPhone ? 12 : DEFAULT_EDGE_LABEL_SIZE}px;line-height:${label.erdPhone ? 16 : DEFAULT_EDGE_LABEL_LINE_HEIGHT}px;padding:4px 8px` : "");
 }
 
 type SceneLabelPlacement = ReturnType<typeof placeSceneLinkLabels<SceneLabelModel>>;
@@ -846,6 +864,12 @@ const byCodeUnit = (left: string, right: string): number => (left < right ? -1 :
 
 type SceneResolveInput = Pick<SceneLayoutInput, "legacyConnectors" | "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "locale" | "hostLocale" | "legendMarks" | "legendLabels" | "palette" | "compactPortrait" | "foldableCards" | "onRouteLabels"> & ScenePresentationLabels;
 
+export type PhoneLegendsBelowFrame = "none" | "links" | "roles" | "all";
+
+type SceneViewport = Omit<SceneCameraInput, "bounds"> & {
+  readonly phoneLegendsBelowFrame?: PhoneLegendsBelowFrame;
+};
+
 /**
  * The drawable scene of one laid-out result: nodes at emitted geometry,
  * routes, and the emitted edge-label boxes and measured lines. Older results
@@ -857,9 +881,9 @@ type SceneResolveInput = Pick<SceneLayoutInput, "legacyConnectors" | "document" 
 export function resolveScene(
   result: SceneLaidOut,
   input: SceneResolveInput,
-  viewport?: Omit<SceneCameraInput, "bounds">,
+  viewport?: SceneViewport,
 ): SceneModel {
-  let scene = resolveSceneAtZoom(result, input);
+  let scene = resolveSceneAtZoom(result, input, undefined, viewport?.viewWidth, viewport?.phoneLegendsBelowFrame);
   const erdOverview = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "erd@1";
   if (!viewport?.fitToWindow || (!scene.r7Connectors && !erdOverview)) return scene;
 
@@ -872,7 +896,7 @@ export function resolveScene(
     const { zoom } = sceneFit({ ...viewport, bounds: scene.bounds });
     if (!(zoom > 0 && zoom < paintZoom)) break;
     paintZoom = zoom;
-    scene = resolveSceneAtZoom(result, input, paintZoom);
+    scene = resolveSceneAtZoom(result, input, paintZoom, viewport.viewWidth, viewport.phoneLegendsBelowFrame);
   }
   return scene;
 }
@@ -886,6 +910,8 @@ export function resolveSceneAtZoom(
   result: SceneLaidOut,
   rawInput: SceneResolveInput,
   paintZoom?: number,
+  frameWidth = 0,
+  phoneLegendsBelowFrame: PhoneLegendsBelowFrame = "all",
 ): SceneModel {
   const archimateMetrics = withArchimateMetrics(rawInput.document, rawInput.metrics);
   const explicitLocale = legendInputLocale(rawInput);
@@ -1001,7 +1027,9 @@ export function resolveSceneAtZoom(
     return tokenEntry?.token;
   };
   const nodes: SceneNodeModel[] = rawNodes.map((node) => {
-    const presentation = resolved.presentation.entities[node.occurrence];
+    const entry = resolved.presentation.entities[node.occurrence];
+    const fullSizeCard = entry?.form === "card" && result.fullSizeCards?.[node.occurrence] === true;
+    const presentation = fullSizeCard ? { ...entry, anatomy: "v1" as const, align: "left" as const } : entry;
     const form = presentation?.form;
     const titled = presentation?.text.title !== undefined && presentation.text.title !== "";
     const entity = input.document.entities[node.entity];
@@ -1085,6 +1113,7 @@ export function resolveSceneAtZoom(
       occurrence: node.occurrence,
       entity: node.entity,
       kind,
+      ...(fullSizeCard ? { fullSizeCard: true as const } : {}),
       ...(previousBand ? { columnRise: node.rect.y - previousBand.rect.y - previousBand.rect.height } : {}),
       ...(foldOccurrence === node.occurrence ? {} : { foldOccurrence }),
       collapsed: (kind === "zone" || kind === "erd" || (kind === "card" && input.foldableCards === true)) && isCollapsed,
@@ -1336,7 +1365,7 @@ export function resolveSceneAtZoom(
     const bundle = result.edgeBundles?.[id];
     const chip = bundle?.relations === undefined ? undefined
       : bundle.chip ?? measureBundleLabel(bundle.relations, edgeLabelMeasure, input.metrics?.bundleLabelMaxWidth);
-    labels.push({ occurrence: id as SceneOccurrenceRef, lines: labelLines.get(id) ?? [], box: scaledBox, ...(erd ? { erd: true } : {}), ...(erd && result.erdLabels !== undefined ? { erdPill: true as const } : {}), ...("leader" in placement ? { leader: placement.leader as readonly Vec2[] } : {}),
+    labels.push({ occurrence: id as SceneOccurrenceRef, lines: labelLines.get(id) ?? [], box: scaledBox, ...(erd ? { erd: true } : {}), ...(erd && result.erdLabels !== undefined ? { erdPill: true as const, erdPhone: result.fit.erdPhone } : {}), ...("leader" in placement ? { leader: placement.leader as readonly Vec2[] } : {}),
       ...(result.edgeBundles?.[id] === undefined ? {} : { title: result.edgeBundles[id]!.title }),
       ...(chip === undefined ? {} : { bundle: labelScale === 1 ? chip : {
         ...chip, groups: chip.groups.map(group => ({ ...group, top: group.top * labelScale, height: group.height * labelScale })),
@@ -1855,7 +1884,12 @@ export function resolveSceneAtZoom(
       linkLegend?.anchor === "pocket" && (result.fit.narrowCards || linkLegend.rect.y > bounds.y)) {
     linkLegend = placeSceneLinkLegend({ ...linkLegend, width: linkLegend.rect.width, height: linkLegend.rect.height }, "right", bounds);
   }
-  if (linkLegend !== undefined) {
+  // Use the measured frame, even with a pinned layout or in full screen.
+  // The legend is a sibling of the camera and must stay out of every fit pass.
+  const narrowFrame = isNarrowLayoutWidth(frameWidth);
+  if (linkLegend && narrowFrame && (phoneLegendsBelowFrame === "all" || phoneLegendsBelowFrame === "links")) {
+    linkLegend = { ...linkLegend, anchor: "bottom", belowFrame: true };
+  } else if (linkLegend !== undefined) {
     bounds = bounds === undefined ? linkLegend.rect : rectUnion(bounds, linkLegend.rect);
   }
   let processLegend: ProcessRoleLegend | undefined;
@@ -1894,13 +1928,16 @@ export function resolveSceneAtZoom(
           rowHeight,
         };
       });
+      const belowFrame = narrowFrame && (phoneLegendsBelowFrame === "all" || phoneLegendsBelowFrame === "roles");
       processLegend = {
         title: legendLocale === "fr" ? "Rôles" : "Roles",
         rect,
-        anchor: "right",
+        anchor: belowFrame ? "bottom" : "right",
+        ...(belowFrame ? { belowFrame: true } : {}),
         entries,
         padding,
         headerHeight,
+        headerGap,
         rowHeight,
         rowGap,
         swatchWidth,
@@ -1908,7 +1945,7 @@ export function resolveSceneAtZoom(
         swatchGap,
         fontSize,
       };
-      bounds = rectUnion(bounds, rect);
+      if (!belowFrame) bounds = rectUnion(bounds, rect);
     }
   }
   if (bounds !== undefined) {
@@ -2030,20 +2067,19 @@ export const FIT_QUANTUM = 1e-3;
 export function resolveSceneAtPaintZoom(
   result: SceneLaidOut,
   input: SceneResolveInput,
-  viewport: Omit<SceneCameraInput, "bounds">,
+  viewport: SceneViewport,
   isProcess: boolean,
 ): SceneModel {
-  const resolvedViewport = isProcess ? { ...viewport, maxDisplayScale: 1 } : viewport;
-  let scene = resolveScene(result, input, resolvedViewport);
+  let scene = resolveScene(result, input, viewport);
   // Bounded loop mirroring the fitToWindow pass in resolveScene.
   if (scene.r7Connectors && !isProcess) {
     const labelSize = input.metrics?.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
     let paintZoom = Math.max(LABEL_CLEARANCE_REFERENCE_SCALE, MIN_EDGE_LABEL_CSS_PX / labelSize);
     for (let pass = 0; pass < 4 && scene.bounds !== undefined; pass += 1) {
-      const { zoom } = sceneFit({ bounds: scene.bounds, ...resolvedViewport });
+      const { zoom } = sceneFit({ bounds: scene.bounds, ...viewport });
       if (!(zoom > 0 && zoom < paintZoom)) break;
       paintZoom = zoom;
-      scene = resolveSceneAtZoom(result, input, paintZoom);
+      scene = resolveSceneAtZoom(result, input, paintZoom, viewport.viewWidth, viewport.phoneLegendsBelowFrame);
     }
     // Above the reference, one paint-zoom pass sizes heads and clearances to
     // the spec CSS px (13.5 pullback, 14.8 length) instead of keeping the
@@ -2051,8 +2087,10 @@ export function resolveSceneAtPaintZoom(
     // clearances only ever shrinks the bounds, so the final fit stays within
     // a few percent of the zoom the heads were sized at.
     if (scene.bounds !== undefined) {
-      const { zoom } = sceneFit({ bounds: scene.bounds, ...resolvedViewport });
-      if (zoom > LABEL_CLEARANCE_REFERENCE_SCALE + 1e-9) scene = resolveSceneAtZoom(result, input, zoom);
+      const { zoom } = sceneFit({ bounds: scene.bounds, ...viewport });
+      if (zoom > LABEL_CLEARANCE_REFERENCE_SCALE + 1e-9) {
+        scene = resolveSceneAtZoom(result, input, zoom, viewport.viewWidth, viewport.phoneLegendsBelowFrame);
+      }
     }
   }
   return scene;
@@ -2060,22 +2098,24 @@ export function resolveSceneAtPaintZoom(
 
 /** §5.1 / BF-2 fit of the scene bounds, as `cameraFit` computes it on the `FIT_QUANTUM` grid. */
 export function sceneFit(input: SceneCameraInput): CameraFit {
-  return cameraFit({
-    ...(input.bounds === undefined ? {} : { bounds: input.bounds }),
-    viewWidth: input.viewWidth,
-    windowHeight: input.windowHeight,
-    ...(input.portrait ? { portrait: true } : {}),
-    ...(input.architecture ? { architecture: true } : {}),
-    ...(input.narrowFrame ? { narrowFrame: true } : {}),
-    ...(input.viewHeight === undefined ? {} : { viewHeight: input.viewHeight }),
-    ...(input.scrollbarHeight === undefined ? {} : { scrollbarHeight: input.scrollbarHeight }),
-    ...(input.maxDisplayScale === undefined ? {} : { maxDisplayScale: input.maxDisplayScale }),
-    ...(input.minReadableScale === undefined ? {} : { minReadableScale: input.minReadableScale }),
-    ...(input.unconstrained === undefined ? {} : { unconstrained: input.unconstrained }),
-    ...(input.fitFullWidth === undefined ? {} : { fitFullWidth: input.fitFullWidth }),
-    ...(input.fitToWindow === undefined ? {} : { fitToWindow: input.fitToWindow }),
-    zoomQuantum: FIT_QUANTUM,
+  return cameraFit({ ...input, zoomQuantum: FIT_QUANTUM });
+}
+
+export function sceneViewportFit(input: SceneCameraInput, clientWidth: number | undefined, scrollbarHeight: number, legendBelow: boolean) {
+  // Fit the full frame first. Scrollbars left by a user zoom must not
+  // keep the next fit at the readability floor.
+  const frame = sceneFit(input);
+  if (!frame.pans) return { fit: frame, height: frame.fitHeight };
+  const fit = sceneFit({
+    ...input,
+    viewWidth: clientWidth ?? input.viewWidth,
+    scrollbarHeight,
+    // Keep the frame's height when accounting for its own vertical bar.
+    // Otherwise the page legend moves and can repeatedly toggle the page
+    // scrollbar, which changes the available width for the next fit.
+    ...(legendBelow ? { viewHeight: frame.fitHeight } : {}),
   });
+  return { fit, height: fit.fitHeight + scrollbarHeight };
 }
 
 /**
@@ -2301,10 +2341,12 @@ export type { DiagramSceneFigureProps, DiagramSceneFigureLabels, DiagramSceneCam
  * that keep `@sentropic/diagram-core` out of their direct dependency graph
  * while retaining their own local `foldableGenericProfile` for `generic@1`.
  */
+declare const __ST_FOCUS_DOSSIER__: boolean;
 const sceneProfiles = [
   generic2Profile,
   archimate2Profile,
-  uml2Profile,
+  // The dossier's source validator excludes UML before layout.
+  ...(typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__ ? [uml2Profile] : []),
   erdProfile,
   processProfile,
   dataflowProfile,

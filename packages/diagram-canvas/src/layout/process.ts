@@ -22,6 +22,7 @@ import {
 } from "@sentropic/diagram-core";
 import type { Rect, Vec2 } from "../transform.js";
 import { scaleEdgeLabelMeasurer, type LineMeasurer } from "./measure.js";
+import { PROCESS_LEAF } from "./flowGeometry.js";
 import { layoutWrappedProcess } from "./processWrap.js";
 import { refusedLayout, type FlowDirection, type LayoutOptions, type LayoutResult, type LayoutWarning } from "./types.js";
 
@@ -49,12 +50,12 @@ const NARROW_LABEL_RESERVE = 48;
 
 export const PROCESS_BOX_BOUNDS = {
   minWidth: 140,
-  maxWidth: 220,
+  maxWidth: PROCESS_LEAF.maxWidth,
   minHeight: 52,
-  maxHeight: 84,
+  maxHeight: PROCESS_LEAF.maxHeight,
   paddingX: 16,
   paddingY: 10,
-  titleSize: 14,
+  titleSize: PROCESS_LEAF.titleSize,
   titleLineHeight: 18,
   subtitleSize: 12,
   subtitleLineHeight: 16,

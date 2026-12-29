@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/design-system-angular",
-  "version": "0.42.0",
+  "version": "0.43.0",
   "license": "MIT",
   "description": "Angular components for the Sentropic design system.",
   "type": "module",
@@ -18,6 +18,10 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
+    "./diagram-view": {
+      "types": "./dist/diagram-view/index.d.ts",
+      "import": "./dist/diagram-view/index.js"
+    },
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
@@ -36,9 +40,9 @@
   },
   "dependencies": {
     "@preact/signals": "2.11.4",
-    "@sentropic/design-system-preact": "0.3.0",
+    "@sentropic/design-system-preact": "0.4.0",
     "@sentropic/design-system-themes": "0.23.3",
-    "@sentropic/diagram-canvas": "0.37.0",
+    "@sentropic/diagram-canvas": "0.38.0",
     "preact": "10.29.8"
   },
   "peerDependencies": {

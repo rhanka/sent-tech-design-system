@@ -1,0 +1,65 @@
+import { viewLabels, type ViewLabels } from "./labels.js";
+import { prepareView, type ViewSource } from "./prepare.js";
+export { viewLimits, ViewLimitError } from "./limits.js";
+import { projectGraph, type DocumentSource } from "./project.js";
+import type { ViewPlan } from "./scene.js";
+export type { ViewSource };
+export { viewNotations } from "./notations.js";
+export type * from "./model.js";
+export type { ViewPlan, SceneFacts } from "./scene.js";
+export type { ViewLabels, DocumentSource };
+export { projectGraph };
+export { sourceForView } from "./project.js";
+export { serializeView } from "../presentation/renderSceneSvg.js";
+
+const layouts = {
+  sequence: async () => (await import("./layouts/sequence.js")).sequence,
+  class: async () => (await import("./layouts/classes.js")).classes,
+  tree: async () => (await import("./layouts/tree.js")).tree,
+  timeline: async (labels: ReturnType<typeof viewLabels>) => (await import("./layouts/timeline.js")).timeline(labels),
+  erd: async () => (await import("./layouts/grid.js")).erd,
+  workflow: async () => (await import("./layouts/workflow.js")).workflow,
+  dataflow: async () => (await import("./layouts/dataflow.js")).dataflow,
+  lifecycle: async () => (await import("./layouts/lifecycle.js")).lifecycle,
+  architecture: async () => (await import("./layouts/architecture.js")).architecture,
+};
+const notations = {
+  bpmn: async (labels: ReturnType<typeof viewLabels>, view: ViewOptions) =>
+    (await import("./notations/bpmn.js")).createBpmn(view.bpmn, labels.openCall),
+  simple: async () => (await import("./notations/simple.js")).simple,
+  atlas: async () => (await import("./notations/atlas.js")).atlas,
+  archimate: async (labels: ReturnType<typeof viewLabels>) => (await import("./notations/archimate.js")).archimate(labels),
+};
+export type NotationId = keyof typeof notations;
+export type LayoutId = keyof typeof layouts | "file";
+export type { BpmnFile, DataAssociation } from "./io/bpmn.js";
+export type { BpmnTokens } from "./notations/tokens.js";
+export type { BpmnDiagram, BpmnDiagnostic, BpmnOccurrence, BpmnElement } from "./io/bpmn-coverage.js";
+export async function readBpmn(xml: string, diagramIndex = 0) { return (await import("./io/bpmn.js")).readBpmn(xml, diagramIndex); }
+export interface ViewOptions {
+  /** Reference token for static output. A lower theme value can reduce the ceiling. */
+  readonly maxDisplayScale?: number;
+  readonly bpmn?: import("./notations/tokens.js").BpmnTokens;
+  readonly notation?: NotationId;
+  readonly layout?: LayoutId;
+  /** CSS width of the containing stage, if measured. */
+  readonly containerWidth?: number | undefined;
+  readonly title: string;
+  readonly prefix: string;
+  readonly collapsed?: readonly string[];
+  readonly label?: number;
+  readonly locale?: string;
+  readonly labels?: ViewLabels;
+}
+
+/** The opt-in view boundary. Load just the requested layout and notation. */
+export async function planView(source: ViewSource, view: ViewOptions): Promise<ViewPlan> {
+  const { graph, selected, labels, id, file, opening, finish, stack } = prepareView(source, view);
+  if (stack) {
+    const { stackedAtlas } = await import("./notations/atlas.js");
+    return finish(stackedAtlas(graph, stack), (await import("./layouts/steps.js")).steps);
+  }
+  const adapter = await notations[selected](labels, view);
+  const layout = id === "file" ? (await import("./layouts/imported.js")).imported(file!.positions, opening) : await layouts[id](labels);
+  return finish(adapter, layout);
+}

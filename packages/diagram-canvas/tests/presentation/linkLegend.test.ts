@@ -1082,11 +1082,15 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
     expect(overviewLaid.status).toBe("laid-out");
     if (overviewLaid.status !== "laid-out") return;
     expect(overviewLaid.linkLegend?.anchor).toBe("pocket");
-    const overviewScene = resolveScene(
+    const overview = (viewWidth: number) => resolveScene(
       overviewLaid,
       { document: longLabelDoc, presentation: pocketPres, measureLines },
-      { viewWidth: 390, windowHeight: 300, fitToWindow: true },
+      { viewWidth, windowHeight: 300, fitToWindow: true },
     );
+    // A phone uses a separate full-width legend even if the nominal layout
+    // found a pocket. A wider frame still protects that pocket from labels.
+    expect(overview(390).linkLegend).toMatchObject({ anchor: "bottom", belowFrame: true });
+    const overviewScene = overview(600);
     expect(overviewScene.overviewEdgeLabelSize).toBeDefined();
     expect(overviewScene.linkLegend?.anchor).toBe("pocket");
     for (const label of overviewScene.labels) {
@@ -1363,3 +1367,22 @@ it("paints the same ArchiMate card with default, explicit or host English", () =
     expect(localized.svg.replace(' lang="en"', '')).toBe(original.svg);
   }
 });
+
+for (const locale of legendWordLocales) {
+  const examples = legendWordsCases(locale).filter(test => !test.authored && test.rows.length > 1);
+  it.each(examples)(locale + " phone: $name stays below the camera at reading size", ({ props, rows }) => {
+    const render = (targetWidth: number, legend: "right" | "none") =>
+      renderSceneSvg({ ...props, targetWidth, legend }, { fitToWindow: true, phoneLegendsBelowFrame: "links" });
+    const phone = render(390, "right");
+    expect(phone.scene.linkLegend?.anchor).toBe("bottom");
+    expect(phone.scene.bounds).toEqual(render(390, "none").scene.bounds);
+    expect(phone.svg).toContain('data-legend-anchor="bottom"');
+    for (const label of rows) expect(phone.svg).toContain(">" + label + "</text>");
+    const compact = renderSceneSvg({ ...props, targetWidth: 390, legend: "right",
+      metrics: { edgeLabelSize: 12 } }, { fitToWindow: true, phoneLegendsBelowFrame: "links" });
+    expect(compact.svg.split('data-scene-legend=""')[1]).toMatch(/<text [^>]*font-size="1[6-9]"/);
+    expect(render(1440, "right").scene.linkLegend?.anchor).toBe("right");
+    const standalone = renderSceneSvg({ ...props, targetWidth: 390, legend: "right" }, { fitToWindow: true });
+    expect(standalone.scene.linkLegend?.anchor).toBe("right");
+  });
+}

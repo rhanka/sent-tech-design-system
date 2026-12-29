@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/design-system-react",
-  "version": "0.42.0",
+  "version": "0.43.0",
   "license": "MIT",
   "description": "React components for the Sentropic design system.",
   "type": "module",
@@ -18,6 +18,10 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
+    "./diagram-view": {
+      "types": "./dist/diagram-view/index.d.ts",
+      "import": "./dist/diagram-view/index.js"
+    },
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
@@ -36,7 +40,7 @@
   },
   "dependencies": {
     "@sentropic/design-system-themes": "0.23.3",
-    "@sentropic/diagram-canvas": "0.37.0",
+    "@sentropic/diagram-canvas": "0.38.0",
     "lucide-react": "^0.562.0"
   },
   "peerDependencies": {

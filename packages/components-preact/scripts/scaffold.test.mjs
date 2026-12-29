@@ -69,6 +69,7 @@ test("coverage manifest owns the spike modules plus the component delivery lots"
     "DependencyWheelChart",
     "DiagramCard",
     "DiagramSceneFigure",
+    "DiagramView",
     "DiagramZone",
     "DisplaySettings",
     "DivergentBarChart",

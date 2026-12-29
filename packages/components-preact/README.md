@@ -63,7 +63,7 @@ export const figure = (
 );
 ```
 
-- **Profiles.** `generic@2` and `archimate@2`. Any other profile, and a document
+- **Profiles.** `generic@2`, `archimate@2` and `process@1`. Any other profile, and a document
   with numbered flows (`flow-step`), is refused: the figure shows
   `Diagram unavailable (<code>)` and carries `data-scene-refused`.
 - **Folds.** Only containers fold; a leaf card never has a toggle. Without

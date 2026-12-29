@@ -74,7 +74,12 @@ describe("toOfficeSvg", () => {
       "--st-semantic-surface-default": "#101820",
     } });
     expect(svg.match(/<polyline [^>]*stroke="#adcdef" stroke-width="1.5"/g)).toHaveLength(3);
-    expect(svg.match(/<rect [^>]*rx="12" fill="#101820" stroke="#adcdef" stroke-width="1.5"/g)).toHaveLength(3);
+    const pills = [...svg.matchAll(/<rect [^>]*height="([\d.]+)" rx="([\d.]+)" fill="#101820" stroke="#adcdef" stroke-width="1.5"/g)];
+    expect(pills).toHaveLength(3);
+    for (const [, height, radius] of pills) {
+      expect(Number(height)).toBe(30);
+      expect(Number(radius)).toBe(Number(height) / 2);
+    }
   });
 
   it("emits an SVG 1.1 document with no CSS, no var(), no marker and no foreignObject", () => {

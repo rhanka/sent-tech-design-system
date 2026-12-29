@@ -27,9 +27,9 @@ const WIDTHS = [300, 320, 360, 390, 412, 430, 480, 560, 631];
 const HEIGHT = 844;
 const DESKTOP = { width: 1440, height: 900 };
 const DESKTOP_EXPECTED_ZOOMS = {
-  "erd-core-4": 1,
-  "erd-hub-12": 1408 / 2040,
-  "engram:engram-spec@1": 1408 / 1736,
+  "erd-core-4": 32 * .62 / 24,
+  "erd-hub-12": 1408 / 2048,
+  "engram:engram-spec@1": 460 * .62 / 384,
 };
 
 const server = await createServer({
@@ -78,7 +78,7 @@ function readFigure() {
       const sizes = cardSizes.get(card);
       (element.hasAttribute("data-erd-name") ? sizes.names : sizes.types).add(px);
     }
-    texts.push({ px, body: element.closest("[data-erd-card]") !== null,
+    texts.push({ px, body: element.closest("[data-erd-card]") !== null, title: element.hasAttribute("data-erd-title"),
       badge: element.matches("[data-erd-key],[data-erd-nullable]") });
   }
   const painted = [...figure.querySelectorAll("[data-scene-occurrence],[data-erd-card],[data-erd-pill]")]
@@ -99,6 +99,8 @@ function readFigure() {
     stacked: firstButton.top >= title.bottom && Math.abs(firstButton.left - title.left) < 0.5,
     aspect: Number.parseFloat(viewport.style.aspectRatio),
     bodyMin: texts.find(text => text.body)?.px,
+    titleMax: Math.max(...texts.filter(t => t.title).map(t => t.px)),
+    cardWidth: Math.max(...[...figure.querySelectorAll("[data-erd-card-surface]")].map(el => el.getBoundingClientRect().width)),
     cardSizes: [...cardSizes.values()].map(({ names, types }) => ({ names: [...names], types: [...types] })),
     badgeSizes: [...new Set(texts.filter(text => text.badge).map(text => text.px))],
     frameWidth: frame.width,
@@ -233,7 +235,11 @@ try {
         const expectedZoom = DESKTOP_EXPECTED_ZOOMS[scene];
         check(painted !== null && painted.layoutTarget === null, `${label} target is null`, String(painted?.layoutTarget));
         check(painted !== null && painted.cols > 1, `${label} multi-column grid`, String(painted?.cols));
-        check(painted !== null && Math.abs(painted.zoom - expectedZoom) < 1e-4, `${label} zoom unchanged`, `${painted?.zoom} (expected ${expectedZoom})`);
+        check(painted !== null && Math.abs(painted.zoom - expectedZoom) < 1e-4, `${label} committed zoom`, `${painted?.zoom} (expected ${expectedZoom})`);
+        check(painted?.titleMax > 0 && painted.titleMax <= 20.01, `${label} title`, String(painted?.titleMax));
+        check(painted?.cardWidth > 0 && painted.cardWidth <= 285.25, `${label} table width`, String(painted?.cardWidth));
+        check(painted?.textMin >= 10.99, `${label} all text`, String(painted?.textMin));
+        check(painted?.bodyMin >= 10.99, `${label} fields`, String(painted?.bodyMin));
         check(errors.length === 0, `${label} no page errors`, errors.slice(0, 2).join(" | "));
       }
     }

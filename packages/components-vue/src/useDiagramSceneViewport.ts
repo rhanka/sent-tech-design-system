@@ -1,7 +1,7 @@
 import { computed, nextTick, onMounted, onUnmounted, shallowRef, watch, type Ref } from 'vue';
-import { clampZoom, DEFAULT_MIN_READABLE_SCALE, FIT_ASPECT, NARROW_FIT_ASPECT, isNarrowLayoutWidth, architectureLinks, isR7ConnectorPresentation, resolveMinReadableScale, sceneNotation, zoomReadout, type LayoutHints, type Rect } from '@sentropic/diagram-canvas';
+import { clampZoom, DEFAULT_MIN_READABLE_SCALE, FIT_ASPECT, NARROW_FIT_ASPECT, isNarrowLayoutWidth, architectureLinks, isR7ConnectorPresentation, resolveMinReadableScale, sceneMaxDisplayScale, sceneNotation, zoomReadout, type LayoutHints, type Rect } from '@sentropic/diagram-canvas';
 import { sceneCardMeasure, cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, type CardLineMeasure } from './diagramCardModel.js';
-import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_SCENE_TARGET_WIDTH, parseCssLengthPx, parseScale, resolveEdgeLabelSizeToken, resolveZoom, scaleEdgeLabelMeasurer, sceneFit, scenePlacement, WHEEL_ZOOM_RATE, ZOOM_STEP_RATIO, type SceneModel } from './diagramSceneModel.js';
+import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_SCENE_TARGET_WIDTH, parseCssLengthPx, parseScale, resolveEdgeLabelSizeToken, resolveZoom, scaleEdgeLabelMeasurer, sceneViewportFit, scenePlacement, WHEEL_ZOOM_RATE, ZOOM_STEP_RATIO, type SceneModel } from './diagramSceneModel.js';
 import { committedWorldScale, measureRenderedBounds, shouldRefitRenderedBounds } from './diagramRenderedBounds.js';
 import { measureRenderedSceneFont, type BrowserCardMeasure } from './diagramFontMeasure.js';
 import type { DiagramSceneFigureProps, DiagramSceneCamera } from './DiagramSceneFigure.types.js';
@@ -120,6 +120,9 @@ export function useDiagramSceneViewport(
         if (bounds === undefined || !shouldRefitRenderedBounds(previous?.bounds, bounds, toleranceScale)) return;
         renderedBounds.value = { scene: scene.value, bounds, scale: readScale };
     }
+    // Read the frame and its tokens before anything asks for the scene again:
+    // each input that changes after such a read costs one more full layout.
+    onMounted(() => measureFrame());
     onMounted(() => {
         watch([scene, animating], () => {
             const current = scene.value;
@@ -246,31 +249,22 @@ export function useDiagramSceneViewport(
     const ownsFrameHeight = computed(() => isFlowScene.value || ownsSequence.value);
     // A notation can bound the display scale, at the static path's values.
     const notationScale = computed(() => sceneNotation(props.document).scale);
-    // §6.1/§9: a plan commits the scale it routed at (`fit.erdScale`). The camera
-    // starts there — the fit of a planned scene is its plan scale, not a rescale of
-    // the painted bounds — and the range is only ever widened, never narrowed: the
-    // committed scale is the default request, any later user zoom replaces it, a
-    // reset returns to it, and « Tout voir » / fullscreen keep their own fit.
+    // An ERD plan requests a starting zoom inside the same range.
     const committedScale = computed(() => viewAll.value || fullscreen.value ? undefined : committedScaleSource?.value);
-    const baseMaxDisplayScale = computed(() => notationScale.value?.max ?? maxDisplayScale.value);
-    // A committed scale above the display cap widens the cap instead of being
-    // clamped away: the camera paints the plan at the scale it routed.
-    const cameraMaxScale = computed(() => committedScale.value !== undefined
-        && (baseMaxDisplayScale.value === undefined || baseMaxDisplayScale.value < committedScale.value)
-        ? committedScale.value : baseMaxDisplayScale.value);
-    const effectiveMaxDisplayScale = computed(() => ownsFrameHeight.value ? 1 : cameraMaxScale.value);
+    const effectiveMaxDisplayScale = computed(() => sceneMaxDisplayScale(props.document, maxDisplayScale.value));
     const effectiveMinReadableScale = computed(() => notationScale.value?.min ?? minReadableScale.value);
     const portraitScale = computed(() => isNarrowLayoutWidth(layoutWidth.value ?? 0) && effectiveHints.value?.composition === undefined
         ? resolveMinReadableScale(effectiveMinReadableScale.value, effectiveMaxDisplayScale.value)
         : undefined);
     const sceneFitInput = computed(() => ({
         viewWidth: frameWidth.value ?? props.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
+        phoneLegendsBelowFrame: frameWidth.value === undefined ? "links" as const : "all" as const,
         windowHeight: windowHeight.value ?? Number.POSITIVE_INFINITY,
         architecture: architecture.value,
         ...(narrowCardsFit.value ? { portrait: true } : narrowLayout.value ? { narrowFrame: true } : {}),
         ...(fullscreenViewHeight.value === undefined ? {} : { viewHeight: fullscreenViewHeight.value }),
         ...(viewAll.value ? { unconstrained: true } : {}),
-        ...(effectiveMaxDisplayScale.value === undefined ? {} : { maxDisplayScale: effectiveMaxDisplayScale.value }),
+        maxDisplayScale: sceneMaxDisplayScale(props.document, maxDisplayScale.value, committedScaleSource?.value),
         ...(effectiveMinReadableScale.value === undefined ? {} : { minReadableScale: effectiveMinReadableScale.value }),
         ...(props.fitToWindow ? { fitToWindow: true } : {}),
     }));
@@ -281,18 +275,17 @@ export function useDiagramSceneViewport(
         ...(portraitFullHeight.value && cameraBounds.value !== undefined
             ? {
                 fitFullWidth: true,
-                viewHeight: Math.ceil((cameraBounds.value.height * Math.min(effectiveMaxDisplayScale.value ?? 0.62, (sceneFitInput.value.viewWidth - 2) / cameraBounds.value.width) + 2) * 64) / 64,
+                viewHeight: Math.ceil((cameraBounds.value.height * Math.min(effectiveMaxDisplayScale.value, (sceneFitInput.value.viewWidth - 2) / cameraBounds.value.width) + 2) * 64) / 64,
             }
             : ownsFrameHeight.value && !fullscreen.value && !props.fitToWindow && !viewAll.value && cameraBounds.value !== undefined
-                ? { viewHeight: Math.max(1, cameraBounds.value.height + 16) }
+                ? { viewHeight: Math.max(1, cameraBounds.value.height * effectiveMaxDisplayScale.value + 16) }
                 : {}),
     }));
     // Try the full width before reserving space for any scrollbar.
-    const frameFit = computed(() => sceneFit(fitInput.value));
-    const fit = computed(() => frameFit.value.pans ? sceneFit({ ...fitInput.value,
-        viewWidth: viewWidth.value ?? fitInput.value.viewWidth, scrollbarHeight: scrollbarHeight.value,
-    }) : frameFit.value);
-    const viewportHeight = computed(() => fit.value.fitHeight + (frameFit.value.pans ? scrollbarHeight.value : 0));
+    const viewport = computed(() => sceneViewportFit(fitInput.value, viewWidth.value, scrollbarHeight.value,
+        !!(scene.value?.linkLegend?.belowFrame || scene.value?.processLegend?.belowFrame)));
+    const fit = computed(() => viewport.value.fit);
+    const viewportHeight = computed(() => viewport.value.height);
     const zoom = computed(() => resolveZoom(requestedZoom.value ?? committedScale.value, fit.value));
     const readout = computed(() => zoomReadout(zoom.value, fit.value.maxZoom));
     const placement = computed(() => scenePlacement(cameraBounds.value, zoom.value, zoom.value > fit.value.zoom
@@ -516,7 +509,6 @@ export function useDiagramSceneViewport(
         }
     };
     onMounted(() => {
-        measureFrame();
         window.addEventListener('resize', onResize);
         mountedDocument = frameEl.value?.ownerDocument ?? document;
         mountedDocument.addEventListener('fullscreenchange', onFullscreenChange);

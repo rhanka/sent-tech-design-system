@@ -97,7 +97,26 @@
     check: { fr: "Valider, marquer comme résolu.", en: "Confirm, mark as resolved." },
     "comment-add": { fr: "Nouveau commentaire, ouvrir un fil.", en: "New comment, start a thread." },
     "panel-right": { fr: "Panneau latéral droit, vue d'ensemble.", en: "Right side panel, overview." },
-    send: { fr: "Envoyer, publier.", en: "Send, post." }
+    send: { fr: "Envoyer, publier.", en: "Send, post." },
+    // Diagram view and editing set (additive).
+    plus: { fr: "Ajouter, créer un élément.", en: "Add, create an element." },
+    list: { fr: "Afficher en liste, liste des liens.", en: "Show as a list, list of links." },
+    "undo-2": { fr: "Annuler la dernière action.", en: "Undo the last action." },
+    "redo-2": { fr: "Rétablir l'action annulée.", en: "Redo the undone action." },
+    save: { fr: "Enregistrer les modifications.", en: "Save changes." },
+    pencil: { fr: "Modifier, renommer.", en: "Edit, rename." },
+    shapes: { fr: "Changer le type d'un élément.", en: "Change an element's type." },
+    "arrow-right": { fr: "Déplacer vers la droite, suivant.", en: "Move right, next." },
+    "arrow-up": { fr: "Déplacer vers le haut, retour en haut.", en: "Move up, back to top." },
+    "arrow-down": { fr: "Déplacer vers le bas.", en: "Move down." },
+    move: { fr: "Poignée pour déplacer un élément.", en: "Handle for moving an element." },
+    "chevron-up": { fr: "Déplier vers le haut.", en: "Expand upwards." },
+    "zoom-out": { fr: "Zoom arrière, réduire la vue.", en: "Zoom out, shrink the view." },
+    "zoom-in": { fr: "Zoom avant, agrandir la vue.", en: "Zoom in, enlarge the view." },
+    scan: { fr: "Ajuster la vue au contenu.", en: "Fit the view to the content." },
+    "maximize-2": { fr: "Afficher à la taille réelle (100 %).", en: "Show at actual size (100%)." },
+    "fold-vertical": { fr: "Tout replier.", en: "Collapse all." },
+    "unfold-vertical": { fr: "Tout déplier.", en: "Expand all." }
   };
 
   const SITE_SET_NOTE = {
@@ -109,7 +128,7 @@
     el: "div",
     props: {
       style:
-        "align-items:center;display:flex;flex-direction:column;gap:0.4rem;min-inline-size:6rem"
+        "align-items:center;display:flex;flex-direction:column;gap:0.5rem;min-inline-size:6rem"
     },
     children: [
       { comp: "Icon", props: { name, size: 24 } },
@@ -122,7 +141,7 @@
   const sizeDemo: NodeSpec[] = [16, 18, 24, 32].map((size) => ({
     el: "div",
     props: {
-      style: "align-items:center;display:flex;flex-direction:column;gap:0.4rem;min-inline-size:5rem"
+      style: "align-items:center;display:flex;flex-direction:column;gap:0.5rem;min-inline-size:5rem"
     },
     children: [
       { comp: "Icon", props: { name: "layers", size } },
@@ -138,7 +157,7 @@
   const strokeDemo: NodeSpec[] = [1.5, 2.25, 3].map((strokeWidth) => ({
     el: "div",
     props: {
-      style: "align-items:center;display:flex;flex-direction:column;gap:0.4rem;min-inline-size:6rem"
+      style: "align-items:center;display:flex;flex-direction:column;gap:0.5rem;min-inline-size:6rem"
     },
     children: [
       { comp: "Icon", props: { name: "target", size: 28, strokeWidth } },
@@ -214,14 +233,14 @@
       {#if locale.value === "fr"}
         Le design system <strong>prescrit un seul jeu d'icônes</strong> et l'expose par
         <code>&lt;Icon&gt;</code>. Les icônes sont adressées par des <strong>noms DS</strong>
-        (<code>IconName</code>) — jamais par le nom d'un composant de la bibliothèque source — pour
+        (<code>IconName</code>), jamais par le nom d'un composant de la bibliothèque source, pour
         que la source visuelle puisse évoluer sans rupture d'API. Les noms sont
         <strong>additifs</strong> : le jeu s'étend, un nom existant ne change jamais de sens.
         Hors de ce jeu, <code>glyph</code> accepte directement une icône lucide (voir ci-dessous).
       {:else}
         The design system <strong>prescribes a single icon set</strong> and exposes it through
         <code>&lt;Icon&gt;</code>. Icons are addressed by <strong>DS-owned names</strong>
-        (<code>IconName</code>) — never by the underlying library's component name — so the visual
+        (<code>IconName</code>), never by the underlying library's component name, so the visual
         source can evolve without breaking the public API. Names are <strong>additive</strong>: the
         set grows, an existing name never changes meaning. Beyond this set,
         <code>glyph</code> takes a lucide icon directly (see below).
@@ -276,17 +295,17 @@
     <p class="section-desc">
       {#if locale.value === "fr"}
         <code>name</code> garde le jeu canonique ci-dessus. Pour toute autre icône lucide, passez
-        <code>glyph</code> : l'icône elle-même, importée par votre application — pas un nom en texte
-        libre — si bien que seule l'icône utilisée est empaquetée et qu'ajouter une icône ne demande
+        <code>glyph</code> : l'icône elle-même, importée par votre application, et non un nom en texte
+        libre. Ainsi, seule l'icône utilisée est empaquetée et ajouter une icône ne demande
         jamais une nouvelle version du DS. <code>glyph</code> l'emporte sur <code>name</code> quand
-        les deux sont passés ; sans aucun des deux, rien n'est rendu. Le rendu — taille, graisse,
-        titre, classe et tokens de thème — est identique au chemin <code>name</code>.
+        les deux sont passés ; sans aucun des deux, rien n'est rendu. Le rendu (taille, graisse,
+        titre, classe et tokens de thème) est identique au chemin <code>name</code>.
       {:else}
         <code>name</code> keeps the canonical set above. For any other lucide icon, pass
-        <code>glyph</code>: the icon itself, imported by your application — not a free-text
-        name — so only the icon you use is bundled and adding an icon never needs a new DS
+        <code>glyph</code>: the icon itself, imported by your application, not a free-text
+        name, so only the icon you use is bundled and adding an icon never needs a new DS
         release. <code>glyph</code> wins over <code>name</code> when both are passed; with
-        neither, nothing renders. Rendering — size, stroke, title, class and theme tokens — is
+        neither, nothing renders. Rendering (size, stroke, title, class and theme tokens) is
         identical to the <code>name</code> path.
       {/if}
     </p>
@@ -360,12 +379,12 @@
       {#if locale.value === "fr"}
         Une icône <strong>porteuse de sens</strong> reçoit <code>title</code> : elle est alors
         exposée comme image avec ce nom accessible. Sans <code>title</code>, elle est
-        <strong>décorative</strong> et passe en <code>aria-hidden</code> — c'est le cas par défaut,
+        <strong>décorative</strong> et passe en <code>aria-hidden</code> : c'est le cas par défaut,
         et le bon choix dès qu'un texte voisin porte déjà l'information.
       {:else}
         A <strong>meaningful</strong> icon takes <code>title</code>: it is then exposed as an image
         carrying that accessible name. Without <code>title</code> it is <strong>decorative</strong>
-        and becomes <code>aria-hidden</code> — the default, and the right choice whenever adjacent
+        and becomes <code>aria-hidden</code>: the default, and the right choice whenever adjacent
         text already carries the meaning.
       {/if}
     </p>
@@ -397,7 +416,7 @@
         <tr>
           <td><code>name</code></td>
           <td><code>IconName</code></td>
-          <td>—</td>
+          <td>{locale.value === "fr" ? "Aucune" : "None"}</td>
           <td>
             {locale.value === "fr"
               ? "Nom DS canonique de l'icône (voir le jeu ci-dessus). Exactement un de name, glyph."
@@ -407,7 +426,7 @@
         <tr>
           <td><code>glyph</code></td>
           <td><code>IconGlyph</code></td>
-          <td>—</td>
+          <td>{locale.value === "fr" ? "Aucune" : "None"}</td>
           <td>
             {locale.value === "fr"
               ? "Icône lucide quelconque importée par l'app ; l'emporte sur name. Exactement un de name, glyph."
@@ -433,7 +452,7 @@
         <tr>
           <td><code>title</code></td>
           <td><code>string</code></td>
-          <td>—</td>
+          <td>{locale.value === "fr" ? "Aucune" : "None"}</td>
           <td>
             {locale.value === "fr"
               ? "Nom accessible ; absent, l'icône est aria-hidden."
@@ -443,7 +462,7 @@
         <tr>
           <td><code>class</code></td>
           <td><code>string</code></td>
-          <td>—</td>
+          <td>{locale.value === "fr" ? "Aucune" : "None"}</td>
           <td>
             {locale.value === "fr"
               ? "Classe additionnelle, en plus de .st-icon."
@@ -476,8 +495,8 @@
           <td><code>IconName[]</code></td>
           <td>
             {locale.value === "fr"
-              ? "Tous les noms, ordonnés — pratique pour un sélecteur ou un catalogue."
-              : "Every name, ordered — handy for a picker or a catalog."}
+              ? "Tous les noms, ordonnés : pratique pour un sélecteur ou un catalogue."
+              : "Every name, ordered: handy for a picker or a catalog."}
           </td>
         </tr>
         <tr>

@@ -175,12 +175,14 @@ function connect(
     return result;
   }
   const starts = terminals(from, gap, -1);
-  // In a tight authored stack the two stubs can overlap. Facing ports
-  // can share that space on a straight route with a full arrival.
+  // In a tight gap the two stubs can overlap. Facing ports can share
+  // that space on a straight route with a full arrival. An uncontained
+  // link to a frame can represent folded children and keeps its own stubs.
   const arrival = request.endStubLength ?? gap;
   const dest = rects.get(to)!;
+  const canShareStubs = request.within || (!isZone?.(from) && !isZone?.(to));
   let facing: Terminal[] | undefined;
-  for (const { dock: source } of request.within ? starts : []) {
+  for (const { dock: source } of canShareStubs ? starts : []) {
     const { exit, point } = source;
     const distance = exit.x
       ? (dest.x + (exit.x < 0 ? dest.width : 0) - point.x) * exit.x
