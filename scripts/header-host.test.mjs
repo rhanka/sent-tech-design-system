@@ -16,14 +16,17 @@ test("the five Header packages ship the same bridge and DOM controller", async (
   }
 });
 
-test("React, Vue and Angular ship the same Header host styles", async () => {
-  const marker = "/* Header in a host frame */";
-  const blocks = await Promise.all(["react", "vue", "angular"].map(async (name) => {
+test("React, Vue, Angular and Preact ship the same Header host styles", async () => {
+  const marker = 'html[data-st-host-pending] .st-header:not(.st-header--preserve),';
+  const ports = ["react", "vue", "angular", "preact"];
+  const blocks = await Promise.all(ports.map(async (name) => {
     const css = await readFile(new URL(`../packages/components-${name}/src/styles.css`, import.meta.url), "utf8");
     const start = css.indexOf(marker);
     assert.notEqual(start, -1, `${name} is missing the Header host styles`);
-    return css.slice(start);
+    const nextComponent = css.indexOf("/* ---", start);
+    return css.slice(start, nextComponent === -1 ? undefined : nextComponent).trimEnd();
   }));
-  assert.equal(blocks[1], blocks[0], "Vue Header host styles differ from React");
-  assert.equal(blocks[2], blocks[0], "Angular Header host styles differ from React");
+  for (const [index, block] of blocks.entries()) {
+    assert.equal(block, blocks[0], `${ports[index]} Header host styles differ from React`);
+  }
 });
