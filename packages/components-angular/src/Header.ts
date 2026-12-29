@@ -39,6 +39,7 @@ export function deriveInitials(name?: string): string {
   selector: "st-header",
   host: { "[attr.id]": "null" },
   standalone: true,
+  styles: [".st-header__actions:empty { display: none; }"],
   template: `
     <header #bar [attr.data-st-component]="componentName" [class]="hostClass" [attr.aria-label]="label" [attr.id]="id">
       <div class="st-header__leading">
@@ -54,9 +55,7 @@ export function deriveInitials(name?: string): string {
           <a [attr.href]="link.href">{{ link.label }}</a>
         }
       </nav>
-      <div class="st-header__actions">
-        <div #projectedActions class="st-header__projected-actions"><ng-content select="[slot=actions]" /></div>
-      </div>
+      <div #projectedActions class="st-header__actions"><ng-content select="[slot=actions]" /></div>
       @if (account) {
         <div class="st-header__account">
           <span class="st-header__avatar st-header__avatar--initials">{{ accountInitials }}</span>

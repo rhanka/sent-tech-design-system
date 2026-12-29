@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:c4e7e8083ffdf7ddad28a4c573a2e6c9caf669dba18f80208e33fefd73f25f73",
+      "digest": "sha256:08fb9ff86d72a3c53e0b19c1aab065a0b5bc51a28fc0f5eda358b5da09bfbbba",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/Header.ts",
@@ -40,7 +40,7 @@
     "en": "Application header with logo, navigation, and actions.",
     "fr": "En-tête applicatif avec logo, navigation et actions."
   },
-  "digest": "sha256:9e81443697f2371874a6580d095a2199d926f84fc9f80a69afd3972a6a0960fb",
+  "digest": "sha256:a9d542a70f6ad0b4f1b334555621d5fdd1fa95c8fa1ddec4d007e73be3db31be",
   "displayName": "Header",
   "format": "component-entry/v1",
   "frameworks": [
