@@ -8,7 +8,9 @@ Use the DS JSON render envelope with contract `"2.0"` and one A2UI v0.9.1 compon
 
 The native document extends the DS `DossierDocument` with block kinds, stable anchors and component data for visuals. Engram is the home of the semantic document format. Its schema is temporarily maintained in this package under a versioned neutral identifier. Focus on the h2a side is the authoring manual. The 2.0 envelope requires native input when migrating from contract 1.x. [Semantic schema](dossier.document.json)
 
-Context, questions, options and annexes can each carry visuals. `DiagramView` renders foldable Simple, ArchiMate and Atlas drawings. `Image` accepts embedded raster data URLs. Other visual components return `component-unavailable`. The envelope contains only data, and the component escapes authored text. Structural errors refuse the document. Suggested text lengths and arrow-label word counts produce warnings. Diagram geometry, the envelope byte budget and the page byte budget are hard limits.
+Context, questions, options and annexes can each carry visuals. `DiagramView` renders foldable Simple, ArchiMate and Atlas drawings. See the field reference for drawing capacity and warning thresholds. Other visual components return `component-unavailable`. The envelope contains only data, and the component escapes authored text. Structural errors refuse the document. Suggested text lengths and arrow-label word counts produce warnings. Diagram geometry, the envelope byte budget and the page byte budget are hard limits.
+
+For an `Image`, set `src` to a relative path such as `screenshots/reservoir.png` or a raster base64 data URL. The file extension or data URL declares the media type. Check and build validate the raster header and byte limit. The resolved file, including any symbolic links, must stay inside the image directory. Build embeds the bytes so the page works offline. The envelope budget also applies after embedding.
 
 ## Commands
 
@@ -17,10 +19,12 @@ decision-dossier check dossier.json
 decision-dossier build dossier.json dossier.html --locale en --color-scheme system --theme sent-tech
 decision-dossier verify dossier.html
 
-decision-dossier build - - < dossier.json > dossier.html
+decision-dossier build - - --images ./assets < dossier.json > dossier.html
 ```
 
 Use `-` as the input filename for stdin. With `build INPUT -`, stdout carries HTML on success. All other results are JSON on stdout. Human-readable diagnostics go to stderr. Refusals and warnings are separate arrays. Each diagnostic includes `code`, RFC 6901 `path`, `message`, `severity`, `source` and `detail.blockId`. Exit status is 0 for accepted input, 1 for a refused document or page and 2 for wrong usage or an unreadable input or unwritable output.
+
+Check and build resolve relative image paths from the input JSON file’s directory. Use `--images DIR` to override it. For stdin, supply `--images DIR` whenever the JSON refers to image files.
 
 Build options are supplied by the host. Defaults are `locale: "en"`, `colorScheme: "system"` and `theme: "sent-tech"`. French controls use `"fr"`. Colour scheme can also be `"light"` or `"dark"`. Use `--read-only` or `{ readOnly: true }` to hide choices, note fields and answer actions.
 
@@ -33,8 +37,8 @@ import { verify as verifyOnly } from "@sentropic/decision-dossier/verify";
 
 The same entry points support `require()` on Node 22.12 and later. Type declarations are included.
 
-- `check(envelope)` resolves to `{ ok, refusals, warnings }`.
-- `build(envelope, options?)` resolves to HTML. A refusal rejects with `DossierError` and its structured `result`. `buildResult` also returns the build warnings.
+- `check(envelope, options?)` resolves to `{ ok, refusals, warnings }`.
+- `build(envelope, options?)` resolves to HTML. A refusal rejects with `DossierError` and its structured `result`. `buildResult` also returns the build warnings. Pass `{ imageBaseDir: "/path/to/assets" }` to check or build an envelope with relative image paths.
 - `verify(html)` takes UTF-8 bytes or a string. It returns the diagnostic result synchronously, with a manifest on success. The `/verify` entry runs offline with Node built-ins and reads neither the renderer nor the validation bundle.
 - `schema` is the generated render-envelope JSON Schema. Consumers can also use the `/schema.json` and `/document.schema.json` exports.
 
@@ -62,9 +66,9 @@ Generate a self-contained French demo with `npm run demo --workspace @sentropic/
 
 ## Manifest
 
-The manifest records the format, module and exact DS package versions, the native component, a SHA-256 digest of the page without its manifest and a SHA-256 digest of the JSON-serialized envelope. Verification checks the digests and the prebuilt renderer fingerprints. This shows whether the page was altered since build and which module release made it. It is not a signature and does not prove who made it. Anyone who can rewrite the page and recompute the digest can forge a manifest. Use a verifier from the module release that produced the page.
+The manifest records the format, module and exact DS package versions, the native component, a SHA-256 digest of the page without its manifest and a SHA-256 source digest of the JSON-serialized envelope **after** image embedding. The verifier recomputes the source digest from the envelope in the page, so it needs no image files. Verification checks the digests and the prebuilt renderer fingerprints. This shows whether the page was altered since build and which module release made it. It is not a signature and does not prove who made it. Anyone who can rewrite the page and recompute the digest can forge a manifest.
 
-Verification reports distinct codes for changed content (`content-digest-mismatch`), a missing manifest (`missing-manifest`), an unrelated HTML page (`foreign-page`), a truncated page (`truncated-page`), multiple manifests (`duplicate-manifest`) and an unknown format (`unsupported-format-version`). The browser-based accent-bar audit runs separately in the module browser test.
+Verification reports `unsupported-renderer-version` when the manifest names a different module release or DS dependency version. Use the verifier that shipped with the release named in the manifest. The version check runs before the content integrity check, which reports `content-digest-mismatch` for changed content. Other codes include `missing-manifest`, `foreign-page`, `truncated-page`, `duplicate-manifest` and `unsupported-format-version`. The browser-based accent-bar audit runs separately in the module browser test.
 
 ## Development
 

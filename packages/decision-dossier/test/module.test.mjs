@@ -1,13 +1,21 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { copyFile, mkdir, mkdtemp, rm, symlink, truncate, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import example from "../example/greenhouse.json" with { type: "json" };
 import { build, check, schema } from "../index.mjs";
 import { verify } from "../verify.mjs";
 
-const html = await build(example);
+const imageBaseDir = fileURLToPath(new URL("../example/", import.meta.url));
+const images = { imageBaseDir };
+const html = await build(example, images);
+const imagePath = "/root/document/context/visuals/1/data/src";
+const screenshot = join(imageBaseDir, "greenhouse-reservoir.png");
 const dossierPath = "/root/document";
 const change = mutate => {
   const input = structuredClone(example);
@@ -17,8 +25,8 @@ const change = mutate => {
 
 test("one envelope builds deterministically and round-trips through the light verifier", async () => {
   assert.equal(schema.properties.contract.const, "2.0");
-  assert.deepEqual(await check(example), { ok: true, refusals: [], warnings: [] });
-  assert.equal(html, await build(example));
+  assert.deepEqual(await check(example, images), { ok: true, refusals: [], warnings: [] });
+  assert.equal(html, await build(example, images));
   assert(Buffer.byteLength(html) < 2_243_735);
   const result = verify(Buffer.from(html));
   assert(result.ok);
@@ -43,15 +51,15 @@ for (const [label, edit, code, path, id] of [
   ["duplicate id", d => { d.questions[0].id = d.context.id; }, "semantic-invalid", dossierPath + "/questions/0/id", "contexte"],
   ["chart", d => { d.context.visuals[0].component = "BarChart"; }, "component-unavailable", dossierPath + "/context/visuals/0/component", "atlas"],
   ["not foldable", d => { for (const card of d.context.visuals[0].data.scene.cards) { delete card.parent; delete card.container; } }, "semantic-invalid", dossierPath + "/context/visuals/0/data/scene/cards", "atlas"],
-  ["foreign URL", d => { d.context.visuals.push({ id: "image", kind: "component", component: "Image", data: { src: "https://example.org/image.png", alt: "Image" } }); },
-    "schema-violation", dossierPath + "/context/visuals/1/data/src", "image"],
+  ["foreign URL", d => { d.context.visuals[1].data.src = "https://example.org/image.png"; },
+    "invalid-image", imagePath, "reserve-capture"],
 ]) {
   test(`check and build share the ${label} refusal`, async () => {
     const input = change(edit);
-    const result = await check(input);
+    const result = await check(input, images);
     assert.equal(result.ok, false);
     assert(result.refusals.some(entry => entry.code === code && entry.path === path && entry.detail.blockId === id), JSON.stringify(result));
-    await assert.rejects(build(input), error => { assert.deepEqual(error.result, result); return true; });
+    await assert.rejects(build(input, images), error => { assert.deepEqual(error.result, result); return true; });
   });
 }
 
@@ -61,13 +69,107 @@ test("length elicits advice and dossier text is escaped", async () => {
     d.context.body = "</script><script>alert(1)</script>";
     d.context.visuals[0].data.scene.links[0].label = "one two three four";
   });
-  const result = await check(input);
+  const result = await check(input, images);
   assert.equal(result.ok, true, JSON.stringify(result));
   assert.deepEqual(result.warnings.map(entry => entry.code).sort(), ["length-advice", "word-count-advice"]);
-  const escaped = await build(input, { locale: "fr", colorScheme: "dark" });
+  const escaped = await build(input, { ...images, locale: "fr", colorScheme: "dark" });
   assert(!escaped.includes(input.root.document.context.body));
   assert(escaped.includes("&lt;img onerror=alert(1)&gt;"));
   assert(verify(escaped).ok);
+});
+
+test("images from paths and embedded bytes produce the same verifiable source", async () => {
+  const inline = change(d => {
+    d.context.visuals[1].data.src = "data:image/png;base64," + readFileSync(screenshot).toString("base64");
+  });
+  assert.equal(html, await build(inline));
+  const sourceDigest = createHash("sha256").update(JSON.stringify(inline)).digest("hex");
+  assert.equal(verify(html).manifest.sourceDigest, sourceDigest);
+  assert.equal(example.root.document.context.visuals[1].data.src, "greenhouse-reservoir.png");
+
+  const allLevels = change(d => {
+    for (const block of [d.questions[0], d.questions[0].options[0], d.annexes[0]]) {
+      block.visuals ??= [];
+      block.visuals.push({ ...d.context.visuals[1], id: block.id + "-capture" });
+    }
+  });
+  const result = await check(allLevels, images);
+  assert(result.ok);
+  assert.deepEqual(result.warnings.map(entry => entry.code), Array(3).fill("repeated-image"));
+  assert(verify(await build(allLevels, images)).ok);
+});
+
+test("file images stay within their directory and respect type and byte limits", async t => {
+  const work = new URL("../../../tmp/decision-dossier/", import.meta.url);
+  await mkdir(work, { recursive: true });
+  const directory = await mkdtemp(join(fileURLToPath(work), "images-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const base = join(directory, "assets");
+  await mkdir(base);
+  const outside = join(directory, "outside.png");
+  await copyFile(screenshot, outside);
+  await copyFile(screenshot, join(base, "actual.PNG"));
+  await copyFile(screenshot, join(base, "wrong.jpg"));
+  await symlink("actual.PNG", join(base, "inside.png"));
+  await symlink(outside, join(base, "escape.png"));
+  await symlink(directory, join(base, "up"));
+  const oversized = join(base, "big.png");
+  await writeFile(oversized, "");
+  await truncate(oversized, schema.$defs.imageData.properties.src["x-sentropic"].maxBytes + 1);
+  const withSource = source => change(d => { d.context.visuals[1].data.src = source; });
+  for (const source of ["inside.png", "actual.PNG"]) {
+    assert.equal(await build(withSource(source), { imageBaseDir: base }), html);
+  }
+  for (const [source, message] of [
+    [outside, /relative file path/], ["C:\\capture.png", /relative file path/],
+    ["file:///capture.png", /relative file path/], ["../outside.png", /inside the image directory/],
+    ["escape.png", /inside the image directory/], ["up/outside.png", /inside the image directory/],
+    ["wrong.jpg", /declared JPEG/], ["big.png", /at most .* bytes/], ["missing.png", /readable/],
+  ]) {
+    const input = withSource(source);
+    const result = await check(input, { imageBaseDir: base });
+    const [entry] = result.refusals;
+    assert.equal(entry.code, "invalid-image");
+    assert.equal(entry.path, imagePath);
+    assert.equal(entry.detail.blockId, "reserve-capture");
+    assert.match(entry.message, message);
+    await assert.rejects(build(input, { imageBaseDir: base }), error => {
+      assert.deepEqual(error.result, result);
+      return true;
+    });
+  }
+});
+
+test("drawing counts above the old caps warn and the measured ceilings still refuse", async () => {
+  const input = change(d => {
+    const { scene } = d.context.visuals[0].data;
+    for (let i = 0; i < 10; i++) {
+      const parent = "group-" + i;
+      scene.cards.push({ id: parent, title: "Group " + i, type: "container" });
+      for (let j = 0; j < 4; j++) {
+        const from = parent + "-" + j;
+        scene.cards.push({ id: from, title: "Extra " + j, type: "node", parent });
+        for (const step of [1, 2]) {
+          const to = parent + "-" + ((j + step) % 4);
+          scene.links.push({ id: from + "-link-" + step, from, to, type: "link", label: "Flow" });
+        }
+      }
+    }
+  });
+  const accepted = await check(input, images);
+  assert(accepted.ok, JSON.stringify(accepted));
+  assert.deepEqual(accepted.warnings.map(entry => [entry.code, entry.path.split("/").at(-1)]), [
+    ["drawing-size-advice", "cards"], ["drawing-size-advice", "links"],
+  ]);
+  for (const field of ["cards", "links"]) {
+    const excessive = structuredClone(input);
+    const items = excessive.root.document.context.visuals[0].data.scene[field];
+    const { maxItems } = schema.$defs.scene.properties[field];
+    while (items.length <= maxItems) items.push(items[0]);
+    const result = await check(excessive, images);
+    assert(result.refusals.some(entry => entry.code === "schema-violation" &&
+      entry.path.endsWith("/scene/" + field) && entry.detail.blockId === "atlas"));
+  }
 });
 
 const manifest = html.match(/<script id="dossier-manifest" type="application\/json">[^\n]+\n/)[0];
@@ -79,7 +181,6 @@ for (const [code, value] of [
   ["duplicate-manifest", html.replace(manifest, manifest.repeat(2))],
   ["unsupported-format-version", html.replace(manifest, manifest.replace('"formatVersion":"2.0"', '"formatVersion":"9.0"'))],
   ["invalid-manifest", html.replace(manifest, manifest.replace("</script>", " </script>"))],
-  ["unsupported-renderer-version", html.replace(manifest, manifest.replace('"moduleVersion":"2.0.0"', '"moduleVersion":"2.0.1"'))],
 ]) {
   test(`verify refuses ${code}`, () => assert.equal(verify(value).refusals[0]?.code, code));
 }
@@ -90,8 +191,9 @@ function cli(args, input) {
   });
 }
 test("CLI exit codes, channels and streaming", () => {
-  const source = readFileSync(new URL("../example/greenhouse.json", import.meta.url));
-  const good = cli(["check", "-"], source);
+  const file = join(imageBaseDir, "greenhouse.json");
+  const source = readFileSync(file);
+  const good = cli(["check", "-", "--images", imageBaseDir], source);
   assert.equal(good.status, 0);
   assert.equal(JSON.parse(good.stdout).ok, true);
   assert.equal(good.stderr, "");
@@ -105,11 +207,26 @@ test("CLI exit codes, channels and streaming", () => {
     assert.equal(JSON.parse(misuse.stdout).ok, false);
     assert(misuse.stderr.length);
   }
-  const built = cli(["build", "-", "-"], source);
+  const noImages = cli(["check", "-"], source);
+  assert.equal(noImages.status, 1);
+  assert.match(noImages.stderr, /Block "reserve-capture".*--images/);
+  const built = cli(["build", "-", "-", "--images", imageBaseDir], source);
   assert.equal(built.status, 0, built.stderr);
   assert.equal(built.stdout, html);
+  assert.equal(cli(["build", file, "-"]).stdout, html);
+  assert.equal(cli(["check", file, "--images", imageBaseDir]).status, 0);
   assert.equal(cli(["verify", "-"], built.stdout).status, 0);
   const changed = cli(["verify", "-"], built.stdout.replace("<title>A", "<title>B"));
   assert.equal(changed.status, 1);
   assert.equal(JSON.parse(changed.stdout).refusals[0].code, "content-digest-mismatch");
+});
+
+test("verify distinguishes a different renderer release from altered page content", () => {
+  const other = html.replace(manifest, manifest.replace('"moduleVersion":"2.0.0"', '"moduleVersion":"2.0.1"'));
+  const altered = html.replace("<title>A", "<title>B");
+  assert.equal(verify(other).refusals[0].code, "unsupported-renderer-version");
+  assert.equal(verify(altered).refusals[0].code, "content-digest-mismatch");
+  const reported = cli(["verify", "-"], other);
+  assert.equal(reported.status, 1);
+  assert.equal(JSON.parse(reported.stdout).refusals[0].code, "unsupported-renderer-version");
 });

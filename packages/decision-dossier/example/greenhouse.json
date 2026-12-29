@@ -66,6 +66,17 @@
                 ]
               }
             }
+          },
+          {
+            "id": "reserve-capture",
+            "kind": "component",
+            "component": "Image",
+            "data": {
+              "src": "greenhouse-reservoir.png",
+              "alt": "Tableau de bord fictif : la réserve d’eau est à 62 % à 7 h 30.",
+              "width": 460,
+              "height": 204
+            }
           }
         ],
         "id": "contexte",

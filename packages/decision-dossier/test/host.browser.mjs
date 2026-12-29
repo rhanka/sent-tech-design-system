@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
 import { build } from '../index.mjs'
 import { listBlocks } from '../host.mjs'
@@ -10,8 +10,9 @@ import input from '../example/greenhouse.json' with { type: 'json' }
 
 const dossier = input.root.document
 const blocks = listBlocks(dossier)
+const imageBaseDir = fileURLToPath(new URL('../example/', import.meta.url))
 const [editable, locked, hostScript, relayScript] = await Promise.all([
-  build(input), build(input, { readOnly: true }),
+  build(input, { imageBaseDir }), build(input, { imageBaseDir, readOnly: true }),
   readFile(new URL('../host.mjs', import.meta.url), 'utf8'),
   readFile(new URL('../relay.mjs', import.meta.url), 'utf8'),
 ])

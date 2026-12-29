@@ -72,7 +72,10 @@ export interface Envelope {
   mode?: "snapshot";
   root: { id: "root"; component: "DecisionDossier"; document: DossierDocument };
 }
-export interface BuildOptions {
+export interface CheckOptions {
+  imageBaseDir?: string;
+}
+export interface BuildOptions extends CheckOptions {
   locale?: "en" | "fr";
   colorScheme?: "system" | "light" | "dark";
   theme?: "sent-tech";
@@ -83,6 +86,6 @@ export class DossierError extends Error {
   constructor(result: Result);
 }
 export const schema: Readonly<Record<string, unknown>>;
-export function check(input: unknown): Promise<Result>;
+export function check(input: unknown, options?: CheckOptions): Promise<Result>;
 export function build(input: unknown, options?: BuildOptions): Promise<string>;
 export function buildResult(input: unknown, options?: BuildOptions): Promise<{ html: string; warnings: Diagnostic[] }>;

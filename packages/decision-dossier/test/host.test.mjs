@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { buildResult, check, verify } from '../index.mjs'
 import { byteLength, createDecisionReview, exactOrigin, listBlocks, protocol } from '../host.mjs'
 import input from '../example/greenhouse.json' with { type: 'json' }
@@ -134,7 +135,8 @@ test('proof defaults to absent and Pages limits warn while the native page build
   }))
   document.questions[0].proof = 'native-required'
   assert.equal(dossier.questions[0].proof, undefined)
-  const result = await check(envelope)
+  const imageBaseDir = fileURLToPath(new URL('../example/', import.meta.url))
+  const result = await check(envelope, { imageBaseDir })
   assert(result.ok)
   const warnings = result.warnings.filter(({ code }) => code === 'pages-decision-limit')
   assert(warnings.some(({ message }) => message.includes('32 KiB')))
@@ -142,12 +144,12 @@ test('proof defaults to absent and Pages limits warn while the native page build
   assert(warnings.some(({ message }) => message.includes('12 options')))
   assert(warnings.some(({ path, detail }) => path.endsWith('/question') && detail.blockId === 'q0'))
   assert(warnings.some(({ path }) => path.endsWith('/label')))
-  const built = await buildResult(envelope, { readOnly: true })
+  const built = await buildResult(envelope, { readOnly: true, imageBaseDir })
   assert.equal(verify(built.html).ok, true)
   assert(!built.html.slice(0, 32768).includes('pages-decision-v1'))
   assert(byteLength(built.html) < 2_250_000)
   const cli = new URL('../cli.mjs', import.meta.url)
-  const child = spawnSync(process.execPath, [cli.pathname, 'build', '-', '-', '--read-only'], {
+  const child = spawnSync(process.execPath, [cli.pathname, 'build', '-', '-', '--read-only', '--images', imageBaseDir], {
     input: json(envelope), maxBuffer: 3 * 1024 * 1024,
   })
   assert.equal(child.status, 0, child.stderr.toString())

@@ -16,6 +16,9 @@ const object = (properties, required, description) => ({
 })
 const text = (maxLength, description) => ({ type: 'string', minLength: 1, 'x-advice-maxLength': maxLength, pattern: '\\S', description })
 const list = (name, maxItems, minItems = 0) => ({ type: 'array', items: ref(name), minItems, maxItems })
+const drawingItems = (name, maxItems, advice, minItems) => ({
+  ...list(name, maxItems, minItems), 'x-advice-maxItems': advice,
+})
 const component = object({
   ...standard.properties.root.properties, component: { const: 'DecisionDossier' }, document: ref('document'),
 }, [...standard.properties.root.required, 'document'], 'A2UI v0.9.1 DecisionDossier component object.')
@@ -48,12 +51,13 @@ export const schema = {
     },
     image: {
       properties: { component: { const: 'Image' }, data: ref('imageData') },
-      description: 'Embedded raster image.',
+      description: 'Raster image embedded by build.',
     },
     imageData: object({
       title: text(120), alt: text(400),
-      src: { type: 'string', pattern: '^data:image/(png|jpeg|gif|webp|avif);base64,[A-Za-z0-9+/]+={0,2}$',
-        description: 'Padded base64 raster data URL. Image bytes must match the declared media type.' },
+      src: { type: 'string', minLength: 1, pattern: '\\S',
+        'x-sentropic': { maxBytes: Math.floor(limitBytes / 4) * 3 },
+        description: 'Relative image file path or padded base64 raster data URL. PNG, JPEG, GIF, WebP and AVIF are supported. Image bytes must match the extension or declared media type.' },
       width: { type: 'integer', minimum: 1, maximum: 4096 },
       height: { type: 'integer', minimum: 1, maximum: 4096 },
     }, ['src', 'alt']),
@@ -63,7 +67,7 @@ export const schema = {
       scene: ref('scene'), title: text(120), textAlternative: text(1600),
     }, ['notation', 'layout', 'scene', 'title', 'textAlternative']),
     scene: {
-      ...object({ cards: list('card', 40, 2), links: list('link', 80, 1) }, ['cards', 'links'],
+      ...object({ cards: drawingItems('card', 240, 40, 2), links: drawingItems('link', 200, 80, 1) }, ['cards', 'links'],
         'Use at least one parent with children so the drawing can fold. Parent references must be acyclic.'),
       'x-sentropic': { maxCardWidth: 285, maxCardHeight: 124, maxTitleSize: 20 },
     },
@@ -84,6 +88,8 @@ function describe(field) {
     type, field.items && describe(field.items), field.const !== undefined && '`' + field.const + '`',
     field.enum?.map(value => '`' + value + '`').join(', '),
     field.minItems !== undefined && `${field.minItems}–${field.maxItems} items`,
+    field['x-advice-maxItems'] && `warns above ${field['x-advice-maxItems']} items`,
+    field['x-sentropic']?.maxBytes && `up to ${field['x-sentropic'].maxBytes} image bytes`,
     field.maxLength !== undefined && `up to ${field.maxLength} characters`,
     field['x-advice-maxLength'] && `aim for at most ${field['x-advice-maxLength']} characters`,
     field['x-advice-maxWords'] && `aim for one to ${field['x-advice-maxWords']} words`,

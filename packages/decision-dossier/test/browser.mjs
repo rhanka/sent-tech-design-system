@@ -19,7 +19,8 @@ const output = resolve(process.env.DOSSIER_TEST_OUTPUT ?? new URL('../../../tmp/
 const captures = pathToFileURL(output + '/')
 const url = new URL('dossier.html', captures)
 await mkdir(captures, { recursive: true })
-await writeFile(url, await build(input, { locale: 'fr' }))
+const imageBaseDir = fileURLToPath(new URL('../example/', import.meta.url))
+await writeFile(url, await build(input, { locale: 'fr', imageBaseDir }))
 const browser = await chromium.launch({ executablePath })
 const dimensions = new Map()
 let labelsChecked = 0
@@ -40,6 +41,12 @@ async function openPage(width, theme) {
   await page.locator('.st-diagramView-stage > svg').last().waitFor()
   assert.equal(await page.locator('.st-diagramView-stage > svg').count(), 3)
   await page.evaluate(() => document.fonts.ready)
+  const image = page.locator('[data-anchor-id="reserve-capture"] img')
+  await image.evaluate(async img => {
+    img.loading = 'eager'
+    await img.decode()
+  })
+  assert.deepEqual(await image.evaluate(img => [img.naturalWidth, img.naturalHeight]), [460, 204])
   return { page, context, errors }
 }
 

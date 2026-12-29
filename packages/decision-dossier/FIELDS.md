@@ -114,7 +114,7 @@ Foldable native diagram.
 | `data` | No | [`drawingData`](#drawingdata) |
 
 ## image
-Embedded raster image.
+Raster image embedded by build.
 
 | Field | Required | Value |
 | --- | --- | --- |
@@ -127,7 +127,7 @@ Embedded raster image.
 | --- | --- | --- |
 | `title` | No | string. aim for at most 120 characters |
 | `alt` | Yes | string. aim for at most 400 characters |
-| `src` | Yes | string. Padded base64 raster data URL. Image bytes must match the declared media type. |
+| `src` | Yes | string. up to 786432 image bytes. Relative image file path or padded base64 raster data URL. PNG, JPEG, GIF, WebP and AVIF are supported. Image bytes must match the extension or declared media type. |
 | `width` | No | integer. 1–4096 |
 | `height` | No | integer. 1–4096 |
 
@@ -146,8 +146,8 @@ Use at least one parent with children so the drawing can fold. Parent references
 
 | Field | Required | Value |
 | --- | --- | --- |
-| `cards` | Yes | array. [`card`](#card). 2–40 items |
-| `links` | Yes | array. [`link`](#link). 1–80 items |
+| `cards` | Yes | array. [`card`](#card). 2–240 items. warns above 40 items |
+| `links` | Yes | array. [`link`](#link). 1–200 items. warns above 80 items |
 
 ## card
 

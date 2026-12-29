@@ -2,10 +2,11 @@
 import { randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { rename, rm, stat, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
 import { parseArgs } from "node:util";
 import { pageLimit } from "./page.mjs";
 
-const usage = "Use decision-dossier check INPUT, build INPUT OUTPUT, or verify PAGE. Use - for stdin or stdout. Build accepts --locale, --color-scheme, --theme and --read-only.";
+const usage = "Use decision-dossier check INPUT, build INPUT OUTPUT, or verify PAGE. Use - for stdin or stdout. Check and build accept --images DIR. Build also accepts --locale, --color-scheme, --theme and --read-only.";
 
 function diagnostic(code, message, path = "", blockId = "root") {
   return { ok: false, refusals: [{ code, path, message, severity: "error", source: "host", detail: { blockId } }], warnings: [] };
@@ -51,12 +52,15 @@ async function main() {
       "color-scheme": { type: "string" },
       theme: { type: "string" },
       "read-only": { type: "boolean" },
+      images: { type: "string" },
     },
   });
   const [command, input, output] = positionals;
   const isBuild = command === "build";
+  const { images, ...displayOptions } = values;
   if (!["check", "build", "verify"].includes(command) ||
-      positionals.length !== (isBuild ? 3 : 2) || (!isBuild && Object.keys(values).length)) {
+      positionals.length !== (isBuild ? 3 : 2) || (!isBuild && Object.keys(displayOptions).length) ||
+      (command === "verify" && images !== undefined)) {
     return publish(diagnostic("wrong-use", usage), 2);
   }
   if (command === "verify") {
@@ -77,13 +81,14 @@ async function main() {
     return publish(diagnostic("invalid-json", "Provide one valid UTF-8 JSON envelope."), 1);
   }
   const { check, buildResult } = await import("./index.mjs");
+  const imageBaseDir = images ?? (input === "-" ? undefined : dirname(input));
   if (!isBuild) {
-    const result = await check(envelope);
+    const result = await check(envelope, { imageBaseDir });
     return publish(result, result.ok ? 0 : 1);
   }
-  const options = Object.fromEntries(Object.entries(values).map(([key, value]) =>
+  const options = Object.fromEntries(Object.entries(displayOptions).map(([key, value]) =>
     [{ "color-scheme": "colorScheme", "read-only": "readOnly" }[key] ?? key, value]));
-  const { html, warnings } = await buildResult(envelope, options);
+  const { html, warnings } = await buildResult(envelope, { ...options, imageBaseDir });
   const result = { ok: true, refusals: [], warnings };
   if (output === "-") {
     for (const entry of warnings) console.error(`Block ${JSON.stringify(entry.detail.blockId)}, field ${JSON.stringify(entry.path)}. ${entry.message}`);

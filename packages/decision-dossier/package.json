@@ -44,7 +44,7 @@
     "*.mjs",
     "*.d.mts",
     "dist",
-    "example/greenhouse.json",
+    "example",
     "DecisionDossier.v2.json",
     "dossier.document.json",
     "FIELDS.md"

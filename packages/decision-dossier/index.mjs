@@ -19,7 +19,6 @@ export class DossierError extends Error {
 }
 
 function settingsFor(options) {
-  if (!options || typeof options !== 'object' || Array.isArray(options)) throw new TypeError('Provide build options as an object.')
   const settings = { ...defaultSettings }
   for (const [key, value] of Object.entries(options)) {
     if (!Object.hasOwn(settingValues, key) || !settingValues[key].includes(value)) {
@@ -44,8 +43,10 @@ export async function build(input, options = {}) {
 }
 
 export async function buildResult(input, options = {}) {
-  const settings = settingsFor(options)
-  const { result, envelope, serialized } = await prepare(input)
+  if (!options || typeof options !== 'object' || Array.isArray(options)) throw new TypeError('Provide build options as an object.')
+  const { imageBaseDir, ...displayOptions } = options
+  const settings = settingsFor(displayOptions)
+  const { result, envelope } = await prepare(input, { imageBaseDir })
   if (!result.ok) throw new DossierError(result)
   renderer ??= readRenderer()
   const html = pageHead(envelope.root.document.title, settings) +
@@ -54,7 +55,7 @@ export async function buildResult(input, options = {}) {
     dataTag + jsonForHtml({ envelope, settings }) + scriptEnd + scriptTag + renderer.script + scriptEnd
   const manifest = {
     formatVersion, moduleVersion: metadata.moduleVersion, dsVersions: metadata.dsVersions,
-    component: metadata.component, contentDigest: digest(html + pageEnd), sourceDigest: digest(serialized),
+    component: metadata.component, contentDigest: digest(html + pageEnd), sourceDigest: digest(JSON.stringify(envelope)),
   }
   const output = html + manifestTag + jsonForHtml(manifest) + scriptEnd + pageEnd
   const verification = verify(output)

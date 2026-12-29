@@ -36841,7 +36841,7 @@ async function TO(e, t) {
 }
 //#endregion
 //#region \0dossier:validate-schema
-var EO = KO, DO = (function(e) {
+var EO = GO, DO = (function(e) {
 	let t = e.length, n = 0, r = 0, i;
 	for (; r < t;) n++, i = e.charCodeAt(r++), i >= 55296 && i <= 56319 && r < t && (i = e.charCodeAt(r), (i & 64512) == 56320 && r++);
 	return n;
@@ -37529,13 +37529,13 @@ function NO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.cards !== void 0) {
 			let n = e.cards;
 			if (Array.isArray(n)) {
-				if (n.length > 40) {
+				if (n.length > 240) {
 					let e = {
 						instancePath: t + "/cards",
 						schemaPath: "#/properties/cards/maxItems",
 						keyword: "maxItems",
-						params: { limit: 40 },
-						message: "must NOT have more than 40 items"
+						params: { limit: 240 },
+						message: "must NOT have more than 240 items"
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
@@ -37571,13 +37571,13 @@ function NO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.links !== void 0) {
 			let n = e.links;
 			if (Array.isArray(n)) {
-				if (n.length > 80) {
+				if (n.length > 200) {
 					let e = {
 						instancePath: t + "/links",
 						schemaPath: "#/properties/links/maxItems",
 						keyword: "maxItems",
-						params: { limit: 80 },
-						message: "must NOT have more than 80 items"
+						params: { limit: 200 },
+						message: "must NOT have more than 200 items"
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
@@ -37848,9 +37848,8 @@ FO.evaluated = {
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-var IO = /* @__PURE__ */ RegExp("^data:image/(png|jpeg|gif|webp|avif);base64,[A-Za-z0-9+/]+={0,2}$", "u");
-function LO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = LO.evaluated;
+function IO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = IO.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.component !== void 0 && e.component !== "Image") {
 			let e = {
@@ -37956,13 +37955,23 @@ function LO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 				if (n.src !== void 0) {
 					let e = n.src;
 					if (typeof e == "string") {
-						if (!IO.test(e)) {
+						if (DO(e) < 1) {
+							let e = {
+								instancePath: t + "/data/src",
+								schemaPath: "#/$defs/imageData/properties/src/minLength",
+								keyword: "minLength",
+								params: { limit: 1 },
+								message: "must NOT have fewer than 1 characters"
+							};
+							o === null ? o = [e] : o.push(e), s++;
+						}
+						if (!kO.test(e)) {
 							let e = {
 								instancePath: t + "/data/src",
 								schemaPath: "#/$defs/imageData/properties/src/pattern",
 								keyword: "pattern",
-								params: { pattern: "^data:image/(png|jpeg|gif|webp|avif);base64,[A-Za-z0-9+/]+={0,2}$" },
-								message: "must match pattern \"^data:image/(png|jpeg|gif|webp|avif);base64,[A-Za-z0-9+/]+={0,2}$\""
+								params: { pattern: "\\S" },
+								message: "must match pattern \"\\S\""
 							};
 							o === null ? o = [e] : o.push(e), s++;
 						}
@@ -38081,9 +38090,9 @@ function LO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 			}
 		}
 	}
-	return LO.errors = o, s === 0;
+	return IO.errors = o, s === 0;
 }
-LO.evaluated = {
+IO.evaluated = {
 	props: {
 		component: !0,
 		data: !0
@@ -38091,8 +38100,8 @@ LO.evaluated = {
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function RO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = RO.evaluated;
+function LO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = LO.evaluated;
 	c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0);
 	let l = s, u = !0, d = s;
 	if (e && typeof e == "object" && !Array.isArray(e)) {
@@ -38124,13 +38133,13 @@ function RO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		p = "then";
 	} else {
 		let c = s;
-		LO(e, {
+		IO(e, {
 			instancePath: t,
 			parentData: n,
 			parentDataProperty: r,
 			rootData: i,
 			dynamicAnchors: a
-		}) || (o = o === null ? LO.errors : o.concat(LO.errors), s = o.length);
+		}) || (o = o === null ? IO.errors : o.concat(IO.errors), s = o.length);
 		var f = c === s;
 		u = f, u && m !== !0 && (m ||= {}, m.component = !0, m.data = !0), p = "else";
 	}
@@ -38322,15 +38331,15 @@ function RO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return RO.errors = o, s === 0;
+	return LO.errors = o, s === 0;
 }
-RO.evaluated = {
+LO.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function zO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = zO.evaluated;
+function RO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = RO.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.id === void 0) {
 			let e = {
@@ -38454,13 +38463,13 @@ function zO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					o === null ? o = [e] : o.push(e), s++;
 				}
 				let e = n.length;
-				for (let r = 0; r < e; r++) RO(n[r], {
+				for (let r = 0; r < e; r++) LO(n[r], {
 					instancePath: t + "/visuals/" + r,
 					parentData: n,
 					parentDataProperty: r,
 					rootData: i,
 					dynamicAnchors: a
-				}) || (o = o === null ? RO.errors : o.concat(RO.errors), s = o.length);
+				}) || (o = o === null ? LO.errors : o.concat(LO.errors), s = o.length);
 			} else {
 				let e = {
 					instancePath: t + "/visuals",
@@ -38492,14 +38501,14 @@ function zO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return zO.errors = o, s === 0;
+	return RO.errors = o, s === 0;
 }
-zO.evaluated = {
+RO.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-var BO = {
+var zO = {
 	type: "object",
 	properties: {
 		id: { $ref: "#/$defs/id" },
@@ -38553,8 +38562,8 @@ var BO = {
 	unevaluatedProperties: !1,
 	description: "One decision."
 };
-function VO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = VO.evaluated;
+function BO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = BO.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.id === void 0) {
 			let e = {
@@ -38698,13 +38707,13 @@ function VO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					o === null ? o = [e] : o.push(e), s++;
 				}
 				let e = n.length;
-				for (let r = 0; r < e; r++) RO(n[r], {
+				for (let r = 0; r < e; r++) LO(n[r], {
 					instancePath: t + "/visuals/" + r,
 					parentData: n,
 					parentDataProperty: r,
 					rootData: i,
 					dynamicAnchors: a
-				}) || (o = o === null ? RO.errors : o.concat(RO.errors), s = o.length);
+				}) || (o = o === null ? LO.errors : o.concat(LO.errors), s = o.length);
 			} else {
 				let e = {
 					instancePath: t + "/visuals",
@@ -38804,15 +38813,15 @@ function VO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return VO.errors = o, s === 0;
+	return BO.errors = o, s === 0;
 }
-VO.evaluated = {
+BO.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function HO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = HO.evaluated;
+function VO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = VO.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.id === void 0) {
 			let e = {
@@ -38976,13 +38985,13 @@ function HO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					o === null ? o = [e] : o.push(e), s++;
 				}
 				let e = n.length;
-				for (let r = 0; r < e; r++) RO(n[r], {
+				for (let r = 0; r < e; r++) LO(n[r], {
 					instancePath: t + "/visuals/" + r,
 					parentData: n,
 					parentDataProperty: r,
 					rootData: i,
 					dynamicAnchors: a
-				}) || (o = o === null ? RO.errors : o.concat(RO.errors), s = o.length);
+				}) || (o = o === null ? LO.errors : o.concat(LO.errors), s = o.length);
 			} else {
 				let e = {
 					instancePath: t + "/visuals",
@@ -39069,7 +39078,7 @@ function HO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					instancePath: t + "/proof",
 					schemaPath: "#/properties/proof/enum",
 					keyword: "enum",
-					params: { allowedValues: BO.properties.proof.enum },
+					params: { allowedValues: zO.properties.proof.enum },
 					message: "must be equal to one of the allowed values"
 				};
 				o === null ? o = [e] : o.push(e), s++;
@@ -39099,13 +39108,13 @@ function HO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					o === null ? o = [e] : o.push(e), s++;
 				}
 				let e = n.length;
-				for (let r = 0; r < e; r++) VO(n[r], {
+				for (let r = 0; r < e; r++) BO(n[r], {
 					instancePath: t + "/options/" + r,
 					parentData: n,
 					parentDataProperty: r,
 					rootData: i,
 					dynamicAnchors: a
-				}) || (o = o === null ? VO.errors : o.concat(VO.errors), s = o.length);
+				}) || (o = o === null ? BO.errors : o.concat(BO.errors), s = o.length);
 			} else {
 				let e = {
 					instancePath: t + "/options",
@@ -39205,15 +39214,15 @@ function HO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return HO.errors = o, s === 0;
+	return VO.errors = o, s === 0;
 }
-HO.evaluated = {
+VO.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function UO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = UO.evaluated;
+function HO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = HO.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.id === void 0) {
 			let e = {
@@ -39347,13 +39356,13 @@ function UO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					o === null ? o = [e] : o.push(e), s++;
 				}
 				let e = n.length;
-				for (let r = 0; r < e; r++) RO(n[r], {
+				for (let r = 0; r < e; r++) LO(n[r], {
 					instancePath: t + "/visuals/" + r,
 					parentData: n,
 					parentDataProperty: r,
 					rootData: i,
 					dynamicAnchors: a
-				}) || (o = o === null ? RO.errors : o.concat(RO.errors), s = o.length);
+				}) || (o = o === null ? LO.errors : o.concat(LO.errors), s = o.length);
 			} else {
 				let e = {
 					instancePath: t + "/visuals",
@@ -39419,15 +39428,15 @@ function UO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return UO.errors = o, s === 0;
+	return HO.errors = o, s === 0;
 }
-UO.evaluated = {
+HO.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function WO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = WO.evaluated;
+function UO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = UO.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.ref === void 0) {
 			let e = {
@@ -39615,13 +39624,13 @@ function WO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 				o === null ? o = [e] : o.push(e), s++;
 			}
 		}
-		if (e.context !== void 0 && (zO(e.context, {
+		if (e.context !== void 0 && (RO(e.context, {
 			instancePath: t + "/context",
 			parentData: e,
 			parentDataProperty: "context",
 			rootData: i,
 			dynamicAnchors: a
-		}) || (o = o === null ? zO.errors : o.concat(zO.errors), s = o.length)), e.questions !== void 0) {
+		}) || (o = o === null ? RO.errors : o.concat(RO.errors), s = o.length)), e.questions !== void 0) {
 			let n = e.questions;
 			if (Array.isArray(n)) {
 				if (n.length > 24) {
@@ -39645,13 +39654,13 @@ function WO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					o === null ? o = [e] : o.push(e), s++;
 				}
 				let e = n.length;
-				for (let r = 0; r < e; r++) HO(n[r], {
+				for (let r = 0; r < e; r++) VO(n[r], {
 					instancePath: t + "/questions/" + r,
 					parentData: n,
 					parentDataProperty: r,
 					rootData: i,
 					dynamicAnchors: a
-				}) || (o = o === null ? HO.errors : o.concat(HO.errors), s = o.length);
+				}) || (o = o === null ? VO.errors : o.concat(VO.errors), s = o.length);
 			} else {
 				let e = {
 					instancePath: t + "/questions",
@@ -39687,13 +39696,13 @@ function WO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					o === null ? o = [e] : o.push(e), s++;
 				}
 				let e = n.length;
-				for (let r = 0; r < e; r++) UO(n[r], {
+				for (let r = 0; r < e; r++) HO(n[r], {
 					instancePath: t + "/annexes/" + r,
 					parentData: n,
 					parentDataProperty: r,
 					rootData: i,
 					dynamicAnchors: a
-				}) || (o = o === null ? UO.errors : o.concat(UO.errors), s = o.length);
+				}) || (o = o === null ? HO.errors : o.concat(HO.errors), s = o.length);
 			} else {
 				let e = {
 					instancePath: t + "/annexes",
@@ -39725,15 +39734,15 @@ function WO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return WO.errors = o, s === 0;
+	return UO.errors = o, s === 0;
 }
-WO.evaluated = {
+UO.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function GO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = GO.evaluated;
+function WO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = WO.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.component === void 0) {
 			let e = {
@@ -39785,13 +39794,13 @@ function GO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 			};
 			o === null ? o = [e] : o.push(e), s++;
 		}
-		e.document !== void 0 && (WO(e.document, {
+		e.document !== void 0 && (UO(e.document, {
 			instancePath: t + "/document",
 			parentData: e,
 			parentDataProperty: "document",
 			rootData: i,
 			dynamicAnchors: a
-		}) || (o = o === null ? WO.errors : o.concat(WO.errors), s = o.length));
+		}) || (o = o === null ? UO.errors : o.concat(UO.errors), s = o.length));
 		for (let n in e) if (n !== "component" && n !== "id" && n !== "document") {
 			let e = {
 				instancePath: t,
@@ -39812,15 +39821,15 @@ function GO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return GO.errors = o, s === 0;
+	return WO.errors = o, s === 0;
 }
-GO.evaluated = {
+WO.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function KO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = KO.evaluated;
+function GO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = GO.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.contract === void 0) {
 			let e = {
@@ -39872,13 +39881,13 @@ function KO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 			};
 			o === null ? o = [e] : o.push(e), s++;
 		}
-		e.root !== void 0 && (GO(e.root, {
+		e.root !== void 0 && (WO(e.root, {
 			instancePath: t + "/root",
 			parentData: e,
 			parentDataProperty: "root",
 			rootData: i,
 			dynamicAnchors: a
-		}) || (o = o === null ? GO.errors : o.concat(GO.errors), s = o.length));
+		}) || (o = o === null ? WO.errors : o.concat(WO.errors), s = o.length));
 		for (let n in e) if (n !== "catalogId" && n !== "contract" && n !== "mode" && n !== "root") {
 			let e = {
 				instancePath: t,
@@ -39899,9 +39908,9 @@ function KO(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return KO.errors = o, s === 0;
+	return GO.errors = o, s === 0;
 }
-KO.evaluated = {
+GO.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1

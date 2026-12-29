@@ -1,10 +1,12 @@
 import schema from './DecisionDossier.v2.json' with { type: 'json' }
 import { parseDossierText, planView, validateStructure } from './dist/validation.mjs'
+import { embedImage } from './images.mjs'
 
 export const envelopeLimit = schema['x-sentropic'].limitBytes
 export const pointer = value => String(value).replaceAll('~', '~0').replaceAll('/', '~1')
 const documentPath = '/root/document'
 const { maxCardWidth, maxCardHeight, maxTitleSize } = schema.$defs.scene['x-sentropic']
+const imageLimit = schema.$defs.imageData.properties.src['x-sentropic'].maxBytes
 const pagesHiddenText = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u061c\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff\u{e0000}-\u{e007f}]/u
 
 function pagesAdvice(document, warn) {
@@ -78,14 +80,15 @@ function schemaIssue(envelope, { keyword, instancePath, params, message }) {
     const: `Use ${JSON.stringify(params.allowedValue)}.`,
     enum: `Choose one of ${params.allowedValues?.map(value => JSON.stringify(value)).join(', ')}.`,
     minItems: `Provide at least ${params.limit} items.`,
-    maxItems: `Provide at most ${params.limit} items.`,
+    maxItems: /\/scene\/(cards|links)$/.test(path)
+      ? `Keep this drawing within the renderer limit of ${params.limit} ${path.split('/').at(-1)}.`
+      : `Provide at most ${params.limit} items.`,
     minLength: 'Provide some text.',
     maxLength: `Use at most ${params.limit} characters.`,
     minimum: `Use a number at least ${params.limit}.`,
     maximum: `Use a number at most ${params.limit}.`,
     pattern: path.endsWith('/id') || params.pattern?.startsWith('^[A-Za-z0-9]')
       ? 'Start the ID with a letter or digit and use only letters, digits, dots, underscores, colons and hyphens.'
-      : path.endsWith('/src') ? 'Embed a PNG, JPEG, GIF, WebP or AVIF as a base64 data URL.'
       : params.pattern === '\\S' ? 'Include text beyond spaces.'
       : `Use text matching ${params.pattern}.`,
   }
@@ -118,21 +121,6 @@ function* visuals(document) {
     for (const [index, visual] of block.visuals.entries()) {
       if (visual && typeof visual === 'object') yield [visual, path + '/visuals/' + index]
     }
-  }
-}
-
-function isRaster(source) {
-  const [prefix, encoded] = source.split(',')
-  const bytes = Buffer.from(encoded, 'base64')
-  if (bytes.toString('base64') !== encoded) return false
-  const ascii = (start, end) => bytes.toString('ascii', start, end)
-  switch (prefix) {
-    case 'data:image/png;base64': return bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a'
-    case 'data:image/jpeg;base64': return bytes.subarray(0, 3).toString('hex') === 'ffd8ff'
-    case 'data:image/gif;base64': return ['GIF87a', 'GIF89a'].includes(ascii(0, 6))
-    case 'data:image/webp;base64': return ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP'
-    case 'data:image/avif;base64': return ascii(4, 8) === 'ftyp' && ['avif', 'avis'].includes(ascii(8, 12))
-    default: return false
   }
 }
 
@@ -224,6 +212,16 @@ async function validateDrawing(drawing, path, report) {
   }
 }
 
+function drawingSizeAdvice(visual, path, warn) {
+  for (const field of ['cards', 'links']) {
+    const threshold = schema.$defs.scene.properties[field]['x-advice-maxItems']
+    if (visual.data.scene[field].length > threshold) {
+      warn('drawing-size-advice', path + '/data/scene/' + field,
+        `Drawings with more than ${threshold} ${field} can take longer to lay out. Fold groups or zoom and pan to read details.`)
+    }
+  }
+}
+
 // This walk runs only after structural validation succeeds.
 function lengthAdvice(value, rule, path, warn) {
   if (rule.$ref) rule = schema.$defs[rule.$ref.split('/').at(-1)]
@@ -247,7 +245,10 @@ function lengthAdvice(value, rule, path, warn) {
   }
 }
 
-export async function prepare(input) {
+export async function prepare(input, { imageBaseDir } = {}) {
+  if (imageBaseDir !== undefined && (typeof imageBaseDir !== 'string' || !imageBaseDir.trim())) {
+    throw new TypeError('Provide imageBaseDir as a nonempty directory path.')
+  }
   const refusals = []
   const warnings = []
   const result = () => ({ ok: refusals.length === 0, refusals, warnings })
@@ -304,6 +305,7 @@ export async function prepare(input) {
   pagesAdvice(document, warn)
   const registered = new Set()
   const imageSources = new Set()
+  let embeddedBytes = Buffer.byteLength(serialized)
   function register(id, path) {
     if (registered.has(id)) report('semantic-invalid', path + '/id', 'Use an ID that is unique across dossier blocks and visuals.')
     registered.add(id)
@@ -322,17 +324,32 @@ export async function prepare(input) {
   for (const [visual, path] of visuals(document)) {
     register(visual.id, path)
     plainText(visual.caption, path + '/caption')
-    if (visual.component === 'DiagramView') await validateDrawing(visual, path, report)
-    else if (!isRaster(visual.data.src)) report('semantic-invalid', path + '/data/src', 'Embed a raster image whose type matches its base64 bytes.')
+    if (visual.component === 'DiagramView') {
+      drawingSizeAdvice(visual, path, warn)
+      await validateDrawing(visual, path, report)
+    }
     else {
-      if (imageSources.has(visual.data.src)) warnings.push(issue(envelope, 'repeated-image', path + '/data/src',
-        'This image is already embedded elsewhere in the dossier.', 'catalog', 'warning'))
-      imageSources.add(visual.data.src)
+      const field = path + '/data/src'
+      try {
+        const original = visual.data.src
+        const source = await embedImage(original, imageBaseDir, imageLimit)
+        const size = embeddedBytes + source.length + 2 - Buffer.byteLength(JSON.stringify(original))
+        if (size > envelopeLimit) {
+          report('payload-too-large', field, `Reduce the images to fit the ${envelopeLimit}-byte JSON budget after embedding.`)
+          continue
+        }
+        embeddedBytes = size
+        visual.data.src = source
+        if (imageSources.has(source)) warn('repeated-image', field, 'This image is already embedded elsewhere in the dossier.')
+        imageSources.add(source)
+      } catch (error) {
+        report('invalid-image', field, error.message)
+      }
     }
   }
-  return { result: result(), envelope, serialized }
+  return { result: result(), envelope }
 }
 
-export async function check(input) {
-  return (await prepare(input)).result
+export async function check(input, options) {
+  return (await prepare(input, options)).result
 }
