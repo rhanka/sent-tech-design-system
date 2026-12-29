@@ -1,14 +1,14 @@
 import type { EntityRef, RelationRef } from "@sentropic/diagram-core";
-import { expandRect, normaliseRect, polylineIntersectsRect, rectCenter, rectContainsRect, rectFromPoints, rectsIntersect, rectUnion, segmentRectFraction } from '../geometry.js';
-import { pad, placePackedLabel } from '../layout/labels.js';
+import { clampToRect, expandRect, normaliseRect, normalizedOverlap, polylineIntersectsRect, polylineLength, rectCenter, rectContainsRect, rectFromPoints, rectsIntersect, rectUnion, segmentBounds, segmentDistance } from '../geometry.js';
+import { centeredLabelBox, pad, placePackedLabel } from '../layout/labels.js';
 import { resolveConnectorHead, type SceneEdgeHead } from '../layout/connectorHead.js';
-import { fullSharesSegment, routeEdges, routesConflict } from '../layout/route.js';
+import { fullSharesSegment, LexHeap, routeEdges, routesConflict } from '../layout/route.js';
 import type { Rect, Vec2 } from '../transform.js';
-import { connectorCornerBounds, connectorPath, parseConnectorPath, simplifyElbowPoints } from './connectorPath.js';
+import { connectorCornerBounds, paintedConnectorPoints, simplifyElbowPoints } from './connectorPath.js';
 
 interface LabelConnector {
   readonly occurrence: string;
-  readonly combCarrier?: string;
+  readonly combCarrier?: string | undefined;
   readonly pairKey?: string;
   readonly points: readonly Vec2[];
   readonly strokeWidth: number;
@@ -19,21 +19,23 @@ interface LabelConnector {
   readonly fixed?: true;
 }
 
-function segmentBoxes(polyline: readonly Vec2[]): Rect[] {
-  return polyline.slice(1).map((b, index) => {
-    const a = polyline[index]!;
-    return {
-      x: Math.min(a.x, b.x),
-      y: Math.min(a.y, b.y),
-      width: Math.abs(b.x - a.x),
-      height: Math.abs(b.y - a.y),
-    };
+export function straightRuns(points: readonly Vec2[], verticalFirst = false) {
+  return points.slice(1).flatMap((b, index) => {
+    const a = points[index]!;
+    if (a.x !== b.x && a.y !== b.y) return [];
+    const horizontal = a.y === b.y && (!verticalFirst || a.x !== b.x);
+    const start = horizontal ? a.x : a.y, end = horizontal ? b.x : b.y;
+    return [{ horizontal, axis: horizontal ? a.y : a.x, lo: Math.min(start, end), hi: Math.max(start, end) }];
   });
+}
+
+function segmentBoxes(polyline: readonly Vec2[]): Rect[] {
+  return polyline.slice(1).map((b, index) => segmentBounds(polyline[index]!, b));
 }
 
 function connectorInk(connector: LabelConnector) {
   const { points, cornerRadius, head } = connector;
-  const painted = parseConnectorPath(connectorPath(points, cornerRadius, head?.pullbackWorld));
+  const painted = paintedConnectorPoints(points, cornerRadius, head?.pullbackWorld);
   const corners = connectorCornerBounds(points, cornerRadius);
   const strokes = segmentBoxes(painted);
   // First-paint clearance gates measure against the unrounded elbow segments
@@ -41,7 +43,7 @@ function connectorInk(connector: LabelConnector) {
   // the corner pocket between `enter`/`exit` and the unrounded vertex too.
   const rawStrokes = segmentBoxes(simplifyElbowPoints(points));
   const halfStroke = connector.strokeWidth / 2;
-  const obstacles = [...strokes, ...rawStrokes, ...corners].map(box => pad(box, halfStroke));
+  const obstacles = padBoxes([...strokes, ...rawStrokes, ...corners], halfStroke);
   return { connector, painted, strokes, rawStrokes, corners, halfStroke, obstacles };
 }
 
@@ -70,13 +72,21 @@ function uncoveredCombSegments(segments: readonly Rect[], ownSegments: readonly 
     && own.x + own.width >= segment.x + segment.width && own.y + own.height >= segment.y + segment.height));
 }
 
+function padBoxes(boxes: readonly Rect[], margin: number): Rect[] {
+  return boxes.map(box => pad(box, margin));
+}
+
+function connectorHeads(routes: readonly ConnectorInk[]): Rect[] {
+  return routes.flatMap(({ connector }) => connector.head === undefined ? [] : [connector.head.box]);
+}
+
 function otherConnectorInk(route: ConnectorInk, other: ConnectorInk): readonly Rect[] {
   const { combCarrier } = route.connector;
   if (combCarrier === undefined || other.connector.combCarrier !== combCarrier) return other.obstacles;
   // Only the coincident straight track of a comb can sit under its pill.
   const strokes = uncoveredCombSegments(other.strokes, route.strokes);
   const rawStrokes = uncoveredCombSegments(other.rawStrokes, route.rawStrokes);
-  return [...strokes, ...rawStrokes, ...other.corners].map(box => pad(box, other.halfStroke));
+  return padBoxes([...strokes, ...rawStrokes, ...other.corners], other.halfStroke);
 }
 
 /** Pack centred pills on existing routes, spread parallel banks into one lane
@@ -84,7 +94,11 @@ function otherConnectorInk(route: ConnectorInk, other: ConnectorInk): readonly R
 export function placeSceneLinkLabels<T extends { readonly occurrence: string; readonly box: Rect; readonly leader?: readonly Vec2[] }>(
   labels: readonly T[], connectors: readonly LabelConnector[], shapes: readonly Rect[],
   margin: number, pillPadding: number,
-  options: { readonly limit?: Rect; readonly routeSpacing?: number; readonly nominalFrame?: Rect } = {},
+  options: {
+    readonly limit?: Rect | undefined;
+    readonly routeSpacing?: number | undefined;
+    readonly nominalFrame?: Rect | undefined;
+  } = {},
 ) {
   const { limit, routeSpacing = 0, nominalFrame } = options;
   const routes = new Map(connectors.map(connector => [connector.occurrence, connectorInk(connector)]));
@@ -850,63 +864,32 @@ function searchLabelClearance<T extends LabelBox>(
   const inside = (x: number, y: number): boolean => limit === undefined || (x >= limit.x &&
     (allowVerticalOverflow ? x <= rightmost : y >= limit.y &&
       x + box.width <= limit.x + limit.width && y + box.height <= limit.y + limit.height));
-  const padded = (x: number, y: number): Rect => ({ x: x - clearance, y: y - clearance, width: box.width + 2 * clearance, height: box.height + 2 * clearance });
   const startX = allowVerticalOverflow && limit !== undefined
     ? Math.min(Math.max(box.x, limit.x), rightmost) : box.x;
-  const candidates = [{ x: startX, y: box.y, cost: Math.abs(startX - box.x) }];
-  type Candidate = typeof candidates[number];
-  const compare = (a: Candidate, b: Candidate): number => a.cost - b.cost || a.y - b.y || a.x - b.x;
+  const pending = new LexHeap();
   const visited = new Set<string>([`${startX},${box.y}`]);
+  pending.push(Math.abs(startX - box.x), box.y, startX);
   const add = (x: number, y: number) => {
     if (!inside(x, y)) return;
     const key = `${x},${y}`;
     if (visited.has(key)) return;
     visited.add(key);
-    const candidate = { x, y, cost: Math.abs(x - box.x) + Math.abs(y - box.y) };
-    let index = candidates.length;
-    candidates.push(candidate);
-    while (index > 0) {
-      const parent = (index - 1) >> 1;
-      if (compare(candidates[parent]!, candidate) <= 0) break;
-      candidates[index] = candidates[parent]!;
-      index = parent;
-    }
-    candidates[index] = candidate;
+    pending.push(Math.abs(x - box.x) + Math.abs(y - box.y), y, x);
   };
-  // Expand only boundaries of obstacles actually hit. Coordinates come
-  // from a finite set of rectangle edges; no unbounded nudge loop or
-  // quadratic Cartesian grid is needed for dense scenes.
-  while (candidates.length > 0) {
-    // A min-heap preserves the exact cost/y/x order without sorting and
-    // shifting the entire frontier at every visited position.
-    const choice = candidates[0]!;
-    const last = candidates.pop()!;
-    if (candidates.length > 0) {
-      let index = 0;
-      while (2 * index + 1 < candidates.length) {
-        let child = 2 * index + 1;
-        if (child + 1 < candidates.length && compare(candidates[child + 1]!, candidates[child]!) < 0) child++;
-        if (compare(last, candidates[child]!) <= 0) break;
-        candidates[index] = candidates[child]!;
-        index = child;
-      }
-      candidates[index] = last;
-    }
-    const area = normaliseRect(padded(choice.x, choice.y));
-    const right = area.x + area.width, bottom = area.y + area.height;
-    const hitIndex = bounds.findIndex(obstacle => area.x < obstacle.x + obstacle.width && obstacle.x < right
-      && area.y < obstacle.y + obstacle.height && obstacle.y < bottom);
-    const hit = bounds[hitIndex];
+  while (pending.size > 0) {
+    const y = pending.peekLength();
+    const choice = { x: pending.pop(), y };
+    const area = normaliseRect(pad({ ...box, ...choice }, clearance));
+    const hit = bounds.find(obstacle => normalizedOverlap(area, obstacle));
     if (hit === undefined && inside(choice.x, choice.y)) {
       const placed = { ...box, x: choice.x, y: choice.y };
       bounds.push(normaliseRect(placed));
-      if (choice.cost === 0) return label;
+      if (choice.x === box.x && choice.y === box.y) return label;
       // Keep the route anchor and attach the last segment to the moved box.
       const anchor = label.leader?.at(-2);
       const leader = anchor === undefined ? undefined : [
         ...label.leader!.slice(0, -1),
-        { x: Math.max(placed.x, Math.min(anchor.x, placed.x + placed.width)),
-          y: Math.max(placed.y, Math.min(anchor.y, placed.y + placed.height)) },
+        clampToRect(anchor, placed),
       ];
       return { ...label, box: placed, ...(leader === undefined ? {} : { leader }) };
     }
