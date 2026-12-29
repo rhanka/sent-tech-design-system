@@ -102,17 +102,24 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   const folded = foldGraph({ ...prepared, links: prepared.links.filter((link) => known.has(link.from) && known.has(link.to)) }, collapsed, labels);
 
   // A component hangs under its activity, or is named in the footer of its card.
-  const attached = new Map<string, Card[]>();
-  for (const card of folded.cards) if (card.attach) attached.set(card.attach, [...(attached.get(card.attach) ?? []), card]);
-  const cards: Card[] = folded.cards.filter((card) => !card.attach).map(source => {
-    const item = adapter.id === "atlas" && source.pins?.participantKind !== undefined ? source : marked(source);
-    const named = item.title || !adapter.defaultGatewayTitle ? item : { ...item, title: labels.gateway(item.type) };
-    const base = adapter.prepare?.(named) ?? named;
-    const card = tables.has(base.id) ? { ...base, pins: { ...base.pins, fieldCount: labels.fieldCount } } : base;
-    const mine = attached.get(card.id);
-    if (!mine) return card;
-    return adapter.hang ? { ...card, pins: { ...card.pins, hung: true } } : { ...card, footer: card.footer ?? mine.map((item) => item.title).join(", ") };
-  });
+  const attachmentsOf = (items: readonly Card[]) => {
+    const attached = new Map<string, Card[]>();
+    for (const card of items) if (card.attach) attached.set(card.attach, [...(attached.get(card.attach) ?? []), card]);
+    return attached;
+  };
+  const prepareCards = (items: readonly Card[], attached: ReadonlyMap<string, Card[]>): Card[] =>
+    items.filter((card) => !card.attach).map(source => {
+      const item = adapter.id === "atlas" && source.pins?.participantKind !== undefined ? source : marked(source);
+      const named = item.title || !adapter.defaultGatewayTitle ? item : { ...item, title: labels.gateway(item.type) };
+      const base = adapter.prepare?.(named) ?? named;
+      const card = tables.has(base.id) ? { ...base, pins: { ...base.pins, fieldCount: labels.fieldCount } } : base;
+      const mine = attached.get(card.id);
+      if (!mine) return card;
+      return adapter.hang ? { ...card, pins: { ...card.pins, hung: true } } : { ...card, footer: card.footer ?? mine.map((item) => item.title).join(", ") };
+    });
+  const sceneCards = adapter.sizeScene?.(prepareCards(prepared.cards, attachmentsOf(prepared.cards)));
+  const attached = attachmentsOf(folded.cards);
+  const cards = prepareCards(folded.cards, attached).map(card => sceneCards?.get(card.id) ?? card);
   const card = new Map(cards.map((item) => [item.id, item]));
   const isOpen = (item: Card) => item.container === true && !tables.has(item.id) && containers.includes(item.id) && !collapsed.has(item.id);
   const sizes = new Map<string, CardSize>(cards.filter((item) => !isOpen(item)).map((item) => [item.id, adapter.measure(item, collapsed.has(item.id))]));

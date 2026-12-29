@@ -1,6 +1,6 @@
 import { isNarrowLayoutWidth } from "../layout/types.js";
 import { supportsAuthoredGeometry } from "../layout/authoredSupport.js";
-import { implicitTitle } from "../layout/persistablePresentation.js";
+import { implicitTitle, inheritedAnatomy } from "../layout/persistablePresentation.js";
 import { entityVerdict } from "../visibility.js";
 import { archimateCaptions } from "./archimateLabels.js";
 import { isArchimateDocument, withArchimateMetrics } from "../layout/archimateGeometry.js";
@@ -321,7 +321,8 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
    */
   const withViewAnatomy = <T extends { readonly anatomy?: DiagramAnatomy; readonly align?: "left" | "center" }>(id: string, entry: T): T => {
     const anatomy = diagramAnatomyOf(presentation, view, id);
-    const resolved = entry.anatomy === undefined && anatomy === "v2" ? { ...entry, anatomy } : entry;
+    const resolved = entry.anatomy === undefined && anatomy === "v2"
+      ? { ...entry, anatomy, [inheritedAnatomy]: true } : entry;
     // View-level centring applies only when explicitly requested on compact v2 anatomy.
     if (resolved.anatomy !== "v2" && resolved.align === "center") {
       const { align: _ignored, ...rest } = resolved;
@@ -648,6 +649,7 @@ export interface SceneNodeModel {
   readonly rect: Rect;
   readonly z?: number;
   readonly presentation?: SceneEntityPresentation;
+  readonly fullSizeCard?: true;
   /** Distance up to the preceding band on this column grid. */
   readonly columnRise?: number;
   /** Text of a node with no card form (L-R12 label) or of a legend key. */
@@ -1024,7 +1026,9 @@ export function resolveSceneAtZoom(
     return tokenEntry?.token;
   };
   const nodes: SceneNodeModel[] = rawNodes.map((node) => {
-    const presentation = resolved.presentation.entities[node.occurrence];
+    const entry = resolved.presentation.entities[node.occurrence];
+    const fullSizeCard = entry?.form === "card" && result.fullSizeCards?.[node.occurrence] === true;
+    const presentation = fullSizeCard ? { ...entry, anatomy: "v1" as const, align: "left" as const } : entry;
     const form = presentation?.form;
     const titled = presentation?.text.title !== undefined && presentation.text.title !== "";
     const entity = input.document.entities[node.entity];
@@ -1108,6 +1112,7 @@ export function resolveSceneAtZoom(
       occurrence: node.occurrence,
       entity: node.entity,
       kind,
+      ...(fullSizeCard ? { fullSizeCard: true as const } : {}),
       ...(previousBand ? { columnRise: node.rect.y - previousBand.rect.y - previousBand.rect.height } : {}),
       ...(foldOccurrence === node.occurrence ? {} : { foldOccurrence }),
       collapsed: (kind === "zone" || kind === "erd" || (kind === "card" && input.foldableCards === true)) && isCollapsed,

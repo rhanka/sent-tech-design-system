@@ -213,7 +213,27 @@ function stripPlan(card: Card, box: Size, label: string | undefined): CardPlan {
 /** View cards use the compact anatomy and show all their text; an engine scene keeps the choices of its author. */
 const own = (card: Card): Card => (pin(card, "native") === true ? card : { ...card, pins: { completeText: true, anatomy: "v2", ...card.pins } });
 
-export const atlas: NotationAdapter = {
+function sizeScene(cards: readonly Card[]): ReadonlyMap<string, Card> {
+  const leaves = cards.filter(card => !card.container && !card.authored && !card.junctionFor && !card.rows &&
+    !isTable(card) && card.pins?.size === undefined && card.pins?.anatomy === undefined &&
+    card.pins?.fixed === undefined && card.pins?.band !== true && card.pins?.native !== true &&
+    (card.pins?.plain === true || !STEP.has(card.type)));
+  const fits = (card: Card) => {
+    const props = leafProps(card, undefined);
+    const geometry = anatomyCardGeometry(props.anatomy);
+    const { box, diagnostics } = layoutCard(props, cardMeasure);
+    return box.width === geometry.width && box.height === geometry.height &&
+      !diagnostics.some(diagnostic => diagnostic.code === "card-overflow");
+  };
+  if (leaves.every(card => fits(own(card)))) return new Map();
+  const { width, height } = anatomyCardGeometry("v1");
+  return new Map(leaves.map(card => {
+    const full = { ...card, pins: { ...own(card).pins, anatomy: "v1", size: { width, height } } };
+    return [card.id, fits(full) ? full : { ...full, pins: { ...full.pins, completeText: false } }];
+  }));
+}
+
+const atlasAdapter: NotationAdapter = {
   defaultGatewayTitle: true,
   id: "atlas", gap: 18, maxDisplayScale: DEFAULT_MAX_DISPLAY_SCALE,
   measure(card, folded) {
@@ -264,6 +284,8 @@ export const atlas: NotationAdapter = {
   arrows: (links) => drawArrows(links, ({ link }) => plainStyle(link)),
   label: plainLabel,
 };
+
+export const atlas: NotationAdapter = { ...atlasAdapter, sizeScene };
 
 /** A stack uses CSS pixels at actual size. Reserve separate columns for the
  * marker and fold control so neither can cover a wrapped line. */
@@ -316,7 +338,7 @@ export function stackedAtlas(graph: Graph, width: number): NotationAdapter {
     return parent ? Math.max(120, widthOf(parent) - 2 * padding) : Math.floor(width);
   }
   return {
-    ...atlas, maxDisplayScale: 1,
+    ...atlasAdapter, maxDisplayScale: 1,
     measure(card) {
       const width = widthOf(card);
       return { width, height: compactStep(card, width).height };

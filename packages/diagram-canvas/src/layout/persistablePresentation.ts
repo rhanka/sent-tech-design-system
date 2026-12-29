@@ -2,6 +2,8 @@ import { isPresentationContractV2Pin, type DiagramPresentation, type RelationPre
 
 /** Keep the derived compact-card default out of the closed @1 schema. */
 export const implicitTitle = Symbol();
+/** Distinguish a resolved view default from an occurrence's own anatomy. */
+export const inheritedAnatomy = Symbol();
 
 /**
  * Strip transient canvas-only stamps (`anatomy`, `depth`, `depthParityStart`,

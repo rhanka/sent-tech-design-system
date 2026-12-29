@@ -152,6 +152,8 @@ export interface NotationAdapter {
   readonly maxDisplayScale: number;
   readonly defaultGatewayTitle?: boolean;
   prepare?(card: Card): Card;
+  /** Apply scene-wide sizing using the full set of cards before folding. */
+  sizeScene?(cards: readonly Card[]): ReadonlyMap<string, Card>;
   /** Reconcile outlines once neighbours are known, before building the ordered shape tree. */
   finish?(card: Card, box: Rect, plan: CardPlan, cards: readonly Card[], boxes: ReadonlyMap<string, Rect>): CardPlan;
   /** Room between two open containers of the same row or column. */

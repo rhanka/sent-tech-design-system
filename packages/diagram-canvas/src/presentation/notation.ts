@@ -253,8 +253,9 @@ export function sceneElement(
     ...(projected.kind === "card" ? projected.props : { entityId: node.entity, title: node.text, body: [] }),
     ...paint,
     autoSize: true,
+    ...(node.fullSizeCard ? { completeText: false } : {}),
     ...(folds ? { collapsed, toggle: { collapsed, label: label(node.text), onToggle: () => context.onToggle?.(node) } } : {}),
-    ...(supportsAuthoredGeometry && fixed ? { fixedSize: node.rect } : {}),
+    ...(supportsAuthoredGeometry && (fixed || node.fullSizeCard) ? { fixedSize: node.rect } : {}),
     height: node.rect.height,
     measure: context.measureFor(false),
   } };

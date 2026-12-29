@@ -1,12 +1,58 @@
 import { describe, expect, it } from "vitest";
-import { createDocument, documentRef, entityRef, text, type SemanticDocument } from "@sentropic/diagram-core";
+import { createDocument, documentRef, entityRef, occurrenceRef, text, type SemanticDocument } from "@sentropic/diagram-core";
 import { processStageFixture6 } from "../../test-support/processStageFixtures.js";
 import { planView, serializeView, viewNotations, type Graph, type Shape } from "../../src/views/index.js";
 import { DiagramViewHost } from "../../src/views/host.js";
 import { stressGraph, viewFixtures } from "../../src/views/fixtures/index.js";
+import { convertR7Scene } from "../../src/r7Scene.js";
+import { cardLineMeasurer } from "../../src/presentation/diagramCardModel.js";
+import { shippedSceneBindings, shippedSceneRegistry } from "../../src/presentation/diagramSceneModel.js";
+import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 
 const options = { title: "Test", prefix: "one-" };
 const flat = (s: Shape): Shape[] => [s, ...(s.children ?? []).flatMap(flat)];
+
+it("uses one implicit Atlas card size even when the longest title is folded away", async () => {
+  const longTitle = "Coordination interservices des demandes urgentes";
+  const draw = async (title: string, collapsed: string[] = []) => {
+    const plan = await planView({ links: [], cards: [
+      { id: "group", type: "node", title: "Group" },
+      { id: "long", type: "node", title, parent: "group" },
+      { id: "store", type: "node", title: "Store" },
+      { id: "archive", type: "node", title: "Archive" },
+      { id: "explicit", type: "node", title: "Pinned", pins: { size: { width: 390, height: 170 } } },
+    ] }, { ...options, layout: "architecture", notation: "atlas", collapsed });
+    return Object.fromEntries(plan.facts.boxes.map(({ id, rect: { width, height } }) => [id, { width, height }]));
+  };
+  const full = { width: 460, height: 200 };
+  const explicit = { width: 390, height: 170 };
+  expect(await draw(longTitle)).toMatchObject({ long: full, store: full, archive: full, explicit });
+  const folded = await draw(longTitle, ["group"]);
+  expect(folded).toMatchObject({ store: full, archive: full, explicit });
+  expect(folded.long).toBeUndefined();
+  const compact = { width: 352, height: 154 };
+  expect(await draw("Desk")).toMatchObject({ long: compact, store: compact, archive: compact, explicit });
+
+  const { document, view, presentation } = convertR7Scene({
+    schema: "r7-scene/1", id: "uniform", links: [],
+    zones: [{ id: "group", title: "Group", x: 0, y: 0, w: 560, h: 460 }],
+    cards: [
+      { id: "long", zone: "group", title: longTitle, x: 40, y: 170 },
+      { id: "store", title: "Store", x: 600, y: 0 },
+      { id: "pinned", title: "Pinned", x: 1100, y: 0 },
+    ],
+  });
+  const drawMeasured = (collapsed: ReturnType<typeof occurrenceRef>[]) => {
+    const { scene } = renderSceneSvg({
+      document, presentation, collapsed, measureLines: cardLineMeasurer(),
+      registry: shippedSceneRegistry, bindings: shippedSceneBindings, targetWidth: 1440,
+      view: { ...view, presentation: { ...view.presentation, anatomy: "v2", entityAnatomy: { "occurrence:e.pinned": "v2" } } },
+    });
+    return Object.fromEntries(scene.nodes.map(({ occurrence, rect: { width, height } }) => [occurrence, { width, height }]));
+  };
+  expect(drawMeasured([])).toMatchObject({ "occurrence:e.long": full, "occurrence:e.store": full, "occurrence:e.pinned": compact });
+  expect(drawMeasured([occurrenceRef("e.group")])).toMatchObject({ "occurrence:e.store": full, "occurrence:e.pinned": compact });
+});
 
 it("clears the committed drawing when the next scene fails to render", () => {
   const host = new DiagramViewHost(() => {});
