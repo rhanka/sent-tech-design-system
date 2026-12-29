@@ -677,9 +677,14 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
       const box = rect(label);
       for (const [index, path] of paths.entries()) {
         if (label.hasAttribute('data-on-route') && label.dataset.sceneLabel === edges[index]!.getAttribute('data-scene-edge')) {
+          const repaired = label.hasAttribute('data-repaired-label');
           const x = box.x + box.width / 2, y = box.y + box.height / 2;
           expect(path.slice(1).some((b, j) => {
             const a = path[j]!;
+            if (repaired && a.x === b.x) return a.x >= box.x && a.x <= box.x + box.width
+              && Math.min(a.y, b.y) < box.y && Math.max(a.y, b.y) > box.y + box.height;
+            if (repaired && a.y === b.y) return a.y >= box.y && a.y <= box.y + box.height
+              && Math.min(a.x, b.x) < box.x && Math.max(a.x, b.x) > box.x + box.width;
             return Math.abs(Math.hypot(a.x - x, a.y - y) + Math.hypot(b.x - x, b.y - y) - Math.hypot(a.x - b.x, a.y - b.y)) < .001;
           })).toBe(true);
           continue;

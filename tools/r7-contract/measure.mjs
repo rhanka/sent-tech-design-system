@@ -179,7 +179,11 @@ export function measure({ name, width, folded }, { scene, result }, paint, check
           && end.y >= box.y - 1e-6 && end.y <= box.y + box.height + 1e-6;
         assert.ok(touchesPill && !obstacles.some(rect => clip(rect, start, end)), id + ' leader clearance');
       } else {
-        assert.ok(model.onRoute && p.slice(1).some((b, i) => clip(box, p[i], b)), id + ' L-1');
+        const mid = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        assert.ok(model.onRoute && p.slice(1).some((b, i) => {
+          const a = p[i];
+          return model.repaired ? clip(box, a, b) : near(distance(a, mid) + distance(mid, b), distance(a, b));
+        }), id + ' L-1');
       }
       assert.ok(!obstacles.some(rect => hits(rect, box)), id + ' occluded');
     }

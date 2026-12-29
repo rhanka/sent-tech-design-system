@@ -50,6 +50,7 @@ function measure() {
       return {
         id: element.dataset.sceneLabel ?? element.textContent,
         isEdgeLabel: element.hasAttribute('data-scene-label'),
+        repaired: element.hasAttribute('data-repaired-label'),
         carrier: portrait ? element.dataset.sceneLabel : undefined,
         ...(!portrait && !processConnectors && element.matches(r7LinkLabel) ? {
           r7LinkLabel: true,
@@ -647,9 +648,15 @@ function check(state, scene, viewportWidth) {
       assert.ok(segmentDistance(pill, leader.end, leader.end) <= epsilon, `label ${id} leader must reach its pill`);
       continue;
     }
-    assert.ok(own.segments.some(([a, b]) => (a.x === b.x || a.y === b.y)
-      && segmentInterval(pill, a, b) !== undefined),
-    `label ${id} must touch a straight visible run of its connector`);
+    const x = (pill.left + pill.right) / 2, y = (pill.top + pill.bottom) / 2;
+    assert.ok(own.segments.some(([a, b]) => {
+      if (a.x !== b.x && a.y !== b.y) return false;
+      if (!pill.repaired) return segmentDistance({ left: x, right: x, top: y, bottom: y }, a, b) <= epsilon;
+      const interval = segmentInterval(pill, a, b);
+      if (!interval) return false;
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      return Math.min(interval[0], 1 - interval[1]) * length + epsilon >= state.clearance;
+    }), `label ${id} must sit on a straight visible run of its connector`);
     centres.set(id, own);
   }
   for (const label of state.labels) {
