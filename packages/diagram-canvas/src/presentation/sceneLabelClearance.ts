@@ -591,18 +591,6 @@ export function blockedLabelLeader(
     || leaderObstacles(route, routes, shapes).some(box => polylineIntersectsRect(leader, box));
 }
 
-function leavesVisibleShaft(points: readonly Vec2[], box: Rect, margin: number): boolean {
-  const fits = straightRuns(points).some(({ horizontal, axis, lo, hi }) => {
-    const start = horizontal ? box.x : box.y;
-    const end = start + (horizontal ? box.width : box.height);
-    const cross = horizontal ? box.y : box.x;
-    return lo + margin <= start && end <= hi - margin
-      && (lo === hi || Math.max(lo, start) < Math.min(hi, end))
-      && axis >= cross && axis <= cross + (horizontal ? box.height : box.width);
-  });
-  return fits && polylineLength(points, box) <= polylineLength(points) / 2;
-}
-
 function subtractTrack(ranges: readonly (readonly [number, number])[], start: number, end: number): [number, number][] {
   const remaining: [number, number][] = [];
   for (const [lo, hi] of ranges) {
@@ -634,29 +622,42 @@ function combBranches(route: LabelRoute, other: LabelRoute): Rect[] {
 /** Seat a repaired pill using only the already-painted connector geometry. */
 export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence: string; readonly onRoute?: true }>(
   choices: readonly T[], route: LabelRoute, routes: readonly LabelRoute[], shapes: readonly Rect[],
-  zoom: number, cornerRadius: number, minClearance: number, fallback: boolean,
-  headsAndPills: readonly Rect[],
+  zoom: number, cornerRadius: number, minClearance: number,
+  headsAndPills: readonly Rect[], retained = false,
 ): T | undefined {
   const neighbours = routes.filter(other => other !== route);
-  const foreign = neighbours.flatMap(other => routeBounds(other.points, cornerRadius, other.extraMargin));
+  const neighbourInk = neighbours.map(other => routeBounds(other.points, cornerRadius, other.extraMargin));
+  const foreign = neighbourInk.flat();
   const own = routeBounds(route.points, cornerRadius, route.extraMargin);
   const pack = (box: Rect, path: readonly Vec2[], obstacles: readonly Rect[], clearance: number,
     accepts?: (box: Rect) => boolean, centered = true) =>
     placePackedLabel({ id: route.occurrence, route: path, size: box, centered },
       obstacles, [], clearance, clearance, accepts)?.box;
-  const onRouteInk = route.combCarrier === undefined ? foreign : neighbours.flatMap(other =>
-    route.combCarrier === other.combCarrier ? combBranches(route, other)
-      : routeBounds(other.points, cornerRadius, other.extraMargin));
+  const onRouteInk = route.combCarrier === undefined ? foreign : neighbours.flatMap((other, i) =>
+    route.combCarrier === other.combCarrier ? combBranches(route, other) : neighbourInk[i]!);
   // Heads and pills are also in shapes. In the relaxed R7 pass they need extra padding.
-  const protectedBoxes = route.leaderClearance === undefined ? [] : headsAndPills;
-  const protectedClearance = Math.max(5, minClearance);
-  const obstacles = [...shapes, ...padBoxes(protectedBoxes, protectedClearance - minClearance), ...onRouteInk];
-  const relaxedBlockers = [...shapes, ...padBoxes(protectedBoxes, protectedClearance - 0.25)];
-  const leavesInk = (box: Rect) => leavesVisibleShaft(route.paintPoints, box, minClearance);
+  const protect = (clearance: number) => route.leaderClearance === undefined ? shapes
+    : shapes.concat(padBoxes(headsAndPills, Math.max(5, minClearance) - clearance));
+  const obstacles = protect(minClearance).concat(onRouteInk);
+  const relaxedBlockers = protect(0.25);
+  const runs = straightRuns(route.paintPoints);
+  const halfShaft = polylineLength(route.paintPoints) / 2;
+  const leavesInk = (box: Rect) => runs.some(({ horizontal, axis, lo, hi }) => {
+    const start = horizontal ? box.x : box.y;
+    const end = start + (horizontal ? box.width : box.height);
+    const cross = horizontal ? box.y : box.x;
+    return lo + minClearance <= start && end <= hi - minClearance
+      && axis >= cross && axis <= cross + (horizontal ? box.height : box.width);
+  }) && polylineLength(route.paintPoints, box) <= halfShaft;
   const seatShaft = (clearance: number, blockers: readonly Rect[], slide = false) => {
     for (const choice of choices) {
-      const box = (slide ? undefined : pack(choice.box, route.paintPoints, blockers, clearance, leavesInk))
-        ?? (clearance === minClearance || slide ? pack(choice.box, route.paintPoints, blockers, clearance, leavesInk, false) : undefined);
+      // No translation can fit the pill if every visible run is too short.
+      if (!runs.some(({ horizontal, lo, hi }) => {
+        const span = horizontal ? choice.box.width : choice.box.height;
+        return span <= Math.min(hi - lo - 2 * minClearance, halfShaft) + 1e-6;
+      })) continue;
+      const box = (!slide && pack(choice.box, route.paintPoints, blockers, clearance, leavesInk))
+        || pack(choice.box, route.paintPoints, blockers, clearance, leavesInk, false);
       if (box) return { ...choice, box, onRoute: true as const };
     }
     return undefined;
@@ -671,34 +672,41 @@ export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence:
     let bestGap = limit / zoom + 1e-6;
     for (const choice of choices) {
       const { width, height } = choice.box;
-      for (const { horizontal, axis, lo: start, hi: end } of straightRuns(route.paintPoints)) {
+      for (const { horizontal, axis, lo: start, hi: end } of runs) {
         const across = horizontal ? height / 2 : width / 2;
-        const band = (box: Rect) => horizontal ? [box.y, box.y + box.height] as const : [box.x, box.x + box.width] as const;
+        const [along, cross, length, depth] = horizontal
+          ? ["x", "y", "width", "height"] as const : ["y", "x", "height", "width"] as const;
+        const point = (at: number, normal: number) => horizontal ? { x: at, y: normal } : { x: normal, y: at };
+        const span = horizontal ? width : height;
+        const local = blockers.filter(box => box[along] < end + span && box[along] + box[length] > start - span);
+        const tracks = leaderBlockers.filter(box => box[along] - 0.25 < end && box[along] + box[length] + 0.25 > start);
         for (const side of [-1, 1]) {
-          const gaps = [startGap, ...blockers.map(box => {
-            const [lo, hi] = band(box);
-            return (side > 0 ? hi - axis : axis - lo) + 0.5;
-          }).filter(gap => gap > startGap && gap < bestGap).sort((left, right) => left - right)];
-          gapsLoop: for (const gap of gaps) {
+          const gaps = new Set([startGap]);
+          for (const box of local) {
+            const gap = (side > 0 ? box[cross] + box[depth] - axis : axis - box[cross]) + 0.5;
+            if (gap > startGap && gap < bestGap) gaps.add(gap);
+          }
+          const enters = (box: Rect) => side > 0 ? box[cross] - axis : axis - box[cross] - box[depth];
+          const cuts = tracks.filter(box => enters(box) + box[depth] >= 0).sort((a, b) => enters(a) - enters(b));
+          let spans: [number, number][] = start < end ? [[start, end]] : [];
+          let cut = 0;
+          gapsLoop: for (const gap of [...gaps].sort((left, right) => left - right)) {
             if (gap >= bestGap) break;
+            // Increasing the gap can only take away possible leader anchors.
+            while (cuts[cut] && enters(cuts[cut]!) <= gap && spans.length) {
+              const box = cuts[cut++]!;
+              const left = box[along] - 0.25;
+              spans = subtractTrack(spans, left, left + box[length] + 0.5);
+            }
+            if (!spans.length) break;
             const endAxis = axis + side * gap;
             const labelAxis = endAxis + side * across;
-            const along = ({ x, y }: Vec2) => horizontal ? x : y;
-            const point = (at: number, cross: number) => horizontal ? { x: at, y: cross } : { x: cross, y: at };
-            const lower = Math.min(axis, endAxis), upper = Math.max(axis, endAxis);
-            let spans: [number, number][] = start < end ? [[start, end]] : [];
-            for (const blocker of leaderBlockers) {
-              const [lo, hi] = band(blocker);
-              if (lo > upper || hi < lower) continue;
-              const left = along(blocker) - 0.25;
-              spans = subtractTrack(spans, left, left + (horizontal ? blocker.width : blocker.height) + 0.5);
-            }
-            for (const slide of [0, (horizontal ? width : height) / 2 - 0.25]) {
+            for (const slide of [0, span / 2 - 0.25]) {
               for (const [lo, hi] of spans) {
                 const box = pack(choice.box,
-                  [point(lo - slide, labelAxis), point(hi + slide, labelAxis)], blockers, 0.25);
+                  [point(lo - slide, labelAxis), point(hi + slide, labelAxis)], local, 0.25);
                 if (!box) continue;
-                const anchor = Math.max(lo, Math.min(along(rectCenter(box)), hi));
+                const anchor = Math.max(lo, Math.min(rectCenter(box)[along], hi));
                 best = { ...choice, box, leader: [point(anchor, axis), point(anchor, endAxis)] };
                 bestGap = gap;
                 break gapsLoop;
@@ -711,24 +719,21 @@ export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence:
     return best;
   };
   const paddedInk = [...relaxedBlockers, ...padBoxes(foreign, minClearance), ...own];
-  let clear = beside(40, paddedInk);
-  if (route.leaderClearance === undefined) {
-    const clearGap = clear ? polylineLength(clear.leader) * zoom : 40;
-    if (clearGap > 8) clear = beside(clearGap, [...relaxedBlockers, ...own]) ?? clear;
+  let clear = route.leaderClearance === undefined ? beside(40, [...relaxedBlockers, ...own]) : undefined;
+  // A short callout with full shaft clearance takes precedence.
+  if (route.leaderClearance !== undefined || (clear && polylineLength(clear.leader) * zoom <= 8)) {
+    clear = beside(clear ? 8 : 40, paddedInk) ?? clear;
   }
-  if (clear) return clear;
-  if (fallback) {
-    const placed = seatShaft(0.25, [...relaxedBlockers, ...onRouteInk])
-      ?? attachPortraitLabels(choices.slice(0, 1), routes, relaxedBlockers, 0.25, cornerRadius, undefined, true)[0];
-    if (placed && !protectedBoxes.some(box => rectsIntersect(box, pad(placed.box, protectedClearance)))) return placed;
-  }
+  if (clear || !retained) return clear;
+  const [callout] = attachPortraitLabels(choices.slice(0, 1), routes, relaxedBlockers, minClearance, cornerRadius, undefined, "clear");
+  if (callout?.leader && !shapes.some(box => rectsIntersect(box, callout.box))) return callout;
 }
 
 /** Keep portrait pills on their carrier where there is room for the pill and
  * visible shaft. A leader joins a nearby clear pill to a crowded carrier. */
 export function attachPortraitLabels<T extends LabelBox & { readonly occurrence: string }>(
   labels: readonly T[], routes: readonly LabelRoute[], shapes: readonly Rect[],
-  clearance: number, cornerRadius: number, limit?: Rect, requireLeader = false,
+  clearance: number, cornerRadius: number, limit?: Rect, requireLeader: boolean | "clear" = false,
 ): T[] {
   const obstacles = shapes.map(normaliseRect);
   const routeObstacles = routes.map(route => routeBounds(route.points, cornerRadius, route.extraMargin));
@@ -785,6 +790,7 @@ export function attachPortraitLabels<T extends LabelBox & { readonly occurrence:
       const gap = segmentDistance(anchor, end);
       const path = [anchor, end];
       const crossesObstacle = foreign.some(shape => polylineIntersectsRect(path, shape));
+      if (requireLeader === "clear" && crossesObstacle) continue;
       if ((crossesObstacle && !obstructed) || (crossesObstacle === obstructed && gap >= distance)) continue;
       distance = gap;
       obstructed = crossesObstacle;

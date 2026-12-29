@@ -10,8 +10,7 @@ export const DEFAULT_EDGE_CORNER_RADIUS = 16;
 const EPSILON = 1e-6;
 
 export function cleanPathCoordinate(value: number): number {
-  const rounded = Number(value.toPrecision(12));
-  return rounded === 0 ? 0 : rounded;
+  return Number(value.toPrecision(12));
 }
 
 /**
@@ -19,24 +18,22 @@ export function cleanPathCoordinate(value: number): number {
  * points while preserving the exact first and last dock coordinates.
  */
 export function simplifyElbowPoints(points: readonly Vec2[]): Vec2[] {
-  if (points.length <= 1) return points.map((p) => ({ x: p.x, y: p.y }));
-  const dedup: Vec2[] = [{ x: points[0]!.x, y: points[0]!.y }];
+  if (points.length <= 1) return [...points];
+  const dedup = [points[0]!];
   for (let i = 1; i < points.length; i += 1) {
     const point = points[i]!;
     const prev = dedup[dedup.length - 1]!;
     if (Math.hypot(point.x - prev.x, point.y - prev.y) > EPSILON) {
-      dedup.push({ x: point.x, y: point.y });
+      dedup.push(point);
     }
   }
   if (dedup.length === 1) {
     // All input points coincided: preserve degenerate 2-point dock contact.
-    const last = points[points.length - 1]!;
-    dedup.push({ x: last.x, y: last.y });
+    dedup.push(points.at(-1)!);
     return dedup;
   }
   // Keep exact terminal dock point even when the final step was sub-epsilon.
-  const end = points[points.length - 1]!;
-  dedup[dedup.length - 1] = { x: end.x, y: end.y };
+  dedup[dedup.length - 1] = points.at(-1)!;
 
   if (dedup.length <= 2) return dedup;
   const simplified: Vec2[] = [dedup[0]!];
@@ -99,23 +96,35 @@ export function connectorPath(
   cornerRadius: number = DEFAULT_EDGE_CORNER_RADIUS,
   endTrim = 0,
 ): string {
-  if (points.length < 2) return "";
+  const parts: string[] = [];
+  walkConnector(points, cornerRadius, endTrim, (point, control) => {
+    parts.push(control ? `Q${coordinatePair(control)} ${coordinatePair(point)}`
+      : `${parts.length ? "L" : "M"}${coordinatePair(point)}`);
+  });
+  return parts.join(" ");
+}
+
+function walkConnector(
+  points: readonly Vec2[], cornerRadius: number, endTrim: number,
+  emit: (point: Vec2, control?: Vec2) => void,
+): void {
+  if (points.length < 2) return;
   const simplified = simplifyElbowPoints(points);
   const safeRadius = Number.isFinite(cornerRadius) && cornerRadius > 0 ? cornerRadius : 0;
   let cursor = simplified[0]!;
-  const parts = [`M${coordinatePair(cursor)}`];
+  emit(cursor);
 
   for (let i = 1; i < simplified.length - 1; i += 1) {
     const corner = simplified[i]!;
     const bend = roundedBend(simplified[i - 1]!, corner, simplified[i + 1]!, safeRadius);
     if (bend === undefined) {
-      parts.push(`L${coordinatePair(corner)}`);
+      emit(corner);
       cursor = corner;
       continue;
     }
 
-    if (segmentDistance(bend.enter, cursor) > EPSILON) parts.push(`L${coordinatePair(bend.enter)}`);
-    parts.push(`Q${coordinatePair(corner)} ${coordinatePair(bend.exit)}`);
+    if (segmentDistance(bend.enter, cursor) > EPSILON) emit(bend.enter);
+    emit(bend.exit, corner);
     cursor = bend.exit;
   }
 
@@ -132,8 +141,7 @@ export function connectorPath(
       finalY = end.y - (legDy / legLen) * safeTrim;
     }
   }
-  parts.push(`L${coordinatePair({ x: finalX, y: finalY })}`);
-  return parts.join(" ");
+  emit({ x: finalX, y: finalY });
 }
 
 /**
@@ -203,5 +211,12 @@ export function parseConnectorPath(d: string): readonly Vec2[] {
 
 /** Sample the same rounded and shortened path the SVG painter emits. */
 export function paintedConnectorPoints(points: readonly Vec2[], radius: number, pullback?: number): readonly Vec2[] {
-  return parseConnectorPath(connectorPath(points, radius, pullback));
+  const samples: Vec2[] = [];
+  const round = ({ x, y }: Vec2) => ({ x: cleanPathCoordinate(x), y: cleanPathCoordinate(y) });
+  walkConnector(points, radius, pullback ?? 0, (point, control) => {
+    const end = round(point);
+    if (control) samples.push(quadraticMidpoint(samples.at(-1)!, round(control), end));
+    samples.push(end);
+  });
+  return samples;
 }

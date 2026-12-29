@@ -26,6 +26,7 @@ import type { Rect, Vec2 } from "./transform.js";
 
 /** A rectangle with non-negative extents spanning the same area. */
 export function normaliseRect(rect: Rect): Rect {
+  if (rect.width >= 0 && rect.height >= 0) return rect;
   const x = rect.width < 0 ? rect.x + rect.width : rect.x;
   const y = rect.height < 0 ? rect.y + rect.height : rect.y;
   return { x, y, width: Math.abs(rect.width), height: Math.abs(rect.height) };
@@ -160,18 +161,12 @@ export function polylineLength(points: readonly Vec2[] = [], within?: Rect): num
 /** Fraction of a segment in a normalized rectangle, or -1 if disjoint. */
 export function segmentRectFraction(a: Vec2, b: Vec2, box: Rect, padding = 0): number {
   const dx = b.x - a.x, dy = b.y - a.y;
-  let low = 0, high = 1;
-  for (const [p, q] of [
-    [-dx, a.x - box.x + padding], [dx, box.x + box.width + padding - a.x],
-    [-dy, a.y - box.y + padding], [dy, box.y + box.height + padding - a.y],
-  ] as const) {
-    if (p === 0) {
-      if (q < 0) return -1;
-    } else if (p < 0) low = Math.max(low, q / p);
-    else high = Math.min(high, q / p);
-    if (low > high) return -1;
-  }
-  return high - low;
+  const left = box.x - a.x - padding, right = box.x + box.width + padding - a.x;
+  const top = box.y - a.y - padding, bottom = box.y + box.height + padding - a.y;
+  if ((!dx && (left > 0 || right < 0)) || (!dy && (top > 0 || bottom < 0))) return -1;
+  const low = Math.max(0, dx ? (dx > 0 ? left : right) / dx : 0, dy ? (dy > 0 ? top : bottom) / dy : 0);
+  const high = Math.min(1, dx ? (dx > 0 ? right : left) / dx : 1, dy ? (dy > 0 ? bottom : top) / dy : 1);
+  return high < low ? -1 : high - low;
 }
 
 export function polylineIntersectsRect(points: readonly Vec2[], rect: Rect, segmentPadding = 0): boolean {

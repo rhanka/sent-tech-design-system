@@ -39,13 +39,15 @@ it("clears plain connector elbows with zero radius", () => {
   expect(clear.mock.calls[0]?.[4]).toBe(0);
 });
 
-function resolveRepairs(withPendingLabel: boolean, reserveLeader = false) {
+function resolveRepairs(withPendingLabel: boolean, reserveLeader = false, crossingMarker = false) {
   const { input, result } = legacyScene();
   const relationOccurrences = { ...result.view.relationOccurrences };
   const a = Object.values(relationOccurrences).find(relation => relation.relation === "relation:r-solid")!;
   const b = Object.values(relationOccurrences).find(relation => relation.relation === "relation:r-emph")!;
   relationOccurrences[a.id] = { ...a, waypoints: [{ x: 0, y: -1000 }, { x: 200, y: -1000 }] };
-  relationOccurrences[b.id] = { ...b, waypoints: [{ x: 99, y: -1060 }, { x: 101, y: -1058 }] };
+  relationOccurrences[b.id] = { ...b, waypoints: crossingMarker
+    ? [{ x: 100, y: -1050 }, { x: 100, y: -1000 }]
+    : [{ x: 99, y: -1060 }, { x: 101, y: -1058 }] };
   const oldB = { x: 80, y: reserveLeader ? -965 : -1010, width: 40, height: 20 };
   vi.spyOn(clearance, "clearSceneLabels").mockImplementation(labels => [a.id, b.id].flatMap(id => {
     const raw = labels.find(label => (label as SceneLabelModel).occurrence === id);
@@ -71,6 +73,12 @@ it("drops the old leader when a live-font repair seats the pill on its shaft", (
   expect(repaired?.leader).toBeUndefined();
 });
 
+it("keeps a legacy SVG marker clear when moving a pill onto its shaft", () => {
+  const { labels: [repaired] } = resolveRepairs(false, false, true);
+  expect(repaired?.lines).toEqual(["sync"]);
+  expect(rectsIntersect(repaired!.box, { x: 94.75, y: -1009.45, width: 10.5, height: 10.5 })).toBe(false);
+});
+
 it("keeps a pending label's old box clear when its repair fails", () => {
   const { labels: [repaired, unchanged], oldB } = resolveRepairs(true);
   expect(repaired?.lines).toEqual(["sync"]);
@@ -92,14 +100,14 @@ const choice = { occurrence: route.occurrence, box: { x: 0, y: 0, width: 60, hei
 const blockers = [{ x: 0, y: -10, width: 69, height: 20 }, { x: 131, y: -10, width: 15, height: 20 }];
 
 it("allows a repair near cards at its full measured width", () => {
-  const placed = clearance.placeFixedRouteLabel([choice], route, [route], blockers, 1, 0, 5, true, []);
+  const placed = clearance.placeFixedRouteLabel([choice], route, [route], blockers, 1, 0, 5, []);
   expect(placed).toMatchObject({ onRoute: true, box: { width: 60 } });
 });
 
 it.each([["pill", blockers[0]!], ["arrowhead", blockers[1]!]] as const)(
   "keeps five pixels from a nearby %s",
   (_, blocker) => {
-    const placed = clearance.placeFixedRouteLabel([choice], route, [route], blockers, 1, 0, 5, true, [blocker]);
+    const placed = clearance.placeFixedRouteLabel([choice], route, [route], blockers, 1, 0, 5, [blocker]);
     expect(placed).toBeDefined();
     const { x, y, width, height } = placed!.box;
     const padded = { x: x - 5, y: y - 5, width: width + 10, height: height + 10 };

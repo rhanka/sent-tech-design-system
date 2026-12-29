@@ -1,4 +1,4 @@
-// From the worktree: node scripts/diagram-view/label-compare.mjs [--seed SCENE_SEED]
+// From the worktree: node scripts/diagram-view/label-compare.mjs [--seed SCENE_SEED ...]
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -9,9 +9,9 @@ const root = resolve(import.meta.dirname, "../..");
 const source = "packages/diagram-canvas/src";
 const baseSeed = 561009;
 const sceneCount = 400;
-const { values: { seed: replay } } = parseArgs({ options: { seed: { type: "string" } } });
+const { values: { seed: replay } } = parseArgs({ options: { seed: { type: "string", multiple: true } } });
 const seeds = Array.from({ length: sceneCount }, (_, index) => baseSeed + index);
-if (replay !== undefined && !seeds.includes(Number(replay))) {
+if (replay?.some(seed => !seeds.includes(Number(seed)))) {
   throw new Error(`Expected a scene seed from ${seeds[0]} to ${seeds.at(-1)}`);
 }
 
@@ -240,7 +240,7 @@ try {
 const branch = await bundle(root);
 const measure = main.cardLineMeasurer();
 const liveMeasure = Object.assign(request => measure(request), { version: "computed-font:synthetic" });
-const selected = replay === undefined ? seeds : [Number(replay)];
+const selected = replay?.map(Number) ?? seeds;
 const totals = { main: { labels: 0, ms: 0 }, branch: { labels: 0, ms: 0 } };
 let worseScenes = 0;
 let slowScenes = 0;
@@ -248,7 +248,7 @@ let slowScenes = 0;
 // Warm both copies before collecting timings. Rotate which revision runs first.
 for (const model of [main, branch]) compute(model, fixture(baseSeed, main), measure);
 console.log(JSON.stringify({ mainCommit, baseSeed, scenes: selected.length }));
-for (const seed of selected) {
+for (const [index, seed] of selected.entries()) {
   const test = fixture(seed, main);
   const measurer = test.scenario.live ? liveMeasure : measure;
   const timings = { main: [], branch: [] };
@@ -287,6 +287,9 @@ for (const seed of selected) {
   if (slow || Object.keys(worse).length || replay !== undefined) {
     console.log(JSON.stringify({ ...test.scenario, worse, main: before, branch: after,
       mainMs: +ms.main.toFixed(2), branchMs: +ms.branch.toFixed(2), slow }));
+  }
+  if (replay === undefined && (index + 1) % 20 === 0) {
+    console.log(JSON.stringify({ completed: index + 1 }));
   }
 }
 for (const side of Object.values(totals)) side.ms = +side.ms.toFixed(2);

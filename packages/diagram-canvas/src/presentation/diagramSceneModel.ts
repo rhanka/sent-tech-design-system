@@ -1723,8 +1723,7 @@ export function resolveSceneAtZoom(
   if (wholeWords && cachedRepair?.key === repairKey && cachedRepair.measure === input.measureLines) {
     clearedLabels = cachedRepair.labels;
   } else if (wholeWords && clearedLabels.length > 0) {
-    const live = liveMeasure !== undefined;
-    const repairMeasure = architecture && !live
+    const repairMeasure = architecture && !liveMeasure
       ? scaleEdgeLabelMeasurer(pinnedArchitectureLabelMeasure, effectiveInputLabelSize)
       : edgeLabelMeasure;
     const routes = edges.map(edge => ({
@@ -1733,9 +1732,17 @@ export function resolveSceneAtZoom(
       paintPoints: paintedConnectorPoints(edge.points, edge.r7 ? cornerRadius : 0, edge.head?.pullbackWorld),
       extraMargin: edge.r7 ? connectorStrokeWidth(edge, strokeMetrics) / 2 : 0.75 / clearanceZoom,
       combCarrier: edge.combCarrier,
-      leaderClearance: edge.r7 && !result.fit.narrowCards && margin * clearanceZoom >= 1.25 ? margin : undefined,
+      leaderClearance: edge.r7 && (liveMeasure || (!result.fit.narrowCards && margin * clearanceZoom >= 1.25)) ? margin : undefined,
     }));
     const shapes = [...allBlockers, ...connectorCutouts];
+    // Legacy SVG markers do not have a scene head box. Reserve the marker
+    // envelope when moving a pill, without changing the original placement.
+    // The marker's farthest vertex is 1.05 × hypot(9, 5) units from the dock.
+    if (!r7Connectors) for (const edge of edges) {
+      if (edge.arrowhead !== "none" && !edge.directed && !edge.markers) {
+        shapes.push(padRect({ ...edge.points.at(-1)!, width: 0, height: 0 }, 11));
+      }
+    }
     const maxWidth = nodes.reduce((width, node) =>
       node.kind === "card" || node.collapsed ? Math.min(width, 1.2 * node.rect.width) : width, Infinity);
     const target = Math.max(1, (maxWidth - 8) / labelScale);
@@ -1746,7 +1753,7 @@ export function resolveSceneAtZoom(
       const bundle = result.edgeBundles?.[label.occurrence];
       const text = label.bundle?.header ?? labelInfo.get(label.occurrence)?.text ?? captions.get(label.occurrence)?.label;
       if (!route || !text) return undefined;
-      const brokenLeader = live && label.leader && blockedLabelLeader(label.leader, route, routes,
+      const brokenLeader = liveMeasure && label.leader && blockedLabelLeader(label.leader, route, routes,
         [...shapes, ...clearedLabels.filter(other => other !== label).map(other => other.box)], clearanceZoom);
       const { onRoute: _onRoute, leader: _leader, ...plain } = label;
       if (bundle?.relations && label.bundle?.groups.length) {
@@ -1758,7 +1765,7 @@ export function resolveSceneAtZoom(
       }
       const split = !preservesEdgeLabelWords(text, label.lines)
         && label.lines.join("").replace(/\s+/gu, "") === text.replace(/\s+/gu, "");
-      const tooWide = live && architecture && label.lines.length === 1 && label.box.width > maxWidth && /[\s·/_.-]\S/u.test(text);
+      const tooWide = liveMeasure && architecture && label.lines.length === 1 && label.box.width > maxWidth && /[\s·/_.-]\S/u.test(text);
       if (!split && !brokenLeader && !tooWide) return undefined;
       const choices = edgeLabelWraps(text, widths, 3, repairMeasure, true).map(layout => ({
         ...plain, lines: layout.lines, repaired: true as const,
@@ -1770,35 +1777,28 @@ export function resolveSceneAtZoom(
     });
     const footprint = (label: SceneLabelModel) => label.leader
       ? [label.box, expandRect(rectFromPoints(label.leader)!, 0.25)] : [label.box];
-    const untouched = clearedLabels.filter((_, index) => !repairs[index]);
-    let retry = false;
-    const repairLabels = (reservePending: boolean) => {
-      const kept = shapes.concat(untouched.flatMap(footprint));
-      const headsAndPills = heads.concat(untouched.map(label => label.box));
-      const pending = reservePending ? clearedLabels.flatMap((label, i) => repairs[i] ? footprint(label) : []) : [];
-      const moved: Rect[] = [];
-      return clearedLabels.map((label, index) => {
-        const repair = repairs[index];
+    const original = clearedLabels.map(footprint);
+    const seatLabels = (reserve: boolean) => {
+      const occupied = original.map((parts, i) => reserve || !repairs[i] ? parts : []);
+      return clearedLabels.map((label, i) => {
+        const repair = repairs[i];
         if (!repair) return label;
-        const old = footprint(label);
-        pending.splice(0, old.length);
+        occupied[i] = [];
         const candidate = placeFixedRouteLabel<SceneLabelModel>(repair.choices, repair.route, routes,
-          kept.concat(pending), clearanceZoom, cornerRadius, margin, repair.split, headsAndPills.concat(pending));
-        const next = candidate && footprint(candidate);
-        const placed = candidate && next && !next.some(part => pending.some(box => rectsIntersect(part, box)))
-          && (repair.split || !label.leader || polylineLength(candidate.leader) < polylineLength(label.leader))
+          shapes.concat(occupied.flat()), clearanceZoom, cornerRadius, margin,
+          heads.concat(occupied.flatMap(parts => parts.slice(0, 1))),
+          repair.split && (input.view !== undefined || result.composition !== undefined));
+        const placed = candidate && (repair.split || !label.leader || polylineLength(candidate.leader) < polylineLength(label.leader))
           ? candidate : label;
-        const occupied = placed === label ? old : next!;
-        if (placed !== label) moved.push(...occupied);
-        else retry ||= old.some(part => moved.some(box => rectsIntersect(part, box)));
-        kept.push(...occupied);
-        headsAndPills.push(placed.box);
+        occupied[i] = footprint(placed);
         return placed;
       });
     };
-    // Reserve old footprints only if a refused repair would overlap an earlier move.
-    const repaired = repairLabels(false);
-    clearedLabels = retry ? repairLabels(true) : repaired;
+    const moved = seatLabels(false);
+    const changes = moved.flatMap((label, i) => label === clearedLabels[i] ? [] : footprint(label));
+    // Reserve pending pills and leaders if an unsuccessful repair needs its old space.
+    clearedLabels = moved.some((label, i) => repairs[i] && label === clearedLabels[i]
+      && original[i]!.some(part => changes.some(box => rectsIntersect(part, box)))) ? seatLabels(true) : moved;
     if (placement) placement.repair = { key: repairKey, measure: input.measureLines, labels: clearedLabels };
   }
   if (result.fit.narrowCards) {
