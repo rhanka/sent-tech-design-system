@@ -71,15 +71,32 @@ export type LineMeasurer = ((request: MeasureRequest) => LineLayout) & {
 const edgeLabelPieces = (text: string) => text.match(/[^\s·/_.-]+[·/_.-]?|[·/_.-]/gu) ?? [];
 
 export function preservesEdgeLabelWords(text: string, lines: readonly string[]): boolean {
-  const source = edgeLabelPieces(text), wrapped = lines.flatMap(edgeLabelPieces);
-  return source.length === wrapped.length && source.every((piece, i) => piece === wrapped[i]);
+  return edgeLabelPieces(text).join(" ") === lines.flatMap(edgeLabelPieces).join(" ");
 }
+/** Enumerate distinct wraps in allocation order. */
+export function edgeLabelWraps(text: string, widths: readonly number[], allocatedLines: number,
+  measure: LineMeasurer, wholeWords: boolean, maxLines = Infinity,
+) {
+  const wraps = new Map<string, LineLayout>();
+  for (const availableWidth of widths) {
+    const request = { text, role: "edge-label" as const, folded: false, availableWidth, allocatedLines };
+    const layout = wholeWords ? measureWholeEdgeLabel(measure, request) : measure(request);
+    const key = layout.lines.join("\n");
+    if (layout.lines.length <= maxLines && !wraps.has(key)) wraps.set(key, layout);
+  }
+  return [...wraps.values()];
+}
+
 /** Keep the measurer's wrap unless it cuts an unbreakable piece. */
 export function measureWholeEdgeLabel(measure: LineMeasurer, request: MeasureRequest): LineLayout {
   const layout = measure(request);
   const usable = (candidate: LineLayout) =>
     Number.isFinite(candidate.width) && preservesEdgeLabelWords(request.text, candidate.lines);
   if (usable(layout)) return layout;
+  const measureAt = (availableWidth: number) => {
+    const candidate = measure({ ...request, availableWidth });
+    return usable(candidate) ? candidate : undefined;
+  };
 
   const pieces = edgeLabelPieces(request.text);
   const measured = pieces.map(text => measure({ ...request, text, availableWidth: Infinity, allocatedLines: 1 }));
@@ -88,9 +105,7 @@ export function measureWholeEdgeLabel(measure: LineMeasurer, request: MeasureReq
     const width = Math.max(request.availableWidth, longest);
     // The card bridge scales widths in both directions. Leave one
     // floating-point tolerance when a piece exactly fills the allocation.
-    const wrapped = measure({ ...request, availableWidth: width + width * Number.EPSILON * 4 });
-    if (usable(wrapped)) return wrapped;
-    return {
+    return measureAt(width + width * Number.EPSILON * 4) ?? {
       lines: pieces,
       width: longest,
       height: measured.reduce((height, piece) => height + piece.height, 0),
@@ -101,8 +116,8 @@ export function measureWholeEdgeLabel(measure: LineMeasurer, request: MeasureReq
   // finite allocations when they cannot report an unbounded text advance.
   let width = Math.max(1, Number.isFinite(request.availableWidth) ? request.availableWidth : 1);
   for (let attempt = 0; attempt < 16; attempt++, width *= 2) {
-    const wrapped = measure({ ...request, availableWidth: width });
-    if (usable(wrapped)) return wrapped;
+    const wrapped = measureAt(width);
+    if (wrapped) return wrapped;
   }
   return Number.isFinite(layout.width) ? layout : { ...layout, width: 0 };
 }

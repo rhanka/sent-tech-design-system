@@ -173,6 +173,7 @@ export function parseConnectorPath(d: string): readonly Vec2[] {
   let index = 0;
   let command = "";
   let current: Vec2 | undefined;
+  const point = () => ({ x: Number(tokens[index++]), y: Number(tokens[index++]) });
 
   while (index < tokens.length) {
     const token = tokens[index]!;
@@ -181,33 +182,25 @@ export function parseConnectorPath(d: string): readonly Vec2[] {
       index += 1;
       continue;
     }
-    if (command === "M" || command === "L") {
-      const x = Number(tokens[index]);
-      const y = Number(tokens[index + 1]);
-      index += 2;
-      if (!Number.isFinite(x) || !Number.isFinite(y)) return [];
-      current = { x, y };
-      out.push(current);
-      if (command === "M") command = "L";
-    } else if (command === "Q") {
-      const cx = Number(tokens[index]);
-      const cy = Number(tokens[index + 1]);
-      const ex = Number(tokens[index + 2]);
-      const ey = Number(tokens[index + 3]);
-      index += 4;
-      if (!Number.isFinite(cx) || !Number.isFinite(cy) || !Number.isFinite(ex) || !Number.isFinite(ey)) return [];
-      if (current !== undefined) {
-        // Quadratic Bézier midpoint at t = 0.5 lies on the rounded elbow.
-        out.push({
-          x: 0.25 * current.x + 0.5 * cx + 0.25 * ex,
-          y: 0.25 * current.y + 0.5 * cy + 0.25 * ey,
-        });
-      }
-      current = { x: ex, y: ey };
-      out.push(current);
+    if (!command) break;
+    const next = point();
+    if (!isFinitePoint(next)) return [];
+    if (command === "Q") {
+      const end = point();
+      if (!isFinitePoint(end)) return [];
+      // The midpoint lies on the rounded elbow.
+      if (current !== undefined) out.push(quadraticMidpoint(current, next, end));
+      current = end;
     } else {
-      break;
+      current = next;
+      command = "L";
     }
+    out.push(current);
   }
   return out;
+}
+
+/** Sample the same rounded and shortened path the SVG painter emits. */
+export function paintedConnectorPoints(points: readonly Vec2[], radius: number, pullback?: number): readonly Vec2[] {
+  return parseConnectorPath(connectorPath(points, radius, pullback));
 }
