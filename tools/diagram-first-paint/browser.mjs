@@ -378,6 +378,14 @@ async function checkPageLegendRejectsHiddenContent(page) {
   }
 }
 
+// Svelte mounts before the load event. The other frameworks are imported on
+// demand and mount after it. Wait for the mount here, so that the deadline in
+// settle() starts at the same point for every framework.
+async function open(page, url) {
+  await page.goto(url, { waitUntil: 'load' });
+  await page.waitForFunction(() => window.__mounted);
+}
+
 async function settle(page) {
   await page.waitForFunction(() => window.__mounted && window.__camera
     && document.querySelector('[data-scene-occurrence]'), { timeout: 2000 });
@@ -686,7 +694,7 @@ try {
         let after;
         try {
           await page.setViewport({ ...viewport, deviceScaleFactor: 1 });
-          await page.goto(`http://127.0.0.1:${address.port}/?framework=${framework}&scene=${scene}`, { waitUntil: 'load' });
+          await open(page, `http://127.0.0.1:${address.port}/?framework=${framework}&scene=${scene}`);
           await settle(page);
           initial = await page.evaluate(measure);
           await checkPageLegend(page, initial, scene, viewport.width);
@@ -792,7 +800,7 @@ try {
     try {
       for (const width of [390, 1440]) {
         await page.setViewport({ width, height: 844 });
-        await page.goto(`http://127.0.0.1:${address.port}/?framework=${framework}&scene=process-roles`, { waitUntil: 'load' });
+        await open(page, `http://127.0.0.1:${address.port}/?framework=${framework}&scene=process-roles`);
         if (framework === 'svg') await page.waitForSelector('svg[data-display-scale]');
         else await settle(page);
         assert.equal(await page.$$eval('.st-diagramProcessBox', boxes => boxes.length), 3, `${framework}: process cards`);
