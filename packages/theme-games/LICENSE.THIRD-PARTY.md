@@ -13,10 +13,17 @@ c'est délibéré : les `peerDependencies`, fournies par le consommateur, et les
 
 ## 1. Code tiers recopié dans ce paquet
 
-**Non mesuré.** Aucun amont n'est déclaré dans
-`scripts/third-party-sources.json`, donc rien n'a été cherché dans les
-sources de ce paquet. Cette section ne dit rien, ni dans un sens ni dans
-l'autre.
+**Rien de mesuré.** Ce qui a été cherché, littéralement : les données de
+tracé publiées par `lucide`, comparées octet pour octet aux sources de ce
+paquet. Aucune n'y figure.
+
+Ce qui n'a **pas** été cherché : tout amont non déclaré dans
+`scripts/third-party-sources.json`. L'absence ci-dessus est donc l'absence
+de ces données-là, et non un constat d'absence générale de code tiers dans
+ce paquet.
+
+Ce paquet porte par ailleurs une section « Points ouverts », plus bas :
+elle nomme ce que cette mesure ne couvre pas.
 
 ## 2. Dépendances installées avec ce paquet
 
