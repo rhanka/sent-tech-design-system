@@ -1,7 +1,7 @@
 {
   "componentId": "data-image",
   "contractSource": "derived",
-  "digest": "sha256:1453b26a0402928a6c23dbfd4c37086a227116f9161f3575f135b486bca79613",
+  "digest": "sha256:c822141f02a6426ae87dfa1b66ce0fbcfd810d02896ae9638b67044345297739",
   "entryDigest": "sha256:3adb7d667dd2a70547b1a89cd11688457d08def087f6d939dbed17c9ddce90ac",
   "format": "component-contract/v1",
   "frameworks": {
@@ -170,7 +170,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:8fcb6e0d91f5dad9bdb5dcc364134206e3aa7ce625f868b8bde3e9f8a39a3fa6",
+        "declarationDigest": "sha256:92c16b3b155cd1500c44371abed74a364523623a3d76befa134210819540d35f",
         "declarationPath": "packages/components-react/dist/DataImage.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DataImageProps",

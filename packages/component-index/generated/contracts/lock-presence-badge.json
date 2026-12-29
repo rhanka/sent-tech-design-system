@@ -1,7 +1,7 @@
 {
   "componentId": "lock-presence-badge",
   "contractSource": "derived",
-  "digest": "sha256:6060a8520b90c5180552d76116612b74f8228584356c0aac0ae0aa651109097d",
+  "digest": "sha256:e29d9e2318c8cabe0d6b3253a018e25c0d1f79df56c0fa686f2c7dfb16910b3c",
   "entryDigest": "sha256:85153f1cebcd271323d0ee39a3a67d2031e5d3a3c65f2f1ca1070dcb7e667482",
   "format": "component-contract/v1",
   "frameworks": {
@@ -16,7 +16,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:cdd33362ee17b3b86d268aaa42ac3ffb38c5d3b9c52c9e873cddcaea631b45ea",
+        "declarationDigest": "sha256:626617cdd85a19a77cf14190624664d7a467dd6f0f40f5f65353573909b5cc97",
         "declarationPath": "packages/components-angular/dist/LockPresenceBadge.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "LockPresenceBadgeProps",
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a2c4c728edd92c826610b2ca8df72e0334c1ce4fc28f85b49a33488bec4b9ea0",
+        "declarationDigest": "sha256:46f3c2eb39b56f373b1d3b28c5ae656aa90cac11a6dcd5b4ed1a3b37697fb176",
         "declarationPath": "packages/components-react/dist/LockPresenceBadge.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "LockPresenceBadgeProps",

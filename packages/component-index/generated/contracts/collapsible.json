@@ -1,7 +1,7 @@
 {
   "componentId": "collapsible",
   "contractSource": "derived",
-  "digest": "sha256:411383b7a699f03d77a34b10de5b9488807cb6a62d29de07fa18f0b426fb8545",
+  "digest": "sha256:919ab7e23b1d9acc4a16494df3bc3e9584e1c10bd194d4ee21de3c14e40744fc",
   "entryDigest": "sha256:f50d6200615f8b5388f26ddc8e695a938899a8cb4ddaaa62ce5c0e81531fd499",
   "format": "component-contract/v1",
   "frameworks": {
@@ -122,7 +122,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:db6f9dead17aa440e22658e28e4c23dec5e9de081b4212f056223f7394545d53",
+        "declarationDigest": "sha256:60c389e5272468af65f8ec9f43fc379ce8175e6be10e2fab7e78ebdf5c67480b",
         "declarationPath": "packages/components-react/dist/Collapsible.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "CollapsibleProps",
