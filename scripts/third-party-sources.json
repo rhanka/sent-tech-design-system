@@ -283,6 +283,14 @@
       "- **Fonte Marianne** : la page d'info.gouv.fr qui porte ses conditions d'usage a répondu HTTP 403 à la vérification du 2026-09-21. Texte `unverified`.",
       "- **Version amont exacte** de la transcription : non consignée, `unverified`."
     ],
+    "@sentropic/design-system-theme-games": [
+      "The package redistributes the French and English WOFF2 subsets of Caprasimo and Gabarito from the Games source snapshot at 6211e17e.",
+      "",
+      "- Caprasimo © 2023 The Caprasimo Project Authors. See `fonts/caprasimo-LICENSE.txt`.",
+      "- Gabarito © 2023 The Gabarito Project Authors. See `fonts/gabarito-LICENSE.txt`.",
+      "",
+      "Both license files contain the full SIL Open Font License 1.1."
+    ],
     "@sentropic/design-system-theme-canada": [
       "Cette section consigne l'attribution amont de ce paquet, puis ce qui, à son sujet, reste ouvert. Décision de l'owner : les trois thèmes d'État restent sous MIT et citent leur source. Vérifié le 2026-09-21.",
       "",

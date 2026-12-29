@@ -8,6 +8,8 @@
   // le Svelte a ses styles scoped, mais les rendus React/Vue/Angular n'ont que les classes
   // sans règles tant que ce stylesheet global (identique entre frameworks) n'est pas chargé.
   import "@sentropic/design-system-react/styles.css";
+  import "../../../../packages/theme-games/css/games.css";
+  import "../../../../packages/theme-games/css/fonts.css";
   import { Boxes, ChevronDown, Github, Globe, Menu, Moon, Palette, Sun, User, X } from "@lucide/svelte";
   import { Header, IdentityMenu, Menu as DsMenu } from "@sentropic/design-system-svelte";
   import { auth } from "$lib/auth/auth.svelte";

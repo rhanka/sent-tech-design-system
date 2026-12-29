@@ -1,0 +1,43 @@
+{
+  "name": "@sentropic/design-system-theme-games",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Games theme values for house and teen in day and evening modes.",
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rhanka/sent-tech-design-system.git",
+    "directory": "packages/theme-games"
+  },
+  "main": "./dist/values.js",
+  "types": "./dist/values.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/values.d.ts",
+      "import": "./dist/values.js"
+    },
+    "./css/games.css": "./css/games.css",
+    "./css/fonts.css": "./css/fonts.css",
+    "./css/long-name.css": "./css/long-name.css"
+  },
+  "files": [
+    "dist/*.js",
+    "dist/*.d.ts",
+    "!dist/*.test.*",
+    "!dist/*.spec.*",
+    "css",
+    "fonts"
+  ],
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json --sourceMap false --declarationMap false",
+    "build:css": "npm run build && node scripts/build-css.mjs",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test --test-concurrency=1 test/*.test.mjs"
+  }
+}
