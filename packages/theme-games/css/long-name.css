@@ -1,13 +1,24 @@
+.st-game-name-container {
+  container: st-game-name / inline-size;
+}
+
 .st-game-name {
   min-inline-size: 0;
   max-inline-size: 100%;
   font-family: var(--st-semantic-game-font-display);
-  font-size: clamp(1rem, min(31.25rem / var(--g-letters, 10), 138vw / var(--g-letters, 10)), 2.9375rem);
+  font-size: 1rem;
   font-weight: var(--st-game-name-weight, 400);
   line-height: 1.19;
   overflow-wrap: anywhere;
   white-space: normal;
   text-wrap: balance;
+}
+
+@container st-game-name (inline-size > 0px) {
+  .st-game-name {
+    /* Leave room for wide glyphs before falling back to wrapping at 1rem. */
+    font-size: clamp(1rem, 85cqi / max(1, var(--g-letters, 10)), 2.9375rem);
+  }
 }
 
 :is([data-st-theme="games"], [data-theme="games"]) {
