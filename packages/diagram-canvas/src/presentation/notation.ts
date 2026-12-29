@@ -1,3 +1,4 @@
+import { segmentDistance } from "../geometry.js";
 /**
  * One card, one container and one link for every notation.
  *
@@ -371,7 +372,7 @@ export function sceneLinks(scene: SceneModel, context: LiveLinkContext) {
         if (leader === undefined) return [];
         const r7 = scene.r7Connectors && !erd;
         const first = leader[0]!, last = leader.at(-1)!;
-        const length = Math.hypot(last.x - first.x, last.y - first.y);
+        const length = segmentDistance(first, last);
         return [{ key: leaderKey(occurrence), tag: r7 ? "path" : "polyline", attributes: {
           class: "st-diagramSceneFigure-edge",
           "data-scene-leader": namedLeaders[r7 ? "r7" : "plain"] ? occurrence : undefined,

@@ -692,6 +692,10 @@ export class LexHeap {
     states[index] = state;
   }
 
+  peekLength(): number {
+    return this.lens[0]!;
+  }
+
   pop(): number {
     const bends = this.bends;
     const lens = this.lens;

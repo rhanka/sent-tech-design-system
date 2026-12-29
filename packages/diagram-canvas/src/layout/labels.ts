@@ -25,7 +25,7 @@
 
 import { type OccurrenceRef, type ViewDocument } from "@sentropic/diagram-core";
 
-import { rectsIntersect } from "../geometry.js";
+import { padRect as pad, rectsIntersect } from "../geometry.js";
 import { portAnchorPoint } from "../scene.js";
 import type { Rect, Vec2 } from "../transform.js";
 import type { TextSize } from "./types.js";
@@ -47,6 +47,10 @@ export function segmentLength(route: readonly Vec2[], segment: number): number {
   return Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
 }
 
+export function centeredLabelBox(center: Vec2, { width, height }: TextSize): Rect {
+  return { x: center.x - width / 2, y: center.y - height / 2, width, height };
+}
+
 /** The label box centred on one segment of a route. */
 export function labelBoxOnSegment(route: readonly Vec2[], segment: number, size: TextSize): LabelPlacement {
   const a = route[segment]!;
@@ -55,7 +59,7 @@ export function labelBoxOnSegment(route: readonly Vec2[], segment: number, size:
   return {
     segment,
     centre,
-    box: { x: centre.x - size.width / 2, y: centre.y - size.height / 2, width: size.width, height: size.height },
+    box: centeredLabelBox(centre, size),
   };
 }
 
@@ -130,9 +134,7 @@ export function segmentHolds(
 }
 
 /** Grow a box by the free space L-R10 keeps around an edge label. */
-export function pad(box: Rect, margin: number): Rect {
-  return { x: box.x - margin, y: box.y - margin, width: box.width + 2 * margin, height: box.height + 2 * margin };
-}
+export { pad };
 
 /**
  * The drawn route of a relation occurrence, dock to dock, source to target: the
@@ -260,7 +262,7 @@ export function placePackedLabel(
     }
     candidates.sort((left, right) => left.cost - right.cost || left.across - right.across || left.x - right.x || left.y - right.y);
     for (const candidate of candidates) {
-      const box: Rect = { x: candidate.x - width / 2, y: candidate.y - height / 2, width, height };
+      const box = centeredLabelBox(candidate, entry.size);
       if (
         bounds.some(
           (rect) => box.x < rect.x || box.y < rect.y || box.x + box.width > rect.x + rect.width || box.y + box.height > rect.y + rect.height,
