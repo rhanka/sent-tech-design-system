@@ -1,6 +1,6 @@
 import type { EntityRef, RelationRef } from "@sentropic/diagram-core";
 import { expandRect, normaliseRect, polylineIntersectsRect, rectCenter, rectContainsRect, rectFromPoints, rectsIntersect, rectUnion, segmentRectFraction } from '../geometry.js';
-import { edgeLabelPlacement, pad, placePackedLabel } from '../layout/labels.js';
+import { pad, placePackedLabel } from '../layout/labels.js';
 import { resolveConnectorHead, type SceneEdgeHead } from '../layout/connectorHead.js';
 import { fullSharesSegment, routeEdges, routesConflict } from '../layout/route.js';
 import type { Rect, Vec2 } from '../transform.js';
@@ -579,11 +579,9 @@ interface LabelRoute {
   readonly points: readonly Vec2[];
   readonly paintPoints: readonly Vec2[];
   readonly extraMargin: number;
+  readonly leaderClearance?: number;
+  readonly combCarrier?: string;
 }
-
-/** Keep portrait labels on their carrier where there is room for both the
- * plaque and enough visible shaft. A short leader joins a nearby clear
- * plaque to the carrier in crowded channels. */
 
 function leaderObstacles(route: LabelRoute, routes: readonly LabelRoute[], shapes: readonly Rect[]) {
   return [...shapes, ...routes.filter(other => other !== route)
@@ -598,15 +596,41 @@ export function blockedLabelLeader(
     || leaderObstacles(route, routes, shapes).some(box => polylineIntersectsRect(leader, box));
 }
 
-function coveredShaft(points: readonly Vec2[], box: Rect, fraction: number): boolean {
-  let covered = 0, total = 0;
+function leavesVisibleShaft(points: readonly Vec2[], box: Rect, margin: number): boolean {
+  let covered = 0, total = 0, fits = false;
   for (let index = 1; index < points.length; index++) {
-    const a = points[index - 1]!, b = points[index]!;
+    const b = points[index]!;
+    const a = points[index - 1]!;
     const length = Math.hypot(a.x - b.x, a.y - b.y);
     total += length;
-    covered += Math.max(0, segmentRectFraction(a, b, box)) * length;
+    const fraction = segmentRectFraction(a, b, box);
+    if (fraction <= 0) continue;
+    covered += fraction * length;
+    const horizontal = a.y === b.y;
+    if (!horizontal && a.x !== b.x) continue;
+    const [start, end, lo, hi] = horizontal
+      ? [a.x, b.x, box.x, box.x + box.width] : [a.y, b.y, box.y, box.y + box.height];
+    fits ||= Math.min(start, end) + margin <= lo && hi <= Math.max(start, end) - margin;
   }
-  return covered > total * fraction;
+  return fits && covered <= total / 2;
+}
+
+function combBranches(route: LabelRoute, other: LabelRoute): Rect[] {
+  const own = segmentBoxes(route.paintPoints);
+  return segmentBoxes(other.paintPoints).flatMap(segment => {
+    const vertical = segment.width === 0;
+    if (!vertical && segment.height !== 0) return [segment];
+    const cross = vertical ? "x" : "y", along = vertical ? "y" : "x";
+    const span = vertical ? "height" : "width";
+    let ranges: [number, number][] = [[segment[along], segment[along] + segment[span]]];
+    for (const track of own) {
+      if (track[cross] !== segment[cross] || track[vertical ? "width" : "height"] !== 0) continue;
+      const min = track[along], max = min + track[span];
+      ranges = ranges.flatMap(([lo, hi]): [number, number][] => max <= lo || min >= hi ? [[lo, hi]]
+        : [...(lo < min ? [[lo, min] as [number, number]] : []), ...(max < hi ? [[max, hi] as [number, number]] : [])]);
+    }
+    return ranges.map(([lo, hi]) => ({ ...segment, [along]: lo, [span]: hi - lo }));
+  }).map(box => pad(box, other.extraMargin));
 }
 
 /** Seat a repaired pill using only the already-painted connector geometry. */
@@ -614,32 +638,38 @@ export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence:
   choices: readonly T[], route: LabelRoute, routes: readonly LabelRoute[], shapes: readonly Rect[],
   zoom: number, cornerRadius: number, minClearance: number, fallback: boolean,
 ): T | undefined {
-  const foreign = routes.filter(other => other !== route)
-    .flatMap(other => routeBounds(other.points, cornerRadius, other.extraMargin));
+  const neighbours = routes.filter(other => other !== route);
+  const foreign = neighbours.flatMap(other => routeBounds(other.points, cornerRadius, other.extraMargin));
   const own = routeBounds(route.points, cornerRadius, route.extraMargin);
   const pack = (box: Rect, path: readonly Vec2[], obstacles: readonly Rect[], clearance: number,
     accepts?: (box: Rect) => boolean, centered = true) =>
     placePackedLabel({ id: route.occurrence, route: path, size: box, centered },
       obstacles, [], clearance, clearance, accepts)?.box;
   const onShaft = (choice: T, box: Rect): T => ({ ...choice, box, onRoute: true });
-  const obstacles = [...shapes, ...foreign];
-  const leaderBlockers = leaderObstacles(route, routes, shapes);
-  const leavesInk = (box: Rect) => !coveredShaft(route.paintPoints, box, 0.5);
+  const onRouteInk = route.combCarrier === undefined ? foreign : neighbours.flatMap(other =>
+    route.combCarrier === other.combCarrier ? combBranches(route, other)
+      : routeBounds(other.points, cornerRadius, other.extraMargin));
+  const obstacles = [...shapes, ...onRouteInk];
+  const leavesInk = (box: Rect) => leavesVisibleShaft(route.paintPoints, box, minClearance);
   for (const choice of choices) {
     const box = pack(choice.box, route.paintPoints, obstacles, minClearance, leavesInk)
-      ?? (fallback ? pack(choice.box, route.paintPoints, obstacles, 0.25, leavesInk) : undefined)
-      ?? pack(choice.box, route.paintPoints, obstacles, minClearance,
-        candidate => leavesInk(candidate) && polylineIntersectsRect(route.paintPoints, candidate), false);
+      ?? pack(choice.box, route.paintPoints, obstacles, minClearance, leavesInk, false);
     if (box) return onShaft(choice, box);
   }
-  const beside = (limit: number, blockers: readonly Rect[], accepts?: (box: Rect) => boolean) => {
+  if (route.leaderClearance !== undefined) {
+    const padded = [...shapes, ...onRouteInk.map(box => pad(box, minClearance - 0.25))];
+    for (const choice of choices) {
+      const compact = { ...choice.box, width: choice.box.width - 2 };
+      const box = pack(compact, route.paintPoints, padded, 0.25, leavesInk, false);
+      if (box) return onShaft(choice, box);
+    }
+  }
+  const leaderBlockers = leaderObstacles(route, routes, shapes);
+  const beside = (limit: number, blockers: readonly Rect[]) => {
     let best: T | undefined;
     let bestGap = limit / zoom + 1e-6;
     for (const choice of choices) {
       const { width, height } = choice.box;
-      const occupied = blockers.map(box => ({
-        x: box.x - width / 2, y: box.y - height / 2, width: box.width + width, height: box.height + height,
-      }));
       for (let i = 1; i < route.paintPoints.length; i++) {
         const a = route.paintPoints[i - 1]!, b = route.paintPoints[i]!;
         const horizontal = a.y === b.y;
@@ -648,7 +678,7 @@ export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence:
         const across = horizontal ? height / 2 : width / 2;
         const band = (box: Rect) => horizontal ? [box.y, box.y + box.height] as const : [box.x, box.x + box.width] as const;
         for (const side of [-1, 1]) {
-          const startGap = route.extraMargin + 0.5;
+          const startGap = route.extraMargin + (route.leaderClearance ?? 0.5);
           const gaps = [startGap, ...blockers.map(box => {
             const [lo, hi] = band(box);
             return (side > 0 ? hi - axis : axis - lo) + 0.5;
@@ -657,18 +687,37 @@ export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence:
             if (gap >= bestGap) break;
             const endAxis = axis + side * gap;
             const labelAxis = endAxis + side * across;
-            const project = ({ x, y }: Vec2, at: number) => horizontal ? { x, y: at } : { x: at, y };
-            const guides = leaderBlockers.flatMap(box => {
+            const along = ({ x, y }: Vec2) => horizontal ? x : y;
+            const point = (at: number, cross: number) => horizontal ? { x: at, y: cross } : { x: cross, y: at };
+            const start = Math.min(along(a), along(b)), end = Math.max(along(a), along(b));
+            const blocked = leaderBlockers.filter(box => {
               const [lo, hi] = band(box);
-              if (lo > Math.max(axis, endAxis) || hi < Math.min(axis, endAxis)) return [];
-              return [horizontal ? { ...box, y: labelAxis - 1, height: 2 } : { ...box, x: labelAxis - 1, width: 2 }];
-            });
-            const boxAt = ({ x, y }: Vec2) => ({ x: x - width / 2, y: y - height / 2, width, height });
-            const seat = pack({ x: 0, y: 0, width: 0, height: 0 }, [project(a, labelAxis), project(b, labelAxis)],
-              [...occupied, ...guides], 0.25, point => !accepts || accepts(boxAt(point)));
-            if (!seat) continue;
-            best = { ...choice, box: boxAt(seat),
-              leader: [project(seat, axis), project(seat, endAxis)] };
+              return lo <= Math.max(axis, endAxis) && hi >= Math.min(axis, endAxis);
+            }).map(box => {
+              const lo = along(box) - 0.25;
+              return [lo, lo + (horizontal ? box.width : box.height) + 0.5] as const;
+            }).filter(([lo, hi]) => lo < end && hi > start).sort(([a], [b]) => a - b);
+            const spans: [number, number][] = [];
+            let first = start;
+            for (const [lo, hi] of blocked) {
+              if (lo > first) spans.push([first, lo]);
+              first = Math.max(first, hi);
+            }
+            if (first < end) spans.push([first, end]);
+            const extension = (horizontal ? width : height) / 2 - 0.25;
+            const seat = (slide: number) => {
+              for (const [lo, hi] of spans) {
+                const box = pack(choice.box,
+                  [point(lo - slide, labelAxis), point(hi + slide, labelAxis)], blockers, 0.25);
+                if (!box) continue;
+                const anchor = Math.max(lo, Math.min(along(rectCenter(box)), hi));
+                return { ...choice, box, leader: [point(anchor, axis), point(anchor, endAxis)] };
+              }
+              return undefined;
+            };
+            const placed = seat(0) ?? seat(extension);
+            if (!placed) continue;
+            best = placed;
             bestGap = gap;
             break;
           }
@@ -677,24 +726,28 @@ export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence:
     }
     return best;
   };
-  const clearInk = [...obstacles, ...own];
   const paddedInk = [...shapes, ...foreign.map(box => pad(box, minClearance)), ...own];
-  const side = beside(fallback ? 8 : 5, paddedInk);
-  if (side || !fallback) return side;
-  // Prefer a clear leader and leave most of every shaft exposed in crowded banks.
-  const smallMask = (box: Rect) => routes.every(other => other === route || !coveredShaft(other.paintPoints, box, 0.125));
-  const besideShaft = [...shapes, ...own];
-  const calloutNearby = beside(12, besideShaft, smallMask) ?? beside(40, paddedInk) ?? beside(40, clearInk)
-    ?? beside(40, besideShaft, smallMask) ?? beside(40, besideShaft);
-  if (calloutNearby) return calloutNearby;
+  const clear = beside(40, paddedInk);
+  if (clear && route.leaderClearance !== undefined) return clear;
+  if (route.leaderClearance === undefined) {
+    const [a, b] = clear?.leader ?? [];
+    const clearGap = a && b ? Math.hypot(a.x - b.x, a.y - b.y) * zoom : 40;
+    if (clearGap <= 8) return clear;
+    const shorter = beside(clearGap, [...shapes, ...own]);
+    if (shorter) return shorter;
+    if (clear) return clear;
+  }
+  if (!fallback) return undefined;
+  for (const choice of choices) {
+    const box = pack(choice.box, route.paintPoints, obstacles, 0.25, leavesInk);
+    if (box) return onShaft(choice, box);
+  }
 
-  const choice = choices[0]!;
-  const callout = (label: T) => attachPortraitLabels([label], routes, shapes, 0.25, cornerRadius, undefined, true)[0]!;
-  const seat = edgeLabelPlacement(route.paintPoints, choice.box);
-  const nearby = seat && callout({ ...choice, box: seat.box });
-  return nearby?.leader && !blockedLabelLeader(nearby.leader, route, routes, shapes, 0) ? nearby : callout(choice);
+  return attachPortraitLabels(choices.slice(0, 1), routes, shapes, 0.25, cornerRadius, undefined, true)[0];
 }
 
+/** Keep portrait pills on their carrier where there is room for the pill and
+ * visible shaft. A leader joins a nearby clear pill to a crowded carrier. */
 export function attachPortraitLabels<T extends LabelBox & { readonly occurrence: string }>(
   labels: readonly T[], routes: readonly LabelRoute[], shapes: readonly Rect[],
   clearance: number, cornerRadius: number, limit?: Rect, requireLeader = false,
