@@ -1,11 +1,24 @@
 import { sentTechTheme, type TenantTheme } from "@sentropic/design-system-themes";
 
-// Vite discovers every theme workspace at build time. No category allowlist or
-// second manual registry: the picker and URL validation share this catalogue.
+// Vite discovers compiled tenant themes at build time.
 const modules = import.meta.glob<Record<string, TenantTheme>>(
   "../../../../packages/theme-*/src/index.ts",
   { eager: true }
 );
+const workspaceThemes = Object.entries(modules).flatMap(([path, module]) =>
+  Object.entries(module)
+    .filter(([name]) => name.endsWith("Theme"))
+    .map(([, theme]) => theme)
+    // Colour-mode variants (e.g. Airbus Dark) belong to their base theme.
+    .filter((theme) => theme.id === path.split("/theme-")[1].split("/")[0])
+);
+
+// Games overlays the Sent Tech tokens through the stylesheet loaded by the layout.
+const gamesTheme: TenantTheme = {
+  ...sentTechTheme,
+  id: "games",
+  label: "Games"
+};
 
 // Thèmes montrés dans le sélecteur public du site : notre thème propre et les DS
 // gouvernementaux. AUCUNE marque privée, quelle que soit la publicité de sa
@@ -24,13 +37,7 @@ const PUBLIC_THEME_IDS: ReadonlySet<string> = new Set([
 // alphabétique. C'est ce que montre le sélecteur une fois Ctrl+Shift+X activé.
 export const THEMES: TenantTheme[] = [
   sentTechTheme,
-  ...Object.entries(modules).flatMap(([path, module]) =>
-    Object.entries(module)
-      .filter(([name]) => name.endsWith("Theme"))
-      .map(([, theme]) => theme)
-      // Colour-mode variants (e.g. Airbus Dark) belong to their base theme.
-      .filter((theme) => theme.id === path.split("/theme-")[1].split("/")[0])
-  ).sort((a, b) => a.label.localeCompare(b.label, "fr"))
+  ...[...workspaceThemes, gamesTheme].sort((a, b) => a.label.localeCompare(b.label, "fr"))
 ];
 
 /** Un thème tiers ne s'affiche qu'une fois Ctrl+Shift+X activé. */

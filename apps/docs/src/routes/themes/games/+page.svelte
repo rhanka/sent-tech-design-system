@@ -1,8 +1,6 @@
 <script lang="ts">
   import { Badge, Card } from "@sentropic/design-system-svelte";
   import { locale } from "$lib/locale.svelte";
-  import "../../../../../../packages/theme-games/css/games.css";
-  import "../../../../../../packages/theme-games/css/fonts.css";
   import "../../../../../../packages/theme-games/css/long-name.css";
 
   const fr = $derived(locale.value === "fr");
