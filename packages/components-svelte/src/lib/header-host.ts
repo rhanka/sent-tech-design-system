@@ -51,7 +51,10 @@ export function bindHeader(header: HTMLElement) {
   let extraPadding = 0;
   let originalPadding = "";
   let originalPaddingPriority = "";
+  let anchorFrame: number | undefined;
+  let originalAnchor: { value: string; priority: string } | undefined;
   let listeners: AbortController | undefined;
+  const dialogEscapes = new WeakSet<KeyboardEvent>();
   let addedInert = false;
 
   const resize = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => measure());
@@ -174,8 +177,12 @@ export function bindHeader(header: HTMLElement) {
     }, 0);
   }
 
+  function captureDialogEscape(event: KeyboardEvent) {
+    if (event.key === "Escape" && modalDisplayed(doc)) dialogEscapes.add(event);
+  }
+
   function escape(event: KeyboardEvent) {
-    if (event.key !== "Escape" || event.defaultPrevented || modalDisplayed(doc)) return;
+    if (event.key !== "Escape" || event.defaultPrevented || dialogEscapes.has(event) || modalDisplayed(doc)) return;
     event.preventDefault();
     closeSheet(true);
   }
@@ -200,10 +207,38 @@ export function bindHeader(header: HTMLElement) {
     listeners = new AbortController();
     const options = { signal: listeners.signal };
     doc.addEventListener("pointerdown", outside, { ...options, capture: true });
+    doc.addEventListener("keydown", captureDialogEscape, { ...options, capture: true });
     doc.addEventListener("keydown", escape, options);
     header.addEventListener("click", link, options);
     header.addEventListener("auxclick", link, options);
     focusFirst(header);
+  }
+
+  function restoreAnchoring() {
+    if (anchorFrame !== undefined) win.cancelAnimationFrame(anchorFrame);
+    anchorFrame = undefined;
+    if (!originalAnchor) return;
+    if (originalAnchor.value) root.style.setProperty("overflow-anchor", originalAnchor.value, originalAnchor.priority);
+    else root.style.removeProperty("overflow-anchor");
+    originalAnchor = undefined;
+  }
+
+  function suppressAnchoring() {
+    if (getComputedStyle(root).position === "static") {
+      root.style.bottom = root.style.bottom === "0px" ? "" : "0px";
+    }
+    if (!win.CSS?.supports("overflow-anchor", "none")) return;
+    // WebKit can still pick an anchor when the iframe viewport and the bar
+    // resize together. Keep anchoring off through the resulting layout.
+    originalAnchor ??= {
+      value: root.style.getPropertyValue("overflow-anchor"),
+      priority: root.style.getPropertyPriority("overflow-anchor"),
+    };
+    root.style.setProperty("overflow-anchor", "none", "important");
+    if (anchorFrame !== undefined) win.cancelAnimationFrame(anchorFrame);
+    anchorFrame = win.requestAnimationFrame(() => {
+      anchorFrame = win.requestAnimationFrame(restoreAnchoring);
+    });
   }
 
   function changeView(next: HostView, late: boolean) {
@@ -219,9 +254,7 @@ export function bindHeader(header: HTMLElement) {
       : 0;
 
     if (next !== view) {
-      if (getComputedStyle(root).position === "static") {
-        root.style.bottom = root.style.bottom === "0px" ? "" : "0px";
-      }
+      suppressAnchoring();
       if (open) stopSheet();
       view = next;
     }
@@ -289,6 +322,7 @@ export function bindHeader(header: HTMLElement) {
     destroy() {
       release();
       stopSheet();
+      restoreAnchoring();
       if (outsideTimer !== undefined) win.clearTimeout(outsideTimer);
       resize?.disconnect();
       attributes?.disconnect();

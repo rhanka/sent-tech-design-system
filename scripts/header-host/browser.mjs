@@ -11,6 +11,7 @@ const engine = process.env.HEADER_BROWSER ?? "chromium";
 const captureDir = process.env.HEADER_CAPTURES;
 const profileDir = process.env.HEADER_BROWSER_TMP;
 if (profileDir) process.env.TMPDIR = profileDir;
+const compatibilityOnly = engine !== "chromium" || Boolean(process.env.HEADER_COMPAT_ONLY);
 const browser = await { chromium, firefox, webkit }[engine].launch({
   executablePath: { chromium: process.env.CHROME, firefox: process.env.FIREFOX, webkit: process.env.WEBKIT }[engine],
 });
@@ -203,6 +204,7 @@ async function scrollWitness(name, page, servers) {
       await state(frame, null);
       await frame.evaluate(() => new Promise(requestAnimationFrame));
       assert.deepEqual(await position(), before, `returned sticky=${sticky}`);
+      await frame.waitForFunction(() => document.documentElement.style.getPropertyValue("overflow-anchor") === "");
     }
   });
 }
@@ -390,12 +392,12 @@ try {
   for (const name of names) {
     const servers = await fixtureServers(name, await buildFixture(name));
     try {
-      for (const size of engine === "chromium" ? sizes : [sizes[0]]) {
+      for (const size of compatibilityOnly ? [sizes[0]] : sizes) {
         const page = await browser.newPage({ viewport: size, hasTouch: size.width === 390, isMobile: size.width === 390 });
         page.setDefaultTimeout(6000);
         page.on("pageerror", (error) => console.error(`${name}: ${error.stack}`));
         try {
-          if (engine !== "chromium" || process.env.HEADER_COMPAT_ONLY) await compatibility(name, page, servers);
+          if (compatibilityOnly) await compatibility(name, page, servers);
           else {
             for (const mode of ["light", "dark"]) await basics(name, page, servers, size, mode);
             if (name === "svelte" && size.width === 1440) await extended(page, servers);

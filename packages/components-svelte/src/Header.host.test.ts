@@ -93,3 +93,21 @@ it("retains the sheet nodes, manages focus and releases on input changes or remo
   expect(unsubscribe).toHaveBeenCalledTimes(2);
   expect(release).toHaveBeenCalledTimes(2);
 });
+
+it("leaves the sheet open when a custom modal handles Escape synchronously", async () => {
+  state = "collapsed";
+  render(Header, { actions });
+  await tick();
+  const button = selectButton()!;
+  button.click();
+  const modal = document.createElement("div");
+  modal.setAttribute("role", "dialog");
+  modal.setAttribute("aria-modal", "true");
+  modal.addEventListener("keydown", () => modal.remove(), { once: true });
+  document.body.append(modal);
+  modal.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  expect(modal.isConnected).toBe(false);
+  expect(button.getAttribute("aria-expanded")).toBe("true");
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  expect(button.getAttribute("aria-expanded")).toBe("false");
+});
