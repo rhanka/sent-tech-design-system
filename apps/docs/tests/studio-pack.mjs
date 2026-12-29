@@ -12,9 +12,9 @@ function readStagedAsset(entry) {
   return readFile(new URL("../static/studio-data/mystery/" + manifest.revision + "/" + entry.path, import.meta.url));
 }
 
-test("reject a moved release and changes in content, kind, path or size", async () => {
-  assert.throws(() => checkTag("1324512273eaa6ad1e8c54b60217308cfe4f49ce"));
-  checkTag(manifest.revision);
+test("reject a release that moves during staging and changes in content, kind, path or size", async () => {
+  assert.throws(() => checkTag("1324512273eaa6ad1e8c54b60217308cfe4f49ce", manifest.revision));
+  checkTag(manifest.revision, manifest.revision);
   const entry = manifest.assets[0];
   const bytes = await readStagedAsset(entry);
   verifyAsset(entry, bytes);

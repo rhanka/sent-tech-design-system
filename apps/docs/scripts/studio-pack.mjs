@@ -8,14 +8,15 @@ const { revision, tag, repository, assets } = manifest;
 const paths = new Map(["graph", "scene", "entities", "class-hierarchies", "reconciliation-candidates", "citations"]
   .map(kind => [kind, kind === "citations" ? "ontology/citations.json" : kind + ".json"]));
 
-export function checkTag(ref) {
-  if (ref !== revision) throw new Error("Unexpected Studio release revision for " + tag);
+// The tag may be recreated on a new commit with the same files. It must not move during staging.
+export function checkTag(ref, commit) {
+  if (ref !== commit) throw new Error("Studio release moved during staging for " + tag);
 }
 
 function inspectTag() {
   const ref = execFileSync("git", ["ls-remote", "--exit-code", "--refs",
     "https://github.com/" + repository + ".git", "refs/tags/" + tag], { encoding: "utf8", timeout: 30000 });
-  checkTag(ref.trim().split(/\s+/)[0]);
+  return ref.trim().split(/\s+/)[0];
 }
 
 export function verifyAsset(asset, bytes) {
@@ -25,9 +26,9 @@ export function verifyAsset(asset, bytes) {
   }
 }
 
-async function load(asset) {
+async function load(asset, commit) {
   if (paths.get(asset.kind) !== asset.path) throw new Error("Unknown Studio asset");
-  const url = "https://raw.githubusercontent.com/" + repository + "/" + revision + "/.engram/studio/" + asset.path;
+  const url = "https://raw.githubusercontent.com/" + repository + "/" + commit + "/.engram/studio/" + asset.path;
   const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(60000) });
   if (!response.ok) throw new Error("Studio asset unavailable " + response.status);
   const data = Buffer.from(await response.arrayBuffer());
@@ -36,16 +37,17 @@ async function load(asset) {
 }
 
 export async function stage() {
-  inspectTag();
+  const commit = inspectTag();
+  if (commit !== revision) console.warn("Studio tag", tag, "moved from", revision, "to", commit);
   if (new Set(assets.map(a => a.kind)).size !== paths.size || assets.length !== paths.size) {
     throw new Error("Incomplete Studio manifest");
   }
-  const buffers = await Promise.all(assets.map(load));
-  inspectTag();
+  const buffers = await Promise.all(assets.map(asset => load(asset, commit)));
+  checkTag(inspectTag(), commit);
   const directory = new URL("../static/studio-data/mystery/" + revision + "/", import.meta.url);
   await mkdir(new URL("ontology/", directory), { recursive: true });
   for (const [i, asset] of assets.entries()) await writeFile(new URL(asset.path, directory), buffers[i]);
-  console.log("Verified", assets.length, "Studio assets at", revision);
+  console.log("Verified", assets.length, "Studio assets at", commit);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await stage();
