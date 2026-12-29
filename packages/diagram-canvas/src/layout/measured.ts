@@ -1733,7 +1733,8 @@ function layoutMeasuredPass(
   const edgeLabelMeasure = scaleEdgeLabelMeasurer(measure, r7Routing ? metrics.edgeLabelSize : undefined, DEFAULT_EDGE_LABEL_SIZE);
   const generic = document.profileRefs.length === 1 && ["generic@1", "generic@2"].includes(document.profileRefs[0]!);
   const measureEdgeLabel: LineMeasurer = generic && presentation.edgeLabelWrap !== "legacy"
-    ? request => measureWholeEdgeLabel(edgeLabelMeasure, request) : edgeLabelMeasure;
+    ? request => measureWholeEdgeLabel(edgeLabelMeasure, { ...request, allocatedLines: Number.MAX_SAFE_INTEGER })
+    : edgeLabelMeasure;
   const labelSizes = new Map<RelationRef, { width: number; height: number }>();
   const edgeLayouts = new Map<RelationRef, LineLayout>();
   for (const edge of drawnEdges) {

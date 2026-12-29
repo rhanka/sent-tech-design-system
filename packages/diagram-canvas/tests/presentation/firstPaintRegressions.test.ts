@@ -306,9 +306,22 @@ function relayInput(text: string, composed: boolean): SceneLayoutInput {
   };
 }
 
-it.each([true, false])("keeps words whole at every paint zoom on generic drawings (composed=%s)", composed => {
+it.each([
+  ["composed generic@2", "generic@2", true],
+  ["automatic generic@2", "generic@2", false],
+  ["automatic generic@1", "generic@1", false],
+] as const)("keeps words whole at every paint zoom on %s", (_name, profile, composed) => {
   const text = "Interoperabilitecartographique recensementdemographique";
-  const input = relayInput(text, composed);
+  const seed = relayInput(text, composed);
+  const input: SceneLayoutInput = profile === "generic@2" ? seed : {
+    ...seed,
+    document: {
+      ...seed.document,
+      profileRefs: [profile],
+      entities: Object.fromEntries(Object.entries(seed.document.entities).map(([id, entity]) => [id, { ...entity, profile }])),
+      relations: Object.fromEntries(Object.entries(seed.document.relations).map(([id, relation]) => [id, { ...relation, profile }])),
+    },
+  };
   const laid = layoutScene(input);
   if (laid.status !== "laid-out") throw new Error("Expected a laid-out drawing");
   for (const [frame, zoom] of [[390, 0.25], [600, 0.55], [768, 0.62], [1024, 0.7], [1440, 1]] as const) {
@@ -361,4 +374,14 @@ it("wraps a breakable fitted label before it exceeds the card width limit", () =
   expect(label.lines.length).toBeGreaterThan(1);
   expect(preservesEdgeLabelWords(text, label.lines)).toBe(true);
   expect(label.box.width).toBeLessThanOrEqual(narrowest * 1.2);
+});
+
+it("allows a legal multi-line edge label without reporting a card overflow", () => {
+  const input = relayInput("Envoie au registre partagé les entrées/sorties du mois", true);
+  const laid = layoutScene(input);
+  if (laid.status !== "laid-out") throw new Error("Expected a laid-out drawing");
+  const id = occurrenceRef("r.e1");
+  const layout = laid.measurements?.slots.find(slot => slot.role === "edge-label" && slot.occurrence === id)?.layout;
+  expect(layout?.lines.length).toBe(2);
+  expect(laid.warnings.filter(warning => warning.code === "card-overflow" && warning.refs.includes(id))).toEqual([]);
 });

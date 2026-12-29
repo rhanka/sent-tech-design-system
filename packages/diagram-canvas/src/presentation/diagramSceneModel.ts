@@ -1152,7 +1152,9 @@ export function resolveSceneAtZoom(
   const effectiveInputLabelSize = input.metrics?.edgeLabelSize ?? processDefaultLabelSize;
   const edgeLabelMeasure = scaleEdgeLabelMeasurer(input.measureLines, r7Connectors ? effectiveInputLabelSize : undefined, DEFAULT_EDGE_LABEL_SIZE);
   const wholeWords = architecture && input.presentation.edgeLabelWrap !== "legacy";
-  const measureLabel: LineMeasurer = wholeWords ? request => measureWholeEdgeLabel(edgeLabelMeasure, request) : edgeLabelMeasure;
+  const measureLabel: LineMeasurer = wholeWords
+    ? request => measureWholeEdgeLabel(edgeLabelMeasure, { ...request, allocatedLines: Number.MAX_SAFE_INTEGER })
+    : edgeLabelMeasure;
   const baseLabelSize = effectiveInputLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
   // Floor slip: downstream fits (measured bounds, scrollbars, zoom quantum)
   // may paint up to ~2% below the resolve zoom, so the 8 CSS px floor holds
