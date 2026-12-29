@@ -237,6 +237,12 @@
         </li>
       {/each}
     </ul>
+    <p>
+      {locale.value === "fr"
+        ? "Pour lire un même diagramme en Atlas, ArchiMate, Simple ou BPMN, ou pour le modifier, ouvrez"
+        : "To read one diagram as Atlas, ArchiMate, Simple or BPMN, or to edit it, open"}
+      <a href="/components/diagram-view">{locale.value === "fr" ? "la page DiagramView" : "the DiagramView page"}</a>.
+    </p>
   </section>
 
   <section class="docs-section">
