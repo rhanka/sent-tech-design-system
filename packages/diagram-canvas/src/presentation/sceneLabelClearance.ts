@@ -2,7 +2,7 @@ import type { EntityRef, RelationRef } from "@sentropic/diagram-core";
 import { expandRect, normaliseRect, polylineIntersectsRect, rectCenter, rectContainsRect, rectFromPoints, rectsIntersect, rectUnion, segmentRectFraction } from '../geometry.js';
 import { edgeLabelPlacement, pad, placePackedLabel } from '../layout/labels.js';
 import { resolveConnectorHead, type SceneEdgeHead } from '../layout/connectorHead.js';
-import { fullSharesSegment, LexHeap, routeEdges, routesConflict } from '../layout/route.js';
+import { fullSharesSegment, routeEdges, routesConflict } from '../layout/route.js';
 import type { Rect, Vec2 } from '../transform.js';
 import { connectorCornerBounds, connectorPath, parseConnectorPath, simplifyElbowPoints } from './connectorPath.js';
 
@@ -182,8 +182,7 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
       if (!reserveCorner && route.connector.cornerRadius === 0) continue;
       const clearance = reserveCorner ? elbowInset(route) : route.halfStroke;
       const trialBudget = { remainingCells: labelRemaining };
-      const replacement = routeThroughPill(label, route, others, shapes, taken, margin, routeSpacing, clearance,
-        trialBudget, limit, nominalFrame);
+      const replacement = routeThroughPill(label, route, others, shapes, taken, margin, routeSpacing, clearance, trialBudget, limit, nominalFrame);
       const spent = labelRemaining - trialBudget.remainingCells;
       labelRemaining = trialBudget.remainingCells;
       sceneRemainingCells -= spent * workFactor;
@@ -801,22 +800,45 @@ function searchLabelClearance<T extends LabelBox>(
   const padded = (x: number, y: number): Rect => ({ x: x - clearance, y: y - clearance, width: box.width + 2 * clearance, height: box.height + 2 * clearance });
   const startX = allowVerticalOverflow && limit !== undefined
     ? Math.min(Math.max(box.x, limit.x), rightmost) : box.x;
-  const pending = new LexHeap();
-  const visited = new Set<string>();
+  const candidates = [{ x: startX, y: box.y, cost: Math.abs(startX - box.x) }];
+  type Candidate = typeof candidates[number];
+  const compare = (a: Candidate, b: Candidate): number => a.cost - b.cost || a.y - b.y || a.x - b.x;
+  const visited = new Set<string>([`${startX},${box.y}`]);
   const add = (x: number, y: number) => {
     if (!inside(x, y)) return;
     const key = `${x},${y}`;
     if (visited.has(key)) return;
     visited.add(key);
-    pending.push(Math.abs(x - box.x) + Math.abs(y - box.y), y, x);
+    const candidate = { x, y, cost: Math.abs(x - box.x) + Math.abs(y - box.y) };
+    let index = candidates.length;
+    candidates.push(candidate);
+    while (index > 0) {
+      const parent = (index - 1) >> 1;
+      if (compare(candidates[parent]!, candidate) <= 0) break;
+      candidates[index] = candidates[parent]!;
+      index = parent;
+    }
+    candidates[index] = candidate;
   };
-  // The original seed may lie outside a fixed column. Let it step inside
-  // after testing the obstacles at its original position.
-  visited.add(`${startX},${box.y}`);
-  pending.push(Math.abs(startX - box.x), box.y, startX);
-  while (pending.size > 0) {
-    const y = pending.peekLength(), x = pending.pop();
-    const choice = { x, y };
+  // Expand only boundaries of obstacles actually hit. Coordinates come
+  // from a finite set of rectangle edges; no unbounded nudge loop or
+  // quadratic Cartesian grid is needed for dense scenes.
+  while (candidates.length > 0) {
+    // A min-heap preserves the exact cost/y/x order without sorting and
+    // shifting the entire frontier at every visited position.
+    const choice = candidates[0]!;
+    const last = candidates.pop()!;
+    if (candidates.length > 0) {
+      let index = 0;
+      while (2 * index + 1 < candidates.length) {
+        let child = 2 * index + 1;
+        if (child + 1 < candidates.length && compare(candidates[child + 1]!, candidates[child]!) < 0) child++;
+        if (compare(last, candidates[child]!) <= 0) break;
+        candidates[index] = candidates[child]!;
+        index = child;
+      }
+      candidates[index] = last;
+    }
     const area = normaliseRect(padded(choice.x, choice.y));
     const right = area.x + area.width, bottom = area.y + area.height;
     const hitIndex = bounds.findIndex(obstacle => area.x < obstacle.x + obstacle.width && obstacle.x < right
@@ -825,7 +847,7 @@ function searchLabelClearance<T extends LabelBox>(
     if (hit === undefined && inside(choice.x, choice.y)) {
       const placed = { ...box, x: choice.x, y: choice.y };
       bounds.push(normaliseRect(placed));
-      if (choice.x === box.x && choice.y === box.y) return label;
+      if (choice.cost === 0) return label;
       // Keep the route anchor and attach the last segment to the moved box.
       const anchor = label.leader?.at(-2);
       const leader = anchor === undefined ? undefined : [
