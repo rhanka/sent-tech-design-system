@@ -186,7 +186,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
   });
 
   it("declares exactly one dependency, and no dependency of any other kind", () => {
-    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.23.0" });
+    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.24.0" });
     expect(manifest.devDependencies).toBeUndefined();
     expect(manifest.peerDependencies).toBeUndefined();
     expect(manifest.optionalDependencies).toBeUndefined();
@@ -249,10 +249,10 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       sections(file, level).find((entry) => entry.startsWith(level) && entry.split("\n")[0]!.includes(title));
     const releases = [
       ["packages/diagram-canvas", "0.38.0", "diagram-canvas", "DiagramView and diagram display sizes", "DiagramView and diagram display sizes"],
-      ["packages/elements", "0.27.0", "elements", "Bilingual diagrams and complete Atlas titles", "Bilingual diagrams and complete Atlas titles"],
+      ["packages/elements", "0.28.0", "elements", "DiagramView and diagram display sizes", "DiagramView and diagram display sizes"],
       ["packages/components-svelte", "0.77.0", "svelte", "DiagramView and diagram display sizes", "DiagramView and diagram display sizes"],
       ["packages/components-vue", "0.70.0-next.0", "vue", "DiagramView and diagram display sizes", "DiagramView and diagram display sizes"],
-      ["packages/diagram-core", "0.23.0", "diagram-core", "Diagram Core 0.23.0: retype command and placement size locks", "Diagram Core 0.23.0: retype command and placement size locks"],
+      ["packages/diagram-core", "0.24.0", "diagram-core", "DiagramView and diagram display sizes", "DiagramView and diagram display sizes"],
       ["packages/components-react", "0.43.0", "react", "DiagramView and diagram display sizes", "DiagramView and diagram display sizes"],
       ["packages/components-preact", "0.4.0", "preact", "DiagramView and diagram display sizes", "DiagramView and diagram display sizes"],
       ["packages/components-angular", "0.43.0", "angular", "DiagramView and diagram display sizes", "DiagramView and diagram display sizes"],
@@ -275,12 +275,14 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     // Earlier releases that the current versions supersede keep their own
     // CHANGELOG and release-guide sections.
     for (const [version, tag, title] of [
+      ["0.23.0", "diagram-core", "Diagram Core 0.23.0: retype command and placement size locks"],
       ["0.37.0", "diagram-canvas", "Bilingual diagrams and complete Atlas titles"],
       ["0.76.0", "svelte", "Bilingual diagrams and complete Atlas titles"],
       ["0.69.0-next.0", "vue", "Bilingual diagrams and complete Atlas titles"],
       ["0.42.0", "react", "Bilingual diagrams and complete Atlas titles"],
       ["0.3.0", "preact", "Bilingual diagrams and complete Atlas titles"],
       ["0.42.0", "angular", "Bilingual diagrams and complete Atlas titles"],
+      ["0.27.0", "elements", "Bilingual diagrams and complete Atlas titles"],
       ["0.36.0", "diagram-canvas", "Diagram Canvas 0.36.0: shared notation adapters and headless decision dossier"],
       ["0.26.0", "elements", "Elements 0.26.0: Portrait 9:16 dossier mount and public layout subpath"],
       ["0.75.2", "svelte", "Button labels"],
