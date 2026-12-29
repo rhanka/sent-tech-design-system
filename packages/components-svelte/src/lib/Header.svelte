@@ -1,4 +1,8 @@
 <script lang="ts" module>
+  import { deriveInitials } from "./derive-initials.js";
+
+  export { deriveInitials };
+
   /**
    * Identité de l'utilisateur connecté à afficher dans la zone compte du Header.
    *
@@ -17,17 +21,6 @@
     /** Initiales explicites. Si absentes, dérivées du `name`. */
     initials?: string;
   };
-
-  /** Dérive des initiales lisibles (max 2 lettres) à partir d'un nom complet. */
-  export function deriveInitials(name: string): string {
-    const parts = name
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean);
-    if (parts.length === 0) return "?";
-    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-  }
 </script>
 
 <script lang="ts">

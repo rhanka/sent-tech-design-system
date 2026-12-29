@@ -14,7 +14,7 @@
 
 <script lang="ts">
   import type { HTMLAttributes } from "svelte/elements";
-  import { deriveInitials } from "./Header.svelte";
+  import { deriveInitials } from "./derive-initials.js";
 
   type AvatarProps = Omit<HTMLAttributes<HTMLSpanElement>, "class"> & {
     /** Nom complet, utilisé pour dériver les initiales et l'étiquette a11y. */

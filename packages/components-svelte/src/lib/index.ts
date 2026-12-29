@@ -693,7 +693,7 @@ export type {
 } from "./GeoChart.svelte";
 export type { DropdownOption } from "./Dropdown.svelte";
 export type { HeaderAccount } from "./Header.svelte";
-export { deriveInitials } from "./Header.svelte";
+export { deriveInitials } from "./derive-initials.js";
 export type { FileUploadItem, FileUploadStatus } from "./FileUploader.svelte";
 export type {
   MenuItem,

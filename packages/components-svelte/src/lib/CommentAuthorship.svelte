@@ -23,7 +23,7 @@
   import { Bot, Cpu } from "./lucide/index.js";
   import AvatarGroup from "./AvatarGroup.svelte";
   import Badge from "./Badge.svelte";
-  import { deriveInitials } from "./Header.svelte";
+  import { deriveInitials } from "./derive-initials.js";
   import { actorColorTone } from "./review-markdown.js";
   import { elideDeBeforePlaceholder, fillLabel, resolveReviewLabels } from "./review-labels.js";
 
