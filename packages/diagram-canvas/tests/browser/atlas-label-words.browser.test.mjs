@@ -17,6 +17,17 @@ const label = "[data-scene-label]";
 const failures = [];
 const measurements = {};
 const widths = [320, 360, 390, 393, 412, 480, 481, 600, 768, 900, 1024, 1440];
+// Painted shaft lengths in world units, from origin/main a5d73d2f1.
+const reference = JSON.parse(await readFile(new URL("atlas-label-arrow-lengths.json", import.meta.url), "utf8"));
+function checkArrowLengths(key, actual) {
+  const baseline = reference[key];
+  assert.deepEqual(Object.keys(actual).sort(), Object.keys(baseline).sort(), key + " arrows");
+  for (const [id, length] of Object.entries(actual)) {
+    if (length > 1.25 * baseline[id] + 0.01) {
+      failures.push(key + " " + id + ": arrow length " + length + " exceeds 1.25 × " + baseline[id]);
+    }
+  }
+}
 let server;
 let browser;
 try {
@@ -92,6 +103,16 @@ try {
           if (fitted && gap > 5) result.push("label more than 5 CSS px from its shaft");
           const leaderLength = leader.getTotalLength();
           const segments = Math.max(2, Math.ceil(leaderLength * zoom / 0.4));
+          const interior = Array.from({ length: segments }, (_, step) =>
+            point(leader, leaderLength * (step + 0.5) / segments));
+          if (Math.abs(leaderLength * zoom - Math.hypot(start.x - end.x, start.y - end.y)) > 0.25) {
+            result.push("leader is not straight");
+          }
+          if (fitted && leaderLength * zoom > 5.25) result.push("leader longer than 5 CSS px");
+          if ([...blockers, ...list.filter(other => other.id !== id).map(other => other.rect)].some(box =>
+            interior.some(sample => sample.x > box.left && sample.x < box.right && sample.y > box.top && sample.y < box.bottom))) {
+            result.push("leader overlaps a card, head or label");
+          }
           if (shafts.some(other => {
             if (other === shaft) return false;
             const inverse = other.getScreenCTM().inverse();
@@ -116,6 +137,7 @@ try {
       zoom: Number(fig.dataset.zoom),
       nodes: [...fig.querySelectorAll("[data-scene-occurrence]")].map(el => [el.dataset.sceneOccurrence, el.style.cssText]),
       routes: [...fig.querySelectorAll("svg path[data-scene-edge]")].map(el => el.getAttribute("d")),
+      lengths: Object.fromEntries(shafts.map(path => [path.dataset.sceneEdge, path.getTotalLength()])),
       issues,
     };
   }, fitted);
@@ -125,7 +147,7 @@ try {
     const { document, labels } = atlases[name];
     const file = resolve(dir, name + ".html");
     if (api) await writeFile(file, api.build(document));
-    for (const width of name === "leaders" ? [900] : widths) {
+    for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
       const url = server
         ? `http://127.0.0.1:${server.httpServer.address().port}/packages/diagram-canvas/tests/browser/atlas-label-host.html?case=${name}`
@@ -143,6 +165,7 @@ try {
       await waitForLayout();
       const result = await inspect();
       measurements[name + "-" + width] = result;
+      checkArrowLengths(name + "-" + width, result.lengths);
       const onShaft = name === "small" && width === 320 ? ["puis"]
         : name === "banks" && width === 360 ? ["cible", "recadre"] : [];
       for (const text of onShaft) {
@@ -170,6 +193,7 @@ try {
         }
         assert.equal(await page.locator(figure).getAttribute("data-zoom-readout"), "100");
         const fullscreen = await inspect(false);
+        checkArrowLengths(name + "-fullscreen", fullscreen.lengths);
         assert.deepEqual(fullscreen.labels.map(pill => tokens(pill.lines.join(" "))).sort(), expected);
         failures.push(...fullscreen.issues.map(issue => name + " fullscreen: " + issue));
         await page.locator(figure + "-fullscreen").first().click();
@@ -184,6 +208,7 @@ try {
         assert.deepEqual(rowLines.map(tokens).sort(),
           (name === "banks" ? ["cible", "compare", "propose", "recadre"] : ["Confirme le relevé", slashLabel]).map(tokens).sort());
         const folded = await inspect();
+        checkArrowLengths(name + "-" + width + "-folded", folded.lengths);
         failures.push(...folded.issues.map(issue => name + " " + width + " folded: " + issue));
       }
     }

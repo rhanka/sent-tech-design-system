@@ -326,6 +326,11 @@ it.each([
   if (laid.status !== "laid-out") throw new Error("Expected a laid-out drawing");
   for (const [frame, zoom] of [[390, 0.25], [600, 0.55], [768, 0.62], [1024, 0.7], [1440, 1]] as const) {
     const scene = resolveSceneAtZoom(laid, input, zoom, frame);
+    const reference = resolveSceneAtZoom(laid, {
+      ...input, presentation: { ...input.presentation, edgeLabelWrap: "legacy" },
+    }, zoom, frame);
+    expect(scene.edges.map(edge => edge.points), `frame ${frame}, zoom ${zoom} routes`)
+      .toEqual(reference.edges.map(edge => edge.points));
     const label = scene.labels.find(label => label.occurrence === "occurrence:r.e1");
     expect(label, `frame ${frame}, zoom ${zoom}`).toBeDefined();
     expect(preservesEdgeLabelWords(text, label!.lines), `frame ${frame}, zoom ${zoom}`).toBe(true);
