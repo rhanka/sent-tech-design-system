@@ -1553,57 +1553,56 @@ export function resolveSceneAtZoom(
     }
     linkLabels = memo.get(key);
     if (linkLabels === undefined) {
-      linkLabels = architecture && !parallelChannel
-        ? {
-            // A measured callout is for retained routes. On an automatic grid
-            // its leader would trigger the detour pass and bend a straight link.
-            labels: placeArchitectureLabels(labels, connectors, shapes,
-              (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE,
-              !!result.fit.narrowCards, !!result.composition, liveMeasure, false, input.onRouteLabels === true,
-              liveMeasure !== undefined && !allowDetours, wholeWords ? labelText : undefined,
-              (wholeWords && composedArchitecture ? baseLabelSize : (overviewEdgeLabelSize ?? baseLabelSize)) / DEFAULT_EDGE_LABEL_SIZE,
-              maxWidth),
-            rerouted: new Map(),
-          }
-        : placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
-      // A crowded pill can use a new lane, keeping all cards and the other
-      // pills and routes fixed. Fitted compositions only need this when the
-      // readability floor has enlarged the pills.
-      let seated = linkLabels.labels;
       const repaired = new Set<string>();
-      if (wholeWords && composedArchitecture && !overviewDetours && input.view === undefined &&
-          seated.some(label => label.leader)) {
-        // Keep the seats of already readable labels in a fixed composition.
-        // Only a callout replacing a previously split pill can get a new route.
-        const previous = placeArchitectureLabels(labels, connectors, shapes, baseLabelSize / DEFAULT_EDGE_LABEL_SIZE,
-          !!result.fit.narrowCards, true, liveMeasure, false, input.onRouteLabels === true);
-        for (const label of previous) {
-          const text = labelText.get(label.occurrence);
-          if (text !== undefined && !label.bundle && !preservesEdgeLabelWords(text, label.lines)) repaired.add(label.occurrence);
+      const scale = (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE;
+      const arrange = (text?: ReadonlyMap<string, string>, paddingScale = scale) =>
+        placeArchitectureLabels(labels, connectors, shapes, scale,
+          !!result.fit.narrowCards, !!result.composition, liveMeasure, false, input.onRouteLabels === true,
+          liveMeasure !== undefined && !allowDetours, text, paddingScale, maxWidth);
+      if (architecture && !parallelChannel) {
+        const previous = arrange();
+        if (wholeWords) {
+          for (const label of previous) {
+            const text = labelText.get(label.occurrence);
+            if (text === undefined || label.bundle) continue;
+            const tooWide = label.lines.length === 1 && label.box.width > maxWidth
+              && /[^\s·/_.-](?:\s+|[·/_.-])[^\s·/_.-]/u.test(text);
+            if (tooWide || !preservesEdgeLabelWords(text, label.lines)) repaired.add(label.occurrence);
+          }
         }
+        // Keep the existing geometry when all the seated text is readable.
+        // Only a genuinely narrow pill bank needs a new pass and shared padding.
+        linkLabels = { labels: repaired.size > 0
+          ? arrange(labelText, composedArchitecture ? baseLabelSize / DEFAULT_EDGE_LABEL_SIZE : scale)
+          : previous, rerouted: new Map() };
+      } else {
+        linkLabels = placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
       }
-      if (allowDetours || overviewDetours || repaired.size > 0) {
+      let seated = linkLabels.labels;
+      const repairOverview = overviewDetours && repaired.size > 0;
+      const repairComposition = composedArchitecture && input.view === undefined && repaired.size > 0;
+      if (allowDetours || repairComposition) {
         const connectorById = new Map<string, (typeof connectors)[number]>(connectors.map(link => [link.occurrence, link]));
-        const { labels: nearby, corridors: adjacent } = overviewDetours
+        const { labels: nearby, corridors: adjacent } = repairOverview
           ? placeAdjacentStraightLabels(seated, connectors, shapes, margin)
           : { labels: seated, corridors: new Map<string, Rect>() };
         seated = nearby;
         linkLabels = { ...linkLabels, labels: seated };
         const pending = seated.filter(label => label.leader && !adjacent.has(label.occurrence)
-          && (overviewDetours || (!label.bundle && (allowDetours || repaired.has(label.occurrence)))));
+          && (repairOverview || (!label.bundle && (allowDetours || repaired.has(label.occurrence)))));
         if (pending.length) {
           const ids = new Set(pending.map(label => label.occurrence));
           const obstacles = [...shapes, ...adjacent.values(), ...seated.filter(label => !ids.has(label.occurrence)).map(label => label.box)];
-          const requireClear = overviewDetours || !allowDetours;
+          const requireClear = repairOverview || !allowDetours;
           const retryOptions = requireClear
-            ? { routeSpacing: placementOptions.routeSpacing ?? 0, requireClear: true, compactDetours: overviewDetours }
+            ? { routeSpacing: placementOptions.routeSpacing ?? 0, requireClear: true, compactDetours: repairOverview }
             : placementOptions;
           const retry = placeSceneLinkLabels(pending, connectors.map(({ fixed: _fixed, ...link }) =>
             ids.has(link.occurrence) ? link : { ...link, fixed: true as const }), obstacles, margin, 0, retryOptions);
           const placed = new Map(retry.labels.map(label => [label.occurrence, label]));
           // Preserve the validated arrival room of existing fixed compositions.
           const completeArrivals = [...retry.rerouted.values()].every(link => {
-            if (!wholeWords || overviewDetours || !link.head) return true;
+            if (!repaired.has(link.occurrence) || repairOverview || !link.head) return true;
             const arrival = (points: readonly Vec2[]) => {
               const [previous, tip] = points.slice(-2);
               return previous && tip ? Math.hypot(previous.x - tip.x, previous.y - tip.y) : 0;
