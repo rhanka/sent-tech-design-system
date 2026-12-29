@@ -11,6 +11,7 @@ Sent Tech Design System releases public npm packages from this private workspace
 - `@sentropic/design-system-angular`
 - `@sentropic/design-system-theme-canada`
 - `@sentropic/design-system-theme-dsfr`
+- `@sentropic/design-system-theme-games` (tag `theme-games-v<version>`, via `games-publish.yml`)
 - `@sentropic/design-system-theme-quebec`
 - `@sentropic/design-system-theme-latex`
 - `@sentropic/design-system-codemirror`
@@ -92,6 +93,20 @@ Sound’s npm history shows a `0.0.0-stage` placeholder, an authenticated `0.1.1
 
 3. **npm package owner or authorized npm maintainer.** In the package’s npm settings, add a GitHub Actions trusted publisher with organization `rhanka`, repository `sent-tech-design-system`, workflow filename `scene-publish.yml`, and a blank environment. Enable `npm publish` for that publisher. [npm package settings](https://www.npmjs.com/package/@sentropic/scene/access)
 4. **GitHub maintainer.** Once the npm owner confirms the publisher is saved, tag the SHA from step 1 with `git tag scene-v0.1.0 <merged-sha>` and push it with `git push origin refs/tags/scene-v0.1.0`. Wait for `post-publish-check` to pass. From an unauthenticated shell, confirm `npm view @sentropic/scene@latest version dist.attestations --registry=https://registry.npmjs.org` reports `0.1.0` and attestation metadata.
+
+### Games theme 0.1.0
+
+`@sentropic/design-system-theme-games` ships the Games overlay and optional fonts.
+For a new npm package name, the npm scope owner can follow the Scene staged
+bootstrap above. In an isolated checkout of the merged commit, set the Games
+workspace to `0.1.0-0`, build it, and stage it from `packages/theme-games` with
+the `next` tag. Approve the stage before configuring Trusted Publishing.
+
+Register the GitHub Actions trusted publisher for
+`rhanka/sent-tech-design-system` and `games-publish.yml` with a blank environment.
+Once it is configured, the release tag is `theme-games-v0.1.0` on a default-branch
+commit where `packages/theme-games/package.json` has version `0.1.0`. Confirm
+the workflow's `post-publish-check` and the npm version after publication.
 
 ### Graph 0.6.0
 
