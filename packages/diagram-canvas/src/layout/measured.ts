@@ -921,7 +921,7 @@ function layoutMeasuredPass(
       const fullHeight = fullSizeCards?.[id] ? uniformFullHeight : undefined;
       box = measureSceneBox(expanded && entry?.form === "card" ? { ...entry, form: "container" } : entry,
         id, fullHeight === undefined ? width : CARD_GEOMETRY.width, collapsed, measure, metrics.containerPadding,
-        fullHeight === undefined ? completeText : fullHeight > CARD_GEOMETRY.height,
+        completeText,
         fullHeight ?? fixed?.get(keyOf(id)!)?.height,
         foldableCard && kind === "leaf", archimateEntity?.profile, fullHeight ?? rowHeight);
       // ArchiMate keeps one card size per sheet and 72 above the first row.
@@ -1055,10 +1055,9 @@ function layoutMeasuredPass(
     const original = leaves.map(leaf => probe(leaf, "v2", completeText));
     if (original.some(box => box.width > compact.width || box.height > compact.height ||
       box.diagnostics.some(diagnostic => diagnostic.code === "card-overflow"))) {
-      // Only growth already allowed by the original text settings can lift the cap.
-      const originalHeight = original.reduce<number>((max, box) => Math.max(max, box.height), CARD_GEOMETRY.height);
-      if (originalHeight > CARD_GEOMETRY.height) {
-        uniformFullHeight = leaves.reduce((max, leaf) => Math.max(max, probe(leaf, "v1", true).height), originalHeight);
+      // Reserve the full anatomy's text height only under the original complete-text policy.
+      if (completeText) {
+        uniformFullHeight = leaves.reduce((max, leaf) => Math.max(max, probe(leaf, "v1", true).height), uniformFullHeight);
       }
       fullSizeCards = Object.fromEntries(leaves.map(({ id }) => [id, true]));
     }

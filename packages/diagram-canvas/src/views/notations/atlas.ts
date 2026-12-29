@@ -224,11 +224,10 @@ function sizeScene(cards: readonly Card[]): ReadonlyMap<string, Card> {
   if (layouts.every(({ box, diagnostics }) => box.width === compact.width && box.height === compact.height &&
     !diagnostics.some(diagnostic => diagnostic.code === "card-overflow"))) return new Map();
   const geometry = anatomyCardGeometry("v1");
-  const mayGrow = layouts.some(({ box }) => box.height > geometry.height);
   const full = original.map(card => ({ ...card, pins: { ...card.pins, anatomy: "v1" } }));
-  const height = mayGrow
-    ? full.reduce<number>((max, card) => Math.max(max, layoutCard(leafProps(card, undefined), cardMeasure).box.height), geometry.height)
-    : geometry.height;
+  const height = full.reduce<number>((max, card) => pin(card, "completeText") === true
+    ? Math.max(max, layoutCard(leafProps(card, undefined), cardMeasure).box.height)
+    : max, geometry.height);
   const size = { width: geometry.width, height };
   return new Map(full.map(card => [card.id, { ...card, pins: { ...card.pins, size } }]));
 }

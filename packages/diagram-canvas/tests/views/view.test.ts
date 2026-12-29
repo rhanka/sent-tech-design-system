@@ -5,7 +5,7 @@ import { planView, serializeView, viewNotations, type Graph, type Shape } from "
 import { DiagramViewHost } from "../../src/views/host.js";
 import { stressGraph, viewFixtures } from "../../src/views/fixtures/index.js";
 import { convertR7Scene } from "../../src/r7Scene.js";
-import { cardLineMeasurer } from "../../src/presentation/diagramCardModel.js";
+import { baselineOf, cardLineMeasurer, lineBoxHeight } from "../../src/presentation/diagramCardModel.js";
 import { resolveScenePresentation, shippedSceneBindings, shippedSceneRegistry } from "../../src/presentation/diagramSceneModel.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 
@@ -107,6 +107,60 @@ it("preserves visible long-body text and a shared height, even after folding its
     for (const { scene } of [measured, drawMeasured([occurrenceRef("e.group")])]) {
       for (const id of ["store", "archive"]) expect(scene.nodes.find(node => node.occurrence === `occurrence:e.${id}`)!.rect).toMatchObject({ width: 460, height: size.height });
     }
+  }
+});
+
+it.each(["measured", "atlas"] as const)("keeps four complete body lines inside promoted %s cards at 390 px", async (engine) => {
+  const title = "Desk";
+  const body = ["Line one", "Line two", "Line three", "Line four"];
+  const trigger = "Coordination interservices des demandes urgentes";
+  for (const folded of [false, true]) {
+    let height: number;
+    let lines: { text: string | undefined; y: number; size: number }[];
+    if (engine === "atlas") {
+      const plan = await planView({ links: [], cards: [
+        { id: "group", type: "node", title: "Group" },
+        { id: "trigger", type: "node", parent: "group", title: trigger },
+        { id: "desk", type: "node", title, body: body.join("\n"), marker: { kind: "icon", name: "api" } },
+        { id: "store", type: "node", title: "Store" },
+      ] }, { ...options, layout: "architecture", notation: "atlas", containerWidth: 390, collapsed: folded ? ["group"] : [] });
+      const box = (id: string) => plan.facts.boxes.find(card => card.id === id)!.rect;
+      expect(box("desk").width).toBe(460);
+      height = box("desk").height;
+      for (const id of folded ? ["store"] : ["store", "trigger"]) {
+        expect(box(id)).toMatchObject({ width: 460, height });
+      }
+      const desk = flat(plan.root).find(node => node.attrs["data-card"] === "desk")!;
+      lines = flat(desk).filter(node => node.attrs["data-slot"] === "body").map(node => ({
+        text: node.content, y: Number(node.attrs.y), size: Number(node.attrs["font-size"]),
+      }));
+    } else {
+      const { document, view, presentation } = convertR7Scene({
+        schema: "r7-scene/1", id: "uniform-band", links: [],
+        zones: [{ id: "group", title: "Group", x: 0, y: 0, w: 560, h: 460 }],
+        cards: [
+          { id: "trigger", zone: "group", title: trigger, x: 40, y: 170 },
+          { id: "desk", title, body: body.join("\n"), icon: "api", x: 600, y: 0 },
+          { id: "store", title: "Store", x: 1100, y: 0 },
+        ],
+      });
+      const { scene, svg } = renderSceneSvg({
+        document, presentation, collapsed: folded ? [occurrenceRef("e.group")] : [],
+        measureLines: cardLineMeasurer(), targetWidth: 390,
+        registry: shippedSceneRegistry, bindings: shippedSceneBindings,
+        view: { ...view, presentation: { ...view.presentation, anatomy: "v2" } },
+      });
+      const box = (id: string) => scene.nodes.find(node => node.occurrence === `occurrence:e.${id}`)!.rect;
+      expect(box("desk").width).toBe(460);
+      height = box("desk").height;
+      for (const id of folded ? ["store"] : ["store", "trigger"]) {
+        expect(box(id)).toMatchObject({ width: 460, height });
+      }
+      lines = [...svg.matchAll(/<text [^>]* y="([^"]+)"[^>]* font-size="([^"]+)"[^>]*>(Line [^<]*)<\/text>/g)]
+        .map(([, y, size, text]) => ({ text, y: Number(y), size: Number(size) }));
+    }
+    expect(lines.map(line => line.text)).toEqual(body);
+    for (const { y, size } of lines) expect(y - baselineOf(0, size) + lineBoxHeight(size)).toBeLessThanOrEqual(height);
   }
 });
 
