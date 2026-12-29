@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Scene 0.2.0
+
+- `@sentropic/scene` adds four optional features: a picture per baked model, freed with it; a `translucent` argument to `still`; `nativePixels` for subclasses of `ScaledRenderer`; and the shader texts of the still picture, by the `testing` entry. Without them, drawings are the same.
+
 ## Unreleased — Header in hosted pages
 
 - In Svelte, React, Preact, Vue and Angular, Header can fold when a compatible host pins its own bar. The page button opens the page navigation, actions and account. The Header includes the shared host controller in all five packages.
