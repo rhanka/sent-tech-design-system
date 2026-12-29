@@ -161,6 +161,11 @@ jobs:
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: node packages/components-vue/tests/browser/archimate-vapor.browser.test.mjs
+      - name: Hosted Header in all five frameworks
+        timeout-minutes: 2
+        env:
+          CHROME: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: node scripts/header-host/browser.mjs
       - name: Upload first paint failures
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

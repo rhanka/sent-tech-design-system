@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import type { Snippet } from "svelte";
+  import type { HostMode } from "./header-host.js";
   import type { SiteConfig } from "./site-config";
 
   export type AppShellVariant = "site" | "workspace";
@@ -11,6 +12,8 @@
   export type AppShellProps = {
     variant?: AppShellVariant;
     config?: SiteConfig;
+    /** Keep the built-in site Header visible inside a host when set to "preserve". */
+    hostMode?: HostMode;
     topChrome?: Snippet;
     primaryRail?: Snippet;
     navigationPanel?: Snippet;
@@ -107,6 +110,7 @@
   let {
     variant,
     config,
+    hostMode,
     topChrome,
     primaryRail,
     navigationPanel,
@@ -637,6 +641,7 @@
   </div>
 {:else}
   <Header
+    {hostMode}
     class={siteClasses}
     label={siteConfig.brand?.label ?? "Navigation"}
     data-st-header-background={heroTransparent ? headerBackgroundMode : undefined}
@@ -726,7 +731,7 @@
      Header FIXE (le hero passe dessous). Défilé : surface ~95 % + flou + ombre
      medium. Au-dessus du hero : transparent, logo passé en blanc, texte et
      contrôles en `text-inverse`. Mêmes typo/layout dans les deux états. */
-  :global(.st-shell.st-header.st-shell--heroTransparent) {
+  :global(.st-shell.st-header.st-shell--heroTransparent:where(:not([data-st-header-view="sheet"]))) {
     inset-block-start: 0;
     inset-inline: 0;
     position: fixed;
@@ -735,7 +740,7 @@
       border-color var(--st-motion-normal, 200ms) ease,
       box-shadow var(--st-motion-normal, 200ms) ease;
   }
-  :global(.st-shell.st-header.st-shell--heroTransparent:not(.st-shell--overHero)) {
+  :global(.st-shell.st-header.st-shell--heroTransparent:where(:not([data-st-header-view="sheet"])):not(.st-shell--overHero)) {
     -webkit-backdrop-filter: blur(var(--st-component-header-backdropBlur, 12px));
     backdrop-filter: blur(var(--st-component-header-backdropBlur, 12px));
     background: var(
@@ -744,30 +749,30 @@
     );
     box-shadow: var(--st-component-header-scrolledShadow, var(--st-shadow-medium, 0 8px 24px rgb(15 23 42 / 0.12)));
   }
-  :global(.st-shell.st-header.st-shell--overHero) {
+  :global(.st-shell.st-header.st-shell--overHero:where(:not([data-st-header-view="sheet"]))) {
     background: transparent;
     border-bottom-color: transparent;
     box-shadow: none;
     color: var(--st-semantic-text-inverse, #ffffff);
   }
-  :global(.st-shell--overHero .st-shell__brandMark) { filter: brightness(0) invert(1); }
-  :global(.st-shell--overHero .st-shell__brandName),
-  :global(.st-shell--overHero .st-shell__brandProduct),
-  :global(.st-shell--overHero .st-shell__navLink),
-  :global(.st-shell--overHero .st-shell__navLink[aria-current="page"]) {
+  :global(.st-shell--overHero:where(:not([data-st-header-view="sheet"])) .st-shell__brandMark) { filter: brightness(0) invert(1); }
+  :global(.st-shell--overHero:where(:not([data-st-header-view="sheet"])) .st-shell__brandName),
+  :global(.st-shell--overHero:where(:not([data-st-header-view="sheet"])) .st-shell__brandProduct),
+  :global(.st-shell--overHero:where(:not([data-st-header-view="sheet"])) .st-shell__navLink),
+  :global(.st-shell--overHero:where(:not([data-st-header-view="sheet"])) .st-shell__navLink[aria-current="page"]) {
     color: var(--st-semantic-text-inverse, #ffffff);
   }
-  :global(.st-shell--overHero .st-shell__navLink:hover) {
+  :global(.st-shell--overHero:where(:not([data-st-header-view="sheet"])) .st-shell__navLink:hover) {
     background: color-mix(in srgb, var(--st-semantic-text-inverse, #ffffff) 12%, transparent);
   }
-  :global(.st-shell.st-shell--overHero .st-button),
-  :global(.st-shell.st-shell--overHero .st-iconButton) {
+  :global(.st-shell.st-shell--overHero:where(:not([data-st-header-view="sheet"])) .st-button),
+  :global(.st-shell.st-shell--overHero:where(:not([data-st-header-view="sheet"])) .st-iconButton) {
     background: transparent;
     border-color: transparent;
     color: var(--st-semantic-text-inverse, #ffffff);
   }
-  :global(.st-shell.st-shell--overHero .st-button:hover),
-  :global(.st-shell.st-shell--overHero .st-iconButton:hover) {
+  :global(.st-shell.st-shell--overHero:where(:not([data-st-header-view="sheet"])) .st-button:hover),
+  :global(.st-shell.st-shell--overHero:where(:not([data-st-header-view="sheet"])) .st-iconButton:hover) {
     background: color-mix(in srgb, var(--st-semantic-text-inverse, #ffffff) 12%, transparent);
   }
 

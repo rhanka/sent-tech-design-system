@@ -1,6 +1,6 @@
 import { mount, unmount } from "svelte";
 import { DEFAULT_SCENE_TARGET_WIDTH, resolveSceneLocale } from "@sentropic/diagram-canvas/diagramSceneModel";
-import { DiagramSceneFigure } from "@sentropic/design-system-svelte";
+import DiagramSceneFigure from "@sentropic/design-system-svelte/DiagramSceneFigure.svelte";
 import { canonicalJson } from "@sentropic/focus/editing";
 import { getProfilePainter, type ProfilePainterKey } from "@sentropic/diagram-canvas/profile-painters";
 import type { DiagramNode } from "@sentropic/focus";

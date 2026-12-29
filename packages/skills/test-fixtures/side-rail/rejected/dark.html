@@ -1,0 +1,22 @@
+<!doctype html>
+<html class="dark" data-theme="light">
+<style>
+  @media (prefers-color-scheme: dark) {
+    html[data-theme="dark"] body[data-color-mode="dark"] #dark {
+      border-left: 5px solid red;
+      border-radius: 8px;
+    }
+  }
+</style>
+<style>
+  html.dark #class-dark {
+    border-right: 6px solid red;
+    border-radius: 8px;
+  }
+</style>
+<body>
+<article id="dark">Dark surface</article>
+<article id="class-dark">Class-based dark surface</article>
+<script>document.body.dataset.colorMode = "light";</script>
+</body>
+</html>

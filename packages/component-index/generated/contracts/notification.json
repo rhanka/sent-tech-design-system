@@ -1,7 +1,7 @@
 {
   "componentId": "notification",
   "contractSource": "derived",
-  "digest": "sha256:487cc357b240217c68d4304f0ba3e4877272192f15d6b5c7edc012f68ada5313",
+  "digest": "sha256:a24355681c8f7ce30893067419bec13fc39b062cc6a6b54869fa351d3c74dc00",
   "entryDigest": "sha256:4142d3b1cc7b6389b4f2b7de671d2423586213a52ae1a52faa912af7f80bdd1d",
   "format": "component-contract/v1",
   "frameworks": {
@@ -135,7 +135,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:4549f2c151bef006a041d9e5a7026e52002d1ac194ec59896d9edd90301f92c0",
+        "declarationDigest": "sha256:c040d522684fb463b3a171c9f62317edd0a05858b7d291b8ab0bc6268c4952aa",
         "declarationPath": "packages/components-react/dist/Notification.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "NotificationProps",

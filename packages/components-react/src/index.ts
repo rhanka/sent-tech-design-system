@@ -202,6 +202,7 @@ export type {
   GeoChartLayer,
 } from "./GeoChart.js";
 export { Header } from "./Header.js";
+export { hostReady } from "./host-bridge.js";
 export type { HeaderProps, HeaderAccount } from "./Header.js";
 export { DashboardGrid } from "./DashboardGrid.js";
 export type { DashboardGridProps, DashboardGridTile } from "./DashboardGrid.js";

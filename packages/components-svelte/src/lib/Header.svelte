@@ -1,4 +1,8 @@
 <script lang="ts" module>
+  import { deriveInitials } from "./derive-initials.js";
+
+  export { deriveInitials };
+
   /**
    * Identité de l'utilisateur connecté à afficher dans la zone compte du Header.
    *
@@ -17,27 +21,19 @@
     /** Initiales explicites. Si absentes, dérivées du `name`. */
     initials?: string;
   };
-
-  /** Dérive des initiales lisibles (max 2 lettres) à partir d'un nom complet. */
-  export function deriveInitials(name: string): string {
-    const parts = name
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean);
-    if (parts.length === 0) return "?";
-    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-  }
 </script>
 
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
 
+  import { bindHeader, type HostMode } from "./header-host.js";
+
   type HeaderProps = Omit<HTMLAttributes<HTMLElement>, "class"> & {
     title?: string;
     label?: string;
     sticky?: boolean;
+    hostMode?: HostMode;
     class?: string;
     logo?: Snippet;
     navigation?: Snippet;
@@ -66,6 +62,7 @@
     title,
     label = "Application header",
     sticky = true,
+    hostMode = "auto",
     class: className,
     logo,
     navigation,
@@ -80,8 +77,18 @@
     ...rest
   }: HeaderProps = $props();
 
+  function connectHost(element: HTMLElement, options: { mode: HostMode; hasContent: boolean }) {
+    const binding = bindHeader(element);
+    binding?.update(options.mode, options.hasContent);
+    return {
+      update(next: typeof options) { binding?.update(next.mode, next.hasContent); },
+      destroy() { binding?.destroy(); },
+    };
+  }
+
   const classes = () =>
-    ["st-header", sticky ? "st-header--sticky" : null, className].filter(Boolean).join(" ");
+    ["st-header", sticky && "st-header--sticky", hostMode === "preserve" && "st-header--preserve", className]
+      .filter(Boolean).join(" ");
 
   const resolvedInitials = $derived(
     account ? (account.initials?.trim() || deriveInitials(account.name)) : ""
@@ -89,7 +96,12 @@
   const hasPhoto = $derived(Boolean(account?.avatarUrl));
 </script>
 
-<header {...rest} class={classes()} aria-label={label}>
+<header
+  {...rest}
+  class={classes()}
+  aria-label={label}
+  use:connectHost={{ mode: hostMode, hasContent: Boolean(navigation || actions || children || account || onSignIn) }}
+>
   <div class="st-header__leading">
     {#if logo}
       <span class="st-header__logo">{@render logo()}</span>
@@ -261,6 +273,11 @@
     outline: none;
   }
 
+  .st-header[data-st-header-view="sheet"] .st-header__account-trigger:focus-visible {
+    outline: 2px solid var(--st-semantic-border-interactive, currentColor);
+    outline-offset: 2px;
+  }
+
   .st-header__avatar {
     aspect-ratio: 1;
     border-radius: var(--st-radius-sm, 0.375rem);
@@ -353,5 +370,158 @@
   .st-header__signin:focus-visible {
     background: var(--st-component-control-hoverBackground, var(--st-semantic-surface-subtle));
     outline: none;
+  }
+
+  :global(html[data-st-host-pending] .st-header:not(.st-header--preserve)),
+  :global(.st-header[data-st-header-view="pending"]),
+  :global(.st-header[data-st-header-view="collapsed"]) {
+    block-size: 0 !important;
+    min-block-size: 0 !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    flex-shrink: 0;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    overflow: clip !important;
+    visibility: hidden !important;
+  }
+
+  :global(.st-header__page-button) {
+    align-items: center;
+    background: var(--st-component-header-background, var(--st-semantic-surface-default, Canvas));
+    border: 1px solid var(--st-component-header-border, var(--st-semantic-border-subtle, GrayText));
+    border-radius: var(--st-radius-md, 0.5rem);
+    box-shadow: var(--st-component-header-shadow, 0 2px 8px rgb(0 0 0 / 0.15));
+    box-sizing: border-box;
+    color: var(--st-component-header-text, var(--st-semantic-text-primary, CanvasText));
+    cursor: pointer;
+    display: grid;
+    height: 44px;
+    justify-items: center;
+    padding: 0;
+    position: fixed;
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    width: 44px;
+    z-index: var(--st-component-header-zIndex, 70);
+  }
+
+  :global(.st-header__page-button:focus-visible) {
+    outline: 2px solid var(--st-semantic-border-interactive, currentColor);
+    outline-offset: 2px;
+  }
+
+  :global(.st-header__page-button svg) {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  :global(.st-header__page-button[aria-expanded="false"] svg path:last-child),
+  :global(.st-header__page-button[aria-expanded="true"] svg path:first-child) {
+    display: none;
+  }
+
+  :global(.st-header[data-st-header-view="sheet"]) {
+    position: fixed;
+    inset: auto calc(12px + env(safe-area-inset-right, 0px)) calc(64px + env(safe-area-inset-bottom, 0px)) auto;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    width: max-content;
+    max-width: min(24rem, calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+    height: auto;
+    min-height: 0;
+    max-height: min(70dvh, 28rem);
+    overflow: auto;
+    padding: var(--st-spacing-4, 1rem);
+    border: 1px solid var(--st-component-header-border, var(--st-semantic-border-subtle, GrayText));
+    border-radius: var(--st-radius-md, 0.5rem);
+    box-shadow: var(--st-component-popover-shadow, 0 8px 24px rgb(0 0 0 / 0.18));
+  }
+
+  :global(.st-header[data-st-header-view="sheet"] .st-header__leading) {
+    display: none;
+  }
+
+  :global(.st-header[data-st-header-view="sheet"] .st-header__navigation),
+  :global(.st-header[data-st-header-view="sheet"] .st-header__actions) {
+    align-items: stretch;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: var(--st-spacing-2, 0.5rem);
+    justify-content: flex-start;
+    margin: 0;
+  }
+
+  :global(.st-header[data-st-header-view="sheet"] .st-header__account-menu) {
+    box-sizing: border-box;
+    min-width: 0;
+    position: static;
+    margin-block-start: var(--st-spacing-2, 0.5rem);
+  }
+
+  :global(.st-header__content) {
+    display: contents;
+  }
+
+  @media (width < 1024px) {
+    :global(.st-header--hosted:not([data-st-header-view="sheet"]) .st-header__navigation) {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      justify-content: flex-start;
+      white-space: nowrap;
+    }
+  }
+
+  @layer st-header-print {
+    @media print {
+      :global(html[data-st-header-clearance]) {
+        padding-block-end: 0 !important;
+      }
+
+      :global(:is(html .st-header--hosted, html .st-header[data-st-header-view], html[data-st-host-pending] .st-header:not(.st-header--preserve))) {
+        position: static !important;
+        background: transparent !important;
+        inset: auto !important;
+        display: flex !important;
+        flex-flow: row nowrap !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        height: auto !important;
+        block-size: auto !important;
+        min-height: 0 !important;
+        min-block-size: 0 !important;
+        max-height: none !important;
+        max-block-size: none !important;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        visibility: visible !important;
+        overflow: visible !important;
+      }
+
+      :global(:is(html .st-header--hosted, html .st-header[data-st-header-view], html[data-st-host-pending] .st-header:not(.st-header--preserve)) > :not(.st-header__leading)),
+      :global(html .st-header__page-button) {
+        display: none !important;
+      }
+
+      :global(:is(html .st-header--hosted, html .st-header[data-st-header-view], html[data-st-host-pending] .st-header:not(.st-header--preserve)) .st-header__leading) {
+        display: flex !important;
+        flex-flow: row nowrap !important;
+        visibility: visible !important;
+      }
+    }
   }
 </style>

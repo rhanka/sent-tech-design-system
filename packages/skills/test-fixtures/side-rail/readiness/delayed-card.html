@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  article { border-radius: 8px; padding: 12px; }
+  .accent { border-left: 6px solid teal; }
+</style>
+<main>
+  <article id="restyled">Existing card</article>
+</main>
+<script>
+  window.addEventListener("load", () => {
+    setTimeout(() => {
+      document.querySelector("main").insertAdjacentHTML("beforeend",
+        '<article class="accent" id="delayed">Late card</article>');
+      document.querySelector("#restyled").classList.add("accent");
+    }, 800);
+  });
+</script>

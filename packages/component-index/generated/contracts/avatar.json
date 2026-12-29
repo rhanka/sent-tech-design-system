@@ -1,8 +1,8 @@
 {
   "componentId": "avatar",
   "contractSource": "derived",
-  "digest": "sha256:451e8584fb5ab35741ffbb665a7e4b804f1be0f06548c81d41cc66ccfa89c393",
-  "entryDigest": "sha256:e667bdda6cdf8e0d4c1bd525a0ef891d62deaef09ddeffe4042dbc2fae8fd2dd",
+  "digest": "sha256:001a6bd6debc877e428f66fd6740c3cc0041590801e95954a7d245c84cb9d61e",
+  "entryDigest": "sha256:3e7de8b1bde66f8d886f62140e2b914e41a6412612a492347879721e7604594a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Header in hosted pages
+
+- In Svelte, React, Preact, Vue and Angular, Header can fold when a compatible host pins its own bar. The page button opens the page navigation, actions and account. The Header includes the shared host controller in all five packages.
+- Header renders previously discarded children in React and Preact and default content in Vue and Angular, including on standalone pages. In Angular, text-only projection makes the page button available, and an author-supplied `id` identifies `<st-header>`.
+- A direct frame without a compatible host shows the full bar after about 120 ms. The focused control is restored when the bar returns and focus is still on the body.
+- Svelte's site AppShell accepts `hostMode="preserve"` and uses the Header sheet's positioning and colors over a transparent hero.
+
 ## Unreleased — DiagramView and diagram display sizes
 
 - DiagramView is available in Svelte, React, Preact, Vue and Angular. Simple, Atlas and ArchiMate support architecture, workflow, data flow, sequence, lifecycle, tables, classes, trees and timelines. BPMN uses the workflow layout for processes and collaborations. The file layout preserves positions from an imported BPMN diagram.

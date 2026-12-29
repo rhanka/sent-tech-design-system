@@ -244,6 +244,7 @@ export type { Density2DTone, Density2DPoint, Density2DChartProps, Density2DChart
 export { GeoChart } from "./GeoChart.js";
 export type { GeoChartTone, GeoChartCoordinate, GeoChartBounds, GeoChartProjection, GeoChartGeometryType, GeoChartGeometry, GeoChartFeature, GeoChartPoint, GeoChartFlow, GeoChartGeojsonLayer, GeoChartChoroplethLayer, GeoChartPointsLayer, GeoChartDensityLayer, GeoChartFlowLayer, GeoChartHexbinLayer, GeoChartClusterLayer, GeoChartLayer, GeoChartProps } from "./GeoChart.js";
 export { Header } from "./Header.js";
+export { hostReady } from "./host-bridge.js";
 export type { HeaderNavItem, HeaderAccount, HeaderProps } from "./Header.js";
 export { DashboardGrid } from "./DashboardGrid.js";
 export type { DashboardGridProps, DashboardGridTile } from "./DashboardGrid.js";

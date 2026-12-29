@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CommentLayer } from "@sentropic/design-system-svelte";
+  import CommentLayer from "@sentropic/design-system-svelte/CommentLayer.svelte";
   import type {
     CollaborationActor,
     CommentTarget,

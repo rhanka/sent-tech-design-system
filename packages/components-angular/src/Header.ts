@@ -1,6 +1,11 @@
-import { Component, Input as NgInput } from "@angular/core";
+import { isPlatformBrowser } from "@angular/common";
+import {
+  Component, ElementRef, inject, Input as NgInput, PLATFORM_ID, ViewChild,
+  type AfterViewChecked, type OnChanges, type OnDestroy,
+} from "@angular/core";
 
 import { classNames } from "./classNames.js";
+import { bindHeader, type HostMode } from "./header-host.js";
 
 export type HeaderNavItem = { label: unknown; href: string };
 
@@ -13,6 +18,7 @@ export type HeaderProps = {
   navItems?: HeaderNavItem[];
   account?: HeaderAccount;
   sticky?: boolean;
+  hostMode?: HostMode;
   label?: string;
   compact?: boolean;
   class?: string;
@@ -31,12 +37,9 @@ export function deriveInitials(name?: string): string {
 @Component({
   selector: "st-header",
   standalone: true,
-  // Structure alignée byte-pour-byte sur React (catalog.tsx) et Vue (Header.ts) :
-  // zone "leading" (logo/brand + title), navigation (liens), et zone compte.
-  // L'ancienne version ne rendait QUE des <ng-content>, donc les props title /
-  // navItems / account (passées par les démos docs) n'apparaissaient jamais.
+  styles: [".st-header__actions:empty { display: none; }"],
   template: `
-    <header [attr.data-st-component]="componentName" [class]="hostClass" [attr.aria-label]="label">
+    <header #bar [attr.data-st-component]="componentName" [class]="hostClass" [attr.aria-label]="label">
       <div class="st-header__leading">
         @if (brand) {
           <a class="st-header__logo" href="/">{{ brand }}</a>
@@ -50,6 +53,7 @@ export function deriveInitials(name?: string): string {
           <a [attr.href]="link.href">{{ link.label }}</a>
         }
       </nav>
+      <div #projectedActions class="st-header__actions"><ng-content select="[slot=actions]" /></div>
       @if (account) {
         <div class="st-header__account">
           <span class="st-header__avatar st-header__avatar--initials">{{ accountInitials }}</span>
@@ -59,10 +63,11 @@ export function deriveInitials(name?: string): string {
           }
         </div>
       }
+      <div #projectedContent class="st-header__content"><ng-content /></div>
     </header>
   `,
 })
-export class Header {
+export class Header implements OnChanges, AfterViewChecked, OnDestroy {
   static readonly stComponentName = "Header";
   readonly componentName = "Header";
   @NgInput() brand?: unknown;
@@ -71,9 +76,39 @@ export class Header {
   @NgInput() navItems?: HeaderNavItem[];
   @NgInput() account?: HeaderAccount;
   @NgInput() sticky?: boolean;
+  @NgInput() hostMode: HostMode = "auto";
   @NgInput() label?: string;
   @NgInput() compact = false;
   @NgInput("class") classInput?: string;
+
+  @ViewChild("bar") private bar?: ElementRef<HTMLElement>;
+  @ViewChild("projectedActions") private projectedActions?: ElementRef<HTMLElement>;
+  @ViewChild("projectedContent") private projectedContent?: ElementRef<HTMLElement>;
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  private binding: ReturnType<typeof bindHeader>;
+  private hasProjection = false;
+
+  ngOnChanges() {
+    this.updateHost();
+  }
+
+  ngAfterViewChecked() {
+    if (!this.browser || !this.bar) return;
+    this.binding ??= bindHeader(this.bar.nativeElement);
+    this.hasProjection = [this.projectedActions, this.projectedContent].some((projection) => {
+      const element = projection?.nativeElement;
+      return element?.childElementCount || element?.textContent?.trim();
+    });
+    this.updateHost();
+  }
+
+  ngOnDestroy() {
+    this.binding?.destroy();
+  }
+
+  private updateHost() {
+    this.binding?.update(this.hostMode, this.links.length > 0 || this.account != null || this.hasProjection);
+  }
 
   /** Liens de navigation : `navigation` prime, sinon `navItems` (parité React/Vue). */
   get links(): HeaderNavItem[] {
@@ -86,6 +121,6 @@ export class Header {
   }
 
   get hostClass(): string {
-    return classNames("st-header", this.sticky && "st-header--sticky", this.classInput);
+    return classNames("st-header", this.sticky && "st-header--sticky", this.hostMode === "preserve" && "st-header--preserve", this.classInput);
   }
 }

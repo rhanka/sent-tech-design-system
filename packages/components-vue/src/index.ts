@@ -49,6 +49,7 @@ export type { FormProps, FormStatus } from "./Form.vue";
 export { default as FormGroup } from "./FormGroup.vue";
 export type { FormGroupProps } from "./FormGroup.vue";
 export { default as Header } from "./Header.vue";
+export { hostReady } from "./host-bridge.js";
 export type { HeaderProps, HeaderNavItem, HeaderAccount } from "./Header.vue";
 export { default as Highlight } from "./Highlight.vue";
 export type { HighlightProps, HighlightTone } from "./Highlight.vue";

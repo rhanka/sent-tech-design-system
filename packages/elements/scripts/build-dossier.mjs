@@ -230,10 +230,9 @@ async function buildDossier(input, outDir, entryFileNames, { lazyPainters = fals
         "The focus kit never stubbed the ICONS barrel (no dist/icons.js was loaded), so the full glyph set would ship in the base kit",
       );
     }
-    // The guard runs on real build output, not on `load`: loading pulls in
-    // the whole Svelte barrel via the package root, while only rendered
-    // modules ship. A bundled component that renders <Icon> by name (or
-    // spreads onto <Icon>/<Button>) would show no glyph under the stub.
+    // Check the rendered modules. A bundled component that renders <Icon>
+    // by name (or spreads onto <Icon>/<Button>) would show no glyph under
+    // the stub.
     for (const file of buildResult.output) {
       if (file.type !== "chunk") continue;
       for (const [id, mod] of Object.entries(file.modules)) {
@@ -277,7 +276,7 @@ if (output.length !== 2 || entry?.fileName !== "renderer/dossier.js" || css === 
   throw new Error("The dossier kit must emit one self-contained base module and one external stylesheet");
 }
 
-const reviewClosure = /[\\/](?:CommentLayer|ThreadPanel|CommentAction|CommentComposer|CommentPin|Button|Badge|CommentAuthorship|CommentThread|OrphanList|Header|AvatarGroup|IconButton|Icon|Tooltip|Drawer|EmptyState)\.svelte$/;
+const reviewClosure = /[\\/](?:CommentLayer|ThreadPanel|CommentAction|CommentComposer|CommentPin|Button|Badge|CommentAuthorship|CommentThread|OrphanList|AvatarGroup|IconButton|Icon|Tooltip|Drawer|EmptyState)\.svelte$/;
 // Direct `dist/lucide/*.svelte` imports by bundled components (the glyphs they
 // actually render) are allowed here. The by-name `ICONS` barrel is stubbed empty
 // for the base kit only (see the lazy-painters plugin above): no bundled
