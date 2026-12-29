@@ -3,6 +3,9 @@ const example = {
   subject: "Arrow labels",
   hash: "draft:atlas",
   cursor: "draft:1",
+  interactions: [],
+  provenance: { source: "fixture:atlas-labels", readAt: "2026-10-17T00:00:00Z" },
+  amendmentTrace: [],
   readability: {
     ownerRequestQuote: "Show every arrow label.",
     stakes: "Readers need to follow the drawing on a phone.",
