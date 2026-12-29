@@ -96,6 +96,7 @@ import {
 
 import { measureBundleLabel, type BundleLabelGroup } from "../layout/bundleLabel.js";
 import { edgeLabelPlacement, LABEL_CLEARANCE_REFERENCE_SCALE } from "../layout/labels.js";
+import { distanceToPolyline, expandRect, polylineIntersectsRect, rectCenter, segmentRectFraction } from "../geometry.js";
 import { measureWholeEdgeLabel, preservesEdgeLabelWords } from "../layout/measure.js";
 import {
   resolveCategoryTokenToPaint,
@@ -126,7 +127,7 @@ import {
   type LinkLegendAnchor,
   type SceneLinkLegend,
 } from "./linkLegend.js";
-import { attachPortraitLabels, clearSceneLabels, placeAdjacentStraightLabels, placeSceneLinkLabels } from "./sceneLabelClearance.js";
+import { attachPortraitLabels, clearSceneLabels, placeSceneLinkLabels } from "./sceneLabelClearance.js";
 export interface ProcessRoleLegendEntry {
   readonly category: string;
   readonly label: string;
@@ -1547,7 +1548,7 @@ export function resolveSceneAtZoom(
       && input.view === undefined;
     const maxWidth = wholeWords ? nodes.reduce((width, node) =>
       node.kind === "card" || node.collapsed ? Math.min(width, 1.2 * node.rect.width) : width, Infinity) : Infinity;
-    const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions, liveMeasure?.version, allowDetours, wholeWords, overviewDetours, maxWidth, input.view === undefined, input.onRouteLabels]);
+    const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions, liveMeasure?.version, allowDetours, wholeWords, overviewDetours, narrowFrame, maxWidth, input.view === undefined, input.onRouteLabels]);
     let memo = labelPlacementByLayout.get(result);
     if (memo === undefined) {
       memo = new Map();
@@ -1556,13 +1557,12 @@ export function resolveSceneAtZoom(
     linkLabels = memo.get(key);
     if (linkLabels === undefined) {
       const repaired = new Set<string>();
-      let seatsReserved = false;
       const scale = (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE;
       const arrange = (text?: ReadonlyMap<string, string>, paddingScale = scale,
         pending = labels, obstacles = shapes) =>
         placeArchitectureLabels(pending, connectors, obstacles, scale,
           !!result.fit.narrowCards, !!result.composition, liveMeasure, false, input.onRouteLabels === true,
-          liveMeasure !== undefined && !allowDetours, text, paddingScale, maxWidth);
+          liveMeasure !== undefined && !allowDetours, text, paddingScale, maxWidth, wholeWords && narrowFrame && scale >= 2 ? 0.25 : 3);
       if (architecture && !parallelChannel) {
         const previous = arrange();
         if (wholeWords) {
@@ -1571,26 +1571,26 @@ export function resolveSceneAtZoom(
             if (text === undefined || label.bundle) continue;
             const tooWide = label.lines.length === 1 && label.box.width > maxWidth
               && /[^\s·/_.-](?:\s+|[·/_.-])[^\s·/_.-]/u.test(text);
-            if (tooWide || !preservesEdgeLabelWords(text, label.lines)) repaired.add(label.occurrence);
+            const leader = overviewDetours && liveMeasure && label.leader && rectFromPoints(label.leader);
+            const hardToFollow = leader && (
+              Math.hypot(leader.width, leader.height) * clearanceZoom > 5
+              || connectors.some(link => link.occurrence !== label.occurrence
+                && polylineIntersectsRect(link.points, expandRect(leader, link.strokeWidth / 2)))
+            );
+            if (hardToFollow || tooWide || !preservesEdgeLabelWords(text, label.lines)) repaired.add(label.occurrence);
           }
         }
         // Keep the existing geometry when all the seated text is readable.
         // Only a genuinely narrow pill bank needs a new pass and shared padding.
         let seated = previous;
         if (repaired.size > 0) {
-          const corrected = arrange(labelText, composedArchitecture ? baseLabelSize / DEFAULT_EDGE_LABEL_SIZE : scale);
-          const readable = previous.filter(label => !repaired.has(label.occurrence));
-          const oldSeats = new Map(readable.map(label => [label.occurrence, label.box]));
-          seatsReserved = composedArchitecture && corrected.some(({ occurrence, box }) => {
-            const old = oldSeats.get(occurrence);
-            return old !== undefined && (Math.abs(old.x + old.width / 2 - box.x - box.width / 2) > 1e-6 ||
-              Math.abs(old.y + old.height / 2 - box.y - box.height / 2) > 1e-6);
-          });
-          if (seatsReserved) {
-            // Use the same insets for all regular pills and keep their centers fixed.
+          if (!composedArchitecture) {
+            seated = arrange(labelText);
+          } else {
+            // A repaired pill fits around the existing readable pills.
             const paddingScale = baseLabelSize / DEFAULT_EDGE_LABEL_SIZE;
-            const reduction = COMPOSED_LABEL_PADDING * (scale - paddingScale);
-            const kept = readable.map(label => {
+            const reduction = narrowFrame ? COMPOSED_LABEL_PADDING * (scale - paddingScale) : 0;
+            const kept = previous.filter(label => !repaired.has(label.occurrence)).map(label => {
               if (label.bundle || reduction <= 0 || label.box.width <= reduction) return label;
               const box = { ...label.box, x: label.box.x + reduction / 2, width: label.box.width - reduction };
               const leader = label.leader?.map((point, index, points) => index < points.length - 1 ? point
@@ -1601,48 +1601,35 @@ export function resolveSceneAtZoom(
               [...shapes, ...kept.map(label => label.box)]);
             const byId = new Map([...kept, ...replacements].map(label => [label.occurrence, label]));
             seated = previous.map(label => byId.get(label.occurrence) ?? label);
-          } else seated = corrected;
+          }
         }
         linkLabels = { labels: seated, rerouted: new Map() };
       } else {
         linkLabels = placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
       }
-      let seated = linkLabels.labels;
+      const seated = linkLabels.labels;
       const repairOverview = overviewDetours && repaired.size > 0;
       const repairComposition = composedArchitecture && input.view === undefined && repaired.size > 0;
       if (allowDetours || repairComposition) {
-        const connectorById = new Map<string, (typeof connectors)[number]>(connectors.map(link => [link.occurrence, link]));
-        const { labels: nearby, corridors: adjacent } = repairOverview
-          ? placeAdjacentStraightLabels(seated, connectors, shapes, margin, seatsReserved ? repaired : undefined)
-          : { labels: seated, corridors: new Map<string, Rect>() };
-        seated = nearby;
-        linkLabels = { ...linkLabels, labels: seated };
-        const pending = seated.filter(label => label.leader && !adjacent.has(label.occurrence)
-          && (!seatsReserved || repaired.has(label.occurrence))
-          && (repairOverview || (!label.bundle && (allowDetours || repaired.has(label.occurrence)))));
+        const pending = seated.filter(label => label.leader && (allowDetours || repaired.has(label.occurrence))
+          && (!label.bundle || repairOverview));
         if (pending.length) {
           const ids = new Set(pending.map(label => label.occurrence));
-          const obstacles = [...shapes, ...adjacent.values(), ...seated.filter(label => !ids.has(label.occurrence)).map(label => label.box)];
+          const obstacles = [...shapes, ...seated.filter(label => !ids.has(label.occurrence)).map(label => label.box)];
           const requireClear = repairOverview || !allowDetours;
           const retryOptions = requireClear
-            ? { routeSpacing: placementOptions.routeSpacing ?? 0, requireClear: true, compactDetours: repairOverview }
+            ? { routeSpacing: placementOptions.routeSpacing ?? 0, requireClear: true, preferNearbyCallouts: repairOverview }
             : placementOptions;
           const retry = placeSceneLinkLabels(pending, connectors.map(({ fixed: _fixed, ...link }) =>
             ids.has(link.occurrence) ? link : { ...link, fixed: true as const }), obstacles, margin, 0, retryOptions);
           const placed = new Map(retry.labels.map(label => [label.occurrence, label]));
-          // Preserve the validated arrival room of existing fixed compositions.
-          const completeArrivals = [...retry.rerouted.values()].every(link => {
-            if (!repaired.has(link.occurrence) || repairOverview || !link.head) return true;
-            const arrival = (points: readonly Vec2[]) => {
-              const [previous, tip] = points.slice(-2);
-              return previous && tip ? Math.hypot(previous.x - tip.x, previous.y - tip.y) : 0;
-            };
-            const original = connectorById.get(link.occurrence)!;
-            const minimum = Math.min(arrival(original.points), 3 * link.head.lengthWorld + link.cornerRadius);
-            return arrival(link.points) + 1e-6 >= minimum;
+          const lastRun = (points: readonly Vec2[]) => extractEdgeArrivalSegment("", points, 0)?.lastRunLen ?? 0;
+          const arrivalsFit = repairOverview || [...retry.rerouted.values()].every(link => {
+            if (!link.head || !repaired.has(link.occurrence)) return true;
+            const original = connectors.find(connector => connector.occurrence === link.occurrence)!;
+            return lastRun(link.points) + 1e-6 >= Math.min(lastRun(original.points), 3 * link.head.lengthWorld + link.cornerRadius);
           });
-          // Keep the clear callouts if the new lanes cannot seat the whole group.
-          if (completeArrivals && (!requireClear || placed.size === pending.length)) {
+          if (arrivalsFit && (!requireClear || placed.size === pending.length)) {
             linkLabels = { labels: seated.map(label => placed.get(label.occurrence) ?? label), rerouted: retry.rerouted };
           }
         }
@@ -1703,15 +1690,6 @@ export function resolveSceneAtZoom(
   // the segment it labels, with no leader line pushing it off to the side.
   // ERD planned pills, process anchored pills, bundles, and ArchiMate
   // specialization captions keep their authored placement.
-  const distToPolyline = (px: number, py: number, pts: readonly Vec2[]): number => {
-    let best = Infinity;
-    for (let i = 1; i < pts.length; i += 1) {
-      const a = pts[i - 1]!, b = pts[i]!, dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
-      const t = l2 ? Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / l2)) : 0;
-      best = Math.min(best, Math.hypot(px - a.x - t * dx, py - a.y - t * dy));
-    }
-    return best;
-  };
   const clearedLabels = (() => {
     if (input.onRouteLabels !== true || keepsPlannedPills || keepsAnchoredPills) return rawClearedLabels;
     const edgeByOcc = new Map(edges.map(e => [e.occurrence, e]));
@@ -1724,26 +1702,13 @@ export function resolveSceneAtZoom(
     const overlap = (a: Rect, b: Rect, pad = 0) =>
       Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) + 2 * pad)
       * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) + 2 * pad);
-    const hits = (a: Vec2, b: Vec2, r: Rect, pad = 1) => {
-      const dx = b.x - a.x, dy = b.y - a.y;
-      let t0 = 0, t1 = 1;
-      for (const [p, q] of [[-dx, a.x - r.x + pad], [dx, r.x + r.width + pad - a.x], [-dy, a.y - r.y + pad], [dy, r.y + r.height + pad - a.y]] as const) {
-        if (!p) { if (q < 0) return false; } else if (p < 0) t0 = Math.max(t0, q / p); else t1 = Math.min(t1, q / p);
-        if (t0 > t1) return false;
-      }
-      return true;
-    };
-    const crossesOf = (cand: Rect, own: SceneOccurrenceRef) => {
-      let n = 0;
-      for (const o of edges) if (o.occurrence !== own) {
-        const pts = paintedOf(o);
-        for (let i = 1; i < pts.length; i += 1) if (hits(pts[i - 1]!, pts[i]!, cand)) { n += 1; break; }
-      }
-      return n;
+    const crossesOf = (box: Rect, own: SceneOccurrenceRef) => {
+      const area = expandRect(box, 1);
+      return edges.filter(edge => edge.occurrence !== own && polylineIntersectsRect(paintedOf(edge), area)).length;
     };
     const lenOf = (pts: readonly Vec2[]) => pts.slice(1).reduce((s, b, i) => s + Math.hypot(b.x - pts[i]!.x, b.y - pts[i]!.y), 0);
     const taken: Rect[] = [];
-    const callouts = wholeWords ? rawClearedLabels.filter(label => label.leader !== undefined) : [];
+    const callouts = wholeWords ? rawClearedLabels.filter(label => label.leader) : [];
     const results = new Array<SceneLabelModel>(rawClearedLabels.length);
     const toPlace: number[] = [];
     rawClearedLabels.forEach((label, idx) => {
@@ -1754,7 +1719,7 @@ export function resolveSceneAtZoom(
       }
       const { box } = label;
       const clean = !label.leader
-        && distToPolyline(box.x + box.width / 2, box.y + box.height / 2, paintedOf(edge)) <= 1
+        && distanceToPolyline(rectCenter(box), paintedOf(edge)) <= 1
         && allBlockers.every(b => !overlap(box, b, 1))
         && taken.every(o => !overlap(box, o, 6))
         && !crossesOf(box, label.occurrence);
@@ -1767,6 +1732,7 @@ export function resolveSceneAtZoom(
       const pts = paintedOf(edgeByOcc.get(label.occurrence)!);
       const { width, height } = label.box;
       const otherCallouts = callouts.filter(other => other !== label).map(other => other.box);
+      const strict = wholeWords && label.leader;
       let bestBox = label.box, bestScore = Infinity;
       for (let i = 1; i < pts.length; i += 1) {
         const a = pts[i - 1]!, b = pts[i]!, len = Math.hypot(b.x - a.x, b.y - a.y);
@@ -1779,15 +1745,16 @@ export function resolveSceneAtZoom(
           for (let k = 1; k < steps; k += 1) fracs.add(k / steps);
           if (span + 16 < len) fracs.add((span / 2 + 8) / len).add(1 - (span / 2 + 8) / len);
           const blocked: [number, number][] = [];
-          for (const bl of allBlockers) {
-            if (!h && !v) break;
-            const loX = bl.x - width / 2 - 1, hiX = bl.x + bl.width + width / 2 + 1;
-            const loY = bl.y - height / 2 - 1, hiY = bl.y + bl.height + height / 2 + 1;
-            if (h && a.y > loY && a.y < hiY && Math.max(loX, Math.min(a.x, b.x)) < Math.min(hiX, Math.max(a.x, b.x))) {
-              const t0 = (loX - a.x) / (b.x - a.x), t1 = (hiX - a.x) / (b.x - a.x);
-              blocked.push([Math.max(0, Math.min(t0, t1)), Math.min(1, Math.max(t0, t1))]);
-            } else if (v && a.x > loX && a.x < hiX && Math.max(loY, Math.min(a.y, b.y)) < Math.min(hiY, Math.max(a.y, b.y))) {
-              const t0 = (loY - a.y) / (b.y - a.y), t1 = (hiY - a.y) / (b.y - a.y);
+          if (h || v) {
+            const start = h ? a.x : a.y, end = h ? b.x : b.y;
+            const axis = h ? a.y : a.x, across = (h ? height : width) / 2 + 1;
+            for (const blocker of allBlockers) {
+              const near = h ? blocker.y : blocker.x;
+              if (axis <= near - across || axis >= near + (h ? blocker.height : blocker.width) + across) continue;
+              const offset = h ? blocker.x : blocker.y;
+              const low = offset - span / 2 - 1, high = offset + (h ? blocker.width : blocker.height) + span / 2 + 1;
+              if (Math.max(low, Math.min(start, end)) >= Math.min(high, Math.max(start, end))) continue;
+              const t0 = (low - start) / (end - start), t1 = (high - start) / (end - start);
               blocked.push([Math.max(0, Math.min(t0, t1)), Math.min(1, Math.max(t0, t1))]);
             }
           }
@@ -1800,22 +1767,19 @@ export function resolveSceneAtZoom(
         }
         for (const t of fracs) {
           const cand: Rect = { x: a.x + (b.x - a.x) * t - width / 2, y: a.y + (b.y - a.y) * t - height / 2, width, height };
-          if (otherCallouts.some(box => overlap(cand, box, 1)) ||
-              (wholeWords && label.leader && [...allBlockers, ...taken].some(box => overlap(cand, box, 1)))) continue;
+          if (otherCallouts.some(box => overlap(cand, box, 1))
+            || (strict && [...allBlockers, ...taken].some(box => overlap(cand, box, 1)))) continue;
           let score = Math.abs(t - 0.5) * 40 - Math.min(len, 400) * 0.05 + (h || v ? 0 : 200) + (v && width > height * 2 ? 20 : 0) + Math.max(0, span - len) * 4;
           for (const bl of allBlockers) { const area = overlap(cand, bl, 1); if (area > 0) score += 500_000 + area * 10; }
           for (const o of taken) { const area = overlap(cand, o, 6); if (area > 0) score += 200_000 + area * 10; }
           const cr = crossesOf(cand, label.occurrence);
-          if (cr > 0 && wholeWords && label.leader) continue;
+          if (cr > 0 && strict) continue;
           if (cr > 0) score += 25_000 + cr * 5_000;
           if (score < bestScore) { bestScore = score; bestBox = cand; }
         }
       }
       taken.push(bestBox);
-      if (bestScore === Infinity && wholeWords && label.leader) {
-        results[idx] = label;
-        continue;
-      }
+      if (wholeWords && label.leader && bestScore === Infinity) { results[idx] = label; continue; }
       const { leader: _l, ...rest } = label;
       results[idx] = { ...rest, box: bestBox, onRoute: true };
     }
@@ -1825,22 +1789,6 @@ export function resolveSceneAtZoom(
     // On r7, opaque pills already paint above the SVG connector layer. Omit
     // the mask cutout when a zoomed pill covers enough of any painted edge
     // that the remaining exposed stroke would drop near the visibility floor.
-    const clippedLength = (a: Vec2, b: Vec2, box: Rect): number => {
-      const dx = b.x - a.x, dy = b.y - a.y;
-      let t0 = 0, t1 = 1;
-      for (const [p, q] of [
-        [-dx, a.x - box.x], [dx, box.x + box.width - a.x],
-        [-dy, a.y - box.y], [dy, box.y + box.height - a.y],
-      ] as const) {
-        if (p === 0) { if (q < 0) return 0; }
-        else {
-          const r = q / p;
-          if (p < 0) { if (r > t1) return 0; if (r > t0) t0 = r; }
-          else { if (r < t0) return 0; if (r < t1) t1 = r; }
-        }
-      }
-      return t1 > t0 ? (t1 - t0) * Math.hypot(dx, dy) : 0;
-    };
     const paintedEdges = linkLabels === undefined ? [] : edges.map(edge => ({
       painted: parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld)),
     })).map(({ painted }) => ({
@@ -1853,7 +1801,8 @@ export function resolveSceneAtZoom(
         if (total <= 0) continue;
         let covered = 0;
         for (let i = 1; i < painted.length; i += 1) {
-          covered += clippedLength(painted[i - 1]!, painted[i]!, label.box);
+          const a = painted[i - 1]!, b = painted[i]!;
+          covered += Math.max(0, segmentRectFraction(a, b, label.box)) * Math.hypot(b.x - a.x, b.y - a.y);
         }
         if (covered > 0 && (covered >= total * 0.30 || total - covered < Math.min(22, total * 0.65))) {
           return true;

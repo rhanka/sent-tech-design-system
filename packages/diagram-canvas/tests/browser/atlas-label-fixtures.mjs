@@ -69,6 +69,17 @@ function atlas(title, columns, cards, containment, links, anatomy) {
   return { diagram, document: { ...example, title, sections: [diagram] }, labels: links.map(([, , label]) => label) };
 }
 
+const bank = links => atlas("Observatoire des oiseaux", ["hill", "river", "forest"], [
+    ["hill", "Haute colline", "Les cinq nichoirs"], ["river", "Près de la rivière", "Les oiseaux observés"],
+    ["forest", "Sous les arbres", "Les résultats de juin"],
+    ["nest", "Vieux nichoirs", "Des branches ramassées au cours de la promenade", "db"],
+    ["hawk", "Grands faucons", "Les oiseaux déjà observés au bord de l’eau", "web"],
+    ["owl", "Jeunes chouettes", "Les animaux repérés durant les nuits du mois", "web"],
+    ["count", "Comptages", "Les notes griffonnées au fil des sorties nocturnes", "api"],
+    ["send", "Carnet final", "Une page par famille et par lieu", "web"],
+  ], [["hill", "nest"], ["river", "hawk"], ["river", "owl"], ["forest", "count"], ["forest", "send"]],
+  links, "v1");
+
 export const slashLabel = "Envoie au registre partagé les entrées/sorties du mois";
 export const atlases = {
   slash: atlas("Registre des entrées et sorties", ["origin", "destination"], [
@@ -80,15 +91,8 @@ export const atlases = {
     ["pick", "Cueillir", "Trouver les fleurs"], ["wash", "Nettoyer", "Préparer les pétales"],
     ["dry", "Sécher", "Ouvrir les fenêtres"],
   ], [], [["pick", "wash", "puis"], ["wash", "dry", "puis"]], "v2"),
-  banks: atlas("Observatoire des oiseaux", ["hill", "river", "forest"], [
-    ["hill", "Haute colline", "Les cinq nichoirs"], ["river", "Près de la rivière", "Les oiseaux observés"],
-    ["forest", "Sous les arbres", "Les résultats de juin"],
-    ["nest", "Vieux nichoirs", "Des branches ramassées au cours de la promenade", "db"],
-    ["hawk", "Grands faucons", "Les oiseaux déjà observés au bord de l’eau", "web"],
-    ["owl", "Jeunes chouettes", "Les animaux repérés durant les nuits du mois", "web"],
-    ["count", "Comptages", "Les notes griffonnées au fil des sorties nocturnes", "api"],
-    ["send", "Carnet final", "Une page par famille et par lieu", "web"],
-  ], [["hill", "nest"], ["river", "hawk"], ["river", "owl"], ["forest", "count"], ["forest", "send"]],
-  [["nest", "hawk", "compare"], ["nest", "owl", "cible"], ["hawk", "count", "recadre"],
-    ["owl", "count", "propose"], ["count", "send", "soumet"]], "v1"),
+  banks: bank([["nest", "hawk", "compare"], ["nest", "owl", "cible"], ["hawk", "send", "recadre"],
+    ["owl", "send", "propose"], ["send", "count", "soumet"]]),
+  leaders: bank([["nest", "hawk", "appelle"], ["nest", "owl", "écrasement"], ["hawk", "send", "appelle"],
+    ["owl", "send", "écrase"], ["send", "count", "validation"]]),
 };

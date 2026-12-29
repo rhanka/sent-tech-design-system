@@ -59,6 +59,7 @@ try {
     const narrowest = Math.min(...cards.map(box => box.width));
     const overlaps = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.25
       && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.25;
+    const shafts = [...fig.querySelectorAll("path[data-scene-edge]")];
     const list = [...fig.querySelectorAll("[data-scene-label]")].map(el => ({
       id: el.dataset.sceneLabel,
       lines: [...el.querySelectorAll(":scope > span")].map(span => span.textContent),
@@ -82,8 +83,21 @@ try {
           const start = point(leader, 0), end = point(leader, leader.getTotalLength());
           const length = shaft.getTotalLength();
           const steps = Math.max(1, Math.ceil(length * zoom));
-          const reachesShaft = Array.from({ length: steps + 1 }, (_, step) => point(shaft, length * step / steps))
-            .some(sample => Math.hypot(sample.x - start.x, sample.y - start.y) <= 1);
+          const shaftPoints = Array.from({ length: steps + 1 }, (_, step) => point(shaft, length * step / steps));
+          const reachesShaft = shaftPoints.some(sample => Math.hypot(sample.x - start.x, sample.y - start.y) <= 1);
+          const gap = Math.min(...shaftPoints.map(sample => Math.hypot(
+            Math.max(rect.left - sample.x, 0, sample.x - rect.right),
+            Math.max(rect.top - sample.y, 0, sample.y - rect.bottom),
+          )));
+          if (fitted && gap > 5) result.push("label more than 5 CSS px from its shaft");
+          const leaderLength = leader.getTotalLength();
+          const segments = Math.max(2, Math.ceil(leaderLength * zoom / 0.4));
+          if (shafts.some(other => {
+            if (other === shaft) return false;
+            const inverse = other.getScreenCTM().inverse();
+            return Array.from({ length: segments }, (_, step) => point(leader, leaderLength * (step + 1) / segments))
+              .some(sample => other.isPointInStroke(sample.matrixTransform(inverse)));
+          })) result.push("leader overlaps another shaft");
           const reachesLabel = end.x >= rect.left - 1 && end.x <= rect.right + 1
             && end.y >= rect.top - 1 && end.y <= rect.bottom + 1;
           if (!reachesShaft || !reachesLabel) result.push("invalid label leader");
@@ -95,7 +109,7 @@ try {
       if (lines.length === 1 && /\s|[·/_.-](?=\S)/u.test(lines[0]) && rect.width > 1.2 * narrowest + 0.25) {
         result.push("breakable label wider than 1.2 cards");
       }
-      return result;
+      return result.map(issue => lines.join(" ") + ": " + issue);
     });
     return {
       labels: list,
@@ -107,11 +121,11 @@ try {
   }, fitted);
   page.on("pageerror", error => console.error(error));
   page.on("console", message => { if (message.type() === "error") console.error(message.text()); });
-  for (const name of ["small", "banks", "slash"]) {
+  for (const name of ["small", "banks", "slash", "leaders"]) {
     const { document, labels } = atlases[name];
     const file = resolve(dir, name + ".html");
     if (api) await writeFile(file, api.build(document));
-    for (const width of widths) {
+    for (const width of name === "leaders" ? [900] : widths) {
       await page.setViewportSize({ width, height: 900 });
       const url = server
         ? `http://127.0.0.1:${server.httpServer.address().port}/packages/diagram-canvas/tests/browser/atlas-label-host.html?case=${name}`
@@ -129,6 +143,14 @@ try {
       await waitForLayout();
       const result = await inspect();
       measurements[name + "-" + width] = result;
+      const onShaft = name === "small" && width === 320 ? ["puis"]
+        : name === "banks" && width === 360 ? ["cible", "recadre"] : [];
+      for (const text of onShaft) {
+        const matches = result.labels.filter(pill => pill.lines.join(" ") === text);
+        if (matches.length === 0 || matches.some(pill => !pill.onRoute)) {
+          failures.push(name + " " + width + ": " + text + " must sit on its shaft");
+        }
+      }
       const expected = labels.map(tokens).sort();
       const actual = result.labels.map(x => tokens(x.lines.join(" "))).sort();
       if (process.env.ATLAS_CAPTURES && [360, 390, 1440].includes(width)) {

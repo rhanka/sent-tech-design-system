@@ -2,7 +2,7 @@ import type { EntityRef, RelationRef } from "@sentropic/diagram-core";
 import { expandRect, normaliseRect, polylineIntersectsRect, rectCenter, rectContainsRect, rectFromPoints, rectsIntersect, rectUnion } from '../geometry.js';
 import { pad, placePackedLabel } from '../layout/labels.js';
 import { resolveConnectorHead, type SceneEdgeHead } from '../layout/connectorHead.js';
-import { fullSharesSegment, routeEdges, routesConflict } from '../layout/route.js';
+import { fullSharesSegment, LexHeap, routeEdges, routesConflict } from '../layout/route.js';
 import type { Rect, Vec2 } from '../transform.js';
 import { connectorCornerBounds, connectorPath, parseConnectorPath, simplifyElbowPoints } from './connectorPath.js';
 
@@ -84,7 +84,7 @@ function otherConnectorInk(route: ConnectorInk, other: ConnectorInk): readonly R
 export function placeSceneLinkLabels<T extends { readonly occurrence: string; readonly box: Rect; readonly leader?: readonly Vec2[] }>(
   labels: readonly T[], connectors: readonly LabelConnector[], shapes: readonly Rect[],
   margin: number, pillPadding: number,
-  options: { readonly limit?: Rect; readonly routeSpacing?: number; readonly nominalFrame?: Rect; readonly requireClear?: boolean; readonly compactDetours?: boolean } = {},
+  options: { readonly limit?: Rect; readonly routeSpacing?: number; readonly nominalFrame?: Rect; readonly requireClear?: boolean; readonly preferNearbyCallouts?: boolean } = {},
 ) {
   const { limit, routeSpacing = 0, nominalFrame } = options;
   const routes = new Map(connectors.map(connector => [connector.occurrence, connectorInk(connector)]));
@@ -112,7 +112,17 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
     const others = [...routes.values()].filter(other => other !== route);
     const placement = place(label, route, others, limit)
       ?? (limit === undefined ? undefined : place(label, route, others));
-    if (placement !== undefined) keep(label, placement.box);
+    if (placement !== undefined) {
+      keep(label, placement.box);
+    } else if (options.preferNearbyCallouts && label.leader && route.connector.points.length === 2) {
+      const corridor = rectFromPoints(label.leader)!;
+      if ((!corridor.width || !corridor.height) && corridor.width + corridor.height <= label.box.height + margin
+        && ![...shapes, ...taken].some(box => rectsIntersect(label.box, box) || polylineIntersectsRect(label.leader!, box))
+        && !others.some(other => polylineIntersectsRect(other.connector.points, pad(corridor, margin)))) {
+        keep(label, label.box, label.leader);
+        taken.push(pad(corridor, margin));
+      }
+    }
   }
   const spreadBanks = () => {
     if (placed.size >= pending.length) return;
@@ -183,7 +193,7 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
       const clearance = reserveCorner ? elbowInset(route) : route.halfStroke;
       const trialBudget = { remainingCells: labelRemaining };
       const replacement = routeThroughPill(label, route, others, shapes, taken, margin, routeSpacing, clearance,
-        trialBudget, limit, nominalFrame, options.compactDetours);
+        trialBudget, limit, nominalFrame);
       const spent = labelRemaining - trialBudget.remainingCells;
       labelRemaining = trialBudget.remainingCells;
       sceneRemainingCells -= spent * workFactor;
@@ -394,7 +404,7 @@ function spreadParallelRoutes<T extends { readonly box: Rect }>(
 function routeThroughPill(
   label: { readonly box: Rect }, route: ConnectorInk, others: readonly ConnectorInk[],
   shapes: readonly Rect[], taken: readonly Rect[], margin: number, routeSpacing: number, clearance: number,
-  trialBudget: { remainingCells: number }, limit?: Rect, nominalFrame?: Rect, compactDetours = false,
+  trialBudget: { remainingCells: number }, limit?: Rect, nominalFrame?: Rect,
 ): { readonly route: ConnectorInk; readonly box: Rect } | undefined {
   const ink = others.flatMap(other => otherConnectorInk(route, other));
   const heads = others.flatMap(({ connector }) => connector.head === undefined ? [] : [connector.head.box]);
@@ -454,11 +464,6 @@ function routeThroughPill(
   const samePair = others.filter(other => pairKey !== undefined && other.connector.pairKey === pairKey)
     .map(other => other.connector.points);
   const routeBounds = rectFromPoints(points)!;
-  const lengthOf = (route: readonly Vec2[]) => route.slice(1).reduce((total, point, index) =>
-    total + Math.abs(point.x - route[index]!.x) + Math.abs(point.y - route[index]!.y), 0);
-  // Keep a fitted label near its original connector rather than accepting
-  // a distant bypass when the router can still try a closer lane.
-  const maxLength = compactDetours ? lengthOf(points) + 3 * (box.width + box.height) : Infinity;
   const allowance = Math.max(180, 4 * box.height, 2 * connector.cornerRadius, 2 * clearance);
   // With many obstacles across the whole diagram or nominal frame, scope the
   // routing grid to a local bypass corridor instead of a full-diagram grid.
@@ -527,7 +532,7 @@ function routeThroughPill(
           const first = outcome.routes.get(firstId)!, second = outcome.routes.get(secondId)!;
           if (routesConflict(first, second)) continue;
           const points = simplifyElbowPoints([...first, ...second]);
-          if ((compactDetours && lengthOf(points) > maxLength) || samePair.some(other => routesConflict(points, other))) continue;
+          if (samePair.some(other => routesConflict(points, other))) continue;
           const head = headInput === undefined ? undefined : resolveConnectorHead({ ...headInput, points });
           if (head !== undefined && (rectsIntersect(head.box, slot)
             || taken.some(box => rectsIntersect(box, head.box))
@@ -572,19 +577,7 @@ function routeThroughPill(
 }
 
 function routeBounds(route: readonly Vec2[], cornerRadius: number, extra: number): Rect[] {
-  const bounds = route.slice(1).map((b, index) => {
-    const a = route[index]!;
-    return {
-      x: Math.min(a.x, b.x) - extra,
-      y: Math.min(a.y, b.y) - extra,
-      width: Math.abs(a.x - b.x) + 2 * extra,
-      height: Math.abs(a.y - b.y) + 2 * extra,
-    };
-  });
-  for (const bend of connectorCornerBounds(route, cornerRadius)) {
-    bounds.push(extra > 0 ? expandRect(bend, extra) : bend);
-  }
-  return bounds;
+  return [...segmentBoxes(route), ...connectorCornerBounds(route, cornerRadius)].map(box => pad(box, extra));
 }
 
 interface LabelBox {
@@ -597,57 +590,6 @@ interface LabelRoute {
   readonly points: readonly Vec2[];
   readonly paintPoints: readonly Vec2[];
   readonly extraMargin: number;
-}
-
-/** Keep a nearby callout when a straight shaft has a clear side. */
-export function placeAdjacentStraightLabels<T extends LabelBox & { readonly occurrence: string; readonly bundle?: unknown }>(
-  labels: readonly T[], connectors: readonly LabelConnector[], shapes: readonly Rect[], margin: number,
-  eligible?: ReadonlySet<string>,
-) {
-  const routes = connectors.map(connectorInk);
-  const routeById = new Map(routes.map(route => [route.connector.occurrence, route]));
-  const labelRoutes = routes.map(({ connector, painted, halfStroke }) => ({
-    occurrence: connector.occurrence, points: connector.points, paintPoints: painted, extraMargin: halfStroke,
-  }));
-  const obstacles = [...shapes, ...connectors.flatMap(link => link.head ? [link.head.box] : [])];
-  const corridors = new Map<string, Rect>();
-  const seats = labels.map(label => label.box);
-  const placed = labels.map((label, index) => {
-    const own = routeById.get(label.occurrence);
-    if (!label.leader || label.bundle || own?.connector.points.length !== 2 || (eligible && !eligible.has(label.occurrence))) return label;
-    const [from, to] = own.connector.points as readonly [Vec2, Vec2];
-    const otherBoxes = seats.filter((_, other) => other !== index);
-    const corridorOf = ({ leader }: T): Rect | undefined => {
-      const start = leader?.[0], end = leader?.[1];
-      if (!start || !end || (start.x !== end.x && start.y !== end.y)) return;
-      if (Math.hypot(end.x - start.x, end.y - start.y) > label.box.height + margin) return;
-      const corridor = pad(rectFromPoints([start, end])!, margin);
-      if ([...obstacles, ...otherBoxes].some(box => polylineIntersectsRect([start, end], box))
-          || connectors.some(link => link !== own.connector && polylineIntersectsRect(link.points, corridor))) return;
-      return corridor;
-    };
-    let chosen = label;
-    let corridor = corridorOf(label);
-    if (corridor === undefined && from.y === to.y) {
-      const x = (from.x + to.x - label.box.width) / 2;
-      const axis = from.y;
-      // Test both sides of the same shaft before turning it.
-      for (const y of [axis + label.box.height, axis - 2 * label.box.height]) {
-        const { leader: _previous, ...seed } = label;
-        const [candidate] = attachPortraitLabels([{ ...seed, box: { ...seed.box, x, y } } as T],
-          labelRoutes, [...obstacles, ...otherBoxes], margin, own.connector.cornerRadius, undefined, true);
-        if (!candidate) continue;
-        corridor = corridorOf(candidate);
-        if (corridor === undefined) continue;
-        chosen = candidate;
-        seats[index] = candidate.box;
-        break;
-      }
-    }
-    if (corridor !== undefined) corridors.set(label.occurrence, corridor);
-    return chosen;
-  });
-  return { labels: placed, corridors };
 }
 
 /** Keep portrait labels on their carrier where there is room for both the
@@ -667,7 +609,6 @@ export function attachPortraitLabels<T extends LabelBox & { readonly occurrence:
     const foreign = [...obstacles, ...routeObstacles.filter((_, i) => i !== index).flat(), ...taken];
     const { box } = label;
     const canCoverShaft = (candidate: Rect) => {
-      if (requireLeader) return false;
       let covered = 0;
       let length = 0;
       for (const [index, b] of route.paintPoints.slice(1).entries()) {
@@ -682,13 +623,13 @@ export function attachPortraitLabels<T extends LabelBox & { readonly occurrence:
       }
       return covered > 0 && covered < length / 2;
     };
-    if ((limit === undefined || rectContainsRect(limit, box)) &&
+    if (!requireLeader && (limit === undefined || rectContainsRect(limit, box)) &&
         !foreign.some(shape => rectsIntersect(shape, expandRect(box, clearance))) &&
         canCoverShaft(box)) {
       taken.push(box);
       return label;
     }
-    const placement = placePackedLabel({
+    const placement = requireLeader ? undefined : placePackedLabel({
       id: label.occurrence, route: route.paintPoints, size: box, ...(limit === undefined ? {} : { limit }),
     }, foreign, [], clearance, clearance, canCoverShaft);
     if (placement !== undefined) {
@@ -759,45 +700,22 @@ function searchLabelClearance<T extends LabelBox>(
   const padded = (x: number, y: number): Rect => ({ x: x - clearance, y: y - clearance, width: box.width + 2 * clearance, height: box.height + 2 * clearance });
   const startX = allowVerticalOverflow && limit !== undefined
     ? Math.min(Math.max(box.x, limit.x), rightmost) : box.x;
-  const candidates = [{ x: startX, y: box.y, cost: Math.abs(startX - box.x) }];
-  type Candidate = typeof candidates[number];
-  const compare = (a: Candidate, b: Candidate): number => a.cost - b.cost || a.y - b.y || a.x - b.x;
-  const visited = new Set<string>([`${startX},${box.y}`]);
+  const pending = new LexHeap();
+  const visited = new Set<string>();
   const add = (x: number, y: number) => {
     if (!inside(x, y)) return;
     const key = `${x},${y}`;
     if (visited.has(key)) return;
     visited.add(key);
-    const candidate = { x, y, cost: Math.abs(x - box.x) + Math.abs(y - box.y) };
-    let index = candidates.length;
-    candidates.push(candidate);
-    while (index > 0) {
-      const parent = (index - 1) >> 1;
-      if (compare(candidates[parent]!, candidate) <= 0) break;
-      candidates[index] = candidates[parent]!;
-      index = parent;
-    }
-    candidates[index] = candidate;
+    pending.push(Math.abs(x - box.x) + Math.abs(y - box.y), y, x);
   };
-  // Expand only boundaries of obstacles actually hit. Coordinates come
-  // from a finite set of rectangle edges; no unbounded nudge loop or
-  // quadratic Cartesian grid is needed for dense scenes.
-  while (candidates.length > 0) {
-    // A min-heap preserves the exact cost/y/x order without sorting and
-    // shifting the entire frontier at every visited position.
-    const choice = candidates[0]!;
-    const last = candidates.pop()!;
-    if (candidates.length > 0) {
-      let index = 0;
-      while (2 * index + 1 < candidates.length) {
-        let child = 2 * index + 1;
-        if (child + 1 < candidates.length && compare(candidates[child + 1]!, candidates[child]!) < 0) child++;
-        if (compare(last, candidates[child]!) <= 0) break;
-        candidates[index] = candidates[child]!;
-        index = child;
-      }
-      candidates[index] = last;
-    }
+  // The original seed may lie outside a fixed column. Let it step inside
+  // after testing the obstacles at its original position.
+  visited.add(`${startX},${box.y}`);
+  pending.push(Math.abs(startX - box.x), box.y, startX);
+  while (pending.size > 0) {
+    const y = pending.peekLength(), x = pending.pop();
+    const choice = { x, y };
     const area = normaliseRect(padded(choice.x, choice.y));
     const right = area.x + area.width, bottom = area.y + area.height;
     const hitIndex = bounds.findIndex(obstacle => area.x < obstacle.x + obstacle.width && obstacle.x < right
@@ -806,7 +724,7 @@ function searchLabelClearance<T extends LabelBox>(
     if (hit === undefined && inside(choice.x, choice.y)) {
       const placed = { ...box, x: choice.x, y: choice.y };
       bounds.push(normaliseRect(placed));
-      if (choice.cost === 0) return label;
+      if (choice.x === box.x && choice.y === box.y) return label;
       // Keep the route anchor and attach the last segment to the moved box.
       const anchor = label.leader?.at(-2);
       const leader = anchor === undefined ? undefined : [

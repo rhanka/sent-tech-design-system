@@ -77,6 +77,7 @@ export function placeArchitectureLabels(
   labelText?: ReadonlyMap<string, string>,
   paddingScale = scale,
   maxWidth = Infinity,
+  shapeClearance = 3,
 ) {
   const wholeWords = labelText !== undefined;
   const blocked = [...shapes, ...links.flatMap(link => link.head ? [link.head.box] : [])];
@@ -125,7 +126,7 @@ export function placeArchitectureLabels(
           const b = a + (horizontal ? r.width : r.height) + 2 * (half + pad);
           if (b > lo && a < hi) events.push([Math.max(lo, a), weight], [Math.min(hi, b), -weight]);
         };
-        for (const rect of blocked) reserve(rect, 10_000, fixedCaptions ? 6 : 3);
+        for (const rect of blocked) reserve(rect, 10_000, fixedCaptions ? 6 : shapeClearance);
         for (const rect of foreign) reserve(rect, 100, 0);
         events.sort(([a], [b]) => a - b);
         let penalty = 0;
@@ -170,7 +171,11 @@ export function placeArchitectureLabels(
         paintPoints: parseConnectorPath(connectorPath(link.points, link.cornerRadius, link.head?.pullbackWorld)),
       }));
       const { onRoute: _onRoute, ...callout } = crowded || measuredCallout ? options[0]! : best ?? label;
-      const [cleared] = attachPortraitLabels([callout], routes, blocked, 10, own.cornerRadius, undefined, true);
+      const compact = wholeWords && allowMeasuredCallouts;
+      const inset = compact && composed && shapeClearance >= 1 ? 6 * paddingScale : 0;
+      const box = { ...callout.box, x: callout.box.x + inset / 2, width: callout.box.width - inset };
+      const [cleared] = attachPortraitLabels([{ ...callout, box }], routes, blocked,
+        compact ? 0.25 : 10, own.cornerRadius, undefined, true);
       if (cleared) best = cleared;
     }
     if (best) {

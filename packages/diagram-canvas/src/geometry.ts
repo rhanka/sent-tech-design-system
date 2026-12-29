@@ -132,29 +132,27 @@ export function distanceToPolyline(point: Vec2, points: readonly Vec2[]): number
   return best;
 }
 
-/**
- * A polyline crosses a rectangle when any of its segments does. Endpoints inside
- * the rectangle count, which is why the vertex test comes first: a segment whose
- * both ends are inside crosses no edge and would otherwise be missed.
- */
-export function polylineIntersectsRect(points: readonly Vec2[], rect: Rect): boolean {
-  const box = normaliseRect(rect);
-  for (const point of points) if (rectContainsPoint(box, point)) return true;
-  for (let index = 1; index < points.length; index += 1) {
-    if (segmentIntersectsRect(points[index - 1]!, points[index]!, box)) return true;
+/** Fraction of a segment in a normalized rectangle, or -1 if disjoint. */
+export function segmentRectFraction(a: Vec2, b: Vec2, box: Rect): number {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  let low = 0, high = 1;
+  for (const [p, q] of [
+    [-dx, a.x - box.x], [dx, box.x + box.width - a.x],
+    [-dy, a.y - box.y], [dy, box.y + box.height - a.y],
+  ] as const) {
+    if (p === 0) {
+      if (q < 0) return -1;
+    } else if (p < 0) low = Math.max(low, q / p);
+    else high = Math.min(high, q / p);
+    if (low > high) return -1;
   }
-  return false;
+  return high - low;
 }
 
-function segmentIntersectsRect(from: Vec2, to: Vec2, box: Rect): boolean {
-  const corners: readonly [Vec2, Vec2][] = [
-    [{ x: box.x, y: box.y }, { x: box.x + box.width, y: box.y }],
-    [{ x: box.x + box.width, y: box.y }, { x: box.x + box.width, y: box.y + box.height }],
-    [{ x: box.x + box.width, y: box.y + box.height }, { x: box.x, y: box.y + box.height }],
-    [{ x: box.x, y: box.y + box.height }, { x: box.x, y: box.y }],
-  ];
-  for (const [edgeFrom, edgeTo] of corners) if (segmentsIntersect(from, to, edgeFrom, edgeTo)) return true;
-  return false;
+export function polylineIntersectsRect(points: readonly Vec2[], rect: Rect): boolean {
+  const box = normaliseRect(rect);
+  if (points.length === 1) return rectContainsPoint(box, points[0]!);
+  return points.slice(1).some((b, index) => segmentRectFraction(points[index]!, b, box) >= 0);
 }
 
 function cross(origin: Vec2, left: Vec2, right: Vec2): number {

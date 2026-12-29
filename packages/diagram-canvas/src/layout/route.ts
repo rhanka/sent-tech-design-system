@@ -657,6 +657,10 @@ export class LexHeap {
     return this.count;
   }
 
+  peekLength(): number {
+    return this.lens[0]!;
+  }
+
   clear(): void {
     this.count = 0;
   }
