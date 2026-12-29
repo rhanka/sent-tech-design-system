@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:b988a3ca0cb3fa68c8be4232bff2326d10af86807768b83bb997c0a589741b12",
+      "digest": "sha256:a47a11c5084e8ea2fdce3171948108c0b90bc313353b241326adc0088bbeac1e",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Header.svelte",
@@ -21,7 +21,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:57ac48c2cb4d2de8dafd6a361f4d862f203032d02973e0a7d53f6a1fec93484a",
+      "digest": "sha256:20a510c884677629ebc2e69f45d9b67d09e0ad84defba68ecea7e8ee0946a138",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Header.vue",
@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:08fb9ff86d72a3c53e0b19c1aab065a0b5bc51a28fc0f5eda358b5da09bfbbba",
+      "digest": "sha256:bd0ecdd19ecf786816bd2bf513f2ee9032490f0d7734fb4bea237b889802843f",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/Header.ts",
@@ -40,7 +40,7 @@
     "en": "Application header with logo, navigation, and actions.",
     "fr": "En-tête applicatif avec logo, navigation et actions."
   },
-  "digest": "sha256:a9d542a70f6ad0b4f1b334555621d5fdd1fa95c8fa1ddec4d007e73be3db31be",
+  "digest": "sha256:d92ef0fb15aece501d1c342bdc9252e29ee324a751a04c40d4cf657ea2e40a63",
   "displayName": "Header",
   "format": "component-entry/v1",
   "frameworks": [

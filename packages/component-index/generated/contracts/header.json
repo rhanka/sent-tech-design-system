@@ -1,8 +1,8 @@
 {
   "componentId": "header",
   "contractSource": "derived",
-  "digest": "sha256:0ca7b9af016e32a2fcce0194336eb6e8d7beb30bee6fdeaf3bf918e41bba571f",
-  "entryDigest": "sha256:a9d542a70f6ad0b4f1b334555621d5fdd1fa95c8fa1ddec4d007e73be3db31be",
+  "digest": "sha256:a506c3c5bcef3aa1f29a2ab7e3e5a5689fdafd7b292d3c1d2e08f1c64eabd227",
+  "entryDigest": "sha256:d92ef0fb15aece501d1c342bdc9252e29ee324a751a04c40d4cf657ea2e40a63",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -62,9 +62,6 @@
               "preserve"
             ]
           },
-          "id": {
-            "type": "string"
-          },
           "label": {
             "type": "string"
           },
@@ -116,7 +113,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:9ae8c31270dee435357afe6fb7653d61f9ddca70f5e0b6f7e8c5955fed600145",
+        "declarationDigest": "sha256:9e0c0ba9877b21d24e850c497a4098dc58d47296a2b54e8f37da285be4787dd8",
         "declarationPath": "packages/components-angular/dist/Header.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "HeaderProps",
