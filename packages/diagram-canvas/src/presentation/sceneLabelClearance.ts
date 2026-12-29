@@ -110,20 +110,27 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
   const place = (label: T, route: ConnectorInk, others: readonly ConnectorInk[], room?: Rect, occupied = taken) => {
     const entry = { id: label.occurrence, route: route.painted, size: label.box, centered: true,
       ...(room === undefined ? {} : { limit: room }) };
-    const otherInk = others.flatMap(other => otherConnectorInk(route, other));
-    const heads = [route, ...others].flatMap(({ connector }) => connector.head === undefined ? [] : [connector.head.box]);
-    return placePackedLabel(entry, [...shapes, ...heads, ...otherInk], occupied, margin)
-      ?? placePackedLabel(entry, [...shapes, ...heads, ...otherInk.map(box => pad(box, margin))], occupied, 0);
+    const ink = others.flatMap(other => otherConnectorInk(route, other));
+    const blockers = [...shapes, ...connectorHeads([route, ...others])];
+    return placePackedLabel(entry, [...blockers, ...ink], occupied, margin)
+      ?? placePackedLabel(entry, [...blockers, ...padBoxes(ink, margin)], occupied, 0);
   };
-  const keep = (label: T, box: Rect, leader?: readonly Vec2[]) => {
+  const othersFor = (route: ConnectorInk) => [...routes.values()].filter(other => other !== route);
+  const insideColumn = (box: Rect) => limit === undefined
+    || (box.x >= limit.x && box.x + box.width <= limit.x + limit.width);
+  const keep = (label: T, box: Rect, route?: ConnectorInk) => {
+    if (route) {
+      routes.set(label.occurrence, route);
+      rerouted.set(label.occurrence, route.connector);
+    }
     const { leader: _leader, ...rest } = label;
     taken.push(box);
-    placed.set(label.occurrence, { ...rest, box, ...(leader === undefined ? { onRoute: true } : { leader }) });
+    placed.set(label.occurrence, { ...rest, box, onRoute: true });
   };
   for (const label of pending) {
     const route = routes.get(label.occurrence);
     if (route === undefined) continue;
-    const others = [...routes.values()].filter(other => other !== route);
+    const others = othersFor(route);
     const placement = place(label, route, others, limit)
       ?? (limit === undefined ? undefined : place(label, route, others));
     if (placement !== undefined) keep(label, placement.box);
@@ -136,15 +143,14 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
       const others = [...routes.values()].filter(({ connector }) => !ids.has(connector.occurrence));
       const previousBoxes = new Set(bank.map(({ label }) => placed.get(label.occurrence)?.box));
       const occupied = taken.filter(box => !previousBoxes.has(box));
-      const blockers = [...shapes, ...occupied.map(box => pad(box, margin))];
+      const blockers = [...shapes, ...padBoxes(occupied, margin)];
       const replacements = spreadParallelRoutes(bank, margin, routeSpacing);
       if (replacements === undefined) continue;
       const placements: Rect[] = [];
       for (const [index, route] of replacements.entries()) {
         const label = bank[index]!.label;
         const { connector, strokes, corners, halfStroke } = route;
-        const bounds = rectFromPoints(connector.points)!;
-        if (limit !== undefined && (bounds.x < limit.x || bounds.x + bounds.width > limit.x + limit.width)) break;
+        if (!insideColumn(rectFromPoints(connector.points)!)) break;
         const neighbours = [...others, ...replacements.filter(other => other !== route)];
         if (neighbours.some(other => other.connector.pairKey === connector.pairKey
           ? routesConflict(connector.points, other.connector.points)
@@ -152,17 +158,13 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
         if (blockers.some(box => strokes.some(stroke => rectsIntersect(box, stroke))
           || corners.some(corner => rectsIntersect(box, pad(corner, halfStroke))))) break;
         const placement = place(label, route, neighbours, undefined, [...occupied, ...placements]);
-        if (placement === undefined || (limit !== undefined && (placement.box.x < limit.x
-          || placement.box.x + placement.box.width > limit.x + limit.width))) break;
+        if (placement === undefined || !insideColumn(placement.box)) break;
         placements.push(placement.box);
       }
       if (placements.length !== bank.length) continue;
       taken.splice(0, taken.length, ...occupied);
       for (const [index, { label }] of bank.entries()) {
-        const route = replacements[index]!;
-        routes.set(label.occurrence, route);
-        rerouted.set(label.occurrence, route.connector);
-        keep(label, placements[index]!);
+        keep(label, placements[index]!, replacements[index]);
       }
     }
   };
@@ -173,8 +175,7 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
     const { points, cornerRadius } = route.connector;
     if (cornerRadius === 0 || points.length < 3) return false;
     const inset = elbowInset(route);
-    const distance = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.y - b.y);
-    return distance(points[0]!, points[1]!) < inset || distance(points.at(-2)!, points.at(-1)!) < inset;
+    return segmentDistance(points[0]!, points[1]!) < inset || segmentDistance(points.at(-2)!, points.at(-1)!) < inset;
   });
   let sceneRemainingCells = SCENE_DETOUR_GRID_CELLS;
   for (const label of pending) {
@@ -182,7 +183,7 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
     if (placed.has(label.occurrence)) continue;
     const route = routes.get(label.occurrence);
     if (route === undefined || route.connector.fixed || route.connector.combCarrier !== undefined) continue;
-    const others = [...routes.values()].filter(other => other !== route);
+    const others = othersFor(route);
     const samePairCount = route.connector.pairKey === undefined ? 0
       : others.filter(other => other.connector.pairKey === route.connector.pairKey).length;
     // Dense parallel channels multiply A* conflict checks across every leg.
@@ -201,9 +202,7 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
       labelRemaining = trialBudget.remainingCells;
       sceneRemainingCells -= spent * workFactor;
       if (replacement === undefined) continue;
-      routes.set(label.occurrence, replacement.route);
-      rerouted.set(label.occurrence, replacement.route.connector);
-      keep(label, replacement.box);
+      keep(label, replacement.box, replacement.route);
       break;
     }
   }
@@ -222,16 +221,13 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
     // rounded turn, never a run a pill may sit on. Zoom-scaled boxes carry
     // float noise an exact comparison would read as « off the path », so the
     // centre is accepted within the half-pixel tolerance (owner 03/12).
-    const onPath = route.painted.slice(1).some((b, index) => {
-      const a = route.painted[index]!;
-      return (a.x === b.x && Math.abs(centre.x - a.x) <= ON_PATH_TOLERANCE_PX
-        && centre.y >= Math.min(a.y, b.y) - ON_PATH_TOLERANCE_PX
-        && centre.y <= Math.max(a.y, b.y) + ON_PATH_TOLERANCE_PX)
-        || (a.y === b.y && Math.abs(centre.y - a.y) <= ON_PATH_TOLERANCE_PX
-          && centre.x >= Math.min(a.x, b.x) - ON_PATH_TOLERANCE_PX
-          && centre.x <= Math.max(a.x, b.x) + ON_PATH_TOLERANCE_PX);
+    const onPath = straightRuns(route.painted).some(({ horizontal, axis, lo, hi }) => {
+      const along = horizontal ? centre.x : centre.y;
+      const across = horizontal ? centre.y : centre.x;
+      return Math.abs(across - axis) <= ON_PATH_TOLERANCE_PX
+        && along >= lo - ON_PATH_TOLERANCE_PX && along <= hi + ON_PATH_TOLERANCE_PX;
     });
-    const others = [...routes.values()].filter(other => other !== route);
+    const others = othersFor(route);
     const foreign = foreignObstacles(route, others);
     // Keep the measured slot only when it is centred on the path and clears
     // the other connectors and the pills already placed.
@@ -244,7 +240,7 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
     // a parallel neighbour. Slide the pill onto the straight runs of its
     // own painted path — never onto another connector — so the centre
     // returns onto the path instead of the label being dropped.
-    const slid = slideOntoOwnPath(label, route, others, shapes, taken);
+    const slid = slideOntoOwnPath(label, route, shapes, [...foreign, ...taken]);
     if (slid !== undefined) {
       keep(label, slid);
       continue;
@@ -261,8 +257,8 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
 const FOREIGN_CLEARANCE_PX = 4;
 
 function foreignObstacles(route: ConnectorInk, others: readonly ConnectorInk[]): readonly Rect[] {
-  const ink = others.flatMap(other => otherConnectorInk(route, other).map(rect => pad(rect, FOREIGN_CLEARANCE_PX)));
-  const heads = others.flatMap(({ connector }) => connector.head === undefined ? [] : [pad(connector.head.box, FOREIGN_CLEARANCE_PX)]);
+  const ink = others.flatMap(other => padBoxes(otherConnectorInk(route, other), FOREIGN_CLEARANCE_PX));
+  const heads = padBoxes(connectorHeads(others), FOREIGN_CLEARANCE_PX);
   return [...ink, ...heads];
 }
 
@@ -273,42 +269,27 @@ function foreignObstacles(route: ConnectorInk, others: readonly ConnectorInk[]):
  * the run allows; on the path's other runs the pill takes the run's nearest
  * point, then its middle. */
 function slideOntoOwnPath<T extends { readonly box: Rect }>(
-  label: T, route: ConnectorInk, others: readonly ConnectorInk[],
-  shapes: readonly Rect[], taken: readonly Rect[],
+  label: T, route: ConnectorInk, shapes: readonly Rect[], blockers: readonly Rect[],
 ): Rect | undefined {
   const { box } = label;
   const centre = rectCenter(box);
-  const blockers = [...foreignObstacles(route, others), ...taken];
   const candidates: Rect[] = [];
   const push = (x: number, y: number) => {
-    const candidate = { x: x - box.width / 2, y: y - box.height / 2, width: box.width, height: box.height };
+    const candidate = centeredLabelBox({ x, y }, box);
     if (!candidates.some(seen => seen.x === candidate.x && seen.y === candidate.y)) candidates.push(candidate);
   };
-  for (const [index, b] of route.painted.slice(1).entries()) {
-    const a = route.painted[index]!;
-    if (a.x === b.x) {
-      const lo = Math.min(a.y, b.y), hi = Math.max(a.y, b.y);
-      const onLine = Math.abs(centre.x - a.x) <= ON_PATH_TOLERANCE_PX;
-      const along = onLine ? centre.y : (lo + hi) / 2;
-      if (hi - lo >= box.height) push(a.x, Math.min(Math.max(along, lo + box.height / 2), hi - box.height / 2));
-      push(a.x, Math.min(Math.max(along, lo), hi));
-      push(a.x, (lo + hi) / 2);
-    } else if (a.y === b.y) {
-      const lo = Math.min(a.x, b.x), hi = Math.max(a.x, b.x);
-      const onLine = Math.abs(centre.y - a.y) <= ON_PATH_TOLERANCE_PX;
-      const along = onLine ? centre.x : (lo + hi) / 2;
-      if (hi - lo >= box.width) push(Math.min(Math.max(along, lo + box.width / 2), hi - box.width / 2), a.y);
-      push(Math.min(Math.max(along, lo), hi), a.y);
-      push((lo + hi) / 2, a.y);
-    }
+  for (const { horizontal, axis, lo, hi } of straightRuns(route.painted, true)) {
+    const cross = horizontal ? centre.y : centre.x;
+    const along = Math.abs(cross - axis) <= ON_PATH_TOLERANCE_PX
+      ? (horizontal ? centre.x : centre.y) : (lo + hi) / 2;
+    const span = horizontal ? box.width : box.height;
+    const add = (at: number) => horizontal ? push(at, axis) : push(axis, at);
+    if (hi - lo >= span) add(Math.min(Math.max(along, lo + span / 2), hi - span / 2));
+    add(Math.min(Math.max(along, lo), hi));
+    add((lo + hi) / 2);
   }
-  for (const withShapes of [true, false]) {
-    const obstacles = withShapes ? [...shapes, ...blockers] : blockers;
-    for (const candidate of candidates) {
-      if (obstacles.every(rect => !rectsIntersect(rect, candidate))) return candidate;
-    }
-  }
-  return undefined;
+  const clear = (obstacles: readonly Rect[]) => candidates.find(candidate => !obstacles.some(rect => rectsIntersect(rect, candidate)));
+  return clear([...shapes, ...blockers]) ?? clear(blockers);
 }
 
 interface ParallelLabelRoute<T> {
