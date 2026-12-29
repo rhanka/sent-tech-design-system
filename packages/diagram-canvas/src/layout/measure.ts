@@ -68,21 +68,12 @@ export type LineMeasurer = ((request: MeasureRequest) => LineLayout) & {
   readonly checkpoint?: () => void;
 };
 
-export function preservesEdgeLabelWords(text: string, lines: readonly string[]): boolean {
-  const normalize = (value: string) => value.trim().replace(/\s+/gu, " ");
-  const source = normalize(text);
-  let offset = 0;
-  for (const line of lines.map(normalize).filter(Boolean)) {
-    if (offset > 0) {
-      if (source[offset] === " ") offset++;
-      else if (!/[·/_.-]/u.test(source[offset - 1]!)) return false;
-    }
-    if (!source.startsWith(line, offset)) return false;
-    offset += line.length;
-  }
-  return offset === source.length;
-}
+const edgeLabelPieces = (text: string) => text.match(/[^\s·/_.-]+[·/_.-]?|[·/_.-]/gu) ?? [];
 
+export function preservesEdgeLabelWords(text: string, lines: readonly string[]): boolean {
+  const source = edgeLabelPieces(text), wrapped = lines.flatMap(edgeLabelPieces);
+  return source.length === wrapped.length && source.every((piece, i) => piece === wrapped[i]);
+}
 /** Keep the measurer's wrap unless it cuts an unbreakable piece. */
 export function measureWholeEdgeLabel(measure: LineMeasurer, request: MeasureRequest): LineLayout {
   const layout = measure(request);
@@ -90,7 +81,7 @@ export function measureWholeEdgeLabel(measure: LineMeasurer, request: MeasureReq
     Number.isFinite(candidate.width) && preservesEdgeLabelWords(request.text, candidate.lines);
   if (usable(layout)) return layout;
 
-  const pieces = request.text.match(/[^\s·/_.-]+[·/_.-]?|[·/_.-]/gu) ?? [];
+  const pieces = edgeLabelPieces(request.text);
   const measured = pieces.map(text => measure({ ...request, text, availableWidth: Infinity, allocatedLines: 1 }));
   const longest = measured.reduce((width, piece) => Math.max(width, piece.width), 0);
   if (Number.isFinite(longest)) {

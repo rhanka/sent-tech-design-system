@@ -1,7 +1,8 @@
 import { measureWholeEdgeLabel, type LineLayout, type LineMeasurer } from './measure.js';
 export interface BundleLabelGroup { readonly lines: readonly string[]; readonly top: number; readonly height: number }
-export function measureBundleLabel(relations: readonly string[], measure: LineMeasurer, maxWidth = 320, relationCount = relations.length) {
-  const line = (text: string, width: number) => measureWholeEdgeLabel(measure, { text, role: 'edge-label', availableWidth: width,
+export function measureBundleLabel(relations: readonly string[], measure: LineMeasurer, maxWidth = 320, relationCount = relations.length, wholeWords = true) {
+  const measureLabel = wholeWords ? (request: Parameters<LineMeasurer>[0]) => measureWholeEdgeLabel(measure, request) : measure;
+  const line = (text: string, width: number) => measureLabel({ text, role: 'edge-label', availableWidth: width,
     allocatedLines: Number.MAX_SAFE_INTEGER, folded: false });
   const header = `${relationCount} liaisons`;
   const heading = line(header, maxWidth - 8);
@@ -14,6 +15,6 @@ export function measureBundleLabel(relations: readonly string[], measure: LineMe
     top += group.height;
     return group;
   });
-  const layout: LineLayout = { lines: [header, ...groups.flatMap(group => group.lines)], width, height: top, overflow: false };
+  const layout: LineLayout = { lines: [header, ...groups.flatMap(group => group.lines)], width: wholeWords ? width : maxWidth, height: top, overflow: false };
   return { header, groups, layout };
 }

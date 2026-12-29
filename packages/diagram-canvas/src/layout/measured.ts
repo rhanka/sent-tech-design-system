@@ -150,7 +150,7 @@ import {
   innerWidthOf,
   LEGEND_KEY_HEIGHT,
   measureHeader,
-  measureWholeEdgeLabel,
+  preservesEdgeLabelWords,
   scaleEdgeLabelMeasurer,
   SWATCH_ALLOCATION,
   TOGGLE_ALLOCATION,
@@ -1731,10 +1731,6 @@ function layoutMeasuredPass(
   // Edge labels, measured once: keyed by the projected relation occurrence id.
   // Scale measured boxes when `metrics.edgeLabelSize` overrides the default 18 px token.
   const edgeLabelMeasure = scaleEdgeLabelMeasurer(measure, r7Routing ? metrics.edgeLabelSize : undefined, DEFAULT_EDGE_LABEL_SIZE);
-  const generic = document.profileRefs.length === 1 && ["generic@1", "generic@2"].includes(document.profileRefs[0]!);
-  const measureEdgeLabel: LineMeasurer = generic && presentation.edgeLabelWrap !== "legacy"
-    ? request => measureWholeEdgeLabel(edgeLabelMeasure, { ...request, allocatedLines: Number.MAX_SAFE_INTEGER })
-    : edgeLabelMeasure;
   const labelSizes = new Map<RelationRef, { width: number; height: number }>();
   const edgeLayouts = new Map<RelationRef, LineLayout>();
   for (const edge of drawnEdges) {
@@ -1742,8 +1738,8 @@ function layoutMeasuredPass(
     const label = edgeBundles[edge.occurrence]?.label ?? edgeLabelOf(document, edge.relation);
     if (label === undefined) continue;
     const bundle = edgeBundles[edge.occurrence];
-    const chip = bundle?.relations === undefined ? undefined : measureBundleLabel(bundle.relations, edgeLabelMeasure, metrics.bundleLabelMaxWidth, bundle.members.length);
-    const layout = chip === undefined ? measureEdgeLabel({
+    const chip = bundle?.relations === undefined ? undefined : measureBundleLabel(bundle.relations, edgeLabelMeasure, metrics.bundleLabelMaxWidth, bundle.members.length, false);
+    const layout = chip === undefined ? edgeLabelMeasure({
       text: label,
       role: "edge-label",
       availableWidth: EDGE_LABEL_WIDTH,
@@ -3280,7 +3276,11 @@ function layoutMeasuredPass(
     }
     for (const edge of [...drawnEdges].sort((left, right) => byString(left.occurrence, right.occurrence))) {
       const layout = edgeLayouts.get(edge.occurrence as unknown as RelationRef);
-      if (layout !== undefined) recordSlot(edge.occurrence, "edge-label", layout, false);
+      if (layout === undefined) continue;
+      const text = edgeBundles[edge.occurrence]?.label ?? edgeLabelOf(document, edge.relation);
+      const legalWrap = presentation.edgeLabelWrap !== "legacy" && layout.width <= EDGE_LABEL_WIDTH
+        && text !== undefined && preservesEdgeLabelWords(text, layout.lines);
+      recordSlot(edge.occurrence, "edge-label", legalWrap ? { ...layout, overflow: false } : layout, false);
     }
 
     // Shapes no label may cover and no U-channel may run through: cards,
@@ -5162,7 +5162,7 @@ function layoutMeasuredPass(
         const existingLayout = edgeLayouts.get(carrierId);
         const measuredCombLabel =
           existingLayout ??
-          measureEdgeLabel({
+          edgeLabelMeasure({
             text: comb.label,
             role: "edge-label",
             availableWidth: EDGE_LABEL_WIDTH,

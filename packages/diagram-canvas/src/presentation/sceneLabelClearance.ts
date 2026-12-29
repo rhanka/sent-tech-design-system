@@ -1,6 +1,6 @@
 import type { EntityRef, RelationRef } from "@sentropic/diagram-core";
-import { expandRect, normaliseRect, polylineIntersectsRect, rectCenter, rectContainsRect, rectFromPoints, rectsIntersect, rectUnion } from '../geometry.js';
-import { pad, placePackedLabel } from '../layout/labels.js';
+import { expandRect, normaliseRect, polylineIntersectsRect, rectCenter, rectContainsRect, rectFromPoints, rectsIntersect, rectUnion, segmentRectFraction } from '../geometry.js';
+import { edgeLabelPlacement, pad, placePackedLabel } from '../layout/labels.js';
 import { resolveConnectorHead, type SceneEdgeHead } from '../layout/connectorHead.js';
 import { fullSharesSegment, LexHeap, routeEdges, routesConflict } from '../layout/route.js';
 import type { Rect, Vec2 } from '../transform.js';
@@ -84,7 +84,7 @@ function otherConnectorInk(route: ConnectorInk, other: ConnectorInk): readonly R
 export function placeSceneLinkLabels<T extends { readonly occurrence: string; readonly box: Rect; readonly leader?: readonly Vec2[] }>(
   labels: readonly T[], connectors: readonly LabelConnector[], shapes: readonly Rect[],
   margin: number, pillPadding: number,
-  options: { readonly limit?: Rect; readonly routeSpacing?: number; readonly nominalFrame?: Rect; readonly requireClear?: boolean; readonly preferNearbyCallouts?: boolean } = {},
+  options: { readonly limit?: Rect; readonly routeSpacing?: number; readonly nominalFrame?: Rect } = {},
 ) {
   const { limit, routeSpacing = 0, nominalFrame } = options;
   const routes = new Map(connectors.map(connector => [connector.occurrence, connectorInk(connector)]));
@@ -112,17 +112,7 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
     const others = [...routes.values()].filter(other => other !== route);
     const placement = place(label, route, others, limit)
       ?? (limit === undefined ? undefined : place(label, route, others));
-    if (placement !== undefined) {
-      keep(label, placement.box);
-    } else if (options.preferNearbyCallouts && label.leader && route.connector.points.length === 2) {
-      const corridor = rectFromPoints(label.leader)!;
-      if ((!corridor.width || !corridor.height) && corridor.width + corridor.height <= label.box.height + margin
-        && ![...shapes, ...taken].some(box => rectsIntersect(label.box, box) || polylineIntersectsRect(label.leader!, box))
-        && !others.some(other => polylineIntersectsRect(other.connector.points, pad(corridor, margin)))) {
-        keep(label, label.box, label.leader);
-        taken.push(pad(corridor, margin));
-      }
-    }
+    if (placement !== undefined) keep(label, placement.box);
   }
   const spreadBanks = () => {
     if (placed.size >= pending.length) return;
@@ -209,7 +199,7 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
   // is possible, and otherwise keeps its measured on-route slot: it never
   // moves beside its path behind a leader line.
   spreadBanks();
-  for (const label of options.requireClear ? [] : pending) {
+  for (const label of pending) {
     if (placed.has(label.occurrence)) continue;
     const route = routes.get(label.occurrence);
     if (route === undefined || route.painted.length === 0) continue;
@@ -595,6 +585,121 @@ interface LabelRoute {
 /** Keep portrait labels on their carrier where there is room for both the
  * plaque and enough visible shaft. A short leader joins a nearby clear
  * plaque to the carrier in crowded channels. */
+
+function leaderObstacles(route: LabelRoute, routes: readonly LabelRoute[], shapes: readonly Rect[]) {
+  return [...shapes, ...routes.filter(other => other !== route)
+    .flatMap(other => segmentBoxes(other.paintPoints).map(box => pad(box, other.extraMargin)))];
+}
+
+export function blockedLabelLeader(
+  leader: readonly Vec2[], route: LabelRoute, routes: readonly LabelRoute[], shapes: readonly Rect[], zoom: number,
+): boolean {
+  const a = leader[0]!, b = leader.at(-1)!;
+  return Math.hypot(a.x - b.x, a.y - b.y) * zoom > 5.01
+    || leaderObstacles(route, routes, shapes).some(box => polylineIntersectsRect(leader, box));
+}
+
+/** Seat a repaired pill using only the already-painted connector geometry. */
+export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence: string; readonly onRoute?: true }>(
+  choices: readonly T[], route: LabelRoute, routes: readonly LabelRoute[], shapes: readonly Rect[],
+  zoom: number, cornerRadius: number, minClearance: number, fallback: boolean,
+): T | undefined {
+  const foreign = routes.filter(other => other !== route)
+    .flatMap(other => routeBounds(other.points, cornerRadius, other.extraMargin));
+  const own = routeBounds(route.points, cornerRadius, route.extraMargin);
+  const pack = (box: Rect, path: readonly Vec2[], obstacles: readonly Rect[], clearance: number,
+    accepts?: (box: Rect) => boolean, centered = true) =>
+    placePackedLabel({ id: route.occurrence, route: path, size: box, centered },
+      obstacles, [], clearance, clearance, accepts)?.box;
+  const onShaft = (choice: T, box: Rect): T => ({ ...choice, box, onRoute: true });
+  const obstacles = [...shapes, ...foreign];
+  const leaderBlockers = leaderObstacles(route, routes, shapes);
+  const leavesInk = (box: Rect) => route.paintPoints.some(point =>
+    !rectContainsRect(box, { ...point, width: 0, height: 0 }));
+  for (const choice of choices) {
+    const box = pack(choice.box, route.paintPoints, obstacles, minClearance, leavesInk)
+      ?? (fallback ? pack(choice.box, route.paintPoints, obstacles, 0.25, leavesInk) : undefined);
+    if (box) return onShaft(choice, box);
+  }
+  for (const choice of choices) {
+    const box = pack(choice.box, route.paintPoints, obstacles, fallback ? 0.25 : minClearance,
+      candidate => leavesInk(candidate) && polylineIntersectsRect(route.paintPoints, candidate), false);
+    if (box) return onShaft(choice, box);
+  }
+
+  const beside = (limit: number, blockers: readonly Rect[], accepts?: (box: Rect) => boolean) => {
+    let best: T | undefined;
+    let bestGap = limit / zoom + 1e-6;
+    for (const choice of choices) {
+      const { width, height } = choice.box;
+      const occupied = blockers.map(box => ({
+        x: box.x - width / 2, y: box.y - height / 2, width: box.width + width, height: box.height + height,
+      }));
+      for (let i = 1; i < route.paintPoints.length; i++) {
+        const a = route.paintPoints[i - 1]!, b = route.paintPoints[i]!;
+        const horizontal = a.y === b.y;
+        if (!horizontal && a.x !== b.x) continue;
+        const axis = horizontal ? a.y : a.x;
+        const across = horizontal ? height / 2 : width / 2;
+        const band = (box: Rect) => horizontal ? [box.y, box.y + box.height] as const : [box.x, box.x + box.width] as const;
+        for (const side of [-1, 1]) {
+          const startGap = route.extraMargin + 0.5;
+          const gaps = [startGap, ...blockers.map(box => {
+            const [lo, hi] = band(box);
+            return (side > 0 ? hi - axis : axis - lo) + 0.5;
+          }).filter(gap => gap > startGap && gap < bestGap).sort((left, right) => left - right)];
+          for (const gap of gaps) {
+            if (gap >= bestGap) break;
+            const endAxis = axis + side * gap;
+            const labelAxis = endAxis + side * across;
+            const project = ({ x, y }: Vec2, at: number) => horizontal ? { x, y: at } : { x: at, y };
+            const guides = leaderBlockers.flatMap(box => {
+              const [lo, hi] = band(box);
+              if (lo > Math.max(axis, endAxis) || hi < Math.min(axis, endAxis)) return [];
+              return [horizontal ? { ...box, y: labelAxis - 1, height: 2 } : { ...box, x: labelAxis - 1, width: 2 }];
+            });
+            const boxAt = ({ x, y }: Vec2) => ({ x: x - width / 2, y: y - height / 2, width, height });
+            const seat = pack({ x: 0, y: 0, width: 0, height: 0 }, [project(a, labelAxis), project(b, labelAxis)],
+              [...occupied, ...guides], 0.25, point => !accepts || accepts(boxAt(point)));
+            if (!seat) continue;
+            best = { ...choice, box: boxAt(seat),
+              leader: [project(seat, axis), project(seat, endAxis)] };
+            bestGap = gap;
+            break;
+          }
+        }
+      }
+    }
+    return best;
+  };
+  const clearInk = [...obstacles, ...own];
+  const paddedInk = [...shapes, ...foreign.map(box => pad(box, minClearance)), ...own];
+  const side = beside(fallback ? 8 : 5, paddedInk);
+  if (side || !fallback) return side;
+  // Prefer a clear leader and leave most of every shaft exposed in crowded banks.
+  const smallMask = (box: Rect) => routes.every(other => {
+    if (other === route) return true;
+    let covered = 0, total = 0;
+    for (let index = 1; index < other.paintPoints.length; index++) {
+      const a = other.paintPoints[index - 1]!, b = other.paintPoints[index]!;
+      const length = Math.hypot(a.x - b.x, a.y - b.y);
+      total += length;
+      covered += Math.max(0, segmentRectFraction(a, b, box)) * length;
+    }
+    return covered <= total * 0.125;
+  });
+  const besideShaft = [...shapes, ...own];
+  const calloutNearby = beside(12, besideShaft, smallMask) ?? beside(40, paddedInk) ?? beside(40, clearInk)
+    ?? beside(40, besideShaft, smallMask) ?? beside(40, besideShaft);
+  if (calloutNearby) return calloutNearby;
+
+  const choice = choices[0]!;
+  const callout = (label: T) => attachPortraitLabels([label], routes, shapes, 0.25, cornerRadius, undefined, true)[0]!;
+  const seat = edgeLabelPlacement(route.paintPoints, choice.box);
+  const nearby = seat && callout({ ...choice, box: seat.box });
+  return nearby?.leader && !blockedLabelLeader(nearby.leader, route, routes, shapes, 0) ? nearby : callout(choice);
+}
+
 export function attachPortraitLabels<T extends LabelBox & { readonly occurrence: string }>(
   labels: readonly T[], routes: readonly LabelRoute[], shapes: readonly Rect[],
   clearance: number, cornerRadius: number, limit?: Rect, requireLeader = false,
