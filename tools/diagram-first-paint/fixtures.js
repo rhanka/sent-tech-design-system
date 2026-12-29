@@ -5,7 +5,7 @@ import ontologyView from '../../packages/diagram-canvas/tests/layout/dc2a/fixtur
 import schema13Fixture from '../../packages/diagram-core/tests/fixtures/layout-hints-2/schema-13.json';
 import schema3Fixture from '../../packages/diagram-core/tests/fixtures/layout-hints-2/schema-3.json';
 import { CURRENT_SCHEMA_VERSION, DIAGRAM_PRESENTATION_CONTRACT_PIN, DIAGRAM_PRESENTATION_V2_CONTRACT_PIN, createView, entityRef, occurrenceRef, viewRef,
-  m3ProfileRegistry, shippedExecutorBindings } from '@sentropic/diagram-core';
+  createDocument, documentRef, enumeration, m3ProfileRegistry, PROCESS_PROFILE_ID, relationRef, shippedExecutorBindings, text } from '@sentropic/diagram-core';
 import { flowFixture } from '../../packages/diagram-canvas/test-support/flowFixture.ts';
 import {
   H2_GENERIC_SCENE_SPECS,
@@ -20,6 +20,25 @@ import { stackedZonesWidenedFixture } from '../../packages/diagram-canvas/test-s
 
 import { cases, expectedLegendAnchor, expectedLegendStyles } from './scenes.js';
 export { cases, expectedLegendAnchor, expectedLegendStyles } from './scenes.js';
+
+export function rolesFixture() {
+  const document = createDocument({ documentId: documentRef('first-paint-process'), profileRefs: [PROCESS_PROFILE_ID] });
+  const entities = Object.fromEntries(['review', 'publish', 'collect'].map(category => {
+    const id = entityRef(category);
+    return [id, { id, profile: PROCESS_PROFILE_ID, type: 'step',
+      attributes: { name: text(category), kind: enumeration('task'), category: text(category) } }];
+  }));
+  const relations = Object.fromEntries([['collect', 'review'], ['review', 'publish']].map(([source, target]) => {
+    const id = relationRef(`${source}-${target}`);
+    return [id, { id, profile: PROCESS_PROFILE_ID, type: 'transition', attributes: { kind: enumeration('normal') },
+      endpoints: [{ role: 'source', target: entityRef(source) }, { role: 'target', target: entityRef(target) }] }];
+  }));
+  return {
+    document: { ...document, entities, relations },
+    presentation: { contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN, entities: {}, legends: {}, categoryTokens: [] },
+    registry: m3ProfileRegistry, bindings: shippedExecutorBindings, locale: 'en',
+  };
+}
 
 function r7NestedStylesFixture() {
   const document = {

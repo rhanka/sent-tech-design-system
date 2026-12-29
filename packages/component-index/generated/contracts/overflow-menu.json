@@ -1,8 +1,8 @@
 {
   "componentId": "overflow-menu",
   "contractSource": "derived",
-  "digest": "sha256:f8e30dbf377faed970736e5b58ff6113fbfcee148da1ee8b6b312dc09c23ab63",
-  "entryDigest": "sha256:3b532107da676e79d4abf513569affe8f36b95192ce7c5495031c65019702375",
+  "digest": "sha256:80141fad15cdf09a7be85a7dc5a01935160af62c21383e39eb0bf188aa3953ce",
+  "entryDigest": "sha256:1080833b3fd73570fa594d74b92298f563b7970703107a2c832e76f3381f830b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -234,7 +234,7 @@
         "declarationPath": "packages/components-angular/dist/OverflowMenu.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "OverflowMenuProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -440,11 +440,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:380fe74401d925f9ec4be20d359fb2d529cbf03847388fc83233ef64b02fb553",
+        "declarationDigest": "sha256:d7dfad4e402e1d26edcbb7d5a224e7cb792b3e9975a91559b2cba99012ced7e5",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "OverflowMenuProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -741,7 +741,7 @@
         "declarationPath": "packages/components-svelte/dist/OverflowMenu.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "OverflowMenuProps",
-        "version": "0.76.0"
+        "version": "0.77.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -1053,7 +1053,7 @@
         "declarationPath": "packages/components-vue/dist/OverflowMenu.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "OverflowMenuProps",
-        "version": "0.69.0-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

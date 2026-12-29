@@ -1,8 +1,8 @@
 {
   "componentId": "chat-terminal-output",
   "contractSource": "derived",
-  "digest": "sha256:cde1b24947ae064448c318db48a8219ae0e6eee4e65e1a8f7bd2e8473e33cc35",
-  "entryDigest": "sha256:b80fe8d012a1db8a73d82d51e0574a6caca5e8b458fd06ccfb00ee15b60df248",
+  "digest": "sha256:23ee7709a2b13d1aff7886420561aa805d1429110106d93c6bc7733dc9e412f2",
+  "entryDigest": "sha256:ee3d4b5f72b07240cb40caaace12cfb7d02decd97ea1f7f2adb4b925e68293de",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/ChatTerminalOutput.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ChatTerminalOutputProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "none",
       "unresolved": [],
@@ -43,7 +43,7 @@
         "declarationPath": "packages/components-react/dist/ChatTerminalOutput.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ChatTerminalOutputProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "none",
       "unresolved": [],
@@ -147,7 +147,7 @@
         "declarationPath": "packages/components-svelte/dist/ChatTerminalOutput.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatTerminalOutputProps",
-        "version": "0.76.0"
+        "version": "0.77.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -168,7 +168,7 @@
         "declarationPath": "packages/components-vue/dist/ChatTerminalOutput.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatTerminalOutputProps",
-        "version": "0.69.0-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "none",
       "unresolved": [],

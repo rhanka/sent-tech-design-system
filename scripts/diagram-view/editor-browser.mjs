@@ -1,0 +1,633 @@
+import assert from "node:assert/strict";
+import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { build } from "esbuild";
+import { chromium } from "playwright-core";
+import { serve } from "./serve.mjs";
+
+const json = file => JSON.parse(readFileSync(file, "utf8"));
+const action = id => '[data-action="' + id + '"] button';
+const field = id => '[data-field="' + id + '"] :is(input,select)';
+const card = id => '[data-card="' + id + '"]';
+const edit = ".st-diagramView-edit button";
+const panel = ".st-diagramView-panel";
+const stage = ".st-diagramView-stage";
+const idle = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+const fixture = json("packages/diagram-canvas/tests/editor/trace-input.json");
+
+async function reference() {
+  const { outputFiles } = await build({ entryPoints: ["packages/diagram-canvas/tests/editor/trace.ts"], bundle: true, write: false,
+    platform: "node", format: "cjs", target: "node22" });
+  const mod = { exports: {} };
+  new Function("module", "exports", "require", outputFiles[0].text)(mod, mod.exports, createRequire(import.meta.url));
+  const { trace, playTrace } = mod.exports;
+  const frames = {};
+  for (const lang of ["fr", "en"]) {
+    frames[lang] = [];
+    for await (const frame of playTrace(fixture, lang)) frames[lang].push(frame);
+  }
+  return { trace, frames };
+}
+
+async function captureState(page) {
+  return page.evaluate(() => {
+    const svg = document.querySelector(".st-diagramView-stage > svg"), stage = svg.parentElement;
+    const state = window.editorTest?.state;
+    const cards = [...svg.querySelectorAll("[data-card]")];
+    const rect = svg.getBoundingClientRect(), origin = stage.getBoundingClientRect();
+    const number = value => Math.round(value * 1000) / 1000;
+    // Ignore framework hydration markers and attribute order. Compare the
+    // geometry, text, accessible names and every painted shape in DOM order.
+    const drawing = [...svg.querySelectorAll("*")].map(node => [
+      node.localName, node.children.length ? null : node.textContent,
+      [...node.attributes].filter(a => !a.name.startsWith("_ng") && a.name !== "style" && a.name !== "aria-current")
+        .map(a => [a.name, a.value]).sort(), node.style.cssText,
+    ]);
+    const active = document.activeElement;
+    return { names: cards.map(c => c.getAttribute("aria-label")), ids: cards.map(c => c.dataset.card),
+      camera: [svg.getAttribute("viewBox"), ...[rect.left - origin.left, rect.top - origin.top, rect.width,
+        rect.height, stage.scrollLeft, stage.scrollTop, svg.getScreenCTM().a].map(number)],
+      focus: active.closest("[data-card]")?.dataset.card ?? active.closest("[data-action]")?.dataset.action ??
+        active.closest("[data-field]")?.dataset.field ?? active.localName,
+      selection: svg.querySelector('[aria-current="true"]')?.dataset.card, drawing,
+      snapshot: state?.controller?.snapshot(), writes: state?.writes, journal: window.editorTest?.journal(),
+      events: state?.snapshots.map(s => [s.sequence, s.head.projectDigest, s.dirty]),
+      controls: [...document.querySelectorAll("main button, main .st-field__label, main [role=status], main [role=alert]")]
+        .map(el => [el.getAttribute("aria-label") ?? el.innerText.trim(), !!el.disabled,
+          el.getAttribute("aria-pressed"), el.getAttribute("aria-expanded"),
+          el.closest(".st-tooltip")?.querySelector('[role="tooltip"]')?.textContent,
+          [...el.querySelectorAll("svg > *")].map(n => [n.localName, ...n.getAttributeNames()
+            .filter(a => !a.startsWith("_ng")).sort().map(a => [a, n.getAttribute(a)])])]),
+      fields: [...document.querySelectorAll("main input, main select")]
+        .map(el => [el.value, Array.from(el.options ?? [], o => [o.label, o.disabled])]),
+    };
+  });
+}
+
+async function reachable(page) {
+  const issue = await page.evaluate(() => {
+    if (document.documentElement.scrollWidth > innerWidth) return "horizontal page overflow";
+    const touch = matchMedia("(pointer: coarse), (max-width: 600px)").matches;
+    for (const control of document.querySelectorAll("button, select, input")) {
+      const b = control.getBoundingClientRect();
+      const size = touch || control.hasAttribute("data-handle") ? 44 : 36;
+      if (b.width && (Math.min(b.width, b.height) < size - .01 || b.left < -.01 || b.right > innerWidth + .01))
+        return [control.outerHTML.slice(0, 200), b.toJSON()];
+      if (!b.width || !control.classList.contains("st-iconButton")) continue;
+      const label = control.getAttribute("aria-label");
+      if (b.width !== size || b.height !== size || !label || control.textContent.trim() ||
+          control.closest(".st-tooltip")?.querySelector('[role="tooltip"]')?.textContent !== label ||
+          !control.querySelector('svg[aria-hidden="true"] > *') || !parseFloat(getComputedStyle(control).borderWidth))
+        return ["icon", label, size, b.toJSON(), control.closest(".st-tooltip")?.outerHTML.slice(0, 950)];
+    }
+    return document.querySelector("main").innerText.match(/(occurrence|relation|entity|view):|business-actor|generic@|archimate@/)?.[0] ?? null;
+  });
+  assert.equal(issue, null, JSON.stringify(issue));
+}
+
+async function worldDrag(page, start, end, touch) {
+  const [a, b] = await page.locator(stage).evaluate((el, points) => {
+    const svg = el.querySelector("svg");
+    const m = svg.getScreenCTM();
+    return points.map(p => {
+      const {x,y} = new DOMPoint(p.x, p.y).matrixTransform(m);
+      return { x, y };
+    });
+  }, [start, end]);
+  if (touch) {
+    const cd = await page.context().newCDPSession(page);
+    const send = (type, points) => cd.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+    await send("touchStart", [a]);
+    await send("touchMove", [b]);
+    await send("touchEnd", []);
+    await cd.detach();
+  } else {
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(b.x, b.y, { steps: 3 });
+    await page.mouse.up();
+  }
+}
+
+async function replay(page, ctx, lang, theme, width, expected) {
+  const { url, trace, name, out, chunks, requests, shot } = ctx;
+  const start = requests.length;
+  const path = url + "/" + name + "/trace-" + lang + ".html?theme=" + theme;
+  await page.goto(path);
+  await page.waitForSelector("main[data-ready]");
+  assert.equal(await page.evaluate(() => editorTest.state.loads + editorTest.state.reads), 0);
+  assert(!requests.slice(start).some(f => chunks.editor.includes(f)), "editor fetched before Edit");
+  const frames = [];
+  const click = async selector => width < 600 ? page.tap(selector) : page.click(selector);
+  for (const [i, step] of trace.entries()) {
+    const ref = expected[i];
+    switch (step.step) {
+      case "open": break;
+      case "edit":
+        await click(edit);
+        await page.waitForSelector(panel);
+        assert(chunks.editor.every(f => requests.includes(f)), "missing lazy chunks");
+        break;
+      case "add":
+        await click(action("add"));
+        await page.fill(field("search"), lang === "fr" ? "carte" : "card");
+        await page.fill(field("name"), step.action.name);
+        await click(action("create"));
+        break;
+      case "connect":
+        await click(action("connect"));
+        await page.selectOption(field("kind"), step.type);
+        await click('[data-handle="' + step.from + ':port"]');
+        // A connection in progress must survive folding the inspector.
+        if (width >= 1024) await click(action("collapse"));
+        await click(card(step.to));
+        break;
+      case "rename":
+        await page.selectOption(field("selection"), step.action.id);
+        await page.fill(field("name"), step.action.name);
+        await page.press(field("name"), "Enter");
+        break;
+      case "change-type":
+        await page.selectOption(field("type"), step.action.type);
+        await click(action("retype"));
+        break;
+      case "fold":
+        await click(card(step.ids[0]) + " [data-toggle] rect.hit");
+        break;
+      case "move-group":
+        await page.focus(card(step.ids[0]));
+        await page.press(stage, "1");
+        await page.locator(stage).evaluate(el => { el.scrollLeft = el.scrollTop = 0; el.scrollIntoView({block:"center"}); });
+        await idle(page);
+        await worldDrag(page, step.start, step.end, false);
+        // Let the drop restore focus before targeting the stage for Fit.
+        await idle(page);
+        await page.press(stage, "0");
+        break;
+      case "undo": await page.press(stage, "Control+z"); break;
+      case "redo": await page.press(stage, "Control+Shift+z"); break;
+      case "save": await click(action("save")); break;
+      case "reopen":
+        await click(edit);
+        await page.waitForSelector(panel, { state: "detached" });
+        assert(await page.locator(edit).evaluate(el => el === document.activeElement), "focus after Done");
+        await page.reload();
+        await page.waitForSelector("main[data-ready]");
+        assert.equal(await page.evaluate(() => editorTest.state.loads), 0);
+        await click(edit);
+        await page.waitForSelector(panel);
+        break;
+    }
+    await idle(page);
+    const frame = await captureState(page);
+    const key = [name, width, lang, step.step].join(" ");
+    assert.equal(frame.snapshot?.sequence ?? 0, ref.sequence, key + " " + frame.controls.join(" / "));
+    if (frame.snapshot) {
+      assert.deepEqual(frame.snapshot.project, ref.project, key + " project");
+      assert.deepEqual(frame.snapshot.head, ref.head, key + " head");
+      assert.deepEqual(frame.snapshot.change, ref.change, key + " receipt");
+      assert.equal(frame.snapshot.dirty, ref.dirty, key + " dirty");
+      const emitted = step.step === "reopen" ? [] : expected.slice(0, i + 1)
+        .filter(f => f.change).map(f => [f.sequence, f.head.projectDigest, f.dirty]);
+      assert.deepEqual(frame.events, emitted, key + " snapshot events");
+    }
+    assert.deepEqual(frame.names, ref.names, key + " names");
+    assert.deepEqual(frame.ids.slice().sort(), ref.visible.slice().sort(), key + " visible");
+    if (step.step === "connect") assert.equal(frame.focus, step.to, key + " target focus");
+    if (step.step !== "reopen") assert.equal(frame.writes, ref.writes, key + " writes");
+    if (step.step === "edit" || step.step === "reopen") {
+      const previous = frames.at(-1);
+      assert.equal(frame.camera[0], previous.camera[0], key + " stable world bounds");
+      if (width < 1024) {
+        assert.deepEqual(frame.drawing, previous.drawing, key + " stable drawing");
+        assert.deepEqual(frame.camera, previous.camera, key + " stable camera");
+      }
+    }
+    if (step.step === "save" || step.step === "reopen") {
+      const journal = JSON.parse(frame.journal);
+      assert.deepEqual(journal.audit, expected.filter(f => f.change && !["save", "reopen"].includes(f.step)).map(f => f.change));
+    }
+    if (ref.focus) assert(frame.ids.includes(ref.focus), key + " visible output owner");
+    frames.push(frame);
+    await reachable(page);
+    if (["open", "edit", "fold", "undo", "reopen"].includes(step.step)) await shot(page, "trace", step.step);
+  }
+  writeFileSync(resolve(out, name, [width, lang, theme, "frames.json"].join("-")), JSON.stringify(frames));
+  console.log(name, lang, theme, width, "12 states, journal, drawing, camera and focus");
+}
+
+export async function editorBrowser(name, out, filter = "") {
+  const { frames, trace } = await reference();
+  const { server, url } = process.env.EDITOR_URL ? { url: process.env.EDITOR_URL } : await serve(out);
+  const chunks = json(resolve(out, name, "chunks.json"));
+  const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ["--renderer-process-limit=2"] });
+  const captures = resolve(process.env.EDITOR_CAPTURES ?? resolve(out, "captures"));
+  mkdirSync(captures, { recursive: true });
+  try {
+    const widths = process.env.EDITOR_WIDTH ? [Number(process.env.EDITOR_WIDTH)] : [1440, 1024, 390, 320];
+    const cases = filter === "smoke" ? [[1440, "en", "light"]] : widths.flatMap(width =>
+      ["en", "fr"].flatMap(lang => ["light", "dark"].map(theme => [width, lang, theme])));
+    for (const [width, lang, theme] of cases) {
+      const page = await browser.newPage({ hasTouch: width < 600, viewport: { width, height: width === 1440 ? 900 : 844 } });
+      page.setDefaultTimeout(6000);
+      const errors = [], requests = [];
+      page.on("pageerror", e => { errors.push(e.message); console.error(String(e).slice(0, 500)); });
+      page.on("console", m => { if (m.type() === "error" || /hydration.*mismatch/i.test(m.text())) {
+        errors.push(m.text()); console.error(m.text().slice(0, 500)); } });
+      page.on("request", r => requests.push(new URL(r.url()).pathname.split("/").at(-1)));
+      const shot = async (page, example, step) => {
+        await page.mouse.move(0, 0);
+        await idle(page);
+        await page.screenshot({ path: resolve(captures, [name, width, lang, theme, example, step].join("-") + ".png"),
+          animations: "disabled", fullPage: true });
+      };
+      const context = { name, out, chunks, trace, url, requests, shot };
+      try {
+        await replay(page, context, lang, theme, width, frames[lang]);
+        await examples(page, context, lang, theme, width);
+        if (width === 1440 && theme === "light") await lifecycle(page, context, lang);
+        if (width === 390 && theme === "dark") await touch(page, context, lang);
+        assert.deepEqual(errors, []);
+      } catch (error) {
+        console.error(name, width, lang, await page.locator("body").innerText().then(t => t.slice(0, 420)));
+        await page.screenshot({ path: resolve(out, name + "-failure.png"), fullPage: true });
+        throw error;
+      }
+      await page.close();
+    }
+  } finally { await browser.close(); server?.close(); }
+}
+
+async function examples(page, { url, name, shot }, lang, theme, width) {
+  for (const kind of ["atlas", "archimate"]) {
+    await page.goto(url + "/" + name + "/" + kind + "-" + lang + ".html?theme=" + theme);
+    await page.waitForSelector("main[data-ready]");
+    const before = await captureState(page);
+    const reader = await page.locator(stage).boundingBox();
+    if (width >= 1024) {
+      const figure = await page.locator(".st-diagramView").boundingBox();
+      assert(Math.abs(reader.width - figure.width) < 2, "the reader has the full figure width");
+    }
+    const library = page.locator(card("occurrence:library"));
+    const box = await library.boundingBox();
+    await page.click(edit);
+    await page.waitForSelector(panel);
+    await idle(page);
+    const opened = await captureState(page);
+    if (width >= 1024) {
+      const sidebar = await page.locator(".st-diagramView-controls").boundingBox();
+      const archives = await page.locator(card("occurrence:archive")).boundingBox();
+      assert(archives.x + archives.width <= sidebar.x, "Archives stays visible beside the editor");
+      assert((await page.locator(stage).boundingBox()).width < reader.width, "the camera fits beside the editor");
+      assert.equal(opened.camera[0], before.camera[0], "the editor keeps the world bounds");
+    } else {
+      assert.deepEqual(opened.drawing, before.drawing);
+      assert.deepEqual(opened.camera, before.camera);
+      assert.deepEqual(await library.boundingBox(), box, "the phone camera keeps the card in place");
+    }
+    await layout(page, width);
+    await reachable(page);
+    await shot(page, kind, "edit");
+    const selection = page.locator(field("selection"));
+    await page.focus(action("collapse"));
+    await page.keyboard.press("Tab");
+    assert(await selection.evaluate(el => el === document.activeElement && el.clientWidth > 140), "list revealed on Tab");
+    await selection.selectOption("occurrence:library");
+    await idle(page);
+    await reachable(page);
+    await shot(page, kind, "card");
+    if (width < 600 || width >= 1024) {
+      const editingBox = await library.boundingBox();
+      if (width < 600) await page.tap(action("collapse"));
+      else await page.click(action("collapse"));
+      await page.waitForSelector(field("name"), { state: "hidden" });
+      assert.deepEqual(await library.boundingBox(), editingBox);
+      await page.press(action("expand"), "Enter");
+      await page.waitForSelector(field("name"));
+      assert(await page.locator(action("collapse")).evaluate(el => el === document.activeElement), "focus after expansion");
+    }
+    await page.click(action("add"));
+    await page.waitForSelector(field("type"));
+    // Opening the palette focuses search after the panel commits. Let
+    // that focus move finish before entering the new card's name.
+    await page.waitForSelector(field("search") + ":focus");
+    const count = await page.locator(field("type") + " option").count();
+    assert.equal(count, kind === "atlas" ? 2 : 61);
+    await page.fill(field("name"), lang === "fr" ? "Catalogue" : "Catalog");
+    assert.equal(await page.inputValue(field("search")), "");
+    if (kind === "archimate") await page.selectOption(field("type"), "application-component");
+    await reachable(page);
+    await page.click(action("create"));
+    const created = card("occurrence:edit-1");
+    await page.waitForSelector(created);
+    await page.press(created, "Shift+ArrowRight");
+    await page.press(created, "Control+z");
+    await page.press(created, "Control+Shift+z");
+    await page.press(created, "Delete");
+    await page.waitForSelector(created, { state: "detached" });
+    await page.click(action("undo"));
+    await page.waitForSelector(created);
+    await page.click(action("save"));
+    await page.waitForSelector(action("save") + ":disabled");
+    await page.click(edit);
+    await page.click(edit);
+    await page.waitForSelector(panel);
+    assert(await page.locator(created).isVisible());
+    await page.press(stage, "1");
+    const small = page.locator(card("occurrence:library"));
+    await small.scrollIntoViewIfNeeded();
+    if (width < 600) await small.tap();
+    else await small.click();
+    await page.waitForSelector('[data-handle="occurrence:library:handle"]');
+    const scale = await small.evaluate(el => el.getScreenCTM().a);
+    const natural = kind === "atlas" ? 352 : 276;
+    const title = kind === "atlas" ? 32 : 26;
+    assert(Math.abs(natural * (scale - 32 * .62 / title)) < .1, kind + " scale at 100%: " + scale);
+    await reachable(page);
+    await page.emulateMedia({ media: "print" });
+    assert.equal(await page.locator("[data-handle]:visible, svg [data-handle], .st-diagramView-panel:visible").count(), 0);
+    await page.emulateMedia({ media: "screen" });
+  }
+  await page.goto(url + "/" + name + "/tall-" + lang + ".html?theme=" + theme);
+  await page.waitForSelector("main[data-ready]");
+  const drawing = page.locator(stage + " > svg");
+  const before = await drawing.boundingBox();
+  await page.click(edit);
+  await page.waitForSelector(panel);
+  await idle(page);
+  if (width < 1024) assert.deepEqual(await drawing.boundingBox(), before);
+  await layout(page, width);
+  await page.click(card("occurrence:shelf-7"));
+  await page.waitForSelector(field("name"));
+  await reachable(page);
+  if (width >= 1024) {
+    const tools = await page.locator(".st-diagramView-controls").boundingBox();
+    assert(tools.y >= 0 && tools.y + tools.height <= page.viewportSize().height, "sticky rail");
+    assert(await page.evaluate(() => scrollY > 0), "page scrolled");
+  }
+  await shot(page, "tall", "last");
+  // Exercise the language picker itself with an unsubmitted rename on a
+  // tall drawing. Done must show the choices without scrolling to the end.
+  await page.fill(field("name"), "November");
+  if (width < 600) await page.click("header summary");
+  const other = lang === "en" ? "fr" : "en";
+  await page.selectOption("header select[name=language]", other);
+  await idle(page);
+  assert.equal(await page.inputValue(field("name")), "November");
+  assert.equal(await page.locator(action("save")).getAttribute("aria-label"), other === "fr" ? "Enregistrer" : "Save");
+  if (width < 600) await page.click("header summary");
+  await page.click(edit);
+  await page.waitForSelector(action("cancel") + ":focus");
+  for (const id of ["save", "cancel", "discard"]) {
+    const rect = await page.locator(action(id)).boundingBox();
+    assert(rect.y >= 0 && rect.y + rect.height <= page.viewportSize().height, "visible closing choice " + id);
+  }
+  await reachable(page);
+  await page.press(stage, "Delete");
+  await page.click(action("cancel"));
+  assert.equal(await page.inputValue(field("name")), "November");
+  await page.click(edit);
+  await page.click(action("save"));
+  await page.waitForSelector(panel, { state: "detached" });
+  await page.reload();
+  await page.waitForSelector("main[data-ready]");
+  assert.equal(await page.locator(card("occurrence:shelf-7")).getAttribute("aria-label"), "November");
+}
+
+async function layout(page, width) {
+  const positions = await page.evaluate(() => {
+    const bounds = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
+    return {
+      svg: bounds(".st-diagramView-stage > svg"), stage: bounds(".st-diagramView-stage"),
+      rail: bounds(".st-diagramView-controls"), tools: bounds(".st-diagramView-tools"),
+      inspector: bounds(".st-diagramView-inspector"), save: bounds('[data-action="save"] button'),
+      done: bounds(".st-diagramView-edit button"),
+      empty: getComputedStyle(document.querySelector('[data-field="selection"]')).clipPath,
+    };
+  });
+  const { svg, stage, rail, tools, inspector, save, done, empty } = positions;
+  assert(svg.left >= stage.left - .1 && svg.right <= stage.right + .1 &&
+    svg.top >= stage.top - .1 && svg.bottom <= stage.bottom + .1, "the entire fitted SVG is reachable");
+  assert.equal(tools.height, width < 600 ? 44 : 36, "one row");
+  assert(Math.abs(save.y - done.y) < 1 && done.x - save.right <= 12, "Save next to Done");
+  assert.notEqual(empty, "none");
+  if (width >= 1024) assert(rail.left > stage.right && rail.width === 320 &&
+    rail.bottom > stage.top && rail.top < stage.bottom, "the inspector sits beside the fitted drawing");
+  else assert(tools.bottom <= stage.top && inspector.top >= stage.bottom);
+}
+
+async function lifecycle(page, { url, name }, lang) {
+  const path = url + "/" + name + "/trace-" + lang + ".html";
+  const open = async () => {
+    await page.evaluate(() => sessionStorage.clear());
+    await page.goto(path);
+    await page.waitForSelector("main[data-ready]");
+  };
+  const change = code => page.evaluate(async code => {
+    const test = editorTest;
+    if (code === "off") await test.change({ editing: undefined });
+    if (code === "denied") await test.change({ editing: { ...test.props.editing, enabled: false } });
+    if (code === "bpmn") await test.change({ scene: '<definitions><task id="review" name="Review"/></definitions>' });
+    if (code === "restore") await test.change({});
+  }, code);
+  await open();
+  const owner = card("occurrence:second-card"), parent = card("occurrence:occ-zone-a");
+  const sequence = () => page.evaluate(() => editorTest.state.controller.snapshot().sequence);
+  // Use just the keyboard, including when focus has to follow a hidden child.
+  await page.press(stage, "+");
+  const before = await captureState(page);
+  await page.press(edit, "Enter");
+  await page.waitForSelector(panel);
+  await idle(page);
+  const opened = await captureState(page);
+  assert.equal(opened.camera[0], before.camera[0]);
+  assert(opened.camera.at(-1) <= before.camera.at(-1), "Edit fits the camera into the stage beside the inspector");
+  const list = lang === "fr" ? "Sélection" : "Selection";
+  assert((await page.locator("main").ariaSnapshot()).includes('combobox "' + list + '"'),
+    "the selection list stays in the accessibility tree before focus");
+  await page.press(owner, "Enter");
+  await page.waitForSelector(field("name") + ":focus");
+  await page.keyboard.type("s");
+  await page.keyboard.press("Control+z");
+  assert.equal(await sequence(), 0, "a text undo stays in the field");
+  await page.press(owner, "c");
+  await page.press(owner, "Enter");
+  await page.press(card("occurrence:occ-card-d"), "Enter");
+  await idle(page);
+  assert.equal(await sequence(), 1);
+  await page.press(owner, "Enter");
+  await page.fill(field("name"), "Still here");
+  await page.locator(field("name")).evaluate(el => el.setSelectionRange(2, 7));
+  const other = lang === "fr" ? "en" : "FR-ca";
+  await page.evaluate(locale => editorTest.change({ locale }), other);
+  assert.equal(await page.inputValue(field("name")), "Still here");
+  assert.deepEqual(await page.locator(field("name")).evaluate(el =>
+    [el === document.activeElement, el.selectionStart, el.selectionEnd]), [true, 2, 7]);
+  assert.equal(await page.locator(action("undo")).getAttribute("aria-label"), lang === "fr" ? "Undo" : "Annuler");
+  assert.equal(await page.evaluate(() => editorTest.state.reads), 1);
+  assert.equal(await sequence(), 1);
+  await change("restore");
+  await page.click(edit);
+  await page.click(action("cancel"));
+  assert.equal(await page.inputValue(field("name")), "Still here");
+  await page.press(owner, "Space");
+  await idle(page);
+  await page.press(parent, "Space");
+  await page.waitForSelector(parent + ":focus");
+  assert.equal(await page.locator(owner).count(), 0);
+  assert.equal(await sequence(), 2);
+  await page.press(edit, "Enter");
+  await page.press(action("discard"), "Enter");
+  await page.waitForSelector(panel, { state: "detached" });
+  assert.equal(await page.evaluate(() => editorTest.journal()), null);
+  assert.deepEqual((await captureState(page)).drawing, before.drawing);
+  await open();
+  await page.click(edit);
+  await page.waitForSelector(panel);
+  await page.press(owner, "Enter");
+  await page.waitForSelector(owner + '[aria-current="true"]');
+  await page.waitForSelector(field("name") + ":focus");
+  await page.fill(field("name"), "Pending first name");
+  const second = card("occurrence:occ-card-d");
+  await page.press(second, "Enter");
+  await page.waitForSelector(second + '[aria-current="true"]');
+  await page.waitForSelector(field("name") + ":focus");
+  await page.fill(field("name"), "Pending second name");
+  await page.click(action("add"));
+  const search = lang === "fr" ? "carte" : "card";
+  await page.fill(field("search"), search);
+  await page.click(action("connect"));
+  await page.click(action("add"));
+  assert.equal(await page.inputValue(field("search")), search);
+  await page.fill(field("name"), "Unconfirmed new card");
+  await page.click(action("connect"));
+  await page.click(action("add"));
+  assert.equal(await page.inputValue(field("name")), "Unconfirmed new card");
+  await page.click(action("save"));
+  await page.waitForFunction(() => editorTest.state.writes === 1);
+  await idle(page);
+  assert.equal(await page.inputValue(field("name")), "Unconfirmed new card");
+  const saved = await captureState(page);
+  assert(saved.names.includes("Pending first name"));
+  assert(saved.names.includes("Pending second name"));
+  assert(!saved.names.includes("Unconfirmed new card"));
+  await page.click(action("create"));
+  await page.waitForSelector('[data-card][aria-label="Unconfirmed new card"]');
+  assert((await captureState(page)).names.includes("Unconfirmed new card"));
+  await open();
+  for (const code of ["off", "denied", "bpmn"]) {
+    await change(code);
+    assert.equal(await page.locator(edit).count(), 0);
+    if (code !== "off") assert(await page.locator("[role=status]").isVisible());
+    assert.equal(await page.evaluate(() => editorTest.state.loads), 0);
+    await page.press(stage, "+");
+    await page.press(stage, "0");
+  }
+  await change("restore");
+  await page.evaluate(() => editorTest.state.deny = true);
+  await page.click(edit);
+  await page.waitForSelector("[role=status]");
+  assert((await page.innerText("[role=status]")).includes(lang === "fr" ? "Impossible" : "Could not"));
+  await page.evaluate(() => { editorTest.state.deny = false; editorTest.state.slow = true; });
+  await page.click(edit);
+  await page.waitForSelector("[role=status]");
+  await page.click(edit);
+  await page.evaluate(() => editorTest.resume());
+  await idle(page);
+  assert.equal(await page.evaluate(() => editorTest.state.reads), 0);
+  await page.click(edit);
+  await change("off");
+  await page.evaluate(() => editorTest.resume());
+  await idle(page);
+  assert.equal(await page.evaluate(() => editorTest.state.reads), 0);
+  await change("restore");
+  await page.evaluate(() => { editorTest.state.slow = false; editorTest.state.slowStorage = true; });
+  await page.click(edit);
+  await page.waitForFunction(() => editorTest.state.reads === 1);
+  await change("bpmn");
+  await page.evaluate(() => editorTest.resume());
+  await idle(page);
+  assert.equal(await page.locator(panel).count(), 0);
+  await open();
+  for (let i = 0; i < 3; i++) {
+    await page.click(edit);
+    await page.waitForSelector(panel);
+    await page.click(edit);
+    await page.waitForSelector(panel, { state: "detached" });
+  }
+  await page.click(edit);
+  await page.waitForSelector(panel);
+  await page.press(card("occurrence:second-card"), "Shift+ArrowRight");
+  await page.evaluate(() => editorTest.state.failSave = true);
+  await page.click(action("save"));
+  await page.waitForSelector("[role=alert]");
+  assert((await page.innerText("[role=alert]")).includes(lang === "fr" ? "brouillon" : "draft"));
+  assert.equal(await page.evaluate(() => editorTest.journal()), null);
+  await change("denied");
+  assert.equal(await page.locator(panel).count(), 0);
+  assert.deepEqual(await page.evaluate(() => editorTest.state.exits), ["user", "user", "user", "revoked"]);
+  await change("restore");
+  await page.click(edit);
+  await page.waitForSelector(panel);
+  await page.evaluate(() => editorTest.update.destroy());
+  assert.equal(await page.evaluate(() => editorTest.state.exits.at(-1)), "disposed");
+  await open();
+  await page.evaluate(() => editorTest.state.slow = true);
+  await page.click(edit);
+  await page.evaluate(async () => { await editorTest.update.destroy(); editorTest.resume(); });
+  await idle(page);
+  assert.equal(await page.evaluate(() => editorTest.state.reads), 0);
+}
+
+async function touch(page, { url, name }, lang) {
+  await page.evaluate(() => sessionStorage.clear());
+  await page.goto(url + "/" + name + "/trace-" + lang + ".html");
+  await page.waitForSelector("main[data-ready]");
+  await page.tap(edit);
+  await page.waitForSelector(panel);
+  const output = '[data-handle="occurrence:output:port"]', input = '[data-handle="occurrence:input:port"]';
+  await page.tap(action("connect"));
+  await page.tap(input);
+  await page.waitForSelector("[role=alert]");
+  assert((await page.innerText("[role=alert]")).includes(lang === "fr" ? "sortie" : "output"));
+  const centre = async locator => {
+    const box = await locator.boundingBox();
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const cd = await page.context().newCDPSession(page);
+  const dispatch = (type, ...points) => cd.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+  const sequence = () => page.evaluate(() => editorTest.state.controller.snapshot().sequence);
+  await dispatch("touchStart", await centre(page.locator(output)));
+  await dispatch("touchMove", await centre(page.locator(input)));
+  await dispatch("touchEnd");
+  await idle(page);
+  assert.equal(await sequence(), 1);
+  await page.tap(card("occurrence:second-card"));
+  const handle = page.locator('[data-handle="occurrence:second-card:handle"]');
+  await handle.waitFor();
+  const a = await centre(handle);
+  const b = { x: a.x - 20, y: a.y + 10 };
+  await dispatch("touchStart", a);
+  await dispatch("touchMove", b);
+  await dispatch("touchCancel");
+  await idle(page);
+  assert.equal(await sequence(), 1);
+  await dispatch("touchStart", a);
+  await dispatch("touchMove", b);
+  await dispatch("touchStart", b, { x: 80, y: b.y });
+  await dispatch("touchMove", { x: b.x + 32, y: b.y }, { x: 36, y: b.y });
+  await dispatch("touchEnd");
+  await idle(page);
+  assert.equal(await sequence(), 1);
+  assert(await page.locator(stage).evaluate(el => el.scrollWidth > el.clientWidth));
+  await page.press(stage, "0");
+  await idle(page);
+  const c = await centre(handle);
+  await dispatch("touchStart", c);
+  await dispatch("touchMove", { x: c.x + 24, y: c.y + 2 });
+  await dispatch("touchEnd");
+  await idle(page);
+  assert.equal(await sequence(), 2);
+  await cd.detach();
+}

@@ -1,8 +1,8 @@
 {
   "componentId": "textarea",
   "contractSource": "derived",
-  "digest": "sha256:6cd13ec231292457476beefb27cb343a29bebdf67625ddf1fbaa782561be1b34",
-  "entryDigest": "sha256:b60228293b0c59f10da8e36b6a640a5daf459532a608ff06c7a233be29140675",
+  "digest": "sha256:d48ea9fca3ef43ecc52ac556b731d89efd5baff3dea2cde9c54f7436692d4697",
+  "entryDigest": "sha256:fad22018587aa1628401fc4fd3fcd4ba9af330b7c8e60193d1bdbcb2388ef5bf",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -98,7 +98,7 @@
         "declarationPath": "packages/components-angular/dist/Textarea.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "TextareaProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [
@@ -162,11 +162,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:380fe74401d925f9ec4be20d359fb2d529cbf03847388fc83233ef64b02fb553",
+        "declarationDigest": "sha256:d7dfad4e402e1d26edcbb7d5a224e7cb792b3e9975a91559b2cba99012ced7e5",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TextareaProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -226,7 +226,7 @@
         "declarationPath": "packages/components-svelte/dist/Textarea.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TextareaProps",
-        "version": "0.76.0"
+        "version": "0.77.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -343,11 +343,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:98559e0f240cfa21fc6e9e30125dd539bb497a00e8e4b6f3ed377022b1977373",
+        "declarationDigest": "sha256:d4935ff54d809a94da5c62e190a048b938ee5f9a1b59a1219c51d7d91eb849c4",
         "declarationPath": "packages/components-vue/dist/Textarea.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TextareaProps",
-        "version": "0.69.0-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "partial",
       "unresolved": [

@@ -137,7 +137,11 @@ async function buildDossier(input, outDir, entryFileNames, { lazyPainters = fals
   let iconsStubbed = false;
   const buildResult = await build({
     ...dossierConfig,
-    define: lazyPainters ? { __ST_FOCUS_AUTO_LAYOUT_ONLY__: "true", __ST_FOCUS_SYNC_LAYOUT_ONLY__: "true" } : {},
+    define: lazyPainters ? {
+      __ST_FOCUS_AUTO_LAYOUT_ONLY__: "true",
+      __ST_FOCUS_SYNC_LAYOUT_ONLY__: "true",
+      __ST_FOCUS_DOSSIER__: "true",
+    } : {},
     plugins: [
       ...(lazyPainters
         ? [
@@ -435,6 +439,8 @@ for (const { key, entryCode } of painterSpecs) {
     root: packageDir,
     publicDir: false,
     logLevel: "warn",
+    // These chunks only paint Focus scenes. DiagramView uses the full painters.
+    define: { __ST_FOCUS_DOSSIER__: "true" },
     plugins: [
       {
         name: `focus-painter-bridge-${key}`,
@@ -538,7 +544,7 @@ verifyEmittedGraph(
 const entrypoint = "index.html";
 copyFileSync(join(domDir, "dossier-shell.html"), join(kitDir, entrypoint));
 
-// Drop unused --st-component-*, --st-foundation-*, and --st-terminal-*
+// Drop unused component, foundation, terminal and typography token
 // declarations in the standalone Focus kit CSS when no rule, JS module, or
 // lazy profile painter references them (keeping all semantic tokens, all
 // dynamic component namespaces, and transitive var() dependencies intact).
@@ -552,7 +558,7 @@ copyFileSync(join(domDir, "dossier-shell.html"), join(kitDir, entrypoint));
   const usedNamespaces = new Set();
   const usedTokens = new Set();
   const isPrunable = (prop) => {
-    if (prop.startsWith("--st-foundation-") || prop.startsWith("--st-terminal-")) return true;
+    if (prop.startsWith("--st-foundation-") || prop.startsWith("--st-terminal-") || prop.startsWith("--st-typography-")) return true;
     const match = /^--st-component-([a-zA-Z0-9]+)-/.exec(prop);
     return match !== null && !dynamicNamespaces.has(match[1]);
   };

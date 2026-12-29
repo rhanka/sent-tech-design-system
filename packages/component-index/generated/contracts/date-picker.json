@@ -1,8 +1,8 @@
 {
   "componentId": "date-picker",
   "contractSource": "derived",
-  "digest": "sha256:13e7a922f929603618160eae861313653e04a4fa22f50d7910864037cc04e040",
-  "entryDigest": "sha256:729d0548840dfd7aae8e8dc4be74ed07cbdbfd60d5b8c7edd86f71b932ad2b64",
+  "digest": "sha256:3cfa7058eb49c24f5874f7f758f2028aa567b3cd4dea786f52e88c1b7abd47ec",
+  "entryDigest": "sha256:9b9e4b3914e43308f5f29f6d6f46bd9736567a275d04e6a60ef28e3d6b1dbb11",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -180,7 +180,7 @@
         "declarationPath": "packages/components-angular/dist/DatePicker.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DatePickerProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -393,11 +393,11 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:380fe74401d925f9ec4be20d359fb2d529cbf03847388fc83233ef64b02fb553",
+        "declarationDigest": "sha256:d7dfad4e402e1d26edcbb7d5a224e7cb792b3e9975a91559b2cba99012ced7e5",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DatePickerProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -563,7 +563,7 @@
         "declarationPath": "packages/components-svelte/dist/DatePicker.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DatePickerProps",
-        "version": "0.76.0"
+        "version": "0.77.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -843,11 +843,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:7bc213f7c080c9f7d2f1de480587c2734457af1a0b4b97aea2e89f2a551ec50a",
+        "declarationDigest": "sha256:2436e6636ef97cb94300b8e51761598e5e1f7a5cab8a40831c58648c3a64fe68",
         "declarationPath": "packages/components-vue/dist/DatePicker.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DatePickerProps",
-        "version": "0.69.0-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

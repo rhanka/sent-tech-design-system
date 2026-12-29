@@ -11,14 +11,16 @@
 //   node scripts/probe-preact-major.mjs --preact=11.2.0 --write
 //   node scripts/probe-preact-major.mjs --dir=<empty directory to keep>
 //
-// It installs from the npm registry (network needed) and never touches the
-// workspace `node_modules` or lockfile. `--write` records the result in
-// `measurements/preact-major-probe.txt`.
+// Build Diagram Core and Canvas first. The probe packs those exact checkout
+// versions and installs the remaining dependencies from npm. `--write`
+// records the result in `measurements/preact-major-probe.txt`.
+import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { packWorkspace } from "../../../scripts/dist-import-closure.mjs";
 
 const packageDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const repoDir = dirname(dirname(packageDir));
@@ -37,19 +39,20 @@ if (readdirSync(projectDir).length > 0) throw new Error(`${projectDir} is not em
 const manifest = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8"));
 const pick = (source, names) => Object.fromEntries(names.map((name) => [name, source[name]]));
 const devDependencies = {
-  ...pick(manifest.devDependencies, ["@babel/core", "@preact/preset-vite", "@preact/signals", "@testing-library/preact", "jsdom", "typescript", "vite", "vitest"]),
+  ...pick(manifest.devDependencies, ["@babel/core", "@preact/preset-vite", "@preact/signals", "@sveltejs/vite-plugin-svelte", "@testing-library/preact", "jsdom", "svelte", "typescript", "vite", "vitest"]),
+  // The source type-check includes Studio, which uses this optional peer.
+  "@sentropic/graph": JSON.parse(readFileSync(join(repoDir, "packages/graph/package.json"), "utf8")).version,
   preact: preactVersion,
 };
 const project = {
   name: "preact-major-probe",
   private: true,
   type: "module",
-  dependencies: manifest.dependencies,
+  dependencies: { ...manifest.dependencies },
   devDependencies,
   // `lucide-preact` declares `preact ^10`: force the probed version everywhere.
   overrides: { preact: preactVersion },
 };
-writeFileSync(join(projectDir, "package.json"), JSON.stringify(project, null, 2) + "\n");
 cpSync(join(packageDir, "src"), join(projectDir, "src"), { recursive: true });
 cpSync(join(packageDir, "vite.config.ts"), join(projectDir, "vite.config.ts"));
 const base = JSON.parse(readFileSync(join(repoDir, "tsconfig.base.json"), "utf8"));
@@ -69,6 +72,16 @@ const lines = [];
 const say = (line = "") => lines.push(line);
 
 try {
+  let consumer = manifest;
+  for (const workspace of ["diagram-canvas", "diagram-core"]) {
+    const dir = join(repoDir, "packages", workspace);
+    const sibling = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+    assert.equal(sibling.version, consumer.dependencies[sibling.name], `${consumer.name} exact ${sibling.name} pin`);
+    assert.ok(existsSync(join(dir, "dist", "index.js")), `Build ${sibling.name} before running the probe`);
+    project.dependencies[sibling.name] = `file:./${basename(packWorkspace({ dir }, projectDir))}`;
+    consumer = sibling;
+  }
+  writeFileSync(join(projectDir, "package.json"), JSON.stringify(project, null, 2) + "\n");
   const install = run("npm", ["install", "--legacy-peer-deps", "--no-audit", "--no-fund", "--loglevel=error"]);
   if (install.status !== 0) throw new Error(`npm install failed:\n${install.stderr}`);
 
@@ -85,7 +98,7 @@ try {
   say("Isolated project outside the repository; recipe: scripts/probe-preact-major.mjs");
   say("");
   say("== Installed ==");
-  for (const name of ["preact", ...Object.keys(devDependencies).filter((name) => name !== "preact"), ...Object.keys(manifest.dependencies)]) {
+  for (const name of ["preact", ...Object.keys(devDependencies).filter((name) => name !== "preact"), ...Object.keys(project.dependencies)]) {
     say(`${name} ${installed(name)}`);
   }
   say(`preact instances in node_modules: ${nestedPreact.length}`);

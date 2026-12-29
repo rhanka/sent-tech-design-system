@@ -1,8 +1,8 @@
 {
   "componentId": "icon",
   "contractSource": "derived",
-  "digest": "sha256:88c018b15494f7854f4dab03b089eec0f4594f9fe4b430bb139af8996aa03779",
-  "entryDigest": "sha256:c799e0ffd2dd6f1cace25424625f8925cd580df29c760ebd730585200ea505a7",
+  "digest": "sha256:7bed2d5abb0f9c7aa38c9556b49489d835cbc0b03ebce0f571f1f7dfadfad960",
+  "entryDigest": "sha256:1b886e6e913aac2b8cfceef87d69f11893407889a063255504b677a5d90246ea",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -58,7 +58,27 @@
               "history",
               "rotate-ccw",
               "user-plus",
-              "list-checks"
+              "list-checks",
+              "plus",
+              "list",
+              "undo-2",
+              "redo-2",
+              "save",
+              "pencil",
+              "shapes",
+              "arrow-left",
+              "arrow-right",
+              "arrow-up",
+              "arrow-down",
+              "move",
+              "pawn",
+              "chevron-up",
+              "zoom-out",
+              "zoom-in",
+              "scan",
+              "maximize-2",
+              "fold-vertical",
+              "unfold-vertical"
             ]
           },
           "size": {
@@ -86,11 +106,11 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a0c59bee6a70f8ed5cd79a8133e7c33eaae76f832a1b3631ce1aa96ae1c7c4ff",
+        "declarationDigest": "sha256:2db8dcd58fb9930f66052e5fec10b7f88bc5921a4c306d20534ade0be2e5c4be",
         "declarationPath": "packages/components-angular/dist/Icon.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "IconProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -1148,7 +1168,26 @@
               "rotate-ccw",
               "user-plus",
               "list-checks",
-              "pawn"
+              "pawn",
+              "plus",
+              "list",
+              "undo-2",
+              "redo-2",
+              "save",
+              "pencil",
+              "shapes",
+              "arrow-left",
+              "arrow-right",
+              "arrow-up",
+              "arrow-down",
+              "move",
+              "chevron-up",
+              "zoom-out",
+              "zoom-in",
+              "scan",
+              "maximize-2",
+              "fold-vertical",
+              "unfold-vertical"
             ]
           },
           "size": {
@@ -1357,9 +1396,9 @@
                 "enum": [
                   "copy",
                   "link",
+                  "move",
                   "none",
                   "execute",
-                  "move",
                   "popup"
                 ]
               },
@@ -1394,11 +1433,11 @@
                 "enum": [
                   false,
                   true,
+                  "tree",
                   "true",
                   "false",
                   "menu",
                   "listbox",
-                  "tree",
                   "grid",
                   "dialog"
                 ]
@@ -3014,10 +3053,10 @@
                     "const": "link"
                   },
                   {
-                    "const": "button"
+                    "const": "list"
                   },
                   {
-                    "const": "list"
+                    "const": "button"
                   },
                   {
                     "const": "none"
@@ -3035,6 +3074,9 @@
                     "const": "application"
                   },
                   {
+                    "const": "tree"
+                  },
+                  {
                     "const": "row"
                   },
                   {
@@ -3042,9 +3084,6 @@
                   },
                   {
                     "const": "listbox"
-                  },
-                  {
-                    "const": "tree"
                   },
                   {
                     "const": "grid"
@@ -3975,11 +4014,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:380fe74401d925f9ec4be20d359fb2d529cbf03847388fc83233ef64b02fb553",
+        "declarationDigest": "sha256:d7dfad4e402e1d26edcbb7d5a224e7cb792b3e9975a91559b2cba99012ced7e5",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "IconProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [
@@ -4114,7 +4153,25 @@
               "check",
               "comment-add",
               "panel-right",
-              "send"
+              "send",
+              "plus",
+              "list",
+              "undo-2",
+              "redo-2",
+              "save",
+              "pencil",
+              "shapes",
+              "arrow-right",
+              "arrow-up",
+              "arrow-down",
+              "move",
+              "chevron-up",
+              "zoom-out",
+              "zoom-in",
+              "scan",
+              "maximize-2",
+              "fold-vertical",
+              "unfold-vertical"
             ]
           },
           "size": {
@@ -4139,7 +4196,7 @@
         "declarationPath": "packages/components-svelte/dist/Icon.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "IconProps",
-        "version": "0.76.0"
+        "version": "0.77.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -4238,7 +4295,25 @@
               "circle-chevron-down",
               "ellipsis",
               "search",
-              "clock"
+              "clock",
+              "plus",
+              "list",
+              "undo-2",
+              "redo-2",
+              "save",
+              "pencil",
+              "shapes",
+              "arrow-left",
+              "arrow-right",
+              "arrow-down",
+              "move",
+              "chevron-up",
+              "zoom-out",
+              "zoom-in",
+              "scan",
+              "maximize-2",
+              "fold-vertical",
+              "unfold-vertical"
             ]
           },
           "size": {
@@ -4283,7 +4358,7 @@
         "declarationPath": "packages/components-vue/dist/Icon.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "IconProps",
-        "version": "0.69.0-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

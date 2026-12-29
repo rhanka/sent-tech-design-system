@@ -83,7 +83,9 @@ function direct(id: string, notation: BaselineNotation, input: Props, foldableCa
   const base = { registry: shippedSceneRegistry, bindings: shippedSceneBindings, ...scene, ...(foldableCards ? { foldableCards } : {}) };
   return {
     id, notation, foldableCards,
-    svg: (width, collapsed) => renderSceneSvg({ ...base, collapsed, targetWidth: width } as never, { title: id, windowHeight: width < 900 ? 844 : 900 }),
+    svg: (width, collapsed) => renderSceneSvg({ ...base, collapsed, targetWidth: width } as never, {
+      title: id, windowHeight: width < 900 ? 844 : 900, phoneLegendsBelowFrame: "links",
+    }),
     live: (_width, collapsed) => ({ ...base, ...(labels === undefined ? {} : { labels }), label: id, collapsed }),
   };
 }

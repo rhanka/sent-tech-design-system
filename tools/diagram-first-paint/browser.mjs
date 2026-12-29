@@ -243,6 +243,7 @@ function measure() {
       return {
         id: 'legend',
         ...box(el),
+        belowFrame: el.parentElement === figure && !frame.contains(el),
         anchor: el.dataset.legendAnchor ?? null,
         styles: [...el.querySelectorAll('[data-legend-style]')].map(row => row.dataset.legendStyle),
       };
@@ -279,6 +280,119 @@ function measure() {
     },
     relations: window.__relations ?? null,
     labels, paths, leaders, heads, occluders };
+}
+
+// Read each row using page scrolling only. Check actual text and swatch ink,
+// including clipping inside the legend itself, and restore the page position.
+function inspectPageLegend() {
+  const figure = document.querySelector('.st-diagramSceneFigure');
+  const frame = figure.querySelector('.st-diagramSceneFigure-frame');
+  const legend = figure.querySelector(':scope > [data-scene-legend]');
+  if (!legend) return ['legend must be a direct child of the figure'];
+  const initial = [scrollX, scrollY];
+  const failures = [];
+  const px = 1 / 64;
+  const visibleOptions = { opacityProperty: true, visibilityProperty: true };
+  const covered = (rect, item) => {
+    const inset = Math.min(1, rect.width / 4, rect.height / 4);
+    return [rect.left + inset, rect.right - inset].some(x =>
+      [rect.top + inset, rect.bottom - inset].some(y => !item.contains(document.elementFromPoint(x, y))));
+  };
+  const scroll = y => window.scrollTo({ top: y, left: initial[0], behavior: 'instant' });
+  const page = document.scrollingElement;
+  const positions = () => [legend.getBoundingClientRect(), frame.getBoundingClientRect()];
+  try {
+    const [key, drawing] = positions();
+    if (key.top + px < drawing.bottom) failures.push('legend overlaps drawing frame');
+    if (key.height <= 0 || key.left < -px || key.right > page.clientWidth + px ||
+        key.top + scrollY < -px || key.bottom + scrollY > page.scrollHeight + px) {
+      failures.push('legend box outside page scroll range');
+    }
+    const details = legend.querySelector('details');
+    if (details && !details.open) failures.push('legend starts closed');
+    const items = legend.querySelectorAll('.st-diagramSceneFigure-legendTitle, .st-diagramSceneFigure-legendItem');
+    if (items.length < 2) failures.push('legend has no readable entries');
+    for (const item of items) {
+      if (!item.checkVisibility(visibleOptions)) {
+        failures.push('invisible legend item: ' + item.textContent.trim());
+      }
+      const bounds = item.getBoundingClientRect();
+      scroll(scrollY + bounds.top + (bounds.height - page.clientHeight) / 2);
+      const ink = [];
+      for (const swatch of item.querySelectorAll('svg')) {
+        if (!swatch.checkVisibility(visibleOptions)) failures.push('invisible legend swatch: ' + item.textContent.trim());
+        ink.push(swatch.getBoundingClientRect());
+      }
+      const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT);
+      let textRects = 0;
+      for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+        if (!text.textContent.trim()) continue;
+        const label = text.parentElement;
+        if (!label.checkVisibility(visibleOptions)) failures.push('invisible legend text: ' + text.textContent);
+        if (parseFloat(getComputedStyle(label).fontSize) < 16) {
+          failures.push('legend text is smaller than 16 CSS px: ' + text.textContent);
+        }
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        const rects = range.getClientRects();
+        textRects += rects.length;
+        ink.push(...rects);
+      }
+      const [visible] = positions();
+      if (!textRects || ink.some(rect => rect.width <= 0 || rect.height <= 0 ||
+          rect.left < Math.max(0, visible.left) - px || rect.right > Math.min(page.clientWidth, visible.right) + px ||
+          rect.top < Math.max(0, visible.top) - px || rect.bottom > Math.min(page.clientHeight, visible.bottom) + px ||
+          covered(rect, item))) {
+        failures.push('clipped or covered legend item: ' + item.textContent.trim());
+      }
+    }
+    return failures;
+  } finally {
+    window.scrollTo({ left: initial[0], top: initial[1], behavior: 'instant' });
+  }
+}
+
+async function checkPageLegend(page, state, scene, viewportWidth) {
+  if (viewportWidth <= 480 && (scene === 'architecture-folded' || scene === 'architecture-unfolded')) {
+    assert.equal(state.legend?.anchor, 'bottom', 'phone architecture legend belongs below the frame');
+  }
+  if (state.legend?.anchor === 'bottom' && viewportWidth <= 480) {
+    assert.equal(state.legend.belowFrame, true, 'phone legend is outside the camera');
+    assert.deepEqual(await page.evaluate(inspectPageLegend), [], 'ordinary page scroll exposes the entire legend');
+  }
+}
+
+async function checkPageLegendRejectsHiddenContent(page) {
+  const legend = '.st-diagramSceneFigure > [data-scene-legend]';
+  for (const [content, expected] of [
+    [`${legend} { max-height: 35px !important; overflow: hidden !important }`, /^clipped or covered legend item:/],
+    [`${legend} .st-diagramSceneFigure-legendLabel { opacity: 0 !important }`, /^invisible legend text:/],
+    ['body::after { content: ""; position: fixed; inset: 0; z-index: 2147483647; background: white }', /^clipped or covered legend item:/],
+  ]) {
+    const style = await page.addStyleTag({ content });
+    try {
+      assert.ok((await page.evaluate(inspectPageLegend)).some(failure => expected.test(failure)), content);
+    } finally {
+      await style.evaluate(element => element.remove());
+    }
+  }
+}
+
+// Svelte mounts before the load event. The other frameworks are imported on
+// demand and mount after it, so their first layout runs after load. This limit
+// covers that mount and first layout, counted from load. The 2000 ms deadline in
+// settle() then covers only what is left until the drawing is painted. Svelte's
+// first layout runs before load, so neither limit covers it.
+const MOUNT_LIMIT_MS = 5000;
+
+async function open(page, url) {
+  await page.goto(url, { waitUntil: 'load' });
+  try {
+    await page.waitForFunction(() => window.__mounted, { timeout: MOUNT_LIMIT_MS });
+  } catch (cause) {
+    if (cause?.name !== 'TimeoutError') throw cause;
+    throw new Error(`mount: the figure did not mount within ${MOUNT_LIMIT_MS} ms after load`, { cause });
+  }
 }
 
 async function settle(page) {
@@ -383,7 +497,14 @@ function check(state, scene, viewportWidth) {
   if (overflow[0]) assert.ok(state.scrollbars[1] > 0, 'horizontal scrolling must exercise a visible classic scrollbar');
   const reachableRight = state.viewport.right + (state.overflow[0] === 'auto' ? state.scroll[0] - state.scroll[1] : 0);
   const reachableBottom = state.viewport.bottom + (state.overflow[1] === 'auto' ? state.scroll[2] - state.scroll[3] : 0);
-  const drawing = [...state.nodes, ...state.labels, ...(state.legend === null ? [] : [state.legend]), ...state.paths.flatMap(path => path.points.map(point => ({
+  const legendOnPage = viewportWidth <= 480 && state.legend?.belowFrame && state.legend.anchor === 'bottom';
+  // The camera can pan oversized cards. Only their painted portions can
+  // overlap the page legend beyond the drawing viewport.
+  const legendNodes = legendOnPage ? state.nodes.map(node => ({
+    ...node, left: Math.max(node.left, state.viewport.left), right: Math.min(node.right, state.viewport.right),
+    top: Math.max(node.top, state.viewport.top), bottom: Math.min(node.bottom, state.viewport.bottom),
+  })).filter(node => node.left < node.right && node.top < node.bottom) : state.nodes;
+  const drawing = [...state.nodes, ...state.labels, ...(state.legend === null || legendOnPage ? [] : [state.legend]), ...state.paths.flatMap(path => path.points.map(point => ({
     id: path.id, left: point.x - path.stroke, right: point.x + path.stroke,
     top: point.y - path.stroke, bottom: point.y + path.stroke,
   })))];
@@ -460,7 +581,7 @@ function check(state, scene, viewportWidth) {
       assert.ok(size + epsilon >= 8, `r7 edge label renders at ${size} CSS px (< 8)`);
     }
     const expectedStyles = expectedLegendStyles(scene);
-    assert.deepEqual(legendFindings({ legend: state.legend, nodes: state.nodes, expectedAnchor: expectedLegendAnchor(scene, viewportWidth) ?? 'right',
+    assert.deepEqual(legendFindings({ legend: state.legend, nodes: legendNodes, expectedAnchor: expectedLegendAnchor(scene, viewportWidth) ?? 'right',
       ...(expectedStyles === null ? {} : { expectedStyles }) }), [], 'r7 link legend order and anchor');
     if (scene === 'r7-category-tone' || scene.startsWith('r7-category-tone--folded')) {
       assert.deepEqual(categoryToneFindings(state.tonePaint), [], 'r7 category tones match legend swatches');
@@ -475,7 +596,7 @@ function check(state, scene, viewportWidth) {
       assert.deepEqual(roundedElbowFindings({ paths: state.paths, maxRadius: 16 }), [], 'h2 rounded elbow radius cap');
       assert.deepEqual(linkStrokeWidthFindings({ paths: state.paths, emphasisWidth: 5 }), [], 'h2 link stroke widths');
       assert.deepEqual(headOverlapFindings({ heads: state.heads }), [], 'h2 arrowhead non-overlap');
-      assert.deepEqual(legendFindings({ legend: state.legend, nodes: state.nodes, expectedAnchor: expectedAnchor ?? 'right', expectedStyles }),
+      assert.deepEqual(legendFindings({ legend: state.legend, nodes: legendNodes, expectedAnchor: expectedAnchor ?? 'right', expectedStyles }),
         [], 'h2 link legend order and anchor');
     }
     if (scene === 'h2-stacked-zones' || scene.startsWith('h2-stacked-zones--folded')) {
@@ -582,9 +703,10 @@ try {
         let after;
         try {
           await page.setViewport({ ...viewport, deviceScaleFactor: 1 });
-          await page.goto(`http://127.0.0.1:${address.port}/?framework=${framework}&scene=${scene}`, { waitUntil: 'load' });
+          await open(page, `http://127.0.0.1:${address.port}/?framework=${framework}&scene=${scene}`);
           await settle(page);
           initial = await page.evaluate(measure);
+          await checkPageLegend(page, initial, scene, viewport.width);
           if (scene === 'three-cards' && viewport.width !== 1440) {
             assert.equal(initial.portrait, true, 'phone figure uses portrait layout');
             const rows = new Map();
@@ -600,6 +722,7 @@ try {
           await fit.click();
           await settle(page);
           after = await page.evaluate(measure);
+          await checkPageLegend(page, after, scene, viewport.width);
           assert.deepEqual(errors, [], 'no browser runtime errors');
           check(initial, scene, viewport.width);
           check(after, scene, viewport.width);
@@ -626,6 +749,7 @@ try {
             await settle(page);
             const folded = await page.evaluate(measure);
             const foldStateName = targets.length > 1 ? `${scene}--folded:${targetId}` : `${scene}--folded`;
+            await checkPageLegend(page, folded, foldStateName, viewport.width);
             check(folded, foldStateName, viewport.width);
             const expand = await page.$(`[data-scene-occurrence="${targetId}"] button[aria-expanded="false"]`);
             assert.ok(expand, `${name} folded zone toggle for ${targetId} must remain interactive`);
@@ -633,6 +757,7 @@ try {
             await settle(page);
             const unfolded = await page.evaluate(measure);
             // REQ-R7-18 / REQ-R7-30: verify automatic refit on unfold BEFORE any Ajuster click.
+            await checkPageLegend(page, unfolded, scene, viewport.width);
             check(unfolded, scene, viewport.width);
             equalGeometry(parityGeometry(unfolded), current, `${name} automatic unfold refit (${targetId})`);
             const refit = await page.$('button::-p-text(Ajuster)');
@@ -658,6 +783,9 @@ try {
             }), ['24px', '11px, 7px', '11px, 7px'], 'resolved label size and shared dash theme override');
             check(await page.evaluate(measure), scene, viewport.width);
           }
+          if (framework === 'svelte' && scene === 'architecture-folded' && viewport.width === 390) {
+            await checkPageLegendRejectsHiddenContent(page);
+          }
           completed++;
           console.log(`PASS ${name}`);
         } catch (error) {
@@ -670,6 +798,52 @@ try {
           await page.close();
         }
       }
+    }
+  }
+  // The same process fixture must show the same names and order through each
+  // public host and the standalone renderer, with no camera-scaled phone key.
+  for (const framework of ['svelte', 'vue', 'preact', 'react', 'angular', 'svg']) {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(String(error)));
+    try {
+      for (const width of [390, 1440]) {
+        await page.setViewport({ width, height: 844 });
+        await open(page, `http://127.0.0.1:${address.port}/?framework=${framework}&scene=process-roles`);
+        if (framework === 'svg') await page.waitForSelector('svg[data-display-scale]');
+        else await settle(page);
+        assert.equal(await page.$$eval('.st-diagramProcessBox', boxes => boxes.length), 3, `${framework}: process cards`);
+        assert.equal(await page.$$eval('[data-scene-edge]', edges => edges.length), 2, `${framework}: process transitions`);
+        const phone = width === 390;
+        const actual = await page.evaluate(() => Array.from(document.querySelectorAll('[data-process-legend]'), legend => {
+          const frame = document.querySelector('.st-diagramSceneFigure-frame');
+          const title = legend.querySelector('.st-diagramSceneFigure-legendTitle, :scope > text');
+          const label = legend.querySelector('.st-diagramSceneFigure-legendLabel, [data-process-role] text');
+          const sx = label instanceof SVGElement ? label.getScreenCTM().a : 1;
+          return {
+            title: title.textContent.trim(),
+            rows: Array.from(legend.querySelectorAll('[data-process-role]'), row => [row.dataset.processRole, row.textContent.trim()]),
+            anchor: legend.dataset.legendAnchor,
+            below: frame === null ? legend.getBoundingClientRect().top >
+              Math.max(...Array.from(legend.ownerSVGElement.querySelectorAll('[data-scene-occurrence]'), node => node.getBoundingClientRect().bottom)) :
+              legend.parentElement === frame.parentElement && legend.getBoundingClientRect().top >= frame.getBoundingClientRect().bottom,
+            font: parseFloat(getComputedStyle(label).fontSize) * sx,
+          };
+        }));
+        assert.equal(actual.length, 1, `${framework} ${width}: one Roles legend`);
+        const { font, ...content } = actual[0];
+        assert.deepEqual(content, { title: 'Roles', rows: [['collect', 'Collect'], ['publish', 'Publish'], ['review', 'Review']],
+          anchor: phone ? 'bottom' : 'right', below: phone }, `${framework} ${width}: Roles legend`);
+        if (phone) assert.ok(font + epsilon >= 16, `${framework}: phone Roles text at ${font}px`);
+        else if (framework !== 'svg') assert.ok(font + epsilon >= 18, `${framework}: desktop Roles text at ${font}px`);
+        if (phone && framework !== 'svg') assert.deepEqual(await page.evaluate(inspectPageLegend), [], `${framework}: reachable Roles legend`);
+      }
+      console.log(`PASS ${framework} process Roles legend at 390 and 1440`);
+    } catch (error) {
+      await writeFile(join(artifacts, `process-roles-${framework}.html`), await page.content());
+      throw new Error(`${framework} process Roles legend: ${errors.join('; ')}`, { cause: error });
+    } finally {
+      await page.close();
     }
   }
   const expected = 2 * viewportCases.reduce((count, { scenes }) => count + scenes.length, 0);

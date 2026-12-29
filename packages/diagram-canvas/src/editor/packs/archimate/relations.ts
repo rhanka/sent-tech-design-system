@@ -183,7 +183,7 @@ export function archimateLegalEnds(input: {
       if (!matrixIndex().byPair.has(pairKey(relationType, sourceType, targetType))) {
         reasons.push({
           code: "matrix-violation",
-          message: `${RELATION_LABELS[relationType] ?? relationType} is not permitted from ${sourceType} to ${targetType}`,
+          message: `${RELATION_LABELS[relationType] ?? relationType} is unavailable in this direction for the selected elements.`,
           refs: [occurrence.entity],
         });
       }
@@ -234,7 +234,7 @@ export function archimateRelationKinds(input: {
       if (!matrixIndex().byPair.has(pairKey(relationType, sourceType, targetType))) {
         reasons.push({
           code: "matrix-violation",
-          message: `${RELATION_LABELS[relationType] ?? relationType} is not permitted from ${sourceType} to ${targetType}`,
+          message: `${RELATION_LABELS[relationType] ?? relationType} is unavailable in this direction for the selected elements.`,
           refs: [sourceEnd!.target as string, targetEnd!.target as string],
         });
       }

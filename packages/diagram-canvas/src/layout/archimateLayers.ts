@@ -50,8 +50,9 @@ export function archimateLayerStack(
     if (!isStretchedBox(id)) continue;
     const parent = placementParentOf(id);
     const group = siblings.get(parent);
-    if (group === undefined) siblings.set(parent, [{ id, rect: rects.get(id)! }]);
-    else group.push({ id, rect: rects.get(id)! });
+    const member = { id, rect: rects.get(id)! };
+    if (group === undefined) siblings.set(parent, [member]);
+    else group.push(member);
   }
   // ONE group per set of sibling frames, and its corridors detected inside that group only: an
   // ancestor frame (or a frame of an unrelated stack) can never invalidate the corridor a
@@ -59,7 +60,7 @@ export function archimateLayerStack(
   // when no third frame of the SAME group sits between them — the gap across a whole band is
   // not a corridor, it is that band.
   const groups: LayerStackGroup[] = [];
-  for (const [, members] of [...siblings.entries()].sort(([left], [right]) => byString(String(left), String(right)))) {
+  for (const [, members] of [...siblings].sort(([left], [right]) => byString(String(left), String(right)))) {
     if (members.length < 2) continue;
     // Members already follow the sorted entity ids above.
     const corridors: LayerCorridor[] = [];

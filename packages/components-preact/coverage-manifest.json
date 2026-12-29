@@ -1982,6 +1982,17 @@
       "renderable": true
     },
     {
+      "module": "DiagramView",
+      "file": "src/DiagramView.tsx",
+      "reactSource": "components-react/src/DiagramView.tsx",
+      "lazyModules": ["src/diagram-view/Tools.tsx"],
+      "subpath": "./diagram-view",
+      "category": "data",
+      "lot": "P4b",
+      "hardSet": false,
+      "renderable": true
+    },
+    {
       "module": "DiagramZone",
       "file": "src/DiagramZone.tsx",
       "reactSource": "components-svelte/src/lib/DiagramZone.svelte",

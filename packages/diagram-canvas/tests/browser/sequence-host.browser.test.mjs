@@ -18,6 +18,7 @@
  * Run after building diagram-canvas:
  *   CHROME_BIN=/snap/bin/chromium node packages/diagram-canvas/tests/browser/sequence-host.browser.test.mjs
  */
+import { sceneSizes } from "./scene-sizes.mjs";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
@@ -31,8 +32,15 @@ const server = await createServer({
   configFile: false, envDir: false,
   root: fileURLToPath(new URL("../../../../", import.meta.url)),
   plugins: [svelte(), vue()],
-  optimizeDeps: { noDiscovery: true, include: ["svelte", "svelte/internal/client", "vue", "@lucide/svelte"] },
-  server: { host: "127.0.0.1", port: 0 },
+  optimizeDeps: { noDiscovery: true, include: [
+    "svelte", "svelte/internal/client", "vue", "@lucide/svelte",
+    ...(process.argv.includes("--compiled-ports") ? [
+      "react", "react-dom/client", "react/jsx-runtime", "react-dom", "lucide-react",
+      "preact", "preact/hooks", "preact/jsx-runtime", "preact/compat", "lucide-preact",
+      "@angular/core", "@angular/platform-browser", "@angular/compiler", "@angular/common",
+    ] : []),
+  ] },
+  server: { host: "127.0.0.1", port: 0, watch: null },
 });
 let browser;
 try {
@@ -115,6 +123,7 @@ try {
       await page.close();
     }
   }
+  await sceneSizes(browser, `http://127.0.0.1:${address.port}/packages/diagram-canvas/tests/browser/sequence-host.html`);
 } finally {
   await browser?.close();
   await server.close();

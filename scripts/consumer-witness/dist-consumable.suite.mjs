@@ -453,7 +453,8 @@ export function distConsumableSuite({ framework, packageDir, repoRoot, iconDepen
       const plugin = createEs2015LinkerPlugin({ fileSystem, logger, sourceMapping: false, unknownDeclarationVersionHandling: "error" });
       // Throws if the shipped declaration cannot be linked by the installed
       // Angular, which is exactly what a consumer's `ng build` would meet.
-      const output = babel.transformSync(readFileSync(path.join(distDir, file), "utf8"), {
+      const source = readFileSync(path.join(distDir, file), "utf8");
+      const output = babel.transformSync(source, {
         filename: path.join(distDir, file),
         babelrc: false,
         configFile: false,
@@ -461,7 +462,13 @@ export function distConsumableSuite({ framework, packageDir, repoRoot, iconDepen
         plugins: [plugin]
       });
       const code = output?.code ?? "";
-      assert.ok(code.includes("ɵɵdefineComponent"), `the linker produced no component definition for dist/${file}`);
+      // The SVG attribute binding ships as a standalone directive. Check
+      // every declared kind, including files with both kinds of declaration.
+      const kinds = ["Component", "Directive"].filter(kind => source.includes("ɵɵngDeclare" + kind));
+      assert.ok(kinds.length, `no component or directive declared in dist/${file}`);
+      for (const kind of kinds) {
+        assert.ok(code.includes("ɵɵdefine" + kind), `the linker produced no ${kind} definition for dist/${file}`);
+      }
       assert.ok(!code.includes("ɵɵngDeclare"), `dist/${file} still carries a partial declaration after linking`);
     }
   });

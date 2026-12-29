@@ -669,6 +669,505 @@ const controlGlyphs = {
         }
       ]
     ]
+  },
+  "plus": {
+    "name": "plus",
+    "nodes": [
+      [
+        "path",
+        {
+          "d": "M5 12h14"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M12 5v14"
+        }
+      ]
+    ]
+  },
+  "list": {
+    "name": "list",
+    "nodes": [
+      [
+        "path",
+        {
+          "d": "M3 5h.01"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M3 12h.01"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M3 19h.01"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M8 5h13"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M8 12h13"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M8 19h13"
+        }
+      ]
+    ]
+  },
+  "undo-2": {
+    "name": "undo-2",
+    "nodes": [
+      [
+        "path",
+        {
+          "d": "M9 14 4 9l5-5"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"
+        }
+      ]
+    ]
+  },
+  "redo-2": {
+    "name": "redo-2",
+    "nodes": [
+      [
+        "path",
+        {
+          "d": "m15 14 5-5-5-5"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"
+        }
+      ]
+    ]
+  },
+  "save": {
+    "name": "save",
+    "nodes": [
+      [
+        "path",
+        {
+          "d": "M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M7 3v4a1 1 0 0 0 1 1h7"
+        }
+      ]
+    ]
+  },
+  "pencil": {
+    "name": "pencil",
+    "nodes": [
+      [
+        "path",
+        {
+          "d": "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "m15 5 4 4"
+        }
+      ]
+    ]
+  },
+  "shapes": {
+    "name": "shapes",
+    "nodes": [
+      [
+        "path",
+        {
+          "d": "M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"
+        }
+      ],
+      [
+        "rect",
+        {
+          "x": "3",
+          "y": "14",
+          "width": "7",
+          "height": "7",
+          "rx": "1"
+        }
+      ],
+      [
+        "circle",
+        {
+          "cx": "17.5",
+          "cy": "17.5",
+          "r": "3.5"
+        }
+      ]
+    ]
+  },
+  "arrow-left": {
+    "name": "arrow-left",
+    "nodes": [
+      [
+        "path",
+        {
+          "d": "m12 19-7-7 7-7"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M19 12H5"
+        }
+      ]
+    ]
+  },
+  "arrow-right": {
+    "name": "arrow-right",
+    "nodes": [
+      [
+        "path",
+        {
+          "d": "M5 12h14"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "m12 5 7 7-7 7"
+        }
+      ]
+    ]
+  },
+  "arrow-down": {
+    "name": "arrow-down",
+    "nodes": [
+      [
+        "path",
+        {
+          "d": "M12 5v14"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "m19 12-7 7-7-7"
+        }
+      ]
+    ]
+  },
+  "move": {
+    "name": "move",
+    "nodes": [
+      [
+        "path",
+        {
+          "d": "M12 2v20"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "m15 19-3 3-3-3"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "m19 9 3 3-3 3"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M2 12h20"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "m5 9-3 3 3 3"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "m9 5 3-3 3 3"
+        }
+      ]
+    ]
+  },
+  "chevron-up": {
+    "name": "chevron-up",
+    "nodes": [
+      [
+        "path",
+        {
+          "d": "m18 15-6-6-6 6"
+        }
+      ]
+    ]
+  },
+  "zoom-out": {
+    "name": "zoom-out",
+    "nodes": [
+      [
+        "circle",
+        {
+          "cx": "11",
+          "cy": "11",
+          "r": "8"
+        }
+      ],
+      [
+        "line",
+        {
+          "x1": "21",
+          "x2": "16.65",
+          "y1": "21",
+          "y2": "16.65"
+        }
+      ],
+      [
+        "line",
+        {
+          "x1": "8",
+          "x2": "14",
+          "y1": "11",
+          "y2": "11"
+        }
+      ]
+    ]
+  },
+  "zoom-in": {
+    "name": "zoom-in",
+    "nodes": [
+      [
+        "circle",
+        {
+          "cx": "11",
+          "cy": "11",
+          "r": "8"
+        }
+      ],
+      [
+        "line",
+        {
+          "x1": "21",
+          "x2": "16.65",
+          "y1": "21",
+          "y2": "16.65"
+        }
+      ],
+      [
+        "line",
+        {
+          "x1": "11",
+          "x2": "11",
+          "y1": "8",
+          "y2": "14"
+        }
+      ],
+      [
+        "line",
+        {
+          "x1": "8",
+          "x2": "14",
+          "y1": "11",
+          "y2": "11"
+        }
+      ]
+    ]
+  },
+  "scan": {
+    "name": "scan",
+    "nodes": [
+      [
+        "path",
+        {
+          "d": "M3 7V5a2 2 0 0 1 2-2h2"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M17 3h2a2 2 0 0 1 2 2v2"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M21 17v2a2 2 0 0 1-2 2h-2"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M7 21H5a2 2 0 0 1-2-2v-2"
+        }
+      ]
+    ]
+  },
+  "maximize-2": {
+    "name": "maximize-2",
+    "nodes": [
+      [
+        "path",
+        {
+          "d": "M15 3h6v6"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "m21 3-7 7"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "m3 21 7-7"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M9 21H3v-6"
+        }
+      ]
+    ]
+  },
+  "fold-vertical": {
+    "name": "fold-vertical",
+    "nodes": [
+      [
+        "path",
+        {
+          "d": "M12 22v-6"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M12 8V2"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M4 12H2"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M10 12H8"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M16 12h-2"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M22 12h-2"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "m15 19-3-3-3 3"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "m15 5-3 3-3-3"
+        }
+      ]
+    ]
+  },
+  "unfold-vertical": {
+    "name": "unfold-vertical",
+    "nodes": [
+      [
+        "path",
+        {
+          "d": "M12 22v-6"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M12 8V2"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M4 12H2"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M10 12H8"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M16 12h-2"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M22 12h-2"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "m15 19-3 3-3-3"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "m15 5-3-3-3 3"
+        }
+      ]
+    ]
   }
 } as const;
 export const ICONS = { ...controlGlyphs, "settings": glyphs["settings"], "eye": glyphs["eye"], "eye-off": glyphs["eye-off"], "layers": glyphs["layers"], "target": glyphs["target"], "close": glyphs["x"], "chevron-down": glyphs["chevron-down"], "chevron-right": glyphs["chevron-right"], "comment": glyphs["message-square"], "circle-dashed": glyphs["circle-dashed"], "link": controlGlyphs["link"], "trash": controlGlyphs["trash"], "more-horizontal": controlGlyphs["ellipsis"], "history": controlGlyphs["history"], "rotate-ccw": controlGlyphs["rotate-ccw"], "user-plus": controlGlyphs["user-plus"], "list-checks": controlGlyphs["list-checks"] } as const;

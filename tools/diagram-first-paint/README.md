@@ -22,7 +22,14 @@ packing at 414×736 and 432×768. `overlay.html` in this harness presents all 14
 reference scenes side-by-side with their tagged `T-` / `NE-` residuals and live
 T-09 / T-49 / T-50 / T-37 / T-45 offset readouts. They
 use browser font measurement and stable animation frames without interaction
-before the initial snapshot. The only interaction afterwards is the actual Ajuster button.
+before the initial snapshot. The browser also exercises Ajuster and the live
+fold toggles. At phone widths the link legend follows the frame. The check
+scrolls the page to read every row and checks its text and swatches for
+clipping or overlap, then restores the page position.
+
+A separate process fixture checks the Roles legend in all five framework
+libraries and in the standalone SVG at 390 and 1440 px. It checks the exact
+wording and order, its position relative to the drawing, and its phone text size.
 
 Assertions read DOM scroll dimensions, text ranges, label rectangles,
 transformed connector segments (including stroke), and the numeric world
@@ -63,4 +70,5 @@ node tools/diagram-first-paint/build.mjs /tmp/diagram-first-paint-static
 ```
 
 The last command compiles the harness with Vite without importing or starting a
-browser. It requires built diagram/theme dependencies.
+browser. It requires built diagram/theme dependencies and the Preact,
+React and Angular packages used by the Roles fixture.

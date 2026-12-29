@@ -127,16 +127,18 @@ describe('ERD Svelte host, planned pills (DESIGN-r2 §8.1)', () => {
     const pills = [...mounted.container.querySelectorAll<HTMLElement>('[data-erd-pill]')];
     expect(pills).toHaveLength(source.relations.length);
     for (const pill of pills) {
-      // The host owns the typography, the plan owns the box: three lines at 16
-      // plus the 4 px paddings, inside the planned 192-unit cap.
+      // The grid uses the ordinary scene label type, 18 on 22 world units
+      // (docs/diagram-dossier-preset.md, "Edge labels"), and the plan reserves
+      // exactly its lines plus the 4 px paddings, inside the 192-unit cap.
+      // Only phone panels keep the compact 12 on 16 type.
       const lines = pill.querySelectorAll('span').length;
       expect(lines).toBeGreaterThan(0);
-      expect(Number.parseFloat(pill.style.height)).toBeCloseTo(lines * 16 + 8, 6);
+      expect(Number.parseFloat(pill.style.height)).toBeCloseTo(lines * 22 + 8, 6);
       expect(Number.parseFloat(pill.style.width)).toBeLessThanOrEqual(192);
       // Painted, not just planned: the host carries the plan typography inline,
       // so it paints the same pill as the SVG path whatever the stylesheet does.
-      expect(pill.style.fontSize).toBe('12px');
-      expect(pill.style.lineHeight).toBe('16px');
+      expect(pill.style.fontSize).toBe('18px');
+      expect(pill.style.lineHeight).toBe('22px');
       expect(pill.style.paddingTop).toBe('4px');
       expect(pill.style.paddingLeft).toBe('8px');
       expect(pill.style.borderRadius).toBe('999px');

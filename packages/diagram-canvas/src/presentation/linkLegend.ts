@@ -151,6 +151,8 @@ export interface AuthoredCombinedLegend {
 }
 
 export interface SceneLinkLegend {
+  /** Render after the viewport in CSS pixels, independently of pan and zoom. */
+  readonly belowFrame?: true;
   readonly anchor: SceneLinkLegendAnchor;
   readonly title: string;
   /** Outer bounding rectangle in world coordinates, outside the functional flow or in an open pocket/cell. */
@@ -613,13 +615,13 @@ export function buildSceneLinkLegend(input: BuildSceneLinkLegendInput): SceneLin
 }
 
 /**
- * Shared inline CSS positioning and geometry custom properties for HTML legend
- * hosts (Svelte and Vue), keeping every box, header, gap, row and swatch pixel
- * identical to `buildSceneLinkLegend` and `renderSceneSvg` at every `edgeLabelSize`.
+ * Shared positioning and geometry for link and process legends in HTML hosts.
  */
-export function linkLegendBoxStyle(legend: SceneLinkLegend, opacity?: number): string {
+export function linkLegendBoxStyle(legend: Pick<SceneLinkLegend,
+  "rect" | "belowFrame" | "padding" | "headerHeight" | "headerGap" | "rowHeight" | "rowGap" |
+  "swatchWidth" | "swatchHeight" | "swatchGap"> & { readonly fontSize?: number }, opacity?: number): string {
   return (
-    `left:${legend.rect.x}px;top:${legend.rect.y}px;width:${legend.rect.width}px;height:${legend.rect.height}px;` +
+    (legend.belowFrame ? "" : `left:${legend.rect.x}px;top:${legend.rect.y}px;width:${legend.rect.width}px;height:${legend.rect.height}px;`) +
     `--st-diagram-legend-padding:${legend.padding}px;` +
     `--st-diagram-legend-header-height:${legend.headerHeight}px;` +
     `--st-diagram-legend-header-gap:${legend.headerGap}px;` +
@@ -628,8 +630,8 @@ export function linkLegendBoxStyle(legend: SceneLinkLegend, opacity?: number): s
     `--st-diagram-legend-swatch-width:${legend.swatchWidth}px;` +
     `--st-diagram-legend-swatch-height:${legend.swatchHeight}px;` +
     `--st-diagram-legend-swatch-gap:${legend.swatchGap}px;` +
-    `--st-diagram-legend-radius:${LINK_LEGEND_CORNER_RADIUS}px;` +
-    `--st-diagram-legend-font-size:${legend.fontSize}px` +
+    `--st-diagram-legend-radius:${LINK_LEGEND_CORNER_RADIUS}px` +
+    (legend.fontSize === undefined ? "" : `;--st-diagram-legend-font-size:${legend.fontSize}px`) +
     (opacity === undefined ? "" : `;opacity:${opacity}`)
   );
 }

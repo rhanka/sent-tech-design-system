@@ -1,8 +1,8 @@
 {
   "componentId": "multi-select",
   "contractSource": "derived",
-  "digest": "sha256:f67146dfaf8aed97480088ed307ef31a64aa2a500c2f3b30dd4c3a47a33a2957",
-  "entryDigest": "sha256:6bcd1716bb48d5dc94a4a135260a3aa70e31997248c64f6a20fc9d22343d5ce4",
+  "digest": "sha256:73dc86a95038a3f6d062f724662c9652c9e0dad0ab422c4580b8a8b3b81ce61c",
+  "entryDigest": "sha256:f19ce9edf010c55a6c135c1f4224eb451045bfff5b9978f5be7169e08bbbeace",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -155,7 +155,7 @@
         "declarationPath": "packages/components-angular/dist/MultiSelect.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "MultiSelectProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -300,11 +300,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:380fe74401d925f9ec4be20d359fb2d529cbf03847388fc83233ef64b02fb553",
+        "declarationDigest": "sha256:d7dfad4e402e1d26edcbb7d5a224e7cb792b3e9975a91559b2cba99012ced7e5",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "MultiSelectProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -431,7 +431,7 @@
         "declarationPath": "packages/components-svelte/dist/MultiSelect.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "MultiSelectProps",
-        "version": "0.76.0"
+        "version": "0.77.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -654,11 +654,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:7924244d3daf121abd89d094ea71cae8793925ece42f0c2300101d84cfd72c2f",
+        "declarationDigest": "sha256:ba40fbba7a3427c4396ba3b71020639dffdd5470bc36cc34908b7b016a12f00f",
         "declarationPath": "packages/components-vue/dist/MultiSelect.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "MultiSelectProps",
-        "version": "0.69.0-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

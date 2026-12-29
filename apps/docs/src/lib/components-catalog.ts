@@ -1073,6 +1073,16 @@ export const COMPONENTS: ComponentEntry[] = [
     }
   },
   {
+    name: "DiagramView",
+    slug: "diagram-view",
+    status: "documented",
+    category: "layout",
+    description: {
+      fr: "Explorez un diagramme Atlas, ArchiMate, Simple ou BPMN. Avec les droits de modification, ajoutez, déplacez et reliez des éléments dans les vues Atlas et ArchiMate.",
+      en: "Explore Atlas, ArchiMate, Simple and BPMN diagrams. With editing access, add, move and connect elements in Atlas and ArchiMate views."
+    }
+  },
+  {
     name: "DiagramZone",
     slug: "diagram-zone",
     status: "documented",

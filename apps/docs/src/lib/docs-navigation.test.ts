@@ -25,7 +25,7 @@ describe("docs navigation model", () => {
       "utf8"
     );
     const publicManifest = JSON.parse(readFileSync(new URL("../../../../packages/components-svelte/package.json", import.meta.url), "utf8"));
-    const subpathComponents = ["rich-text-editor", "presence-badge"].flatMap((subpath) => {
+    const subpathComponents = ["rich-text-editor", "presence-badge", "diagram-view"].flatMap((subpath) => {
       expect(publicManifest.exports[`./${subpath}`]?.svelte).toBeDefined();
       const source = readFileSync(new URL(`../../../../packages/components-svelte/src/lib/${subpath}/index.ts`, import.meta.url), "utf8");
       const namedExports = [...source.matchAll(/export \{([^}]+)\}/g)]

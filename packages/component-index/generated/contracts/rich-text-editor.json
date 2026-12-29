@@ -1,8 +1,8 @@
 {
   "componentId": "rich-text-editor",
   "contractSource": "derived",
-  "digest": "sha256:9602b4ce3ac5c058938a4205ba8d750cf7aca6b44afcb08c07774fa723c61537",
-  "entryDigest": "sha256:b8e4c6a8bae8954e11482a4bcec6c62d26be60a291b184c7d14c0a346c2d50b6",
+  "digest": "sha256:1108a447406cc8aad6d002caa6f96d715a3f346d96e5e32989c9e7085b48cd33",
+  "entryDigest": "sha256:c23905c54272ccbab7e4e8dcb0ae7250a4e81153d2ae9cd4e5ab6ee5078cfe5b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/RichTextEditor.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "RichTextEditorProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "none",
       "unresolved": [],
@@ -43,7 +43,7 @@
         "declarationPath": "packages/components-react/dist/RichTextEditor.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "RichTextEditorProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "none",
       "unresolved": [],
@@ -939,8 +939,8 @@
               },
               "kind": {
                 "enum": [
-                  "paragraph",
                   "preserved",
+                  "paragraph",
                   "horizontalRule"
                 ]
               },
@@ -1346,12 +1346,12 @@
               "kind": {
                 "enum": [
                   "type",
+                  "undo",
+                  "redo",
                   "split",
                   "merge",
                   "paste",
                   "delete",
-                  "undo",
-                  "redo",
                   "composition-commit"
                 ]
               },
@@ -1708,7 +1708,7 @@
         "declarationPath": "packages/components-svelte/dist/rich-text-editor/RichTextEditor.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "RichTextEditorProps",
-        "version": "0.76.0"
+        "version": "0.77.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -2179,8 +2179,8 @@
                     "containerOrder": {
                       "items": {
                         "enum": [
-                          "quote",
-                          "list"
+                          "list",
+                          "quote"
                         ]
                       },
                       "type": "array"
@@ -2238,8 +2238,8 @@
                     "containerOrder": {
                       "items": {
                         "enum": [
-                          "quote",
-                          "list"
+                          "list",
+                          "quote"
                         ]
                       },
                       "type": "array"
@@ -2314,8 +2314,8 @@
                     "containerOrder": {
                       "items": {
                         "enum": [
-                          "quote",
-                          "list"
+                          "list",
+                          "quote"
                         ]
                       },
                       "type": "array"
@@ -2372,8 +2372,8 @@
                     "containerOrder": {
                       "items": {
                         "enum": [
-                          "quote",
-                          "list"
+                          "list",
+                          "quote"
                         ]
                       },
                       "type": "array"
@@ -2440,8 +2440,8 @@
                       "containerOrder": {
                         "items": {
                           "enum": [
-                            "quote",
-                            "list"
+                            "list",
+                            "quote"
                           ]
                         },
                         "type": "array"
@@ -2499,8 +2499,8 @@
                       "containerOrder": {
                         "items": {
                           "enum": [
-                            "quote",
-                            "list"
+                            "list",
+                            "quote"
                           ]
                         },
                         "type": "array"
@@ -2575,8 +2575,8 @@
                       "containerOrder": {
                         "items": {
                           "enum": [
-                            "quote",
-                            "list"
+                            "list",
+                            "quote"
                           ]
                         },
                         "type": "array"
@@ -2633,8 +2633,8 @@
                       "containerOrder": {
                         "items": {
                           "enum": [
-                            "quote",
-                            "list"
+                            "list",
+                            "quote"
                           ]
                         },
                         "type": "array"
@@ -2684,8 +2684,8 @@
               },
               "kind": {
                 "enum": [
-                  "paragraph",
                   "preserved",
+                  "paragraph",
                   "horizontalRule"
                 ]
               },
@@ -2703,8 +2703,8 @@
                       "containerOrder": {
                         "items": {
                           "enum": [
-                            "quote",
-                            "list"
+                            "list",
+                            "quote"
                           ]
                         },
                         "type": "array"
@@ -2762,8 +2762,8 @@
                       "containerOrder": {
                         "items": {
                           "enum": [
-                            "quote",
-                            "list"
+                            "list",
+                            "quote"
                           ]
                         },
                         "type": "array"
@@ -2838,8 +2838,8 @@
                       "containerOrder": {
                         "items": {
                           "enum": [
-                            "quote",
-                            "list"
+                            "list",
+                            "quote"
                           ]
                         },
                         "type": "array"
@@ -2896,8 +2896,8 @@
                       "containerOrder": {
                         "items": {
                           "enum": [
-                            "quote",
-                            "list"
+                            "list",
+                            "quote"
                           ]
                         },
                         "type": "array"
@@ -3091,12 +3091,12 @@
               "kind": {
                 "enum": [
                   "type",
+                  "undo",
+                  "redo",
                   "delete",
                   "split",
                   "merge",
                   "paste",
-                  "undo",
-                  "redo",
                   "composition-commit"
                 ]
               },
@@ -3443,7 +3443,7 @@
         {
           "name": "RetainedRunMetadata",
           "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"blockquoteDepth\":{\"type\":\"number\"},\"containerOrder\":{\"type\":\"array\",\"items\":{\"enum\":[\"quote\",\"list\"]}},\"listDepth\":{\"type\":\"number\"},\"listItemId\":{\"type\":\"string\"},\"listKind\":{\"enum\":[\"none\",\"bullet\",\"ordered\"]},\"listRunId\":{\"type\":\"string\"},\"listTight\":{\"type\":\"boolean\"},\"orderedStart\":{\"type\":\"number\"},\"orderedType\":{\"enum\":[\"1\",\"a\",\"A\",\"i\",\"I\"]},\"blockKind\":{\"const\":\"paragraph\"}},\"additionalProperties\":false,\"required\":[\"blockKind\",\"blockquoteDepth\",\"containerOrder\",\"listDepth\",\"listKind\"]},{\"type\":\"object\",\"properties\":{\"blockquoteDepth\":{\"type\":\"number\"},\"containerOrder\":{\"type\":\"array\",\"items\":{\"enum\":[\"quote\",\"list\"]}},\"listDepth\":{\"type\":\"number\"},\"listItemId\":{\"type\":\"string\"},\"listKind\":{\"enum\":[\"none\",\"bullet\",\"ordered\"]},\"listRunId\":{\"type\":\"string\"},\"listTight\":{\"type\":\"boolean\"},\"orderedStart\":{\"type\":\"number\"},\"orderedType\":{\"enum\":[\"1\",\"a\",\"A\",\"i\",\"I\"]},\"blockKind\":{\"const\":\"heading\"},\"headingLevel\":{\"enum\":[1,2,3,4,5,6]}},\"additionalProperties\":false,\"required\":[\"blockKind\",\"blockquoteDepth\",\"containerOrder\",\"headingLevel\",\"listDepth\",\"listKind\"]},{\"type\":\"object\",\"properties\":{\"blockquoteDepth\":{\"type\":\"number\"},\"containerOrder\":{\"type\":\"array\",\"items\":{\"enum\":[\"quote\",\"list\"]}},\"listDepth\":{\"type\":\"number\"},\"listItemId\":{\"type\":\"string\"},\"listKind\":{\"enum\":[\"none\",\"bullet\",\"ordered\"]},\"listRunId\":{\"type\":\"string\"},\"listTight\":{\"type\":\"boolean\"},\"orderedStart\":{\"type\":\"number\"},\"orderedType\":{\"enum\":[\"1\",\"a\",\"A\",\"i\",\"I\"]},\"blockKind\":{\"const\":\"codeBlock\"},\"codeLanguage\":{\"type\":[\"string\",\"null\"]}},\"additionalProperties\":false,\"required\":[\"blockKind\",\"blockquoteDepth\",\"codeLanguage\",\"containerOrder\",\"listDepth\",\"listKind\"]},{\"type\":\"object\",\"properties\":{\"blockquoteDepth\":{\"type\":\"number\"},\"containerOrder\":{\"type\":\"array\",\"items\":{\"enum\":[\"quote\",\"list\"]}},\"listDepth\":{\"type\":\"number\"},\"listItemId\":{\"type\":\"string\"},\"listKind\":{\"enum\":[\"none\",\"bullet\",\"ordered\"]},\"listRunId\":{\"type\":\"string\"},\"listTight\":{\"type\":\"boolean\"},\"orderedStart\":{\"type\":\"number\"},\"orderedType\":{\"enum\":[\"1\",\"a\",\"A\",\"i\",\"I\"]},\"blockKind\":{}},\"additionalProperties\":false,\"required\":[\"blockquoteDepth\",\"containerOrder\",\"listDepth\",\"listKind\"]}]}",
+          "replacement": "{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"blockquoteDepth\":{\"type\":\"number\"},\"containerOrder\":{\"type\":\"array\",\"items\":{\"enum\":[\"list\",\"quote\"]}},\"listDepth\":{\"type\":\"number\"},\"listItemId\":{\"type\":\"string\"},\"listKind\":{\"enum\":[\"none\",\"bullet\",\"ordered\"]},\"listRunId\":{\"type\":\"string\"},\"listTight\":{\"type\":\"boolean\"},\"orderedStart\":{\"type\":\"number\"},\"orderedType\":{\"enum\":[\"1\",\"a\",\"A\",\"i\",\"I\"]},\"blockKind\":{\"const\":\"paragraph\"}},\"additionalProperties\":false,\"required\":[\"blockKind\",\"blockquoteDepth\",\"containerOrder\",\"listDepth\",\"listKind\"]},{\"type\":\"object\",\"properties\":{\"blockquoteDepth\":{\"type\":\"number\"},\"containerOrder\":{\"type\":\"array\",\"items\":{\"enum\":[\"list\",\"quote\"]}},\"listDepth\":{\"type\":\"number\"},\"listItemId\":{\"type\":\"string\"},\"listKind\":{\"enum\":[\"none\",\"bullet\",\"ordered\"]},\"listRunId\":{\"type\":\"string\"},\"listTight\":{\"type\":\"boolean\"},\"orderedStart\":{\"type\":\"number\"},\"orderedType\":{\"enum\":[\"1\",\"a\",\"A\",\"i\",\"I\"]},\"blockKind\":{\"const\":\"heading\"},\"headingLevel\":{\"enum\":[1,2,3,4,5,6]}},\"additionalProperties\":false,\"required\":[\"blockKind\",\"blockquoteDepth\",\"containerOrder\",\"headingLevel\",\"listDepth\",\"listKind\"]},{\"type\":\"object\",\"properties\":{\"blockquoteDepth\":{\"type\":\"number\"},\"containerOrder\":{\"type\":\"array\",\"items\":{\"enum\":[\"list\",\"quote\"]}},\"listDepth\":{\"type\":\"number\"},\"listItemId\":{\"type\":\"string\"},\"listKind\":{\"enum\":[\"none\",\"bullet\",\"ordered\"]},\"listRunId\":{\"type\":\"string\"},\"listTight\":{\"type\":\"boolean\"},\"orderedStart\":{\"type\":\"number\"},\"orderedType\":{\"enum\":[\"1\",\"a\",\"A\",\"i\",\"I\"]},\"blockKind\":{\"const\":\"codeBlock\"},\"codeLanguage\":{\"type\":[\"string\",\"null\"]}},\"additionalProperties\":false,\"required\":[\"blockKind\",\"blockquoteDepth\",\"codeLanguage\",\"containerOrder\",\"listDepth\",\"listKind\"]},{\"type\":\"object\",\"properties\":{\"blockquoteDepth\":{\"type\":\"number\"},\"containerOrder\":{\"type\":\"array\",\"items\":{\"enum\":[\"list\",\"quote\"]}},\"listDepth\":{\"type\":\"number\"},\"listItemId\":{\"type\":\"string\"},\"listKind\":{\"enum\":[\"none\",\"bullet\",\"ordered\"]},\"listRunId\":{\"type\":\"string\"},\"listTight\":{\"type\":\"boolean\"},\"orderedStart\":{\"type\":\"number\"},\"orderedType\":{\"enum\":[\"1\",\"a\",\"A\",\"i\",\"I\"]},\"blockKind\":{}},\"additionalProperties\":false,\"required\":[\"blockquoteDepth\",\"containerOrder\",\"listDepth\",\"listKind\"]}]}",
           "sourceType": "RetainedRunMetadata"
         }
       ],
@@ -3453,7 +3453,7 @@
         "declarationPath": "packages/components-vue/dist/rich-text-editor/RichTextEditor.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RichTextEditorProps",
-        "version": "0.69.0-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

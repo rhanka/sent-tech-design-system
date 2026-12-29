@@ -1,8 +1,8 @@
 {
   "componentId": "typography",
   "contractSource": "derived",
-  "digest": "sha256:8dc006a54800799fb714f1f044bf2e2d082a68058f57c0b4bda39a62c50d65ff",
-  "entryDigest": "sha256:102ae72df4eec026c87501ac6d18a36022114b9429af5f901d72735399bd7a5e",
+  "digest": "sha256:67686cf93d4f27a48de1cf569ce79d86a182a5f8220ef62458279ff6f7f74356",
+  "entryDigest": "sha256:e63d090fbbc0d8dcf748f0c1fb9ee40881f33c95f0bbb750a70b913461ccef28",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -58,10 +58,10 @@
           },
           "weight": {
             "enum": [
+              "bold",
               "regular",
               "medium",
-              "semibold",
-              "bold"
+              "semibold"
             ]
           }
         },
@@ -78,7 +78,7 @@
         "declarationPath": "packages/components-angular/dist/Typography.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "TypographyProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -171,7 +171,7 @@
         "declarationPath": "packages/components-react/dist/Typography.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TypographyProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -258,7 +258,7 @@
         "declarationPath": "packages/components-svelte/dist/Typography.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TypographyProps",
-        "version": "0.76.0"
+        "version": "0.77.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -339,7 +339,7 @@
         "declarationPath": "packages/components-vue/dist/Typography.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TypographyProps",
-        "version": "0.69.0-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

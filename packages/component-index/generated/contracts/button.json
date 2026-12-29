@@ -1,8 +1,8 @@
 {
   "componentId": "button",
   "contractSource": "derived",
-  "digest": "sha256:82895440a35dce5e8f69541ae50215f0b069a498a9cf0c02ced1363c676ece50",
-  "entryDigest": "sha256:616bd45fb36fd2836ba2daae5b15d2d1ddd9fe5fb1ff0be67dd0286dfa2d366a",
+  "digest": "sha256:c7b3a269ea75ac0c0f7f26cdfeadb2a2baf467b5c337cad28302ec4a2649b156",
+  "entryDigest": "sha256:42b5e6ab23497475c08ed45b3360daf29f053d8c040cfe3a395a4bcc881f4b1a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -56,7 +56,27 @@
               "history",
               "rotate-ccw",
               "user-plus",
-              "list-checks"
+              "list-checks",
+              "plus",
+              "list",
+              "undo-2",
+              "redo-2",
+              "save",
+              "pencil",
+              "shapes",
+              "arrow-left",
+              "arrow-right",
+              "arrow-up",
+              "arrow-down",
+              "move",
+              "pawn",
+              "chevron-up",
+              "zoom-out",
+              "zoom-in",
+              "scan",
+              "maximize-2",
+              "fold-vertical",
+              "unfold-vertical"
             ]
           },
           "size": {
@@ -95,7 +115,7 @@
         "declarationPath": "packages/components-angular/dist/Button.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ButtonProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -138,7 +158,26 @@
               "rotate-ccw",
               "user-plus",
               "list-checks",
-              "pawn"
+              "pawn",
+              "plus",
+              "list",
+              "undo-2",
+              "redo-2",
+              "save",
+              "pencil",
+              "shapes",
+              "arrow-left",
+              "arrow-right",
+              "arrow-up",
+              "arrow-down",
+              "move",
+              "chevron-up",
+              "zoom-out",
+              "zoom-in",
+              "scan",
+              "maximize-2",
+              "fold-vertical",
+              "unfold-vertical"
             ]
           },
           "size": {
@@ -173,7 +212,7 @@
         "declarationPath": "packages/components-react/dist/Button.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ButtonProps",
-        "version": "0.42.0"
+        "version": "0.43.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -291,7 +330,25 @@
               "check",
               "comment-add",
               "panel-right",
-              "send"
+              "send",
+              "plus",
+              "list",
+              "undo-2",
+              "redo-2",
+              "save",
+              "pencil",
+              "shapes",
+              "arrow-right",
+              "arrow-up",
+              "arrow-down",
+              "move",
+              "chevron-up",
+              "zoom-out",
+              "zoom-in",
+              "scan",
+              "maximize-2",
+              "fold-vertical",
+              "unfold-vertical"
             ]
           },
           "size": {
@@ -330,7 +387,7 @@
         "declarationPath": "packages/components-svelte/dist/Button.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ButtonProps",
-        "version": "0.76.0"
+        "version": "0.77.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -386,7 +443,25 @@
               "circle-chevron-down",
               "ellipsis",
               "search",
-              "clock"
+              "clock",
+              "plus",
+              "list",
+              "undo-2",
+              "redo-2",
+              "save",
+              "pencil",
+              "shapes",
+              "arrow-left",
+              "arrow-right",
+              "arrow-down",
+              "move",
+              "chevron-up",
+              "zoom-out",
+              "zoom-in",
+              "scan",
+              "maximize-2",
+              "fold-vertical",
+              "unfold-vertical"
             ]
           },
           "size": {
@@ -425,7 +500,7 @@
         "declarationPath": "packages/components-vue/dist/Button.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ButtonProps",
-        "version": "0.69.0-next.0"
+        "version": "0.70.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

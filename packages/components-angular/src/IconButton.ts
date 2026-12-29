@@ -30,6 +30,8 @@ export type IconButtonProps = {
   "aria-describedby"?: string;
   title?: string;
   "aria-label"?: string;
+  "aria-pressed"?: boolean;
+  "aria-expanded"?: boolean;
   class?: string;
 };
 
@@ -53,6 +55,7 @@ export type IconButtonProps = {
     } @else {
       <button [attr.data-st-component]="componentName" [class]="hostClass"
         [type]="typeInput ?? 'button'" [disabled]="disabled ?? false"
+        [attr.aria-pressed]="ariaPressed ?? null" [attr.aria-expanded]="ariaExpanded ?? null"
         [attr.title]="title" [attr.aria-label]="ariaLabel"
         [attr.aria-current]="ariaCurrent" [attr.aria-describedby]="ariaDescribedby">
         <ng-container [ngTemplateOutlet]="icon"></ng-container>
@@ -76,6 +79,8 @@ export class IconButton {
   @NgInput("aria-describedby") ariaDescribedby?: string | null;
   @NgInput() disabled?: boolean;
   @NgInput("aria-label") ariaLabel?: string;
+  @NgInput("aria-pressed") ariaPressed?: boolean;
+  @NgInput("aria-expanded") ariaExpanded?: boolean;
   @NgInput("class") classInput?: string;
 
   get hostClass(): string {

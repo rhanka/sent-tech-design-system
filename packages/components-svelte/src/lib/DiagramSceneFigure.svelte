@@ -8,6 +8,7 @@
     drawElement,
     sceneElement,
     sceneNotation,
+    sceneMaxDisplayScale,
     type ElementContext,
     clampZoom,
     createLayoutCache,
@@ -69,6 +70,7 @@
     foldTransitionMs,
     layoutScene,
     linkLegendBoxStyle,
+    processLegendBoxStyle,
     linkLegendSwatchGeometry,
     parseEasing,
     parseScale,
@@ -78,7 +80,7 @@
     sameRects,
     scaleEdgeLabelMeasurer,
     sceneLabelPillStyle,
-    sceneFit,
+    sceneViewportFit,
     sceneNodesOnPlane,
     sceneTextRows,
     scenePlacement,
@@ -89,6 +91,7 @@
     type SceneDocument,
     type AuthoredCombinedLegend,
     type SceneLinkLegend,
+    type ProcessRoleLegend,
     type SceneModel,
     type SceneNodeModel,
     type SceneOccurrenceRef,
@@ -588,7 +591,7 @@
   const r7Mode = $derived(architecture || isR7ConnectorPresentation(effectivePresentation, view, semanticDocument));
   let maxDisplayScale = $state<number>();
   let minReadableScale = $state<number>();
-  const effectiveMaxDisplayScale = $derived(ownsFrameHeight ? 1 : notationScale?.max ?? maxDisplayScale);
+  const effectiveMaxDisplayScale = $derived(sceneMaxDisplayScale(semanticDocument, maxDisplayScale));
   const effectiveMinReadableScale = $derived(notationScale?.min ?? minReadableScale);
 
   const narrow = $derived(isNarrowLayoutWidth(layoutWidth ?? DEFAULT_SCENE_TARGET_WIDTH));
@@ -625,32 +628,36 @@
     palette,
   ]);
 
-  const layoutInput = $derived<SceneLayoutInput>({
-    cache: layoutCache ?? ownedCache,
+  // Layout and paint resolve the same content, labels and legend options.
+  const sceneInput = $derived({
     document: semanticDocument,
     ...(view === undefined ? {} : { view }),
-    registry,
     flows: flowOptions,
-    flowTokens,
-    ...(bindings === undefined ? {} : { bindings }),
     presentation: effectivePresentation,
     ...(iconBindings === undefined ? {} : { iconBindings }),
     strictIcons,
     ...(depthParityStart === undefined ? {} : { depthParityStart }),
     resolveGlyph: resolveGlyph as typeof getDiagramGlyph,
     measureLines: lineMeasurer,
-    collapsed: collapsedNow,
-    ...(supportsAuthoredGeometry && authoredGeometry !== undefined ? { authoredGeometry } : {}),
-    ...(effectiveHints === undefined ? {} : { hints: effectiveHints }),
     ...(legend === undefined ? {} : { legend }),
     ...textOptions,
     ...(legendLabels === undefined ? {} : { legendLabels }),
     ...(palette === undefined ? {} : { palette }),
     metrics: effectiveMetrics,
-    ...(rowPack === undefined ? {} : { rowPack }),
-    ...(layoutWidth === undefined ? {} : { targetWidth: layoutWidth }),
     ...(portraitActive ? { compactPortrait: true } : {}),
     ...(foldableCards ? { foldableCards: true } : {}),
+  });
+  const layoutInput = $derived<SceneLayoutInput>({
+    ...sceneInput,
+    cache: layoutCache ?? ownedCache,
+    registry,
+    flowTokens,
+    ...(bindings === undefined ? {} : { bindings }),
+    collapsed: collapsedNow,
+    ...(supportsAuthoredGeometry && authoredGeometry !== undefined ? { authoredGeometry } : {}),
+    ...(effectiveHints === undefined ? {} : { hints: effectiveHints }),
+    ...(rowPack === undefined ? {} : { rowPack }),
+    ...(layoutWidth === undefined ? {} : { targetWidth: layoutWidth }),
     ...(portraitScale === undefined ? {} : { minReadableScale: portraitScale }),
   });
 
@@ -707,30 +714,22 @@
           : undefined
       : undefined,
   );
-  // §6.1/§9: a plan commits the scale it routed at (`fit.erdScale`). The camera
-  // starts there — the fit of a planned scene is its plan scale, not a rescale of
-  // the painted bounds — and the range is only ever widened, never narrowed: the
-  // committed scale is the default request, any later user zoom replaces it, a
-  // reset returns to it, and « Tout voir » / fullscreen keep their own fit.
+  // A committed ERD fit is an initial zoom request inside the same range.
   const committedScale = $derived(!viewAll && !fullscreen && layoutResult.status === "laid-out"
     ? layoutResult.fit.erdScale
     : undefined);
-  // A committed scale above the display cap widens the cap instead of being
-  // clamped away: the camera paints the plan at the scale it routed.
-  const cameraMaxScale = $derived(committedScale !== undefined
-    && (effectiveMaxDisplayScale === undefined || effectiveMaxDisplayScale < committedScale)
-    ? committedScale
-    : effectiveMaxDisplayScale);
   const sceneFitInput = $derived({
     // Before the frame is measured (server render, hidden mount) the fit
     // box is the nominal 16:9 box of the layout target width.
     viewWidth: frameWidth ?? targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
+    // Roles uses the measured frame before moving out of the drawing.
+    phoneLegendsBelowFrame: frameWidth === undefined ? "links" as const : "all" as const,
     windowHeight: windowHeight ?? Number.POSITIVE_INFINITY,
     architecture,
     ...(narrowCardsFit ? { portrait: true } : narrowLayout ? { narrowFrame: true } : {}),
     ...(fullscreenViewHeight === undefined ? {} : { viewHeight: fullscreenViewHeight }),
     ...(viewAll ? { unconstrained: true } : {}),
-    ...(cameraMaxScale === undefined ? {} : { maxDisplayScale: cameraMaxScale }),
+    maxDisplayScale: sceneMaxDisplayScale(semanticDocument, maxDisplayScale, layoutResult.status === "laid-out" ? layoutResult.fit.erdScale : undefined),
     ...(effectiveMinReadableScale === undefined ? {} : { minReadableScale: effectiveMinReadableScale }),
     ...(fitToWindow ? { fitToWindow: true } : {}),
   });
@@ -742,24 +741,9 @@
   const scene = $derived<SceneModel | undefined>(
     layoutResult.status === "laid-out"
       ? resolveSceneAtPaintZoom(layoutResult, {
-          document: semanticDocument,
-          ...(view === undefined ? {} : { view }),
-          presentation: effectivePresentation,
-          ...(portraitActive ? { compactPortrait: true } : {}),
-          ...(foldableCards ? { foldableCards: true } : {}),
+          ...sceneInput,
           ...(onRouteLabels || portraitActive ? { onRouteLabels: true } : {}),
-      ...(iconBindings === undefined ? {} : { iconBindings }),
-      strictIcons,
-      ...(depthParityStart === undefined ? {} : { depthParityStart }),
-      ...(legend === undefined ? {} : { legend }),
-      ...textOptions,
-      ...(legendLabels === undefined ? {} : { legendLabels }),
-      ...(palette === undefined ? {} : { palette }),
-      resolveGlyph,
-          measureLines: lineMeasurer,
-          flows: flowOptions,
-          metrics: effectiveMetrics,
-        }, { ...sceneFitInput }, isFlowScene)
+        }, sceneFitInput, isFlowScene)
       : undefined,
   );
   const sceneRects = $derived<ReadonlyMap<string, Rect>>(scene === undefined ? new Map() : rectsOf(scene));
@@ -1180,19 +1164,14 @@
     ...(portraitFullHeight && cameraBounds !== undefined
       ? {
           fitFullWidth: true,
-          viewHeight: Math.ceil((cameraBounds.height * Math.min(effectiveMaxDisplayScale ?? 0.62, (sceneFitInput.viewWidth - 2) / cameraBounds.width) + 2) * 64) / 64,
+          viewHeight: Math.ceil((cameraBounds.height * Math.min(effectiveMaxDisplayScale, (sceneFitInput.viewWidth - 2) / cameraBounds.width) + 2) * 64) / 64,
         }
       : ownsFrameHeight && !fullscreen && !fitToWindow && !viewAll && cameraBounds !== undefined
-        ? { viewHeight: Math.max(1, cameraBounds.height + 16) }
+        ? { viewHeight: Math.max(1, cameraBounds.height * effectiveMaxDisplayScale + 16) }
         : {}),
   });
-  // Try the full width first so scrollbars from a user zoom cannot trap
-  // the next fit at the floor. If it still pans, account for the bars.
-  const frameFit = $derived(sceneFit(fitInput));
-  const fit = $derived(frameFit.pans
-    ? sceneFit({ ...fitInput, viewWidth: viewWidth ?? fitInput.viewWidth, scrollbarHeight })
-    : frameFit);
-  const viewportHeight = $derived(fit.fitHeight + (frameFit.pans ? scrollbarHeight : 0));
+  const { fit, height: viewportHeight } = $derived(sceneViewportFit(fitInput, viewWidth, scrollbarHeight,
+    !!(scene?.linkLegend?.belowFrame || scene?.processLegend?.belowFrame)));
   const zoom = $derived(resolveZoom(requestedZoom ?? committedScale, fit));
   const readout = $derived(zoomReadout(zoom, fit.maxZoom));
   const placement = $derived(scenePlacement(cameraBounds, zoom, zoom > fit.zoom
@@ -1673,6 +1652,100 @@
   );
 </script>
 
+{#snippet legendList(legendRows: AuthoredCombinedLegend | SceneLinkLegend)}
+  <ul class="st-diagramSceneFigure-legendList">
+    {#each legendRows.entries as entry (entry.key)}
+      {@const swatch = linkLegendSwatchGeometry(entry, effectiveMetrics)}
+      <li
+        class="st-diagramSceneFigure-legendItem"
+        data-legend-style={entry.key}
+        data-edge-stroke={entry.strokeStyle}
+        data-edge-arrowhead={entry.arrowhead}
+        data-edge-emphasis={entry.emphasis}
+      >
+        <svg class="st-diagramSceneFigure-legendSwatch" viewBox={swatch.viewBox} aria-hidden="true">
+          <path
+            data-legend-swatch={entry.key}
+            d={swatch.linePath}
+            fill="none"
+            stroke={swatch.stroke}
+            stroke-width={swatch.strokeWidth}
+            stroke-dasharray={swatch.dashArray}
+            style={connectorDashPaint(entry.strokeStyle)}
+          />
+          {#if swatch.arrowPath !== undefined}
+            <path
+              d={swatch.arrowPath}
+              fill={swatch.arrowFill}
+              stroke={swatch.arrowStroke}
+              stroke-width={swatch.arrowStrokeWidth}
+            />
+          {/if}
+        </svg>
+        <span class="st-diagramSceneFigure-legendLabel">{entry.label}</span>
+      </li>
+    {/each}
+    {#each legendRows.entityMarks ?? [] as mark (mark.kind)}
+      <li class="st-diagramSceneFigure-legendItem" data-legend-mark={mark.kind}>
+        <svg class="st-diagramSceneFigure-legendSwatch" viewBox={`0 0 ${legendRows.swatchWidth} ${legendRows.swatchHeight}`} aria-hidden="true">
+          {#if mark.kind === "proposed"}
+            <rect x="10" y="1" width="24" height="14" rx="4" fill="none" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" stroke-dasharray="4 3" />
+          {:else}
+            <rect x="12" y="1" width="20" height="14" rx="3" fill="var(--st-semantic-surface-subtle, #f8fafc)" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" />
+            <path d="M19 9h6m-3-3v6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          {/if}
+        </svg>
+        <span class="st-diagramSceneFigure-legendLabel">{mark.label}</span>
+      </li>
+    {/each}
+  </ul>
+{/snippet}
+
+{#snippet automaticLegend(key: SceneLinkLegend)}
+  <aside
+    class="st-diagramSceneFigure-legend"
+    aria-label={key.title}
+    lang={scene?.legendLanguage}
+    data-scene-legend=""
+    data-legend-anchor={key.anchor}
+    style={linkLegendBoxStyle(key, animating ? eased : undefined)}
+  >
+    <details open>
+      <summary class="st-diagramSceneFigure-legendTitle" aria-label={key.title}>
+        <span>{key.title}</span>
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M2 5h4m3 0h11M2 11h4m3 0h11M2 17h4m3 0h11" />
+        </svg>
+      </summary>
+      {@render legendList(key)}
+    </details>
+  </aside>
+{/snippet}
+
+{#snippet processLegend(key: ProcessRoleLegend)}
+  <aside
+    class="st-diagramSceneFigure-legend"
+    role="region"
+    aria-label={key.title}
+    data-scene-legend=""
+    data-legend-anchor={key.anchor}
+    data-process-legend=""
+    style={processLegendBoxStyle(key)}
+  >
+    <div class="st-diagramSceneFigure-legendTitle">{key.title}</div>
+    <ul class="st-diagramSceneFigure-legendList">
+      {#each key.entries as entry (entry.category)}
+        <li class="st-diagramSceneFigure-legendItem" data-process-role={entry.category}>
+          <svg class="st-diagramSceneFigure-legendSwatch" viewBox={`0 0 ${key.swatchWidth} ${key.swatchHeight}`} aria-hidden="true">
+            <rect x="0" y="0" width={key.swatchWidth} height={key.swatchHeight} rx="4" fill={entry.fill} stroke={entry.stroke} stroke-width="1.5" />
+          </svg>
+          <span class="st-diagramSceneFigure-legendLabel">{entry.label}</span>
+        </li>
+      {/each}
+    </ul>
+  </aside>
+{/snippet}
+
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <figure
   bind:this={figureEl}
@@ -1793,54 +1866,6 @@
               style={getProfilePainter("sequence").sequenceSceneStyle(sequenceGeometryFor)}
             >{@html sequenceSvg}</div>
           {:else if scene !== undefined}
-            {#snippet legendList(legendRows: AuthoredCombinedLegend | SceneLinkLegend)}
-              <ul class="st-diagramSceneFigure-legendList">
-                {#each legendRows.entries as entry (entry.key)}
-                  {@const swatch = linkLegendSwatchGeometry(entry, effectiveMetrics)}
-                  <li
-                    class="st-diagramSceneFigure-legendItem"
-                    data-legend-style={entry.key}
-                    data-edge-stroke={entry.strokeStyle}
-                    data-edge-arrowhead={entry.arrowhead}
-                    data-edge-emphasis={entry.emphasis}
-                  >
-                    <svg class="st-diagramSceneFigure-legendSwatch" viewBox={swatch.viewBox} aria-hidden="true">
-                      <path
-                        data-legend-swatch={entry.key}
-                        d={swatch.linePath}
-                        fill="none"
-                        stroke={swatch.stroke}
-                        stroke-width={swatch.strokeWidth}
-                        stroke-dasharray={swatch.dashArray}
-                        style={connectorDashPaint(entry.strokeStyle)}
-                      />
-                      {#if swatch.arrowPath !== undefined}
-                        <path
-                          d={swatch.arrowPath}
-                          fill={swatch.arrowFill}
-                          stroke={swatch.arrowStroke}
-                          stroke-width={swatch.arrowStrokeWidth}
-                        />
-                      {/if}
-                    </svg>
-                    <span class="st-diagramSceneFigure-legendLabel">{entry.label}</span>
-                  </li>
-                {/each}
-                {#each legendRows.entityMarks ?? [] as mark (mark.kind)}
-                  <li class="st-diagramSceneFigure-legendItem" data-legend-mark={mark.kind}>
-                    <svg class="st-diagramSceneFigure-legendSwatch" viewBox={`0 0 ${legendRows.swatchWidth} ${legendRows.swatchHeight}`} aria-hidden="true">
-                      {#if mark.kind === "proposed"}
-                        <rect x="10" y="1" width="24" height="14" rx="4" fill="none" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" stroke-dasharray="4 3" />
-                      {:else}
-                        <rect x="12" y="1" width="20" height="14" rx="3" fill="var(--st-semantic-surface-subtle, #f8fafc)" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" />
-                        <path d="M19 9h6m-3-3v6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                      {/if}
-                    </svg>
-                    <span class="st-diagramSceneFigure-legendLabel">{mark.label}</span>
-                  </li>
-                {/each}
-              </ul>
-            {/snippet}
             {#snippet sceneNode(node: SceneNodeModel)}
               {@const rect = rectOf(node)}
               {@const drawing = drawElement(node, elementContext)}
@@ -1916,53 +1941,20 @@
                   {#each edgeLabel.lines as line, lineIndex (lineIndex)}{edgeLabel.spaceBefore?.[lineIndex] ? " " : ""}<span>{line}</span>{/each}
                 {/if}
               </div>
-            {/each}{#if scene.linkLegend !== undefined}
-              <aside
-                class="st-diagramSceneFigure-legend"
-                aria-label={scene.linkLegend.title}
-                lang={scene.legendLanguage}
-                data-scene-legend=""
-                data-legend-anchor={scene.linkLegend.anchor}
-                style={linkLegendBoxStyle(scene.linkLegend, animating ? eased : undefined)}
-              >
-                <details open>
-                  <summary class="st-diagramSceneFigure-legendTitle" aria-label={scene.linkLegend.title}>
-                    <span>{scene.linkLegend.title}</span>
-                    <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                      <path d="M2 5h4m3 0h11M2 11h4m3 0h11M2 17h4m3 0h11" />
-                    </svg>
-                  </summary>
-                  {@render legendList(scene.linkLegend)}
-                </details>
-              </aside>
-            {/if}{#if scene.processLegend !== undefined}
-              <aside
-                class="st-diagramSceneFigure-legend"
-                role="region"
-                aria-label={scene.processLegend.title}
-                data-scene-legend=""
-                data-legend-anchor={scene.processLegend.anchor}
-                data-process-legend=""
-                style={`left:${scene.processLegend.rect.x}px;top:${scene.processLegend.rect.y}px;width:${scene.processLegend.rect.width}px;height:${scene.processLegend.rect.height}px`}
-              >
-                <div class="st-diagramSceneFigure-legendTitle">{scene.processLegend.title}</div>
-                <ul class="st-diagramSceneFigure-legendList">
-                  {#each scene.processLegend.entries as entry (entry.category)}
-                    <li class="st-diagramSceneFigure-legendItem" data-process-role={entry.category}>
-                      <svg class="st-diagramSceneFigure-legendSwatch" viewBox={`0 0 ${scene.processLegend.swatchWidth} ${scene.processLegend.swatchHeight}`} aria-hidden="true">
-                        <rect x="0" y="0" width={scene.processLegend.swatchWidth} height={scene.processLegend.swatchHeight} rx="4" fill={entry.fill} stroke={entry.stroke} stroke-width="1.5" />
-                      </svg>
-                      <span class="st-diagramSceneFigure-legendLabel">{entry.label}</span>
-                    </li>
-                  {/each}
-                </ul>
-              </aside>
+            {/each}{#if scene.linkLegend && !scene.linkLegend.belowFrame}
+              {@render automaticLegend(scene.linkLegend)}
+            {/if}{#if scene.processLegend && !scene.processLegend.belowFrame}
+              {@render processLegend(scene.processLegend)}
             {/if}
           {/if}
         </div>
       </div>
     </div>
-  </div>
+  </div>{#if scene?.linkLegend?.belowFrame}
+    {@render automaticLegend(scene.linkLegend)}
+  {/if}{#if scene?.processLegend?.belowFrame}
+    {@render processLegend(scene.processLegend)}
+  {/if}
   {#if editorPhase !== "idle"}
     <!-- The editor attaches inside the existing figure: one camera, one input
          owner, one drawing, no nested figure (plan §3). -->
@@ -2123,7 +2115,7 @@
     box-sizing: border-box;
     overflow: auto;
     position: relative;
-    touch-action: pan-x pan-y;
+    touch-action: pan-x pan-y pinch-zoom;
     width: 100%;
   }
   .st-diagramSceneFigure-viewport:focus-visible {
@@ -2185,7 +2177,7 @@
   }
   .st-diagramSceneFigure-edgeLabel > span { display: block; flex: none; height: var(--st-diagram-edge-label-line-height, var(--st-diagram-label-line-height, 22px)); }
   /* DESIGN-r2 §8.1: an ERD pill is planned, not measured by the host. The host
-     applies the planned typography (12/16 text, 8×4 padding, half-height
+     applies the planned typography (grid or phone, 8×4 padding, half-height
      radius) inside the planned box, so the painted pill equals the plan box:
      the SVG path, the Svelte host and the Vue host paint the same pill. */
   .st-diagramSceneFigure-edgeLabel[data-erd-pill] {
@@ -2197,7 +2189,7 @@
     line-height: var(--st-diagram-erd-pill-line-height, 16px);
     padding: var(--st-diagram-erd-pill-padding-y, 4px) var(--st-diagram-erd-pill-padding-x, 8px);
   }
-  .st-diagramSceneFigure-edgeLabel[data-erd-pill] > span { height: var(--st-diagram-erd-pill-line-height, 16px); }
+  .st-diagramSceneFigure-edgeLabel[data-erd-pill] > span { height: 1lh; }
   .st-diagramSceneFigure-bundleHeader { display: block; padding: var(--st-component-diagramScene-labelPadding, 4px); font-weight: 400; }
   .st-diagramSceneFigure-bundleRelation { display: flex; align-self: stretch; gap: var(--st-component-diagramScene-bundleMarkerGap, 6px); padding: var(--st-component-diagramScene-labelPadding, 4px); box-shadow: inset 0 var(--st-component-diagramScene-labelBorderWidth, 1px) 0 var(--st-component-diagramScene-labelBorder, var(--st-semantic-border-subtle)); }
   .st-diagramSceneFigure-bundleRelation div { display: flex; flex-direction: column; }
@@ -2285,4 +2277,24 @@
     width: var(--st-diagram-legend-swatch-width);
   }
   .st-diagramSceneFigure-legendLabel { white-space: nowrap; }
+
+  /* A phone legend follows the frame in the figure grid. Its rows can
+     wrap independently of the drawing's pan and zoom. */
+  .st-diagramSceneFigure > .st-diagramSceneFigure-legend {
+    grid-column: 1 / -1;
+    min-width: 0;
+    position: static;
+    width: 100%;
+    font-size: var(--st-component-diagramScene-mobileLegendFontSize, 1rem);
+  }
+  .st-diagramSceneFigure > .st-diagramSceneFigure-legend :is(.st-diagramSceneFigure-legendItem, .st-diagramSceneFigure-legendLabel, .st-diagramSceneFigure-legendTitle) {
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .st-diagramSceneFigure > .st-diagramSceneFigure-legend > details > summary { min-height: var(--st-spacing-6, 24px); }
+  .st-diagramSceneFigure:is(.st-diagramSceneFigure--fullscreen, :fullscreen) > .st-diagramSceneFigure-legend {
+    max-height: var(--st-component-diagramScene-fullscreenLegendMaxHeight, 30dvh);
+    overflow: auto;
+  }
 </style>

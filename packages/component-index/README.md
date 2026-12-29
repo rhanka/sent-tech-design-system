@@ -37,7 +37,7 @@ values, `"none"`/`"non-personal"`/`"personal"` data classes,
 Inputs (all committed, read from the generation checkout):
 
 - `apps/docs/src/lib/components-catalog.ts` — editorial source (parsed with the TypeScript compiler API).
-- `packages/components-{svelte,react,vue,angular}/src/index.ts` and `packages/dataviz-{svelte,react,vue,angular}/src/index.ts` — presence and source-file resolution. The declared `./rich-text-editor` and `./presence-badge` public component subpaths are also inventoried, with paths resolved relative to their own barrels. They retain their separate runtime boundaries. The contract extractor reads the same public barrels to recover component identifiers (names and paths only, never type structure).
+- `packages/components-{svelte,react,vue,angular}/src/index.ts` and `packages/dataviz-{svelte,react,vue,angular}/src/index.ts` — presence and source-file resolution. The declared `./rich-text-editor`, `./presence-badge` and `./diagram-view` public component subpaths are also inventoried, with paths resolved relative to their own barrels. They retain their separate runtime boundaries. The contract extractor reads the same public barrels to recover component identifiers (names and paths only, never type structure).
 - Framework, dataviz, tokens, themes and Elements manifests — exact version pins.
 - `packages/elements/catalog.json` + `packages/elements/schemas/*.v1.json` — Elements contracts (including the `no-counterpart` parity roles).
 - `catalog-overlay.json` — non-catalogue entries and reviewed exclusions.

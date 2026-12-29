@@ -63,14 +63,15 @@ describe.each([360, 390, 412])("Focus v1 cards at %i px", targetWidth => {
   });
 });
 
-// SHA-256 of the complete UTF-8 SVG from prepareDossierDiagram at 308536d39.
+// Complete SVG from prepareDossierDiagram. The generic reference is from
+// 308536d39. ArchiMate now uses the title-based 100% ceiling.
 // Both fixtures declare v1 with a wrapped footer. ArchiMate uses its notation
 // on desktop, while the generic component grows to show both footer lines.
 it.each([
   {
     profile: "archimate@2", scene: libraryScene(twoLineOrigin),
-    expanded: "f7e81b2bffa62b43559e7604a8873191e33dff38f850affb4975a81d990c96e5",
-    folded: "c9cd798896f9bdbf3b915085a3c4296d8d760493c4bab37222af719ef58588fb",
+    expanded: "22d4fb45a39a2c34b8c22a8da79500933219c2924b90a62a8f4f5d95e233c5bf",
+    folded: "058f05bca9b6aa5dfb691504cce1a48f46be60d656545098b92950714e59fa55",
   },
   {
     profile: "generic@2", scene: genericDeskScene(),
@@ -80,6 +81,7 @@ it.each([
 ])("matches the base desktop SVG for $profile", fixture => {
   const desktop = prepareDossierDiagram("library", "Library", readDossierScene("library", fixture.scene));
   for (const state of ["expanded", "folded"] as const) {
+    if (fixture.profile === "archimate@2") expect(desktop[state].svg).toContain(`data-display-scale="${ARCHIMATE_MAX_DISPLAY_SCALE}"`);
     expect(createHash("sha256").update(desktop[state].svg).digest("hex")).toBe(fixture[state]);
   }
 });

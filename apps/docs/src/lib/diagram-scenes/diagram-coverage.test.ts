@@ -61,6 +61,7 @@ const DOCUMENTED: Readonly<Record<string, DocumentedFamily>> = {
 const PENDING: Readonly<Record<string, PendingFamily>> = {
   "archimate@1": { reason: "superseded by archimate@2, which lot B documents", lot: "none (superseded)" },
   "bpmn@1": { reason: "BpmnCanvas on main still relies on bpmn-js/bpmn-moddle; a page would ship bpmn-js in the docs bundle (bpmn-js exit)", lot: "none yet" },
+  "bpmn@2": { reason: "The DiagramView page draws process graphs in BPMN notation and describes BPMN XML input, but no page opens a BPMN file read as bpmn@2 yet.", lot: "none yet" },
   "lineage@1": { reason: "The ontology explorer ships a static export. A live DiagramSceneFigure example for bands and optional levels is still pending.", lot: "none yet" },
   "process@1": {
     reason:
@@ -87,6 +88,7 @@ describe("diagram family documentation coverage", () => {
       "archimate@1",
       "archimate@2",
       "bpmn@1",
+      "bpmn@2",
       "dataflow@1",
       "erd@1",
       "generic@1",
@@ -181,8 +183,12 @@ describe("diagram family documentation coverage", () => {
       .filter((slug) => !outOfScope.has(slug))
       .sort();
     const linked = buildDiagramFamilyNav("fr").map((item) => item.href);
+    // DiagramView is a catalogued component, not a family, so the overview
+    // links it directly beside the family list.
+    const overview = readFileSync(pagePath("diagram-scene-figure"), "utf8");
     const orphans = routes.filter(
       (slug) => slug !== "diagram-scene-figure" && !linked.includes(`/components/${slug}`)
+        && !overview.includes(`<a href="/components/${slug}">`)
     );
     expect(orphans, `diagram routes unreachable from the overview: ${orphans.join(", ")}`).toEqual([]);
     // A family page linked from nowhere else still has to be a real page.
@@ -192,7 +198,6 @@ describe("diagram family documentation coverage", () => {
     // The overview itself is the page that carries the links, and the section
     // is what makes them findable: a link list without its heading would pass
     // a link check while being unannounced.
-    const overview = readFileSync(pagePath("diagram-scene-figure"), "utf8");
     expect(overview).toMatch(/id="familles"/);
     expect(overview).toContain("{#each families as family (family.href)}");
     expect(overview).toContain("buildDiagramFamilyNav");

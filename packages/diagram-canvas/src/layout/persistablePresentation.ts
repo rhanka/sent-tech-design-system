@@ -2,6 +2,8 @@ import { isPresentationContractV2Pin, type DiagramPresentation, type RelationPre
 
 /** Keep the derived compact-card default out of the closed @1 schema. */
 export const implicitTitle = Symbol();
+/** Distinguish a resolved view default from an occurrence's own anatomy. */
+export const inheritedAnatomy = "inheritedAnatomy";
 
 /**
  * Strip transient canvas-only stamps (`anatomy`, `depth`, `depthParityStart`,
@@ -23,7 +25,7 @@ export function persistableDiagramPresentation(
       if (field === "completeTitle" && record[implicitTitle]) continue;
       if (authored && ["proposed", "status", "foldSide", "groupingEdge", "joinNext"].includes(field)) continue;
       if (["bandLayer", "columnCount", "layerLegend", "concept", "stageShape", "fixedComponent", "surfaceTint", "titlePriority"].includes(field)) continue;
-      if (field === "anatomy" || field === "depth" || field === "depthParityStart" || field === "legacyFooterCaption") continue;
+      if (field === "anatomy" || field === inheritedAnatomy || field === "depth" || field === "depthParityStart" || field === "legacyFooterCaption") continue;
       if (field === "align" && !allowsAlign) continue;
       cleanEntry[field] = value;
     }

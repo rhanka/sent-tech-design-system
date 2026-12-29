@@ -21,6 +21,8 @@ import { toggleGlyph } from "./foldToggle.js";
 import { archimateFoldSide, foldToggleBox, CARD_GEOMETRY, type CardLineMeasure } from "./diagramCardModel.js";
 import { escapeXml as esc } from "./xmlEscape.js";
 
+declare const __ST_FOCUS_DOSSIER__: boolean;
+
 /**
  * World-unit anatomy of one card. The label tab reads its sizes and its padding from
  * `ARCHIMATE_ZONE_TAB`, which the layout engine reads too: the tab a route goes round, the barrier
@@ -120,6 +122,8 @@ export interface ArchimateSparxNodeInput {
   readonly metrics?: ArchimateSparxMetrics;
   /** Type roles of a card; the default 18 / 26 when absent. A frame keeps its own tab sizes. */
   readonly type?: ArchimateSparxType;
+  /** Reserve both insets around wrapped type labels in view cards. */
+  readonly paddedHeader?: boolean;
 }
 
 export { archimateEntityOf };
@@ -264,7 +268,12 @@ function cardHeader(input: ArchimateSparxNodeInput, entity: Entity, visual: Arch
   const fit = fitText(widthOf, kicker, x1 - x0 - 3 * one.inset - one.icon - foldReserve - dogearReserve,
     input.type?.kickerLines ?? (base === g && one.kicker.size === g.kicker.size ? 2 : 1));
   const lines = Math.max(1, fit.lines.length);
-  return { geo: lines > 1 && one.kicker.size !== base.kicker.size ? geometryOf(base, input.type, lines) : one, kicker, fit, lines };
+  const geo = lines > 1 && one.kicker.size !== base.kicker.size ? geometryOf(base, input.type, lines) : one;
+  if ((typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) && input.paddedHeader && lines > 1) {
+    const band = Math.max(geo.icon, lines * geo.kicker.lineHeight) + 2 * geo.inset;
+    if (band > geo.band) return { geo: { ...geo, band }, kicker, fit, lines };
+  }
+  return { geo, kicker, fit, lines };
 }
 
 /** Height of a folded archimate@2 leaf card (same width, body hidden). */
@@ -1335,6 +1344,11 @@ const wrapHead = (plan: HeadPlan, type: string, ink: string) =>
  * lowest occurrence id, whatever the order of `edges`; the geometry never depends on that choice.
  */
 export function renderArchimateHeadLayer(edges: readonly ArchimateEdgePaint[]): string {
+  return archimateHeadsByOwner(edges).map(({ svg }) => svg).join("");
+}
+
+/** Preserve ownership when a consumer needs the hit area of a shared head. */
+export function archimateHeadsByOwner(edges: readonly ArchimateEdgePaint[]) {
   const canonical = canonicalHeadGeometry(edges);
   const owned = new Map<string, { readonly occurrence: string; readonly svg: string }>();
   for (const edge of edges) {
@@ -1347,10 +1361,13 @@ export function renderArchimateHeadLayer(edges: readonly ArchimateEdgePaint[]): 
       if (current === undefined || edge.occurrence < current.occurrence) owned.set(key, { occurrence: edge.occurrence, svg: wrapHead(item, edge.spec.type, ink) });
     }
   }
-  return [...owned.entries()].sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)).map(([, value]) => value.svg).join("");
+  return [...owned.entries()].sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)).map(([, value]) => value);
 }
 
 /** One relation alone: shaft then its heads (for a relation that shares nothing). */
 export function renderArchimateEdgeSvg(edge: ArchimateEdgePaint): string {
   return renderArchimateShaftSvg(edge) + renderArchimateHeadLayer([edge]);
 }
+
+// Internal geometry reused by the opt-in view adapter.
+export { silhouette, layoutCardText, layoutZoneText };

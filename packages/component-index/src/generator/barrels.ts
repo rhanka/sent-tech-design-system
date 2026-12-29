@@ -13,7 +13,7 @@ import * as ts from "typescript";
 
 // Public, deliberately separate component entrypoints: inventorying them must
 // not pull their editor engine into the framework package's root runtime.
-const COMPONENT_SUBPATHS = ["rich-text-editor", "presence-badge"] as const;
+const COMPONENT_SUBPATHS = ["rich-text-editor", "presence-badge", "diagram-view"] as const;
 
 export function publicComponentBarrelPaths(packageDir: string): string[] {
   const root = [join(packageDir, "src", "index.ts"), join(packageDir, "src", "lib", "index.ts")]

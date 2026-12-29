@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { useDiagramSceneLabels } from "./useDiagramSceneLabels.js";
+import DiagramProcessLegend from "./DiagramProcessLegend.vue";
+import DiagramSceneLegend from "./DiagramSceneLegend.vue";
 import DiagramSceneFallback from "./DiagramSceneFallback.vue";
 defineOptions({ name: 'DiagramSceneFigureBase' });
 import { useLiveDiagramLayout } from './useLiveDiagramLayout.js';
@@ -14,7 +16,7 @@ import DiagramCard from './DiagramCard.vue';
 import DiagramZone from './DiagramZone.vue';
 import DiagramLinkLayer from './DiagramLinkLayer.vue';
 import DiagramControlGlyph from './DiagramControlGlyph.vue';
-import { collapsedOccurrencesOf, connectorDashPaint, connectorMarkerIds, DEFAULT_EDGE_CORNER_RADIUS, displayedRects, foldTransitionMs, linkLegendBoxStyle, linkLegendSwatchGeometry, parseEasing, rectsOf, resolveSceneAtPaintZoom, sameRects, sceneLabelPillStyle, scenePaintPlane, type SceneNodeModel, type SceneOccurrenceRef, type SceneLayoutInput, } from './diagramSceneModel.js';
+import { collapsedOccurrencesOf, connectorDashPaint, connectorMarkerIds, DEFAULT_EDGE_CORNER_RADIUS, displayedRects, foldTransitionMs, linkLegendSwatchGeometry, parseEasing, rectsOf, resolveSceneAtPaintZoom, sameRects, sceneLabelPillStyle, scenePaintPlane, type SceneNodeModel, type SceneOccurrenceRef, type SceneLayoutInput, } from './diagramSceneModel.js';
 import type { DiagramSceneFigureProps as SceneFigureProps, DiagramSceneFigureLabels, DiagramSceneCamera, SceneCollapsedOccurrences } from './DiagramSceneFigure.types.js';
 export type DiagramSceneFigureProps = SceneFigureProps;
 const props = withDefaults(defineProps<DiagramSceneFigureProps>(), { strictIcons: true });
@@ -51,6 +53,7 @@ const ownedCache = createLayoutCache();
 // reads reactively, so the committed scale lands the moment the layout commits
 // — no re-evaluation gap between the layout pass and the camera.
 const committedScale = shallowRef<number>();
+const { strings, textOptions, figureLanguage } = useDiagramSceneLabels(props, () => figureEl.value);
 const { figureEl, controlsEl, frameEl, viewportEl, measure, measureForCard, measureLines, effectiveMetrics, token, layoutWidth, architecture, portraitActive, togglePortrait, narrowCardsFit, narrowLayout, stackedHeader, portraitScale, effectivePresentation, effectiveHints,
     fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
     viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
@@ -64,7 +67,6 @@ const { figureEl, controlsEl, frameEl, viewportEl, measure, measureForCard, meas
             const result = layoutResult.value;
             return result.status === "laid-out" && result.fit.erdPhone === true;
         });
-const { strings, textOptions, figureLanguage } = useDiagramSceneLabels(props, figureEl);
 defineExpose({ setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, getCamera });
 const folds = shallowRef<readonly SceneOccurrenceRef[]>(props.defaultFolds ?? collapsedOccurrencesOf(props.view));
 const collapsedNow = computed(() => props.collapsed ?? folds.value);
@@ -314,10 +316,6 @@ const paintLayers = computed(() => [
     { plane: 'connectors' as const, nodes: [] },
     { plane: 'box' as const, nodes: projectedNodes.value.filter(entry => scenePaintPlane(entry.node) === 'box') },
 ]);
-const legendEntries = computed(() => scene.value?.linkLegend?.entries.map(entry => ({
-    entry,
-    swatch: linkLegendSwatchGeometry(entry, effectiveMetrics.value),
-})) ?? []);
 const edgeCornerRadius = computed(() => effectiveMetrics.value.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS);
 const worldStyle = computed(() => `transform:translate(${placement.value.translateX}px,${placement.value.translateY}px) scale(${zoom.value})`);
 </script>
@@ -421,54 +419,20 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
                 </template>
                 <template v-else><template v-for="(line, index) in edgeLabel.lines" :key="index">{{ edgeLabel.spaceBefore?.[index] ? ' ' : '' }}<span>{{ line }}</span></template></template>
               </div>
-              <aside v-if="scene.linkLegend !== undefined" class="st-diagramSceneFigure-legend" :aria-label="scene.linkLegend.title" :lang="scene.legendLanguage" data-scene-legend="" :data-legend-anchor="scene.linkLegend.anchor"
-                :style="linkLegendBoxStyle(scene.linkLegend, animating ? eased : undefined)">
-                <details open>
-                  <summary class="st-diagramSceneFigure-legendTitle" :aria-label="scene.linkLegend.title">
-                    <span>{{ scene.linkLegend.title }}</span>
-                    <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                      <path d="M2 5h4m3 0h11M2 11h4m3 0h11M2 17h4m3 0h11" />
-                    </svg>
-                  </summary>
-                  <ul class="st-diagramSceneFigure-legendList">
-                    <li v-for="{ entry, swatch } in legendEntries" :key="entry.key" class="st-diagramSceneFigure-legendItem" :data-legend-style="entry.key" :data-edge-stroke="entry.strokeStyle" :data-edge-arrowhead="entry.arrowhead" :data-edge-emphasis="entry.emphasis">
-                      <svg class="st-diagramSceneFigure-legendSwatch" :viewBox="swatch.viewBox" aria-hidden="true">
-                        <path :data-legend-swatch="entry.key" :d="swatch.linePath" fill="none" :stroke="swatch.stroke" :stroke-width="swatch.strokeWidth" :stroke-dasharray="swatch.dashArray" :style="connectorDashPaint(entry.strokeStyle)" />
-                        <path v-if="swatch.arrowPath !== undefined" :d="swatch.arrowPath" :fill="swatch.arrowFill" :stroke="swatch.arrowStroke" :stroke-width="swatch.arrowStrokeWidth" />
-                      </svg>
-                      <span class="st-diagramSceneFigure-legendLabel">{{ entry.label }}</span>
-                    </li>
-                    <li v-for="mark in scene.linkLegend.entityMarks ?? []" :key="mark.kind" class="st-diagramSceneFigure-legendItem" :data-legend-mark="mark.kind">
-                      <svg class="st-diagramSceneFigure-legendSwatch" :viewBox="`0 0 ${scene.linkLegend.swatchWidth} ${scene.linkLegend.swatchHeight}`" aria-hidden="true">
-                        <rect v-if="mark.kind === 'proposed'" x="10" y="1" width="24" height="14" rx="4" fill="none" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" stroke-dasharray="4 3" />
-                        <template v-else>
-                          <rect x="12" y="1" width="20" height="14" rx="3" fill="var(--st-semantic-surface-subtle, #f8fafc)" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" />
-                          <path d="M19 9h6m-3-3v6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                        </template>
-                      </svg>
-                      <span class="st-diagramSceneFigure-legendLabel">{{ mark.label }}</span>
-                    </li>
-                  </ul>
-                </details>
-              </aside>
-              <aside v-if="scene.processLegend !== undefined" class="st-diagramSceneFigure-legend" role="region" :aria-label="scene.processLegend.title" data-scene-legend="" :data-legend-anchor="scene.processLegend.anchor" data-process-legend=""
-                :style="`left:${scene.processLegend.rect.x}px;top:${scene.processLegend.rect.y}px;width:${scene.processLegend.rect.width}px;height:${scene.processLegend.rect.height}px`">
-                <div class="st-diagramSceneFigure-legendTitle">{{ scene.processLegend.title }}</div>
-                <ul class="st-diagramSceneFigure-legendList">
-                  <li v-for="entry in scene.processLegend.entries" :key="entry.category" class="st-diagramSceneFigure-legendItem" :data-process-role="entry.category">
-                    <svg class="st-diagramSceneFigure-legendSwatch" :viewBox="`0 0 ${scene.processLegend.swatchWidth} ${scene.processLegend.swatchHeight}`" aria-hidden="true">
-                      <rect x="0" y="0" :width="scene.processLegend.swatchWidth" :height="scene.processLegend.swatchHeight" rx="4" :fill="entry.fill" :stroke="entry.stroke" stroke-width="1.5" />
-                    </svg>
-                    <span class="st-diagramSceneFigure-legendLabel">{{ entry.label }}</span>
-                  </li>
-                </ul>
-              </aside>
+              <DiagramSceneLegend v-if="scene.linkLegend && !scene.linkLegend.belowFrame" :legend="scene.linkLegend" :lang="scene.legendLanguage" :metrics="effectiveMetrics" :opacity="animating ? eased : undefined" />
+              <DiagramProcessLegend v-if="scene.processLegend && !scene.processLegend.belowFrame" :legend="scene.processLegend" />
             </template>
           </div>
         </div>
       </div>
     </div>
-  <DiagramSceneFallback :scene="scene" :document="props.document" :labels="props.labels" />
+  <DiagramSceneFallback v-if="!scene?.linkLegend?.belowFrame && !scene?.processLegend?.belowFrame"
+    :scene="scene" :document="props.document" :labels="props.labels" />
+  <template v-else>
+    <DiagramSceneLegend v-if="scene?.linkLegend?.belowFrame" :legend="scene.linkLegend" :lang="scene.legendLanguage" :metrics="effectiveMetrics" />
+    <DiagramProcessLegend v-if="scene?.processLegend?.belowFrame" :legend="scene.processLegend" />
+    <DiagramSceneFallback :scene="scene" :document="props.document" :labels="props.labels" />
+  </template>
   <div v-if="sequenceTable !== ''" class="st-diagramSequence-fallback" v-html="sequenceTable" />
   </figure>
 </template>
@@ -597,7 +561,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     box-sizing: border-box;
     overflow: auto;
     position: relative;
-    touch-action: pan-x pan-y;
+    touch-action: pan-x pan-y pinch-zoom;
     width: 100%;
   }
   .st-diagramSceneFigure-viewport:focus-visible {
@@ -694,7 +658,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
   }
   .st-diagramSceneFigure-edgeLabel > span { display: block; flex: none; height: var(--st-diagram-edge-label-line-height, var(--st-diagram-label-line-height, 22px)); }
   /* DESIGN-r2 §8.1: an ERD pill is planned, not measured by the host. The host
-     applies the planned typography (12/16 text, 8×4 padding, half-height
+     applies the planned typography (grid or phone, 8×4 padding, half-height
      radius) inside the planned box, so the painted pill equals the plan box:
      the SVG path, the Svelte host and the Vue host paint the same pill. */
   .st-diagramSceneFigure-edgeLabel[data-erd-pill] {
@@ -706,7 +670,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     line-height: var(--st-diagram-erd-pill-line-height, 16px);
     padding: var(--st-diagram-erd-pill-padding-y, 4px) var(--st-diagram-erd-pill-padding-x, 8px);
   }
-  .st-diagramSceneFigure-edgeLabel[data-erd-pill] > span { height: var(--st-diagram-erd-pill-line-height, 16px); }
+  .st-diagramSceneFigure-edgeLabel[data-erd-pill] > span { height: 1lh; }
   .st-diagramSceneFigure-bundleHeader { display: block; padding: var(--st-component-diagramScene-labelPadding, 4px); font-weight: 400; }
   .st-diagramSceneFigure-bundleRelation { display: flex; align-self: stretch; gap: var(--st-component-diagramScene-bundleMarkerGap, 6px); padding: var(--st-component-diagramScene-labelPadding, 4px); box-shadow: inset 0 var(--st-component-diagramScene-labelBorderWidth, 1px) 0 var(--st-component-diagramScene-labelBorder, var(--st-semantic-border-subtle)); }
   .st-diagramSceneFigure-bundleRelation div { display: flex; flex-direction: column; }
@@ -794,4 +758,24 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     width: var(--st-diagram-legend-swatch-width);
   }
   .st-diagramSceneFigure-legendLabel { white-space: nowrap; }
+
+  /* A phone legend follows the frame in the figure grid. Its rows can
+     wrap independently of the drawing's pan and zoom. */
+  .st-diagramSceneFigure > .st-diagramSceneFigure-legend {
+    grid-column: 1 / -1;
+    min-width: 0;
+    position: static;
+    width: 100%;
+    font-size: var(--st-component-diagramScene-mobileLegendFontSize, 1rem);
+  }
+  .st-diagramSceneFigure > .st-diagramSceneFigure-legend :is(.st-diagramSceneFigure-legendItem, .st-diagramSceneFigure-legendLabel, .st-diagramSceneFigure-legendTitle) {
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .st-diagramSceneFigure > .st-diagramSceneFigure-legend > details > summary { min-height: var(--st-spacing-6, 24px); }
+  .st-diagramSceneFigure:is(.st-diagramSceneFigure--fullscreen, :fullscreen) > .st-diagramSceneFigure-legend {
+    max-height: var(--st-component-diagramScene-fullscreenLegendMaxHeight, 30dvh);
+    overflow: auto;
+  }
 </style>

@@ -34,6 +34,7 @@ import {
 } from "../../core/contracts.js";
 import { r7LegalEnds, r7RelationKinds } from "./relations.js";
 import { r7Retypes } from "./retypes.js";
+import { editorBindings } from "../../core/project.js";
 
 export const R7_PACK_VERSION = "r7-pack/1" as const;
 
@@ -168,7 +169,7 @@ function validateContext(context: EditorPackContext): readonly EditorReason[] {
   // Full Core validation on top of the pack-level checks.
   for (const diagnostic of validateDocument(context.document, {
     registry: allProfilesRegistry,
-    bindings: shippedExecutorBindings,
+    bindings: editorBindings(GENERIC2_PROFILE_ID),
   })) {
     reasons.push({
       code: diagnostic.code,

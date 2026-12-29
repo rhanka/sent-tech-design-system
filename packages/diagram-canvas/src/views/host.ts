@@ -1,0 +1,576 @@
+// Synchronous boundary for framework SSR and hydration. Only the opt-in
+// component entries load this registry. planView retains per-module loading.
+import { clampZoom, themedDisplayScale } from "../camera.js";
+import { WHEEL_ZOOM_RATE, ZOOM_STEP_RATIO } from "../presentation/diagramSceneModel.js";
+import { steps } from "./layouts/steps.js";
+import { BpmnLayoutError, narrow, prepareView, type ViewSource } from "./prepare.js";
+import { bpmnReadOnly, viewLabels } from "./labels.js";
+import type { EditorExitReason, ViewEditingCapability, ViewSnapshot } from "../editor/controller.js";
+import type { EditorTools, ToolPanel, EditorSurface } from "../editor/tools.js";
+import { ViewLimitError, viewLimits } from "./limits.js";
+import { readBpmn, type BpmnFile } from "./io/bpmn.js";
+import { imported } from "./layouts/imported.js";
+import { sequence } from "./layouts/sequence.js";
+import { classes } from "./layouts/classes.js";
+import { tree } from "./layouts/tree.js";
+import { timeline } from "./layouts/timeline.js";
+import { erd } from "./layouts/grid.js";
+import { workflow } from "./layouts/workflow.js";
+import { dataflow } from "./layouts/dataflow.js";
+import { lifecycle } from "./layouts/lifecycle.js";
+import { architecture } from "./layouts/architecture.js";
+import { createBpmn } from "./notations/bpmn.js";
+import { simple } from "./notations/simple.js";
+import { atlas, stackedAtlas } from "./notations/atlas.js";
+import { archimate } from "./notations/archimate.js";
+import type { LayoutId, Shape, ViewOptions, ViewPlan } from "./index.js";
+export type { Shape };
+export { jsxStyle } from "./jsxStyle.js";
+export { sourceForView } from "./project.js";
+
+const layouts = { sequence, class: classes, tree, workflow, dataflow, lifecycle, architecture,
+  erd };
+
+export interface DiagramViewProps extends Omit<ViewOptions, "title" | "containerWidth" | "maxDisplayScale"> {
+  readonly editing?: ViewEditingCapability;
+  readonly onSnapshot?: (snapshot: ViewSnapshot) => void;
+  readonly onDone?: (reason: EditorExitReason) => void;
+  readonly onEditorError?: (message: string) => void;
+  readonly scene: ViewSource | string;
+  readonly title?: string;
+  readonly selected?: string | null;
+  readonly onCollapsedChange?: (ids: readonly string[]) => void;
+  readonly onSelect?: (id: string) => void;
+  readonly onNavigate?: (id: string) => void;
+}
+
+/** Cheap eligibility check before a host offers Edit or calls its loader.
+ * Only retained, occurrence-bound sources can be handed off. No editor import. */
+export function editingFor({ scene, editing, layout, notation }: DiagramViewProps) {
+  if (editing?.enabled && matchesView(scene, editing.binding, layout, notation)) return editing;
+}
+
+export function isBpmnView(scene: DiagramViewProps["scene"], notation?: ViewOptions["notation"]) {
+  return notation === "bpmn" || typeof scene === "string" || "positions" in scene ||
+    ("document" in scene && scene.document.profileRefs.some(profile => profile.startsWith("bpmn@")));
+}
+
+export function matchesView(scene: DiagramViewProps["scene"], b: import("../editor/controller.js").ViewBinding,
+  layout?: LayoutId, notation?: ViewOptions["notation"]) {
+  if (typeof scene === "string" || "positions" in scene || !("document" in scene) || !scene.view || !scene.authored) return false;
+  const p = b.project, v = scene.view;
+  const expected = b.profile === "generic@2" ? "atlas" : b.profile === "archimate@2" ? "archimate" : undefined;
+  if (!expected || (notation && notation !== expected) || (layout && layout !== "architecture") ||
+      p.profile !== b.profile || p.document.profileRefs.length !== 1 || p.document.profileRefs[0] !== b.profile ||
+      p.projectId !== b.projectId || b.documentId !== p.document.documentId || v.semanticDocumentId !== b.documentId ||
+      p.document !== scene.document || b.activeViewId !== v.viewId || p.views[v.viewId] !== v ||
+      scene.authored.placement !== p.placements[v.viewId] ||
+      scene.authored.presentation !== (p.presentations[v.viewId] ?? v.presentation.diagram) ||
+      (b.coverage !== "complete" && b.coverage !== "local-only") ||
+      !b.allowedActions.some(a => ["move", "fold", "remove", "undo", "redo"].includes(a) ||
+        (b.coverage === "complete" && ["add", "connect", "edit-label", "retype"].includes(a)))) return false;
+  if ("settings" in p) {
+    const settings = p.settings[v.viewId];
+    if (settings?.layout !== "architecture" || settings.notation !== expected) return false;
+  }
+  for (const link of Object.values(v.relationOccurrences)) {
+    if (!p.document.relations[link.relation] || link.endpoints.some(end => end.semanticTarget ||
+        !(v.entityOccurrences[end.occurrence] || v.portOccurrences[end.occurrence]))) return false;
+  }
+  return true;
+}
+
+type Command = "out" | "in" | "fit" | "actual" | "fold" | "layout";
+const shortcuts = new Map<string, Command>([["+", "in"], ["=", "in"], ["-", "out"], ["0", "fit"], ["1", "actual"]]);
+interface Control { action: Command; label: string; text: string }
+interface CameraControl {
+  action: Exclude<Command, "layout">;
+  label: string;
+  icon: "zoom-out" | "zoom-in" | "scan" | "maximize-2" | "fold-vertical" | "unfold-vertical";
+}
+export interface ViewFrame {
+  props: DiagramViewProps;
+  title: string;
+  controls: Control[];
+  collapsed: readonly string[];
+  plan?: ViewPlan;
+  file?: BpmnFile;
+  chooser?: { label: string; index: number; names: string[] };
+  notes?: { summary: string; text: string };
+  error?: string;
+  edit?: { label: string; loading: boolean; camera: CameraControl[] };
+  panel?: ToolPanel;
+  notice?: string;
+  summary?: boolean;
+}
+
+function importInfo(file: BpmnFile, labels: ReturnType<typeof viewLabels>) {
+  const chooser = file.diagrams.length > 1 ? {
+    label: labels.diagram, index: file.diagramIndex,
+    names: file.diagrams.map((diagram, i) => (i + 1) + " · " + (diagram.name || labels.diagram)),
+  } : undefined;
+  // Keep individual source indices in the API. Group repeated XML names
+  // for the visible summary so a large file does not create thousands of rows.
+  const counts = new Map<string, { count: number; examples: string[] }>();
+  for (const note of file.diagnostics) {
+    const key = [labels.importReasons[note.code], note.name, ...(note.attributes ?? [])].join(" · ");
+    const group = counts.get(key) ?? { count: 0, examples: [] };
+    group.count++;
+    if (note.id && group.examples.length < 3) group.examples.push(note.id);
+    counts.set(key, group);
+  }
+  const text = [...counts].map(([name, { count, examples }]) => {
+    const ids = examples.length ? " (" + examples.join(", ") + (examples.length < count ? ", …" : "") + ")" : "";
+    return name + (count > 1 ? " × " + count : "") + ids;
+  }).join("\n");
+  return { file, ...(chooser && { chooser }), ...(text && { notes: { summary: labels.importNotes, text } }) };
+}
+
+function drawing(source: ViewSource, options: ViewOptions, selected?: string | null, summary = false, fit = true): ViewPlan {
+  const { graph, selected: notation, labels, file, opening, id, finish, stack } = prepareView(source, options);
+  if (summary) {
+    const subtitle = labels.members(graph.cards.filter(c => !c.junctionFor).length) + " · " + labels.links(graph.links.length);
+    return drawing({ cards: [{ id: "summary", type: "node", title: options.title, subtitle }], links: [] },
+      // A folded summary is a count, so it has no BPMN task symbol.
+      { ...options, layout: "architecture", notation: notation === "bpmn" ? "simple" : notation, collapsed: [] });
+  }
+  const adapter = stack ? stackedAtlas(graph, stack) : notation === "bpmn" ? createBpmn(options.bpmn, labels.openCall)
+    : notation === "archimate" ? archimate(labels) : notation === "simple" ? simple : atlas;
+  const plan = finish(adapter, stack ? steps : id === "file" ? imported(file!.positions, opening) : id === "timeline" ? timeline(labels) : layouts[id], fit);
+  // Give the live drawing a navigable group instead of an atomic image.
+  // Attachment cards remain passive. The export keeps its original semantics.
+  const names = new Map(graph.cards.filter(c => !c.attach && !c.junctionFor).map(c => [c.id, c.title || labels.gateway(c.type) || c.id]));
+  const children = plan.root.children?.map(shape => {
+    const key = shape.attrs["data-card"];
+    if (typeof key !== "string" || !names.has(key)) return shape;
+    return { ...shape, attrs: { ...shape.attrs, role: "group", tabindex: 0, "aria-label": names.get(key),
+      "aria-current": String(key === selected) } };
+  });
+  return { ...plan, root: { ...plan.root, attrs: { ...plan.root.attrs, role: "group" }, children: children ?? [] } };
+}
+
+/** A scroll surface supplied by a framework. Dimensions are in CSS pixels. */
+export interface Surface {
+  readonly clientWidth: number;
+  readonly clientHeight: number;
+  scrollLeft: number;
+  scrollTop: number;
+  setPointerCapture(id: number): void;
+  hasPointerCapture(id: number): boolean;
+  releasePointerCapture(id: number): void;
+  style: { setProperty(key: string, value: string): void };
+}
+export interface PointerSample { clientX: number; clientY: number; pointerId: number; target?: unknown; pointerType?: string }
+export interface Target {
+  closest(selector: string): { getAttribute(key: string): string | null } | null;
+}
+
+interface PageLanguageRoot {
+  readonly lang: string;
+}
+
+interface PageLanguageObserver {
+  observe(root: PageLanguageRoot, options: { attributes: true; attributeFilter: string[] }): void;
+  disconnect(): void;
+}
+
+/** One instance per mount. Rendering is pure, so speculative framework
+ * renders can never replace the committed scene, handlers or focus. */
+export class DiagramViewHost {
+  private current?: ViewFrame;
+  private pageRoot: PageLanguageRoot | undefined;
+  private pageLanguage: string | undefined;
+  private languageObserver: PageLanguageObserver | undefined;
+  private echo: ViewSource | undefined;
+
+  /** Mark only the exact accepted source as a continuation of this mount. */
+  acceptScene(scene: ViewSource) { this.echo = scene; }
+  private diagramIndex: number | undefined;
+  private folds: readonly string[] | undefined;
+  private summary = false;
+  private placement: LayoutId | undefined;
+  private focusId: string | undefined;
+  private selected: string | undefined;
+  private containerWidth: number | undefined;
+  private scale: number | undefined;
+  private drag: (PointerSample & { left: number; top: number }) | undefined;
+  private moved = false;
+  private pending: ViewFrame | undefined;
+  private tools: EditorTools | undefined;
+  private notice: string | undefined;
+  private returnFocus = false;
+  // A parent can echo a snapshot, or continue to supply the opening source.
+  // Retain only the last durable image between sessions on that source.
+  private saved: { source: DiagramViewProps["scene"]; binding: ViewEditingCapability["binding"];
+    snapshot: ViewSnapshot; scene: ViewSource } | undefined;
+
+  constructor(private readonly invalidate: () => void) {}
+
+  private savedFor(props: DiagramViewProps) {
+    const saved = this.saved, binding = props.editing?.binding;
+    if (saved?.source === props.scene && (!binding || (binding.storage === saved.binding.storage &&
+        binding.project === saved.binding.project && binding.baseDigest === saved.binding.baseDigest))) return saved;
+  }
+
+  async edit(stage: EditorSurface, loadPanel: () => Promise<void>) {
+    if (this.tools) return this.tools.done();
+    if (this.pending) {
+      this.pending = undefined;
+      this.invalidate();
+      return;
+    }
+    const frame = this.current;
+    const capability = frame && editingFor(frame.props);
+    if (!frame?.plan || frame.error || !capability) return;
+    this.pending = frame;
+    this.notice = undefined;
+    this.invalidate();
+    const isCurrent = () => this.pending === frame || !!session && this.tools === session;
+    let session: EditorTools | undefined;
+    let diagnostic: string | undefined;
+    try {
+      const [entry] = await Promise.all([capability.load(capability.binding.profile), loadPanel()]);
+      if (!isCurrent()) return;
+      const saved = this.savedFor(frame.props);
+      session = await entry.openTools(entry, capability, {
+        stage, frame: () => this.current!, isCurrent, refresh: this.invalidate,
+        zoom: factor => this.command(stage, "in", factor),
+        error: message => { diagnostic = message; },
+        snapshot: (snapshot, scene) => {
+          if (!isCurrent()) return;
+          const props = this.current!.props;
+          if (!snapshot.dirty) {
+            this.saved = { source: props.scene, binding: props.editing!.binding, snapshot, scene };
+            this.folds = session!.collapsed;
+            this.summary = session!.summary;
+          }
+          props.onSnapshot?.(snapshot);
+        },
+        close: reason => {
+          if (!session || this.tools !== session) return;
+          this.tools = undefined;
+          this.returnFocus = reason === "user";
+          if (reason !== "disposed") this.invalidate();
+          this.current?.props.onDone?.(reason);
+        },
+      }, saved);
+      if (!isCurrent() || this.pending !== frame) return session.dispose("revoked");
+      this.tools = session;
+    } catch {
+      if (this.pending !== frame) return;
+      this.notice = diagnostic ?? (frame.props.locale?.toLowerCase().startsWith("fr")
+        ? "Impossible de charger l’éditeur. Réessayez." : "Could not load the editor. Try again.");
+      frame.props.onEditorError?.(this.notice);
+    } finally {
+      if (this.pending === frame) {
+        this.pending = undefined;
+        this.invalidate();
+      }
+    }
+  }
+
+  dispose() {
+    this.languageObserver?.disconnect();
+    this.languageObserver = undefined;
+    this.pageRoot = undefined;
+    this.pageLanguage = undefined;
+    this.pending = undefined;
+    this.tools?.dispose("disposed");
+    this.drag = undefined;
+  }
+
+  render(input: DiagramViewProps): ViewFrame {
+    const props = { ...input };
+    if (props.locale === undefined && this.pageLanguage !== undefined) props.locale = this.pageLanguage;
+    const labels = viewLabels(props.locale, props.labels);
+    const title = props.title ?? labels.viewport;
+    const previous = this.current?.props;
+    const capability = editingFor(props);
+    const editor = this.tools?.matches(props) ? this.tools : undefined;
+    const same = !!previous && (previous.scene === props.scene || props.scene === this.echo || !!editor);
+    const placement = same && previous.layout === props.layout && previous.notation === props.notation ? this.placement : undefined;
+    try {
+      const cached = same ? this.current?.file : undefined;
+      const index = same ? this.diagramIndex : undefined;
+      const source = editor?.scene ?? this.savedFor(props)?.scene
+        ?? (cached && (index === undefined || index === cached.diagramIndex) ? cached
+        : typeof props.scene === "string" ? readBpmn(props.scene, index)
+        : "positions" in props.scene && index !== undefined ? readBpmn(props.scene.xml, index) : props.scene);
+      const collapsed = editor?.collapsed ?? props.collapsed ?? (same && props.scene !== this.echo ? this.folds : undefined)
+        ?? ("closed" in source ? source.closed : undefined) ?? [];
+      const options = { ...props, containerWidth: this.containerWidth, title, collapsed, ...(placement && { layout: placement }) };
+      const selected = editor ? editor.selection : props.selected === undefined && same ? this.selected : props.selected;
+      const retained = "document" in source && source.authored;
+      const summary = editor?.summary ?? (same && props.scene !== this.echo ? this.summary : !!retained && !!retained.summary);
+      const drawingSource = retained && !!retained.summary !== summary
+        ? { ...source, authored: { ...retained, summary } } : source;
+      let plan = drawing(drawingSource, options, selected, summary && !retained, this.scale === undefined);
+      if (editor?.preview && this.current?.plan) {
+        const { width, height, root } = this.current.plan;
+        plan = { ...plan, width, height, root: { ...plan.root, attrs: root.attrs } };
+      }
+      const controls: Control[] = [];
+      const camera: CameraControl[] = [];
+      const add = (action: CameraControl["action"], label: string, icon: CameraControl["icon"], text = label) => {
+        controls.push({ action, label, text });
+        if (capability) camera.push({ action, label, icon });
+      };
+      add("out", labels.zoomOut, "zoom-out", "−");
+      add("in", labels.zoomIn, "zoom-in", "+");
+      add("fit", labels.fit, "scan");
+      add("actual", labels.realSize, "maximize-2");
+      if (summary || plan.containers.length || capability) {
+        if (summary || collapsed.some(id => plan.containers.includes(id))) add("fold", labels.expandAll, "unfold-vertical");
+        else add("fold", labels.collapseAll, "fold-vertical");
+      }
+      for (const { label } of plan.commands) controls.push({ action: "layout", label, text: label });
+      const frame: ViewFrame = { title, props, plan, controls, collapsed, summary, ...("positions" in source && importInfo(source, labels)) };
+      const fr = props.locale?.toLowerCase().startsWith("fr");
+      if (capability) {
+        const loading = !!this.pending && this.pending.props.scene === props.scene;
+        const label = editor ? labels.done : loading ? (fr ? "Annuler" : "Cancel") : labels.edit;
+        frame.edit = { label, loading, camera };
+        if (editor) frame.panel = editor.panel(plan);
+        else if (loading) frame.notice = fr ? "Chargement de l’éditeur…" : "Loading editor…";
+        else if (same && this.notice) frame.notice = this.notice;
+      } else if (props.editing) {
+        frame.notice = isBpmnView(props.scene, props.notation) || props.editing.binding.profile.startsWith("bpmn@")
+          ? bpmnReadOnly(props.locale)
+          : !props.editing.enabled || !props.editing.binding.allowedActions.length
+          ? (fr ? "Lecture seule. Vous n’avez pas l’autorisation de modifier ce dessin." : "Read only. You do not have permission to edit this drawing.")
+          : (fr ? "Lecture seule. Ouvrez la vue et le projet correspondants." : "Read only. Open the matching project and view.");
+      }
+      return frame;
+    } catch (error) {
+      // An unsupported request must never leave a stale process on screen.
+      if (error instanceof BpmnLayoutError) return {
+        title, props, collapsed: [], controls: [], error: error.message,
+        ...(props.editing && { notice: bpmnReadOnly(props.locale) }),
+      };
+      const reason = error instanceof ViewLimitError ? `ViewLimitError · ${error.limit} (${viewLimits[error.limit]})`
+        : error instanceof Error ? `${error.name} · ${error.message}` : String(error);
+      const message = labels.unavailable(reason);
+      return { title, props, collapsed: [], controls: [],
+        error: message.includes(reason) ? message : message + " · " + reason };
+    }
+  }
+
+  commit(frame: ViewFrame, surface: Surface, focus: (id: string) => void) {
+    const prev = this.current?.props;
+    const openingSidebar = frame.panel && !this.current?.panel && surface.clientWidth < (this.containerWidth ?? 0);
+    const replaced = !prev || (prev.scene !== frame.props.scene && frame.props.scene !== this.echo && !frame.panel);
+    if (this.pending && (replaced || !frame.edit || frame.props.locale !== this.pending.props.locale ||
+        frame.props.editing?.binding !== this.pending.props.editing?.binding)) {
+      this.pending = undefined;
+      this.invalidate();
+    }
+    if (replaced) this.notice = this.saved = undefined;
+    if (this.tools && !frame.panel) this.tools.dispose(frame.edit ? "replaced" : "revoked");
+    this.echo = undefined;
+    if (replaced || this.current?.file?.diagramIndex !== frame.file?.diagramIndex) {
+      this.diagramIndex = frame.file?.diagramIndex;
+      if (this.drag && surface.hasPointerCapture(this.drag.pointerId))
+        surface.releasePointerCapture(this.drag.pointerId);
+      this.drag = undefined;
+      this.moved = false;
+      this.scale = this.selected = this.focusId = undefined;
+      surface.scrollLeft = surface.scrollTop = 0;
+    }
+    if (replaced || prev.layout !== frame.props.layout || prev.notation !== frame.props.notation)
+      this.placement = undefined;
+    this.current = frame;
+    if (openingSidebar) {
+      this.scale = undefined;
+      surface.scrollLeft = surface.scrollTop = 0;
+    }
+    this.observePageLanguage(surface, frame.props.locale);
+    // A draft may be discarded. Only Save changes the reader's retained folds.
+    if (!frame.error && !frame.panel) {
+      this.folds = frame.collapsed;
+      this.summary = !!frame.summary;
+    }
+    this.resize(surface);
+    this.tools?.committed(frame);
+    if (this.returnFocus) {
+      this.returnFocus = false;
+      (surface as EditorSurface).parentElement?.querySelector(".st-diagramView-edit button")?.focus();
+    }
+    if (this.focusId !== undefined) focus(this.focusId);
+    this.focusId = undefined;
+  }
+
+  private observePageLanguage(surface: Surface, renderedLocale: string | undefined) {
+    const { ownerDocument } = surface as Surface & {
+      ownerDocument?: {
+        documentElement: PageLanguageRoot;
+        defaultView: { MutationObserver?: new (update: () => void) => PageLanguageObserver } | null;
+      };
+    };
+    const root = ownerDocument?.documentElement;
+    if (root === this.pageRoot) return;
+    this.languageObserver?.disconnect();
+    this.pageRoot = root;
+    const update = () => {
+      const lang = root?.lang || undefined;
+      if (lang === this.pageLanguage) return;
+      this.pageLanguage = lang;
+      this.invalidate();
+    };
+    const Observer = ownerDocument?.defaultView?.MutationObserver;
+    if (root && Observer) {
+      this.languageObserver = new Observer(update);
+      this.languageObserver.observe(root, { attributes: true, attributeFilter: ["lang"] });
+    }
+    const lang = root?.lang || undefined;
+    this.pageLanguage = lang;
+    if (lang !== undefined && renderedLocale === undefined) this.invalidate();
+  }
+
+  chooseDiagram(index: number) {
+    if (!this.current?.file?.diagrams[index] || index === this.current.file.diagramIndex) return;
+    this.diagramIndex = index;
+    this.summary = false;
+    this.folds = this.placement = this.selected = this.focusId = undefined;
+    this.invalidate();
+  }
+
+  private range(surface: Surface, plan: ViewPlan) {
+    const { ownerDocument } = surface as Surface & {
+      ownerDocument?: { defaultView?: { getComputedStyle(el: Surface): { getPropertyValue(name: string): string } } };
+    };
+    const style = ownerDocument?.defaultView?.getComputedStyle(surface);
+    const token = Number(style?.getPropertyValue("--st-component-diagramScene-maxDisplayScale"));
+    const maxZoom = themedDisplayScale(plan.maxDisplayScale, token);
+    return { minZoom: Math.min(maxZoom, surface.clientWidth / plan.width), maxZoom };
+  }
+
+  resize(surface: Surface) {
+    const plan = this.current?.plan;
+    if (!plan?.width || !surface.clientWidth) return;
+    const changed = this.containerWidth !== surface.clientWidth &&
+      (narrow(this.containerWidth) || narrow(surface.clientWidth));
+    this.containerWidth = surface.clientWidth;
+    if (changed && !this.current?.error) this.invalidate();
+    const range = this.range(surface, plan);
+    if (this.scale !== undefined) this.scale = clampZoom(this.scale, range);
+    const zoom = this.scale ?? range.minZoom;
+    const pinned = this.scale !== undefined || range.maxZoom < plan.maxDisplayScale;
+    surface.style.setProperty("--st-view-width", pinned ? zoom * plan.width + "px" : "");
+    surface.style.setProperty("--st-view-limit", this.scale ? "var(--st-view-zoom-height)" : "");
+    surface.style.setProperty("--st-view-touch", this.scale ? "pinch-zoom" : "");
+    surface.style.setProperty("--st-diagram-zoom", String(zoom));
+    this.scroll();
+  }
+
+  scroll() { this.tools?.measure(); }
+
+  private change(ids: readonly string[], focusId?: string) {
+    if (this.tools) return this.tools.fold(ids, focusId);
+    const { props } = this.current!;
+    this.focusId = focusId;
+    this.folds = ids;
+    props.onCollapsedChange?.(ids);
+    this.invalidate();
+  }
+
+  command(surface: Surface, action: Command, factor?: number) {
+    const frame = this.current;
+    if (!frame?.plan || frame.error) return;
+    if (action === "fold") {
+      if (!frame.controls.some(control => control.action === "fold")) return;
+      if (this.tools) return this.tools.foldAll();
+      const { containers } = frame.plan;
+      if (frame.summary || !containers.length) {
+        this.summary = !frame.summary;
+        return this.invalidate();
+      }
+      return this.change(frame.collapsed.some(id => containers.includes(id)) ? [] : containers);
+    }
+    if (action === "layout") {
+      this.placement = frame.plan.commands[0]?.layout;
+      this.invalidate();
+      return;
+    }
+    const { minZoom: fit, maxZoom } = this.range(surface, frame.plan);
+    const old = this.scale ?? fit;
+    if (!old) return;
+    this.scale = action === "fit" ? undefined : action === "actual" ? maxZoom :
+      clampZoom(old * (factor ?? (action === "in" ? ZOOM_STEP_RATIO : 1 / ZOOM_STEP_RATIO)),
+        { minZoom: fit, maxZoom });
+    const ratio = (this.scale ?? fit) / old;
+    const x = surface.scrollLeft + surface.clientWidth / 2, y = surface.scrollTop + surface.clientHeight / 2;
+    this.resize(surface);
+    surface.scrollLeft = this.scale ? x * ratio - surface.clientWidth / 2 : 0;
+    surface.scrollTop = this.scale ? y * ratio - surface.clientHeight / 2 : 0;
+    this.scroll();
+    if (narrow(surface.clientWidth)) this.invalidate();
+  }
+
+  activate(surface: Surface, target: Target, event: { preventDefault(): void; shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }, key?: string) {
+    const frame = this.current;
+    if (!frame?.plan || frame.error || (!key && this.moved)) return;
+    if (this.tools?.activate(target, event, key)) return event.preventDefault();
+    if (key && key !== "Enter" && key !== " ") {
+      const action = shortcuts.get(key);
+      if (action) {
+        event.preventDefault();
+        this.command(surface, action);
+      } else if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(key)) {
+        event.preventDefault();
+        surface.scrollLeft += key === "ArrowLeft" ? -64 : key === "ArrowRight" ? 64 : 0;
+        surface.scrollTop += key === "ArrowUp" ? -64 : key === "ArrowDown" ? 64 : 0;
+      }
+      return;
+    }
+    const call = target.closest("[data-call]")?.getAttribute("data-call");
+    const id = target.closest("[data-card][tabindex]")?.getAttribute("data-card");
+    if (!call && !id) return;
+    event.preventDefault();
+    if (call) return frame.props.onNavigate?.(call);
+    if (!id) return;
+    if (target.closest("[data-toggle]")) {
+      const ids = frame.collapsed;
+      this.change(ids.includes(id) ? ids.filter(k => k !== id) : [...ids, id], id);
+    } else {
+      this.selected = id;
+      frame.props.onSelect?.(id);
+      this.invalidate();
+    }
+  }
+
+  wheel(surface: Surface, event: { ctrlKey: boolean; deltaY: number; preventDefault(): void }) {
+    if (!event.ctrlKey) return;
+    event.preventDefault();
+    this.command(surface, "in", Math.exp(-event.deltaY * WHEEL_ZOOM_RATE));
+  }
+
+  down(surface: Surface, event: PointerSample & { button: number; pointerType: string }) {
+    this.moved = false;
+    if (this.tools?.down(event)) return;
+    // Touch uses native scrolling, including momentum.
+    if (event.button !== 0 || event.pointerType === "touch") return;
+    this.drag = { pointerId: event.pointerId, clientX: event.clientX, clientY: event.clientY,
+      left: surface.scrollLeft, top: surface.scrollTop };
+  }
+  move(surface: Surface, event: PointerSample & { buttons: number }) {
+    if (this.tools?.move(event)) return;
+    if (!event.buttons) return this.up();
+    const d = this.drag;
+    if (!d || event.pointerId !== d.pointerId) return;
+    const dx = d.clientX - event.clientX, dy = d.clientY - event.clientY;
+    if (!this.moved && Math.hypot(dx, dy) < 4) return;
+    this.moved = true;
+    surface.setPointerCapture(event.pointerId);
+    surface.scrollLeft = d.left + dx;
+    surface.scrollTop = d.top + dy;
+  }
+  up(event?: PointerSample) {
+    if (event) this.tools?.up(event);
+    this.drag = undefined;
+  }
+  lost(surface: Surface, id: number) {
+    // A touch handle loses its implicit capture when the stage takes over.
+    if (!surface.hasPointerCapture(id)) this.cancel(id);
+  }
+  cancel(id: number) { this.tools?.cancel(id); this.drag = undefined; }
+}

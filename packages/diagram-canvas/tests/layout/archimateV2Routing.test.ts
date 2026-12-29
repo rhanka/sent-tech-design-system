@@ -15,7 +15,7 @@ import {
 } from "@sentropic/diagram-core";
 import { describe, expect, it } from "vitest";
 
-import { ARCHIMATE_CARD, ARCHIMATE_SCENE_METRICS, ARCHIMATE_ZONE_TAB } from "../../src/layout/archimateGeometry.js";
+import { ARCHIMATE_CARD, ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_SCENE_METRICS, ARCHIMATE_ZONE_TAB } from "../../src/layout/archimateGeometry.js";
 import { archimateZoneTab } from "../../src/presentation/archimate-sparx.js";
 import { CARD_GEOMETRY, cardLineMeasurer, defaultCardMeasure, foldToggleBox, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
 import {
@@ -185,7 +185,7 @@ function assertNarrowRestackFits(rendered: RenderedScene, width: number): void {
   expect(vw).toBeLessThanOrEqual(1.2 * width);
   const scale = rendered.svg.match(/data-display-scale="([^"]+)"/);
   expect(scale).toBeTruthy();
-  expect(Number(scale![1])).toBeGreaterThanOrEqual(0.8);
+  expect(Number(scale![1])).toBeCloseTo(ARCHIMATE_MAX_DISPLAY_SCALE);
 }
 
 /**

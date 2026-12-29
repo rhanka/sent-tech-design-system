@@ -77,10 +77,19 @@ export function checkManifest(dir = packageDir, { adapters, baseRef } = {}) {
     if (!onDisk.includes(name)) violations.push(`${MANIFEST_FILENAME}: row ${name} names no module of src/.`);
   }
 
-  // The barrel exports every owned module: the row, the file and the public
+  // The barrel or a dedicated entry exports every owned module: the row, the file and the public
   // surface move together.
   const barrel = readFileSync(join(dir, "src/index.ts"), "utf8");
-  for (const name of seen) {
+  const entries = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).exports;
+  for (const { module: name, subpath } of modules) {
+    if (subpath) {
+      const entry = entries[subpath];
+      const path = subpath.replace("./", "./dist/");
+      if (entry?.import !== `${path}/index.js` || entry?.types !== `${path}/index.d.ts`) {
+        violations.push(`${MANIFEST_FILENAME}: missing dedicated entry for ${name}.`);
+      }
+      continue;
+    }
     if (!barrel.includes(`"./${name}.js"`)) {
       violations.push(`${MANIFEST_FILENAME}: src/index.ts does not export module ${name}.`);
     }
