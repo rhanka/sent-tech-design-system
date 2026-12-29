@@ -27,7 +27,8 @@ function jsxEntry(name) {
           h("button", { key: "button", type: "button", "data-open-dialog": "" }, "Settings")
         ] : opts.content === "empty-action" ? false : undefined;
         const children = opts.content === "children" ? h("input", { "aria-label": "Page field" }) : undefined;
-        const header = h(Header, {
+        const header = opts.hidden ? null : h(Header, {
+          key: opts.key,
           id: opts.id, brand: "DS", title: "Field guide", sticky: opts.sticky, hostMode: opts.hostMode,
           navigation: opts.content === "all" ? links.map(label => ({ label, href: "#section-1" })) : [],
           account: opts.content === "account" ? { name: "Editor" } : undefined, actions
@@ -62,7 +63,8 @@ const entries = {
         ];
         if (opts.content === "empty-action") slots.actions = () => [];
         if (opts.content === "children") slots.default = () => h("input", { "aria-label": "Page field" });
-        return h(Header, {
+        return opts.hidden ? null : h(Header, {
+          key: opts.key,
           id: opts.id, brand: "DS", title: "Field guide", sticky: opts.sticky, hostMode: opts.hostMode,
           navigation: opts.content === "all" ? links.map(label => ({ label, href: "#section-1" })) : [],
           account: opts.content === "account" ? { name: "Editor" } : undefined
@@ -89,6 +91,7 @@ export async function buildFixture(name) {
     define: { "process.env.NODE_ENV": '"production"' },
     tsconfigRaw: { compilerOptions: { experimentalDecorators: true, useDefineForClassFields: false } },
     loader: { ".css": "empty" },
+    alias: name === "vue" && process.env.HEADER_VUE_RUNTIME ? { vue: resolve(process.env.HEADER_VUE_RUNTIME) } : {},
     plugins: [{
       name: "framework fixtures",
       setup(plugin) {

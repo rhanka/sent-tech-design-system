@@ -1,7 +1,7 @@
 <script lang="ts">
   import Header from "../../packages/components-svelte/src/lib/Header.svelte";
   import { links } from "./fixture.js";
-  let { options }: { options: { id: string; content: string; sticky: boolean; hostMode: "auto" | "preserve" } } = $props();
+  let { options }: { options: { id: string; hidden?: boolean; key?: number; content: string; sticky: boolean; hostMode: "auto" | "preserve" } } = $props();
 </script>
 
 {#snippet empty()}{/snippet}
@@ -16,6 +16,8 @@
   <button type="button" data-open-dialog>Settings</button>
 {/snippet}
 
+{#if !options.hidden}
+{#key options.key}
 <Header
   id={options.id}
   title="Field guide"
@@ -27,3 +29,5 @@
   account={options.content === "account" ? { name: "Editor" } : undefined}
   onSignIn={options.content === "signin" ? () => {} : undefined}
 />
+{/key}
+{/if}

@@ -11,6 +11,7 @@ const engine = process.env.HEADER_BROWSER ?? "chromium";
 const captureDir = process.env.HEADER_CAPTURES;
 const profileDir = process.env.HEADER_BROWSER_TMP;
 if (profileDir) process.env.TMPDIR = profileDir;
+const lifecycleOnly = Boolean(process.env.HEADER_LIFECYCLE_ONLY);
 const compatibilityOnly = engine !== "chromium" || Boolean(process.env.HEADER_COMPAT_ONLY);
 const browser = await { chromium, firefox, webkit }[engine].launch({
   executablePath: { chromium: process.env.CHROME, firefox: process.env.FIREFOX, webkit: process.env.WEBKIT }[engine],
@@ -212,6 +213,33 @@ async function basics(name, page, servers, size, mode) {
         await ready(supplied);
         assert.equal(await supplied.locator(button).count(), 1, content);
       }
+    });
+  }
+}
+
+async function lifecycle(name, page, servers) {
+  for (const change of ["toggle", "key"]) {
+    await check(name, `folded Header ${change}`, async () => {
+      const frame = await hosted(page, servers);
+      await ready(frame);
+      const bar = frame.locator(header);
+      const trigger = frame.locator(button);
+      await trigger.waitFor();
+      if (change === "toggle") {
+        await frame.evaluate(() => window.demo.update({ hidden: true }));
+        await bar.waitFor({ state: "detached" });
+        await trigger.waitFor({ state: "detached" });
+        await frame.evaluate(() => window.demo.update({ hidden: false }));
+        await trigger.waitFor();
+      } else {
+        await bar.evaluate((node) => { node.dataset.replaced = "false"; });
+        await frame.evaluate(() => window.demo.update({ key: 1 }));
+        await frame.waitForFunction((selector) => {
+          const bar = document.querySelector(selector);
+          return bar?.dataset.stHeaderView === "collapsed" && !bar.hasAttribute("data-replaced");
+        }, header);
+      }
+      assert.equal(await trigger.count(), 1);
     });
   }
 }
@@ -424,15 +452,19 @@ try {
   for (const name of names) {
     const servers = await fixtureServers(name, await buildFixture(name));
     try {
-      for (const size of compatibilityOnly ? [sizes[0]] : sizes) {
+      for (const size of (compatibilityOnly || lifecycleOnly) ? [sizes[0]] : sizes) {
         const page = await browser.newPage({ viewport: size, hasTouch: size.width === 390, isMobile: size.width === 390 });
         page.setDefaultTimeout(6000);
         page.on("pageerror", (error) => console.error(`${name}: ${error.stack}`));
         try {
-          if (compatibilityOnly) await compatibility(name, page, servers);
+          if (lifecycleOnly) await lifecycle(name, page, servers);
+          else if (compatibilityOnly) await compatibility(name, page, servers);
           else {
             for (const mode of ["light", "dark"]) await basics(name, page, servers, size, mode);
-            if (size.width === 1440) await standalonePrint(name, page, servers);
+            if (size.width === 1440) {
+              await lifecycle(name, page, servers);
+              await standalonePrint(name, page, servers);
+            }
             if (name === "svelte" && size.width === 1440) await extended(page, servers);
           }
         } finally { await page.close(); }
