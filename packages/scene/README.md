@@ -80,7 +80,9 @@ A model may carry a picture. Give the baked model an `atlas` image (`Model` of `
 
 `still` (`./scene`, and `Renderer3D` of `./types`) takes a fifth argument, `translucent`: the model is then drawn with the translucent shapes, after the shadows, instead of with the opaque ones. The shapes inside the model stay opaque. Without the argument, the model is drawn as before.
 
-`LAY_VERTEX` and `LAY_FRAGMENT`, the shaders that `FluidRenderer` (`./fluid`) links to lay a still picture and its depth on the canvas, are exported by `./testing`, with `BACK`, the depth that their fragment text interpolates. Only tests read these texts, so `./fluid` does not export them; `BACK` remains importable from `./fluid` as before.
+`LAY_VERTEX` and `LAY_FRAGMENT`, the shaders that `FluidRenderer` (`./fluid`) links to lay a still picture and its depth on the canvas, are exported by `./lay`, with `BACK`, the depth that their fragment text interpolates. `./testing` re-exports the three for the tests that read these texts; `./fluid` does not export them, and `BACK` remains importable from `./fluid` as before.
+
+The `lay` entry is internal and may change.
 
 `ScaledRenderer` (`./scaled`) has a protected `nativePixels(cssWidth, cssHeight, device)`: it gives the pixels of the device, up to what the card refuses (`MAX_RENDERBUFFER_SIZE`), and draws the scene with all of them. A subclass may call it from its own `pixelRatioFor`. While nobody calls it, the pixels are those of the steps, as before.
 

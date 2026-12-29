@@ -6,6 +6,7 @@
  * - The canvas loses pixels step by step before the scene loses its lights.
  * - The device is judged in its first frames, and the step is kept for each game.
  */
+import { LAY_FRAGMENT, LAY_VERTEX } from './lay.js';
 import { checkFrame, createPicture, createStore, freeStore, resolve, type Store, UNIT } from './offscreen.js';
 import { MOST_PIXELS, QUALITIES } from './quality.js';
 import { type Placement, type Program, type Recorded, widen } from './renderer.js';
@@ -13,11 +14,10 @@ import { type Batch, Scene, type SceneInit } from './scene.js';
 import { litFragment, LIT_VERTEX } from './shaders.js';
 import { ALL, Maps } from './shadows.js';
 import { SteppedRenderer } from './stepped.js';
-import { LAY_FRAGMENT, LAY_VERTEX } from './testing.js';
 import type { Camera, Mat4, Renderer3D, SceneLook } from './types.js';
 import type { SceneTheme } from './types.js';
 
-export { BACK } from './testing.js';
+export { BACK } from './lay.js';
 
 type Draw = (renderer: Renderer3D) => void;
 

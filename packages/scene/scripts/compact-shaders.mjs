@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import ts from 'typescript';
 
-const files = ['canvas.js', 'scaled.js', 'shaders.js', 'testing.js'];
+const files = ['canvas.js', 'lay.js', 'scaled.js', 'shaders.js'];
 
 // Keep preprocessor lines and uniform declarations line-based. GLSL treats
 // adjacent + or - signs differently, so preserve any space between them.

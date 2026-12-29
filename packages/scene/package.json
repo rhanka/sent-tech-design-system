@@ -54,6 +54,10 @@
       "types": "./dist/hazards.d.ts",
       "import": "./dist/hazards.js"
     },
+    "./lay": {
+      "types": "./dist/lay.d.ts",
+      "import": "./dist/lay.js"
+    },
     "./loft": {
       "types": "./dist/loft.d.ts",
       "import": "./dist/loft.js"
