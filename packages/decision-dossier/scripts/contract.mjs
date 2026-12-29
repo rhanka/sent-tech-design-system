@@ -19,7 +19,7 @@ const list = (name, maxItems, minItems = 0) => ({ type: 'array', items: ref(name
 const component = object({
   ...standard.properties.root.properties, component: { const: 'DecisionDossier' }, document: ref('document'),
 }, [...standard.properties.root.required, 'document'], 'A2UI v0.9.1 DecisionDossier component object.')
-component['x-sentropic'] = { contract: '2.0', engine: 'core', events: ['choose-option', 'comment', 'submit-answer'] }
+component['x-sentropic'] = { contract: '2.0', engine: 'core', events: ['propose', 'comment'] }
 
 export const schema = {
   ...standard,

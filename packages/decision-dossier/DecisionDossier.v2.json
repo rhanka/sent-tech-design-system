@@ -128,9 +128,8 @@
         "contract": "2.0",
         "engine": "core",
         "events": [
-          "choose-option",
           "comment",
-          "submit-answer"
+          "propose"
         ]
       }
     },
@@ -416,6 +415,13 @@
           "maxItems": 4,
           "minItems": 2,
           "type": "array"
+        },
+        "proof": {
+          "description": "Optional confirmation policy for a question.",
+          "enum": [
+            "claim-ok",
+            "native-required"
+          ]
         },
         "question": {
           "minLength": 1,

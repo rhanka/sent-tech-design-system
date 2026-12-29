@@ -49,6 +49,7 @@ export async function buildResult(input, options = {}) {
   if (!result.ok) throw new DossierError(result)
   renderer ??= readRenderer()
   const html = pageHead(envelope.root.document.title, settings) +
+    // The Pages decision declaration will be inserted here once its format is approved.
     styleTag + renderer.style + styleEnd + pageBody +
     dataTag + jsonForHtml({ envelope, settings }) + scriptEnd + scriptTag + renderer.script + scriptEnd
   const manifest = {

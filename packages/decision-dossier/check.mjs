@@ -5,6 +5,51 @@ export const envelopeLimit = schema['x-sentropic'].limitBytes
 export const pointer = value => String(value).replaceAll('~', '~0').replaceAll('/', '~1')
 const documentPath = '/root/document'
 const { maxCardWidth, maxCardHeight, maxTitleSize } = schema.$defs.scene['x-sentropic']
+const pagesHiddenText = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u061c\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff\u{e0000}-\u{e007f}]/u
+
+function pagesAdvice(document, warn) {
+  const message = 'This dossier will display, but answers cannot be sent from Pages.'
+  function jsonBytes(value) {
+    return Buffer.byteLength(JSON.stringify(value))
+  }
+  function advice(path, reason) {
+    warn('pages-decision-limit', path, reason + ' ' + message)
+  }
+  function checkText(text, path) {
+    if ([...text].length > 300 || pagesHiddenText.test(text.replace(/\r\n?/g, '\n'))) {
+      advice(path, 'Use at most 300 characters and remove any hidden characters.')
+    }
+  }
+
+  const path = documentPath + '/questions'
+  const ids = new Set([document.ref])
+  let declarationBytes = Buffer.byteLength('{"schema":"pages-decision-v1","ref":,"questions":[]}') +
+    jsonBytes(document.ref)
+  let optionCount = 0
+  function checkId(id, path) {
+    if (ids.has(id)) advice(path, 'Use a unique identifier in the Pages decision.')
+    ids.add(id)
+  }
+  if (document.questions.length > 20) advice(path, 'Use at most 20 questions for a Pages decision.')
+  for (const [i, question] of document.questions.entries()) {
+    const questionPath = path + '/' + i
+    checkId(question.id, questionPath + '/id')
+    checkText(question.question, questionPath + '/question')
+    optionCount += question.options.length
+    declarationBytes += Number(i > 0) +
+      Buffer.byteLength('{"id":,"text":,"recommended":,"options":[]}') +
+      jsonBytes(question.id) + jsonBytes(question.question) + jsonBytes(question.recommendedOptionId)
+    if (question.proof !== undefined) declarationBytes += Buffer.byteLength(',"proof":') + jsonBytes(question.proof)
+    for (const [j, option] of question.options.entries()) {
+      checkId(option.id, questionPath + '/options/' + j + '/id')
+      checkText(option.label, questionPath + '/options/' + j + '/label')
+      declarationBytes += Number(j > 0) + Buffer.byteLength('{"id":,"label":}') +
+        jsonBytes(option.id) + jsonBytes(option.label)
+    }
+  }
+  if (optionCount > 12) advice(path, 'Use at most 12 options across the Pages decision.')
+  if (declarationBytes > 32 * 1024) advice(path, 'Shorten the questions or choices to fit the 32 KiB Pages budget.')
+}
 
 function blockId(envelope, path) {
   let id = 'root'
@@ -254,8 +299,9 @@ export async function prepare(input) {
     return { result: result() }
   }
 
-  lengthAdvice(envelope, schema, '', (code, path, message) =>
-    warnings.push(issue(envelope, code, path, message, 'catalog', 'warning')))
+  const warn = (code, path, message) => warnings.push(issue(envelope, code, path, message, 'catalog', 'warning'))
+  lengthAdvice(envelope, schema, '', warn)
+  pagesAdvice(document, warn)
   const registered = new Set()
   const imageSources = new Set()
   function register(id, path) {

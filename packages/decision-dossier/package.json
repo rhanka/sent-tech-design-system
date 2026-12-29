@@ -29,6 +29,14 @@
       "types": "./verify.d.mts",
       "default": "./verify.mjs"
     },
+    "./host": {
+      "types": "./host.d.mts",
+      "default": "./host.mjs"
+    },
+    "./relay": {
+      "types": "./relay.d.mts",
+      "default": "./relay.mjs"
+    },
     "./schema.json": "./DecisionDossier.v2.json",
     "./document.schema.json": "./dossier.document.json"
   },
@@ -45,7 +53,7 @@
     "build": "node scripts/renderer.mjs",
     "check": "node scripts/renderer.mjs --check",
     "test": "node --test --test-concurrency=1 test/*.test.mjs",
-    "test:browser": "node test/browser.mjs"
+    "test:browser": "node test/browser.mjs && node test/host.browser.mjs"
   },
   "devDependencies": {
     "@sentropic/design-system-skills": "0.4.0",

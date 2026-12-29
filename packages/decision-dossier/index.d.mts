@@ -55,6 +55,7 @@ export interface DossierQuestion extends Block {
   options: DossierOption[];
   recommendedOptionId: string;
   recommendation: string;
+  proof?: "claim-ok" | "native-required";
 }
 export interface DossierDocument {
   ref: string;
@@ -75,6 +76,7 @@ export interface BuildOptions {
   locale?: "en" | "fr";
   colorScheme?: "system" | "light" | "dark";
   theme?: "sent-tech";
+  readOnly?: boolean;
 }
 export class DossierError extends Error {
   readonly result: Result;

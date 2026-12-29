@@ -84,7 +84,8 @@ export function verify(input) {
   const { settings } = payload
   const title = payload.envelope.root.document?.title
   if (typeof title !== 'string' || !settings ||
-      !Object.entries(settingValues).every(([key, values]) => values.includes(settings[key])) ||
+      !Object.entries(settingValues).every(([key, values]) =>
+        (key === 'readOnly' && settings[key] === undefined) || values.includes(settings[key])) ||
       original.slice(0, style.start) !== pageHead(title, settings) ||
       original.slice(style.end, source.start) !== pageBody || source.end !== script.start ||
       original.slice(script.end) !== pageEnd) {

@@ -5,7 +5,7 @@ import { rename, rm, stat, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { pageLimit } from "./page.mjs";
 
-const usage = "Use decision-dossier check INPUT, build INPUT OUTPUT, or verify PAGE. Use - for stdin or stdout. Build accepts --locale, --color-scheme and --theme.";
+const usage = "Use decision-dossier check INPUT, build INPUT OUTPUT, or verify PAGE. Use - for stdin or stdout. Build accepts --locale, --color-scheme, --theme and --read-only.";
 
 function diagnostic(code, message, path = "", blockId = "root") {
   return { ok: false, refusals: [{ code, path, message, severity: "error", source: "host", detail: { blockId } }], warnings: [] };
@@ -50,6 +50,7 @@ async function main() {
       locale: { type: "string" },
       "color-scheme": { type: "string" },
       theme: { type: "string" },
+      "read-only": { type: "boolean" },
     },
   });
   const [command, input, output] = positionals;
@@ -81,7 +82,7 @@ async function main() {
     return publish(result, result.ok ? 0 : 1);
   }
   const options = Object.fromEntries(Object.entries(values).map(([key, value]) =>
-    [key === "color-scheme" ? "colorScheme" : key, value]));
+    [{ "color-scheme": "colorScheme", "read-only": "readOnly" }[key] ?? key, value]));
   const { html, warnings } = await buildResult(envelope, options);
   const result = { ok: true, refusals: [], warnings };
   if (output === "-") {

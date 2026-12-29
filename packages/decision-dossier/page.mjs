@@ -17,7 +17,7 @@ export const digest = value => createHash('sha256').update(value).digest('hex')
 export const jsonForHtml = value => JSON.stringify(value).replaceAll('<', '\\u003c')
 
 export const defaultSettings = { locale: 'en', colorScheme: 'system', theme: 'sent-tech' }
-export const settingValues = { locale: ['en', 'fr'], colorScheme: ['system', 'light', 'dark'], theme: ['sent-tech'] }
+export const settingValues = { locale: ['en', 'fr'], colorScheme: ['system', 'light', 'dark'], theme: ['sent-tech'], readOnly: [false, true] }
 const policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; worker-src blob:; base-uri 'none'; form-action 'none'"
 
 export function pageHead(title, settings) {

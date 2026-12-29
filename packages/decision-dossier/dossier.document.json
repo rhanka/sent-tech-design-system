@@ -127,6 +127,10 @@
           "pattern": "\\S",
           "x-advice-maxLength": 100
         },
+        "proof": {
+          "enum": ["claim-ok", "native-required"],
+          "description": "Optional confirmation policy for a question."
+        },
         "options": {
           "type": "array",
           "items": {

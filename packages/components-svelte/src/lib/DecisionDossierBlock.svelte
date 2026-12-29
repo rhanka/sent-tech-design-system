@@ -8,6 +8,7 @@
     type DossierVisualRegistry,
   } from "@sentropic/diagram-canvas/decision-dossier";
   import type { Component } from "svelte";
+  import type { DecisionDossierProps } from "./DecisionDossier.svelte";
   import DecisionDossierText from "./DecisionDossierText.svelte";
   import type { DossierComponentMap, DossierVisualProps } from "./decision-dossier.js";
 
@@ -17,11 +18,13 @@
     registry: DossierVisualRegistry<Component<DossierVisualProps<any>>>;
     labels: DossierLabels;
     visualAnchor?: ((id: string) => string | undefined) | undefined;
+    blockAttributes?: DecisionDossierProps["blockAttributes"];
+    blockAction?: DecisionDossierProps["blockAction"];
     charts: DossierComponentMap;
     components: DossierComponentMap;
   };
 
-  let { block, registry, labels, charts, components, visualAnchor }: DecisionDossierBlockProps = $props();
+  let { block, registry, labels, charts, components, visualAnchor, blockAttributes, blockAction }: DecisionDossierBlockProps = $props();
 
   /** The built-in renderers guard their own fields. A kind the host adds gets clean ones. */
   const guarded = (visual: DossierVisual): DossierVisual =>
@@ -33,7 +36,8 @@
 <DecisionDossierText source={block?.body} />
 {#each block?.visuals ?? [] as visual (visual.id)}
   {@const Visual = registry.get(visual.kind)}
-  <figure class="st-decisionDossierVisual" id={visualAnchor?.(visual.id)} data-dossier-visual={visual.id} data-dossier-kind={visual.kind}>
+  {@const anchor = visualAnchor?.(visual.id)}
+  <figure class="st-decisionDossierVisual" id={anchor} {...blockAttributes?.(anchor)} data-dossier-visual={visual.id} data-dossier-kind={visual.kind}>
     <!-- One broken visual must not take the questions and the answer down with it. -->
     <svelte:boundary>
       {#if Visual}
@@ -51,6 +55,7 @@
         {#if visual.caption}<span>{visual.caption}</span>{/if}
       </figcaption>
     {/if}
+    {@render blockAction?.(anchor)}
   </figure>
 {/each}
 

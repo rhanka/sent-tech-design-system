@@ -1,0 +1,53 @@
+import { byteLength, exactOrigin, fields, parseMessage, proposalLimit, protocol } from './host.mjs'
+
+/** The injected Pages script owns the port. The dossier only sees DOM events. */
+export function installDecisionRelay(parentOrigin) {
+  const origin = exactOrigin(parentOrigin)
+  const parent = window.parent
+  let stop
+  function greet(event) {
+    if (!event.isTrusted || parent === window || event.source !== parent || event.origin !== origin ||
+        event.data !== protocol || event.ports.length !== 1) return
+    event.stopImmediatePropagation()
+    window.removeEventListener('message', greet, true)
+    stop = relayDecisionPort(event.ports[0])
+  }
+  window.addEventListener('message', greet, true)
+  return () => {
+    window.removeEventListener('message', greet, true)
+    stop?.()
+  }
+}
+
+// The file demo uses the same port exchange in one document, which has no HTTP origin.
+export function relayDecisionPort(port) {
+  function forward(event) {
+    const intent = event.detail
+    if (!fields(intent, ['event', 'name', 'target', 'context']) || intent.event !== 'intent') return
+    const { name, context } = intent
+    if (name === 'propose' && fields(context, ['ref', 'answers', 'note']) ||
+        name === 'comment' && fields(context, ['block'])) {
+      const raw = JSON.stringify({ type: name, ...context })
+      if (byteLength(raw) <= proposalLimit) port.postMessage(raw)
+    }
+  }
+  function receive(event) {
+    if (!event.isTrusted || event.ports.length) return
+    const message = parseMessage(event.data)
+    if (fields(message, ['type', 'state', 'marks']) && message.type === 'state' &&
+        typeof message.state === 'string' && Array.isArray(message.marks) &&
+        message.marks.every(mark => typeof mark === 'string')) {
+      document.dispatchEvent(new CustomEvent('st-dossier-state', { detail: { state: message.state, marks: message.marks } }))
+    }
+  }
+  document.addEventListener('st-intent', forward)
+  port.addEventListener('message', receive)
+  port.start()
+  port.postMessage(JSON.stringify({ type: 'ready' }))
+  document.documentElement.setAttribute('data-dossier-hosted', '')
+  return () => {
+    document.removeEventListener('st-intent', forward)
+    port.close()
+    document.documentElement.removeAttribute('data-dossier-hosted')
+  }
+}

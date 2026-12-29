@@ -56,6 +56,7 @@ One decision.
 | `visuals` | No | array. [`visual`](#visual). 0–8 items |
 | `question` | Yes | string. aim for at most 240 characters |
 | `shortTitle` | No | string. aim for at most 100 characters |
+| `proof` | No | `claim-ok`, `native-required`. Optional confirmation policy for a question. |
 | `options` | Yes | array. [`option`](#option). 2–4 items |
 | `recommendedOptionId` | Yes | [`id`](#id) |
 | `recommendation` | Yes | string. aim for at most 1200 characters. Explain the recommendation. The ID must identify an option in this question. |
