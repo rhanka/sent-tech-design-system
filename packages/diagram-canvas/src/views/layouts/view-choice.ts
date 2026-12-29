@@ -27,6 +27,7 @@ export function manualLayout(base: Layout): Layout {
         moved.add(card.id);
       }
       const routes = new Map(plan.routes), fixedRoutes = new Set(plan.fixedRoutes);
+      const labels = new Map(plan.labels), joins = new Set(plan.joins), gates = new Map(plan.gates);
       for (const link of input.graph.links) {
         const from = boxes.get(link.from), to = boxes.get(link.to);
         if (!from || !to) continue;
@@ -37,9 +38,12 @@ export function manualLayout(base: Layout): Layout {
         } else if (moved.has(link.from) || moved.has(link.to)) {
           routes.delete(link.id);
           fixedRoutes.delete(link.id);
-        }
+        } else continue;
+        labels.delete(link.id);
+        joins.delete(link.id);
+        gates.delete(link.id);
       }
-      return { ...plan, boxes, routes, fixedRoutes };
+      return { ...plan, boxes, routes, fixedRoutes, labels, joins, ...(plan.gates && { gates }) };
     },
   };
 }
@@ -80,17 +84,25 @@ function laneSpacing(plan: LayoutPlan, input: LayoutInput, gap: number): LayoutP
       previous = boxes.get(id)!;
     }
     const pool = parent && boxes.get(parent);
-    if (pool && previous) boxes.set(parent, { ...pool, height: Math.max(pool.height, previous.y + previous.height - pool.y) });
+    if (pool) {
+      const bottom = Math.max(...bands.map(id => {
+        const box = boxes.get(id)!;
+        return box.y + box.height;
+      }));
+      boxes.set(parent, { ...pool, height: Math.max(pool.height, bottom - pool.y) });
+    }
   }
   if (!offsets.size) return { ...plan, boxes, headers };
   const routes = new Map(plan.routes);
   for (const { id, from, to } of [...input.graph.links, ...plan.drawingLinks ?? []]) {
     const route = routes.get(id);
     const start = offsets.get(from) ?? 0, end = offsets.get(to) ?? 0;
-    if (!route || (!start && !end)) continue;
-    routes.set(id, route.map((point, i) => ({
-      x: point.x, y: point.y + start + (end - start) * i / Math.max(1, route.length - 1),
-    })));
+    if (!route?.length || (!start && !end)) continue;
+    const first = route[0]!.y, span = route.at(-1)!.y - first;
+    routes.set(id, route.map((point, i) => {
+      const progress = span ? Math.min(1, Math.max(0, (point.y - first) / span)) : i / Math.max(1, route.length - 1);
+      return { x: point.x, y: point.y + start + (end - start) * progress };
+    }));
   }
   const fixedLabels = plan.fixedLabels && new Map([...plan.fixedLabels].map(([id, label]) =>
     [id, { ...label, y: label.y + (offsets.get(id) ?? 0) }]));

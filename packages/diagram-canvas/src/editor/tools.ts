@@ -745,6 +745,7 @@ export class EditorTools {
       if (allowed("set-layout")) field("layout", t("Layout", "Disposition"), state.layout, value => {
         const option = layouts.find(option => option.value === value);
         if (!option) return;
+        this.pointers.reset();
         this.result(editor.perform({ kind: "set-layout", layout: option.value }));
         this.focus = '[data-field="layout"] select';
       }, layouts.map(option => ({ value: option.value, disabled: this.saving || !!option.reason,
@@ -752,6 +753,7 @@ export class EditorTools {
       if (allowed("set-notation")) field("notation", t("Notation", "Notation"), state.notation, value => {
         const option = notations.find(option => option.value === value);
         if (!option) return;
+        this.pointers.reset();
         this.result(editor.perform({ kind: "set-notation", notation: option.value }));
         this.focus = '[data-field="notation"] select';
       }, notations.map(option => ({ ...option, disabled: this.saving })));

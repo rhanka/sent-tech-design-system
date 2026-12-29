@@ -277,18 +277,25 @@ export class ViewController {
   }
 
   perform(action: ViewAction): EditorDecision {
-    return this.commit(permission(action), action, () => execute(this.project, this.viewId, this.input.pack,
-      this.binding.actor, this.head.sequence + 1, action,
-      action.kind === "move" ? this.moving?.boxes ?? this.computedBoxes() : undefined));
+    return this.commit(permission(action), action, () => {
+      const result = execute(this.project, this.viewId, this.input.pack, this.binding.actor, this.head.sequence + 1, action,
+        action.kind === "move" ? this.moving?.boxes ?? this.computedBoxes() : undefined);
+      if (action.kind === "set-layout" || action.kind === "set-notation") this.drawProject(result.project);
+      return result;
+    });
   }
 
   viewChoices() { return choices(this.project, this.viewId, this.locale); }
 
+  private drawProject(project: EditorProjectV2, expanded = false) {
+    const source = sourceForView(project, this.viewId);
+    return drawing({ ...source, authored: { ...source.authored, summary: !expanded && this.summary } },
+      { title: "", prefix: "placement-", collapsed: expanded ? [] : this.collapsed, ...(this.locale && { locale: this.locale }) });
+  }
+
   private computedBoxes() {
     if (this.project.settings[this.viewId]!.layout === "architecture") return;
-    const source = sourceForView(this.project, this.viewId);
-    const plan = drawing({ ...source, authored: { ...source.authored, summary: false } },
-      { title: "", prefix: "placement-", collapsed: [], ...(this.locale && { locale: this.locale }) });
+    const plan = this.drawProject(this.project, true);
     return new Map(plan.facts.boxes.map(box => [box.id, box.rect]));
   }
 

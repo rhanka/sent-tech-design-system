@@ -31,10 +31,7 @@ export function missingLayoutData(layout: LayoutId, graph: Graph, positioned: bo
     case "class":
     case "erd":
       return leaves.some(card => card.rows?.length || card.pins?.hasFieldRows === true) ? undefined : "rows";
-    case "sequence": {
-      const ids = new Set(leaves.map(card => card.id));
-      const messages = graph.links.filter(link => ids.has(link.from) && ids.has(link.to));
-      return messages.length && messages.every(link => Number.isFinite(link.messageOrder)) ? undefined : "message-order";
-    }
+    case "sequence":
+      return graph.links.length && graph.links.every(link => Number.isFinite(link.messageOrder)) ? undefined : "message-order";
   }
 }
