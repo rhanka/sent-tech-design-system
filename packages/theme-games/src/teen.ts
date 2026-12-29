@@ -1,4 +1,4 @@
-// Ages 11–14 from 6211e17e, with the motion curve documented in README.md.
+// Ages 11–14 from Games 0.2.188 (6211e17e).
 export const teenDay = {
   "--st-semantic-game-room-wall": "#2b3347",
   "--st-semantic-game-room-shade": "#161b2a",
@@ -66,7 +66,6 @@ export const teenDay = {
   "--st-component-input-radius": ".375rem",
   "--st-radius-md": ".375rem",
   "--st-radius-lg": ".375rem",
-  "--st-semantic-game-motion-easing": "cubic-bezier(.2, .8, .2, 1)",
 } as const;
 
 export const teenEvening = {

@@ -1,4 +1,4 @@
-// Games 0.2.188 (6211e17e), with the inverse pair documented in README.md.
+// Games 0.2.188 (6211e17e).
 export const houseDay = {
   "--st-semantic-game-room-wall": "#8a9f76",
   "--st-semantic-game-room-shade": "#2b4132",
@@ -41,7 +41,7 @@ export const houseDay = {
   "--st-semantic-surface-default": "#fbf3e3",
   "--st-semantic-surface-subtle": "#f1e4ca",
   "--st-semantic-surface-raised": "#fffaf0",
-  "--st-semantic-surface-inverse": "#fffaf0",
+  "--st-semantic-surface-inverse": "#2c1a0f",
   "--st-semantic-surface-overlay": "rgb(24 12 4 / .62)",
   "--st-semantic-text-primary": "#2c1a0f",
   "--st-semantic-text-secondary": "#63432a",
@@ -60,7 +60,7 @@ export const houseDay = {
   "--st-semantic-data-category6": "#b13468",
   "--st-semantic-data-category7": "#1c7577",
   "--st-semantic-data-category8": "#7c4526",
-  "--st-semantic-text-inverse": "#2c1a0f",
+  "--st-semantic-text-inverse": "#fffaf0",
   "--st-semantic-feedback-success": "#2c6b34",
   "--st-semantic-feedback-error": "#a5281b",
   "--st-semantic-feedback-info": "#1d5c86",
