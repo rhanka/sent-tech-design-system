@@ -379,11 +379,20 @@ async function checkPageLegendRejectsHiddenContent(page) {
 }
 
 // Svelte mounts before the load event. The other frameworks are imported on
-// demand and mount after it. Wait for the mount here, so that the deadline in
-// settle() starts at the same point for every framework.
+// demand and mount after it, so their first layout runs after load. This limit
+// covers that mount and first layout, counted from load. The 2000 ms deadline in
+// settle() then covers only what is left until the drawing is painted. Svelte's
+// first layout runs before load, so neither limit covers it.
+const MOUNT_LIMIT_MS = 5000;
+
 async function open(page, url) {
   await page.goto(url, { waitUntil: 'load' });
-  await page.waitForFunction(() => window.__mounted);
+  try {
+    await page.waitForFunction(() => window.__mounted, { timeout: MOUNT_LIMIT_MS });
+  } catch (cause) {
+    if (cause?.name !== 'TimeoutError') throw cause;
+    throw new Error(`mount: the figure did not mount within ${MOUNT_LIMIT_MS} ms after load`, { cause });
+  }
 }
 
 async function settle(page) {
