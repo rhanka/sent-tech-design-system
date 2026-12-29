@@ -72,6 +72,12 @@ The engine retains the supplied object. Applications can add named roles and nar
 
 Keep object definitions in pure TypeScript drawing functions that accept a `Renderer3D` and use named colour roles. Keep theme data in the caller. Pass the palette to `createSolid` when an object uses custom roles. Geometry can be cached outside the frame, and `./testing` can record shapes and triangle counts without WebGL.
 
+## Optional features
+
+Each feature below is optional: without it, every drawing is the same.
+
+A model may carry a picture. Give the baked model an `atlas` image (`Model` of `./scene`): the renderer uploads it to a texture of its own, binds it at `MODEL_ATLAS_UNIT` (`./renderer`) while the model is drawn, and frees the texture when the model is dropped. To sample the picture, declare `uniform sampler2D modelAtlas` in the shader — a subclass of `SceneRenderer` can override `link` to add the declaration — and read it where the model is shaded. The renderer sets that uniform to `MODEL_ATLAS_UNIT` at each frame.
+
 ## Package entry points
 
 Import individual modules through their ESM subpaths. Each subpath includes TypeScript declarations.
