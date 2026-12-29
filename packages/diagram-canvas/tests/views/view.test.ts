@@ -58,7 +58,7 @@ it("uses one implicit Atlas card size even when the longest title is folded away
   expect(drawMeasured([occurrenceRef("e.group")])).toMatchObject({ "occurrence:e.store": full, "occurrence:e.pinned": compact });
 });
 
-it("shows the whole long body at one height on desktop and phones, even after folding its group", async () => {
+it("preserves visible long-body text and a shared height, even after folding its group", async () => {
   const body = Array.from({ length: 24 }, (_, index) => `Full description line ${index + 1}`).join("\n");
   const { document, view, presentation } = convertR7Scene({
     schema: "r7-scene/1", id: "uniform-height", links: [],
@@ -96,8 +96,14 @@ it("shows the whole long body at one height on desktop and phones, even after fo
     const measured = drawMeasured([]);
     const size = measured.scene.nodes.find(node => node.occurrence === "occurrence:e.long")!.rect;
     expect(size.width).toBe(460);
-    expect(size.height).toBeGreaterThan(200);
-    for (const line of body.split("\n")) expect(measured.svg).toContain(`>${line}</text>`);
+    if (width === 1440) {
+      expect(size.height).toBe(200);
+      expect([...measured.svg.matchAll(/>(Full description line[^<]*)<\/text>/g)].map((match) => match[1]))
+        .toEqual(["Full description line 1", "Full description line 2", "Full description line…"]);
+    } else {
+      expect(size.height).toBeGreaterThan(200);
+      for (const line of body.split("\n")) expect(measured.svg).toContain(`>${line}</text>`);
+    }
     for (const { scene } of [measured, drawMeasured([occurrenceRef("e.group")])]) {
       for (const id of ["store", "archive"]) expect(scene.nodes.find(node => node.occurrence === `occurrence:e.${id}`)!.rect).toMatchObject({ width: 460, height: size.height });
     }

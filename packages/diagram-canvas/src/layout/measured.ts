@@ -1037,7 +1037,8 @@ function layoutMeasuredPass(
   // to the visible projected occurrences. Every transition recomputes from
   // the retained source.
   const occurrenceOf = (entity: EntityRef): OccurrenceRef => occurrenceRef(`e.${localIdOf(entity)}`);
-  if (!retained && sourceView?.presentation.anatomy === "v2") {
+  // Authored 16:9 grids rely on their individual card measurements for text and aspect.
+  if (!retained && hints.composition?.aspect !== "16:9" && sourceView?.presentation.anatomy === "v2") {
     const groups = new Set(Object.values(sourceView.groups).map(group => group.occurrence));
     const leaves = Object.values(sourceView.entityOccurrences).filter(({ id, entity }) => {
       const entry = presentation.entities[id];
@@ -1054,10 +1055,9 @@ function layoutMeasuredPass(
     const original = leaves.map(leaf => probe(leaf, "v2", completeText));
     if (original.some(box => box.width > compact.width || box.height > compact.height ||
       box.diagnostics.some(diagnostic => diagnostic.code === "card-overflow"))) {
-      // The authored 16:9 composition keeps the full card footprint used by its grids.
-      // Elsewhere, only growth already allowed by the original text settings can lift the cap.
+      // Only growth already allowed by the original text settings can lift the cap.
       const originalHeight = original.reduce<number>((max, box) => Math.max(max, box.height), CARD_GEOMETRY.height);
-      if (originalHeight > CARD_GEOMETRY.height && hints.composition?.aspect !== "16:9") {
+      if (originalHeight > CARD_GEOMETRY.height) {
         uniformFullHeight = leaves.reduce((max, leaf) => Math.max(max, probe(leaf, "v1", true).height), originalHeight);
       }
       fullSizeCards = Object.fromEntries(leaves.map(({ id }) => [id, true]));
