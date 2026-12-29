@@ -22,7 +22,7 @@ decision-dossier build - - < dossier.json > dossier.html
 
 Use `-` as the input filename for stdin. With `build INPUT -`, stdout carries HTML on success. All other results are JSON on stdout. Human-readable diagnostics go to stderr. Refusals and warnings are separate arrays. Each diagnostic includes `code`, RFC 6901 `path`, `message`, `severity`, `source` and `detail.blockId`. Exit status is 0 for accepted input, 1 for a refused document or page and 2 for wrong usage or an unreadable input or unwritable output.
 
-Build options are supplied by the host. Defaults are `locale: "en"`, `colorScheme: "system"` and `theme: "sent-tech"`. French controls use `"fr"`. Colour scheme can also be `"light"` or `"dark"`.
+Build options are supplied by the host. Defaults are `locale: "en"`, `colorScheme: "system"` and `theme: "sent-tech"`. French controls use `"fr"`. Colour scheme can also be `"light"` or `"dark"`. Use `--read-only` or `{ readOnly: true }` to hide choices, note fields and answer actions.
 
 ## Node API
 
@@ -37,6 +37,28 @@ The same entry points support `require()` on Node 22.12 and later. Type declarat
 - `build(envelope, options?)` resolves to HTML. A refusal rejects with `DossierError` and its structured `result`. `buildResult` also returns the build warnings.
 - `verify(html)` takes UTF-8 bytes or a string. It returns the diagnostic result synchronously, with a manifest on success. The `/verify` entry runs offline with Node built-ins and reads neither the renderer nor the validation bundle.
 - `schema` is the generated render-envelope JSON Schema. Consumers can also use the `/schema.json` and `/document.schema.json` exports.
+
+## Experimental Pages host
+
+A standalone dossier keeps its question and general notes, copyable YAML and theme switch. A Pages handshake switches the answer action to **Propose**. Choices and notes stay in the component until the reader selects that action. Each context, question, option, annex and visual exposes its semantic ID in `data-anchor-id`, its kind in `data-anchor-kind` and a short label in `data-anchor-label`. The DOM ID retains the `dossier-block-` prefix for fragment links. Hosts can attach threads to every anchor, including in read-only mode.
+
+1. The reader embeds the publication at its own HTTP(S) origin. The trusted Pages script installs `installDecisionRelay(parentOrigin)` from `@sentropic/decision-dossier/relay` in the frame. Supply the exact reader origin from host configuration. The reader starts the handshake by posting the literal `pages.decision.v1` to the exact frame origin with one transferred `MessagePort`. The relay accepts the first trusted greeting from its configured parent and sends the JSON string `{"type":"ready"}` over that port.
+2. The component emits bubbling, composed `st-intent` events with `{ event: "intent", name, target, context }`. The relay forwards only the following two intents as UTF-8 JSON text over the private port. The limit is 8 KiB per message.
+
+   | Name | Target | Context | Port message |
+   | --- | --- | --- | --- |
+   | `propose` | `root` | `{ref, answers: [{question, option, note}], note}` | `{type: "propose", ref, answers, note}` |
+   | `comment` | Block ID | `{block}` | `{type: "comment", block}` |
+
+   A proposal contains every question once, with `option: null` for open questions. The native `onAnswer` callback provides the underlying dossier, round, question and option IDs. The wire carries the stable dossier reference. The host binds it to the current publication and round from its trusted source. Choosing, clearing and editing stay inside the frame. A comment intent opens the host’s editor.
+3. The reader validates a proposal against the trusted publication data and requires a recent genuine gesture. The host uses trusted question and option labels and displays the notes as text for review. A separate host confirmation acts on the frozen review snapshot. The host is responsible for owner authorization, the publication version, storage and upstream delivery through Pages and Cluster Mesh. The frame carries no credentials and makes no network requests for this exchange.
+4. The reader returns only `{type: "state", state, marks: []}` as JSON text. The dossier shows `sent`, `transmitted`, `taken`, `answered` and `closed` near the answer. Known marks are `nobody`, `quiet`, `stopped`, `expired`, `late`, `silent` and `changed`, subject to the state. Unknown states display a neutral label. Delivery state comes from the host.
+
+`@sentropic/decision-dossier/host` exports `listBlocks(document, locale?)`, `createDecisionReview(document, { takeGesture, readOnly? })` and the browser reference `connectDecisionFrame(frame, frameOrigin, document, { takeGesture, readOnly?, onMessage })`. Bind after the frame loads. Supply a `takeGesture` callback that consumes one recent trusted gesture associated with that frame. Close the reference when removing or replacing the frame. A snapshot can be confirmed once and requires at least one choice. Server-side authorization and publication checks still apply at submission.
+
+The Pages declaration is on hold while the Pages team reviews its format. Compatibility warnings use the draft limits for question and option counts, text, identifiers and size. An optional per-question `proof` expresses the confirmation policy. Pages applies its default policy when the field is absent. This release does not generate a declaration file or embed one in the head.
+
+Generate a self-contained French demo with `npm run demo --workspace @sentropic/decision-dossier -- /path/to/hosted-demo.html`. The demo simulates the reader in the same file. Try an option, **Proposer**, **Simuler l’envoi** and **État suivant**. The host also opens a local comment editor for any block. Use `decision-dossier verify` on dossier build output.
 
 ## Manifest
 

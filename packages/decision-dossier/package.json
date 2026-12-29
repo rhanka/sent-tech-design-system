@@ -53,7 +53,8 @@
     "build": "node scripts/renderer.mjs",
     "check": "node scripts/renderer.mjs --check",
     "test": "node --test --test-concurrency=1 test/*.test.mjs",
-    "test:browser": "node test/browser.mjs && node test/host.browser.mjs"
+    "test:browser": "node test/browser.mjs && node test/host.browser.mjs",
+    "demo": "node scripts/demo.mjs"
   },
   "devDependencies": {
     "@sentropic/design-system-skills": "0.4.0",
