@@ -1773,7 +1773,7 @@ export function resolveSceneAtZoom(
     clearedLabels = clearedLabels.map((label, index) => {
       const repair = repairs[index];
       if (!repair) return label;
-      const candidate = placeFixedRouteLabel(repair.choices, repair.route, routes, kept,
+      const candidate = placeFixedRouteLabel<SceneLabelModel>(repair.choices, repair.route, routes, kept,
         clearanceZoom, cornerRadius, margin, repair.split);
       const placed = candidate && (repair.split || !label.leader || polylineLength(candidate.leader) < polylineLength(label.leader))
         ? candidate : label;
