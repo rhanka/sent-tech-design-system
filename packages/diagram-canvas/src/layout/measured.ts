@@ -903,6 +903,7 @@ function layoutMeasuredPass(
     ? authoredLayout.retainedRects(sourceView, options.authoredGeometry) : undefined;
   if (typeof retained === "string") return refusedLayout([{ code: "document-invalid", path: "authoredGeometry", message: retained }]);
   const narrowCards = !retained && isNarrowLayoutWidth(options.targetWidth);
+  const completeText = narrowCards && options.compactPortrait !== true && !options.architectureLinks;
   const cardWidthOf = (occurrence: OccurrenceRef): number =>
     anatomyCardGeometry(occurrenceAnatomy(occurrence)).width;
   const narrowScale = resolveMinReadableScale(options.minReadableScale, 1);
@@ -917,13 +918,11 @@ function layoutMeasuredPass(
       const entry = rawEntry === undefined ? undefined : { ...rawEntry, anatomy: occurrenceAnatomy(id) };
       const kind = kinds.get(keyOf(id)!);
       const expanded = kind === "container-expanded" || kind === "legend-expanded";
-      // Only the regular phone layout adds its own text growth.
-      // Promoted cards share their measured full height on every viewport.
-      const completeText = narrowCards && options.compactPortrait !== true && !options.architectureLinks;
       const fullHeight = fullSizeCards?.[id] ? uniformFullHeight : undefined;
       box = measureSceneBox(expanded && entry?.form === "card" ? { ...entry, form: "container" } : entry,
         id, fullHeight === undefined ? width : CARD_GEOMETRY.width, collapsed, measure, metrics.containerPadding,
-        fullHeight !== undefined || completeText, fullHeight ?? fixed?.get(keyOf(id)!)?.height,
+        fullHeight === undefined ? completeText : fullHeight > CARD_GEOMETRY.height,
+        fullHeight ?? fixed?.get(keyOf(id)!)?.height,
         foldableCard && kind === "leaf", archimateEntity?.profile, fullHeight ?? rowHeight);
       // ArchiMate keeps one card size per sheet and 72 above the first row.
       if (archimateEntity && usesArchimateNotation(archimateEntity, rawEntry?.fixedComponent)) {
@@ -1052,12 +1051,15 @@ function layoutMeasuredPass(
     const probe = ({ id, entity }: typeof leaves[number], anatomy: DiagramAnatomy, completeText: boolean) =>
       measureSceneBox({ ...presentation.entities[id]!, anatomy }, id, undefined, false,
         measure, undefined, completeText, undefined, options.foldableCards, document.entities[entity]?.profile);
-    if (leaves.some(leaf => [false, true].some(completeText => {
-      const box = probe(leaf, "v2", completeText);
-      return box.width > compact.width || box.height > compact.height ||
-        box.diagnostics.some(diagnostic => diagnostic.code === "card-overflow");
-    }))) {
-      uniformFullHeight = leaves.reduce<number>((max, leaf) => Math.max(max, probe(leaf, "v1", true).height), CARD_GEOMETRY.height);
+    const original = leaves.map(leaf => probe(leaf, "v2", completeText));
+    if (original.some(box => box.width > compact.width || box.height > compact.height ||
+      box.diagnostics.some(diagnostic => diagnostic.code === "card-overflow"))) {
+      // The authored 16:9 composition keeps the full card footprint used by its grids.
+      // Elsewhere, only growth already allowed by the original text settings can lift the cap.
+      const originalHeight = original.reduce<number>((max, box) => Math.max(max, box.height), CARD_GEOMETRY.height);
+      if (originalHeight > CARD_GEOMETRY.height && hints.composition?.aspect !== "16:9") {
+        uniformFullHeight = leaves.reduce((max, leaf) => Math.max(max, probe(leaf, "v1", true).height), originalHeight);
+      }
       fullSizeCards = Object.fromEntries(leaves.map(({ id }) => [id, true]));
     }
   }
