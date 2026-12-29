@@ -34,7 +34,13 @@ function makeBridge(frame?: Window, parent?: Window) {
       claimed = true;
       return true;
     },
-    release() { claimed = false; },
+    release() {
+      claimed = false;
+      // Finish DOM cleanup before a waiting Header can fold.
+      queueMicrotask(() => {
+        if (!claimed) for (const fn of subscribers) fn(view, false);
+      });
+    },
     ready,
     answered: () => answered,
   };

@@ -296,6 +296,23 @@ export function bindHeader(header: HTMLElement) {
     bridge = undefined;
   }
 
+  function tryClaim() {
+    if (mode !== "auto" || bridge) return;
+    try {
+      const candidate = hostBridge(win);
+      if (!candidate.claim()) {
+        unsubscribe ??= candidate.subscribe(tryClaim);
+        return;
+      }
+      bridge = candidate;
+      unsubscribe?.();
+      unsubscribe = candidate.subscribe(changeView);
+      changeView(candidate.view(), false);
+    } catch {
+      release();
+    }
+  }
+
   return {
     update(nextMode: HostMode, suppliedContent: boolean) {
       const contentChanged = suppliedContent !== hasContent;
@@ -304,22 +321,8 @@ export function bindHeader(header: HTMLElement) {
         mode = nextMode;
         release();
       }
-      if (!bridge) {
-        let initial: HostView = "full";
-        if (mode === "auto") {
-          try {
-            const candidate = hostBridge(win);
-            if (candidate.claim()) {
-              bridge = candidate;
-              unsubscribe = candidate.subscribe(changeView);
-              initial = candidate.view();
-            }
-          } catch {
-            release();
-          }
-        }
-        changeView(initial, false);
-      }
+      tryClaim();
+      if (!bridge) changeView("full", false);
       if (contentChanged) {
         const restoreBody = !hasContent && (doc.activeElement === button || (open && header.contains(doc.activeElement)));
         if (!hasContent) closeSheet(false);

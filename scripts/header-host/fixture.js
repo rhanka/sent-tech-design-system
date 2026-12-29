@@ -30,7 +30,7 @@ export function start(mount, hostReady, duplicate = mount) {
     };
     await new Promise(requestAnimationFrame);
     window.firstFrame = {
-      height: document.querySelector("#page-header").getBoundingClientRect().height,
+      height: target.querySelector("header").getBoundingClientRect().height,
       buttons: document.querySelectorAll(".st-header__page-button").length,
     };
   }

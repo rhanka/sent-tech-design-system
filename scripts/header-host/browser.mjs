@@ -25,7 +25,7 @@ const sizes = [
   { width: 390, height: 844 },
 ];
 const button = ".st-header__page-button";
-const header = "header#page-header";
+const header = "#header-mount header.st-header";
 const modeLabel = "Page navigation and actions";
 const stateMessage = { ns: "sentropic.host.v2", type: "host.state", pinned: true };
 const failures = [];
@@ -132,7 +132,7 @@ async function basics(name, page, servers, size, mode) {
     assert.equal(await height(frame), 0);
     const trigger = frame.getByRole("button", { name: modeLabel, exact: true });
     assert.equal(await trigger.count(), 1);
-    assert.equal(await trigger.getAttribute("aria-controls"), "page-header");
+    assert.equal(await trigger.getAttribute("aria-controls"), await frame.locator(header).getAttribute("id"));
     assert.equal(await frame.locator("#page-header").count(), 1);
     const bounds = await trigger.boundingBox();
     assert.equal(bounds.width, 44);
@@ -188,8 +188,11 @@ async function basics(name, page, servers, size, mode) {
         await ready(pair);
         assert.equal(await pair.locator(button).count(), 1);
         assert.equal(await height(pair), 0);
-        assert.ok(await pair.locator("#other-header").evaluate((node) => node.getBoundingClientRect().height) > 0);
-        await pair.evaluate(() => { window.demo.remove(); window.demo.removeOther(); });
+        assert.ok(await pair.locator("#second-mount header.st-header").evaluate((node) => node.getBoundingClientRect().height) > 0);
+        await pair.evaluate(() => window.demo.remove());
+        await pair.waitForFunction(() => document.querySelector("#second-mount header")?.dataset.stHeaderView === "collapsed");
+        assert.equal(await pair.locator(`#second-mount ${button}`).count(), 1);
+        await pair.evaluate(() => window.demo.removeOther());
         await pair.waitForFunction((selector) => !document.querySelector(selector), button);
         await pair.evaluate(() => window.demo.extra());
         await pair.locator(button).waitFor();
