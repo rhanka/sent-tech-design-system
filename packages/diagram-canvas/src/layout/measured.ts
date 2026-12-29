@@ -885,6 +885,7 @@ function layoutMeasuredPass(
    * footprint by construction.
    */
   let fullSizeCards: Readonly<Record<string, true>> | undefined;
+  let uniformFullHeight: number = CARD_GEOMETRY.height;
   const occurrenceAnatomy = (occurrence: OccurrenceRef): DiagramAnatomy =>
     fullSizeCards?.[occurrence] ? "v1" : diagramAnatomyOf(presentation, sourceView, occurrence);
   if (options.measureLines === undefined) {
@@ -902,6 +903,7 @@ function layoutMeasuredPass(
     ? authoredLayout.retainedRects(sourceView, options.authoredGeometry) : undefined;
   if (typeof retained === "string") return refusedLayout([{ code: "document-invalid", path: "authoredGeometry", message: retained }]);
   const narrowCards = !retained && isNarrowLayoutWidth(options.targetWidth);
+  const completeText = narrowCards && options.compactPortrait !== true && !options.architectureLinks;
   const cardWidthOf = (occurrence: OccurrenceRef): number =>
     anatomyCardGeometry(occurrenceAnatomy(occurrence)).width;
   const narrowScale = resolveMinReadableScale(options.minReadableScale, 1);
@@ -916,14 +918,12 @@ function layoutMeasuredPass(
       const entry = rawEntry === undefined ? undefined : { ...rawEntry, anatomy: occurrenceAnatomy(id) };
       const kind = kinds.get(keyOf(id)!);
       const expanded = kind === "container-expanded" || kind === "legend-expanded";
-      // DS-1 Portrait 9:16 keeps every card box identical to the wide layout:
-      // never grow card heights via completeText.
-      const completeText = narrowCards && options.compactPortrait !== true && !options.architectureLinks;
-      const fullSize = fullSizeCards?.[id] === true;
+      const fullHeight = fullSizeCards?.[id] ? uniformFullHeight : undefined;
       box = measureSceneBox(expanded && entry?.form === "card" ? { ...entry, form: "container" } : entry,
-        id, fullSize ? CARD_GEOMETRY.width : width, collapsed, measure, metrics.containerPadding, !fullSize && completeText,
-        fullSize ? CARD_GEOMETRY.height : fixed?.get(keyOf(id)!)?.height,
-        foldableCard && kind === "leaf", archimateEntity?.profile, rowHeight);
+        id, fullHeight === undefined ? width : CARD_GEOMETRY.width, collapsed, measure, metrics.containerPadding,
+        completeText,
+        fullHeight ?? fixed?.get(keyOf(id)!)?.height,
+        foldableCard && kind === "leaf", archimateEntity?.profile, fullHeight ?? rowHeight);
       // ArchiMate keeps one card size per sheet and 72 above the first row.
       if (archimateEntity && usesArchimateNotation(archimateEntity, rawEntry?.fixedComponent)) {
         if (kind === "leaf" || collapsed) {
@@ -1037,7 +1037,8 @@ function layoutMeasuredPass(
   // to the visible projected occurrences. Every transition recomputes from
   // the retained source.
   const occurrenceOf = (entity: EntityRef): OccurrenceRef => occurrenceRef(`e.${localIdOf(entity)}`);
-  if (!retained && sourceView?.presentation.anatomy === "v2") {
+  // Authored 16:9 grids rely on their individual card measurements for text and aspect.
+  if (!retained && hints.composition?.aspect !== "16:9" && sourceView?.presentation.anatomy === "v2") {
     const groups = new Set(Object.values(sourceView.groups).map(group => group.occurrence));
     const leaves = Object.values(sourceView.entityOccurrences).filter(({ id, entity }) => {
       const entry = presentation.entities[id];
@@ -1048,11 +1049,18 @@ function layoutMeasuredPass(
         semanticGraph.nodes.get(entity)?.kind === "node" && (profile === "generic@1" || profile === "generic@2");
     });
     const compact = anatomyCardGeometry("v2");
-    if (leaves.some(({ id, entity }) => {
-      const box = measureSceneBox({ ...presentation.entities[id]!, anatomy: "v2" }, id, undefined, false,
-        measure, undefined, false, undefined, options.foldableCards, document.entities[entity]?.profile);
-      return box.width > compact.width || box.height > compact.height;
-    })) fullSizeCards = Object.fromEntries(leaves.map(({ id }) => [id, true]));
+    const probe = ({ id, entity }: typeof leaves[number], anatomy: DiagramAnatomy, completeText: boolean) =>
+      measureSceneBox({ ...presentation.entities[id]!, anatomy }, id, undefined, false,
+        measure, undefined, completeText, undefined, options.foldableCards, document.entities[entity]?.profile);
+    const original = leaves.map(leaf => probe(leaf, "v2", completeText));
+    if (original.some(box => box.width > compact.width || box.height > compact.height ||
+      box.diagnostics.some(diagnostic => diagnostic.code === "card-overflow"))) {
+      // Reserve the full anatomy's text height only under the original complete-text policy.
+      if (completeText) {
+        uniformFullHeight = leaves.reduce((max, leaf) => Math.max(max, probe(leaf, "v1", true).height), uniformFullHeight);
+      }
+      fullSizeCards = Object.fromEntries(leaves.map(({ id }) => [id, true]));
+    }
   }
   const collapsedOccurrences =
     options.collapsed !== undefined

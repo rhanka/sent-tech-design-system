@@ -5,8 +5,8 @@ import { planView, serializeView, viewNotations, type Graph, type Shape } from "
 import { DiagramViewHost } from "../../src/views/host.js";
 import { stressGraph, viewFixtures } from "../../src/views/fixtures/index.js";
 import { convertR7Scene } from "../../src/r7Scene.js";
-import { cardLineMeasurer } from "../../src/presentation/diagramCardModel.js";
-import { shippedSceneBindings, shippedSceneRegistry } from "../../src/presentation/diagramSceneModel.js";
+import { baselineOf, cardLineMeasurer, lineBoxHeight } from "../../src/presentation/diagramCardModel.js";
+import { resolveScenePresentation, shippedSceneBindings, shippedSceneRegistry } from "../../src/presentation/diagramSceneModel.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 
 const options = { title: "Test", prefix: "one-" };
@@ -42,16 +42,126 @@ it("uses one implicit Atlas card size even when the longest title is folded away
       { id: "pinned", title: "Pinned", x: 1100, y: 0 },
     ],
   });
-  const drawMeasured = (collapsed: ReturnType<typeof occurrenceRef>[]) => {
+  const compactView = { ...view, presentation: { ...view.presentation, anatomy: "v2" as const, entityAnatomy: { "occurrence:e.pinned": "v2" as const } } };
+  const { presentation: resolved } = resolveScenePresentation(document, presentation, {}, false, compactView);
+  const drawMeasured = (collapsed: ReturnType<typeof occurrenceRef>[], model: typeof resolved = presentation) => {
     const { scene } = renderSceneSvg({
-      document, presentation, collapsed, measureLines: cardLineMeasurer(),
+      document, presentation: model, collapsed, measureLines: cardLineMeasurer(),
       registry: shippedSceneRegistry, bindings: shippedSceneBindings, targetWidth: 1440,
-      view: { ...view, presentation: { ...view.presentation, anatomy: "v2", entityAnatomy: { "occurrence:e.pinned": "v2" } } },
+      view: compactView,
     });
     return Object.fromEntries(scene.nodes.map(({ occurrence, rect: { width, height } }) => [occurrence, { width, height }]));
   };
-  expect(drawMeasured([])).toMatchObject({ "occurrence:e.long": full, "occurrence:e.store": full, "occurrence:e.pinned": compact });
+  for (const model of [presentation, structuredClone(resolved), JSON.parse(JSON.stringify(resolved))]) {
+    expect(drawMeasured([], model)).toMatchObject({ "occurrence:e.long": full, "occurrence:e.store": full, "occurrence:e.pinned": compact });
+  }
   expect(drawMeasured([occurrenceRef("e.group")])).toMatchObject({ "occurrence:e.store": full, "occurrence:e.pinned": compact });
+});
+
+it("preserves visible long-body text and a shared height, even after folding its group", async () => {
+  const body = Array.from({ length: 24 }, (_, index) => `Full description line ${index + 1}`).join("\n");
+  const { document, view, presentation } = convertR7Scene({
+    schema: "r7-scene/1", id: "uniform-height", links: [],
+    zones: [{ id: "group", title: "Group", x: 0, y: 0, w: 560, h: 460 }],
+    cards: [
+      { id: "long", zone: "group", title: "Long", body, x: 40, y: 170 },
+      { id: "store", title: "Store", x: 600, y: 0 },
+      { id: "archive", title: "Archive", x: 1100, y: 0 },
+    ],
+  });
+  const graph = { links: [], cards: [
+    { id: "group", type: "node", title: "Group" },
+    { id: "long", type: "node", title: "Long", body, parent: "group" },
+    { id: "store", type: "node", title: "Store" },
+    { id: "archive", type: "node", title: "Archive" },
+  ] };
+  for (const width of [1440, 390]) {
+    const drawAtlas = (collapsed: string[]) => planView(graph, {
+      ...options, layout: "architecture", notation: "atlas", containerWidth: width, collapsed,
+    });
+    const open = await drawAtlas([]);
+    const atlasSize = open.facts.boxes.find(box => box.id === "long")!.rect;
+    expect(atlasSize.width).toBe(460);
+    expect(atlasSize.height).toBeGreaterThan(200);
+    expect(flat(open.root).filter(node => node.attrs["data-slot"] === "body").map(node => node.content).join("\n")).toBe(body);
+    for (const plan of [open, await drawAtlas(["group"])]) {
+      for (const id of ["store", "archive"]) expect(plan.facts.boxes.find(box => box.id === id)!.rect).toMatchObject({ width: 460, height: atlasSize.height });
+    }
+
+    const drawMeasured = (collapsed: ReturnType<typeof occurrenceRef>[]) => renderSceneSvg({
+      document, presentation, collapsed, measureLines: cardLineMeasurer(), targetWidth: width,
+      registry: shippedSceneRegistry, bindings: shippedSceneBindings,
+      view: { ...view, presentation: { ...view.presentation, anatomy: "v2" } },
+    });
+    const measured = drawMeasured([]);
+    const size = measured.scene.nodes.find(node => node.occurrence === "occurrence:e.long")!.rect;
+    expect(size.width).toBe(460);
+    if (width === 1440) {
+      expect(size.height).toBe(200);
+      expect([...measured.svg.matchAll(/>(Full description line[^<]*)<\/text>/g)].map((match) => match[1]))
+        .toEqual(["Full description line 1", "Full description line 2", "Full description line…"]);
+    } else {
+      expect(size.height).toBeGreaterThan(200);
+      for (const line of body.split("\n")) expect(measured.svg).toContain(`>${line}</text>`);
+    }
+    for (const { scene } of [measured, drawMeasured([occurrenceRef("e.group")])]) {
+      for (const id of ["store", "archive"]) expect(scene.nodes.find(node => node.occurrence === `occurrence:e.${id}`)!.rect).toMatchObject({ width: 460, height: size.height });
+    }
+  }
+});
+
+it.each(["measured", "atlas"] as const)("keeps four complete body lines inside promoted %s cards at 390 px", async (engine) => {
+  const title = "Desk";
+  const body = ["Line one", "Line two", "Line three", "Line four"];
+  const trigger = "Coordination interservices des demandes urgentes";
+  for (const folded of [false, true]) {
+    let height: number;
+    let lines: { text: string | undefined; y: number; size: number }[];
+    if (engine === "atlas") {
+      const plan = await planView({ links: [], cards: [
+        { id: "group", type: "node", title: "Group" },
+        { id: "trigger", type: "node", parent: "group", title: trigger },
+        { id: "desk", type: "node", title, body: body.join("\n"), marker: { kind: "icon", name: "api" } },
+        { id: "store", type: "node", title: "Store" },
+      ] }, { ...options, layout: "architecture", notation: "atlas", containerWidth: 390, collapsed: folded ? ["group"] : [] });
+      const box = (id: string) => plan.facts.boxes.find(card => card.id === id)!.rect;
+      expect(box("desk").width).toBe(460);
+      height = box("desk").height;
+      for (const id of folded ? ["store"] : ["store", "trigger"]) {
+        expect(box(id)).toMatchObject({ width: 460, height });
+      }
+      const desk = flat(plan.root).find(node => node.attrs["data-card"] === "desk")!;
+      lines = flat(desk).filter(node => node.attrs["data-slot"] === "body").map(node => ({
+        text: node.content, y: Number(node.attrs.y), size: Number(node.attrs["font-size"]),
+      }));
+    } else {
+      const { document, view, presentation } = convertR7Scene({
+        schema: "r7-scene/1", id: "uniform-band", links: [],
+        zones: [{ id: "group", title: "Group", x: 0, y: 0, w: 560, h: 460 }],
+        cards: [
+          { id: "trigger", zone: "group", title: trigger, x: 40, y: 170 },
+          { id: "desk", title, body: body.join("\n"), icon: "api", x: 600, y: 0 },
+          { id: "store", title: "Store", x: 1100, y: 0 },
+        ],
+      });
+      const { scene, svg } = renderSceneSvg({
+        document, presentation, collapsed: folded ? [occurrenceRef("e.group")] : [],
+        measureLines: cardLineMeasurer(), targetWidth: 390,
+        registry: shippedSceneRegistry, bindings: shippedSceneBindings,
+        view: { ...view, presentation: { ...view.presentation, anatomy: "v2" } },
+      });
+      const box = (id: string) => scene.nodes.find(node => node.occurrence === `occurrence:e.${id}`)!.rect;
+      expect(box("desk").width).toBe(460);
+      height = box("desk").height;
+      for (const id of folded ? ["store"] : ["store", "trigger"]) {
+        expect(box(id)).toMatchObject({ width: 460, height });
+      }
+      lines = [...svg.matchAll(/<text [^>]* y="([^"]+)"[^>]* font-size="([^"]+)"[^>]*>(Line [^<]*)<\/text>/g)]
+        .map(([, y, size, text]) => ({ text, y: Number(y), size: Number(size) }));
+    }
+    expect(lines.map(line => line.text)).toEqual(body);
+    for (const { y, size } of lines) expect(y - baselineOf(0, size) + lineBoxHeight(size)).toBeLessThanOrEqual(height);
+  }
 });
 
 it("clears the committed drawing when the next scene fails to render", () => {

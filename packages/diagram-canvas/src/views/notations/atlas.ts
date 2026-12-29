@@ -218,19 +218,18 @@ function sizeScene(cards: readonly Card[]): ReadonlyMap<string, Card> {
     !isTable(card) && card.pins?.size === undefined && card.pins?.anatomy === undefined &&
     card.pins?.fixed === undefined && card.pins?.band !== true && card.pins?.native !== true &&
     (card.pins?.plain === true || !STEP.has(card.type)));
-  const fits = (card: Card) => {
-    const props = leafProps(card, undefined);
-    const geometry = anatomyCardGeometry(props.anatomy);
-    const { box, diagnostics } = layoutCard(props, cardMeasure);
-    return box.width === geometry.width && box.height === geometry.height &&
-      !diagnostics.some(diagnostic => diagnostic.code === "card-overflow");
-  };
-  if (leaves.every(card => fits(own(card)))) return new Map();
-  const { width, height } = anatomyCardGeometry("v1");
-  return new Map(leaves.map(card => {
-    const full = { ...card, pins: { ...own(card).pins, anatomy: "v1", size: { width, height } } };
-    return [card.id, fits(full) ? full : { ...full, pins: { ...full.pins, completeText: false } }];
-  }));
+  const compact = anatomyCardGeometry("v2");
+  const original = leaves.map(own);
+  const layouts = original.map(card => layoutCard(leafProps(card, undefined), cardMeasure));
+  if (layouts.every(({ box, diagnostics }) => box.width === compact.width && box.height === compact.height &&
+    !diagnostics.some(diagnostic => diagnostic.code === "card-overflow"))) return new Map();
+  const geometry = anatomyCardGeometry("v1");
+  const full = original.map(card => ({ ...card, pins: { ...card.pins, anatomy: "v1" } }));
+  const height = full.reduce<number>((max, card) => pin(card, "completeText") === true
+    ? Math.max(max, layoutCard(leafProps(card, undefined), cardMeasure).box.height)
+    : max, geometry.height);
+  const size = { width: geometry.width, height };
+  return new Map(full.map(card => [card.id, { ...card, pins: { ...card.pins, size } }]));
 }
 
 const atlasAdapter: NotationAdapter = {

@@ -322,7 +322,8 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
   const withViewAnatomy = <T extends { readonly anatomy?: DiagramAnatomy; readonly align?: "left" | "center" }>(id: string, entry: T): T => {
     const anatomy = diagramAnatomyOf(presentation, view, id);
     const resolved = entry.anatomy === undefined && anatomy === "v2"
-      ? { ...entry, anatomy, [inheritedAnatomy]: true } : entry;
+      ? { ...entry, anatomy, ...(view?.presentation.entityAnatomy?.[id] === undefined && { [inheritedAnatomy]: true }) }
+      : entry;
     // View-level centring applies only when explicitly requested on compact v2 anatomy.
     if (resolved.anatomy !== "v2" && resolved.align === "center") {
       const { align: _ignored, ...rest } = resolved;
