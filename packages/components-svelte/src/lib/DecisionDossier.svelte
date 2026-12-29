@@ -1,6 +1,5 @@
 <script lang="ts" module>
   import {
-    createDossierVisualRegistry,
     type DossierAnswerIntent,
     type DossierDocument,
     type DossierLabels,
@@ -9,16 +8,8 @@
   } from "@sentropic/diagram-canvas/decision-dossier";
   import type { Component } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
-  import AreaChart from "./AreaChart.svelte";
-  import BarChart from "./BarChart.svelte";
-  import DecisionDossierChart from "./DecisionDossierChart.svelte";
-  import DecisionDossierDiagram from "./DecisionDossierDiagram.svelte";
-  import DecisionDossierImage from "./DecisionDossierImage.svelte";
-  import DecisionDossierSlot from "./DecisionDossierSlot.svelte";
-  import DonutChart from "./DonutChart.svelte";
-  import LineChart from "./LineChart.svelte";
-  import StackedBarChart from "./StackedBarChart.svelte";
   import type { DossierComponentMap, DossierVisualProps } from "./decision-dossier.js";
+  import { BUILT_IN_CHARTS, BUILT_IN_VISUALS } from "./DecisionDossierRegistry.js";
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   type DossierVisualRenderer = Component<DossierVisualProps<any>>;
@@ -54,19 +45,7 @@
     class?: string;
   };
 
-  const BUILT_IN_VISUALS = createDossierVisualRegistry<DossierVisualRenderer>({
-    diagram: DecisionDossierDiagram,
-    chart: DecisionDossierChart,
-    image: DecisionDossierImage,
-    component: DecisionDossierSlot,
-  });
-  const BUILT_IN_CHARTS: DossierComponentMap = {
-    area: AreaChart,
-    bar: BarChart,
-    donut: DonutChart,
-    line: LineChart,
-    "stacked-bar": StackedBarChart,
-  };
+
 </script>
 
 <script lang="ts">

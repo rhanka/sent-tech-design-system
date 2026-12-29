@@ -1,0 +1,62 @@
+import { readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
+import { check, prepare } from './check.mjs'
+import { dataTag, defaultSettings, digest, formatVersion, jsonForHtml, manifestTag, metadata,
+  pageBody, pageEnd, pageHead, pageLimit, scriptEnd, scriptTag, settingValues, styleEnd, styleTag } from './page.mjs'
+import schema from './DecisionDossier.v2.json' with { type: 'json' }
+import { verify } from './verify.mjs'
+
+export { check, schema, verify }
+
+let renderer
+
+export class DossierError extends Error {
+  constructor(result) {
+    super(result.refusals[0].message)
+    this.name = 'DossierError'
+    this.result = result
+  }
+}
+
+function settingsFor(options) {
+  if (!options || typeof options !== 'object' || Array.isArray(options)) throw new TypeError('Provide build options as an object.')
+  const settings = { ...defaultSettings }
+  for (const [key, value] of Object.entries(options)) {
+    if (!Object.hasOwn(settingValues, key) || !settingValues[key].includes(value)) {
+      throw new TypeError(`Invalid build option ${key}.`)
+    }
+    settings[key] = value
+  }
+  return settings
+}
+
+function readRenderer() {
+  const packed = readFileSync(new URL('./dist/renderer.json.gz', import.meta.url))
+  const bundle = JSON.parse(gunzipSync(packed, { maxOutputLength: pageLimit }))
+  if (metadata.scriptDigest !== digest(bundle.script) || metadata.styleDigest !== digest(bundle.style)) {
+    throw new Error('The installed renderer has changed. Reinstall the decision-dossier package.')
+  }
+  return bundle
+}
+
+export async function build(input, options = {}) {
+  return (await buildResult(input, options)).html
+}
+
+export async function buildResult(input, options = {}) {
+  const settings = settingsFor(options)
+  const { result, envelope, serialized } = await prepare(input)
+  if (!result.ok) throw new DossierError(result)
+  renderer ??= readRenderer()
+  const html = pageHead(envelope.root.document.title, settings) +
+    styleTag + renderer.style + styleEnd + pageBody +
+    dataTag + jsonForHtml({ envelope, settings }) + scriptEnd + scriptTag + renderer.script + scriptEnd
+  const manifest = {
+    formatVersion, moduleVersion: metadata.moduleVersion, dsVersions: metadata.dsVersions,
+    component: metadata.component, contentDigest: digest(html + pageEnd), sourceDigest: digest(serialized),
+  }
+  const output = html + manifestTag + jsonForHtml(manifest) + scriptEnd + pageEnd
+  const verification = verify(output)
+  if (!verification.ok) throw new DossierError({ ...verification, warnings: result.warnings })
+  return { html: output, warnings: result.warnings }
+}

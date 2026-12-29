@@ -1,0 +1,572 @@
+{
+  "$defs": {
+    "annex": {
+      "description": "Supporting material.",
+      "properties": {
+        "body": {
+          "$ref": "#/$defs/body"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "const": "annex"
+        },
+        "title": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string",
+          "x-advice-maxLength": 120
+        },
+        "visuals": {
+          "items": {
+            "$ref": "#/$defs/visual"
+          },
+          "maxItems": 8,
+          "minItems": 0,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "title"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "body": {
+      "description": "Paragraphs, lists, strong emphasis and inline code.",
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string",
+      "x-advice-maxLength": 4000
+    },
+    "card": {
+      "properties": {
+        "body": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string",
+          "x-advice-maxLength": 180
+        },
+        "container": {
+          "type": "boolean"
+        },
+        "detail": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string",
+          "x-advice-maxLength": 160
+        },
+        "footer": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string",
+          "x-advice-maxLength": 80
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kicker": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string",
+          "x-advice-maxLength": 36
+        },
+        "parent": {
+          "$ref": "#/$defs/id"
+        },
+        "subtitle": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string",
+          "x-advice-maxLength": 96
+        },
+        "title": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string",
+          "x-advice-maxLength": 96
+        },
+        "type": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string",
+          "x-advice-maxLength": 48
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "type"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "component": {
+      "description": "A2UI v0.9.1 DecisionDossier component object.",
+      "properties": {
+        "component": {
+          "const": "DecisionDossier"
+        },
+        "document": {
+          "$ref": "#/$defs/document"
+        },
+        "id": {
+          "const": "root"
+        }
+      },
+      "required": [
+        "component",
+        "document",
+        "id"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "x-sentropic": {
+        "contract": "2.0",
+        "engine": "core",
+        "events": [
+          "choose-option",
+          "comment",
+          "submit-answer"
+        ]
+      }
+    },
+    "context": {
+      "description": "Opening context.",
+      "properties": {
+        "body": {
+          "$ref": "#/$defs/body"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "const": "context"
+        },
+        "visuals": {
+          "items": {
+            "$ref": "#/$defs/visual"
+          },
+          "maxItems": 8,
+          "minItems": 0,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "document": {
+      "description": "Native dossier document. ref identifies the dossier and cursor identifies its round.",
+      "properties": {
+        "annexes": {
+          "items": {
+            "$ref": "#/$defs/annex"
+          },
+          "maxItems": 24,
+          "minItems": 0,
+          "type": "array"
+        },
+        "context": {
+          "$ref": "#/$defs/context"
+        },
+        "cursor": {
+          "$ref": "#/$defs/id"
+        },
+        "questions": {
+          "items": {
+            "$ref": "#/$defs/question"
+          },
+          "maxItems": 24,
+          "minItems": 1,
+          "type": "array"
+        },
+        "ref": {
+          "$ref": "#/$defs/id"
+        },
+        "subject": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string",
+          "x-advice-maxLength": 800
+        },
+        "title": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string",
+          "x-advice-maxLength": 160
+        }
+      },
+      "required": [
+        "context",
+        "cursor",
+        "questions",
+        "ref",
+        "title"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "drawing": {
+      "description": "Foldable native diagram.",
+      "properties": {
+        "component": {
+          "const": "DiagramView"
+        },
+        "data": {
+          "$ref": "#/$defs/drawingData"
+        }
+      }
+    },
+    "drawingData": {
+      "properties": {
+        "layout": {
+          "enum": [
+            "architecture",
+            "workflow"
+          ]
+        },
+        "notation": {
+          "enum": [
+            "archimate",
+            "atlas",
+            "simple"
+          ]
+        },
+        "scene": {
+          "$ref": "#/$defs/scene"
+        },
+        "textAlternative": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string",
+          "x-advice-maxLength": 1600
+        },
+        "title": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string",
+          "x-advice-maxLength": 120
+        }
+      },
+      "required": [
+        "layout",
+        "notation",
+        "scene",
+        "textAlternative",
+        "title"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "id": {
+      "description": "Stable identifier. Block and visual IDs are unique across the dossier.",
+      "maxLength": 96,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+      "type": "string"
+    },
+    "image": {
+      "description": "Embedded raster image.",
+      "properties": {
+        "component": {
+          "const": "Image"
+        },
+        "data": {
+          "$ref": "#/$defs/imageData"
+        }
+      }
+    },
+    "imageData": {
+      "properties": {
+        "alt": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string",
+          "x-advice-maxLength": 400
+        },
+        "height": {
+          "maximum": 4096,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "src": {
+          "description": "Padded base64 raster data URL. Image bytes must match the declared media type.",
+          "pattern": "^data:image/(png|jpeg|gif|webp|avif);base64,[A-Za-z0-9+/]+={0,2}$",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string",
+          "x-advice-maxLength": 120
+        },
+        "width": {
+          "maximum": 4096,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "alt",
+        "src"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "link": {
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/id"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "description": "Use a short label for the arrow.",
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string",
+          "x-advice-maxLength": 48,
+          "x-advice-maxWords": 3
+        },
+        "to": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string",
+          "x-advice-maxLength": 48
+        }
+      },
+      "required": [
+        "from",
+        "id",
+        "label",
+        "to",
+        "type"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "option": {
+      "description": "One choice and its consequence.",
+      "properties": {
+        "body": {
+          "$ref": "#/$defs/body"
+        },
+        "consequence": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string",
+          "x-advice-maxLength": 1200
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "const": "option"
+        },
+        "label": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string",
+          "x-advice-maxLength": 120
+        },
+        "visuals": {
+          "items": {
+            "$ref": "#/$defs/visual"
+          },
+          "maxItems": 8,
+          "minItems": 0,
+          "type": "array"
+        }
+      },
+      "required": [
+        "consequence",
+        "id",
+        "kind",
+        "label"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "question": {
+      "description": "One decision.",
+      "properties": {
+        "body": {
+          "$ref": "#/$defs/body"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "const": "question"
+        },
+        "options": {
+          "items": {
+            "$ref": "#/$defs/option"
+          },
+          "maxItems": 4,
+          "minItems": 2,
+          "type": "array"
+        },
+        "question": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string",
+          "x-advice-maxLength": 240
+        },
+        "recommendation": {
+          "description": "Explain the recommendation. The ID must identify an option in this question.",
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string",
+          "x-advice-maxLength": 1200
+        },
+        "recommendedOptionId": {
+          "$ref": "#/$defs/id"
+        },
+        "shortTitle": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string",
+          "x-advice-maxLength": 100
+        },
+        "visuals": {
+          "items": {
+            "$ref": "#/$defs/visual"
+          },
+          "maxItems": 8,
+          "minItems": 0,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "options",
+        "question",
+        "recommendation",
+        "recommendedOptionId"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "scene": {
+      "description": "Use at least one parent with children so the drawing can fold. Parent references must be acyclic.",
+      "properties": {
+        "cards": {
+          "items": {
+            "$ref": "#/$defs/card"
+          },
+          "maxItems": 40,
+          "minItems": 2,
+          "type": "array"
+        },
+        "links": {
+          "items": {
+            "$ref": "#/$defs/link"
+          },
+          "maxItems": 80,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "cards",
+        "links"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "x-sentropic": {
+        "maxCardHeight": 124,
+        "maxCardWidth": 285,
+        "maxTitleSize": 20
+      }
+    },
+    "visual": {
+      "description": "Visual evidence associated with a block.",
+      "else": {
+        "$ref": "#/$defs/image"
+      },
+      "if": {
+        "properties": {
+          "component": {
+            "const": "DiagramView"
+          }
+        },
+        "required": [
+          "component"
+        ]
+      },
+      "properties": {
+        "caption": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string",
+          "x-advice-maxLength": 240
+        },
+        "component": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "data": {
+          "type": "object"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "const": "component"
+        }
+      },
+      "required": [
+        "component",
+        "data",
+        "id",
+        "kind"
+      ],
+      "then": {
+        "$ref": "#/$defs/drawing"
+      },
+      "type": "object",
+      "unevaluatedProperties": false
+    }
+  },
+  "$id": "https://design-system.sent-tech.ca/catalogs/elements/v2/components/DecisionDossier.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Sentropic JSON render envelope with the native dossier document.",
+  "properties": {
+    "catalogId": {
+      "const": "https://design-system.sent-tech.ca/catalogs/elements/v2/catalog.json",
+      "description": "Defaults to this renderer’s catalogue."
+    },
+    "contract": {
+      "const": "2.0"
+    },
+    "mode": {
+      "const": "snapshot",
+      "description": "Snapshot is the default."
+    },
+    "root": {
+      "$ref": "#/$defs/component"
+    }
+  },
+  "required": [
+    "contract",
+    "root"
+  ],
+  "title": "Native DecisionDossier render envelope",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-sentropic": {
+    "limitBytes": 1048576
+  }
+}

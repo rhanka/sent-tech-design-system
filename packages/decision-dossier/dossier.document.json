@@ -1,0 +1,270 @@
+{
+  "$id": "urn:engram:decision-dossier:2.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "#/$defs/document",
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+      "maxLength": 96,
+      "description": "Stable identifier. Block and visual IDs are unique across the dossier."
+    },
+    "body": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "Paragraphs, lists, strong emphasis and inline code.",
+      "x-advice-maxLength": 4000
+    },
+    "document": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "$ref": "#/$defs/id"
+        },
+        "cursor": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "x-advice-maxLength": 160
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "x-advice-maxLength": 800
+        },
+        "context": {
+          "$ref": "#/$defs/context"
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/question"
+          },
+          "minItems": 1,
+          "maxItems": 24
+        },
+        "annexes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/annex"
+          },
+          "minItems": 0,
+          "maxItems": 24
+        }
+      },
+      "required": [
+        "ref",
+        "cursor",
+        "title",
+        "context",
+        "questions"
+      ],
+      "unevaluatedProperties": false,
+      "description": "Native dossier document. ref identifies the dossier and cursor identifies its round."
+    },
+    "context": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "const": "context"
+        },
+        "body": {
+          "$ref": "#/$defs/body"
+        },
+        "visuals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/visual"
+          },
+          "minItems": 0,
+          "maxItems": 8
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ],
+      "unevaluatedProperties": false,
+      "description": "Opening context."
+    },
+    "question": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "const": "question"
+        },
+        "body": {
+          "$ref": "#/$defs/body"
+        },
+        "visuals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/visual"
+          },
+          "minItems": 0,
+          "maxItems": 8
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "x-advice-maxLength": 240
+        },
+        "shortTitle": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "x-advice-maxLength": 100
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/option"
+          },
+          "minItems": 2,
+          "maxItems": 4
+        },
+        "recommendedOptionId": {
+          "$ref": "#/$defs/id"
+        },
+        "recommendation": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "Explain the recommendation. The ID must identify an option in this question.",
+          "x-advice-maxLength": 1200
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "question",
+        "options",
+        "recommendedOptionId",
+        "recommendation"
+      ],
+      "unevaluatedProperties": false,
+      "description": "One decision."
+    },
+    "option": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "const": "option"
+        },
+        "body": {
+          "$ref": "#/$defs/body"
+        },
+        "visuals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/visual"
+          },
+          "minItems": 0,
+          "maxItems": 8
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "x-advice-maxLength": 120
+        },
+        "consequence": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "x-advice-maxLength": 1200
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "label",
+        "consequence"
+      ],
+      "unevaluatedProperties": false,
+      "description": "One choice and its consequence."
+    },
+    "annex": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "const": "annex"
+        },
+        "body": {
+          "$ref": "#/$defs/body"
+        },
+        "visuals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/visual"
+          },
+          "minItems": 0,
+          "maxItems": 8
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "x-advice-maxLength": 120
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "title"
+      ],
+      "unevaluatedProperties": false,
+      "description": "Supporting material."
+    },
+    "visual": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "component",
+        "data"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "const": "component"
+        },
+        "component": {
+          "type": "string",
+          "minLength": 1
+        },
+        "caption": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "x-advice-maxLength": 240
+        },
+        "data": {
+          "type": "object"
+        }
+      },
+      "description": "Visual evidence associated with a block."
+    }
+  }
+}
