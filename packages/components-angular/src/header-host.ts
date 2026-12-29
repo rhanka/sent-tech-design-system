@@ -53,6 +53,7 @@ export function bindHeader(header: HTMLElement) {
   let originalPaddingPriority = "";
   let anchorFrame: number | undefined;
   let originalAnchor: { value: string; priority: string } | undefined;
+  let originalBottom: { value: string; priority: string } | undefined;
   let listeners: AbortController | undefined;
   const dialogEscapes = new WeakSet<KeyboardEvent>();
   let addedInert = false;
@@ -217,6 +218,10 @@ export function bindHeader(header: HTMLElement) {
   function restoreAnchoring() {
     if (anchorFrame !== undefined) win.cancelAnimationFrame(anchorFrame);
     anchorFrame = undefined;
+    if (originalBottom) {
+      root.style.setProperty("bottom", originalBottom.value, originalBottom.priority);
+      originalBottom = undefined;
+    }
     if (!originalAnchor) return;
     if (originalAnchor.value) root.style.setProperty("overflow-anchor", originalAnchor.value, originalAnchor.priority);
     else root.style.removeProperty("overflow-anchor");
@@ -225,16 +230,22 @@ export function bindHeader(header: HTMLElement) {
 
   function suppressAnchoring() {
     if (getComputedStyle(root).position === "static") {
-      root.style.bottom = root.style.bottom === "0px" ? "" : "0px";
+      originalBottom ??= {
+        value: root.style.getPropertyValue("bottom"),
+        priority: root.style.getPropertyPriority("bottom"),
+      };
+      const bottom = root.style.bottom === "0px" ? originalBottom.value : "0px";
+      root.style.setProperty("bottom", bottom, originalBottom.priority);
     }
-    if (!win.CSS?.supports("overflow-anchor", "none")) return;
-    // WebKit can still pick an anchor when the iframe viewport and the bar
-    // resize together. Keep anchoring off through the resulting layout.
-    originalAnchor ??= {
-      value: root.style.getPropertyValue("overflow-anchor"),
-      priority: root.style.getPropertyPriority("overflow-anchor"),
-    };
-    root.style.setProperty("overflow-anchor", "none", "important");
+    if (win.CSS?.supports("overflow-anchor", "none")) {
+      // Keep anchoring off while the iframe viewport and bar resize together.
+      originalAnchor ??= {
+        value: root.style.getPropertyValue("overflow-anchor"),
+        priority: root.style.getPropertyPriority("overflow-anchor"),
+      };
+      root.style.setProperty("overflow-anchor", "none", "important");
+    }
+    if (!originalBottom && !originalAnchor) return;
     if (anchorFrame !== undefined) win.cancelAnimationFrame(anchorFrame);
     anchorFrame = win.requestAnimationFrame(() => {
       anchorFrame = win.requestAnimationFrame(restoreAnchoring);
@@ -243,7 +254,8 @@ export function bindHeader(header: HTMLElement) {
 
   function changeView(next: HostView, late: boolean) {
     const wasHosted = hosted;
-    hosted = typeof bridge?.answered === "function" ? bridge.answered() : hosted || next === "collapsed";
+    hosted = Boolean(bridge && (typeof bridge.answered === "function"
+      ? bridge.answered() : hosted || next === "collapsed"));
     if (next === view && hosted === wasHosted) return;
     const active = doc.activeElement;
     const wasInHeader = header.contains(active);
@@ -285,6 +297,8 @@ export function bindHeader(header: HTMLElement) {
       if (nextMode !== mode) {
         mode = nextMode;
         release();
+      }
+      if (!bridge) {
         let initial: HostView = "full";
         if (mode === "auto") {
           try {

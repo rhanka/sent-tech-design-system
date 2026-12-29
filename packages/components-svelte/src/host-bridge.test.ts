@@ -130,6 +130,30 @@ describe("direct host protocol", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it("waits for a shared bridge even if its ready getter fails", async () => {
+    const { win } = frame();
+    vi.stubGlobal("window", win);
+    let view: "pending" | "full" = "pending";
+    let notify: ((view: "pending" | "full") => void) | undefined;
+    const unsubscribe = vi.fn();
+    Object.assign(win, { [Symbol.for(HOST_NS)]: {
+      get ready() { throw new Error("unavailable"); },
+      view: () => view,
+      claim: () => true,
+      release() {},
+      subscribe(fn: typeof notify) { notify = fn; return unsubscribe; },
+    } });
+    const resolved = vi.fn();
+    const ready = hostReady().then(resolved);
+    await Promise.resolve();
+    expect(resolved).not.toHaveBeenCalled();
+    view = "full";
+    notify?.(view);
+    await ready;
+    expect(resolved).toHaveBeenCalledOnce();
+    expect(unsubscribe).toHaveBeenCalledOnce();
+  });
+
   it("does nothing in SSR, at top level and in a nested frame", async () => {
     for (const kind of ["top", "nested"] as const) {
       const { win, mock, actualParent } = frame(kind);

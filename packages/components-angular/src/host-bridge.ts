@@ -127,5 +127,28 @@ export function hostBridge(frame: Window | undefined = typeof window === "undefi
 
 export function hostReady(): Promise<void> {
   const bridge = hostBridge();
-  return bridge.ready instanceof Promise ? bridge.ready : immediately;
+  try {
+    const ready = bridge.ready;
+    if (ready instanceof Promise) return ready;
+  } catch { /* A shared bridge can expose readiness through its view instead. */ }
+  return new Promise((resolve) => {
+    let settled = false;
+    let unsubscribe: (() => void) | undefined;
+    function finish() {
+      settled = true;
+      resolve();
+      try { unsubscribe?.(); } catch { /* The shared bridge owns its listeners. */ }
+      unsubscribe = undefined;
+    }
+    try {
+      if (bridge.view() !== "pending") return finish();
+      unsubscribe = bridge.subscribe((view) => {
+        if (view !== "pending") finish();
+      });
+      // A shared implementation may settle while subscribe is running.
+      if (settled || bridge.view() !== "pending") finish();
+    } catch {
+      finish();
+    }
+  });
 }

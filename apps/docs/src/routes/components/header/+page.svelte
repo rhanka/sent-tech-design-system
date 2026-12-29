@@ -116,6 +116,19 @@
       Un ancêtre transformé ou filtré sert de repère au panneau. Sous 1024 px, dans un lecteur
       compatible, la navigation défile horizontalement. Placez les fenêtres contextuelles
       ancrées dans cette navigation dans la couche supérieure du navigateur.
+      Un clic dans une fenêtre contextuelle rendue par un portail hors du Header est
+      traité comme un clic extérieur au panneau.
+    </p>
+    <p>
+      Si la première barre quitte le document, une autre barre déjà montée peut prendre
+      le relais lors de sa prochaine mise à jour. Dans Svelte, cette mise à jour doit
+      modifier le mode ou la présence de contenu transmis à l’action.
+    </p>
+    <p>
+      <strong>Changements de comportement.</strong> Le contenu enfant s’affiche en dernier
+      dans React et Preact, comme le slot par défaut dans Vue et la projection par défaut
+      dans Angular. Dans Angular, l’attribut <code>id</code> identifie désormais le
+      <code>&lt;header&gt;</code> interne de <code>&lt;st-header&gt;</code>.
     </p>
   </section>
   <section class="docs-section">

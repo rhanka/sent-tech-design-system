@@ -62,3 +62,27 @@ it("folds one persistent Header and recalculates the button from supplied props"
   expect(unsubscribe).toHaveBeenCalledTimes(2);
   expect(release).toHaveBeenCalledTimes(2);
 });
+
+it("lets a mounted Header claim the bridge on update after the first unmounts", () => {
+  let claimed = false;
+  Object.assign(window, { [slot]: {
+    view: () => "collapsed",
+    claim() {
+      if (claimed) return false;
+      claimed = true;
+      return true;
+    },
+    release() { claimed = false; },
+    subscribe: () => () => {},
+  } });
+  const first = render(<Header id="first" actions={<button>First action</button>} />);
+  const second = render(<Header id="second" actions={<button>Second action</button>} />);
+  const header = second.container.querySelector("header")!;
+  expect(trigger()?.getAttribute("aria-controls")).toBe("first");
+  expect(header.dataset.stHeaderView).toBeUndefined();
+
+  first.unmount();
+  second.rerender(<Header id="second" actions={<button>Second action</button>} />);
+  expect(header.dataset.stHeaderView).toBe("collapsed");
+  expect(trigger()?.getAttribute("aria-controls")).toBe("second");
+});
