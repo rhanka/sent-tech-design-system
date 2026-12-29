@@ -6,6 +6,8 @@ The package is distributed under Apache-2.0 and retains the original MIT notice.
 
 For 0.1.1 the two rows for `src/atlas.ts` and `src/canvas.ts` use [stp-games 0.2.180](https://github.com/rhanka/stp-games/tree/ed5b268c07a38759dff9dd933ad10af11d88662d). The private field and method changes come from that revision. All other rows use the original pin above.
 
+For 0.2.0 the rows for `src/renderer.ts`, `src/scene.ts`, `src/types.ts`, `src/scaled.ts`, `src/fluid.ts` and `src/testing.ts` also cover four optional additions reviewed from a later stp-games revision: a picture per model, a `translucent` argument to `still`, the lay shader texts by the testing entry, and `nativePixels`. Without them, every drawing is the same.
+
 | Package source | Pinned stp-games source | Git blob | Adaptation beyond import paths and comments |
 | --- | --- | --- | --- |
 | `src/atlas.ts` | `src/gl/atlas.ts` | `f05f69fef09be9d2bc4f06fe9845c5c10aa00309` | Optional font fallbacks. |
