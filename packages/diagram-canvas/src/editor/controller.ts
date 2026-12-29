@@ -3,7 +3,7 @@ import type { OccurrenceRef, Point, ProfileId, ViewRef } from "@sentropic/diagra
 import type { ViewPlan } from "../views/index.js";
 import { viewParts, visibleFocus, worldPoint } from "./scene/view-parts.js";
 export { viewportFor, type SurfaceMetrics, type ViewPart } from "./scene/view-parts.js";
-import { isBpmnView, matchesView, sourceForView, type DiagramViewProps } from "../views/host.js";
+import { drawing, isBpmnView, matchesView, sourceForView, type DiagramViewProps } from "../views/host.js";
 import { bpmnReadOnly } from "../views/labels.js";
 import {
   EDITOR_ACTIONS, checkPackProfile, type EditorAction, type EditorAttachInput, type EditorDecision,
@@ -20,6 +20,7 @@ import { r7Pack } from "./packs/r7/index.js";
 import { localizedName, reason, refuse, Refusal } from "./messages.js";
 import { context, execute, kinds, permission, targets, type ViewAction } from "./actions.js";
 import { openTools } from "./tools.js";
+import { choices } from "./view-choices.js";
 export type { ToolPanel } from "./tools.js";
 export type { EditorExitReason };
 export type { ViewAction };
@@ -94,7 +95,7 @@ export class ViewController {
   private transientSummary: boolean | undefined;
   private readonly viewId: ViewRef;
   private connection: { type: string; from: OccurrenceRef; pointerId?: number | undefined } | undefined;
-  private moving: { ids: readonly OccurrenceRef[]; start: Point; pointerId: number } | undefined;
+  private moving: { ids: readonly OccurrenceRef[]; start: Point; pointerId: number; boxes: ReturnType<ViewController["computedBoxes"]> } | undefined;
 
   private constructor(private readonly input: ViewAttachInput, private raw: string | null, private journal: JournalV2) {
     this.binding = input.binding;
@@ -277,7 +278,18 @@ export class ViewController {
 
   perform(action: ViewAction): EditorDecision {
     return this.commit(permission(action), action, () => execute(this.project, this.viewId, this.input.pack,
-      this.binding.actor, this.head.sequence + 1, action));
+      this.binding.actor, this.head.sequence + 1, action,
+      action.kind === "move" ? this.moving?.boxes ?? this.computedBoxes() : undefined));
+  }
+
+  viewChoices() { return choices(this.project, this.viewId, this.locale); }
+
+  private computedBoxes() {
+    if (this.project.settings[this.viewId]!.layout === "architecture") return;
+    const source = sourceForView(this.project, this.viewId);
+    const plan = drawing({ ...source, authored: { ...source.authored, summary: false } },
+      { title: "", prefix: "placement-", collapsed: [], ...(this.locale && { locale: this.locale }) });
+    return new Map(plan.facts.boxes.map(box => [box.id, box.rect]));
   }
 
   nudge(id: OccurrenceRef, key: "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown") {
@@ -343,7 +355,7 @@ export class ViewController {
       this.guard("move");
       if (this.moving || this.connection) refuse("busy-gesture");
       if (!ids.length || ids.some(id => !this.project.views[this.viewId]!.entityOccurrences[id])) refuse("missing");
-      this.moving = { ids: [...ids], pointerId, start: this.toWorld(point) };
+      this.moving = { ids: [...ids], pointerId, start: this.toWorld(point), boxes: this.computedBoxes() };
       return { status: "started" } as const;
     } catch (error) { return this.failure(error); }
   }
@@ -363,7 +375,8 @@ export class ViewController {
     try {
       this.guard("move");
       const action = this.moveRequest(pointerId, point);
-      const { project } = execute(this.project, this.viewId, this.input.pack, this.binding.actor, this.head.sequence + 1, action);
+      const { project } = execute(this.project, this.viewId, this.input.pack, this.binding.actor, this.head.sequence + 1,
+        action, this.moving?.boxes);
       // execute checks each translated coordinate. The full retained-state
       // and pack checks run on release, never on every pointer sample.
       return { status: "preview" as const, scene: { ...sourceForView(cloneEditorValue(project), this.viewId), closed: this.collapsed } };

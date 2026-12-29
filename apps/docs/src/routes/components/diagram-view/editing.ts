@@ -69,7 +69,7 @@ export function editableView(project: Project, locale: string, storage: EditorSt
   const binding: ViewBinding = {
     project, activeViewId, actor: "editor", projectId: project.projectId, documentId: project.document.documentId,
     profile: project.profile, packVersion: atlas ? "r7-pack/1" : "archimate-pack/1", coverage: "complete", storage,
-    allowedActions: ["select", "move", "add", "connect", "edit-label", "retype", "remove", "fold", "undo", "redo"],
+    allowedActions: ["select", "move", "add", "connect", "edit-label", "retype", "remove", "fold", "undo", "redo", "set-layout", "set-notation"],
   };
   return {
     scene: sourceForView(project, activeViewId), prefix: "library-", title: atlas ? "Atlas" : "ArchiMate", locale,

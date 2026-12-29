@@ -739,6 +739,23 @@ export class EditorTools {
         hint ||= controls("edit-label") || controls("retype") || controls("remove");
       } else hint = t("Select an element to edit it.", "Sélectionnez un élément à modifier.");
     }
+    if (!confirm && (allowed("set-layout") || allowed("set-notation"))) {
+      const state = this.snapshot.project.settings[this.viewId]!;
+      const { layouts, notations } = editor.viewChoices();
+      if (allowed("set-layout")) field("layout", t("Layout", "Disposition"), state.layout, value => {
+        const option = layouts.find(option => option.value === value);
+        if (!option) return;
+        this.result(editor.perform({ kind: "set-layout", layout: option.value }));
+        this.focus = '[data-field="layout"] select';
+      }, layouts.map(option => ({ value: option.value, disabled: this.saving || !!option.reason,
+        label: option.reason ? option.label + " · " + option.reason.message : option.label })));
+      if (allowed("set-notation")) field("notation", t("Notation", "Notation"), state.notation, value => {
+        const option = notations.find(option => option.value === value);
+        if (!option) return;
+        this.result(editor.perform({ kind: "set-notation", notation: option.value }));
+        this.focus = '[data-field="notation"] select';
+      }, notations.map(option => ({ ...option, disabled: this.saving })));
+    }
     const status = this.saving ? t("Saving…", "Enregistrement…")
       : confirm ? t("Save changes before closing?", "Enregistrer avant de fermer ?") : this.message ||
       (dirty ? t("Unsaved changes", "Modifications en attente") : t("Editing", "Modification en cours"));
