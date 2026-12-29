@@ -1,5 +1,11 @@
 const example = {
-  ref: "decision:atlas",
+  kind: "report",
+  schemaVersion: 2,
+  ref: "report:atlas-labels",
+  sources: [],
+  citations: [],
+  annexes: [],
+  evidenceGroups: [],
   subject: "Arrow labels",
   hash: "draft:atlas",
   cursor: "draft:1",
