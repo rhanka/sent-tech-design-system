@@ -3,6 +3,7 @@
 ## Unreleased — Scene 0.2.0
 
 - `@sentropic/scene` adds four optional features: a picture per baked model, freed with it; a `translucent` argument to `still`; `nativePixels` for subclasses of `ScaledRenderer`; and the shader texts of the still picture, by the `lay` entry, which `testing` re-exports. Without them, drawings are the same.
+- The renderer frees a shared model’s atlas and geometry, or a shared mesh’s geometry, when the last batch using it is removed.
 
 ## Unreleased — Header in hosted pages
 

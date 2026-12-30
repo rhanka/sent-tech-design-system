@@ -362,6 +362,53 @@ describe('a model with a picture', () => {
     expect(named('deleteTexture').map(({ args }) => args[0])).toContain(first);
   });
 
+  it('keeps the picture and buffers of a model until its last still is freed', () => {
+    const shape = (r: Renderer3D) => r.box(0, 0, 0, 1, 1, 1, testTheme.accent);
+    for (const restore of [false, true]) {
+      const { calls, canvas, named, renderer } = setup(true);
+      let shared: ReturnType<Bake> | undefined;
+      const share: Bake = (batches) => (shared ??= pictured(one)(batches));
+      const frame = (first = share, second = share, state = 0) => renderer.frame(flat, (r3) => {
+        r3.begin(camera);
+        r3.still('one', first, shape, first === share);
+        r3.still('two', second, shape, state);
+      });
+      frame();
+      if (restore) {
+        calls.length = 0;
+        canvas.dispatchEvent(new Event('webglcontextrestored'));
+      }
+      const texture = textureOf(calls, one);
+      expect(texture).toBeTruthy();
+      expect(named('texImage2D').filter(({ args }) => args.at(-1) === one)).toHaveLength(1);
+      const geometry = [shared!.vertices, shared!.indices].map((data) => {
+        const upload = calls.findIndex(({ name, args }) => name === 'bufferData' && args[1] === data);
+        expect(upload).toBeGreaterThan(0);
+        return calls.slice(0, upload).findLast(({ name }) => name === 'bindBuffer')!.args[1];
+      });
+      const expectDeletes = (count: number) => {
+        expect(named('deleteTexture').filter(({ args }) => args[0] === texture)).toHaveLength(count);
+        for (const buffer of geometry) expect(named('deleteBuffer').filter(({ args }) => args[0] === buffer)).toHaveLength(count);
+      };
+
+      calls.length = 0;
+      frame(bake); // the first still gets its own model
+      frame(bake, share, 1); // the last still is rebuilt with the same model
+      expectDeletes(0);
+      expect(named('bindTexture').some(({ args }) => args[1] === texture)).toBe(true);
+
+      if (restore) {
+        frame(share, share, 1); // both stills are live at disposal
+        expectDeletes(0);
+      } else {
+        frame(bake, bake, 2);
+        expectDeletes(1);
+      }
+      renderer.dispose();
+      expectDeletes(1);
+    }
+  });
+
   it('draws the same models without a picture, and uploads nothing', () => {
     const drawn = (withPictures: boolean) => {
       const { calls, named, renderer } = setup(true);

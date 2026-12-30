@@ -425,7 +425,6 @@ export class FluidRenderer extends SteppedRenderer {
     const { scene } = this;
     scene.compose();
     const { behind, look, camera } = scene;
-    for (const batch of behind.dropped.splice(0)) if (this.buffers.has(batch)) this.free(batch);
     const fixed = scene.batches.filter((batch) => batch.fixed && batch.count > 0);
     for (const batch of behind.batches) {
       if (batch.count === 0) continue;
@@ -433,6 +432,7 @@ export class FluidRenderer extends SteppedRenderer {
       sent.late = true;
       this.send(batch, sent);
     }
+    for (const batch of behind.dropped.splice(0)) if (this.buffers.has(batch)) this.free(batch);
     const lamps = look!.lamps?.map(({ at, color, reach }) => ({ at: [...at] as const, color: [...color] as const, reach }));
     this.idle = 0;
     this.made = {

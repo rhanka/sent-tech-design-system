@@ -351,16 +351,15 @@ export class SceneRenderer {
     gl.deleteVertexArray(vertexArray);
     gl.deleteBuffer(instances);
     buffers.delete(batch);
-    const { mesh, model } = batch;
-    if (model) {
-      const atlas = atlases.get(model);
-      if (atlas) {
-        gl.deleteTexture(atlas);
-        atlases.delete(model);
-      }
+    const own = batch.mesh ?? batch.model;
+    if (!own) return;
+    for (const other of buffers.keys()) if ((other.mesh ?? other.model) === own) return;
+    const atlas = atlases.get(own);
+    if (atlas) {
+      gl.deleteTexture(atlas);
+      atlases.delete(own);
     }
-    const own = mesh ?? model;
-    const mould = own && moulds.get(own);
+    const mould = moulds.get(own);
     if (!mould) return;
     this.freeMould(mould);
     moulds.delete(own);
@@ -439,17 +438,18 @@ export class SceneRenderer {
     draw(scene);
 
     const { batches, look, camera } = scene;
-    for (const batch of scene.dropped.splice(0)) {
-      if (this.buffers.has(batch)) this.free(batch);
-      this.solids = [];
-      this.shown = null;
-    }
     const eyesMoved = this.eyesMoved(camera?.views ?? []);
     let changed = this.airChanged(look, scene.theme) || eyesMoved;
     for (let i = 0; i < batches.length; i++) {
       const sent = this.sentOf(batches[i]);
       if (keep(batches[i], sent)) sent.late = true;
       changed ||= sent.late;
+    }
+    // A replacement batch can use the same mould as the one it replaces.
+    for (const batch of scene.dropped.splice(0)) {
+      if (this.buffers.has(batch)) this.free(batch);
+      this.solids = [];
+      this.shown = null;
     }
     const { shown } = this;
     return changed || !shown || shown.look !== look || shown.theme !== theme || shown.camera !== (camera !== null);

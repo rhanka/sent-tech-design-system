@@ -25,6 +25,7 @@ const GROUND = 9;
 
 /** Triangles with their own colours and materials, as `bake` of bake.ts writes them. `atlas` is a picture that the renderer binds while the model is drawn, and frees with it. */
 export type Model = Pick<Geometry, 'vertices' | 'indices'> & { atlas?: ImageBitmap };
+/** A model may be shared by several stills. */
 export type Bake = (batches: readonly Batch[]) => Model;
 /**
  * One vertex of a model, 40 bytes: its position, as 3 floats; then, as 4 signed bytes each, its normal and the normal of its shape before
