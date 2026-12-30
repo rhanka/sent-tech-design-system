@@ -307,6 +307,9 @@ function verifyEmittedGraph(chunk, emittedPath, label, { forbidLazyPainters = fa
     throw new Error(`${label} includes unrelated Svelte components: ${outsideDossier.map(([id]) => id).join(", ")}`);
   }
   if (forbidLazyPainters) {
+    if (renderedModules.some(([id]) => /[\\/]diagram-canvas[\\/]dist[\\/](?:layout|views[\\/]layouts)[\\/]dossierPortrait\.js$/.test(id))) {
+      throw new Error("The Focus kit includes decision dossier portrait layout");
+    }
     // This read-only kit never applies a presentation. Keep the catalogue's
     // pinned adapter source out of the base while retaining it for editing.
     if (renderedModules.some(([id]) => normalizePath(id).endsWith("/presentation-pinned-adapter.js"))) {

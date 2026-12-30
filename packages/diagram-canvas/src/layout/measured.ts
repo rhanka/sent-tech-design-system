@@ -6,6 +6,7 @@ import { getProfilePainter } from "../presentation/profilePainters.js";
 import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_LINK_EMPHASIS_STROKE_WIDTH, FIT_PAINT_INSET, PHONE_READING_FLOOR, resolveMinReadableScale } from "../camera.js";
 import { inheritedAnatomy, persistableDiagramPresentation } from "./persistablePresentation.js";
 import { authoredLayout } from "./authoredSupport.js";
+import { portraitRows, restackPortraitGrid, seatPortraitShelves, spansPortraitRow } from "./dossierPortrait.js";
 import { architectureRoutes, arrivalRun, type PortraitCorridorSpec } from "./architectureRoutes.js";
 import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
 /**
@@ -856,6 +857,9 @@ export function layoutMeasured(
   return repaired.status === "laid-out" ? { ...repaired, flowRepairPasses: 1 } : repaired;
 }
 
+// The standalone Focus reader does not use the decision dossier phone plan.
+declare const __ST_FOCUS_DOSSIER__: boolean;
+
 function layoutMeasuredPass(
   document: SemanticDocument,
   options: LayoutOptions,
@@ -904,6 +908,8 @@ function layoutMeasuredPass(
     ? authoredLayout.retainedRects(sourceView, options.authoredGeometry) : undefined;
   if (typeof retained === "string") return refusedLayout([{ code: "document-invalid", path: "authoredGeometry", message: retained }]);
   const narrowCards = !retained && isNarrowLayoutWidth(options.targetWidth);
+  const twoUpPortrait = (typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) &&
+    narrowCards && options.compactPortrait === true && options.phoneKeepsWideCards === true;
   const completeText = narrowCards && options.compactPortrait !== true && !options.architectureLinks;
   const cardWidthOf = (occurrence: OccurrenceRef): number =>
     anatomyCardGeometry(occurrenceAnatomy(occurrence)).width;
@@ -1452,7 +1458,7 @@ function layoutMeasuredPass(
   // here is the same condition on the resolved `hints`.
   const keepColumns = !fixed && isArchimate && hints.keepStageColumns === true;
   const narrowRestackActive =
-    !keepColumns && (archimatePhone
+    !twoUpPortrait && !keepColumns && (archimatePhone
       ? composition?.grids !== undefined && rootOrder.length > 0
       : options.targetWidth <= PHONE_MAX_WIDTH &&
         composition?.grids.root !== undefined &&
@@ -1500,7 +1506,7 @@ function layoutMeasuredPass(
   // archimate@2 phone: the nested staged grids are re-solved single-column too,
   // each scope ordered by its own relation adjacency (a link between two
   // children keeps them neighbours), so no card row overflows the column.
-  if (archimatePhone && composition?.grids !== undefined) {
+  if ((archimatePhone || twoUpPortrait) && composition?.grids !== undefined) {
     const grids = composition.grids;
     const restacked: Record<string, LayoutGrid> = {};
     const childScopeOf = (id: EntityRef, members: ReadonlySet<EntityRef>): EntityRef | undefined => {
@@ -1534,7 +1540,9 @@ function layoutMeasuredPass(
       // tracks before collapsing them, or a child in column 2+ loses its box.
       const tracks = hints.composition?.grids.root.stage_columns;
       const local = grid.stage_columns === "inherit" && Array.isArray(tracks) ? { ...grid, stage_columns: tracks } : grid;
-      restacked[scopeKey] = narrowRestackGridForPhone(local, adjacencyOrder(children));
+      restacked[scopeKey] = twoUpPortrait
+        ? restackPortraitGrid(local, () => adjacencyOrder(children), id => spansPortraitRow(id, placedChildrenOf))
+        : narrowRestackGridForPhone(local, adjacencyOrder(children));
     }
     composition = { ...composition, grids: restacked as typeof composition.grids };
   }
@@ -2267,7 +2275,7 @@ function layoutMeasuredPass(
         // stacks vertically (one per row) so triage sits below intake;
         // LR keeps the two-up narrowCardRows. Wide keeps auto orientation.
         const flowDirection = parseProcessFlowExtension(document)?.direction;
-        if (flowDirection === "TB" || (options.compactPortrait === true && run.items.some(itemHasZone))) {
+        if (flowDirection === "TB" || (!twoUpPortrait && options.compactPortrait === true && run.items.some(itemHasZone))) {
           orientation = "rows";
           shelves = boxes.map((_, index) => [index]);
         } else {
@@ -2281,14 +2289,21 @@ function layoutMeasuredPass(
             : narrowScale;
           const width = arch && !run.items.some(itemHasZone)
             ? Infinity : (options.targetWidth - 2 * FIT_PAINT_INSET) / shelfFloor - chromeWidth;
-          shelves = narrowCardRows(boxes, width, (index) => {
-          const item = run.items[index]!;
-          const leftZone = itemHasZone(item);
-          const rightZone = itemHasZone(run.items[index + 1]!);
-          if (zoneRule && leftZone && rightZone) return zoneGutter;
-          return ("run" in item ? item.gapAfter : undefined)
-            ?? (zoneRule ? (leftZone || rightZone ? rowGaps.zoneX : levelCardX) : baseX);
-          });
+          const gapOf = (index: number) => {
+            const item = run.items[index]!;
+            const leftZone = itemHasZone(item);
+            const rightZone = itemHasZone(run.items[index + 1]!);
+            if (zoneRule && leftZone && rightZone) return zoneGutter;
+            return ("run" in item ? item.gapAfter : undefined)
+              ?? (zoneRule ? (leftZone || rightZone ? rowGaps.zoneX : levelCardX) : baseX);
+          };
+          if (twoUpPortrait) {
+            const spansRow = (item: RunItem) => "run" in item || spansPortraitRow(item.entity, placedChildrenOf);
+            shelves = portraitRows(boxes, index =>
+              spansRow(run.items[index]!) || spansRow(run.items[index + 1]!) ? Infinity : gapOf(index));
+          } else {
+            shelves = narrowCardRows(boxes, width, gapOf);
+          }
         }
       } else if (plannedLevel !== undefined) {
         // H2 F-1 / F-2: seat visible children on the nominal plan's frozen shelves
@@ -2370,7 +2385,7 @@ function layoutMeasuredPass(
         const item = run.items[slot]!;
         return "run" in item ? item.gapAfter : undefined;
       };
-      const seated = seatShelves(
+      const seated = (twoUpPortrait ? seatPortraitShelves : seatShelves)(
         boxes,
         shelves,
         orientation,
@@ -2793,7 +2808,7 @@ function layoutMeasuredPass(
       }
       rootRun = buildLevelRun(undefined, rootOrder);
       sizeRun(rootRun, 0, 0);
-      if (options.compactPortrait === true && composition === undefined) {
+      if (options.compactPortrait === true && !twoUpPortrait && composition === undefined) {
         // DS-1 Portrait 9:16: normalize all stacked top-level zones to the
         // widest zone so every zone shares the exact same left x and width.
         const topZones = rootOrder.filter((id) => kinds.get(id) === "container-expanded");

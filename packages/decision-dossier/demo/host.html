@@ -1,0 +1,83 @@
+<style>
+  .demo-banner, .demo-host, .demo-dialog {
+    font: 1rem/1.5 var(--st-font-sans, system-ui, sans-serif);
+    color: var(--st-semantic-text-primary);
+    background: var(--st-semantic-surface-raised);
+  }
+  .demo-banner, .demo-host {
+    margin: 0;
+    padding: 0.5rem max(0.75rem, calc((100vw - 66rem) / 2));
+    border-bottom: 1px solid var(--st-semantic-border-subtle);
+  }
+  .demo-bar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .demo-banner {
+    font-size: 0.875rem;
+    font-weight: 650;
+  }
+  .demo-host {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+  }
+  .demo-dialog {
+    border: 1px solid var(--st-semantic-border-interactive);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    max-inline-size: min(35rem, calc(100% - 3rem));
+    max-block-size: 85dvh;
+    overflow: auto;
+    overflow-wrap: anywhere;
+  }
+  .demo-dialog::backdrop { background: rgb(0 0 0 / 55%); }
+  .demo-dialog h2 { margin-block: 0 0.75rem; font-size: 1.25rem; }
+  .demo-dialog ul { padding: 0; margin: 0; list-style: none; }
+  .demo-dialog li { padding-block: 0.5rem; border-bottom: 1px solid var(--st-semantic-border-subtle); }
+  .demo-dialog li strong { display: block; text-wrap: balance; }
+  .demo-dialog p { margin-block: 0.25rem; white-space: pre-wrap; }
+  .demo-dialog label, .demo-dialog textarea { display: block; }
+  .demo-dialog textarea { box-sizing: border-box; width: 100%; }
+  .demo-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block-start: 1rem; }
+  .demo-button {
+    padding: 0.4rem 0.75rem;
+    font: inherit;
+    font-weight: 650;
+    border: 1px solid var(--st-semantic-border-interactive);
+    border-radius: 0.375rem;
+    background: var(--st-semantic-surface-default);
+    color: var(--st-semantic-text-primary);
+    cursor: pointer;
+  }
+  .demo-button.primary { background: var(--st-semantic-action-primary); color: var(--st-semantic-action-primaryText); }
+  .demo-button:disabled { opacity: 0.55; cursor: default; }
+  .demo-button:focus-visible { outline: 2px solid var(--st-semantic-border-interactive); outline-offset: 2px; }
+</style>
+<div class="demo-bar">
+  <p class="demo-banner">Exemple : rien ici n'est réel et rien n'est envoyé</p>
+  <section class="demo-host" aria-label="Hôte simulé">
+    <strong>Hôte simulé</strong>
+    <span id="demo-state" role="status">Choisissez une option, puis proposez votre réponse.</span>
+    <button type="button" class="demo-button" id="demo-next" hidden>État suivant</button>
+  </section>
+</div>
+<dialog class="demo-dialog" id="demo-review" aria-labelledby="demo-review-title">
+  <h2 id="demo-review-title">Vérifier la réponse</h2>
+  <ul id="demo-answers"></ul>
+  <p id="demo-note"></p>
+  <div class="demo-actions">
+    <button type="button" class="demo-button" id="demo-back">Retour</button>
+    <button type="button" class="demo-button primary" id="demo-send">Simuler l’envoi</button>
+  </div>
+</dialog>
+<dialog class="demo-dialog" id="demo-comment" aria-labelledby="demo-comment-title">
+  <h2 id="demo-comment-title">Commentaire</h2>
+  <p id="demo-comment-block"></p>
+  <label for="demo-comment-note">Note locale</label>
+  <textarea id="demo-comment-note" rows="4"></textarea>
+  <div class="demo-actions"><button type="button" class="demo-button" id="demo-comment-close">Fermer</button></div>
+</dialog>

@@ -1,0 +1,36 @@
+import { render } from "svelte/server"
+import App from "./App.svelte"
+import Figures from "./Figures.svelte"
+import { drawingFrame, drawingVariant } from "./drawing.js"
+
+export function renderPage(envelope, settings) {
+  const dossier = envelope.root.document
+  const blocks = [dossier.context, ...dossier.questions.flatMap(question => [question, ...question.options]), ...dossier.annexes ?? []]
+  const figures = new Map()
+  const problems = []
+  for (const block of blocks) {
+    for (const visual of block.visuals ?? []) {
+      if (visual.kind === "diagram" || visual.component === "DiagramView") {
+        const variants = []
+        for (const variant of ["wide", "phone"]) {
+          const drawing = drawingVariant(visual, variant)
+          const prefix = "dossier-drawing-" + visual.id + "-" + variant
+          const report = message => problems.push({ id: visual.id, variant, message })
+          try {
+            const frame = drawingFrame(drawing, prefix, settings.locale)
+            for (const problem of frame.problems) report(problem)
+            if (frame.containers.length) {
+              const folded = drawingFrame(drawing, prefix, settings.locale, { collapsed: frame.containers })
+              for (const problem of folded.problems) report("Folded drawing: " + problem)
+            }
+            variants.push({ variant, drawing, frame })
+          } catch (error) {
+            report(error.message)
+          }
+        }
+        figures.set(visual.id, "<div>" + render(Figures, { props: { visual, variants, locale: settings.locale } }).body + "</div>")
+      }
+    }
+  }
+  return { problems, markup: problems.length ? "" : render(App, { props: { dossier, ...settings, figures } }).body }
+}

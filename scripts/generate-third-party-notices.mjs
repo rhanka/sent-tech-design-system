@@ -437,15 +437,18 @@ function renderVendored(rootDir, findings, upstreamVersions, { scanners, hasNote
   return out;
 }
 
-function renderInstalled(rootDir, closure) {
+function renderInstalled(rootDir, closure, bundledInDist) {
   const out = [];
   out.push("## 2. Dépendances installées avec ce paquet");
   out.push("");
   if (closure.packages.length === 0) {
-    out.push(
+    out.push(...(bundledInDist ? [
+      "Aucune dépendance d'exécution tierce à installer. Les copies intégrées",
+      "aux fichiers publiés sont décrites dans la section précédente.",
+    ] : [
       "Aucune. Ce paquet ne déclare aucune dépendance tierce : installer ce paquet",
       "n'installe aucun code tiers de notre fait.",
-    );
+    ]));
     out.push("");
     return out;
   }
@@ -524,6 +527,7 @@ export function renderNotices({ rootDir = root, lock, sources, scanners, upstrea
   // readable in scripts/third-party-sources.json.
   const rawNote = sources.notes?.[manifest.name] ?? null;
   const note = Array.isArray(rawNote) ? rawNote.join("\n") : rawNote;
+  const bundledInDist = bundled.some(({ entry }) => entry.distFiles && (entry.for ?? []).includes(manifest.name));
 
   const out = [];
   out.push(
@@ -535,10 +539,16 @@ export function renderNotices({ rootDir = root, lock, sources, scanners, upstrea
     `Licence de ce paquet : **${manifest.license ?? "non déclarée"}** — voir \`LICENSE\`.`,
     "Ce fichier couvre le code **tiers**, et lui seul.",
     "",
-    "Périmètre, littéralement : le code tiers recopié dans ce paquet (§1) et la",
-    "fermeture transitive de ses dépendances d'exécution (§2). Hors périmètre, et",
-    "c'est délibéré : les `peerDependencies`, fournies par le consommateur, et les",
-    "`devDependencies`, qui n'entrent dans aucun tarball.",
+    ...(bundledInDist ? [
+      "Périmètre : le code tiers recopié ou groupé dans ce paquet (§1) et la",
+      "fermeture transitive de ses dépendances d'exécution (§2). Les outils de",
+      "build sont couverts pour les parties qui figurent dans les fichiers publiés.",
+    ] : [
+      "Périmètre, littéralement : le code tiers recopié dans ce paquet (§1) et la",
+      "fermeture transitive de ses dépendances d'exécution (§2). Hors périmètre, et",
+      "c'est délibéré : les `peerDependencies`, fournies par le consommateur, et les",
+      "`devDependencies`, qui n'entrent dans aucun tarball.",
+    ]),
     "",
   );
   out.push(
@@ -573,7 +583,7 @@ export function renderNotices({ rootDir = root, lock, sources, scanners, upstrea
       "",
     );
   }
-  out.push(...renderInstalled(rootDir, closure));
+  out.push(...renderInstalled(rootDir, closure, bundledInDist));
 
   if (closure.unresolved.length > 0) {
     out.push("## Non résolu");
