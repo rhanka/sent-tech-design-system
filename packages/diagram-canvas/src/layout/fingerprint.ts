@@ -25,7 +25,7 @@ import { DEFAULT_ROUTE_BORDER_CLEARANCE, DEFAULT_ROUTE_SPACING } from "./routeSp
 import { DEFAULT_LAYOUT_METRICS, resolveRowPack, type LayoutMetrics, type LayoutOptions } from "./types.js";
 
 /** Bumped whenever measured placement changes for unchanged inputs. */
-export const LAYOUT_ENGINE_VERSION = "de2.gutter.2";
+export const LAYOUT_ENGINE_VERSION = "de2.gutter.4";
 
 export interface LayoutFingerprintInput {
   readonly options: Pick<LayoutOptions, "collapsed" | "hints" | "metrics" | "presentation" | "rowPack" | "previousOrientation" | "viewId" | "flows" | "flowTokens" | "architectureLinks" | "authoredGeometry">;
@@ -100,6 +100,7 @@ export function layoutFingerprintInputs(input: LayoutFingerprintInput): Readonly
     engine: LAYOUT_ENGINE_VERSION,
     ...(authoredGeometry === undefined ? {} : { authoredGeometry }),
     ...(options.architectureLinks ? { architectureLinks: true } : {}),
+    ...(options.presentation?.edgeLabelWrap === "legacy" ? { edgeLabelWrap: "legacy" } : {}),
     flows: options.flows,
     flowTokens: options.flowTokens,
     fold: [...(options.collapsed ?? [])].map(String).sort(byString),

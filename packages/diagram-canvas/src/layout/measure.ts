@@ -11,6 +11,8 @@ import type { EntityRef, OccurrenceRef } from "@sentropic/diagram-core";
 
 import type { TextRole } from "./types.js";
 
+declare const __ST_FOCUS_DOSSIER__: boolean;
+
 export type { TextRole };
 
 /** Fixed card footprint, card pixels at zoom 1 (M3 §4.6.1). */
@@ -67,6 +69,63 @@ export type LineMeasurer = ((request: MeasureRequest) => LineLayout) & {
   /** @internal Worker measurement batches stop before publishing speculative geometry. */
   readonly checkpoint?: () => void;
 };
+
+const edgeLabelPieces = (text: string) => text.match(/[^\s·/_.-]+[·/_.-]?|[·/_.-]/gu) ?? [];
+
+export function preservesEdgeLabelWords(text: string, lines: readonly string[]): boolean {
+  return edgeLabelPieces(text).join(" ") === lines.flatMap(edgeLabelPieces).join(" ");
+}
+
+/** Enumerate distinct wraps in allocation order. */
+export function edgeLabelWraps(text: string, widths: readonly number[], allocatedLines: number,
+  measure: LineMeasurer, wholeWords: boolean, maxLines = Infinity,
+) {
+  const wraps = new Map<string, LineLayout>();
+  for (const availableWidth of widths) {
+    const request = { text, role: "edge-label" as const, folded: false, availableWidth, allocatedLines };
+    const layout = wholeWords ? measureWholeEdgeLabel(measure, request) : measure(request);
+    const key = layout.lines.join("\n");
+    if (layout.lines.length <= maxLines && !wraps.has(key)) wraps.set(key, layout);
+  }
+  return [...wraps.values()];
+}
+
+/** Keep the measurer's wrap unless it cuts an unbreakable piece. */
+export function measureWholeEdgeLabel(measure: LineMeasurer, request: MeasureRequest): LineLayout {
+  const layout = measure(request);
+  const usable = (candidate: LineLayout) =>
+    Number.isFinite(candidate.width) && preservesEdgeLabelWords(request.text, candidate.lines);
+  if (usable(layout)) return layout;
+  const measureAt = (availableWidth: number) => {
+    const candidate = measure({ ...request, availableWidth });
+    return usable(candidate) ? candidate : undefined;
+  };
+
+  const pieces = edgeLabelPieces(request.text);
+  const measured = pieces.map(text => measure({ ...request, text, availableWidth: Infinity, allocatedLines: 1 }));
+  const longest = measured.reduce((width, piece) => Math.max(width, piece.width), 0);
+  // The standalone reader's pinned measurers report finite advances even
+  // with an unbounded allocation. The fallback probes are for injected hosts.
+  if ((typeof __ST_FOCUS_DOSSIER__ !== "undefined" && __ST_FOCUS_DOSSIER__) || Number.isFinite(longest)) {
+    const width = Math.max(request.availableWidth, longest);
+    // The card bridge scales widths in both directions. Leave one
+    // floating-point tolerance when a piece exactly fills the allocation.
+    return measureAt(width + width * Number.EPSILON * 4) ?? {
+      lines: pieces,
+      width: longest,
+      height: measured.reduce((height, piece) => height + piece.height, 0),
+      overflow: longest > request.availableWidth || pieces.length > request.allocatedLines,
+    };
+  }
+  // Some injected measurers return the allocation as their width. Probe at
+  // finite allocations when they cannot report an unbounded text advance.
+  let width = Math.max(1, Number.isFinite(request.availableWidth) ? request.availableWidth : 1);
+  for (let attempt = 0; attempt < 16; attempt++, width *= 2) {
+    const wrapped = measureAt(width);
+    if (wrapped) return wrapped;
+  }
+  return Number.isFinite(layout.width) ? layout : { ...layout, width: 0 };
+}
 
 /**
  * Scale an injected `LineMeasurer` for the `edge-label` role when a caller

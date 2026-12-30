@@ -1,0 +1,13 @@
+@font-face {
+  font-family: Caprasimo;
+  font-weight: 400;
+  font-display: optional;
+  src: url("../fonts/caprasimo-fr-en.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: Gabarito;
+  font-weight: 700;
+  font-display: optional;
+  src: url("../fonts/gabarito-700-fr-en.woff2") format("woff2");
+}

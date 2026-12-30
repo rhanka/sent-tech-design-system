@@ -1,3 +1,4 @@
+import { segmentDistance } from "../geometry.js";
 /**
  * Fan-in / fan-out comb grouping, trunk gutter selection, track reservation,
  * and orthogonal comb routing (H2-STEP0 §1.4, §4.6, §5.2 H2.7 + Review P2 #4).
@@ -585,8 +586,8 @@ function splitTrunkSegments(horizontal: boolean, trunkCoord: number, joinPositio
   }
   // Sort longest sub-segment first (tie: earliest coordinate), then append full trunk as fallback
   sub.sort((a, b) => {
-    const la = Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y);
-    const lb = Math.hypot(b[1].x - b[0].x, b[1].y - b[0].y);
+    const la = segmentDistance(a[1], a[0]);
+    const lb = segmentDistance(b[1], b[0]);
     if (Math.abs(la - lb) > EPS) return lb - la;
     return (horizontal ? a[0].x - b[0].x : a[0].y - b[0].y);
   });

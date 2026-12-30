@@ -40,11 +40,10 @@
 //   force Node's JIT fallback path instead. That proves the module graph and
 //   export shapes are real and resolvable, but does not exercise the actual
 //   linker step a consumer's build performs.
-// - Only the 19 packages listed below are covered by the tarball-shape and
-//   deep-import checks. The other 5 publishable packages - theme-dsfr,
-//   theme-canada, theme-quebec, theme-latex, codemirror - and apps/* are
-//   untested by those.
-//   THE ONE EXCEPTION is the licensing gate below: it runs over all 24
+// - The tarball-shape and deep-import checks cover the packages listed below.
+//   These checks exclude the standalone themes (DSFR, Canada, Québec, LaTeX
+//   and Games), CodeMirror and apps/*.
+//   The licensing gate below runs over all
 //   publishable packages on every invocation, whatever --workspaces selects,
 //   precisely because the package nobody selected is the one that ships
 //   unlicensed.

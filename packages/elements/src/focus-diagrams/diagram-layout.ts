@@ -603,8 +603,8 @@ export function drawDossierDiagram(
     const overflow = component?.diagnostics ?? [];
     return [...overflow].filter((item) => item.code === "card-overflow" || item.code === "zone-overflow");
   });
-  // A layout slot can miss and still be seated on the final painted path.
-  const painted = new Set<string>(drawing.scene.labels.filter(label => label.onRoute).map(label => label.occurrence));
+  // Paint can seat a missed layout slot on its shaft or on a clear callout.
+  const painted = new Set<string>(drawing.scene.labels.filter(label => label.onRoute || (label.repaired && label.leader)).map(label => label.occurrence));
   const warnings = drawing.result.warnings.filter(warning => {
     if (warning.code === "label-unplaced" && warning.refs.length && warning.refs.every(id => painted.has(id))) return false;
     return layoutFailures.has(warning.code) || warning.code.endsWith("-overflow");

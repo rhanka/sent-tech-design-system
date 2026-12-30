@@ -370,7 +370,8 @@ describe("Co-operation editor", () => {
       expect(box(p, dispatch).y).toBe(i === 3 ? 112 : 96);
       expect(Object.keys(p.document.relations)).toHaveLength(i === 1 ? 4 : 5);
     }
-  });
+    // About 4 s locally, 7 to 10 s on a slow CI runner.
+  }, 20_000);
 
   it("compares stored heads, restages with both pins and recovers from interrupted writes", async () => {
     const store = memory(),

@@ -25,10 +25,10 @@
   },
   "profiles": {
     "generic@1": {
-      "wideExpandedSvg": "sha256:8bd4ea76bdd0da51fc15408770afe45dee63801e53c4fc506b00b47c386aabb4",
-      "wideFoldedSvg": "sha256:8bd4ea76bdd0da51fc15408770afe45dee63801e53c4fc506b00b47c386aabb4",
-      "narrowExpandedSvg": "sha256:1c5d0171208ef970db90d34222334cd8ac3ce9808f1dcc27b8a2c0a2737a7dd5",
-      "narrowFoldedSvg": "sha256:1c5d0171208ef970db90d34222334cd8ac3ce9808f1dcc27b8a2c0a2737a7dd5",
+      "wideExpandedSvg": "sha256:47d37a4b89346f4b884f215042eaed3b5ddaba7a4b915503ceaaad0ef80fd33c",
+      "wideFoldedSvg": "sha256:47d37a4b89346f4b884f215042eaed3b5ddaba7a4b915503ceaaad0ef80fd33c",
+      "narrowExpandedSvg": "sha256:cdef60edd6285c79cc46780d9acd31b5eb43c9b35dcd973794062b6bbd1f51ce",
+      "narrowFoldedSvg": "sha256:cdef60edd6285c79cc46780d9acd31b5eb43c9b35dcd973794062b6bbd1f51ce",
       "views": "sha256:53fc8f10d150f988efa2c91c36b5e0b18cbc2d22cb3d5e02485fa625437e0867"
     },
     "archimate@2": {

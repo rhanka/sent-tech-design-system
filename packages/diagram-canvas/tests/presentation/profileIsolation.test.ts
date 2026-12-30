@@ -30,10 +30,14 @@ const processInput = (document: SemanticDocument) => ({
   presentation: { contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN, entities: {}, legends: {}, categoryTokens: [] },
   measureLines: cardLineMeasurer(), collapsed: [] as never[], targetWidth: 1280,
 });
+// The historical SVGs isolate the painters with the original label wrapping.
+const frozenLabels = <T extends { presentation: object }>(input: T) => ({
+  ...input, presentation: { ...input.presentation, edgeLabelWrap: "legacy" as const },
+});
 const cases: Readonly<Record<string, () => string>> = {
-  "generic@2 owner vue-globale": () => renderSceneSvg(ownerInput("vue-globale", false) as never, { title: "t" }).svg,
-  "generic@2 owner vue-globale folded 390": () => renderSceneSvg({ ...ownerInput("vue-globale", true), targetWidth: 390 } as never, { title: "t" }).svg,
-  "generic@2 h-cond architecture": () => renderSceneSvg(hCondInput("architecture", false) as never, { title: "t" }).svg,
+  "generic@2 owner vue-globale": () => renderSceneSvg(frozenLabels(ownerInput("vue-globale", false)) as never, { title: "t" }).svg,
+  "generic@2 owner vue-globale folded 390": () => renderSceneSvg(frozenLabels({ ...ownerInput("vue-globale", true), targetWidth: 390 }) as never, { title: "t" }).svg,
+  "generic@2 h-cond architecture": () => renderSceneSvg(frozenLabels(hCondInput("architecture", false)) as never, { title: "t" }).svg,
   "process@1 stage fixture 6 (process-card anatomy)": () => renderSceneSvg(processInput(processStageFixture6()) as never, { title: "t" }).svg,
   "process@1 stage fixture 14 (process-card anatomy)": () => renderSceneSvg(processInput(processStageFixture14()) as never, { title: "t" }).svg,
 };
