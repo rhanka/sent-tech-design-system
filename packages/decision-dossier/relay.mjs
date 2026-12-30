@@ -33,12 +33,12 @@ export function relayDecisionPort(port) {
     if (!(name === 'propose' && fields(context, ['ref', 'round', 'answers', 'note'])) &&
         !(name === 'comment' && fields(context, ['block']))) return
     const raw = JSON.stringify({ type: name, ...context })
+    // Already published renderers clear their status before dispatching the intent.
+    if (name === 'propose' && state) replayState()
     if (byteLength(raw) > proposalLimit) {
       document.dispatchEvent(new CustomEvent('st-dossier-relay-refusal', { detail: 'too_large' }))
       return
     }
-    // Already published renderers clear their status before dispatching the intent.
-    if (name === 'propose' && state) replayState()
     port.postMessage(raw)
   }
   function receive(event) {
