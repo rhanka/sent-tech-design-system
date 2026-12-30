@@ -1,0 +1,108 @@
+name: Decision Dossier Publish
+
+# Trusted Publishing uses rhanka/sent-tech-design-system and decision-dossier-publish.yml.
+# See docs/release.md for bootstrapping a new npm package name.
+
+on:
+  push:
+    tags: ["decision-dossier-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      # The committed dist is what gets published: a rebuild must give the same bytes.
+      - name: Verify Decision dossier package
+        run: |
+          npm --workspace @sentropic/decision-dossier run build
+          git diff --exit-code -- packages/decision-dossier
+          npm --workspace @sentropic/decision-dossier test
+
+  release-guard:
+    needs: verify
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/decision-dossier-v')
+    env:
+      RELEASE_BRANCH: ${{ github.event.repository.default_branch }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Verify tag is merged into default branch
+        run: |
+          git fetch origin "${RELEASE_BRANCH}:refs/remotes/origin/${RELEASE_BRANCH}"
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" "origin/${RELEASE_BRANCH}"; then
+            echo "::error::Refusing to publish ${TAG}: ${GITHUB_SHA} is not merged into origin/${RELEASE_BRANCH}."
+            exit 1
+          fi
+      - name: Verify Decision dossier version matches tag
+        run: |
+          EXPECTED="${TAG#decision-dossier-v}"
+          ACTUAL=$(node -p "require('./packages/decision-dossier/package.json').version")
+          if [ "$EXPECTED" != "$ACTUAL" ]; then
+            echo "::error::Tag ${TAG} expects ${EXPECTED} but packages/decision-dossier is ${ACTUAL}."
+            exit 1
+          fi
+          echo "Decision dossier version matches ${EXPECTED}"
+
+  publish:
+    needs: release-guard
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/decision-dossier-v')
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - name: Upgrade npm
+        run: npm install -g npm@11.6.2
+      - name: Try the packed package outside the repository
+        run: |
+          npm pack --workspace @sentropic/decision-dossier --pack-destination "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP"
+          tar xzf sentropic-decision-dossier-*.tgz
+          cd package
+          node cli.mjs check example/greenhouse.json --images example
+          node cli.mjs build example/greenhouse.json "$RUNNER_TEMP/dossier.html" --locale fr
+          node cli.mjs verify "$RUNNER_TEMP/dossier.html"
+      - name: Publish Decision dossier package
+        run: npm publish --workspace @sentropic/decision-dossier --access public --ignore-scripts
+
+  post-publish-check:
+    needs: publish
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/decision-dossier-v')
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - name: Wait for npm propagation
+        run: |
+          VERSION="${TAG#decision-dossier-v}"
+          for attempt in {1..20}; do
+            if npm view "@sentropic/decision-dossier@${VERSION}" version --silent > /dev/null 2>&1; then
+              echo "@sentropic/decision-dossier@${VERSION} is available from npm."
+              exit 0
+            fi
+            echo "Waiting for npm propagation, attempt ${attempt}/20..."
+            sleep 15
+          done
+          echo "::error::Timed out waiting for npm propagation."
+          exit 1

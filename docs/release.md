@@ -13,6 +13,7 @@ Sent Tech Design System releases public npm packages from this private workspace
 - `@sentropic/design-system-theme-dsfr`
 - `@sentropic/design-system-theme-games` (tag `theme-games-v<version>`, via `games-publish.yml`)
 - `@sentropic/design-system-theme-quebec`
+- `@sentropic/decision-dossier` (tag `decision-dossier-v<version>`, via `decision-dossier-publish.yml`)
 - `@sentropic/design-system-theme-latex`
 - `@sentropic/design-system-codemirror`
 - `@sentropic/graph` (tag `graph-v<version>`)
@@ -107,6 +108,15 @@ Register the GitHub Actions trusted publisher for
 Once it is configured, the release tag is `theme-games-v0.1.0` on a default-branch
 commit where `packages/theme-games/package.json` has version `0.1.0`. Confirm
 the workflow's `post-publish-check` and the npm version after publication.
+
+### Decision dossier 2.0.0
+
+The package has no runtime dependency. Its committed `dist` is what is published:
+the workflow rebuilds it and fails when a byte differs. The first publication of
+the name follows the staged bootstrap above with `2.0.0-0` and the `next` tag.
+Then register the trusted publisher for `rhanka/sent-tech-design-system` and
+`decision-dossier-publish.yml` with a blank environment, and push the tag
+`decision-dossier-v2.0.0` on a default-branch commit.
 
 ### Graph 0.6.0
 
