@@ -1,11 +1,49 @@
 import { expect, it } from "vitest";
+import { relationRef } from "@sentropic/diagram-core";
 import { EDITOR_ACTIONS, migrateProject } from "../../src/editor/core/index.js";
 import { planView } from "../../src/views/index.js";
 import { archimateDrawing, atlasDrawing } from "./action-fixture.js";
 import { setup } from "./session-fixture.js";
+import { architecture } from "../../src/views/layouts/architecture.js";
+import { viewLabels } from "../../src/views/labels.js";
+import { archimate } from "../../src/views/notations/archimate.js";
+import { atlas } from "../../src/views/notations/atlas.js";
+import { createBpmn } from "../../src/views/notations/bpmn.js";
+import { simple } from "../../src/views/notations/simple.js";
+import type { RoutedLink } from "../../src/views/model.js";
+import { planScene } from "../../src/views/scene.js";
 
 const options = { title: "Publishing", prefix: "choice-" };
 const allowedActions = EDITOR_ACTIONS;
+
+const french = viewLabels("fr");
+it.each([atlas, archimate(french), createBpmn(undefined, french.openCall), simple])("reserves a straight, labelled connector in $id", adapter => {
+  const graph = {
+    cards: ["source", "target"].map((id, i) => ({ id, type: "task", title: id,
+      authored: { x: i * 396, y: 0, width: 340, height: 176 } })),
+    links: [{ id: "hand-off", from: "source", to: "target", type: "flow", label: "Manuscrit" }],
+  };
+  const input = { ...options, adapter, layout: architecture, labels: french, label: 42 };
+  const reader = planScene(graph, input), editor = planScene(graph, { ...input, editable: true });
+  const [source, target] = editor.facts.boxes;
+  const { points, label } = editor.facts.links[0]!;
+  const seat = label!.box;
+  expect(label!.lines).toEqual(["Manuscrit"]);
+  expect(target!.rect.x).toBeGreaterThan(reader.facts.boxes[1]!.rect.x);
+  expect(points.every(point => point.y === points[0]!.y)).toBe(true);
+  expect(seat.y + seat.height / 2).toBeCloseTo(points[0]!.y);
+  expect(seat.x).toBeGreaterThan(source!.rect.x + source!.rect.width);
+  expect(seat.x + seat.width).toBeLessThan(target!.rect.x);
+});
+
+it("projects a generic directed link as an ArchiMate directed association in the editor", () => {
+  const id = relationRef("hand-off");
+  const route: RoutedLink = { link: { id, from: "source", to: "target", type: "link", authored: { originals: [id],
+    relation: { id, profile: "generic@2", type: "link", endpoints: [], attributes: {} } } },
+  points: [{ x: 0, y: 0 }, { x: 180, y: 0 }] };
+  expect(archimate(french, true).arrows([route]).get(id)?.heads).toHaveLength(1);
+  expect(archimate(french).arrows([route]).get(id)?.heads).toHaveLength(0);
+});
 
 it.each([false, true])("switches notation in one undo step without changing the document or pack (ArchiMate: %s)", async archimate => {
   const { project } = archimate ? { project: archimateDrawing() } : atlasDrawing();

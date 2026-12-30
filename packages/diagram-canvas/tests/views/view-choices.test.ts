@@ -2,7 +2,9 @@ import { createView, occurrenceRef, viewRef, type SemanticDocument } from "@sent
 import { describe, expect, it } from "vitest";
 import { atlasDrawing } from "../editor/action-fixture.js";
 import { setup } from "../editor/session-fixture.js";
+import { distanceToSegment } from "../../src/geometry.js";
 import { layoutNames, missingLayoutData, notationNames } from "../../src/views/choices.js";
+import { drawing } from "../../src/views/host.js";
 import { planView, projectGraph, readBpmn, sourceForView, type DocumentSource, type LayoutId, type NotationId } from "../../src/views/index.js";
 import { erdDocument } from "../../src/views/fixtures/examples.js";
 
@@ -50,6 +52,18 @@ describe.each(layoutIds)("retained %s", layout => {
     if (layout === "file") {
       const anchor = graph.cards.find(card => card.manual)!;
       expect(plan.facts.boxes.find(box => box.id === anchor.id)?.rect).toMatchObject({ x: anchor.manual!.x, y: anchor.manual!.y });
+    }
+    const view = input.view!;
+    const editable = drawing({ ...input, view: { ...view, relationOccurrences: Object.fromEntries(
+      Object.entries(view.relationOccurrences).map(([id, link]) => [id, { ...link, label: "Approval" }]),
+    ) } }, { ...options, containerWidth: 358 }, undefined, false, true, true);
+    expect(editable.facts.boxes.map(box => box.id).sort()).toEqual(graph.cards.map(card => card.id).sort());
+    const labelled = editable.facts.links.filter(link => link.label);
+    if (Object.keys(view.relationOccurrences).length) expect(labelled.length).toBeGreaterThan(0);
+    for (const { label, points } of labelled) {
+      const { x, y, width, height } = label!.box;
+      const middle = { x: x + width / 2, y: y + height / 2 };
+      expect(Math.min(...points.slice(1).map((point, i) => distanceToSegment(middle, points[i]!, point)))).toBeCloseTo(0);
     }
   });
 });
