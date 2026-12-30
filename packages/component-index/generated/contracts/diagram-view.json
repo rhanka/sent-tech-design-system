@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-view",
   "contractSource": "derived",
-  "digest": "sha256:0fe1d2be686da2181d235ea9765016d8060e3c776e3ab6b33779f96ccd357002",
+  "digest": "sha256:0dbe38e62801ee24a15f9bcb66479f7ff114e3c20a6b5818e323751fda87aa1c",
   "entryDigest": "sha256:a4bb70c84ed49272df06596ba0c78c4d6989a6a78e3876edf36514bca0bdd051",
   "format": "component-contract/v1",
   "frameworks": {
@@ -467,6 +467,10 @@
               "kicker": {
                 "type": "string"
               },
+              "manual": {
+                "$ref": "#/$defs/Rect",
+                "description": "Explicit position in a computed layout."
+              },
               "marker": {
                 "anyOf": [
                   {
@@ -651,6 +655,8 @@
                   "add",
                   "connect",
                   "fold",
+                  "set-layout",
+                  "set-notation",
                   "edit-label",
                   "retype",
                   "remove",
@@ -830,6 +836,47 @@
                 "additionalProperties": false,
                 "description": "Explicit opt-in to retained coordinates. Other sources keep computed placement.",
                 "properties": {
+                  "choice": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "editorRendering": {
+                        "const": true
+                      },
+                      "layout": {
+                        "enum": [
+                          "class",
+                          "erd",
+                          "sequence",
+                          "tree",
+                          "timeline",
+                          "workflow",
+                          "dataflow",
+                          "lifecycle",
+                          "architecture",
+                          "file"
+                        ]
+                      },
+                      "manual": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "notation": {
+                        "enum": [
+                          "bpmn",
+                          "simple",
+                          "atlas",
+                          "archimate"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "layout",
+                      "notation"
+                    ],
+                    "type": "object"
+                  },
                   "placement": {
                     "$ref": "#/$defs/DiagramPlacement"
                   },
@@ -1711,6 +1758,9 @@
               },
               "label": {
                 "type": "string"
+              },
+              "messageOrder": {
+                "type": "number"
               },
               "proposed": {
                 "type": "boolean"
@@ -3923,6 +3973,8 @@
                         "add",
                         "connect",
                         "fold",
+                        "set-layout",
+                        "set-notation",
                         "edit-label",
                         "retype",
                         "remove",
@@ -4211,6 +4263,10 @@
                 ],
                 "type": "object"
               },
+              "editorRendering": {
+                "const": true,
+                "description": "Use the editor's layout and notation rules when reading this saved choice."
+              },
               "inactive": {},
               "layout": {
                 "enum": [
@@ -4225,6 +4281,13 @@
                   "architecture",
                   "file"
                 ]
+              },
+              "manual": {
+                "description": "Explicit coordinates in a layout that otherwise computes placement.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
               },
               "notation": {
                 "enum": [
@@ -5159,6 +5222,10 @@
               "kicker": {
                 "type": "string"
               },
+              "manual": {
+                "$ref": "#/$defs/Rect",
+                "description": "Explicit position in a computed layout."
+              },
               "marker": {
                 "anyOf": [
                   {
@@ -5343,6 +5410,8 @@
                   "select",
                   "add",
                   "connect",
+                  "set-layout",
+                  "set-notation",
                   "edit-label",
                   "retype",
                   "remove",
@@ -5522,6 +5591,47 @@
                 "additionalProperties": false,
                 "description": "Explicit opt-in to retained coordinates. Other sources keep computed placement.",
                 "properties": {
+                  "choice": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "editorRendering": {
+                        "const": true
+                      },
+                      "layout": {
+                        "enum": [
+                          "erd",
+                          "sequence",
+                          "class",
+                          "tree",
+                          "timeline",
+                          "workflow",
+                          "dataflow",
+                          "lifecycle",
+                          "architecture",
+                          "file"
+                        ]
+                      },
+                      "manual": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "notation": {
+                        "enum": [
+                          "bpmn",
+                          "simple",
+                          "atlas",
+                          "archimate"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "layout",
+                      "notation"
+                    ],
+                    "type": "object"
+                  },
                   "placement": {
                     "$ref": "#/$defs/DiagramPlacement"
                   },
@@ -6408,6 +6518,9 @@
               },
               "label": {
                 "type": "string"
+              },
+              "messageOrder": {
+                "type": "number"
               },
               "proposed": {
                 "type": "boolean"
@@ -8620,6 +8733,8 @@
                         "select",
                         "add",
                         "connect",
+                        "set-layout",
+                        "set-notation",
                         "edit-label",
                         "retype",
                         "remove",
@@ -8908,6 +9023,10 @@
                 ],
                 "type": "object"
               },
+              "editorRendering": {
+                "const": true,
+                "description": "Use the editor's layout and notation rules when reading this saved choice."
+              },
               "inactive": {},
               "layout": {
                 "enum": [
@@ -8922,6 +9041,13 @@
                   "architecture",
                   "file"
                 ]
+              },
+              "manual": {
+                "description": "Explicit coordinates in a layout that otherwise computes placement.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
               },
               "notation": {
                 "enum": [
@@ -9284,7 +9410,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6b93cf43027e66c54422825c0c6b1864d3ed66c540df7c3f0ff2c2a5bea11455",
+        "declarationDigest": "sha256:4bcea43c3339f57e160341e061e32e9ac46e57191df7d0c9ebff354333c9ffe0",
         "declarationPath": "packages/diagram-canvas/dist/views/host.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DiagramViewProps",
@@ -9732,6 +9858,10 @@
               "kicker": {
                 "type": "string"
               },
+              "manual": {
+                "$ref": "#/$defs/Rect",
+                "description": "Explicit position in a computed layout."
+              },
               "marker": {
                 "anyOf": [
                   {
@@ -9916,6 +10046,8 @@
                   "select",
                   "add",
                   "connect",
+                  "set-layout",
+                  "set-notation",
                   "edit-label",
                   "retype",
                   "remove",
@@ -10095,6 +10227,47 @@
                 "additionalProperties": false,
                 "description": "Explicit opt-in to retained coordinates. Other sources keep computed placement.",
                 "properties": {
+                  "choice": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "editorRendering": {
+                        "const": true
+                      },
+                      "layout": {
+                        "enum": [
+                          "class",
+                          "workflow",
+                          "erd",
+                          "sequence",
+                          "tree",
+                          "timeline",
+                          "dataflow",
+                          "lifecycle",
+                          "architecture",
+                          "file"
+                        ]
+                      },
+                      "manual": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "notation": {
+                        "enum": [
+                          "bpmn",
+                          "simple",
+                          "atlas",
+                          "archimate"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "layout",
+                      "notation"
+                    ],
+                    "type": "object"
+                  },
                   "placement": {
                     "$ref": "#/$defs/DiagramPlacement"
                   },
@@ -10981,6 +11154,9 @@
               },
               "label": {
                 "type": "string"
+              },
+              "messageOrder": {
+                "type": "number"
               },
               "proposed": {
                 "type": "boolean"
@@ -13193,6 +13369,8 @@
                         "select",
                         "add",
                         "connect",
+                        "set-layout",
+                        "set-notation",
                         "edit-label",
                         "retype",
                         "remove",
@@ -13481,6 +13659,10 @@
                 ],
                 "type": "object"
               },
+              "editorRendering": {
+                "const": true,
+                "description": "Use the editor's layout and notation rules when reading this saved choice."
+              },
               "inactive": {},
               "layout": {
                 "enum": [
@@ -13495,6 +13677,13 @@
                   "architecture",
                   "file"
                 ]
+              },
+              "manual": {
+                "description": "Explicit coordinates in a layout that otherwise computes placement.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
               },
               "notation": {
                 "enum": [
@@ -14344,6 +14533,10 @@
               "kicker": {
                 "type": "string"
               },
+              "manual": {
+                "$ref": "#/$defs/Rect",
+                "description": "Explicit position in a computed layout."
+              },
               "marker": {
                 "anyOf": [
                   {
@@ -14528,6 +14721,8 @@
                   "fold",
                   "add",
                   "connect",
+                  "set-layout",
+                  "set-notation",
                   "edit-label",
                   "retype",
                   "remove",
@@ -14707,6 +14902,47 @@
                 "additionalProperties": false,
                 "description": "Explicit opt-in to retained coordinates. Other sources keep computed placement.",
                 "properties": {
+                  "choice": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "editorRendering": {
+                        "const": true
+                      },
+                      "layout": {
+                        "enum": [
+                          "class",
+                          "file",
+                          "erd",
+                          "sequence",
+                          "tree",
+                          "timeline",
+                          "workflow",
+                          "dataflow",
+                          "lifecycle",
+                          "architecture"
+                        ]
+                      },
+                      "manual": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "notation": {
+                        "enum": [
+                          "bpmn",
+                          "simple",
+                          "atlas",
+                          "archimate"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "layout",
+                      "notation"
+                    ],
+                    "type": "object"
+                  },
                   "placement": {
                     "$ref": "#/$defs/DiagramPlacement"
                   },
@@ -15593,6 +15829,9 @@
               },
               "label": {
                 "type": "string"
+              },
+              "messageOrder": {
+                "type": "number"
               },
               "proposed": {
                 "type": "boolean"
@@ -17805,6 +18044,8 @@
                         "fold",
                         "add",
                         "connect",
+                        "set-layout",
+                        "set-notation",
                         "edit-label",
                         "retype",
                         "remove",
@@ -18093,6 +18334,10 @@
                 ],
                 "type": "object"
               },
+              "editorRendering": {
+                "const": true,
+                "description": "Use the editor's layout and notation rules when reading this saved choice."
+              },
               "inactive": {},
               "layout": {
                 "enum": [
@@ -18107,6 +18352,13 @@
                   "lifecycle",
                   "architecture"
                 ]
+              },
+              "manual": {
+                "description": "Explicit coordinates in a layout that otherwise computes placement.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
               },
               "notation": {
                 "enum": [
