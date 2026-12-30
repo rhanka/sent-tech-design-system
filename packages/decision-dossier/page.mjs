@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { gunzipSync } from 'node:zlib'
 import metadata from './dist/renderer-meta.json' with { type: 'json' }
 
 export { metadata }
@@ -16,6 +17,11 @@ export const styleEnd = '</style>\n'
 export const nativeMount = '<div id="dossier" data-component="DecisionDossier">'
 export const nativeMountEnd = '</div>\n'
 export const digest = value => createHash('sha256').update(value).digest('hex')
+export function digestInteractions(encoded) {
+  const packed = Buffer.from(encoded, 'base64')
+  if (packed.toString('base64') !== encoded) throw new Error('Invalid interaction encoding.')
+  return digest(gunzipSync(packed, { maxOutputLength: metadata.interactionsSize }))
+}
 export const jsonForHtml = value => JSON.stringify(value).replaceAll('<', '\\u003c')
 
 export const defaultSettings = { locale: 'en', colorScheme: 'system', theme: 'sent-tech' }

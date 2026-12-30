@@ -1,4 +1,3 @@
-//#region \0rolldown/runtime.js
 var e = Object.defineProperty, t = (e, t, n) => () => {
 	if (n) throw n[0];
 	try {
@@ -24,8 +23,6 @@ function o(e, t) {
 	}
 	return o + n.substring(s);
 }
-//#endregion
-//#region ../../../diagram-views/node_modules/clsx/dist/clsx.mjs
 function s(e) {
 	var t, n, r = "";
 	if (typeof e == "string" || typeof e == "number") r += e;
@@ -46,8 +43,6 @@ var l = Object.prototype.hasOwnProperty, u = () => {};
 function d(e) {
 	return e();
 }
-//#endregion
-//#region ../../../diagram-views/node_modules/svelte/src/internal/shared/attributes.js
 var f = { translate: /* @__PURE__ */ new Map([[!0, "yes"], [!1, "no"]]) };
 function p(e, t, n = !1) {
 	if (e === "hidden" && t !== "until-found" && (n = !0), t == null || !t && n) return "";
@@ -111,20 +106,14 @@ function y(e, t) {
 	}
 	return e == null ? null : String(e);
 }
-//#endregion
-//#region ../../../diagram-views/node_modules/svelte/src/internal/client/constants.js
 var b = new class extends Error {
 	name = "StaleReactionError";
 	message = "The reaction that called `getAbortSignal()` was re-run or destroyed";
 }();
 globalThis.document?.contentType;
-//#endregion
-//#region ../../../diagram-views/node_modules/svelte/src/internal/shared/errors.js
 function x(e) {
 	throw Error("https://svelte.dev/e/lifecycle_outside_component");
 }
-//#endregion
-//#region ../../../diagram-views/node_modules/svelte/src/internal/flags/index.js
 var S = "<!--[-->", C = "<!--]-->", w = "<!---->", T = [
 	"area",
 	"base",
@@ -180,8 +169,6 @@ function L() {
 	let e = /* @__PURE__ */ Error("invalid_id_prefix\nThe `idPrefix` option cannot include `--`.\nhttps://svelte.dev/e/invalid_id_prefix");
 	throw e.name = "Svelte error", e;
 }
-//#endregion
-//#region ../../../diagram-views/node_modules/svelte/src/internal/server/context.js
 var R = null;
 function z(e) {
 	R = e;
@@ -214,8 +201,6 @@ function ee(e) {
 	}
 	return null;
 }
-//#endregion
-//#region ../../../diagram-views/node_modules/svelte/src/internal/server/render-context.js
 var te = class e {
 	#e = [];
 	#t = void 0;
@@ -503,13 +488,9 @@ var te = class e {
 		t[r] !== void 0 && (n[r] === void 0 || t[r] > n[r]) && (this.#e.path = t, this.#e.value = e);
 	}
 };
-//#endregion
-//#region ../../../diagram-views/node_modules/svelte/src/internal/server/blocks/html.js
 function re(e) {
 	return "<!---->" + String(e ?? "") + "<!---->";
 }
-//#endregion
-//#region ../../../diagram-views/node_modules/svelte/src/internal/server/index.js
 var ie = /[\s'">/=\u{FDD0}-\u{FDEF}\u{FFFE}\u{FFFF}\u{1FFFE}\u{1FFFF}\u{2FFFE}\u{2FFFF}\u{3FFFE}\u{3FFFF}\u{4FFFE}\u{4FFFF}\u{5FFFE}\u{5FFFF}\u{6FFFE}\u{6FFFF}\u{7FFFE}\u{7FFFF}\u{8FFFE}\u{8FFFF}\u{9FFFE}\u{9FFFF}\u{AFFFE}\u{AFFFF}\u{BFFFE}\u{BFFFF}\u{CFFFE}\u{CFFFF}\u{DFFFE}\u{DFFFF}\u{EFFFE}\u{EFFFF}\u{FFFFE}\u{FFFFF}\u{10FFFE}\u{10FFFF}]/u;
 function ae(e, t, n = u, r = u) {
 	e.push("<!---->"), t && (j.test(t) || F(t), e.push(`<${t}`), n(), e.push(">"), E(t) || (r(), A(t) || e.push(w), e.push(`</${t}>`))), e.push("<!---->");
@@ -564,8 +545,6 @@ function fe(e) {
 		return arguments.length === 0 ? n ?? t() : (n = e, n);
 	};
 }
-//#endregion
-//#region ../diagram-canvas/src/decision-dossier/sanitize.ts
 var pe = /[\u0000-\u0020\u007f-\u00a0\u2028\u2029]/g, me = /^([a-z][a-z0-9+.-]*):/i, he = /^data:image\/(?:png|jpe?g|gif|webp|avif);base64,[a-z0-9+/=]+$/i, ge = /(?:src|poster)$/, _e = /(?:href|^action|^formaction)$/, q = /(?:^data|url|uri)$/, ve = /* @__PURE__ */ new Set([
 	"__proto__",
 	"constructor",
@@ -614,8 +593,6 @@ function Te(e, t) {
 	let n = e.map((e) => Te(e, t)).filter((e) => e !== void 0);
 	return t.delete(e), n;
 }
-//#endregion
-//#region ../diagram-canvas/src/decision-dossier/validate.ts
 var Ee = [
 	"diagram",
 	"chart",
@@ -709,8 +686,6 @@ function je(e, t = {}) {
 		advice: r
 	});
 }
-//#endregion
-//#region ../diagram-canvas/src/decision-dossier/yaml.ts
 var Me = /^[A-Za-z][A-Za-z0-9._:/-]*$/, Ne = /^(?:true|false|null|yes|no|on|off|y|n)$/i, Pe = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u2028\u2029\ufeff\ufffe\uffff]/g, Fe = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/, Ie = (e) => `\\u${e.charCodeAt(0).toString(16).padStart(4, "0")}`, Le = (e) => JSON.stringify(e).replace(Pe, Ie), Re = (e) => Me.test(e) && !e.endsWith(":") && !Ne.test(e) ? e : Le(e), ze = (e) => e.replace(Pe, " ").replace(/\s+/g, " ").trim();
 function Be(e, t) {
 	let n = e.replace(/\r\n?/g, "\n").replace(/[ \t]+$/gm, "").trim(), r = n.split("\n");
@@ -731,8 +706,6 @@ function Ue(e, t) {
 		n.push(`  # Q${r + 1} — ${ze(e.shortTitle ?? e.question)} -> ${o === void 0 ? "sans réponse" : ze(o.label)}`, `  q${r + 1}:`, `    choix: ${o === void 0 ? He : Re(Ve(a))}`, `    option: ${o === void 0 ? "\"\"" : Re(o.id)}`, ...i?.preselected === !0 ? ["    preselection: true"] : [], `    commentaire: ${Be(i?.comment ?? "", 6)}`);
 	}), n.push(`commentaire_general: ${Be(t.generalComment, 2)}`), `${n.join("\n")}\n`;
 }
-//#endregion
-//#region ../diagram-canvas/src/decision-dossier/controller.ts
 var We = "general", Ge = 1, Ke = (e) => typeof e?.then == "function", qe = (e) => typeof e == "object" && e ? e : {};
 function Je(e) {
 	return `sentropic:dossier:${e.ref}:${e.cursor ?? ""}`;
@@ -941,8 +914,6 @@ function $e(e) {
 		}
 	};
 }
-//#endregion
-//#region ../diagram-canvas/src/decision-dossier/labels.ts
 var et = {
 	kicker: "Dossier de décision",
 	questionCount: (e) => `${e} question${e > 1 ? "s" : ""}`,
@@ -1064,8 +1035,6 @@ function nt(e = "fr", t) {
 		...t
 	};
 }
-//#endregion
-//#region ../diagram-canvas/src/decision-dossier/registry.ts
 function rt(e) {
 	let t = new Map(Object.entries(e));
 	return {
@@ -1077,8 +1046,6 @@ function rt(e) {
 		})
 	};
 }
-//#endregion
-//#region ../diagram-canvas/src/decision-dossier/text.ts
 var it = /\*\*([^*\n]+)\*\*|`([^`\n]+)`|\[([^\]\n]+)\]\(([^()\s]+)\)/g, at = /^\s*[-*]\s+(.*)$/, ot = /^\s*\d+[.)]\s+(.*)$/;
 function st(e) {
 	let t = [], n = 0;
@@ -1125,11 +1092,7 @@ function ct(e) {
 	}
 	return a(), t;
 }
-//#endregion
-//#region ../../../diagram-views/node_modules/svelte/src/index-server.js
 async function lt() {}
-//#endregion
-//#region ../components-svelte/src/lib/Badge.svelte
 function ut(e, t) {
 	e.component((e) => {
 		let { tone: n = "neutral", shape: r = "pill", size: i = "md", class: a, children: o, $$slots: s, $$events: c, ...l } = t, u = () => [
@@ -1145,8 +1108,6 @@ function ut(e, t) {
 		}, "svelte-1g4fa1a")}>`), o?.(e), e.push("<!----></span>");
 	});
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/Glyph.svelte
 function J(e, t) {
 	e.component((e) => {
 		let n = {
@@ -1183,8 +1144,6 @@ function J(e, t) {
 		e.push("<!--]-->"), l?.(e), e.push("<!----></svg>");
 	});
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/arrow-down.svelte
 function dt(e, t) {
 	let n = [["path", { d: "M12 5v14" }], ["path", { d: "m19 12-7 7-7-7" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -1192,8 +1151,6 @@ function dt(e, t) {
 		name: "arrow-down"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/arrow-left.svelte
 function ft(e, t) {
 	let n = [["path", { d: "m12 19-7-7 7-7" }], ["path", { d: "M19 12H5" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -1201,8 +1158,6 @@ function ft(e, t) {
 		name: "arrow-left"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/arrow-right.svelte
 function pt(e, t) {
 	let n = [["path", { d: "M5 12h14" }], ["path", { d: "m12 5 7 7-7 7" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -1210,8 +1165,6 @@ function pt(e, t) {
 		name: "arrow-right"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/arrow-up.svelte
 function mt(e, t) {
 	let n = [["path", { d: "m5 12 7-7 7 7" }], ["path", { d: "M12 19V5" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -1219,8 +1172,6 @@ function mt(e, t) {
 		name: "arrow-up"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/arrow-up-right.svelte
 function ht(e, t) {
 	let n = [["path", { d: "M7 7h10v10" }], ["path", { d: "M7 17 17 7" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -1228,8 +1179,6 @@ function ht(e, t) {
 		name: "arrow-up-right"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/award.svelte
 function gt(e, t) {
 	let n = [["path", { d: "m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526" }], ["circle", {
 		cx: "12",
@@ -1241,8 +1190,6 @@ function gt(e, t) {
 		name: "award"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/book-open.svelte
 function _t(e, t) {
 	let n = [["path", { d: "M12 7v14" }], ["path", { d: "M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -1250,8 +1197,6 @@ function _t(e, t) {
 		name: "book-open"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/brain-circuit.svelte
 function vt(e, t) {
 	let n = [
 		["path", { d: "M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z" }],
@@ -1289,8 +1234,6 @@ function vt(e, t) {
 		name: "brain-circuit"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/briefcase.svelte
 function yt(e, t) {
 	let n = [["path", { d: "M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" }], ["rect", {
 		width: "20",
@@ -1304,8 +1247,6 @@ function yt(e, t) {
 		name: "briefcase"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/building-2.svelte
 function bt(e, t) {
 	let n = [
 		["path", { d: "M10 12h4" }],
@@ -1319,8 +1260,6 @@ function bt(e, t) {
 		name: "building-2"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/calculator.svelte
 function xt(e, t) {
 	let n = [
 		["rect", {
@@ -1355,8 +1294,6 @@ function xt(e, t) {
 		name: "calculator"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/calendar.svelte
 function St(e, t) {
 	let n = [
 		["path", { d: "M8 2v4" }],
@@ -1375,8 +1312,6 @@ function St(e, t) {
 		name: "calendar"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/camera.svelte
 function Ct(e, t) {
 	let n = [["path", { d: "M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z" }], ["circle", {
 		cx: "12",
@@ -1388,8 +1323,6 @@ function Ct(e, t) {
 		name: "camera"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/car.svelte
 function Y(e, t) {
 	let n = [
 		["path", { d: "M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" }],
@@ -1410,8 +1343,6 @@ function Y(e, t) {
 		name: "car"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/check.svelte
 function wt(e, t) {
 	let n = [["path", { d: "M20 6 9 17l-5-5" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -1419,8 +1350,6 @@ function wt(e, t) {
 		name: "check"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/circle-check.svelte
 function Tt(e, t) {
 	let n = [["circle", {
 		cx: "12",
@@ -1432,8 +1361,6 @@ function Tt(e, t) {
 		name: "circle-check"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/chevron-down.svelte
 function Et(e, t) {
 	let n = [["path", { d: "m6 9 6 6 6-6" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -1441,8 +1368,6 @@ function Et(e, t) {
 		name: "chevron-down"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/chevron-right.svelte
 function Dt(e, t) {
 	let n = [["path", { d: "m9 18 6-6-6-6" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -1450,8 +1375,6 @@ function Dt(e, t) {
 		name: "chevron-right"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/chevron-up.svelte
 function Ot(e, t) {
 	let n = [["path", { d: "m18 15-6-6-6 6" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -1459,8 +1382,6 @@ function Ot(e, t) {
 		name: "chevron-up"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/circle-dashed.svelte
 function kt(e, t) {
 	let n = [
 		["path", { d: "M10.1 2.182a10 10 0 0 1 3.8 0" }],
@@ -1477,8 +1398,6 @@ function kt(e, t) {
 		name: "circle-dashed"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/clock.svelte
 function At(e, t) {
 	let n = [["path", { d: "M12 6v6l4 2" }], ["circle", {
 		cx: "12",
@@ -1490,8 +1409,6 @@ function At(e, t) {
 		name: "clock"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/cloud.svelte
 function jt(e, t) {
 	let n = [["path", { d: "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -1499,8 +1416,6 @@ function jt(e, t) {
 		name: "cloud"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/code.svelte
 function Mt(e, t) {
 	let n = [["path", { d: "m16 18 6-6-6-6" }], ["path", { d: "m8 6-6 6 6 6" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -1508,8 +1423,6 @@ function Mt(e, t) {
 		name: "code"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/cog.svelte
 function Nt(e, t) {
 	let n = [
 		["path", { d: "M11 10.27 7 3.34" }],
@@ -1540,8 +1453,6 @@ function Nt(e, t) {
 		name: "cog"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/compass.svelte
 function Pt(e, t) {
 	let n = [["path", { d: "m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" }], ["circle", {
 		cx: "12",
@@ -1553,8 +1464,6 @@ function Pt(e, t) {
 		name: "compass"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/copy.svelte
 function Ft(e, t) {
 	let n = [["rect", {
 		width: "14",
@@ -1569,8 +1478,6 @@ function Ft(e, t) {
 		name: "copy"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/dollar-sign.svelte
 function It(e, t) {
 	let n = [["line", {
 		x1: "12",
@@ -1583,8 +1490,6 @@ function It(e, t) {
 		name: "dollar-sign"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/ellipsis.svelte
 function Lt(e, t) {
 	let n = [
 		["circle", {
@@ -1608,8 +1513,6 @@ function Lt(e, t) {
 		name: "ellipsis"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/external-link.svelte
 function Rt(e, t) {
 	let n = [
 		["path", { d: "M15 3h6v6" }],
@@ -1621,8 +1524,6 @@ function Rt(e, t) {
 		name: "external-link"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/eye.svelte
 function zt(e, t) {
 	let n = [["path", { d: "M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" }], ["circle", {
 		cx: "12",
@@ -1634,8 +1535,6 @@ function zt(e, t) {
 		name: "eye"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/eye-off.svelte
 function Bt(e, t) {
 	let n = [
 		["path", { d: "M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" }],
@@ -1648,8 +1547,6 @@ function Bt(e, t) {
 		name: "eye-off"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/factory.svelte
 function Vt(e, t) {
 	let n = [
 		["path", { d: "M12 16h.01" }],
@@ -1662,8 +1559,6 @@ function Vt(e, t) {
 		name: "factory"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/file-check.svelte
 function Ht(e, t) {
 	let n = [
 		["path", { d: "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" }],
@@ -1675,8 +1570,6 @@ function Ht(e, t) {
 		name: "file-check"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/file-text.svelte
 function Ut(e, t) {
 	let n = [
 		["path", { d: "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" }],
@@ -1690,8 +1583,6 @@ function Ut(e, t) {
 		name: "file-text"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/file-user.svelte
 function Wt(e, t) {
 	let n = [
 		["path", { d: "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" }],
@@ -1708,8 +1599,6 @@ function Wt(e, t) {
 		name: "file-user"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/flask-conical.svelte
 function Gt(e, t) {
 	let n = [
 		["path", { d: "M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" }],
@@ -1721,8 +1610,6 @@ function Gt(e, t) {
 		name: "flask-conical"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/fold-vertical.svelte
 function Kt(e, t) {
 	let n = [
 		["path", { d: "M12 22v-6" }],
@@ -1739,8 +1626,6 @@ function Kt(e, t) {
 		name: "fold-vertical"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/github.svelte
 function qt(e, t) {
 	let n = [["path", { d: "M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" }], ["path", { d: "M9 18c-4.51 2-5-2-7-2" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -1748,8 +1633,6 @@ function qt(e, t) {
 		name: "github"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/globe.svelte
 function Jt(e, t) {
 	let n = [
 		["circle", {
@@ -1765,8 +1648,6 @@ function Jt(e, t) {
 		name: "globe"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/graduation-cap.svelte
 function Yt(e, t) {
 	let n = [
 		["path", { d: "M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" }],
@@ -1778,8 +1659,6 @@ function Yt(e, t) {
 		name: "graduation-cap"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/handshake.svelte
 function Xt(e, t) {
 	let n = [
 		["path", { d: "m11 17 2 2a1 1 0 1 0 3-3" }],
@@ -1793,8 +1672,6 @@ function Xt(e, t) {
 		name: "handshake"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/heart.svelte
 function Zt(e, t) {
 	let n = [["path", { d: "M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -1802,8 +1679,6 @@ function Zt(e, t) {
 		name: "heart"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/history.svelte
 function Qt(e, t) {
 	let n = [
 		["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" }],
@@ -1815,8 +1690,6 @@ function Qt(e, t) {
 		name: "history"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/landmark.svelte
 function $t(e, t) {
 	let n = [
 		["path", { d: "M10 18v-7" }],
@@ -1831,8 +1704,6 @@ function $t(e, t) {
 		name: "landmark"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/layers.svelte
 function en(e, t) {
 	let n = [
 		["path", { d: "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" }],
@@ -1844,8 +1715,6 @@ function en(e, t) {
 		name: "layers"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/layout-grid.svelte
 function tn(e, t) {
 	let n = [
 		["rect", {
@@ -1882,8 +1751,6 @@ function tn(e, t) {
 		name: "layout-grid"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/lightbulb.svelte
 function nn(e, t) {
 	let n = [
 		["path", { d: "M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" }],
@@ -1895,8 +1762,6 @@ function nn(e, t) {
 		name: "lightbulb"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/link.svelte
 function rn(e, t) {
 	let n = [["path", { d: "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" }], ["path", { d: "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -1904,8 +1769,6 @@ function rn(e, t) {
 		name: "link"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/linkedin.svelte
 function an(e, t) {
 	let n = [
 		["path", { d: "M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" }],
@@ -1926,8 +1789,6 @@ function an(e, t) {
 		name: "linkedin"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/list.svelte
 function on(e, t) {
 	let n = [
 		["path", { d: "M3 5h.01" }],
@@ -1942,8 +1803,6 @@ function on(e, t) {
 		name: "list"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/list-checks.svelte
 function sn(e, t) {
 	let n = [
 		["path", { d: "M13 5h8" }],
@@ -1957,8 +1816,6 @@ function sn(e, t) {
 		name: "list-checks"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/lock-open.svelte
 function cn(e, t) {
 	let n = [["rect", {
 		width: "18",
@@ -1973,8 +1830,6 @@ function cn(e, t) {
 		name: "lock-open"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/mail.svelte
 function ln(e, t) {
 	let n = [["path", { d: "m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" }], ["rect", {
 		x: "2",
@@ -1988,8 +1843,6 @@ function ln(e, t) {
 		name: "mail"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/map.svelte
 function un(e, t) {
 	let n = [
 		["path", { d: "M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" }],
@@ -2001,8 +1854,6 @@ function un(e, t) {
 		name: "map"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/map-pin.svelte
 function dn(e, t) {
 	let n = [["path", { d: "M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" }], ["circle", {
 		cx: "12",
@@ -2014,8 +1865,6 @@ function dn(e, t) {
 		name: "map-pin"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/maximize-2.svelte
 function fn(e, t) {
 	let n = [
 		["path", { d: "M15 3h6v6" }],
@@ -2028,8 +1877,6 @@ function fn(e, t) {
 		name: "maximize-2"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/menu.svelte
 function pn(e, t) {
 	let n = [
 		["path", { d: "M4 5h16" }],
@@ -2041,8 +1888,6 @@ function pn(e, t) {
 		name: "menu"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/message-square.svelte
 function mn(e, t) {
 	let n = [["path", { d: "M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -2050,8 +1895,6 @@ function mn(e, t) {
 		name: "message-square"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/message-square-plus.svelte
 function hn(e, t) {
 	let n = [
 		["path", { d: "M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" }],
@@ -2063,8 +1906,6 @@ function hn(e, t) {
 		name: "message-square-plus"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/moon.svelte
 function gn(e, t) {
 	let n = [["path", { d: "M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -2072,8 +1913,6 @@ function gn(e, t) {
 		name: "moon"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/move.svelte
 function _n(e, t) {
 	let n = [
 		["path", { d: "M12 2v20" }],
@@ -2088,8 +1927,6 @@ function _n(e, t) {
 		name: "move"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/network.svelte
 function vn(e, t) {
 	let n = [
 		["rect", {
@@ -2121,8 +1958,6 @@ function vn(e, t) {
 		name: "network"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/newspaper.svelte
 function yn(e, t) {
 	let n = [
 		["path", { d: "M15 18h-5" }],
@@ -2141,8 +1976,6 @@ function yn(e, t) {
 		name: "newspaper"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/package.svelte
 function bn(e, t) {
 	let n = [
 		["path", { d: "M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" }],
@@ -2155,8 +1988,6 @@ function bn(e, t) {
 		name: "package"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/palette.svelte
 function xn(e, t) {
 	let n = [
 		["path", { d: "M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" }],
@@ -2190,8 +2021,6 @@ function xn(e, t) {
 		name: "palette"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/panel-right.svelte
 function Sn(e, t) {
 	let n = [["rect", {
 		width: "18",
@@ -2205,8 +2034,6 @@ function Sn(e, t) {
 		name: "panel-right"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/pencil.svelte
 function Cn(e, t) {
 	let n = [["path", { d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" }], ["path", { d: "m15 5 4 4" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -2214,8 +2041,6 @@ function Cn(e, t) {
 		name: "pencil"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/phone.svelte
 function wn(e, t) {
 	let n = [["path", { d: "M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -2223,8 +2048,6 @@ function wn(e, t) {
 		name: "phone"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/plus.svelte
 function Tn(e, t) {
 	let n = [["path", { d: "M5 12h14" }], ["path", { d: "M12 5v14" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -2232,8 +2055,6 @@ function Tn(e, t) {
 		name: "plus"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/receipt.svelte
 function En(e, t) {
 	let n = [
 		["path", { d: "M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" }],
@@ -2245,8 +2066,6 @@ function En(e, t) {
 		name: "receipt"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/redo-2.svelte
 function Dn(e, t) {
 	let n = [["path", { d: "m15 14 5-5-5-5" }], ["path", { d: "M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -2254,8 +2073,6 @@ function Dn(e, t) {
 		name: "redo-2"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/rocket.svelte
 function On(e, t) {
 	let n = [
 		["path", { d: "M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" }],
@@ -2268,8 +2085,6 @@ function On(e, t) {
 		name: "rocket"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/rotate-ccw.svelte
 function kn(e, t) {
 	let n = [["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" }], ["path", { d: "M3 3v5h5" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -2277,8 +2092,6 @@ function kn(e, t) {
 		name: "rotate-ccw"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/save.svelte
 function An(e, t) {
 	let n = [
 		["path", { d: "M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" }],
@@ -2290,8 +2103,6 @@ function An(e, t) {
 		name: "save"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/scale.svelte
 function jn(e, t) {
 	let n = [
 		["path", { d: "M12 3v18" }],
@@ -2305,8 +2116,6 @@ function jn(e, t) {
 		name: "scale"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/scan.svelte
 function Mn(e, t) {
 	let n = [
 		["path", { d: "M3 7V5a2 2 0 0 1 2-2h2" }],
@@ -2319,8 +2128,6 @@ function Mn(e, t) {
 		name: "scan"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/scan-search.svelte
 function Nn(e, t) {
 	let n = [
 		["path", { d: "M3 7V5a2 2 0 0 1 2-2h2" }],
@@ -2339,8 +2146,6 @@ function Nn(e, t) {
 		name: "scan-search"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/search.svelte
 function Pn(e, t) {
 	let n = [["path", { d: "m21 21-4.34-4.34" }], ["circle", {
 		cx: "11",
@@ -2352,8 +2157,6 @@ function Pn(e, t) {
 		name: "search"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/send.svelte
 function Fn(e, t) {
 	let n = [["path", { d: "M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" }], ["path", { d: "m21.854 2.147-10.94 10.939" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -2361,8 +2164,6 @@ function Fn(e, t) {
 		name: "send"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/settings.svelte
 function In(e, t) {
 	let n = [["path", { d: "M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" }], ["circle", {
 		cx: "12",
@@ -2374,8 +2175,6 @@ function In(e, t) {
 		name: "settings"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/shapes.svelte
 function Ln(e, t) {
 	let n = [
 		["path", { d: "M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z" }],
@@ -2397,8 +2196,6 @@ function Ln(e, t) {
 		name: "shapes"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/share-2.svelte
 function Rn(e, t) {
 	let n = [
 		["circle", {
@@ -2434,8 +2231,6 @@ function Rn(e, t) {
 		name: "share-2"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/shield.svelte
 function zn(e, t) {
 	let n = [["path", { d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -2443,8 +2238,6 @@ function zn(e, t) {
 		name: "shield"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/shield-check.svelte
 function Bn(e, t) {
 	let n = [["path", { d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" }], ["path", { d: "m9 12 2 2 4-4" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -2452,8 +2245,6 @@ function Bn(e, t) {
 		name: "shield-check"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/ship.svelte
 function Vn(e, t) {
 	let n = [
 		["path", { d: "M12 10.189V14" }],
@@ -2467,8 +2258,6 @@ function Vn(e, t) {
 		name: "ship"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/siren.svelte
 function Hn(e, t) {
 	let n = [
 		["path", { d: "M7 18v-6a5 5 0 1 1 10 0v6" }],
@@ -2485,8 +2274,6 @@ function Hn(e, t) {
 		name: "siren"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/sparkles.svelte
 function Un(e, t) {
 	let n = [
 		["path", { d: "M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" }],
@@ -2503,8 +2290,6 @@ function Un(e, t) {
 		name: "sparkles"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/sun.svelte
 function Wn(e, t) {
 	let n = [
 		["circle", {
@@ -2526,8 +2311,6 @@ function Wn(e, t) {
 		name: "sun"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/target.svelte
 function Gn(e, t) {
 	let n = [
 		["circle", {
@@ -2551,8 +2334,6 @@ function Gn(e, t) {
 		name: "target"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/terminal.svelte
 function Kn(e, t) {
 	let n = [["path", { d: "M12 19h8" }], ["path", { d: "m4 17 6-6-6-6" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -2560,8 +2341,6 @@ function Kn(e, t) {
 		name: "terminal"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/trash.svelte
 function qn(e, t) {
 	let n = [
 		["path", { d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" }],
@@ -2573,8 +2352,6 @@ function qn(e, t) {
 		name: "trash"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/trending-up.svelte
 function Jn(e, t) {
 	let n = [["path", { d: "M16 7h6v6" }], ["path", { d: "m22 7-8.5 8.5-5-5L2 17" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -2582,8 +2359,6 @@ function Jn(e, t) {
 		name: "trending-up"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/triangle-alert.svelte
 function Yn(e, t) {
 	let n = [
 		["path", { d: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" }],
@@ -2595,8 +2370,6 @@ function Yn(e, t) {
 		name: "triangle-alert"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/undo-2.svelte
 function Xn(e, t) {
 	let n = [["path", { d: "M9 14 4 9l5-5" }], ["path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -2604,8 +2377,6 @@ function Xn(e, t) {
 		name: "undo-2"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/unfold-vertical.svelte
 function Zn(e, t) {
 	let n = [
 		["path", { d: "M12 22v-6" }],
@@ -2622,8 +2393,6 @@ function Zn(e, t) {
 		name: "unfold-vertical"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/upload.svelte
 function Qn(e, t) {
 	let n = [
 		["path", { d: "M12 3v12" }],
@@ -2635,8 +2404,6 @@ function Qn(e, t) {
 		name: "upload"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/user-plus.svelte
 function $n(e, t) {
 	let n = [
 		["path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" }],
@@ -2663,8 +2430,6 @@ function $n(e, t) {
 		name: "user-plus"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/user-round.svelte
 function er(e, t) {
 	let n = [["circle", {
 		cx: "12",
@@ -2676,8 +2441,6 @@ function er(e, t) {
 		name: "user-round"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/users.svelte
 function tr(e, t) {
 	let n = [
 		["path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" }],
@@ -2694,8 +2457,6 @@ function tr(e, t) {
 		name: "users"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/workflow.svelte
 function nr(e, t) {
 	let n = [
 		["rect", {
@@ -2719,8 +2480,6 @@ function nr(e, t) {
 		name: "workflow"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/wrench.svelte
 function rr(e, t) {
 	let n = [["path", { d: "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -2728,8 +2487,6 @@ function rr(e, t) {
 		name: "wrench"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/x.svelte
 function ir(e, t) {
 	let n = [["path", { d: "M18 6 6 18" }], ["path", { d: "m6 6 12 12" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -2737,8 +2494,6 @@ function ir(e, t) {
 		name: "x"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/zap.svelte
 function ar(e, t) {
 	let n = [["path", { d: "M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" }]], { $$slots: r, $$events: i, ...a } = t;
 	J(e, K([{
@@ -2746,8 +2501,6 @@ function ar(e, t) {
 		name: "zap"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/zoom-in.svelte
 function or(e, t) {
 	let n = [
 		["circle", {
@@ -2779,8 +2532,6 @@ function or(e, t) {
 		name: "zoom-in"
 	}, a]));
 }
-//#endregion
-//#region ../components-svelte/src/lib/lucide/zoom-out.svelte
 function sr(e, t) {
 	let n = [
 		["circle", {
@@ -2913,8 +2664,6 @@ var cr = {
 	"unfold-vertical": Zn
 };
 Object.keys(cr);
-//#endregion
-//#region ../components-svelte/src/lib/Icon.svelte
 function lr(e, t) {
 	e.component((e) => {
 		let { name: n, glyph: r, size: i = 18, strokeWidth: a, title: o, class: s, $$slots: c, $$events: l, ...u } = t, d = fe(() => r ?? (n === void 0 ? void 0 : cr[n])), f = fe(() => ["st-icon", s].filter(Boolean).join(" ")), p = fe(() => a == null ? void 0 : "prop");
@@ -2930,8 +2679,6 @@ function lr(e, t) {
 		}, u])), e.push("<!--]-->")) : (e.push("<!--[!-->"), e.push("<!--]-->"))) : e.push("<!--[-1-->"), e.push("<!--]-->");
 	});
 }
-//#endregion
-//#region ../components-svelte/src/lib/Button.svelte
 function ur(e, t) {
 	e.component((e) => {
 		let { variant: n = "primary", size: r = "md", disabled: i = !1, type: a = "button", icon: o, class: s, children: c, $$slots: l, $$events: u, ...d } = t, f = () => [
@@ -2948,8 +2695,6 @@ function ur(e, t) {
 		}, "svelte-135zw8p")}>`), o ? (e.push("<!--[0-->"), lr(e, { name: o })) : e.push("<!--[-1-->"), e.push("<!--]-->"), c?.(e), e.push("<!----></button>");
 	});
 }
-//#endregion
-//#region ../components-svelte/src/lib/DecisionDossierText.svelte
 function dr(e, t) {
 	e.push("<!--[-->");
 	let n = le(t);
@@ -2984,8 +2729,6 @@ function fr(e, t) {
 		e.push("<!--]-->");
 	});
 }
-//#endregion
-//#region renderer/tables.js
 var pr = /^:?-{3,}:?$/, mr = (e) => e.trim().slice(1, -1).split("|").map((e) => e.trim()), hr = (e) => /^\s*\|.*\|\s*$/.test(e ?? "");
 function gr(e) {
 	let t = (e ?? "").split(/\r\n|\r|\n/), n = [], r = 0, i = (e) => {
@@ -3017,8 +2760,6 @@ function gr(e) {
 	}
 	return i(t.length), n;
 }
-//#endregion
-//#region renderer/Text.svelte
 function _r(e, t) {
 	e.component((e) => {
 		let { source: n } = t;
@@ -3057,8 +2798,6 @@ function _r(e, t) {
 		e.push("<!--]-->");
 	});
 }
-//#endregion
-//#region ../components-svelte/src/lib/DecisionDossierBlock.svelte
 function vr(e, t) {
 	e.component((e) => {
 		let { block: n, registry: r, labels: i, charts: a, components: s, visualAnchor: c, blockAttributes: l, blockAction: u } = t, d = (e) => Ee.includes(e.kind) ? e : Ce(e);
@@ -3087,8 +2826,6 @@ function vr(e, t) {
 		e.push("<!--]-->");
 	});
 }
-//#endregion
-//#region ../components-svelte/src/lib/Textarea.svelte
 function yr(e, t) {
 	e.component((e) => {
 		let n = de(e), { label: r, helperText: i, errorText: a, invalid: s = !1, bare: c = !1, value: l = "", class: u, $$slots: d, $$events: f, ...h } = t, g = () => ["st-field", u].filter(Boolean).join(" "), _ = () => s || !!a, v = fe(() => a ? `${n}-error` : i ? `${n}-help` : void 0), y = fe(() => [h["aria-describedby"], v()].filter(Boolean).join(" ") || void 0);
@@ -3102,30 +2839,22 @@ function yr(e, t) {
 		b && e.push(`${b}`), e.push("</textarea></label> "), a ? (e.push("<!--[0-->"), e.push(`<span${p("id", v())} class="st-field__error svelte-rqfq6k">${o(a)}</span>`)) : i ? (e.push("<!--[1-->"), e.push(`<span${p("id", v())} class="st-field__help svelte-rqfq6k">${o(i)}</span>`)) : e.push("<!--[-1-->"), e.push("<!--]--></div>"), ce(t, { value: l });
 	});
 }
-//#endregion
-//#region ../components-svelte/src/lib/DecisionDossierImage.svelte
 function br(e, t) {
 	e.component((e) => {
 		let { visual: n, labels: r } = t;
 		be(n.src) ? (e.push("<!--[0-->"), e.push(`<img${p("src", n.src)}${p("alt", n.alt)}${p("width", n.width)}${p("height", n.height)} loading="lazy" decoding="async" class="svelte-ea7qpw"/>`)) : (e.push("<!--[-1-->"), e.push(`<p role="alert">${o(r.visualFailed(n.alt))}</p>`)), e.push("<!--]-->");
 	});
 }
-//#endregion
-//#region ../components-svelte/src/lib/DecisionDossierSlot.svelte
 function xr(e, t) {
 	e.component((e) => {
 		let { visual: n, labels: r, components: i } = t, a = fe(() => Object.hasOwn(i, n.name) ? i[n.name] : void 0), s = fe(() => Ce(n.props));
 		a() ? (e.push("<!--[0-->"), a() ? (e.push("<!--[-->"), a()(e, K([s()])), e.push("<!--]-->")) : (e.push("<!--[!-->"), e.push("<!--]-->"))) : (e.push("<!--[-1-->"), e.push(`<p role="alert">${o(r.visualMissing(n.name))}</p>`)), e.push("<!--]-->");
 	});
 }
-//#endregion
-//#region renderer/visual-registry.js
 var Sr = rt({
 	image: br,
 	component: xr
 }), Cr = {};
-//#endregion
-//#region ../components-svelte/src/lib/DecisionDossier.svelte
 function wr(e, t) {
 	e.component((e) => {
 		let n = de(e), { document: r, readOnly: i = !1, storage: a, storageKey: s, initialChoice: c, onAnswer: l, proposeLabel: u, answerStatus: f, blockAttributes: h, blockAction: g, visuals: _, charts: v, components: y = {}, locale: b = "fr", anchorFor: x, labels: S, headingLevel: C = 1, class: w, $$slots: T, $$events: E, ...D } = t, O = fe(() => nt(b, S)), k = fe(() => Sr.extend(_)), A = fe(() => ({
@@ -3384,8 +3113,6 @@ function wr(e, t) {
 		e.push("<!--]--></article>");
 	});
 }
-//#endregion
-//#region ../components-svelte/src/lib/IconButton.svelte
 function Tr(e, t) {
 	e.component((e) => {
 		let { "aria-label": n, size: r = "md", variant: i = "ghost", type: a = "button", class: o, children: s, $$slots: c, $$events: l, ...u } = t, d = () => [
@@ -3416,8 +3143,6 @@ function Tr(e, t) {
 		e.push("<!--]-->");
 	});
 }
-//#endregion
-//#region ../components-svelte/src/lib/Tooltip.svelte
 function Er(e, t) {
 	e.component((e) => {
 		let { content: n, placement: r = "top", class: i, children: a, suppressed: s = !1, clamp: c = !1, $$slots: l, $$events: u, ...d } = t, f = () => [
@@ -3431,8 +3156,6 @@ function Er(e, t) {
 		}, "svelte-132a8tl")}><span class="st-tooltip__trigger svelte-132a8tl">`), a?.(e), e.push("<!----></span> "), s ? e.push("<!--[-1-->") : (e.push("<!--[0-->"), e.push(`<span class="st-tooltip__content svelte-132a8tl" role="tooltip">${o(n)}</span>`)), e.push("<!--]--></span>");
 	});
 }
-//#endregion
-//#region dist/structure.mjs
 var Dr = Jr, Or = (function(e) {
 	let t = e.length, n = 0, r = 0, i;
 	for (; r < t;) n++, i = e.charCodeAt(r++), i >= 55296 && i <= 56319 && r < t && (i = e.charCodeAt(r), (i & 64512) == 56320 && r++);
@@ -7586,16 +7309,12 @@ function Yr(e, t = "en") {
 	for (let [t, n] of (e.annexes ?? []).entries()) o(n, n.title, s + "/annexes/" + t);
 	return r;
 }
-//#endregion
-//#region renderer/DrawingIsland.svelte
 function Xr(e, t) {
 	e.component((e) => {
 		let { id: n, visual: r } = t, i = B("dossier-figures"), a = fe(() => i()?.get(n ?? r.id) ?? " ");
 		e.push(`<div class="dossier-drawing-island">${re(a())}</div>`);
 	});
 }
-//#endregion
-//#region renderer/App.svelte
 function Zr(e, t) {
 	e.component((e) => {
 		let { dossier: n, locale: r, readOnly: i = !1, figures: a } = t, o = fe(() => r === "fr");
@@ -7696,8 +7415,6 @@ function Zr(e, t) {
 		}), e.push("<!----></main>");
 	});
 }
-//#endregion
-//#region ../diagram-canvas/src/layout/spacing.generated.ts
 var Qr, $r = t((() => {
 	Qr = {
 		gapMin: 96,
@@ -7715,8 +7432,6 @@ var Qr, $r = t((() => {
 		routeBorderClearance: 15
 	};
 }));
-//#endregion
-//#region ../diagram-core/src/diagnostics.ts
 function X(e) {
 	return {
 		code: e.code,
@@ -7730,8 +7445,6 @@ function X(e) {
 var ei, ti = t((() => {
 	ei = (e) => e.some((e) => e.severity === "error");
 }));
-//#endregion
-//#region ../diagram-core/src/refs.ts
 function ni(e, t) {
 	if (typeof t != "string" || !ui.test(t)) throw new pi(e, t);
 	return `${e}:${t}`;
@@ -7792,8 +7505,6 @@ var si, ci, li, ui, di, fi, pi, mi, hi, gi, _i, vi, yi = t((() => {
 		}
 	}, mi = (e) => ni("entity", e), hi = (e) => ni("relation", e), gi = (e) => ni("occurrence", e), _i = (e) => ni("view", e), vi = (e) => ni("document", e);
 }));
-//#endregion
-//#region ../diagram-core/src/attributes.ts
 function bi(e) {
 	return typeof e == "string" && Di.has(e);
 }
@@ -8085,8 +7796,6 @@ var Di, Oi, ki = t((() => {
 		"external-reference"
 	]), Oi = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})?)?$/;
 }));
-//#endregion
-//#region ../diagram-core/src/hash.ts
 function Ai(e) {
 	let t = [];
 	for (let n = 0; n < e.length; n += 1) {
@@ -8107,8 +7816,6 @@ function ji(e) {
 var Mi, Ni, Pi, Fi, Ii = t((() => {
 	Mi = 14695981039346656037n, Ni = 1099511628211n, Pi = 18446744073709551615n, Fi = "fnv1a64";
 }));
-//#endregion
-//#region ../diagram-core/src/sha256.ts
 function Li(e) {
 	for (let t = 0; t < e.length; t += 1) {
 		let n = e.charCodeAt(t);
@@ -8263,8 +7970,6 @@ var Ui, Wi = t((() => {
 		3329325298
 	];
 }));
-//#endregion
-//#region ../diagram-core/src/bindings.ts
 function Gi(e) {
 	return na[e];
 }
@@ -8412,8 +8117,6 @@ var ea, ta, na, ra, ia, aa = t((() => {
 		"uml@1"
 	], ia = (e) => ji(Ji(e));
 }));
-//#endregion
-//#region ../diagram-core/src/canonical.ts
 function oa(e, t, n, r) {
 	if (e === null) return "null";
 	switch (typeof e) {
@@ -8486,8 +8189,6 @@ var la, ua = t((() => {
 		}
 	};
 }));
-//#endregion
-//#region ../diagram-core/src/chain-profile.ts
 function da(e) {
 	if (e.chainPredicates === void 0) return [];
 	let t = `profiles.${e.id}.chainPredicates`, n = sa(e.chainPredicates, t);
@@ -8524,8 +8225,6 @@ function da(e) {
 var fa = t((() => {
 	ua(), ti();
 }));
-//#endregion
-//#region ../diagram-core/src/profile.ts
 function pa(e) {
 	let t = /* @__PURE__ */ new Map();
 	for (let n of e) {
@@ -9415,8 +9114,6 @@ var Aa, ja, Ma, Na, Pa, Fa = t((() => {
 		v: "serving"
 	};
 })), Ha = t((() => {}));
-//#endregion
-//#region ../diagram-core/src/profiles/archimate2.ts
 function Ua() {
 	let e = (e) => e === "Relationship" ? "@relation" : e.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase(), t = [];
 	return za.forEach((n, r) => {
@@ -10101,8 +9798,6 @@ var Ga, Ka, qa, Ja, Ya, Xa, Za, Qa, $a, eo, to, no = t((() => {
 		]
 	};
 })), yo = t((() => {}));
-//#endregion
-//#region ../diagram-core/src/notation.ts
 function bo(e) {
 	if (typeof e != "object" || !e) return e;
 	if (Array.isArray(e)) return e.map((e) => bo(e));
@@ -10397,8 +10092,6 @@ var So, Co, wo, To, Eo, Do, Oo, ko, Ao, jo, Mo, No, Po = t((() => {
 		contentDigest: No
 	});
 }));
-//#endregion
-//#region ../diagram-core/src/profiles/process.ts
 function Fo(e) {
 	if (typeof e != "object" || !e || Array.isArray(e)) return !1;
 	let t = Object.getPrototypeOf(e);
@@ -10649,8 +10342,6 @@ var Ro, zo, Bo, Vo, Ho, Uo, Wo, Go = t((() => {
 		}
 	};
 }));
-//#endregion
-//#region ../diagram-core/src/profiles/state.ts
 function Ko(e) {
 	let t = [[e.event, e.guard === void 0 ? void 0 : `[${e.guard}]`].filter((e) => e !== void 0 && e !== "").join(" "), e.action === void 0 || e.action === "" ? void 0 : `/ ${e.action}`].filter((e) => e !== void 0).join(" ");
 	return t === "" ? void 0 : t;
@@ -11136,8 +10827,6 @@ var qo, Jo, Yo, Xo, Zo, Qo = t((() => {
 		notes: ["Sequence diagram profile: authored time axis (message.step), activations and alt/loop frames.", "A message's optional `fragment` attribute names its frame; the frame itself carries no membership list."]
 	};
 }));
-//#endregion
-//#region ../diagram-core/src/profiles/skeletons.ts
 function ds(e, t, n) {
 	let r = n === void 0 ? {} : { entityTypes: n };
 	return {
@@ -11582,8 +11271,6 @@ var fs, ps, ms, hs, gs, _s, vs, ys = t((() => {
 		]
 	};
 }));
-//#endregion
-//#region ../diagram-core/src/profiles/uml2.ts
 function bs() {
 	let e = Ts("generalization", ["class", "interface"]);
 	return e.hierarchy = {
@@ -11806,8 +11493,6 @@ var xs, Ss, Cs, ws, Ts, Es, Ds, Os, ks, As, js, Ms, Ns, Ps = t((() => {
 		"composite"
 	]), Ms = bs(), Ns = Ms;
 }));
-//#endregion
-//#region ../diagram-core/src/notation-v2.ts
 function Fs(e) {
 	return { anyOf: [{ $ref: e }, {
 		type: "object",
@@ -12228,8 +11913,6 @@ var Rs, zs, Bs, Vs, Hs, Us, Ws, Gs, Ks, qs, Js, Ys, Xs, Zs, Qs, $s = t((() => {
 		contentDigest: Qs
 	});
 }));
-//#endregion
-//#region ../diagram-core/src/profiles/archimate2-notation.ts
 function ec() {
 	let e = {};
 	for (let t of La) {
@@ -12471,8 +12154,6 @@ var oc, sc, cc, lc = t((() => {
 		vs
 	], [...oc, ...sc], [...oc, ...sc], [...oc, ...sc], [...oc, ...sc], cc = /* @__PURE__ */ ac([...oc, ...sc]);
 }));
-//#endregion
-//#region ../diagram-core/src/presentation.ts
 function uc(e) {
 	if (typeof e != "object" || !e) return e;
 	if (Array.isArray(e)) return e.map((e) => uc(e));
@@ -12755,8 +12436,6 @@ var gc, _c, vc, yc, bc, xc, Sc, Cc, wc, Tc, Ec, Dc, Oc, kc, Ac, jc, Mc, Nc, Pc, 
 		contentDigest: Vc
 	}, dc(Hc), Uc = fc(Hc);
 }));
-//#endregion
-//#region ../diagram-core/src/relation-types.ts
 function Gc(e, t, n) {
 	if (Ma(t, n.type) !== void 0) return n.type;
 	let r = e.typeDefinitions[n.type];
@@ -12774,8 +12453,6 @@ function Kc(e, t, n) {
 var qc = t((() => {
 	Fa();
 }));
-//#endregion
-//#region ../diagram-core/src/erd-validate.ts
 function Jc(e, t, n) {
 	let r = [], i = (e, t, n) => r.push(X({
 		code: e,
@@ -12798,8 +12475,6 @@ function Jc(e, t, n) {
 var Yc = t((() => {
 	ti();
 }));
-//#endregion
-//#region ../diagram-core/src/resolver.ts
 function Xc(e, t) {
 	return e.id === t.id && e.version === t.version && e.name === t.name && e.completeness === t.completeness && e.entityTypes === t.entityTypes && e.entityTypesLength === t.entityTypes.length && e.portTypes === t.portTypes && e.portTypesLength === t.portTypes.length && e.relationTypes === t.relationTypes && e.relationTypesLength === t.relationTypes.length && e.constraints === t.constraints && e.constraintsLength === t.constraints.length && e.limits === t.limits && e.notes === t.notes && e.notesLength === t.notes.length;
 }
@@ -13031,8 +12706,6 @@ var Qc, $c, el, tl, nl, rl = t((() => {
 		}
 	};
 }));
-//#endregion
-//#region ../diagram-core/src/notation-resolve.ts
 function il(e) {
 	return e.vocabulary === Rs;
 }
@@ -13146,8 +12819,6 @@ var fl = t((() => {
 		minor: 1
 	}, ml = (e) => e.kind === "document" ? void 0 : e.target;
 }));
-//#endregion
-//#region ../diagram-core/src/connector-registry.ts
 function gl(e) {
 	if (typeof e != "object" || !e || Object.isFrozen(e)) return e;
 	for (let t of Object.values(e)) gl(t);
@@ -13297,8 +12968,6 @@ var Cl, wl, Tl, El, Dl, Ol, kl, Al, jl, Ml, Nl, Pl, Fl = t((() => {
 		}
 	}), Ml = new Set(Cl), Nl = new Set(El), Pl = new Set(Ol), new Set(wl), new Set(Tl), new Set(Dl);
 })), Il = t((() => {}));
-//#endregion
-//#region ../diagram-core/src/fold.ts
 function Ll(e, t) {
 	let n = e.entityOccurrences[t];
 	if (n === void 0 || n.group === void 0) return;
@@ -13691,8 +13360,6 @@ function iu(e, t, n, r, i) {
 var au = t((() => {
 	qc();
 }));
-//#endregion
-//#region ../diagram-core/src/validate.ts
 function ou(e, t, n) {
 	let r = Aa(t, n);
 	if (r !== void 0) return r.abstract === !0 ? { diagnostic: X({
@@ -14908,8 +14575,6 @@ function Uu(e) {
 var Wu = t((() => {
 	qc(), Yc(), Go(), ki(), aa(), lc(), ua(), ti(), hl(), Ii(), Fa(), yi(), rl(), Wc();
 })), Gu = t((() => {}));
-//#endregion
-//#region ../diagram-core/src/diagram-placement.ts
 function Ku(e) {
 	return e === void 0 || Number.isFinite(e) && e > 0;
 }
@@ -14923,8 +14588,6 @@ function qu(e, t) {
 	return n;
 }
 var Ju = t((() => {})), Yu = t((() => {})), Xu = t((() => {}));
-//#endregion
-//#region ../diagram-core/src/view.ts
 function Zu(e) {
 	return {
 		viewId: e.viewId,
@@ -14945,8 +14608,6 @@ var Qu, $u = t((() => {
 		zoom: 1
 	} };
 })), ed = t((() => {})), td = t((() => {})), nd = t((() => {}));
-//#endregion
-//#region ../diagram-core/src/flows.ts
 function rd(e) {
 	let t = /* @__PURE__ */ new Map(), n = Object.values(e.entities).filter((e) => e.type === "flow-scenario").sort((e, t) => ad(e.id, t.id));
 	for (let e of n) {
@@ -15063,8 +14724,6 @@ var ad, od = t((() => {
 })), sd, cd, ld = t((() => {
 	yi(), sd = (e) => gi("e." + e.slice(7)), cd = (e, t = "east") => gi("p." + t + "." + e.slice(5));
 }));
-//#endregion
-//#region ../diagram-core/src/layout-hints.ts
 function ud(e) {
 	if (typeof e != "object" || !e) return e;
 	if (Array.isArray(e)) return e.map((e) => ud(e));
@@ -15245,8 +14904,6 @@ var md, hd, gd, _d, vd, yd, bd, xd, Sd, Cd, wd, Td, Ed, Dd, Od, kd = t((() => {
 		]
 	}), Od = "ds-layout-hints.root";
 }));
-//#endregion
-//#region ../diagram-core/src/layout-hints-v2.ts
 function Ad(e) {
 	if (typeof e == "object" && e && !Object.isFrozen(e)) {
 		for (let t of Object.values(e)) Ad(t);
@@ -15450,8 +15107,6 @@ var Md, Nd, Pd, Fd, Id, Ld, Rd, zd, Bd, Vd, Hd, Ud, Wd, Gd, Kd, qd, Jd, Yd, Xd, 
 })), df = t((() => {
 	yi(), ti(), ki(), Fa(), aa(), Ia(), Ha(), Gu(), Ju(), Yu(), Xu(), Fl(), Wc(), Il(), aa(), ti(), Wc(), Wu(), Wi(), vo(), rl(), lc(), hl(), $u(), au(), ed(), Ii(), Wi(), ua(), Wu(), td(), nd(), qc(), od(), ld(), kd(), af(), Po(), $s(), fl(), uf();
 }));
-//#endregion
-//#region ../diagram-canvas/src/layout/types.ts
 function ff(e) {
 	return {
 		targetAspect: e?.targetAspect ?? gf.targetAspect,
@@ -15524,8 +15179,6 @@ var gf, _f, vf, yf, bf, xf, Sf, Cf = t((() => {
 		phoneBreakpoint: 600
 	}, Sf = .75;
 }));
-//#endregion
-//#region ../diagram-canvas/src/presentation/archimate-symbols.ts
 function wf(e) {
 	return Object.hasOwn(kf, e) ? kf[e] : void 0;
 }
@@ -15593,8 +15246,6 @@ var Of, kf, Af, jf, Mf, Nf = t((() => {
 		"system-software": "M12 9a5 5 0 1 0-10 0a5 5 0 1 0 10 0ZM6 3.8a5 5 0 0 1 7.4 6.5"
 	};
 }));
-//#endregion
-//#region ../diagram-canvas/src/presentation/registry.ts
 function Pf(e, t, n) {
 	return {
 		base: If,
@@ -15639,8 +15290,6 @@ var If, Lf, Rf = t((() => {
 		cloud: Pf("M18 44a10 10 0 0 1 0-20a14 14 0 0 1 27-4a11 11 0 0 1 3 24Z")
 	}, Object.keys(Lf);
 }));
-//#endregion
-//#region ../diagram-canvas/src/presentation/diagramCardModel.ts
 function zf(e) {
 	return e === "v2" ? xp : bp;
 }
@@ -16790,8 +16439,6 @@ var yp, bp, xp, Sp, Cp, wp, Tp, Ep, Dp, Op, kp, Ap, jp, Mp = t((() => {
 		}
 	}, Ap.collapsedWidth - 2 * (Ap.collapsedInset + Ap.collapsedSubtitleMarginInline);
 }));
-//#endregion
-//#region ../diagram-canvas/src/displayScale.ts
 function Np(e, t = Fp) {
 	return t > 0 && t < .62 ? t / Fp * e : e;
 }
@@ -16801,8 +16448,6 @@ function Pp(e, t, n) {
 var Fp, Ip = t((() => {
 	Mp(), Fp = .62;
 }));
-//#endregion
-//#region ../diagram-canvas/src/camera.ts
 function Lp(e, t) {
 	if (!(t > 0) || !Number.isFinite(t) || !Number.isFinite(e)) return e;
 	let n = 1 / t, r = Math.floor(e * n);
@@ -16854,8 +16499,6 @@ function Vp(e, t) {
 var Hp, Up, Wp, Gp, Kp, qp = t((() => {
 	Cf(), Ip(), Hp = .3, Up = .45, Wp = .85, Gp = 16 / 9, Kp = 9 / 16;
 }));
-//#endregion
-//#region ../diagram-canvas/src/geometry.ts
 function Jp(e) {
 	return {
 		x: e.width < 0 ? e.x + e.width : e.x,
@@ -17160,8 +16803,6 @@ function vm(e, t = !1) {
 		entities: r
 	};
 }
-//#endregion
-//#region ../diagram-canvas/src/visibility.ts
 function ym(e) {
 	if (e.kind === "collection") return e.items.flatMap((e) => {
 		let t = km(e);
@@ -17314,8 +16955,6 @@ var Om, km, Am, jm = t((() => {
 		"unresolved-reference": !0
 	}, Object.keys(Om).sort(), km = (e) => e.kind === "external-reference" ? typeof e.namespace == "string" && e.namespace.length > 0 && typeof e.local == "string" && e.local.length > 0 ? `${e.namespace}#${e.local}` : void 0 : String(e.value), Am = { visible: !0 };
 }));
-//#endregion
-//#region ../diagram-canvas/src/scene.ts
 function Mm(e, t, n) {
 	let r = Jp(e), i = n < 0 ? 0 : n > 1 ? 1 : n;
 	switch (t) {
@@ -17510,8 +17149,6 @@ var Im, Lm, Rm, zm = t((() => {
 		}
 	}, Rm = (e) => e.items.filter((e) => e.kind === "node");
 }));
-//#endregion
-//#region ../diagram-canvas/src/layout/labels.ts
 function Bm(e, t) {
 	let n = e[t], r = e[t + 1];
 	return Math.abs(r.x - n.x) + Math.abs(r.y - n.y);
@@ -17651,8 +17288,6 @@ function Jm(e, t, n, r, i = r, a) {
 var Ym, Xm = t((() => {
 	df(), um(), zm(), Ym = .45;
 }));
-//#endregion
-//#region ../diagram-canvas/src/presentation/connectorPath.ts
 function Zm(e) {
 	let t = Number(e.toPrecision(12));
 	return String(t === 0 ? 0 : t);
@@ -17768,8 +17403,6 @@ function th(e) {
 var nh, rh = t((() => {
 	nh = 1e-6;
 }));
-//#endregion
-//#region ../diagram-canvas/src/layout/connectorHead.ts
 function ih(e) {
 	let t = e.strokeWidthCss;
 	if (t !== void 0) {
@@ -17903,8 +17536,6 @@ function ph(e, t, n, r = () => !1) {
 	}
 	return i;
 }
-//#endregion
-//#region ../diagram-canvas/src/layout/route.ts
 function mh(e, t) {
 	return Ch(e, t) || e.slice(1).some((n, r) => t.slice(1).some((i, a) => wh(e[r], n, t[a], i)));
 }
@@ -19668,8 +19299,6 @@ function rg(e, t, n, r, i, a, o = eg, s = !1, c = !1, l = !1) {
 	}
 	return e.map((e) => m.get(e.occurrence) ?? e);
 }
-//#endregion
-//#region ../diagram-canvas/src/presentation/archimateLabels.ts
 um();
 function ig(e, t, n, r, i, a, o) {
 	let s = [], c = r.map((e) => e.box);
@@ -19788,8 +19417,6 @@ function ig(e, t, n, r, i, a, o) {
 	}
 	return s;
 }
-//#endregion
-//#region ../diagram-canvas/src/layout/archimateGeometry.ts
 function ag(e) {
 	let t = _g.get(e);
 	if (t !== void 0) return t;
@@ -19918,13 +19545,9 @@ function xg(e, t, n, r, i) {
 		envelope: bg(s.map((e) => e.envelope))
 	};
 }
-//#endregion
-//#region ../diagram-canvas/src/presentation/xmlEscape.ts
 var Sg, Cg = t((() => {
 	Sg = (e) => e.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;").replaceAll("'", "&#39;");
 }));
-//#endregion
-//#region ../diagram-canvas/src/presentation/foldToggle.ts
 function wg(e, t, n = "var(--st-semantic-text-primary)") {
 	let r = t.size / 2, i = r - 7, a = `<g transform="translate(${i} ${i}) scale(${14 / 24})" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/>${e.collapsed ? "<path d=\"M12 5v14\"/>" : ""}</g>`;
 	return `<g class="st-diagramCard-toggle" data-toggle="true" data-collapsed="${e.collapsed}" transform="translate(${t.x} ${t.y})" color="var(--st-component-iconButton-text, ${Sg(n)})" aria-hidden="true"><title>${Sg(e.label)}</title><rect width="${t.size}" height="${t.size}" fill="transparent"/>${a}<rect class="hit" x="${r}" y="${r}"/></g>`;
@@ -19932,8 +19555,6 @@ function wg(e, t, n = "var(--st-semantic-text-primary)") {
 var Tg, Eg = t((() => {
 	Cg(), Tg = "\n.st-diagramCard-toggle[role=\"button\"]{cursor:pointer;outline:none}\n.st-diagramCard-toggle[role=\"button\"]:hover>rect:first-of-type{fill:var(--st-component-control-hoverBackground, var(--st-semantic-surface-subtle))}\n.st-diagramCard-toggle:focus-visible>rect:first-of-type{stroke:var(--st-component-iconButton-focusRing, var(--st-semantic-border-interactive));stroke-width:2;vector-effect:non-scaling-stroke}\n.st-diagramCard-toggle>rect{rx:var(--st-component-iconButton-radius, .375rem)}\n.st-diagramCard-toggle[role=\"button\"]>rect.hit{fill:transparent;stroke:none;width:max(44px,44px / var(--st-diagram-zoom,var(--st-diagram-fit,1)));height:max(44px,44px / var(--st-diagram-zoom,var(--st-diagram-fit,1)));transform-box:fill-box;transform:translate(-50%,-50%)}\n";
 }));
-//#endregion
-//#region ../diagram-canvas/src/presentation/erd.ts
 function Dg(e, t) {
 	let n = e[t];
 	return n && "value" in n ? String(n.value) : "";
@@ -20340,8 +19961,6 @@ var Yg, Xg, Zg, Qg, $g, e_, t_, n_, r_, i_, a_, o_, s_, c_ = t((() => {
 		radius: 3.5
 	};
 }));
-//#endregion
-//#region ../diagram-canvas/src/layout/erdRoute.ts
 c_();
 var l_ = {
 	stub: 24,
@@ -22296,8 +21915,6 @@ function wv(e, t, n) {
 		...m ? { erdFoldTargets: b } : {}
 	};
 }
-//#endregion
-//#region ../diagram-canvas/src/layout/flowGeometry.ts
 var Tv = {
 	maxWidth: 220,
 	maxHeight: 84,
@@ -22957,8 +22574,6 @@ function Kv(e, t, n) {
 		orientations: { root: y === "left-to-right" ? "columns" : "rows" }
 	};
 }
-//#endregion
-//#region ../diagram-canvas/src/layout/measure.ts
 $r();
 var qv = Qr.containerPadding;
 Qr.containerPadding, Qr.containerPadding;
@@ -23038,8 +22653,6 @@ function ty(e, t, n) {
 	}
 	return r;
 }
-//#endregion
-//#region ../diagram-canvas/src/layout/processWrap.ts
 var ny = 36, ry = 36, iy = 30, ay = 60, oy = 120, sy = 6, cy = 30, ly = 20, uy = 150, dy = 10, fy = 2.2, py = 12e4, my = 12e5, hy = 22e3, gy = 1e5, _y = 2e3, vy = 25e4, yy = {
 	R: {
 		x: 1,
@@ -25301,8 +24914,6 @@ function Ab(e, t) {
 	};
 }
 var jb = (e) => wb(e.lines.length) / 3;
-//#endregion
-//#region ../diagram-canvas/src/layout/archimateText.ts
 function Mb(e, t, n, r) {
 	let i = [], a = "", o = [], s = 0, c = 0, l = !1, u = !1;
 	for (let r of t.matchAll(Nb)) {
@@ -25407,8 +25018,6 @@ function Mb(e, t, n, r) {
 var Nb, Pb, Fb = t((() => {
 	Nb = /\s+|[^\s·/_.-]+[·/_.-]?|[·/_.-]/gu, Pb = "…";
 }));
-//#endregion
-//#region ../diagram-canvas/src/presentation/linkBridges.ts
 function Ib(e) {
 	let t = [], n = [], r = [];
 	for (let [i, a] of e) {
@@ -25482,8 +25091,6 @@ function zb(e, t = "off", n) {
 var Bb, Vb, Hb, Ub, Wb, Gb = t((() => {
 	$r(), rh(), Bb = 3, Vb = 8, Hb = 6, {routeSpacing: Ub, routeBorderClearance: Wb} = Qr;
 }));
-//#endregion
-//#region ../diagram-canvas/src/presentation/archimate.ts
 function Kb(e, t) {
 	if (t.profile !== "archimate@2") return;
 	let n = cl(Zb, t);
@@ -25572,8 +25179,6 @@ var Yb, Xb, Zb, Qb, $b, ex = t((() => {
 		]
 	}, Xb = (e, t) => `var(--st-component-diagramArchimate-${e}, ${t})`, Zb = dl(Ga), Qb = /* @__PURE__ */ new WeakMap(), Xf(), $b = Xb;
 }));
-//#endregion
-//#region ../diagram-canvas/src/presentation/archimate-sparx.ts
 function tx(e, t, n = 1) {
 	if (!t || t.title === e.title.size && t.kicker === e.kicker.size) return e;
 	let r = t.kicker / e.kicker.size, i = t.title / e.title.size, a = Xx(e.icon * r), o = Xx(e.kicker.lineHeight * r);
@@ -26438,8 +26043,6 @@ var Gx, Kx, qx, Jx, Yx, Xx, Zx, Qx, $x, eS, tS, nS, rS, iS, aS, oS, sS, cS, lS, 
 		return r === void 0 || i === void 0 || !Ox(r, i);
 	}, SS = /* @__PURE__ */ new Set(["access", "realization"]), CS = (e, t, n) => `<g data-archimate-head="${e.kind}" data-archimate-head-end="${e.end}" data-archimate-head-relation="${Sg(t)}">${yx(e.kind, e.tip, e.dir, n, e.scale)}</g>`;
 }));
-//#endregion
-//#region ../diagram-canvas/src/presentation/archimate-fragment.ts
 wS();
 function TS(e, t, n) {
 	let r = t.presentation?.text;
@@ -26498,8 +26101,6 @@ function jS(e) {
 function MS(e, t, n) {
 	return _x(TS(e, t, n));
 }
-//#endregion
-//#region ../diagram-canvas/src/presentation/lifecycle.ts
 df();
 var NS = {
 	initialSize: Ov.initialSize,
@@ -26795,8 +26396,6 @@ function aC(e) {
 	}
 	return `<details class="st-diagramDataFlowTable"><summary>Data flows and lineage</summary><table><caption>Data flow</caption><thead><tr><th scope="col">Stage</th><th scope="col">Source</th><th scope="col">Flow / Payload</th><th scope="col">Target</th></tr></thead><tbody>${i}</tbody></table></details>`;
 }
-//#endregion
-//#region ../diagram-canvas/src/presentation/sequence.ts
 df();
 var oC = (e) => String(e).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;").replaceAll("'", "&#39;"), sC = (e, t) => {
 	let n = e.attributes[t];
@@ -26936,8 +26535,6 @@ function FC(e) {
 		default: return;
 	}
 }
-//#endregion
-//#region ../diagram-canvas/src/presentation/profilePainters.ts
 var IC = Object.create(null);
 function LC(e) {
 	return IC[e] !== void 0 || FC(e) !== void 0;
@@ -27341,8 +26938,6 @@ function nw(e, t) {
 		...r === void 0 ? {} : { archimateElement: r }
 	};
 }
-//#endregion
-//#region ../diagram-canvas/src/presentation/diagramSceneEditorLabels.ts
 var rw = {
 	edit: "Edit",
 	done: "Done",
@@ -27418,8 +27013,6 @@ function dw(e, t, n) {
 	let o = t?.presentation?.diagram?.contractPin, s = e?.contractPin, c = o === void 0 && (s === void 0 || hc(s));
 	return r.some((e) => a?.[e.id] != null || a?.[e.relation] != null || e.strokeStyle === "dotted" || e.strokeStyle === "dashed" && c || e.arrowhead !== void 0 || e.emphasis !== void 0);
 }
-//#endregion
-//#region ../diagram-canvas/src/layout/conventions.ts
 var fw = "source-is-initiator", pw = [
 	"H2A",
 	"SENTROPIC",
@@ -27523,8 +27116,6 @@ function ww(e) {
 		...t.zoneTagAcronymAllowlist === void 0 ? {} : { allowlist: t.zoneTagAcronymAllowlist }
 	})), n;
 }
-//#endregion
-//#region ../diagram-canvas/src/layout/bundleLabel.ts
 function Tw(e, t, n = 320, r = e.length) {
 	let i = (e, n) => t({
 		text: e,
@@ -27551,8 +27142,6 @@ function Tw(e, t, n = 320, r = e.length) {
 		}
 	};
 }
-//#endregion
-//#region ../diagram-canvas/src/layout/channels.ts
 $r();
 function Ew(e, t) {
 	return {
@@ -27570,8 +27159,6 @@ function Ow(e, t = Qr.routeSpacing, n = Qr.routeBorderClearance) {
 	let r = e - 2 * n;
 	return r < 0 ? 0 : t > 0 ? Math.floor(r / t) + 1 : 1;
 }
-//#endregion
-//#region ../diagram-canvas/src/layout/routeSpacing.ts
 $r();
 var kw = Qr.routeSpacing, Aw = Qr.routeBorderClearance, jw = 1e-4;
 function Mw(e) {
@@ -27977,8 +27564,6 @@ function $w(e) {
 		channelCapacity: s
 	};
 }
-//#endregion
-//#region ../diagram-canvas/src/layout/graph.ts
 df();
 function eT(e, t) {
 	let n = [];
@@ -27988,8 +27573,6 @@ function eT(e, t) {
 function tT(e, t, n) {
 	return eT(e, n).includes(t);
 }
-//#endregion
-//#region ../diagram-canvas/src/layout/place.ts
 function nT(e, t) {
 	return t > 0 ? Math.max(e.slotSpacing, t + e.labelMargin) : e.slotSpacing;
 }
@@ -28579,8 +28162,6 @@ function _T(e, t, n, r, i, a, o, s, c = !1, l = a, u) {
 		};
 	}
 }
-//#endregion
-//#region ../diagram-canvas/src/layout/comb.ts
 var vT = (e, t) => e < t ? -1 : +(e > t), yT = (e) => e === 0 ? 0 : e, bT = 1e-4;
 function xT(e, t) {
 	let n = [], r = [], i = /* @__PURE__ */ new Set(), a = (e, a) => {
@@ -29146,8 +28727,6 @@ function NT(e) {
 		reservedPolylines: w
 	};
 }
-//#endregion
-//#region ../diagram-canvas/src/layout/compose.ts
 function PT(e, t) {
 	let n = [...e];
 	if (n.length <= 2) return n;
@@ -30555,8 +30134,6 @@ function ZT(e) {
 		}))
 	};
 }
-//#endregion
-//#region ../diagram-canvas/src/presentation/categoryTone.ts
 function QT(e) {
 	let t = 0;
 	for (let n = 0; n < e.length; n += 1) t = t * 31 + e.charCodeAt(n) >>> 0;
@@ -30893,8 +30470,6 @@ var cE, lE, uE, dE, fE, pE, mE = t((() => {
 		}
 	};
 }));
-//#endregion
-//#region ../diagram-canvas/src/presentation/connectorStyle.ts
 function hE(e) {
 	return {
 		filled: e,
@@ -31387,8 +30962,6 @@ function hD(e, t, n = !1) {
 function gD(e, t) {
 	return e ?? t ?? !1;
 }
-//#endregion
-//#region ../diagram-canvas/src/layout/fingerprint.ts
 function _D(e) {
 	let t = 2166136261, n = 16777619;
 	for (let r = 0; r < e.length; r += 1) {
@@ -31397,8 +30970,6 @@ function _D(e) {
 	}
 	return t.toString(16).padStart(8, "0") + n.toString(16).padStart(8, "0");
 }
-//#endregion
-//#region ../diagram-canvas/src/layout/plan.ts
 df();
 var vD = (e, t) => e < t ? -1 : +(e > t), yD = (e) => e === 0 ? 0 : e, bD = 16 / 9, xD = .02, SD = [
 	.56,
@@ -31635,8 +31206,6 @@ function OD(e) {
 		aboveToken: o.filter((e) => e.paintedGap > i + 1e-6)
 	};
 }
-//#endregion
-//#region ../diagram-canvas/src/layout/sceneMeasure.ts
 Mp();
 var kD = 2 ** 53 - 1;
 function AD(e, t, n, r, i, a, o = !1, s, c = !1, l, u) {
@@ -31733,8 +31302,6 @@ function AD(e, t, n, r, i, a, o = !1, s, c = !1, l, u) {
 		diagnostics: b.diagnostics
 	};
 }
-//#endregion
-//#region ../diagram-canvas/src/layout/pack.ts
 function jD(e, t, n, r, i) {
 	let a = [], o = [], s = [], c = [], l = 0, u = 0;
 	for (let i = 0; i < e.length; i += 1) {
@@ -31989,8 +31556,6 @@ function UD(e, t, n, r = [], i = [], a = 0) {
 	}
 	return o;
 }
-//#endregion
-//#region ../diagram-canvas/src/layout/archimateRows.ts
 function WD(e, t, n, r, i, a) {
 	let o = /* @__PURE__ */ new Map(), s = (e) => t.get(e).x + t.get(e).width / 2, c = /* @__PURE__ */ new Map(), l = /* @__PURE__ */ new Map();
 	for (let a of n) {
@@ -37836,8 +37401,6 @@ var ek = [
 		return nk === void 0 && (nk = qi(ek)), nk.rows;
 	}
 };
-//#endregion
-//#region ../diagram-canvas/src/views/layouts/tools.ts
 function ik(e) {
 	let t = new Map(e.cards.map((e) => [e.id, e])), n = e.cards.filter((e) => e.attach === void 0), r = /* @__PURE__ */ new Map();
 	for (let e of n) e.parent !== void 0 && t.has(e.parent) && r.set(e.parent, [...r.get(e.parent) ?? [], e]);
@@ -37962,8 +37525,6 @@ var dk, fk, pk, mk, hk, gk, _k, vk = t((() => {
 		y: e.y + n
 	});
 })), yk;
-//#endregion
-//#region ../diagram-canvas/src/views/labels.ts
 t((() => {
 	vk(), yk = {
 		prepare(e) {
@@ -38112,8 +37673,6 @@ function Ck(e, t) {
 		}))
 	};
 }
-//#endregion
-//#region ../diagram-canvas/src/views/notations.ts
 var wk = [
 	"simple",
 	"atlas",
@@ -38122,13 +37681,9 @@ var wk = [
 function Ek(e) {
 	return e === "file" ? ["bpmn"] : e === "workflow" ? Tk : wk;
 }
-//#endregion
-//#region ../diagram-canvas/src/views/stepTypes.ts
 var Dk, Ok = t((() => {
 	Dk = /* @__PURE__ */ new Set(/* @__PURE__ */ "task.user-task.service-task.send-task.receive-task.manual-task.script-task.rule-task.call.subprocess.transaction.event-subprocess.event-start.event-end.event-catch.event-throw.event-boundary.choice.parallel.inclusive.event-gateway.complex.state.milestone.data.data-input.data-output.document.annotation".split("."));
 }));
-//#endregion
-//#region ../diagram-canvas/src/views/limits.ts
 function kk(e, t) {
 	if (t > Nk[e]) throw new Pk(e);
 }
@@ -38313,8 +37868,6 @@ function Bk({ document: e, view: t, authored: n }) {
 		links: i
 	};
 }
-//#endregion
-//#region ../diagram-canvas/src/views/notations/shared.ts
 function Vk(e, t, n, r) {
 	let i = Ff(e) ?? Ff("base");
 	if (i === void 0) return;
@@ -38612,8 +38165,6 @@ var Gk, Kk, qk, Jk, Yk, Xk, Zk, Qk, $k, eA, tA, nA, rA, iA, aA, oA, sA, cA, lA =
 		return t === void 0 ? void 0 : `var(--st-semantic-data-category${t}, #4e79a7)`;
 	};
 }));
-//#endregion
-//#region ../diagram-canvas/src/views/text.ts
 function uA(e, t, n) {
 	if (e === "") return 0;
 	let r = mA(e, gA(t), 2 ** 53 - 1, 2 ** 53 - 1), i = t === "edge-label" ? hA.body : hA[t];
@@ -38707,8 +38258,6 @@ function xA(e, t) {
 	}
 	return c;
 }
-//#endregion
-//#region ../diagram-canvas/src/views/shapes.ts
 var SA = (e, t) => ({
 	tag: "g",
 	attrs: e,
@@ -38972,8 +38521,6 @@ function jA(e) {
 		});
 	}
 }
-//#endregion
-//#region ../diagram-canvas/src/r7Scene.ts
 df();
 var MA = [
 	"link",
@@ -39511,8 +39058,6 @@ function lj(e, t) {
 		...t
 	};
 }
-//#endregion
-//#region ../diagram-canvas/src/views/links.ts
 vA();
 function uj(e, t = 0) {
 	let { attrs: n, children: r, tag: i } = e, a = Number(String(n["stroke-width"] ?? t).replace(/^var\([^,]+,\s*([\d.]+)\)$/, "$1")), o = Number.isFinite(a) ? a : t || 1;
@@ -41104,8 +40649,6 @@ function Tj(e) {
 		}];
 	}
 }
-//#endregion
-//#region ../diagram-canvas/src/views/prepare.ts
 vA();
 function Ej(e) {
 	let t = e[0] ?? "";
@@ -41237,8 +40780,6 @@ function Mj(e, t) {
 		stack: m
 	};
 }
-//#endregion
-//#region ../diagram-canvas/src/views/layouts/workflow.ts
 var Nj, Pj, Fj, Ij, Lj, Rj, zj = t((() => {
 	$r(), vk(), Nj = /* @__PURE__ */ new Set([
 		"data",
@@ -41836,8 +41377,6 @@ var Nj, Pj, Fj, Ij, Lj, Rj, zj = t((() => {
 		}
 	} : e;
 }));
-//#endregion
-//#region ../diagram-canvas/src/views/io/xml.ts
 function Wj(e) {
 	if (!(e === 9 || e === 10 || e === 13 || e >= 32 && e <= 55295 || e >= 57344 && e <= 65533 || e >= 65536 && e <= 1114111)) throw Error("Invalid XML character");
 }
@@ -41949,8 +41488,6 @@ var qj, Jj = t((() => {
 		["apos", "'"]
 	]);
 }));
-//#endregion
-//#region ../diagram-canvas/src/views/io/bpmn-coverage.ts
 function Yj(e) {
 	return e.namespace ? e.localName.startsWith("BPMN") ? e.namespace === eM : e.localName === "Bounds" ? e.namespace === tM : e.localName === "waypoint" ? e.namespace === nM : e.namespace === $j || e.namespace === "urn:bpmn" : !e.name.includes(":");
 }
@@ -42026,8 +41563,6 @@ function Qj(e) {
 var $j, eM, tM, nM, rM, iM, aM = t((() => {
 	Fk(), $j = "http://www.omg.org/spec/BPMN/20100524/MODEL", eM = "http://www.omg.org/spec/BPMN/20100524/DI", tM = "http://www.omg.org/spec/DD/20100524/DC", nM = "http://www.omg.org/spec/DD/20100524/DI", rM = (e, t) => e.attributes.get(t), iM = (e, t) => e.children.filter((e) => e.localName === t && Yj(e));
 }));
-//#endregion
-//#region ../diagram-canvas/src/views/notations/tokens.ts
 function oM(e) {
 	let t = { ...e };
 	for (let e of ["fontSize", "strokeWidth"]) {
@@ -42051,8 +41586,6 @@ function oM(e) {
 	return e.fill && (t.taskFill ??= e.fill), e.link && (t.docLink ??= e.link), e.laneFill && (t.laneHeaderFill ??= e.laneFill), t.taskFill && /^#[\da-f]{6}$/i.test(t.taskFill) && (t.taskFillEnd ??= t.taskFill.replace(/[\da-f]{2}/gi, (e) => Math.round(parseInt(e, 16) * .95).toString(16).padStart(2, "0"))), t;
 }
 var sM = t((() => {}));
-//#endregion
-//#region ../diagram-canvas/src/views/notations/bands.ts
 function cM(e, t, n, r, i, a) {
 	if (e.type !== "lane" && e.type !== "pool") return n;
 	let { width: o, height: s } = t, c = (e, t) => Math.abs(e - t) < .01, l = r.some((n) => {
@@ -42089,8 +41622,6 @@ function cM(e, t, n, r, i, a) {
 var lM = t((() => {
 	lA();
 }));
-//#endregion
-//#region ../diagram-canvas/src/views/notations/bpmn.ts
 function uM(e = {}, t) {
 	let n = oM(e), r = {
 		width: $(120),
@@ -42801,8 +42332,6 @@ var dM, $, fM, pM, mM = t((() => {
 		appFill: "#99ffff"
 	};
 }));
-//#endregion
-//#region ../diagram-canvas/src/views/io/bpmn.ts
 function hM(e, t = 0) {
 	let n = Kj(e), { all: r, elements: i, diagrams: a, diagnostics: o, report: s } = Qj(n), c = a[t];
 	if (!Number.isInteger(t) || !c) throw RangeError("Unknown BPMN diagram");
@@ -43455,8 +42984,6 @@ var gM, _M, vM, yM, bM = t((() => {
 		}
 	};
 }));
-//#endregion
-//#region ../diagram-canvas/src/views/layouts/timeline.ts
 function HM(e, t, n, r) {
 	let i = r.find((r) => r / e * t >= n) ?? Math.ceil(e * n / t);
 	return Array.from({ length: Math.floor(e / i) + 1 }, (e, t) => t * i);
@@ -43623,8 +43150,6 @@ function UM(e) {
 var WM, GM, KM, qM = t((() => {
 	$r(), vk(), WM = 36, GM = 34, KM = Qr.routeSpacing;
 }));
-//#endregion
-//#region ../diagram-canvas/src/views/layouts/channel.ts
 function JM(e, t, n, r, i) {
 	let a = /* @__PURE__ */ new Map(), o = /* @__PURE__ */ new Map(), s = (e) => {
 		let t = n.get(e);
@@ -43960,8 +43485,6 @@ var YM, XM, ZM, QM = t((() => {
 		}
 	};
 }));
-//#endregion
-//#region ../diagram-canvas/src/views/layouts/retained.ts
 function lN(e, { side: t, anchor: n }, r = 0) {
 	let { x: i, y: a, width: o, height: s } = e;
 	switch (t) {
@@ -44134,8 +43657,6 @@ var mN, hN = t((() => {
 		y: e.y + e.height / 2
 	});
 }));
-//#endregion
-//#region ../diagram-canvas/src/views/layouts/architecture.ts
 function gN(e) {
 	return {
 		prepare: (e) => e.cards.some((e) => e.pins?.cell === !0) ? DM(e) : pk(e),
@@ -44215,8 +43736,6 @@ var _N, vN, yN, bN, xN = t((() => {
 		labelRoom: Qr.gapBase
 	}), yN = gN(!1), bN = gN(!0);
 }));
-//#endregion
-//#region ../diagram-canvas/src/views/notations/links.ts
 function SN(e) {
 	let t = CN(e.proposed === !0 || wN.has(e.type), e.emphasis);
 	return e.type === "implements" || [
@@ -44288,8 +43807,6 @@ var CN, wN, TN, EN, DN = t((() => {
 		ink: "var(--st-semantic-text-primary, #172033)"
 	};
 }));
-//#endregion
-//#region ../diagram-canvas/src/views/notations/rows.ts
 function ON(e, t) {
 	let n = t - 100, r = e.kicker ? dA(e.kicker, "kicker", NN.kicker, n) : [], i = dA(e.title, "title", NN.title, n);
 	return {
@@ -44398,8 +43915,6 @@ var NN, PN, FN, IN, LN, RN, zN = t((() => {
 		};
 	};
 }));
-//#endregion
-//#region ../diagram-canvas/src/views/notations/simple.ts
 function BN(e, t, n, r) {
 	let i = e.marker;
 	if (i === void 0) return {};
@@ -44688,8 +44203,6 @@ var JN, YN, XN, ZN, QN = t((() => {
 		label: EN
 	};
 }));
-//#endregion
-//#region ../diagram-canvas/src/views/notations/atlas.ts
 function $N(e) {
 	let t = hP(e, "participantKind"), n = e.marker?.kind === "icon" ? e.marker.name : t !== void 0 && !e.marker ? _P.get(t) ?? "none" : e.authored && !e.marker ? "none" : void 0;
 	return gP({
@@ -45270,8 +44783,6 @@ var fP, pP, mP, hP, gP, _P, vP, yP, bP, xP, SP, CP, wP, TP, EP, DP, OP = t((() =
 		sizeScene: lP
 	};
 }));
-//#endregion
-//#region ../diagram-canvas/src/views/notations/archimate.ts
 function kP(e) {
 	let t = HP(e), n = t.entity ?? `entity:${e.id}`, r = BP[e.type] ?? e.type, i = t.document ?? {
 		entities: { [n]: {
@@ -46683,8 +46194,6 @@ function kF(e) {
 		...i?.depthParityStart === void 0 ? {} : { depthParityStart: i.depthParityStart }
 	};
 }
-//#endregion
-//#region renderer/drawing-geometry.js
 um();
 var AF = 24, jF = .5;
 function MF(e, t) {
@@ -46899,8 +46408,6 @@ function VF(e) {
 	}
 	return "";
 }
-//#endregion
-//#region renderer/Figures.svelte
 function HF(e, t) {
 	e.component((e) => {
 		let { visual: n, locale: r, variants: i } = t, a = fe(() => r === "fr"), s = fe(() => a() ? "Plein écran" : "Full screen"), c = {
@@ -46967,8 +46474,6 @@ function HF(e, t) {
 		e.push("<!--]-->");
 	});
 }
-//#endregion
-//#region renderer/static.js
 function UF(e, t) {
 	let n = e.root.document, r = [
 		n.context,
@@ -47014,5 +46519,4 @@ function UF(e, t) {
 		} }).body
 	};
 }
-//#endregion
 export { UF as renderPage };

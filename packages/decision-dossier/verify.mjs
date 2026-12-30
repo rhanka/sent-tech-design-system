@@ -1,4 +1,4 @@
-import { dataTag, digest, formatVersion, interactionsTag, manifestTag, metadata, nativeMount, nativeMountEnd, pageBody, pageEnd, pageHead,
+import { dataTag, digest, digestInteractions, formatVersion, interactionsTag, manifestTag, metadata, nativeMount, nativeMountEnd, pageBody, pageEnd, pageHead,
   pageLimit, pageStart, scriptEnd, scriptTag, settingValues, styleEnd, styleTag } from './page.mjs'
 
 // The original 2.0.0 browser-only build had the same manifest version.
@@ -17,6 +17,14 @@ const previousStaticRenderers = [{
   styleDigest: '41371efdac346dd5b3a9180fb32a7393f4b5dbe3a2e5fc6e5386d362062ea340',
   interactionsDigest: '3bbe0b19bdf7cd833e676ee3f2da1ee39ca0c8679d519086362336d746cd3349',
 }]
+
+function hasCurrentInteractions(interactions) {
+  try {
+    return digestInteractions(interactions) === metadata.interactionsDigest
+  } catch {
+    return false
+  }
+}
 
 function refuse(code, message) {
   return { ok: false, refusals: [{ code, path: '', message, severity: 'error', source: 'host', detail: { blockId: 'page' } }], warnings: [] }
@@ -90,10 +98,12 @@ export function verify(input) {
   const legacy = interactions === null
   const scriptDigest = script && digest(script.data)
   const styleDigest = style && digest(style.data)
-  const interactionsDigest = interactions ? digest(interactions.data) : undefined
-  const renderers = legacy ? [legacyRenderer] : [metadata, ...previousStaticRenderers]
-  const knownRenderer = renderers.some(renderer => scriptDigest === renderer.scriptDigest &&
-    styleDigest === renderer.styleDigest && interactionsDigest === renderer.interactionsDigest)
+  const currentRenderer = !legacy && scriptDigest === metadata.scriptDigest && styleDigest === metadata.styleDigest &&
+    hasCurrentInteractions(interactions.data)
+  const previousRenderers = legacy ? [legacyRenderer] : previousStaticRenderers
+  const encodedDigest = !currentRenderer && interactions ? digest(interactions.data) : undefined
+  const knownRenderer = currentRenderer || previousRenderers.some(renderer => scriptDigest === renderer.scriptDigest &&
+    styleDigest === renderer.styleDigest && encodedDigest === renderer.interactionsDigest)
   if (fields.component !== metadata.component || !original.includes(nativeMount) || !source ||
       !knownRenderer) {
     return refuse('native-renderer-required', 'Rebuild with the native DecisionDossier renderer.')

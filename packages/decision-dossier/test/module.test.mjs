@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { copyFile, mkdir, mkdtemp, rm, symlink, truncate, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gunzipSync, gzipSync } from "node:zlib";
 import test from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
 import { hashContent } from "@sentropic/diagram-core";
@@ -214,6 +215,31 @@ for (const [code, value] of [
 ]) {
   test(`verify refuses ${code}`, () => assert.equal(verify(value).refusals[0]?.code, code));
 }
+
+test("verify checks decoded interaction code and the complete page bytes", () => {
+  const tag = /(<script id="dossier-interactions" type="application\/octet-stream">)([^<]+)/u;
+  const [, , encoded] = html.match(tag);
+  const code = gunzipSync(Buffer.from(encoded, "base64"));
+  const recompressed = gzipSync(code, { level: 1 }).toString("base64");
+  assert.notEqual(encoded, recompressed);
+
+  const replaceInteractions = value => html.replace(tag, (_match, opening) => opening + value);
+  const updateManifest = page => {
+    const contentDigest = createHash("sha256").update(page.replace(manifest, "")).digest("hex");
+    return page.replace(manifest, manifest.replace(/"contentDigest":"[a-f0-9]+"/u, `"contentDigest":"${contentDigest}"`));
+  };
+  const repacked = replaceInteractions(recompressed);
+  assert.equal(verify(repacked).refusals[0]?.code, "content-digest-mismatch");
+  assert.equal(verify(updateManifest(repacked)).ok, true);
+
+  const changedCode = Buffer.from(code);
+  changedCode[0] ^= 1;
+  const changed = gzipSync(changedCode).toString("base64");
+  for (const value of [changed, "AAAA"]) {
+    const result = verify(updateManifest(replaceInteractions(value)));
+    assert.equal(result.refusals[0]?.code, "native-renderer-required");
+  }
+});
 
 function cli(args, input) {
   return spawnSync(process.execPath, [new URL("../cli.mjs", import.meta.url).pathname, ...args], {

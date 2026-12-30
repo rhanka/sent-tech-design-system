@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { check, prepare, visuals } from './check.mjs'
-import { dataTag, defaultSettings, digest, formatVersion, interactionsTag, jsonForHtml, manifestTag, metadata, nativeMountEnd,
+import { dataTag, defaultSettings, digest, digestInteractions, formatVersion, interactionsTag, jsonForHtml, manifestTag, metadata, nativeMountEnd,
   pageBody, pageEnd, pageHead, pageLimit, scriptEnd, scriptTag, settingValues, styleEnd, styleTag } from './page.mjs'
 import schema from './DecisionDossier.v2.json' with { type: 'json' }
 import { renderPage } from './dist/static.mjs'
@@ -34,7 +34,7 @@ function readRenderer() {
   const packed = readFileSync(new URL('./dist/renderer.json.gz', import.meta.url))
   const bundle = JSON.parse(gunzipSync(packed, { maxOutputLength: pageLimit }))
   if (metadata.scriptDigest !== digest(bundle.script) || metadata.styleDigest !== digest(bundle.style) ||
-      metadata.interactionsDigest !== digest(bundle.interactions)) {
+      metadata.interactionsDigest !== digestInteractions(bundle.interactions)) {
     throw new Error('The installed renderer has changed. Reinstall the decision-dossier package.')
   }
   return bundle

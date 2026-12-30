@@ -1,9 +1,10 @@
 import { existsSync, readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs'
-import { basename, dirname, join, resolve } from 'node:path'
+import { dirname, join, resolve, win32 } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { gzipSync } from 'node:zlib'
+import { gunzipSync } from 'node:zlib'
 import { createHash } from 'node:crypto'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
+import { gzip } from 'pako'
 import { build } from 'vite'
 import Ajv from 'ajv/dist/2020.js'
 import standalone from 'ajv/dist/standalone/index.js'
@@ -95,6 +96,8 @@ async function bundle(entry, format, plugins, platform) {
       lib: { entry: join(root, 'renderer', entry), name: 'SentropicDecisionDossier', formats: [format] },
       rolldownOptions: {
         platform,
+        // Module region comments can include the path to a shared node_modules.
+        ...(entry === 'static.js' && { experimental: { attachDebugInfo: 'none' } }),
         output: {
           codeSplitting: false,
           // Preserve module initialization order when the browser's eager
@@ -123,7 +126,8 @@ const compiledSchema = {
 }
 const svelteCompiler = () => svelte({
   configFile: false,
-  compilerOptions: { cssHash: ({ filename, css, hash }) => 'svelte-' + hash(basename(filename ?? '') + '\n' + css) },
+  // Client and server scopes use the component basename and CSS on every checkout.
+  compilerOptions: { cssHash: ({ filename, css, hash }) => 'svelte-' + hash(win32.basename(filename ?? '') + '\n' + css) },
 })
 const browser = await bundle('main.js', 'iife',
   [workspaceSources(), nativeRegistry, inlineSceneWorker, compiledSchema, svelteCompiler()], 'browser')
@@ -147,38 +151,58 @@ if (other.length || validator.type !== 'chunk' || validator.imports.some(file =>
 
 const escapeEndTag = (text, tag) => text.replace(new RegExp('</' + tag, 'gi'), match => '<\\/' + match.slice(2))
 const scriptText = readFileSync(join(root, 'renderer/bootstrap.js'), 'utf8')
-const interactions = gzipSync(script.code, { level: 9 }).toString('base64')
+const interactionBytes = Buffer.from(script.code)
 const styleText = escapeEndTag(style.source, 'style')
 const digest = data => createHash('sha256').update(data).digest('hex')
-const renderer = gzipSync(JSON.stringify({ script: scriptText, style: styleText, interactions }), { level: 9 })
+const rendererFile = 'dist/renderer.json.gz'
+const renderer = { script: scriptText, style: styleText }
+// Pin the encoder and clear the gzip timestamp for both layers of the artifact.
+const compress = bytes => Buffer.from(gzip(bytes, { level: 9, header: { time: 0, os: 3 } }))
+
+function hasCurrentRenderer() {
+  try {
+    const { interactions, ...shell } = JSON.parse(gunzipSync(readFileSync(join(root, rendererFile))))
+    const packed = Buffer.from(interactions, 'base64')
+    return JSON.stringify(shell) === JSON.stringify(renderer) &&
+      packed.toString('base64') === interactions &&
+      interactionBytes.equals(gunzipSync(packed, { maxOutputLength: interactionBytes.length }))
+  } catch {
+    return false
+  }
+}
+
 const metadata = {
   component: 'DecisionDossier',
   moduleVersion: readJson(join(root, 'package.json')).version,
   dsVersions: Object.fromEntries([...versions].sort(([left], [right]) => left.localeCompare(right, 'en'))),
   scriptDigest: digest(scriptText),
   styleDigest: digest(styleText),
-  interactionsDigest: digest(interactions),
+  interactionsDigest: digest(interactionBytes),
+  interactionsSize: interactionBytes.length,
 }
 const files = {
-  'dist/renderer.json.gz': renderer,
   'dist/static.mjs': Buffer.from(server.code),
   'dist/structure.mjs': Buffer.from(validationCode),
   'dist/validation.mjs': Buffer.from(validator.code),
   'dist/renderer-meta.json': Buffer.from(JSON.stringify(metadata, null, 2) + '\n'),
   ...contractFiles(),
 }
-const check = process.argv.includes('--check')
-let stale = false
-for (const [name, bytes] of Object.entries(files)) {
-  const file = join(root, name)
-  if (check) {
-    if (!existsSync(file) || !bytes.equals(readFileSync(file))) {
-      console.error(`${name} is stale. Run npm run build --workspace @sentropic/decision-dossier.`)
-      stale = true
-    }
-  } else {
+if (process.argv.includes('--check')) {
+  const stale = Object.keys(files).filter(name => {
+    const file = join(root, name)
+    return !existsSync(file) || !files[name].equals(readFileSync(file))
+  })
+  if (!hasCurrentRenderer()) stale.unshift(rendererFile)
+  for (const name of stale) {
+    console.error(`${name} is stale. Run npm run build --workspace @sentropic/decision-dossier.`)
+  }
+  if (stale.length) process.exitCode = 1
+} else {
+  const interactions = compress(interactionBytes).toString('base64')
+  files[rendererFile] = compress(Buffer.from(JSON.stringify({ ...renderer, interactions })))
+  for (const [name, bytes] of Object.entries(files)) {
+    const file = join(root, name)
     mkdirSync(dirname(file), { recursive: true })
     writeFileSync(file, bytes)
   }
 }
-if (stale) process.exitCode = 1

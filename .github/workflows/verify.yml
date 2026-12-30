@@ -399,7 +399,10 @@ jobs:
       - name: Restore built dists
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: packages/*/dist
+          # The dossier check compares against the tracked dist from checkout.
+          path: |
+            packages/*/dist
+            !packages/decision-dossier/dist
           key: dist-v1-${{ hashFiles('packages/*/src/**', 'packages/*/package.json', 'packages/*/*.config.*', 'packages/*/tsconfig*.json') }}
           restore-keys: |
             dist-v1-
