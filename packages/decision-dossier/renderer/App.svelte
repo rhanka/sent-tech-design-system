@@ -11,7 +11,7 @@
   import { markLabels, notSentLabels, refusalLabels, stateLabels, stateMarks } from './decision-labels.js'
   import { setContext } from 'svelte'
   import DrawingIsland from './DrawingIsland.svelte'
-  let { dossier, locale, readOnly = false, figures } = $props()
+  let { dossier: contractDocument, locale, readOnly = false, figures } = $props()
   const fr = $derived(locale === 'fr')
   setContext('dossier-figures', () => figures)
   const components = { DrawingIsland }
@@ -33,18 +33,21 @@
     return { ...text, visuals: visuals?.map(nativeVisual) }
   }
 
-  const native = $derived({
-    ...dossier,
-    cursor: dossier.round,
-    context: nativeBlock(dossier.context),
-    questions: dossier.questions.map(question => ({
-      ...nativeBlock(question), options: question.options.map(nativeBlock),
-    })),
-    annexes: dossier.annexes?.map(nativeBlock),
+  const nativeDocument = $derived.by(() => {
+    const { round, context, questions, annexes, ...document } = contractDocument
+    return {
+      ...document,
+      cursor: round,
+      context: nativeBlock(context),
+      questions: questions.map(question => ({
+        ...nativeBlock(question), options: question.options.map(nativeBlock),
+      })),
+      annexes: annexes?.map(nativeBlock),
+    }
   })
 
-  const anchorFor = (kind, id) => 'dossier-block-' + (kind === 'context' ? dossier.context.id : id)
-  const anchors = $derived(new Map(listBlocks(dossier, locale).map(block => [
+  const anchorFor = (kind, id) => 'dossier-block-' + (kind === 'context' ? contractDocument.context.id : id)
+  const anchors = $derived(new Map(listBlocks(contractDocument, locale).map(block => [
     'dossier-block-' + block.id, block,
   ])))
   function blockAttributes(anchor) {
@@ -97,7 +100,7 @@
     if (!hosted || readOnly) return
     const context = {
       ref: answer.ref,
-      round: dossier.round,
+      round: contractDocument.round,
       answers: answer.questions.map(({ questionId, optionId, comment, preselected }) =>
         ({ question: questionId, option: preselected ? null : optionId, note: comment })),
       note: answer.generalComment,
@@ -168,7 +171,7 @@
     {@render themeButton('light', 'dark', fr ? 'Mode sombre' : 'Dark mode', Moon)}
     {@render themeButton('dark', 'light', fr ? 'Mode clair' : 'Light mode', Sun)}
   </nav>
-  <DecisionDossier document={native} {locale} {labels} initialChoice="none" {components} {visuals} {anchorFor}
+  <DecisionDossier document={nativeDocument} {locale} {labels} initialChoice="none" {components} {visuals} {anchorFor}
     {blockAttributes} {blockAction} {readOnly} onAnswer={propose}
     proposeLabel={hosted ? (fr ? 'Proposer' : 'Propose') : undefined}
     answerStatus={hosted ? answerStatus : undefined} />

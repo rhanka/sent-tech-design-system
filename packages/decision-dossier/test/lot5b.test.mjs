@@ -3,21 +3,12 @@ import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import schema from '../DecisionDossier.v2.json' with { type: 'json' }
-import input from '../example/greenhouse.json' with { type: 'json' }
-import validateStructure from '../dist/structure.mjs'
+import fixture from '../example/greenhouse.json' with { type: 'json' }
 import { connectDecisionFrame, proposalLimit } from '../host.mjs'
 import { relayDecisionPort } from '../relay.mjs'
 import { textSections } from '../tables.mjs'
 
-// The checked-in validator can predate the rename from cursor to round.
-const fixture = structuredClone(input)
-const { round } = input.root.document
-if (!validateStructure(fixture)) {
-  fixture.root.document.cursor = round
-  delete fixture.root.document.round
-}
-const dossier = structuredClone(fixture.root.document)
-if (!Object.hasOwn(dossier, 'round')) Object.defineProperty(dossier, 'round', { value: round })
+const dossier = fixture.root.document
 
 function review(t) {
   const origin = 'https://dossier.example'

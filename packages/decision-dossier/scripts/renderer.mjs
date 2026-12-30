@@ -113,6 +113,7 @@ async function bundle(entry, format, plugins, platform) {
 const ajv = new Ajv({ allErrors: true, strictSchema: false, strictTypes: false, code: { source: true, esm: true } })
 const validationCode = standalone(ajv, ajv.compile(schema))
   .replace('require("ajv/dist/runtime/ucs2length").default', '(' + ucs2length.default.toString() + ')')
+// Build both renderers against this schema before dist/structure.mjs is written.
 const compiledSchema = {
   name: 'dossier-compiled-schema',
   resolveId(id) {
@@ -137,7 +138,7 @@ if (browser.length !== 2 || !script || script.imports.length || script.dynamicIm
   throw new Error('Expected one self-contained browser script and stylesheet.')
 }
 const [server, ...serverAssets] = await bundle('static.js', 'es',
-  [workspaceSources(), nativeRegistry, svelteCompiler()], 'node')
+  [workspaceSources(), nativeRegistry, compiledSchema, svelteCompiler()], 'node')
 if (serverAssets.some(file => file.type !== 'asset' || !file.fileName.endsWith('.css')) ||
     server.type !== 'chunk' || server.imports.some(file => !file.startsWith('node:')) ||
     server.dynamicImports.some(file => file !== server.fileName && !file.startsWith('node:'))) {
