@@ -1,7 +1,7 @@
 /** Resolve every UI request against the retained view. Never trust an endpoint, type or
  * semantic ID supplied by a projection. A candidate has no effect until the session commits it. */
 import {
-  allProfilesRegistry, applyTransaction, entityRef, occurrenceRef, relationRef,
+  allProfilesRegistry, applyTransaction, createPlacement, entityRef, occurrenceRef, relationRef,
   type AttributeValue, type Command, type OccurrenceRef, type Point, type ViewDocument, type ViewRef,
 } from "@sentropic/diagram-core";
 import { collectSubtreeOccurrences, type EditorAction, type EditorPack, type EditorPackContext,
@@ -186,6 +186,21 @@ function markManual(p: EditorProjectV2, id: ViewRef, ids: Iterable<string>) {
   return { ...p, settings: { ...p.settings, [id]: { ...state, manual } } };
 }
 
+function retainArchitecture(p: EditorProjectV2, view: ViewDocument, moved: ReadonlySet<OccurrenceRef>) {
+  const viewId = view.viewId, state = p.settings[viewId]!;
+  if (state.layout === "architecture") return p;
+  const previous = state.inactive.architecture;
+  const missing = [...moved].filter(id => !Object.hasOwn(previous?.boxes ?? {}, id));
+  if (!missing.length) return p;
+  const snapshot = previous ?? {
+    placement: createPlacement({ viewId, documentId: p.document.documentId }), bends: {}, boxes: {}, noPlacement: true as const,
+  };
+  const boxes = { ...snapshot.boxes, ...Object.fromEntries(missing.map(id => [id, view.entityOccurrences[id]!.geometry])) };
+  return { ...p, settings: { ...p.settings, [viewId]: { ...state,
+    inactive: { ...state.inactive, architecture: { ...snapshot, boxes } },
+  } } };
+}
+
 /** Remove a drawing and its dependent drawings only. No cascading semantic deletion. */
 function remove(p: EditorProjectV2, view: ViewDocument, id: OccurrenceRef) {
   if (!view.entityOccurrences[id] && !view.relationOccurrences[id]) refuse("missing");
@@ -218,7 +233,7 @@ function move(p: EditorProjectV2, view: ViewDocument, ids: readonly OccurrenceRe
   if (!delta.x && !delta.y) refuse("unchanged");
   if (!ids.length || ids.some(id => !view.entityOccurrences[id])) refuse("missing");
   const moved = new Set(ids.flatMap(id => collectSubtreeOccurrences(view, id)));
-  const manual = new Set(p.settings[view.viewId]!.manual);
+  const retained = retainArchitecture(p, view, moved);
   const translate = <T extends Point>(point: T) => {
     const x = point.x + delta.x, y = point.y + delta.y;
     if (Math.max(Math.abs(x), Math.abs(y)) > EDITOR_GEOMETRY_LIMIT) refuse("geometry");
@@ -227,8 +242,8 @@ function move(p: EditorProjectV2, view: ViewDocument, ids: readonly OccurrenceRe
   const entityOccurrences = { ...view.entityOccurrences }, relationOccurrences = { ...view.relationOccurrences };
   for (const id of moved) {
     const occ = entityOccurrences[id]!;
-    const geometry = manual.has(id) ? occ.geometry : boxes?.get(id) ?? occ.geometry;
-    entityOccurrences[id] = { ...occ, geometry: translate(geometry) };
+    const { x, y } = boxes?.get(id) ?? occ.geometry;
+    entityOccurrences[id] = { ...occ, geometry: translate({ ...occ.geometry, x, y }) };
   }
   for (const port of Object.values(view.portOccurrences)) if (moved.has(port.ownerOccurrence)) moved.add(port.id);
   const affected = new Set(moved);
@@ -242,8 +257,13 @@ function move(p: EditorProjectV2, view: ViewDocument, ids: readonly OccurrenceRe
   }
   const key = view.viewId, placement = p.placements[key];
   const locks = { ...placement?.locks };
-  for (const id of moved) if (locks[id]) locks[id] = translate(locks[id]);
-  const project = markManual(advance({ ...p, views: { ...p.views, [key]: { ...view, entityOccurrences, relationOccurrences } },
+  for (const id of moved) if (locks[id]) {
+    if (boxes?.has(id)) {
+      const { x, y } = entityOccurrences[id]!.geometry;
+      locks[id] = { ...locks[id], x, y };
+    } else locks[id] = translate(locks[id]);
+  }
+  const project = markManual(advance({ ...retained, views: { ...p.views, [key]: { ...view, entityOccurrences, relationOccurrences } },
     placements: placement ? { ...p.placements, [key]: { ...placement, locks } } : p.placements }, key), key,
   [...moved].filter(id => view.entityOccurrences[id]));
   return { project, affected: [...affected] };

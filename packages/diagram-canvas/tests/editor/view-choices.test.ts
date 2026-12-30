@@ -161,6 +161,53 @@ it("replays the editable drawing of a saved choice in both read-only renderers",
     .toEqual(shown.root.children!.filter(s => !s.attrs["data-card"]));
 });
 
+it("keeps original Architecture coordinates when a saved Workflow view is moved first", async () => {
+  const { project, viewId, siblingOcc } = atlasDrawing();
+  const start = migrateProject(project);
+  const workflow = { ...start, settings: { ...start.settings, [viewId]: { ...start.settings[viewId]!, layout: "workflow" as const } } };
+  const { open, storage } = setup(workflow, undefined, { activeViewId: viewId });
+  const editor = await open();
+  const geometry = (session: typeof editor) => session.snapshot().project.views[viewId]!.entityOccurrences[siblingOcc]!.geometry;
+  const original = geometry(editor);
+  expect(editor.nudge(siblingOcc, "ArrowRight")).toMatchObject({ status: "accepted" });
+  const moved = geometry(editor);
+  expect(moved.x).not.toBe(original.x);
+  expect((await editor.save()).status).toBe("saved");
+  const reopened = await setup(editor.snapshot().project, storage, { activeViewId: viewId }).open();
+  expect(reopened.perform({ kind: "set-layout", layout: "architecture" }).status).toBe("accepted");
+  expect(geometry(reopened)).toEqual(original);
+  expect(reopened.perform({ kind: "set-layout", layout: "workflow" }).status).toBe("accepted");
+  expect(geometry(reopened)).toEqual(moved);
+});
+
+it("seeds Architecture from the original placement of a card added in Workflow", async () => {
+  const { project, viewId } = atlasDrawing();
+  const editor = await setup(project).open();
+  expect(editor.perform({ kind: "set-layout", layout: "workflow" }).status).toBe("accepted");
+  const at = { x: 226, y: 698 };
+  expect(editor.perform({ kind: "add", type: "node", name: "Archive", at }).status).toBe("accepted");
+  const snapshot = editor.snapshot();
+  const geometry = snapshot.project.views[viewId]!.entityOccurrences[snapshot.change!.affected[0]!]!;
+  expect(editor.nudge(geometry.id, "ArrowRight").status).toBe("accepted");
+  expect(editor.perform({ kind: "set-layout", layout: "architecture" }).status).toBe("accepted");
+  expect(editor.snapshot().project.views[viewId]!.entityOccurrences[geometry.id]!.geometry).toMatchObject(at);
+});
+
+it("moves a Workflow subtree without authoring any dimensions from the computed frame", async () => {
+  const { project, viewId, groupOcc, childOcc, copy } = atlasDrawing();
+  const editor = await setup(project).open();
+  expect(editor.perform({ kind: "set-layout", layout: "workflow" }).status).toBe("accepted");
+  const before = editor.snapshot().project.views[viewId]!.entityOccurrences;
+  const shown = drawing(editor.scene, options, undefined, false, true, true);
+  const box = (id: string) => shown.facts.boxes.find(entry => entry.id === id)!.rect;
+  expect(box(groupOcc).height).not.toBe(before[groupOcc]!.geometry.height);
+  expect(editor.nudge(groupOcc, "ArrowDown").status).toBe("accepted");
+  const moved = editor.snapshot().project.views[viewId]!.entityOccurrences;
+  for (const id of [groupOcc, childOcc, copy]) {
+    expect(moved[id]!.geometry).toEqual({ ...before[id]!.geometry, x: box(id).x, y: box(id).y + KEYBOARD_MOVE_STEP });
+  }
+});
+
 it("refuses unavailable layouts with localized reasons and guards view permissions", async () => {
   const { project } = atlasDrawing();
   const editor = await setup(project, undefined, { allowedActions, coverage: "local-only" }).open({ locale: "fr" });
