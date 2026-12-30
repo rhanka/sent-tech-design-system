@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { build } from "esbuild";
 import { chromium } from "playwright-core";
 import { measure } from "./garden-measure.mjs";
 
@@ -14,7 +15,32 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME, args
 mkdirSync(out, { recursive: true });
 const results = [];
 
-try {
+async function checkPhoneMatrix() {
+  const { outputFiles } = await build({ entryPoints: [resolve(import.meta.dirname, "garden-matrix.ts")],
+    bundle: true, write: false, platform: "node", format: "esm" });
+  const { matrix } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString("base64")}`);
+  const page = await browser.newPage({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  const style = readFileSync(resolve(demo, "index.html"), "utf8").match(/<style>[\s\S]*?<\/style>/)[0];
+  await page.setContent(`<html lang="fr" data-st-theme="sent-tech" data-color-mode="light">${style}
+    <figure class="st-diagramView"><div class="st-diagramView-edit" hidden></div><div class="st-diagramView-stage"></div></figure>`);
+  const checked = [];
+  for (const { layout, notation, svg, bodyIds } of matrix()) {
+    await page.locator(stage).evaluate((element, drawing) => { element.innerHTML = drawing; }, svg);
+    await page.evaluate(() => document.fonts.ready);
+    const svgElement = page.locator(stage + " > svg");
+    const measured = await svgElement.evaluate(measure, bodyIds);
+    assert((await svgElement.boundingBox()).width <= 358.01, `${layout}/${notation} fits the phone stage`);
+    assert(measured.labels.length > 0, `${layout}/${notation} has labels to check`);
+    checked.push({ layout, notation, collisions: measured.collisions, labels: measured.labels.length });
+  }
+  writeFileSync(resolve(out, "phone-matrix.json"), JSON.stringify(checked, null, 2));
+  assert.equal(checked.length, 40);
+  assert.deepEqual(checked.filter(({ collisions }) => Object.values(collisions).some(items => items.length)), []);
+  console.log("390 px: no icon/title, grouping-tab/card or label/card intersections across all 40 combinations");
+  await page.close();
+}
+
+async function captureGarden() {
   for (const width of [1440, 390]) for (const lang of ["fr", "en"]) for (const theme of ["light", "dark"]) {
     const page = await browser.newPage({ hasTouch: width < 600, viewport: { width, height: width === 1440 ? 1000 : 844 } });
     const errors = [], external = [];
@@ -27,7 +53,18 @@ try {
       throw error;
     });
     await page.evaluate(() => document.fonts.ready);
-    if (theme === "dark") await page.locator("header button").click();
+    const themeButton = page.locator("header button.st-iconButton");
+    await themeButton.waitFor();
+    const size = width === 390 ? 44 : 36;
+    const originalSize = await themeButton.boundingBox();
+    assert.deepEqual([originalSize.width, originalSize.height], [size, size]);
+    assert.equal(await themeButton.getAttribute("aria-label"), lang === "fr" ? "Mode sombre" : "Dark mode");
+    assert.equal(await themeButton.locator('svg.lucide-moon[aria-hidden="true"]').count(), 1);
+    if (theme === "dark") {
+      await themeButton.click();
+      assert.equal(await themeButton.getAttribute("aria-label"), lang === "fr" ? "Mode clair" : "Light mode");
+      assert.equal(await themeButton.locator('svg.lucide-sun[aria-hidden="true"]').count(), 1);
+    }
     const timeline = page.locator(field("layout") + " option[value=timeline]");
     assert(await timeline.evaluate(option => option.disabled));
     assert.match(await timeline.innerText(), lang === "fr" ? /Dates requises/ : /Dates required/);
@@ -63,12 +100,22 @@ try {
       assert(measures.names.every(name => !name || name.length <= 15), name + " button labels");
       assert(Math.abs(measures.center) < 1 && Math.abs(measures.fit) < 1, name + " centered at fit up to 100%");
       if (width < 600) {
+        assert.deepEqual(measures.collisions, { iconTitles: [], tabCards: [], labelCards: [] }, name + " clear card edges and titles");
         assert(measures.left >= 15.9 && measures.right <= width - 15.9, name + " phone gutters");
         assert(new Set(measures.columns.map(Math.round)).size === 2, name + " two phone columns");
       }
       if (name === "archimate") assert(measures.triggerHead && !measures.associationHead, "ArchiMate endpoint marks");
-      if (name === "bpmn") assert(measures.zones.every((zone, i, zones) => zone.rotated &&
-        (!i || Math.abs(zone.top - zones[i - 1].bottom) < 2)), "shared BPMN borders and vertical names");
+      if (name === "bpmn") {
+        assert(measures.zones.every((zone, i, zones) => zone.rotated &&
+          (!i || Math.abs(zone.top - zones[i - 1].bottom) < 2)), "shared BPMN borders and vertical names");
+        assert(await page.locator(stage + " > svg").evaluate(svg => {
+          const flow = getComputedStyle(svg.querySelector('[data-link="occurrence:seed-grow"] path')).stroke;
+          const association = getComputedStyle(svg.querySelector('[data-link="occurrence:tools-return"] path'));
+          const border = getComputedStyle(svg.querySelector('[data-label="occurrence:tools-return"] rect')).stroke;
+          const [dot, gap] = association.strokeDasharray.split(",").map(parseFloat);
+          return association.stroke === flow && border === flow && association.strokeLinecap === "round" && dot < gap / 10;
+        }), "BPMN association uses neutral dots and a neutral label border");
+      }
     }
     await layout.evaluate(el => { el.size = el.options.length; el.style.height = "auto"; });
     await shot("timeline-disabled");
@@ -110,6 +157,12 @@ try {
   await sandbox.emulateMedia({ media: "print" });
   assert(await frame.locator(".st-diagramView-controls").isHidden());
   console.log("Opaque-origin sandbox at 320 px: touch drag, fold, save and reopen passed");
+  await sandbox.close();
+}
+
+try {
+  await checkPhoneMatrix();
+  if (!process.env.GARDEN_MATRIX_ONLY) await captureGarden();
 } finally {
   writeFileSync(resolve(out, "measurements.json"), JSON.stringify(results, null, 2));
   await browser.close();

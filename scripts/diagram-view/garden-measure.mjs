@@ -1,10 +1,11 @@
-export function measure(svg) {
+export function measure(svg, bodyIds) {
   const host = svg.parentElement.getBoundingClientRect(), drawing = svg.getBoundingClientRect();
   const zoom = svg.getScreenCTM().a;
   const cards = [...svg.querySelectorAll(":scope > [data-card]")];
   const zone = box => box.querySelector("[data-toggle]");
+  const face = card => card.querySelector(":scope > rect, :scope > svg, :scope > path, :scope > circle, :scope > polygon") ?? card;
   const zones = cards.filter(zone).map(box => {
-    const { top, bottom } = box.querySelector(":scope > rect, :scope > svg").getBoundingClientRect();
+    const { top, bottom } = face(box).getBoundingClientRect();
     return { top, bottom, rotated: !!box.querySelector('text[transform*="rotate(-90"]') };
   })
     .sort((a, b) => a.top - b.top);
@@ -24,7 +25,29 @@ export function measure(svg) {
     return [...shafts.values()].some(points => points.some(p =>
       p.x > left + 1 && p.x < right - 1 && p.y > top + 1 && p.y < bottom - 1));
   }).map(title => title.textContent);
-  const leaves = cards.filter(box => !zone(box)).map(box => box.querySelector(":scope > rect, :scope > svg"));
+  const leaves = cards.filter(box => !zone(box)).map(face);
+  const halfStroke = element => {
+    const style = getComputedStyle(element);
+    return style.stroke === "none" ? 0 : parseFloat(style.strokeWidth) * element.getScreenCTM().a / 2;
+  };
+  const intersects = (a, b) => {
+    const first = a.getBoundingClientRect(), second = b.getBoundingClientRect();
+    const clearance = halfStroke(a) + halfStroke(b) + 0.01;
+    return first.left <= second.right + clearance && second.left <= first.right + clearance &&
+      first.top <= second.bottom + clearance && second.top <= first.bottom + clearance;
+  };
+  const iconTitles = cards.flatMap(card => {
+    const icon = card.querySelector("[data-icon]");
+    return icon ? [...card.querySelectorAll('text[data-slot="title"]')]
+      .filter(title => intersects(icon, title)).map(title => title.textContent) : [];
+  });
+  const leafShapes = cards.filter(card => bodyIds ? bodyIds.includes(card.dataset.card) : card.dataset.container !== "open").map(card => ({
+    id: card.dataset.card,
+    shape: card.querySelector(":scope > svg > rect") ?? face(card),
+  }));
+  const intersections = selector => [...svg.querySelectorAll(selector)].flatMap(shape => leafShapes
+    .filter(card => intersects(shape, card.shape)).map(card => [shape.parentElement.dataset.card ?? shape.parentElement.dataset.label, card.id]));
+  const collisions = { iconTitles, tabCards: intersections("[data-grouping-tab]"), labelCards: intersections("[data-label] > rect") };
   const sizes = leaves.map(box => {
     const { width, height } = box.getBBox();
     return [width, height];
@@ -34,7 +57,7 @@ export function measure(svg) {
   const buttons = [...document.querySelectorAll("button")].filter(b => b.getBoundingClientRect().width > 2);
   const left = Math.min(host.left, ...buttons.map(b => b.getBoundingClientRect().left));
   const right = Math.max(host.right, ...buttons.map(b => b.getBoundingClientRect().right));
-  return { zones, labels, sizes, text, left, right, coveredTitles, columns: leaves.map(box => box.getBoundingClientRect().left),
+  return { zones, labels, sizes, text, left, right, coveredTitles, collisions, columns: leaves.map(box => box.getBoundingClientRect().left),
     overflow: document.documentElement.scrollWidth - innerWidth,
     center: (drawing.left + drawing.right - host.left - host.right) / 2, zoom,
     fit: drawing.width - Math.min(host.width, Number(svg.getAttribute("width"))),
