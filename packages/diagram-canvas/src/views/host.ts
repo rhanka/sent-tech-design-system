@@ -179,6 +179,38 @@ interface PageLanguageObserver {
   disconnect(): void;
 }
 
+interface SurfaceEvents {
+  addEventListener?(type: string, listener: () => void): void;
+  removeEventListener?(type: string, listener: () => void): void;
+}
+
+interface SurfaceDrawing {
+  getBoundingClientRect(): { height: number };
+}
+
+interface SurfaceStyle {
+  getPropertyValue(name: string): string;
+  maxHeight: string;
+  boxSizing: string;
+  paddingTop: string;
+  paddingBottom: string;
+  borderTopWidth: string;
+  borderBottomWidth: string;
+  marginTop: string;
+  marginBottom: string;
+}
+
+/** Browser measurement stays optional for server and headless hosts. */
+interface MeasuredSurface extends Surface {
+  querySelector?(selector: string): SurfaceDrawing | null;
+  computedStyleMap?(): { get(name: string): { toString(): string } | undefined };
+  ownerDocument?: SurfaceEvents & { defaultView: (SurfaceEvents & {
+    getComputedStyle?(element: Surface | SurfaceDrawing): SurfaceStyle;
+    innerHeight: number;
+    visualViewport?: (SurfaceEvents & { height: number }) | null;
+  }) | null };
+}
+
 /** One instance per mount. Rendering is pure, so speculative framework
  * renders can never replace the committed scene, handlers or focus. */
 export class DiagramViewHost {
@@ -198,9 +230,9 @@ export class DiagramViewHost {
   private selected: string | undefined;
   private containerWidth: number | undefined;
   private scale: number | "fit" | undefined;
-  private stopMeasuring?: () => void;
+  private stopMeasuring: (() => void) | undefined;
   private readonly touches = new Map<number, PointerSample>();
-  private pinch?: { distance: number; zoom: number };
+  private pinch: { distance: number; zoom: number } | undefined;
   private drag: (PointerSample & { left: number; top: number }) | undefined;
   private moved = false;
   private pending: ViewFrame | undefined;
@@ -398,15 +430,18 @@ export class DiagramViewHost {
       surface.scrollLeft = surface.scrollTop = 0;
     }
     this.observePageLanguage(surface, frame.props.locale);
-    const document = (surface as Surface & Partial<HTMLElement>).ownerDocument;
+    const document = (surface as MeasuredSurface).ownerDocument;
     const window = document?.defaultView;
     if (!this.stopMeasuring && window) {
       const measure = () => this.resize(surface);
-      window.addEventListener("resize", measure);
-      document?.addEventListener("fullscreenchange", measure);
+      const viewport = window.visualViewport;
+      window.addEventListener?.("resize", measure);
+      viewport?.addEventListener?.("resize", measure);
+      document?.addEventListener?.("fullscreenchange", measure);
       this.stopMeasuring = () => {
-        window.removeEventListener("resize", measure);
-        document?.removeEventListener("fullscreenchange", measure);
+        window.removeEventListener?.("resize", measure);
+        viewport?.removeEventListener?.("resize", measure);
+        document?.removeEventListener?.("fullscreenchange", measure);
       };
     }
     // A draft may be discarded. Only Save changes the reader's retained folds.
@@ -460,9 +495,9 @@ export class DiagramViewHost {
   }
 
   private range(surface: Surface, plan: ViewPlan) {
-    const element = surface as Surface & Partial<HTMLElement>;
+    const element = surface as MeasuredSurface;
     const window = element.ownerDocument?.defaultView;
-    const style = window?.getComputedStyle(element as HTMLElement);
+    const style = window?.getComputedStyle?.(element);
     const token = Number(style?.getPropertyValue("--st-component-diagramScene-maxDisplayScale"));
     const maxZoom = themedDisplayScale(plan.maxDisplayScale, token);
     const opening = Math.min(maxZoom, surface.clientWidth / plan.width);
@@ -473,7 +508,7 @@ export class DiagramViewHost {
 
     const pixels = (value: string) => value.endsWith("px") ? parseFloat(value) : 0;
     const drawing = element.querySelector?.(":scope > svg");
-    const drawingStyle = drawing && window.getComputedStyle(drawing);
+    const drawingStyle = drawing && window.getComputedStyle?.(drawing);
     const margins = drawingStyle ? pixels(drawingStyle.marginTop) + pixels(drawingStyle.marginBottom) : 0;
     const padding = pixels(style.paddingTop) + pixels(style.paddingBottom);
     const border = style.boxSizing === "border-box" ? pixels(style.borderTopWidth) + pixels(style.borderBottomWidth) : 0;
@@ -483,7 +518,8 @@ export class DiagramViewHost {
     // Auto height follows the SVG. Its current clientHeight is not a zoom limit.
     // A stage smaller or larger than its contents can also be constrained by
     // the surrounding layout (for example, a fullscreen flex panel).
-    if (drawing && Math.abs(surface.clientHeight - padding - margins - drawing.getBoundingClientRect().height) > 1)
+    const fixedHeight = pixels(element.computedStyleMap?.().get("height")?.toString() ?? "");
+    if (fixedHeight || drawing && Math.abs(surface.clientHeight - padding - margins - drawing.getBoundingClientRect().height) > 1)
       height = Math.min(height, surface.clientHeight - padding);
     const available = height - margins;
     return { opening, minZoom: available > 0 ? Math.min(opening, available / plan.height) : opening, maxZoom };
