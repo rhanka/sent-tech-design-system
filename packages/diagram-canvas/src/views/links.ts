@@ -10,7 +10,7 @@ import { manhattanDistance, segmentDistance } from "../geometry.js";
 import type { ArrowPlan, LayoutPlan, Link, NotationAdapter, Rect, Shape, Size, Vec } from "./model.js";
 import { dock, engineRoutes, seatLabel } from "./route.js";
 import { fileLabel } from "./fileLabel.js";
-import { labelSize, tightest } from "./text.js";
+import { labelSize, labelWordWidth, tightest } from "./text.js";
 
 export interface Seat { readonly fallback?: true; readonly box: Rect; readonly lines: readonly string[] }
 export interface Route { readonly points: readonly Vec[]; readonly label?: Seat | undefined }
@@ -109,9 +109,10 @@ export function routeLinks(input: LinkInput): LinkOutput {
     if (!size) { routes.set(link.id, { points }); return; }
     const authored = plan.fixedLabels?.get(link.id);
     if (authored) { routes.set(link.id, { points, label: { box: authored, lines: size.lines } }); return; }
-    // A router seat can describe one line even when the measured title wraps.
+    // A router seat can describe one line even when the measured title wraps,
+    // or offer less room than the widest word.
     // Keep its centre on the path and use the actual pill in clearance tests.
-    const seat = box && input.contiguous && size.lines.length > 1
+    const seat = box && ((input.contiguous && size.lines.length > 1) || box.width < labelWordWidth(link.label!, text))
       ? { x: box.x + (box.width - size.width) / 2, y: box.y + (box.height - size.height) / 2, width: size.width, height: size.height }
       : box ?? seatLabel(points, size);
     routes.set(link.id, { points, label: { box: seat, lines: size.lines } });

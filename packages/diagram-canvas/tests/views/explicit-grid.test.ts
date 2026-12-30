@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { it as test } from "vitest";
 import { planView, type Graph, type ViewOptions } from "../../src/views/index.js";
 import { overlaps } from "../../src/views/links.js";
+import { labelSize, LABEL, textWidth } from "../../src/views/text.js";
 
 const cell = { cell: true };
 
@@ -102,4 +103,28 @@ test("open ArchiMate groups reserve room for a full type line and title", async 
   const product = facts.boxes.find(box => box.id === "product")!.rect;
   const group = facts.boxes.find(box => box.id === "group")!.rect;
   assert.ok(product.x + product.width <= group.x);
+});
+
+test("tight link labels keep their longest word intact at the requested size", async () => {
+  const word = "Interoperabilitybetweenindependentorganizations";
+  const label = `Via ${word} today`;
+  const text = 24;
+  const width = textWidth(word, "edge-label", text);
+  const tight = labelSize(label, text, 50);
+  assert.deepEqual(tight.lines, ["Via", word, "today"]);
+  assert.equal(tight.width, Math.ceil(width + 2 * LABEL.padX * text / LABEL.size));
+
+  const scene: Graph = {
+    cards: [
+      { id: "from", type: "node", title: "From", rank: 0, order: 0, pins: cell },
+      { id: "to", type: "node", title: "To", rank: 0, order: 1, pins: cell },
+    ],
+    links: [{ id: "link", type: "flow", from: "from", to: "to", label }],
+  };
+  const { facts } = await planView(scene, {
+    title: "Tight labels", prefix: "tight-", layout: "architecture", notation: "archimate", label: text,
+  });
+  const drawn = facts.links[0]!.label!;
+  assert.equal(drawn.lines.join(" "), label);
+  assert.ok(drawn.box.width >= width);
 });
