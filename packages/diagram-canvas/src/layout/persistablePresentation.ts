@@ -7,11 +7,14 @@ export const inheritedAnatomy = "inheritedAnatomy";
 
 /**
  * Strip transient canvas-only stamps (`anatomy`, `depth`, `depthParityStart`,
- * `legacyFooterCaption`, authored border status and `align` under `@1`) before persisting `presentation.diagram` on the
+ * `legacyFooterCaption`, `edgeLabelWrap`, authored border status and `align` under `@1`) before persisting `presentation.diagram` on the
  * emitted `ViewDocument`, so every laid-out view passes `validateView`.
  */
 export function persistableDiagramPresentation(
-  presentation: DiagramPresentation & { readonly relations?: Readonly<Record<string, RelationPresentation>> },
+  presentation: DiagramPresentation & {
+    readonly relations?: Readonly<Record<string, RelationPresentation>>;
+    readonly edgeLabelWrap?: "legacy";
+  },
   authored = false,
 ): DiagramPresentation {
   const allowsAlign =
@@ -31,7 +34,8 @@ export function persistableDiagramPresentation(
     }
     entities[key] = cleanEntry as unknown as DiagramPresentation["entities"][string];
   }
-  const { relations: _transientRelations, ...base } = presentation;
+  const { relations: _transientRelations, edgeLabelWrap: _edgeLabelWrap, ...base } = presentation;
   void _transientRelations;
+  void _edgeLabelWrap;
   return { ...base, entities };
 }
