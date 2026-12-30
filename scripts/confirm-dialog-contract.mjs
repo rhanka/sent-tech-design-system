@@ -51,7 +51,7 @@ export async function assertConfirmDialog(render, framework) {
     assert.equal(dialog().querySelector(".st-confirm-dialog__message").textContent.trim(), "The contact moves to the archive.");
     assert.deepEqual(buttons().map(button => button.textContent.trim()), ["Valider", "Annuler"]);
     assert.ok(buttons().every(button => button.type === "button" && !button.firstElementChild));
-    assert.equal(document.activeElement, buttons()[0]);
+    assert.ok(document.activeElement === buttons()[1], "Default dialogs initially focus Cancel");
     assert.equal(document.body.style.overflow, "hidden");
     await render({ ...base, title: "" });
     assertName("Modal");
@@ -79,14 +79,19 @@ export async function assertConfirmDialog(render, framework) {
     assert.equal(dialog().querySelectorAll('h2:not([aria-hidden="true"])').length, 1);
 
     await render({ ...base, open: false, error: "Try again." });
-    assert.equal(dialog(), null);
-    assert.equal(document.activeElement, opener);
+    assert.ok(dialog() === null, "Closing removes the dialog");
+    assert.ok(document.activeElement === opener, "Closing restores focus to the opener");
     assert.equal(document.body.style.overflow, overflow);
+
+    await render({ ...base, error: "Try again." });
+    assert.ok(document.activeElement === buttons()[1], "Dialogs opened with an error initially focus Cancel");
+    await render({ ...base, open: false });
+    assert.ok(document.activeElement === opener, "Closing restores focus to the opener");
 
     const danger = { ...base, locale: "en-CA", tone: "danger", error: "Try again." };
     await render(danger);
     assert.deepEqual(buttons().map(button => button.textContent.trim()), ["Confirm", "Cancel"]);
-    assert.equal(document.activeElement, buttons()[1]);
+    assert.ok(document.activeElement === buttons()[1], "Danger dialogs initially focus Cancel");
     assert.ok(buttons()[0].classList.contains("st-button--danger"));
 
     const [confirm, cancel] = buttons();
@@ -96,13 +101,13 @@ export async function assertConfirmDialog(render, framework) {
 
     await render({ ...danger, busy: true });
     assert.equal(dialog().querySelector('[role="status"]').textContent.trim(), "Confirming…");
-    assert.equal(document.activeElement, confirm);
+    assert.ok(document.activeElement === confirm, "Confirm retains focus across the state change");
     assert.ok([...buttons(), close()].every(button => !button.disabled && button.getAttribute("aria-disabled") === "true"));
 
     await render({ ...danger, busy: true, error: "Network failed." });
     assertName(base.title);
     assert.equal(dialog().querySelector('[role="alert"]').textContent.trim(), "Network failed.");
-    assert.equal(document.activeElement, confirm);
+    assert.ok(document.activeElement === confirm, "Confirm retains focus across the state change");
     [...buttons(), close()].forEach(button => button.click());
     escape();
     backdrop();
@@ -110,10 +115,10 @@ export async function assertConfirmDialog(render, framework) {
     assert.equal(cancelled, 0);
     cancel.focus();
     tab();
-    assert.equal(document.activeElement, close());
+    assert.ok(document.activeElement === close(), "Tab moves focus from Cancel to Close");
 
     await render({ ...danger, error: "Network failed." });
-    assert.equal(document.activeElement, confirm);
+    assert.ok(document.activeElement === confirm, "Confirm retains focus across the state change");
     assert.ok([...buttons(), close()].every(button => button.getAttribute("aria-disabled") !== "true"));
     confirm.click();
     confirm.click();
@@ -122,10 +127,10 @@ export async function assertConfirmDialog(render, framework) {
     const closeButton = close();
     closeButton.focus();
     await render({ ...danger, busy: true, error: "Network failed." });
-    assert.equal(document.activeElement, closeButton);
+    assert.ok(document.activeElement === closeButton, "Close has focus after the busy state changes");
     cancel.focus();
     await render({ ...danger, error: "Network failed." });
-    assert.equal(document.activeElement, closeButton);
+    assert.ok(document.activeElement === closeButton, "Close has focus after the busy state changes");
     confirm.click();
     assert.equal(confirmed, 7);
 

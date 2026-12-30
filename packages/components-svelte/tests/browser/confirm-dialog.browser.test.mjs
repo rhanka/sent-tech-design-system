@@ -106,7 +106,15 @@ try {
 
         await page.click(launchDefault);
         await page.waitForSelector(panel);
-        await assertLayout(page, labels, confirm);
+        await page.keyboard.press("Enter");
+        await page.waitForSelector(panel, { hidden: true });
+        assert.equal(await page.$eval('#example > p[role="status"]', node => node.textContent.trim()),
+          fr ? "Action annulée." : "Action cancelled.");
+        assert.equal(await page.$eval(launchDefault, node => document.activeElement === node), true);
+
+        await page.click(launchDefault);
+        await page.waitForSelector(panel);
+        await assertLayout(page, labels, cancel);
         await screenshot(page, `${width}-${color}-default`);
         await page.keyboard.press("Escape");
         await page.waitForSelector(panel, { hidden: true });
@@ -132,6 +140,7 @@ try {
           return dialog?.querySelector('[role="alert"]')?.textContent &&
             [...dialog.querySelectorAll(".st-confirm-dialog__actions button")].every(button => button.getAttribute("aria-disabled") !== "true");
         }, {}, panel);
+        await assertLayout(page, labels, confirm);
         await screenshot(page, `${width}-${color}-error`);
 
         await page.click(confirm);

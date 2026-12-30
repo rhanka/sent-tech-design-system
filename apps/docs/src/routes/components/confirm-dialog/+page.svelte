@@ -27,6 +27,9 @@
       ? "Placez l’action positive à gauche et l’action négative à droite. ConfirmDialog affiche « Valider » et « Annuler » en français, et « Confirm » et « Cancel » en anglais. Chaque bouton contient un mot, en texte seul, sans icône. Expliquez la conséquence dans le corps du dialogue."
       : "Put the positive action on the left and the negative action on the right. ConfirmDialog uses “Valider” and “Annuler” in French, and “Confirm” and “Cancel” in English. Use one word of plain text per button, with no icon. Explain the consequence in the dialog body."}</p>
     <p>{fr
+      ? "À l’ouverture, le focus va sur « Annuler » pour les deux valeurs de tone. La touche Entrée agit sur le bouton qui a le focus."
+      : "On open, focus goes to Cancel for both tones. Enter acts on the focused button."}</p>
+    <p>{fr
       ? "Un message simple utilise un seul bouton « Fermer ». La navigation Précédent et Suivant d’un assistant suit ses propres règles."
       : "Use a single “Fermer” button for a plain message (“Close” in English). This rule does not apply to Back and Next in a wizard."}</p>
   </section>
@@ -39,7 +42,7 @@
       <dt><code>icon</code>, <code>children</code></dt>
       <dd>{fr ? "Nom facultatif d’une icône du design system au-dessus du titre. Placez la conséquence dans le contenu du dialogue." : "Optional design-system icon name above the title. Supply the consequence as the dialog content."}</dd>
       <dt><code>tone</code></dt>
-      <dd>{fr ? "Le focus initial va à Valider avec default et à Annuler avec danger." : "Initial focus goes to Confirm with default and Cancel with danger."}</dd>
+      <dd>{fr ? "Le bouton de validation utilise le style principal avec default et le style de danger avec danger." : "The Confirm button uses the primary style with default and the danger style with danger."}</dd>
       <dt><code>busy</code>, <code>error</code></dt>
       <dd>{fr ? "busy bloque les actions et la fermeture, même si une erreur est affichée. Remettez busy à false pour permettre une nouvelle tentative." : "busy blocks actions and dismissal even while an error is visible. Set busy to false to allow a retry."}</dd>
       <dt><code>locale</code></dt>

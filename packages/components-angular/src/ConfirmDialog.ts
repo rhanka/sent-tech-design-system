@@ -33,11 +33,10 @@ export type ConfirmDialogProps = {
         <div class="st-confirm-dialog__error" role="alert">{{ error }}</div>
         <div class="st-confirm-dialog__actions">
           <st-button [variant]="tone === 'danger' ? 'danger' : 'primary'" [aria-disabled]="busy || undefined"
-            [attr.data-st-modal-initial-focus]="tone === 'danger' ? null : ''"
             (keydown)="$event.repeat && ($event.key === 'Enter' || $event.key === ' ') ? $event.preventDefault() : undefined"
             (click)="requestConfirm($event)">{{ copy.confirm }}</st-button>
           <st-button variant="secondary" [aria-disabled]="busy || undefined"
-            [attr.data-st-modal-initial-focus]="tone === 'danger' ? '' : null"
+            data-st-modal-initial-focus=""
             (click)="requestCancel()">{{ copy.cancel }}</st-button>
         </div>
       </div>

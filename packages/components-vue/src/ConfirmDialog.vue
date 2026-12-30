@@ -53,10 +53,9 @@ function requestCancel() {
       <div class="st-confirm-dialog__status" role="status">{{ props.busy ? copy.busy : '' }}</div>
       <div class="st-confirm-dialog__error" role="alert">{{ props.error }}</div>
       <div class="st-confirm-dialog__actions">
-        <Button :variant="danger ? 'danger' : 'primary'" :aria-disabled="props.busy || undefined" @keydown="onConfirmKeyDown" @click="requestConfirm"
-          :data-st-modal-initial-focus="!danger ? '' : undefined">{{ copy.confirm }}</Button>
+        <Button :variant="danger ? 'danger' : 'primary'" :aria-disabled="props.busy || undefined" @keydown="onConfirmKeyDown" @click="requestConfirm">{{ copy.confirm }}</Button>
         <Button variant="secondary" :aria-disabled="props.busy || undefined" @click="requestCancel"
-          :data-st-modal-initial-focus="danger ? '' : undefined">{{ copy.cancel }}</Button>
+          data-st-modal-initial-focus="">{{ copy.cancel }}</Button>
       </div>
     </div>
   </Modal>
