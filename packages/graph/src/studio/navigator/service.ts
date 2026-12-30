@@ -37,8 +37,9 @@ export function createServiceSource({ base, fetch }: StudioServiceOptions): Stud
     let body: unknown;
     try {
       body = await response.json();
-    } catch {
+    } catch (error) {
       signal?.throwIfAborted();
+      if (error instanceof Error && error.name === "AbortError") throw error;
       throw new StudioDataError(statusCode(response.status));
     }
     signal?.throwIfAborted();

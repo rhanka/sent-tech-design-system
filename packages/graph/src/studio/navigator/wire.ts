@@ -3,6 +3,7 @@ import type {
   Page, PageRequest, Passage, Row, SearchQuery, Start, State, TableQuery, NeighboursQuery,
 } from "./contract.js";
 import { StudioDataError } from "./errors.js";
+import { normalizeState, states } from "./states.js";
 
 type Decode<T> = (input: unknown) => T;
 
@@ -44,14 +45,7 @@ const flag = optional(boolean);
 const strings = list(string);
 const text = (input: unknown) => typeof input === "string" ? input : shape({ fr: string, en: string })(input);
 const count = shape({ value: natural, exact: boolean });
-export const states = ["written", "deduced", "unknown", "contested", "replaced"] as const;
 const state = oneOf(...states);
-export function normalizeState(input: { state?: string; rawState?: string }): { state: State; rawState?: string } {
-  const word = input.state;
-  if (word === undefined) return { state: "unknown" };
-  if (!states.includes(word as State)) return { state: "unknown", rawState: word };
-  return { state: word as State, ...(word === "unknown" && input.rawState !== undefined && { rawState: input.rawState }) };
-}
 const readHead = shape<Omit<ObjectHead, "state"> & { state?: string }>({
   id: string, name: string, types: strings, state: str, rawState: str, hint: optional(text),
 });
@@ -97,13 +91,18 @@ const field: Decode<Field> = input => {
 };
 const linkAssertion = assertion(head);
 export const link: Decode<Link> = input => ({ id: string(dictionary(input).id), ...linkAssertion(input) });
+function stateCounts(input: unknown): Partial<Record<State, number>> {
+  const counts: Partial<Record<State, number>> = {};
+  for (const [word, value] of Object.entries(dictionary(input))) {
+    const { state } = normalizeState({ state: word });
+    counts[state] = (counts[state] ?? 0) + natural(value);
+  }
+  return counts;
+}
 const group = shape<LinkGroup>({
   id: string, kind: string, direction: oneOf("out", "in"), otherType: str, count: natural,
   objects: optional(natural), hidden: natural, next: str, first: list(link),
-  byState: shape<Partial<Record<State, number>>>({
-    written: optional(natural), deduced: optional(natural), unknown: optional(natural),
-    contested: optional(natural), replaced: optional(natural),
-  }),
+  byState: stateCounts,
 });
 export const record = shape<ObjectRecord>({
   head, version: string, fields: map(field), evidence: optional(strings), groups: list(group),
@@ -171,8 +170,8 @@ export const evidence: Decode<Evidence> = input => {
   })(input);
   const { excerpt, ...details } = value;
   if (excerpt !== "included") return { ...details, excerpt };
-  const resolved = citation(dictionary(input).citation);
-  return { ...details, excerpt, citation: resolved };
+  const resolved = optional(citation)(dictionary(input).citation);
+  return { ...details, excerpt, ...(resolved && { citation: resolved }) };
 };
 
 function bytes(input: unknown): Uint8Array {
@@ -201,10 +200,10 @@ function source(input: unknown): Passage["source"] {
 export const passage = shape<Passage>({ citation, source });
 
 export const pageRequest = optional(shape<PageRequest>({ size: optional(natural), after: str, version: str }));
-export const searchQuery = shape<SearchQuery>({ text: string, types: optional(strings), states: optional(list(state)) });
+const filters = optional(list(shape({ by: string, in: list(scalar) })));
+export const searchQuery = shape<SearchQuery>({ text: string, types: optional(strings), states: optional(list(state)), filters });
 export const tableQuery = shape<TableQuery>({
-  type: string, columns: strings, text: str, sort: optional(shape({ by: string, down: flag })),
-  filters: optional(list(shape({ by: string, in: list(scalar) }))),
+  type: string, columns: strings, sort: optional(shape({ by: string, down: flag })), filters,
 });
 export const neighboursQuery = shape<NeighboursQuery>({
   id: string, group: string, state: optional(state), text: str, hidden: optional(oneOf(true)),

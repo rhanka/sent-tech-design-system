@@ -18,7 +18,8 @@ export type Text = string | { fr: string; en: string };
 export type State = "written" | "deduced" | "unknown" | "contested" | "replaced";
 export type FieldValue = string | number | boolean | { value: number; unit: string } | { object: ObjectHead };
 export interface Sort { by: FieldId | LinkKind | "name" | "state"; down?: boolean }
-export interface Filter { by: FieldId | LinkKind | "state"; in: (string | number | boolean | null)[] }
+/** The built-in name filter matches text in names, aliases and codes. Other values match exactly. */
+export interface Filter { by: FieldId | LinkKind | "state" | "name"; in: (string | number | boolean | null)[] }
 export interface Decision {
   action: "confirmed" | "rejected" | "corrected";
   by?: string;
@@ -119,12 +120,16 @@ export interface Passage {
   source: citation.SourcePayload | citation.SourceUnavailable;
 }
 
-export interface SearchQuery { text: string; types?: TypeId[]; states?: State[] }
+export interface SearchQuery {
+  text: string;
+  types?: TypeId[];
+  states?: State[];
+  /** Use the same field predicates as a table for review searches spanning types. */
+  filters?: Filter[];
+}
 export interface TableQuery {
   type: TypeId;
   columns: (FieldId | LinkKind)[];
-  /** Filter the entire table by the object's name, aliases or code. */
-  text?: string;
   sort?: Sort;
   filters?: Filter[];
 }
