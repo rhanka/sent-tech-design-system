@@ -1,7 +1,7 @@
 {
   "componentId": "color-scale-bar",
   "contractSource": "derived",
-  "digest": "sha256:ae1b8ebe0a1ecd0a31faddb649aae92a398e1aa23a756bd056f3315c2f0bac60",
+  "digest": "sha256:53a2081fa27a47bd411c19426fccedf26d7be96daac5aea647b4ec9544e08df6",
   "entryDigest": "sha256:d7399b9f82198bca734a2ada004cb374ece03a45fea049308b91f784154f03bc",
   "format": "component-contract/v1",
   "frameworks": {
@@ -123,7 +123,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:2b502d1da45267f66dee62adc60e45c0f733eb5f950b7f2b90043b7488c842ca",
+        "declarationDigest": "sha256:70017f5121ce2d87aab375745081f00284fc25c9a99b75e1b341fe441708028e",
         "declarationPath": "packages/components-react/dist/ColorScaleBar.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ColorScaleBarProps",
@@ -248,7 +248,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:711dc56c87b80f0851ee5bc7699685294a66dcc9b4a7aaa2b3522dfe898edff1",
+        "declarationDigest": "sha256:8c8def337c8a0aeda4ce6551564b6a2a75aaf5552e31ff83612d5e52a697ef01",
         "declarationPath": "packages/components-vue/dist/ColorScaleBar.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ColorScaleBarProps",

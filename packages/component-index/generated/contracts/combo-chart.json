@@ -1,7 +1,7 @@
 {
   "componentId": "combo-chart",
   "contractSource": "derived",
-  "digest": "sha256:9854c9acc37b75dd4a51a2eb390a0a982db3a4722c91ad43ff770cfa04545393",
+  "digest": "sha256:5120a45927732cabafd8f72c1e7b022c98162851928009b1ff92edadce13dd27",
   "entryDigest": "sha256:83f956339c1fba80674c89134750e472f30a4b724bb5f2ff1a9eeeccfd97e1c4",
   "format": "component-contract/v1",
   "frameworks": {
@@ -773,7 +773,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d30f4004c685bd9768f2a0450c3e45f8a7ec5c735852f5c84a042e83791ce75d",
+        "declarationDigest": "sha256:5351eb587d468280ec6c218e903b83aa888aff02a825f55ce1f77385b4a3da27",
         "declarationPath": "packages/components-react/dist/ComboChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ComboChartProps",
@@ -1580,7 +1580,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:b5c1d476b08aa50bab339621c14d46175acbedd3cd2354f6a8bde25c8d927e0f",
+        "declarationDigest": "sha256:50de7d68c1991f18d48bf26cf747ca57e68d1b31369a27318214b19f42b527b0",
         "declarationPath": "packages/components-vue/dist/ComboChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ComboChartProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "color-swatch",
   "contractSource": "derived",
-  "digest": "sha256:294a6be04caefdfed4270cfc3e87ed8dcc31bd59c080711e41dccd0e60a85c12",
+  "digest": "sha256:dd2897fcd00c497bb31aea2363e71dce28c0b6025cc4dece2088529165e4bf54",
   "entryDigest": "sha256:cef3fe9bd8b137a4d9be88b8e429d755009f5544589d54ac4bd3e2cbaace674f",
   "format": "component-contract/v1",
   "frameworks": {
@@ -99,7 +99,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:e2ba109bb8df5e4e6b5552a6e8f2aa61cf1853989aca6c4f3822bff0811afd44",
+        "declarationDigest": "sha256:f2979933ae65584de0226fc6e803f30b06d7cff3c75cab70981455be7b162b67",
         "declarationPath": "packages/components-react/dist/ColorSwatch.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ColorSwatchProps",
@@ -203,7 +203,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:7da82e5ec9037d15a80246c6a76d89476844b33be80c369e929c9fd1570353f6",
+        "declarationDigest": "sha256:3e3bdec0fb2fff45475cb3c294a1e23b69f13cb717e00352e1f290e11c2cbb08",
         "declarationPath": "packages/components-vue/dist/ColorSwatch.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ColorSwatchProps",
