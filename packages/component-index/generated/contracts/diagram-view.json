@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-view",
   "contractSource": "derived",
-  "digest": "sha256:7bed48d4210a32fbd8729b7b62d1618fd278ca76cccda36c090537aae264263c",
+  "digest": "sha256:4c3e27d07e413ffb09ba192181089f21d3a1cdbff51f7181168bd06be8928e8a",
   "entryDigest": "sha256:a4bb70c84ed49272df06596ba0c78c4d6989a6a78e3876edf36514bca0bdd051",
   "format": "component-contract/v1",
   "frameworks": {
@@ -4717,7 +4717,9 @@
       },
       "status": "partial",
       "unresolved": [],
-      "warnings": []
+      "warnings": [
+        "XProps member \"portrait\" is neither a ɵcmp input alias nor a class field"
+      ]
     },
     "react": {
       "bindable": [],
@@ -8993,6 +8995,10 @@
               "atlas",
               "archimate"
             ]
+          },
+          "portrait": {
+            "description": "Two-up portrait arrangement, fitted by scaling the complete drawing.",
+            "type": "boolean"
           },
           "prefix": {
             "type": "string"
@@ -13545,6 +13551,10 @@
               "atlas",
               "archimate"
             ]
+          },
+          "portrait": {
+            "description": "Two-up portrait arrangement, fitted by scaling the complete drawing.",
+            "type": "boolean"
           },
           "prefix": {
             "type": "string"
@@ -18136,6 +18146,10 @@
               "atlas",
               "archimate"
             ]
+          },
+          "portrait": {
+            "description": "Two-up portrait arrangement, fitted by scaling the complete drawing.",
+            "type": "boolean"
           },
           "prefix": {
             "type": "string"
