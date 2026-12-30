@@ -270,6 +270,22 @@ export class EditorTools {
     return decision;
   }
 
+  private applyPendingName(id: OccurrenceRef, name?: string) {
+    if (name === undefined) return;
+    if (name === this.label(id)) this.setEdit(id, "name");
+    else return this.applyEdit({ kind: "rename", id, name });
+  }
+
+  private setViewChoice(action: Extract<ViewAction, { kind: "set-layout" | "set-notation" }>) {
+    this.pointers.reset();
+    for (const [id, { name }] of this.edits) {
+      const decision = this.applyPendingName(id, name);
+      if (decision && decision.status !== "accepted") return this.result(decision);
+    }
+    this.result(this.editor.perform(action));
+    this.focus = action.kind === "set-layout" ? '[data-field="layout"] select' : '[data-field="notation"] select';
+  }
+
   private remove(id: OccurrenceRef) {
     const decision = this.editor.perform({ kind: "remove", id });
     if (decision.status === "accepted") this.edits.delete(id);
@@ -364,13 +380,8 @@ export class EditorTools {
     if (this.saving) return;
     const close = this.confirming;
     for (const [id, { name, type }] of this.edits) {
-      if (name !== undefined) {
-        if (name === this.label(id)) this.setEdit(id, "name");
-        else {
-          const decision = this.applyEdit({ kind: "rename", id, name });
-          if (decision.status !== "accepted") return this.result(decision);
-        }
-      }
+      const rename = this.applyPendingName(id, name);
+      if (rename && rename.status !== "accepted") return this.result(rename);
       if (type) {
         const decision = this.applyEdit({ kind: "change-type", id, type });
         if (decision.status !== "accepted") return this.result(decision);
@@ -745,17 +756,13 @@ export class EditorTools {
       if (allowed("set-layout")) field("layout", t("Layout", "Disposition"), state.layout, value => {
         const option = layouts.find(option => option.value === value);
         if (!option) return;
-        this.pointers.reset();
-        this.result(editor.perform({ kind: "set-layout", layout: option.value }));
-        this.focus = '[data-field="layout"] select';
+        this.setViewChoice({ kind: "set-layout", layout: option.value });
       }, layouts.map(option => ({ value: option.value, disabled: this.saving || !!option.reason,
         label: option.reason ? option.label + " · " + option.reason.message : option.label })));
       if (allowed("set-notation")) field("notation", t("Notation", "Notation"), state.notation, value => {
         const option = notations.find(option => option.value === value);
         if (!option) return;
-        this.pointers.reset();
-        this.result(editor.perform({ kind: "set-notation", notation: option.value }));
-        this.focus = '[data-field="notation"] select';
+        this.setViewChoice({ kind: "set-notation", notation: option.value });
       }, notations.map(option => ({ ...option, disabled: this.saving })));
     }
     const status = this.saving ? t("Saving…", "Enregistrement…")

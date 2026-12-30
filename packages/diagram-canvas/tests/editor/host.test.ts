@@ -163,6 +163,31 @@ it("prompts on a typed name before Rename and preserves it through Keep editing 
   expect(storage.writes).toBe(1);
 });
 
+it.each([["layout", "workflow"], ["notation", "simple"]])(
+  "commits a pending inspector name before changing %s, with separate undo steps", async (choice, value) => {
+    const { project, copy } = atlasDrawing();
+    const { scene, binding } = setup(project);
+    const { render, edit } = reader();
+    const props = { prefix: "pending-choice-", scene, selected: copy,
+      editing: { enabled: true, binding, load: async () => bundle(binding.profile) } };
+    const panel = () => render(props).panel!;
+    const field = (id: string) => panel().fields.find(f => f.id === id)!;
+    const label = () => render(props).plan!.root.children!.find(s => s.attrs["data-card"] === copy)!.attrs["aria-label"];
+    render(props);
+    await edit();
+    const original = { choice: field(choice).value, name: field("name").value };
+    field("name").set("Updated card");
+    field(choice).set(value);
+    expect(field(choice).value).toBe(value);
+    expect(label()).toBe("Updated card");
+    panel().history[0]!.run();
+    expect(field(choice).value).toBe(original.choice);
+    expect(label()).toBe("Updated card");
+    panel().history[0]!.run();
+    expect(label()).toBe(original.name);
+  },
+);
+
 it("keeps a pending creation through a failed close, language change and retry", async () => {
   const { scene, binding, storage } = setup(atlasDrawing().project);
   const { host, stage, render, edit } = reader();
