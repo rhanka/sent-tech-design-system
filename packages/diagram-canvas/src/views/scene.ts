@@ -1,6 +1,6 @@
 // Content, notation, layout: the three choices meet here, and nowhere else.
 import { cardDisplayScale, DEFAULT_EDGE_LABEL_SIZE, themedDisplayScale } from "../displayScale.js";
-import type { Card, CardPlan, CardSize, Graph, Insets, Layout, LayoutInput, LayoutPlan, Link, Outside, Rect, Vec } from "./model.js";
+import type { Card, CardPlan, CardSize, Graph, Insets, Layout, LayoutInput, LayoutPlan, Link, Outside, Rect, Size, Vec } from "./model.js";
 import type { NotationAdapter, Shape } from "./model.js";
 import { viewLabels } from "./labels.js";
 import { languageOf } from "../presentation/diagramSceneLabels.js";
@@ -96,6 +96,9 @@ export function foldGraph(graph: Graph, collapsed: ReadonlySet<string>, labels: 
 
 const BAND = new Set(["lane", "pool"]);
 const ZERO: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+const sizeDiffers = (stored: Size | undefined, drawn: Size) => !!stored &&
+  ((stored.width > 0 && stored.width !== drawn.width) || (stored.height > 0 && stored.height !== drawn.height));
+
 export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   const { adapter, labels, layout, label = DEFAULT_EDGE_LABEL_SIZE } = options;
   const text = Math.max(DEFAULT_EDGE_LABEL_SIZE, label);
@@ -130,18 +133,21 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
     (!item.container || collapsed.has(item.id)) && !isTable(item) && !item.rows &&
     item.type !== "junction" && !item.junctionFor && !BAND.has(item.type) &&
     item.pins?.band !== true && item.pins?.row !== true;
-  const ignored = new Set(prepared.cards.filter(item =>
-    ignoresSize(item) && (item.authored || item.pins?.size !== undefined)).map(item => item.id));
+  const storedSizes = new Map(folded.cards.filter(item =>
+    ignoresSize(item) && (item.authored || item.pins?.size !== undefined))
+    .map(item => [item.id, { authored: item.authored, pinned: item.pins?.size as Size | undefined }]));
+  const naturalCards = new Set(storedSizes.keys());
   const sceneCards = adapter.sizeScene?.(prepareCards(prepared.cards, attachmentsOf(prepared.cards)));
   const attached = attachmentsOf(folded.cards);
-  const cards = prepareCards(folded.cards, attached).map(card => ignored.has(card.id)
-    ? { ...card, pins: { ...card.pins, size: undefined } }
-    : sceneCards?.get(card.id) ?? card);
+  const cards = prepareCards(folded.cards, attached).map(card => {
+    const base = sceneCards?.get(card.id) ?? card;
+    return naturalCards.has(card.id) ? { ...base, pins: { ...base.pins, size: undefined } } : base;
+  });
   const card = new Map(cards.map((item) => [item.id, item]));
   const isOpen = (item: Card) => item.container === true && !tables.has(item.id) && containers.includes(item.id) && !collapsed.has(item.id);
   const sizes = new Map<string, CardSize>(cards.filter(item => !isOpen(item)).map(item => {
     const size = adapter.measure(item, collapsed.has(item.id), layout.phone);
-    return [item.id, ignored.has(item.id) ? { ...size, height: Math.max(size.height, size.width * 9 / 16) } : size];
+    return [item.id, naturalCards.has(item.id) ? { ...size, height: Math.max(size.height, size.width * 9 / 16) } : size];
   }));
   if (adapter.id === "bpmn") {
     const incidents = new Map<string, number>();
@@ -177,11 +183,11 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   for (const item of cards) { const mine = attached.get(item.id); if (mine && adapter.hang && isOpen(item)) margins.set(item.id, { ...ZERO, bottom: Math.max(...[...adapter.hang(item, { width: 600, height: 0 }, mine).values()].map((box) => box.y + box.height)) }); }
   const links = folded.links;
   const input = {
-    naturalCards: ignored,
+    naturalCards,
     graph: { cards: cards.map(item => {
       if (isOpen(item)) return item;
       const box = item.authored, size = sizes.get(item.id)!;
-      const authored = box && ignored.has(item.id) ? {
+      const authored = box && naturalCards.has(item.id) ? {
         // The stored rectangle supplies the anchor, even when it was too small.
         x: box.x + (box.width - size.width) / 2, y: box.y + (box.height - size.height) / 2,
         width: size.width, height: size.height,
@@ -388,7 +394,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
     const { width, height } = plan.boxes.get(item.id)!;
     const leaf = !isOpen(item) && !stretched(item);
     const title = Math.max(0, ...plans.get(item.id)!.text.filter(t => t.slot === "title").map(t => t.size));
-    const fixedHeight = !ignored.has(item.id) && (item.authored || item.pins?.size || (item.pins?.placed && item.pins.fileSize));
+    const fixedHeight = !naturalCards.has(item.id) && (item.authored || item.pins?.size || (item.pins?.placed && item.pins.fileSize));
     maxDisplayScale = Math.min(maxDisplayScale,
       cardDisplayScale(leaf ? width : 0, leaf && fixedHeight ? height : 0, title));
   }
@@ -397,11 +403,16 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
     tag: "svg", attrs: { xmlns: "http://www.w3.org/2000/svg", viewBox: [x, y, width, height].join(" "), width: width * maxDisplayScale, height: height * maxDisplayScale, role: "img", "aria-label": options.title, ...(layout.phone && { "data-portrait": "" }), "font-family": "var(--st-font-sans, system-ui, sans-serif)", "text-rendering": "geometricPrecision" },
     children: [{ tag: "title", attrs: {}, content: options.title }, ...body],
   };
+  const ignored = drawn.filter(({ id }) => {
+    const stored = storedSizes.get(id);
+    const rect = plan.boxes.get(id)!;
+    return stored && (sizeDiffers(stored.authored, rect) || sizeDiffers(stored.pinned, rect));
+  }).map(({ id }) => id);
   return {
     root, width, height, maxDisplayScale, containers, commands: [], ...(legend && { legend }),
-    ...(ignored.size && { diagnostics: [{
-      code: "card-size-ignored", severity: "warning", cards: [...ignored],
-      message: (languageOf(options.locale) === "fr" ? "Dimensions de carte ignorées pour " : "Ignored card dimensions for ") + [...ignored].join(", ") + ".",
+    ...(ignored.length && { diagnostics: [{
+      code: "card-size-ignored", severity: "warning", cards: ignored,
+      message: (languageOf(options.locale) === "fr" ? "Dimensions de carte ignorées pour " : "Ignored card dimensions for ") + ignored.join(", ") + ".",
     }] as const }),
     facts: {
       boxes: [
