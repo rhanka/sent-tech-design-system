@@ -596,7 +596,9 @@ export function createStudioNavigator<Capability>(initial: StudioNavigatorProps<
         if (action.type === "table-sort") replacePlace({
           ...place, sort: { by: action.by, down: place.sort?.by === action.by && !place.sort.down }, scroll: 0, pagination: undefined,
         });
-        if (action.type === "table-filters") replacePlace({ ...place, filters: structuredClone(action.filters), scroll: 0, pagination: undefined });
+        if (action.type === "table-filters") replacePlace({
+          ...place, filters: structuredClone(action.filters), scroll: 0, pagination: undefined, review: undefined,
+        });
         pageIndex = 0;
         loadScreen();
         break;

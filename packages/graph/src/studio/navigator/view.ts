@@ -1,5 +1,5 @@
 import type {
-  Assertion, Count, EvidenceId, Field, FieldValue, Link, LinkGroup, ObjectHead, ObjectRecord, Page, Passage,
+  Assertion, Count, EvidenceId, Field, FieldValue, Filter, Link, LinkGroup, ObjectHead, ObjectRecord, Page, Passage,
   Row, Start, StudioCan, StudioConfig,
 } from "./contract.js";
 import { unknownCopyDate } from "./dataset.js";
@@ -15,7 +15,7 @@ type Button = {
   sign?: string; count?: string;
 };
 type SearchControl = {
-  kind: "search"; label: string; value: string;
+  kind: "search"; label: string; value: string; clearLabel: string;
   action: { type: "search" | "table-text" } | { type: "group-text"; id: string };
 };
 type Heading = { kind: "heading"; level: 1 | 2 | 3; text: string; target?: "title" };
@@ -42,6 +42,8 @@ export type NavigatorWidget =
   | { kind: "text"; text: string }
   | { kind: "type"; label: string; sign?: string }
   | { kind: "state"; mark: StateMark }
+  | { kind: "actions"; children: Button[] }
+  | { kind: "catalogue"; children: NavigatorWidget[] }
   | { kind: "path"; label: string; steps: Button[]; current: string }
   | { kind: "tabs"; label: string; selected: NavigatorTab; tabs: { tab: NavigatorTab; button: Button }[] }
   | {
@@ -51,8 +53,8 @@ export type NavigatorWidget =
   | { kind: "fields"; entries: { label: string; content: NavigatorWidget[]; inherited?: true }[] }
   | { kind: "slot"; name: "source"; passage: Passage; evidence: EvidenceId }
   | {
-    kind: "filters"; label: string; value: Extract<NavigatorPlace, { screen: "table" }>["filters"];
-    fields: { id: string; label: string; options?: { label: string; value: string }[] }[];
+    kind: "filters"; label: string; all: string; clearLabel: string; value: Extract<NavigatorPlace, { screen: "table" }>["filters"];
+    fields: { id: string; label: string; options?: { label: string; value: Filter["in"][number] }[] }[];
     action: { type: "table-filters" };
   };
 
@@ -102,7 +104,6 @@ export function buildNavigatorView(model: ViewModel): NavigatorWidget[] {
   const typeConfig = (id: string) => Object.hasOwn(config.types, id) ? config.types[id] : undefined;
   const typeLabel = (id: string) => text(typeConfig(id)?.label ?? id);
   const fieldLabel = (id: string) => text((Object.hasOwn(config.fields, id) && config.fields[id]?.label) || id);
-  const withCount = (label: string, total: Count | number) => `${label} · ${count(total)}`;
   const itemCount = (total: Count | number, noun: "object" | "link") =>
     `${count(total)} ${word((typeof total === "number" ? total : total.value) === 1 ? noun : noun === "object" ? "objects" : "links")}`;
   const open = (head: ObjectHead) => button(head.name, { type: "object", id: head.id });
@@ -146,11 +147,11 @@ export function buildNavigatorView(model: ViewModel): NavigatorWidget[] {
       if (review.type && (!start || !Object.hasOwn(start.types, review.type))) return [];
       const label = text(review.label);
       const total = model.review.get(index);
-      return [button(total ? withCount(label, total) : label, { type: "review", index },
-        total ? { spoken: `${label}, ${itemCount(total, "object")}` } : undefined)];
+      return [button(label, { type: "review", index },
+        total ? { count: count(total), spoken: `${label}, ${itemCount(total, "object")}` } : undefined)];
     });
-    return [title(word("studio")), heading(word("types")), ...typeList(),
-      ...(reviews.length ? [heading(word("review")), ...reviews] : [])];
+    return [title(word("studio")), heading(word("types")), { kind: "catalogue", children: typeList() },
+      ...(reviews.length ? [heading(word("review")), { kind: "actions" as const, children: reviews }] : [])];
   }
 
   function placeLabel(place: NavigatorPlace): string {
@@ -220,12 +221,17 @@ export function buildNavigatorView(model: ViewModel): NavigatorWidget[] {
       }) } as const;
     };
     return [title(label), ...path(label),
-      { kind: "search", label: word("nameFilter"), value: place.text, action: { type: "table-text" } },
+      { kind: "search", clearLabel: word("clearSearch"), label: word("nameFilter"), value: place.text, action: { type: "table-text" } },
       {
-        kind: "filters", label: word("filter"), value: place.filters, action: { type: "table-filters" },
+        kind: "filters", all: word("all"), clearLabel: word("clearSearch"), label: word("filter"), value: place.filters, action: { type: "table-filters" },
         fields: [{ id: "state", label: word("state"), options: states.map(value => ({ value, label: mark(value).label })) },
           ...columns.filter(id => id !== "state" && id !== "name" && start?.can.filters.includes(id))
-            .map(id => ({ id, label: fieldLabel(id) }))],
+            .map(id => ({
+              id, label: fieldLabel(id),
+              options: Object.hasOwn(config.fields, id) ? config.fields[id]?.filterOptions?.map(option => ({
+                value: option.value, label: text(option.label),
+              })) : undefined,
+            }))],
       },
       ...(model.resultPending ? [] : [...resultCount(content.page), {
         kind: "table" as const, label, columns: [
@@ -371,7 +377,7 @@ export function buildNavigatorView(model: ViewModel): NavigatorWidget[] {
     const children: NavigatorWidget[] = [];
     if (choice.open) {
       if (group.count > 50) children.push({
-        kind: "search", label: word("nameFilter"), value: choice.text ?? "", action: { type: "group-text", id: group.id },
+        kind: "search", clearLabel: word("clearSearch"), label: word("nameFilter"), value: choice.text ?? "", action: { type: "group-text", id: group.id },
       });
       children.push(...lineWidgets(place, record, group, shown, false), ...requestStatus(slot));
       if (activePage?.items.length === 0) children.push(prose(word("empty")));
@@ -411,12 +417,17 @@ export function buildNavigatorView(model: ViewModel): NavigatorWidget[] {
         },
         centre: [
           heading(word("neighbours")), prose(itemCount(totals.count, "link")),
-          button(withCount(word("all"), totals.count), { type: "state-filter" }, { pressed: place.state === undefined }),
+          { kind: "actions", children: [
+          button(word("all"), { type: "state-filter" }, { pressed: place.state === undefined, count: count(totals.count),
+            spoken: `${word("all")}, ${itemCount(totals.count, "link")}` }),
           ...states.filter(state => totals.byState[state] !== undefined).map(state => button(
-            withCount(mark(state).label, totals.byState[state]!), { type: "state-filter", state }, { pressed: place.state === state },
+            mark(state).label, { type: "state-filter", state }, { pressed: place.state === state, sign: mark(state).sign,
+              count: count(totals.byState[state]!), spoken: `${mark(state).label}, ${itemCount(totals.byState[state]!, "link")}` },
           )),
-          ...(totals.rejected ? [button(`${count(totals.rejected)} ${word(place.rejected ? "rejected" : "showRejected")}`,
-            { type: "rejected" }, { pressed: !!place.rejected })] : []),
+          ...(totals.rejected ? [button(word(place.rejected ? "hideRejected" : "showRejected"),
+            { type: "rejected" }, { pressed: !!place.rejected, count: count(totals.rejected),
+              spoken: `${word(place.rejected ? "hideRejected" : "showRejected")}, ${itemCount(totals.rejected, "link")} ${word("rejected")}` })] : []),
+          ] },
           ...record.groups.map(group => groupWidgets(place, record, group)),
           ...(record.groups.length ? [] : [prose(word("noNeighbours"))]),
         ],
@@ -429,7 +440,7 @@ export function buildNavigatorView(model: ViewModel): NavigatorWidget[] {
   const expression = state.place.screen === "search" ? state.place.text : "";
   const widgets: NavigatorWidget[] = [
     ...(state.place.screen !== "entry" ? [button(word("home"), { type: "home" })] : []),
-    { kind: "search", label: word("searchLabel"), value: expression, action: { type: "search" } },
+    { kind: "search", clearLabel: word("clearSearch"), label: word("searchLabel"), value: expression, action: { type: "search" } },
   ];
   if (content?.screen === "object") widgets.push(...object(content));
   else if (content?.screen === "table") widgets.push(...table(content));

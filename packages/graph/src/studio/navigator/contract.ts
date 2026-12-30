@@ -41,7 +41,7 @@ export interface StudioConfig {
     columns: (FieldId | LinkKind)[];
     offByDefault?: boolean;
   }>;
-  fields: Record<FieldId, { label: Text }>;
+  fields: Record<FieldId, { label: Text; filterOptions?: { label: Text; value: Filter["in"][number] }[] }>;
   /** An omitted sentence falls back to the link kind. */
   links: Record<LinkKind, { out?: Text; in?: Text; group?: Text }>;
   families?: { label: Text; types: TypeId[] }[];

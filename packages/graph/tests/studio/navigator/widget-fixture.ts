@@ -28,6 +28,8 @@ export function flatten(widgets: NavigatorWidget[]): NavigatorWidget[] {
       case "layout": return [widget, ...flatten([
         ...widget.path, ...widget.rail, ...widget.centre, widget.tabs, ...widget.detail,
       ])];
+      case "actions":
+      case "catalogue":
       case "fold":
       case "group":
       case "line": return [widget, ...flatten(widget.children)];

@@ -120,6 +120,9 @@ export function cutGarden(
   }
   for (const id of Object.keys(config.fields)) if (!allowedFields.has(id)) delete config.fields[id];
   for (const id of Object.keys(config.links)) if (!allowedKinds.has(id)) delete config.links[id];
+  config.families = config.families
+    ?.map(family => ({ ...family, types: family.types.filter(type => allowedTypes.has(type)) }))
+    .filter(family => family.types.length > 0);
   config.toReview = config.toReview?.filter(review =>
     (!review.type || allowedTypes.has(review.type))
     && (review.filters?.every(filter => allowedFields.has(filter.by) || allowedKinds.has(filter.by) || filter.by === "state") ?? true));

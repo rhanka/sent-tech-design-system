@@ -89,10 +89,14 @@ function makeEvidence(nextId: () => string) {
 }
 
 function gardenConfig(): StudioConfig {
+  const signs: Record<GardenType, string> = {
+    valve: "settings", pump: "cog", sensor: "target", cabinet: "package", cable: "link", path: "workflow",
+    program: "code", sector: "map", requirement: "list-checks", rule: "file-check", reading: "trending-up", document: "file-text",
+  };
   return {
     schema: "studio-config/1", entry: "types", views: [],
     types: Object.fromEntries(Object.entries(catalogue).map(([id, [fr, pluralFr, en, pluralEn]]) => [id, {
-      label: { fr, en }, plural: { fr: pluralFr, en: pluralEn }, sign: id,
+      label: { fr, en }, plural: { fr: pluralFr, en: pluralEn }, sign: signs[id as GardenType],
       record: id === "valve" ? ["description", "priority", "setting", "inspection", "estimate"]
         : id === "rule" ? ["description", "review"]
         : id === "document" ? ["description", "related"] : ["description"],
@@ -104,12 +108,22 @@ function gardenConfig(): StudioConfig {
       setting: { label: { fr: "Réglage", en: "Setting" } },
       inspection: { label: { fr: "Inspection", en: "Inspection" } },
       estimate: { label: { fr: "Estimation", en: "Estimate" } },
-      review: { label: { fr: "Suite", en: "Review" } },
+      review: {
+        label: { fr: "Suite", en: "Review" },
+        filterOptions: [
+          { label: { fr: "À arbitrer", en: "To decide" }, value: true },
+          { label: { fr: "Arbitrée", en: "Decided" }, value: false },
+        ],
+      },
       related: { label: { fr: "Lié à", en: "Related to" } },
     },
     links: Object.fromEntries(Object.entries(relations).map(([kind, [outFr, inFr, outEn, inEn]]) => [kind, {
       out: { fr: outFr, en: outEn }, in: { fr: inFr, en: inEn }, group: { fr: outFr, en: outEn },
     }])),
+    families: [
+      { label: { fr: "Terrain", en: "Grounds" }, types: ["sector", "valve", "pump", "sensor", "cabinet", "cable", "path"] },
+      { label: { fr: "Suivi", en: "Monitoring" }, types: ["program", "reading", "requirement", "rule", "document"] },
+    ],
     toReview: [
       { label: { fr: "Contestés", en: "Contested" }, states: ["contested"] },
       { label: { fr: "Inconnus", en: "Unknown" }, states: ["unknown"] },

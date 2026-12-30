@@ -2,6 +2,7 @@ import type { Count, Text } from "./contract.js";
 
 const defaults = {
   studio: ["Ontologie", "Ontology"], home: ["Accueil", "Home"], search: ["Rechercher", "Search"],
+  clearSearch: ["Effacer", "Clear search"],
   searchLabel: ["Rechercher un objet", "Find an object"], results: ["Résultats", "Results"],
   types: ["Types", "Types"], review: ["À regarder", "To review"], back: ["Retour", "Back"], path: ["Parcours", "Path"],
   name: ["Nom", "Name"], type: ["Type", "Type"], filter: ["Filtrer", "Filter"],
@@ -14,7 +15,7 @@ const defaults = {
   record: ["Fiche", "Record"], neighbours: ["Voisins", "Neighbours"], noNeighbours: ["Aucun lien", "No links"],
   state: ["État", "State"], written: ["Écrit", "Written"], deduced: ["Déduit", "Deduced"],
   unknown: ["Inconnu", "Unknown"], contested: ["Contesté", "Contested"], replaced: ["Remplacé", "Replaced"],
-  rejected: ["rejetés", "rejected"], showRejected: ["rejetés, masqués", "rejected, hidden"],
+  rejected: ["rejetés", "rejected"], showRejected: ["Voir rejetés", "Show rejected"], hideRejected: ["Masquer", "Hide rejected"],
   reason: ["Pourquoi ?", "Why?"], question: ["Question", "Question"], ask: ["À demander à", "Ask"],
   "not-found": ["Objet introuvable", "Object not found"], refused: ["Accès refusé", "Access refused"],
   unavailable: ["Données indisponibles", "Data unavailable"], invalid: ["Réponse illisible", "Unreadable response"],

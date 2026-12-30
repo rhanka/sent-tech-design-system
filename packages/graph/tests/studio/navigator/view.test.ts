@@ -25,12 +25,12 @@ for (const kind of ["local", "service"] as const) {
     assert.equal(type.sign, config.types.valve!.sign);
     assert.equal(type.count, "140");
     const combined = find(entry, "button", item => item.label.startsWith("Combined review"));
-    assert.match(combined.label, /9/u);
+    assert.equal(combined.count, "9");
     navigator.dispatch(combined.action);
     await settled();
     assert.equal(find(widgets(navigator), "table").rows.length, 9);
     navigator.dispatch({ type: "back" });
-    const review = find(widgets(navigator), "button", item => item.action.type === "review" && item.label.includes("9"));
+    const review = find(widgets(navigator), "button", item => item.action.type === "review" && item.count === "9");
     navigator.dispatch(review.action);
     await settled();
     assert.equal(find(widgets(navigator), "table").rows.length, 9);
