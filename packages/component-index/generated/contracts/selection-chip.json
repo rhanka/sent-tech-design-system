@@ -1,7 +1,7 @@
 {
   "componentId": "selection-chip",
   "contractSource": "derived",
-  "digest": "sha256:ab747bda94bb144255c5031d92bc19b80dcaecfaf8038558d4a4b804fc4e1ea4",
+  "digest": "sha256:1fdcf4b4abe09dc1082ae4bb72f0f2e2312020c02f0fd20a46a166d46c05db8f",
   "entryDigest": "sha256:eae707d0e87ff6a7a158577246604a66db23d04548a62f8d87296c00a23dd574",
   "format": "component-contract/v1",
   "frameworks": {
@@ -109,7 +109,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:450e097d98be3ecb2dd7f4903085d69777eaa5898bf8801e766e9fe49b042a88",
+        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SelectionChipProps",
@@ -229,7 +229,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a0c2332903812b7c34cf67abb6ca42ebef5284048270786313e7d62cbbf9d5e7",
+        "declarationDigest": "sha256:0d5ff30dc63f162313bf2b669ddbbc5510f47900f5283a494844e9916089bcff",
         "declarationPath": "packages/components-vue/dist/SelectionChip.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SelectionChipProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "status-dot",
   "contractSource": "derived",
-  "digest": "sha256:6e30d67fe9043909a8e5a5a76929174afff1d48a0cb7af01fd44050d1a7878e9",
+  "digest": "sha256:512fa4dbea5bfa3791b1988e1d4a033feb46aec248ac461cbc1c36078edb80d1",
   "entryDigest": "sha256:faaf683c0407c935036b9b635713837fa57a388884a0095cf53d896a6101a9c0",
   "format": "component-contract/v1",
   "frameworks": {
@@ -107,7 +107,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:169b157cab219b78e2a86b3f0a8e1f16828fdbf83f087175a2d5755fad47f067",
+        "declarationDigest": "sha256:7857f5cfa8b6ba2cd5f242da168ddfa77fdec650c46703cf765dc1f2e10fdb9f",
         "declarationPath": "packages/components-react/dist/StatusDot.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "StatusDotProps",
@@ -225,7 +225,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ce017804f9a29b0a4f7f4e3d0591909a85d16e55539ee6764e36487a50837e5c",
+        "declarationDigest": "sha256:e18452948d3bcf74574d9cf4c50dee177efe73d72e2b1c688f4862eb449acada",
         "declarationPath": "packages/components-vue/dist/StatusDot.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StatusDotProps",

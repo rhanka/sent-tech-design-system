@@ -1,7 +1,7 @@
 {
   "componentId": "scatter-plot",
   "contractSource": "derived",
-  "digest": "sha256:d25c0b142575e9f55f61389b830ac2fc1b4b4fb055508d3ec218652e93816da5",
+  "digest": "sha256:5302a67864193edbe931bdb3fd571c7af36aa8274b433f46d1b767c79d8e5bf5",
   "entryDigest": "sha256:0c14ba99f2ae968558a1ce89facea56df6a150ca767a95023e4a8d7b6fc4321c",
   "format": "component-contract/v1",
   "frameworks": {
@@ -739,7 +739,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:8b73efc34f16fd20949af010feccf476f90d416c490ecf68cfaf32f470f40394",
+        "declarationDigest": "sha256:299323917b2a0d296c4b6fa99694c95fec2acde38563b9f78b3c0821cd68c629",
         "declarationPath": "packages/components-react/dist/ScatterPlot.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ScatterPlotProps",
@@ -1500,7 +1500,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:8cc5fd98b2923cf5450af566c7162cfab87247a4d62cef96dd213bbc5264a1c0",
+        "declarationDigest": "sha256:4daa87cf0b809434eeda03efa69ab51c4c3820bed0a3b2798683a6944f5f9640",
         "declarationPath": "packages/components-vue/dist/ScatterPlot.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ScatterPlotProps",

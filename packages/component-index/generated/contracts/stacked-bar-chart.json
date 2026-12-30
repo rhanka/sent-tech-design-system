@@ -1,7 +1,7 @@
 {
   "componentId": "stacked-bar-chart",
   "contractSource": "derived",
-  "digest": "sha256:6278e8de81ebcb3ec480a9e3346443712323807925ae0db04bcc3ff60b3e9b92",
+  "digest": "sha256:fe4ac9f04fd582cf553765d522e0aa3eeee704aa383e2be52ad53dcba026b0d8",
   "entryDigest": "sha256:df8a8495f23066f064216a1baeba62fd2b31432fbf08284185b4771058e06b19",
   "format": "component-contract/v1",
   "frameworks": {
@@ -290,7 +290,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:2f48445f68d01f7c89831e861144a06ae27a01584333c77ebe323e4d5552bc62",
+        "declarationDigest": "sha256:6244bd55d1b232ed427051dad9894e3dcb1b430a614e54919a2cedf438220e38",
         "declarationPath": "packages/components-react/dist/StackedBarChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "StackedBarChartProps",
@@ -591,7 +591,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:b4df196e81ddeb1fe63ce87aa9fbb3acde24225e5135e3b76d715c8da550aeef",
+        "declarationDigest": "sha256:499894d742960f5cfedccb29b3cf42ac575f34f7cd50f98a40f86779aea6a574",
         "declarationPath": "packages/components-vue/dist/StackedBarChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StackedBarChartProps",

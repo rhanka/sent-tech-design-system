@@ -1,7 +1,7 @@
 {
   "componentId": "slider",
   "contractSource": "derived",
-  "digest": "sha256:5d90390c88f2fe14c146a9be56dbfd0e6355d9ea4584b8052caed0fa460340d1",
+  "digest": "sha256:c1e99517631e3b8a37a9886f81fc74d1ccdee59ebf7cd1591c4a0a81f80401a1",
   "entryDigest": "sha256:e751870d2d00d4ccb31b45bd784e3914613f0ec92f9f28240045eee4f0ccebc8",
   "format": "component-contract/v1",
   "frameworks": {
@@ -166,7 +166,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:450e097d98be3ecb2dd7f4903085d69777eaa5898bf8801e766e9fe49b042a88",
+        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SliderProps",
@@ -362,7 +362,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:11c62fce0187909444b64a3e69ca9e9779889ccf9f86abf8efe5aac81b2b64e8",
+        "declarationDigest": "sha256:fe7e659fde74386fc7af0bc33b6bce0f99ef49edc54ec2a5d5210869017ed344",
         "declarationPath": "packages/components-vue/dist/Slider.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SliderProps",
