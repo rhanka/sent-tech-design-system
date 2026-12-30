@@ -34,6 +34,10 @@ function requestConfirm(event: MouseEvent) {
   if (!props.busy) dialogState.confirm(event.detail, () => emit('confirm'));
 }
 
+function onConfirmKeyDown(event: KeyboardEvent) {
+  if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
+}
+
 function requestCancel() {
   if (!props.busy) emit('cancel');
 }
@@ -49,7 +53,7 @@ function requestCancel() {
       <div class="st-confirm-dialog__status" role="status">{{ props.busy ? copy.busy : '' }}</div>
       <div class="st-confirm-dialog__error" role="alert">{{ props.error }}</div>
       <div class="st-confirm-dialog__actions">
-        <Button :variant="danger ? 'danger' : 'primary'" :aria-disabled="props.busy || undefined" @click="requestConfirm"
+        <Button :variant="danger ? 'danger' : 'primary'" :aria-disabled="props.busy || undefined" @keydown="onConfirmKeyDown" @click="requestConfirm"
           :data-st-modal-initial-focus="!danger ? '' : undefined">{{ copy.confirm }}</Button>
         <Button variant="secondary" :aria-disabled="props.busy || undefined" @click="requestCancel"
           :data-st-modal-initial-focus="danger ? '' : undefined">{{ copy.cancel }}</Button>

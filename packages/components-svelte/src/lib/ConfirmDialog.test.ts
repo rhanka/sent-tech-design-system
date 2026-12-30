@@ -17,5 +17,5 @@ it("implements the controlled confirmation contract", async () => {
   } });
   await assertConfirmDialog(async state => {
     await view.rerender({ ...state, children, busy: state.busy ?? false, error: state.error });
-  });
+  }, "svelte");
 });

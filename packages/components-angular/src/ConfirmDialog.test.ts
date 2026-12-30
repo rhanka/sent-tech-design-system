@@ -33,7 +33,7 @@ it("implements the controlled confirmation contract", async () => {
       Object.assign(view.componentInstance, { state, onConfirm, onCancel });
       view.changeDetectorRef.markForCheck();
       view.detectChanges();
-    });
+    }, "angular");
   } finally {
     view.destroy();
     TestBed.resetTestingModule();

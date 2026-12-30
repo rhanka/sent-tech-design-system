@@ -13,7 +13,7 @@ it("implements the controlled confirmation contract", async () => {
   try {
     await assertConfirmDialog(async state => {
       await view.setProps({ ...state, busy: state.busy ?? false, error: state.error });
-    });
+    }, "vue");
   } finally {
     view.unmount();
   }

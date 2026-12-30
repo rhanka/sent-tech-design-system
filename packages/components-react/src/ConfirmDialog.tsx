@@ -44,6 +44,7 @@ export function ConfirmDialog({
         <div className="st-confirm-dialog__error" role="alert">{error}</div>
         <div className="st-confirm-dialog__actions">
           <Button variant={danger ? "danger" : "primary"} aria-disabled={busy || undefined} onClick={event => { if (!busy) dialogState.confirm(event.detail, onConfirm); }}
+            onKeyDown={event => { if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault(); }}
             data-st-modal-initial-focus={!danger ? "" : undefined}>{copy.confirm}</Button>
           <Button variant="secondary" aria-disabled={busy || undefined} onClick={() => { if (!busy) onCancel(); }}
             data-st-modal-initial-focus={danger ? "" : undefined}>{copy.cancel}</Button>
