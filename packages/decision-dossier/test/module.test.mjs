@@ -147,7 +147,7 @@ test("body links and pipe tables render as escaped HTML", async () => {
   const markup = page.slice(page.indexOf("<body>"), page.indexOf('<script id="dossier-data"'));
   assert.match(markup, /href="https:\/\/example.org\/plan\?a=1&(?:amp|#38);b=2"/);
   assert.match(markup, /Detailed &lt;plan/);
-  assert.match(markup, /<table[\s\S]*<strong>North<\/strong>[\s\S]*href="https:\/\/example.org\/map"/);
+  assert.match(markup, /<table[\s\S]*<strong[^>]*>North<\/strong>[\s\S]*href="https:\/\/example.org\/map"/);
   assert(!markup.includes('href="javascript:'));
   assert(!markup.includes("<img src=x>"));
   input.root.document.context.body = "[Link](http://example.org)";
