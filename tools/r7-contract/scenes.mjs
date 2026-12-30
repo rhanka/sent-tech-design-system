@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import { renderSceneSvg } from '@sentropic/diagram-canvas/diagram-render';
 import {
@@ -19,6 +21,15 @@ const {
   governanceDocument, governancePresentation, governanceDepthParityStart, governanceContainers,
   diagramDocument, diagramPresentation, diagramFoldLevels, FOLDED, buildFoldClickScene, r7ConnectorsFixture,
 } = await import('data:text/javascript;base64,' + Buffer.from(fixture.outputFiles[0].contents).toString('base64'));
+
+const frozenGovernance = JSON.parse(readFileSync('packages/elements/tests/diagram-baseline/docs-scenes.json', 'utf8')).governance.presentation;
+// The frozen probe intentionally exercises default card title typography.
+const { entities, ...publishedGovernance } = governancePresentation;
+const withoutTitleOverrides = Object.fromEntries(Object.entries(entities)
+  .map(([id, { completeTitle, ...entry }]) => [id, entry]));
+assert.equal(publishedGovernance.edgeLabelWrap, 'legacy');
+assert.deepEqual({ ...publishedGovernance, entities: withoutTitleOverrides }, frozenGovernance,
+  'published and frozen governance presentation');
 
 const lab = buildFoldClickScene();
 const request = { document: diagramDocument, presentation: diagramPresentation, defaultFolds: diagramFoldLevels[2] };

@@ -1,3 +1,4 @@
+import { segmentDistance } from "../geometry.js";
 /**
  * One card, one container and one link for every notation.
  *
@@ -367,12 +368,17 @@ export function sceneLinks(scene: SceneModel, context: LiveLinkContext) {
     overlays: [
       ...heads.map(({ links, markup }): LinkOverlay => ({ key: "heads", tag: "g", attributes: links.headAttributes, markup })),
       ...scene.edges.flatMap(({ occurrence, markers }): LinkOverlay[] => markers ? [{ key: occurrence, tag: "g", attributes: {}, markup: markers }] : []),
-      ...scene.labels.flatMap(({ leader, occurrence, erd }): LinkOverlay[] => {
+      ...scene.labels.flatMap(({ leader, occurrence, erd, repaired }): LinkOverlay[] => {
         if (leader === undefined) return [];
         const r7 = scene.r7Connectors && !erd;
+        const first = leader[0]!, last = leader.at(-1)!;
+        const length = segmentDistance(first, last);
         return [{ key: leaderKey(occurrence), tag: r7 ? "path" : "polyline", attributes: {
           class: "st-diagramSceneFigure-edge",
           "data-scene-leader": namedLeaders[r7 ? "r7" : "plain"] ? occurrence : undefined,
+          ...(repaired && length <= 2.5 ? {
+            style: `opacity:clamp(0,(var(--st-diagram-zoom,1)*${length} - 1)*1000,1)`,
+          } : {}),
           ...(r7 ? { "data-connector-mode": "r7", d: connectorPath(leader, radius) } : { points: points(leader) }),
         } }];
       }),

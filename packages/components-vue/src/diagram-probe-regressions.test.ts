@@ -286,8 +286,10 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
           const count = groups.length === 0 ? label.querySelectorAll(':scope > span').length
             : 1 + label.querySelectorAll('[data-bundle-relation] div > span').length;
           const edgeSize = parseFloat(viewport.style.getPropertyValue('--st-diagram-overview-edge-label-size')) || 18;
-          const expected = count * 24 + 8 * (groups.length + 1);
-          expect(rect(label).height).toBeCloseTo(expected * edgeSize / 18, 5);
+          const repaired = label.hasAttribute('data-repaired-label');
+          const expected = repaired ? count * 22 * edgeSize / 18 + 6
+            : (count * 24 + 8 * (groups.length + 1)) * edgeSize / 18;
+          expect(rect(label).height).toBeCloseTo(expected, 5);
         }
         const parent = (id: string) => input.view.groups[input.view.entityOccurrences[id]?.group ?? '']?.occurrence;
         let minGap = Infinity, minVerticalScreenGap = Infinity, minHorizontalScreenGap = Infinity;

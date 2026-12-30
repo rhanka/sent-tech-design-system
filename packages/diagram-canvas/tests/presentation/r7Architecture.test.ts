@@ -108,7 +108,8 @@ describe("R7 labelled parallel links", () => {
     expect(result.routeSpacing?.conflicts).toEqual([]);
     expect(scene.labels).toHaveLength(29);
     for (const [index, label] of scene.labels.entries()) {
-      expect(label.onRoute).toBe(true);
+      if (label.leader && label.repaired) expect(label.leader).toHaveLength(2);
+      else expect(label.onRoute, label.occurrence).toBe(true);
       expect(label.lines.join("").replace(/\s/g, "")).toMatch(/^flow\d+synchronisesstate$/);
       const obstacles = [
         ...scene.nodes.filter(node => node.kind === "card").map(node => node.rect),

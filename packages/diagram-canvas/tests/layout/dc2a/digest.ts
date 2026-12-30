@@ -9,12 +9,14 @@ import { serialiseView } from "@sentropic/diagram-core";
 import { digestOf } from "../../../src/index.js";
 import { CASE_IDS, layScene, sceneInput, viewNamesOf } from "./scenes.js";
 
-export function sceneDigests(): Record<string, string> {
+export function sceneDigests(legacyLabels = false): Record<string, string> {
   const out: Record<string, string> = {};
   for (const caseId of CASE_IDS) {
     for (const viewName of viewNamesOf(caseId)) {
       const input = sceneInput(caseId, viewName);
-      const layout = layScene(input, {}, { rootOrder: input.rootOrder });
+      const layout = layScene(input, legacyLabels
+        ? { presentation: { ...input.presentation, edgeLabelWrap: "legacy" } }
+        : {}, { rootOrder: input.rootOrder });
       out[`${caseId}/${viewName}`] = digestOf(
         [
           serialiseView(layout.view),

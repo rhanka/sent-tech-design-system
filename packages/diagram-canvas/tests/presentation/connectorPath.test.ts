@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   connectorPath,
   DEFAULT_EDGE_CORNER_RADIUS,
+  paintedConnectorPoints,
   parseConnectorPath,
 } from "../../src/presentation/connectorPath.js";
 import { resolveConnectorHead, resolveConnectorHeadCssSpec } from "../../src/layout/connectorHead.js";
@@ -92,6 +93,12 @@ describe("connectorPath — DE-2 rounded elbows", () => {
     const parsed = parseConnectorPath(d);
     expect(parsed[0]).toEqual({ x: 0, y: 0 });
     expect(parsed[parsed.length - 1]).toEqual({ x: 120, y: 16 });
+  });
+
+  it("samples the same rounded and trimmed coordinates as the SVG path", () => {
+    const points = [{ x: 0.1234567890123, y: 0 }, { x: 50, y: 0 },
+      { x: 50, y: 16 }, { x: 120.1234567890123, y: 16 }];
+    expect(paintedConnectorPoints(points, 16, 3.1)).toEqual(parseConnectorPath(connectorPath(points, 16, 3.1)));
   });
 
   it("simplifies collinear and duplicate waypoints without losing dock endpoints", () => {

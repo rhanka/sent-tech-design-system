@@ -94,6 +94,7 @@ export const governanceDocument = {
 
 /** The presentation of the scene, keyed by occurrence. */
 export const governancePresentation = {
+  edgeLabelWrap: "legacy",
   contractPin: { ...DIAGRAM_PRESENTATION_CONTRACT_PIN },
   entities: Object.fromEntries(
     Object.entries(presentationSource.entities)
