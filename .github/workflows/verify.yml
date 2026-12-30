@@ -126,6 +126,31 @@ jobs:
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: node packages/diagram-canvas/tests/browser/atlas-label-words.browser.test.mjs "${{ runner.temp }}/diagram-first-paint/atlas-label-words" --source
+      - name: Capture fold buttons before PR 567's fold change
+        if: ${{ github.event.pull_request.number == 567 }}
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+        shell: bash
+        run: |
+          baseline=3a4fa82cdad751aabdf1991d3eb648fe7d30d45f
+          canvas=packages/diagram-canvas
+          sources=("$canvas/contracts/host.css" "$canvas/src/views/notations/archimate.ts" "$canvas/src/views/shapes.ts")
+          git fetch --no-tags --depth=1 origin "$baseline"
+          mv "$canvas/dist" "$RUNNER_TEMP/diagram-canvas-after"
+          restore_fold_sources() {
+            git restore --source=HEAD --worktree -- "${sources[@]}"
+            if [[ -d "$canvas/dist" ]]; then
+              mv "$canvas/dist" "$RUNNER_TEMP/diagram-canvas-before"
+            fi
+            mv "$RUNNER_TEMP/diagram-canvas-after" "$canvas/dist"
+          }
+          trap restore_fold_sources EXIT
+          git restore --source="$baseline" --worktree -- "${sources[@]}"
+          npm run build -w @sentropic/diagram-canvas
+          for host in svelte vue react preact angular; do
+            node scripts/diagram-view/build.mjs "$host" tmp/diagram-type-key-before
+            node scripts/diagram-view/type-key-browser.mjs "$host" tmp/diagram-type-key-before "$RUNNER_TEMP/diagram-type-key" before
+          done
       - name: Diagram type key in all five frameworks
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}

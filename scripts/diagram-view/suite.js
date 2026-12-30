@@ -189,15 +189,16 @@ export async function suite(mount) {
     const props = { title, scene: showLegend ? scene : { ...scene, legend: undefined }, layout, notation, prefix: "sizes-", locale };
     await preview(props);
   };
-  async function typeKey(locale, notation, collapsed = []) {
+  async function typeKey(locale, notation, collapsed = [], layout = "architecture") {
     const scene = gardenTypeKey(locale);
     const props = { scene, prefix: "one-", title: locale === "fr" ? "Jardin communautaire" : "Community garden",
-      layout: "architecture", locale, notation, collapsed, typeKey: true };
+      layout, locale, notation, collapsed, typeKey: true };
     await show(props);
     aside.hidden = false;
     await renderOther({ ...props, prefix: "two-", notation: "simple" });
     await next();
-    await verify(props);
+    const plan = await verify(props);
+    return plan.facts.boxes.find(box => box.id === "garden")?.headerSide;
   }
   window.testView = { cases, gallery, preview, sweep, behavior, events, flat, small, typeKey, file: () => show({ scene: files.commande, prefix: "one-", locale: "fr" }), show: (index, mode) => show(example(viewFixtures[index], mode)) };
 }

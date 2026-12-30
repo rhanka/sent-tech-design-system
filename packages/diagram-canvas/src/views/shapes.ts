@@ -20,13 +20,15 @@ function toggleShape({ x, y, size, ink, kind }: NonNullable<CardPlan["toggle"]>,
   const c = size / 2, arm = size * 0.27, marker = kind === "marker";
   return group({
     class: "st-diagramCard-toggle", "data-toggle": "true", "data-collapsed": String(collapsed), role: "button",
+    ...(marker ? {} : { "data-fold-button": "" }),
     tabindex: 0, "aria-expanded": String(!collapsed), "aria-label": label, transform: translate(x, y),
     color: ink ?? "var(--st-component-iconButton-text, var(--st-semantic-text-primary))",
   }, [
     { tag: "title", attrs: {}, content: label },
-    rect(0, 0, size, size, { fill: "transparent", ...(marker ? { stroke: "currentColor", "stroke-width": 2.4 } : {}) }),
+    marker ? rect(0, 0, size, size, { fill: "transparent", stroke: "currentColor", "stroke-width": 2.4 })
+      : rect(c - 12, c - 12, 24, 24, { rx: 4, fill: RAISED, stroke: BORDER }),
     marker ? path(`M${c - arm} ${c}H${c + arm}${collapsed ? `M${c} ${c - arm}V${c + arm}` : ""}`, { stroke: "currentColor", "stroke-width": 2.6, fill: "none" })
-      : group({ transform: `${translate(c - 7, c - 7)} scale(${14 / 24})`, fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" },
+      : group({ transform: translate(c - 12, c - 12), fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" },
         [path("M5 12h14"), ...(collapsed ? [path("M12 5v14")] : [])]),
     { tag: "rect", attrs: { class: "hit", x: c, y: c } },
   ]);
@@ -43,9 +45,11 @@ export function cardShape(plan: CardPlan, box: Rect, id: string, prefix: string,
     tag: "linearGradient", attrs: { id: prefix + g.id },
     children: [g.from, g.to].map((color, offset) => ({ tag: "stop", attrs: { offset, "stop-color": color } })),
   }));
+  const control = toggle && plan.toggle && toggleShape(plan.toggle, toggle);
+  const foldButton = plan.toggle?.kind === "button";
   const body = [
-    ...plan.shapes, ...(plan.glyph ? [plan.glyph] : []), ...plan.text.map(lineShape), ...plan.rules,
-    ...(toggle && plan.toggle ? [toggleShape(plan.toggle, toggle)] : []),
+    ...plan.shapes, ...(control && foldButton ? [control] : []), ...(plan.glyph ? [plan.glyph] : []),
+    ...plan.text.map(lineShape), ...plan.rules, ...(control && !foldButton ? [control] : []),
   ];
   const children = defs.length ? body.map(s => localIds(s, prefix)) : body;
   return group({

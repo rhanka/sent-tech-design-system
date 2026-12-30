@@ -118,6 +118,7 @@ function leaf(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"]):
   const { raw, laid } = cardText(card, box, s, folded);
   const paint = archimateLayerPaint(s.visual.layer);
   const { geo, box: { iy, kickY } } = laid;
+  const typeLineCenter = kickY + geo.kicker.lineHeight / 2;
   const chevron = s.entity.type === "value-stream" && (raw as { stageShape?: string }).stageShape === "chevron";
   const sil = silhouette(geo, s.visual, s.entity.type, box.width, box.height, paint.fill, paint.border, chevron);
   const [x0, , x1] = sil.face;
@@ -135,7 +136,7 @@ function leaf(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"]):
   for (const value of laid.desc) { text.push(line("body", value, cx, y, geo.desc, { opacity: 0.85 })); y += geo.desc.lineHeight; }
   return {
     ...box, shapes: parseShapes(sil.d), glyph: icon(card, s.entity, s.visual.icon, ix, iy, geo.icon, paint.icon), text, rules: [], outline: "rect", font: FONT,
-    toggle: toggle && { ...foldToggleBox(box.width, undefined, side), kind: "button" },
+    toggle: toggle && { ...foldToggleBox(box.width, 2 * typeLineCenter, side), kind: "button" },
   };
 }
 
@@ -173,6 +174,7 @@ function open(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"]):
     extra.push({ slot: "detail", text: card.detail, x: 0, y: 34, shift: { x: w / 2, y: h + 48 }, size: g.tabTitle, weight: 700, anchor: "middle", fill: paint.ink });
   }
   const kickerY = two && s.visual.shape === "box-3d" ? 29 : laid.icon ? laid.icon.y + g.icon / 2 + g.tabKicker * 0.35 : two ? 15 : 20;
+  const typeLineCenter = kickerY - g.tabKicker * 0.35;
   const titleY = (index: number) => (two ? (nested ? 45 : 37) : nested ? 60 : 45) + index * g.tabTitleLineHeight;
   const at = laid.centered ? { x: w / 2, anchor: "middle" as const } : { x: laid.start + 12 };
   return {
@@ -182,29 +184,39 @@ function open(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"]):
       ...laid.title.map((text: string, index: number): TextLine => ({ slot: "title", text, ...at, y: titleY(index), size: g.tabTitle, weight: 700, fill: paint.ink })),
       ...extra,
     ],
-    toggle: toggle && { ...foldToggleBox(w, undefined, archimateFoldSide(s.entity.type, input.foldSide)), kind: "button" },
+    toggle: toggle && { ...foldToggleBox(w, 2 * typeLineCenter, archimateFoldSide(s.entity.type, input.foldSide)), kind: "button" },
   };
 }
 
 const LANE = 232, LANE_TEXT = 76;
+const LANE_TYPE_SIZE = 18, LANE_TYPE_LINE = 22;
 const laneTitles = (card: Card) => wrapText(card.title, "title", 26, LANE - 24);
+function laneTypes(card: Card, entityType: string) {
+  const kicker = (card.kicker ?? entityType.replace(/-/g, " ")).toUpperCase();
+  const gutter = CARD_GEOMETRY.toggleInset + CARD_GEOMETRY.toggleBoxSize + 4;
+  return wrapText(kicker, "kicker", LANE_TYPE_SIZE, (LANE - 2 * gutter) / 1.06);
+}
 /** A lane: the element that contains the steps, with its header in a left column. */
 function side(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"]): CardPlan {
   const paint = archimateLayerPaint(s.visual.layer);
   const sil = s.visual.grouping
     ? [{ tag: "rect" as const, attrs: { width: box.width, height: box.height, fill: archimateToken("groupingFill", "#f8fafc"), stroke: paint.border, "stroke-width": 1.5, "stroke-dasharray": "7 5" } }]
     : parseShapes(silhouette(g, s.visual, s.entity.type, box.width, box.height, paint.fill, paint.border).d);
-  const kicker = (card.kicker ?? s.entity.type.replace(/-/g, " ")).toUpperCase();
+  const kickers = laneTypes(card, s.entity.type);
   const titles = laneTitles(card);
-  const top = Math.max(LANE_TEXT, (box.height - titles.length * 30) / 2);
-  const left = archimateFoldSide(s.entity.type) === "left";
+  const wrappedTypeHeight = Math.max(0, kickers.length - 1) * LANE_TYPE_LINE;
+  const top = Math.max(LANE_TEXT + wrappedTypeHeight, (box.height - titles.length * 30) / 2);
+  const kickerY = top - 8 - wrappedTypeHeight;
+  const typeLineCenter = kickerY - LANE_TYPE_SIZE * 0.35;
+  const foldSide = archimateFoldSide(s.entity.type, (pins(card).input as { foldSide?: "left" | "right" } | undefined)?.foldSide);
+  const left = foldSide === "left";
   return {
     ...box, shapes: sil, glyph: icon(card, s.entity, s.visual.icon, left ? LANE - g.inset - g.icon : g.inset, g.inset, g.icon, paint.icon), rules: [rule(LANE, 0, LANE, box.height, paint.border)], outline: "rect", font: FONT,
     text: [
-      { slot: "kicker", text: kicker, x: LANE / 2, y: top - 8, size: 18, spacing: "0.5", anchor: "middle", fill: paint.icon },
+      ...kickers.map((text, index): TextLine => ({ slot: "kicker", text, x: LANE / 2, y: kickerY + index * LANE_TYPE_LINE, size: LANE_TYPE_SIZE, spacing: "0.5", anchor: "middle", fill: paint.icon })),
       ...titles.map((text, index): TextLine => ({ slot: "title", text, x: LANE / 2, y: top + 24 + index * 30, size: 26, weight: 700, anchor: "middle", fill: paint.ink })),
     ],
-    toggle: toggle && { ...foldToggleBox(left ? box.width : LANE, undefined, left ? "left" : "right"), kind: "button" },
+    toggle: toggle && { ...foldToggleBox(LANE, 2 * typeLineCenter, foldSide), kind: "button" },
   };
 }
 
@@ -232,7 +244,10 @@ export function archimate(labels: ReturnType<typeof import("../labels.js").viewL
     return { lines, size, line, weight: 650, ink: "var(--st-semantic-text-primary, #0f172a)", width: Math.ceil(Math.max(...lines.map((text) => textWidth(text, "title", size)))), height: lines.length * line };
   },
   frame(card, headerSide) {
-    if (headerSide === "left") return { top: 0, right: 0, bottom: 0, left: LANE, least: LANE_TEXT + laneTitles(card).length * 30 + 16 };
+    if (headerSide === "left") {
+      const kickers = laneTypes(card, subject(card).entity.type);
+      return { top: 0, right: 0, bottom: 0, left: LANE, least: LANE_TEXT + Math.max(0, kickers.length - 1) * LANE_TYPE_LINE + laneTitles(card).length * 30 + 16 };
+    }
     // A centred heading leaves the same room on its two sides: its icon and its fold sign.
     const text = Math.max(tightest(card.title, "title", g.tabTitle), textWidth((card.kicker ?? "").toUpperCase(), "kicker", g.tabKicker) * 1.06);
     return { top: 72, right: 0, bottom: 0, left: 0, least: Math.ceil(text + 2 * (g.inset + g.icon + g.dogear + CARD_GEOMETRY.toggleBoxSize) + g.tabPadding) };

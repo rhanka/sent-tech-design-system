@@ -55,18 +55,68 @@ async function captureTypeKey(page, host, out) {
   assert.equal(await keys.last().isVisible(), true);
 }
 
-const [host, bundleDir, out] = process.argv.slice(2);
+async function captureFoldButtons(page, host, out, width, phase) {
+  const cases = [["simple", "architecture"], ["archimate", "architecture"],
+    ["atlas", "architecture"], ["archimate", "workflow"]];
+  await mkdir(out, { recursive: true });
+  for (const [notation, layout] of cases) for (const folded of [false, true]) {
+    const headerSide = await page.evaluate(([notation, layout, folded]) =>
+      window.testView.typeKey("fr", notation, folded ? ["garden"] : [], layout), [notation, layout, folded]);
+    const card = page.locator('main [data-card="garden"]');
+    const button = card.locator("[data-toggle]");
+    const label = `${host} ${width}px ${notation} ${layout} ${folded ? "folded" : "open"}`;
+    if (!folded) assert.equal(headerSide, layout === "workflow" ? "left" : "top", label);
+    assert.equal(await button.getAttribute("aria-expanded"), String(!folded), label);
+    if (phase === "after") {
+      const metrics = await button.evaluate(control => {
+        const face = control.querySelector("rect");
+        const hit = control.querySelector(".hit").getBoundingClientRect();
+        const type = control.parentElement.querySelector('[data-slot="kicker"]');
+        const title = control.parentElement.querySelector('[data-slot="title"]');
+        const sign = control.querySelector(":scope > g");
+        const center = control.transform.baseVal.getItem(0).matrix.f +
+          Number(face.getAttribute("y")) + Number(face.getAttribute("height")) / 2;
+        return {
+          size: Number(face.getAttribute("width")), sign: sign.getBBox().width, paths: sign.children.length,
+          hit: Math.min(hit.width, hit.height),
+          typeCenter: type && Number(type.getAttribute("y")) - 0.35 * Number(type.getAttribute("font-size")),
+          titleEvents: getComputedStyle(title).pointerEvents, center,
+        };
+      });
+      assert.equal(metrics.size, 24, label);
+      assert.equal(metrics.sign, 14, label);
+      assert.equal(metrics.paths, folded ? 2 : 1, label);
+      assert.ok(metrics.hit >= (width === 390 ? 44 : 32) - 0.1, `${label} target is ${metrics.hit}px`);
+      assert.equal(metrics.titleEvents, "bounding-box", label);
+      if (notation === "archimate") {
+        assert.ok(metrics.typeCenter !== null && Math.abs(metrics.center - metrics.typeCenter) < 0.1,
+          `${label} aligns with the type line`);
+      }
+    }
+    await page.locator("main").screenshot({
+      path: resolve(out, `${host}-${width}-${notation}-${layout}-${folded ? "folded" : "open"}.png`),
+    });
+  }
+}
+
+const [host, bundleDir, out, phase = "after"] = process.argv.slice(2);
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN });
 try {
-  const page = await browser.newPage({ reducedMotion: "reduce" });
   const errors = [];
-  page.on("pageerror", error => errors.push(error.message));
-  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
-  await page.goto(pathToFileURL(resolve(bundleDir, host + ".html")).href);
-  await page.waitForFunction(() => !!window.testView);
-  const readerCases = await page.evaluate(() => window.testView.sweep(true));
-  console.log(`${host} ${readerCases} reader SVG comparisons passed`);
-  await captureTypeKey(page, host, out);
+  for (const width of [390, 1440]) {
+    const page = await browser.newPage({ reducedMotion: "reduce", hasTouch: width === 390, viewport: { width, height: 1000 } });
+    page.on("pageerror", error => errors.push(error.message));
+    page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+    await page.goto(pathToFileURL(resolve(bundleDir, host + ".html")).href);
+    await page.waitForFunction(() => !!window.testView);
+    await captureFoldButtons(page, host, resolve(out, "fold-button", phase), width, phase);
+    if (phase === "after" && width === 1440) {
+      const readerCases = await page.evaluate(() => window.testView.sweep(true));
+      console.log(`${host} ${readerCases} reader SVG comparisons passed`);
+      await captureTypeKey(page, host, out);
+    }
+    await page.close();
+  }
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

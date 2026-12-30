@@ -65,6 +65,29 @@ st-diagram-view { display: block; min-width: 0 }
   transform-box: fill-box;
   transform: translate(-50%, -50%);
 }
+.st-diagramView-stage [data-fold-button] {
+  --st-fold-target: 32px;
+}
+.st-diagramView-stage [data-fold-button] > rect.hit {
+  width: max(var(--st-fold-target), var(--st-fold-target) / var(--st-diagram-zoom, 1));
+  height: max(var(--st-fold-target), var(--st-fold-target) / var(--st-diagram-zoom, 1));
+}
+.st-diagramView-stage [data-fold-button]:hover > rect:first-of-type {
+  fill: var(--st-component-control-hoverBackground, var(--st-semantic-surface-subtle));
+}
+.st-diagramView-stage [data-fold-button]:focus-visible { outline: none }
+.st-diagramView-stage [data-fold-button]:focus-visible > rect:first-of-type {
+  stroke: var(--st-component-iconButton-focusRing, var(--st-semantic-feedback-info, currentColor));
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+/* The target can grow over spare space. Text painted above it keeps its own clicks. */
+.st-diagramView-stage [data-fold-button] ~ text[data-slot] {
+  pointer-events: bounding-box;
+}
+@media (pointer: coarse), (max-width: 600px) {
+  .st-diagramView-stage [data-fold-button] { --st-fold-target: 44px }
+}
 /* Only the reader's diagram chooser is native. Nested editor selects
    use the design system's field styles in every framework. */
 .st-diagramView-controls > select {
