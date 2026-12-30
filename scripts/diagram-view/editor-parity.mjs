@@ -12,7 +12,7 @@ for (const width of widths) for (const locale of ["en", "fr"]) for (const theme 
   const file = [width, locale, theme, "frames.json"].join("-");
   const read = name => JSON.parse(readFileSync(resolve(out, name, file), "utf8"));
   const reference = read(hosts[0]);
-  assert.equal(reference.length, 12);
+  assert.equal(reference.length, 21);
   for (const name of hosts.slice(1)) {
     const frames = read(name);
     assert.equal(frames.length, reference.length);

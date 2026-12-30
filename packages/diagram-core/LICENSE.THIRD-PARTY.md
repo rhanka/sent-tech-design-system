@@ -6,10 +6,9 @@
 Licence de ce paquet : **MIT** — voir `LICENSE`.
 Ce fichier couvre le code **tiers**, et lui seul.
 
-Périmètre, littéralement : le code tiers recopié dans ce paquet (§1) et la
-fermeture transitive de ses dépendances d'exécution (§2). Hors périmètre, et
-c'est délibéré : les `peerDependencies`, fournies par le consommateur, et les
-`devDependencies`, qui n'entrent dans aucun tarball.
+Périmètre : le code tiers recopié ou groupé dans ce paquet (§1) et la
+fermeture transitive de ses dépendances d'exécution (§2). Les outils de
+build sont couverts pour les parties qui figurent dans les fichiers publiés.
 
 ## 1. Code tiers recopié dans ce paquet
 
@@ -61,5 +60,5 @@ ce paquet.
 
 ## 2. Dépendances installées avec ce paquet
 
-Aucune. Ce paquet ne déclare aucune dépendance tierce : installer ce paquet
-n'installe aucun code tiers de notre fait.
+Aucune dépendance d'exécution tierce à installer. Les copies intégrées
+aux fichiers publiés sont décrites dans la section précédente.

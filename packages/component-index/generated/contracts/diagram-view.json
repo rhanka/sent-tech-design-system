@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-view",
   "contractSource": "derived",
-  "digest": "sha256:7bed48d4210a32fbd8729b7b62d1618fd278ca76cccda36c090537aae264263c",
+  "digest": "sha256:0fe1d2be686da2181d235ea9765016d8060e3c776e3ab6b33779f96ccd357002",
   "entryDigest": "sha256:a4bb70c84ed49272df06596ba0c78c4d6989a6a78e3876edf36514bca0bdd051",
   "format": "component-contract/v1",
   "frameworks": {
@@ -4717,7 +4717,9 @@
       },
       "status": "partial",
       "unresolved": [],
-      "warnings": []
+      "warnings": [
+        "XProps member \"portraitLayout\" is neither a ɵcmp input alias nor a class field"
+      ]
     },
     "react": {
       "bindable": [],
@@ -4733,6 +4735,18 @@
           "name": "EditorStorage.load",
           "reason": "function surface has no JSON Schema form",
           "sourceType": "() => Promise<string | null>"
+        },
+        {
+          "kind": "function",
+          "name": "Layout.place",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(input: LayoutInput) => LayoutPlan"
+        },
+        {
+          "kind": "function",
+          "name": "Layout.prepare",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(graph: Graph) => Graph"
         },
         {
           "kind": "function",
@@ -6203,6 +6217,11 @@
               "cards",
               "links"
             ],
+            "type": "object"
+          },
+          "Layout": {
+            "additionalProperties": false,
+            "properties": {},
             "type": "object"
           },
           "LegendItem": {
@@ -8994,6 +9013,10 @@
               "archimate"
             ]
           },
+          "portraitLayout": {
+            "$ref": "#/$defs/Layout",
+            "description": "Two-up portrait arrangement, fitted by scaling the complete drawing."
+          },
           "prefix": {
             "type": "string"
           },
@@ -9285,6 +9308,18 @@
           "name": "EditorStorage.load",
           "reason": "function surface has no JSON Schema form",
           "sourceType": "() => Promise<string | null>"
+        },
+        {
+          "kind": "function",
+          "name": "Layout.place",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(input: LayoutInput) => LayoutPlan"
+        },
+        {
+          "kind": "function",
+          "name": "Layout.prepare",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(graph: Graph) => Graph"
         },
         {
           "kind": "function",
@@ -10755,6 +10790,11 @@
               "cards",
               "links"
             ],
+            "type": "object"
+          },
+          "Layout": {
+            "additionalProperties": false,
+            "properties": {},
             "type": "object"
           },
           "LegendItem": {
@@ -13546,6 +13586,10 @@
               "archimate"
             ]
           },
+          "portraitLayout": {
+            "$ref": "#/$defs/Layout",
+            "description": "Two-up portrait arrangement, fitted by scaling the complete drawing."
+          },
           "prefix": {
             "type": "string"
           },
@@ -13839,6 +13883,18 @@
           "name": "EditorStorage.load",
           "reason": "function surface has no JSON Schema form",
           "sourceType": "() => Promise<string | null>"
+        },
+        {
+          "kind": "function",
+          "name": "Layout.place",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(input: LayoutInput) => LayoutPlan"
+        },
+        {
+          "kind": "function",
+          "name": "Layout.prepare",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(graph: Graph) => Graph"
         },
         {
           "kind": "function",
@@ -15346,6 +15402,11 @@
               "cards",
               "links"
             ],
+            "type": "object"
+          },
+          "Layout": {
+            "additionalProperties": false,
+            "properties": {},
             "type": "object"
           },
           "LegendItem": {
@@ -18136,6 +18197,10 @@
               "atlas",
               "archimate"
             ]
+          },
+          "portraitLayout": {
+            "$ref": "#/$defs/Layout",
+            "description": "Two-up portrait arrangement, fitted by scaling the complete drawing."
           },
           "prefix": {
             "type": "string"

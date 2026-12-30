@@ -3,7 +3,7 @@ import type { LayoutId, NotationId } from "./index.js";
 const general = ["simple", "atlas", "archimate"] as const;
 const workflow = [...general, "bpmn"] as const;
 
-/** Choices for this drawing. A file switched to another notation uses workflow. */
+/** Notations offered by the reader for each layout. */
 export function viewNotations(layout: LayoutId): readonly NotationId[] {
-  return layout === "file" ? ["bpmn"] : layout === "workflow" ? workflow : general;
+  return layout === "file" || layout === "workflow" ? workflow : general;
 }

@@ -18,7 +18,7 @@ export const BPMN_TOKENS = {
   text: "#000000", labelText: "#22242a", headerText: "#595959", line: "#000000", flow: "#000000", link: "#b85450", taskFill: "#f6f1ea", taskFillEnd: "#ece2d4",
   eventFill: "#e27676", gatewayFill: "#60be89", poolFill: "#eee7df", laneHeaderFill: "#ffffff", externalFill: "#ffff99", docFill: "#ffe599", dataFill: "#f6f1ea", appFill: "#99ffff",
 } as const;
-export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) => string): NotationAdapter {
+export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) => string, editable = false): NotationAdapter {
   const theme = resolveTokens(tokens);
   const taskSize = { width: k(120), height: k(80) };
   const font = Math.max(4, Math.round(k(theme.fontSize ?? 12)));
@@ -280,8 +280,10 @@ export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) =
   }
 
   const LINK = new Set(["association", "data", "trace", "reference"]);
+  const association = (link: Link) => editable && link.type === "association";
   function bpmnStyle(link: Link): LinkStyle {
     const stroke = link.colour;
+    if (association(link)) return { stroke: t("flow"), width: SW, radius: 0, end: "none", dash: `${SW / 10} ${4 * SW}`, cap: "round" };
     if (LINK.has(link.type)) return { stroke: stroke ?? (link.type === "reference" ? theme.docLink ?? `var(--st-bpmn-docLink, ${t("link")})` : t("link")), width: SW, radius: 0, end: theme.dataLinkArrow && link.type !== "reference" ? "arrow-open" : "none", dash: link.type === "reference" ? theme.docLinkDash?.replace(/[\d.]+/g, n => String(k(Number(n)))) ?? `var(--st-bpmn-docLinkDash, ${k(5)} ${k(5)})` : `${k(5)} ${k(5)}` };
     if (link.type === "message" || link.type === "return") return { stroke: stroke ?? t("flow"), width: SW, radius: 0, head: k(1.6), dash: `${k(8)} ${k(6)}`, start: "circle-hollow", end: "arrow-hollow" };
     return { stroke: stroke ?? t("flow"), width: SW, radius: 0, end: "arrow-notched", ...(link.type === "default" ? { start: "slash" as const } : link.type === "conditional" ? { start: "diamond-hollow" as const } : {}) };
@@ -362,6 +364,6 @@ export function createBpmn(tokens: BpmnTokens = {}, callLabel: (title: string) =
     arrows: (links) => drawArrows(links, ({ link }) => bpmnStyle(link)),
     /** Colour means family of element in BPMN: no legend, and no tone. */
     legend: () => [],
-    label: (link) => ({ surface: "var(--st-semantic-surface-default, #ffffff)", border: LINK.has(link.type) ? t("link") : t("flow"), borderWidth: SW, ink: t("text") }),
+    label: (link) => ({ surface: "var(--st-semantic-surface-default, #ffffff)", border: LINK.has(link.type) && !association(link) ? t("link") : t("flow"), borderWidth: SW, ink: t("text") }),
   };
 }

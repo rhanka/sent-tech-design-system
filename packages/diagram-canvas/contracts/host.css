@@ -193,6 +193,7 @@ st-diagram-view { display: block; min-width: 0 }
   .st-diagramView:has(.st-diagramView-edit) { --view-tool-size: 44px }
 }
 @media (max-width: 600px) {
+  .st-diagramView:has(.st-diagramView-edit) { margin-inline: var(--st-spacing-4, 16px) }
   /* Clear space for the grip on a small card, even at the bottom edge. */
   .st-diagramView:has(.st-diagramView-edit) > .st-diagramView-stage > svg { margin-block: 20px }
 }
@@ -223,6 +224,7 @@ st-diagram-view { display: block; min-width: 0 }
   }
   .st-diagramView:has(.st-diagramView-edit) > .st-diagramView-stage[data-editing] {
     grid-area: 1 / 1 / 3;
+    align-self: center;
   }
   .st-diagramView-controls:has(.st-diagramView-panel) {
     grid-area: 1 / 2 / 3;

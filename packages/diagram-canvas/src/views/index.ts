@@ -25,11 +25,12 @@ const layouts = {
   architecture: async () => (await import("./layouts/architecture.js")).architecture,
 };
 const notations = {
-  bpmn: async (labels: ReturnType<typeof viewLabels>, view: ViewOptions) =>
-    (await import("./notations/bpmn.js")).createBpmn(view.bpmn, labels.openCall),
+  bpmn: async (labels: ReturnType<typeof viewLabels>, view: ViewOptions, editable: boolean) =>
+    (await import("./notations/bpmn.js")).createBpmn(view.bpmn, labels.openCall, editable),
   simple: async () => (await import("./notations/simple.js")).simple,
   atlas: async () => (await import("./notations/atlas.js")).atlas,
-  archimate: async (labels: ReturnType<typeof viewLabels>) => (await import("./notations/archimate.js")).archimate(labels),
+  archimate: async (labels: ReturnType<typeof viewLabels>, _view: ViewOptions, editable: boolean) =>
+    (await import("./notations/archimate.js")).archimate(labels, editable),
 };
 export type NotationId = keyof typeof notations;
 export type LayoutId = keyof typeof layouts | "file";
@@ -45,6 +46,8 @@ export interface ViewOptions {
   readonly layout?: LayoutId;
   /** CSS width of the containing stage, if measured. */
   readonly containerWidth?: number | undefined;
+  /** Two-up portrait arrangement, fitted by scaling the complete drawing. */
+  readonly portraitLayout?: import("./model.js").Layout;
   readonly title: string;
   readonly prefix: string;
   readonly collapsed?: readonly string[];
@@ -57,12 +60,17 @@ export interface ViewOptions {
 
 /** The opt-in view boundary. Load just the requested layout and notation. */
 export async function planView(source: ViewSource, view: ViewOptions): Promise<ViewPlan> {
-  const { graph, selected, labels, id, file, opening, finish, stack } = prepareView(source, view);
+  const { graph, selected, labels, id, file, opening, finish, stack, choice, editable } = prepareView(source, view);
   if (stack) {
     const { stackedAtlas } = await import("./notations/atlas.js");
     return finish(stackedAtlas(graph, stack), (await import("./layouts/steps.js")).steps);
   }
-  const adapter = await notations[selected](labels, view);
-  const layout = id === "file" ? (await import("./layouts/imported.js")).imported(file!.positions, opening) : await layouts[id](labels);
+  const adapter = await notations[selected](labels, view, editable);
+  const layout = view.portraitLayout ?? (
+    id === "file" ? await import("./layouts/imported.js").then(({ imported, retainedFile }) =>
+      file ? imported(file.positions, opening) : retainedFile(!view.collapsed?.length)) :
+      id === "tree" && editable && choice ? (await import("./layouts/tree.js")).retainedTree :
+      id === "timeline" && editable && choice ? (await import("./layouts/timeline.js")).timeline(labels, true) : await layouts[id](labels)
+  );
   return finish(adapter, layout);
 }

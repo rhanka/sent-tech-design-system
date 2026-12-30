@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { testTheme } from './theme.js';
 import { BANDS, FADE, FluidRenderer, FluidScene, slide } from '../src/fluid.js';
+import * as fluid from '../src/fluid.js';
 import { keyOf, STEPS } from '../src/fluidMeter.js';
 import { createStageCamera, type Pose } from '../src/stage.js';
+import { BACK, LAY_FRAGMENT, LAY_VERTEX } from '../src/testing.js';
 import { at, KEY, setup } from './context.js';
 import type { Color } from '../src/types.js';
 import type { Lamp, Renderer3D, SceneLook } from '../src/types.js';
@@ -430,4 +432,20 @@ it('draws at once what stays when no picture can be kept', () => {
   scene.begin(createStageCamera(VIEW, POSE), { whole: false });
   scene.under(0, (r) => r.halo(0, 0, 0, 1, RED));
   expect(scene.stats().instances).toBe(1);
+});
+
+describe('the texts of the lay shaders', () => {
+  it('are exported by the testing entry, and are the very ones that the renderer links', () => {
+    const { frame, sources } = open(3);
+    frame();
+    // The program that lays the picture is linked from these texts, byte for byte: exporting them changes no drawing.
+    expect([...sources.values()]).toContain(LAY_VERTEX + LAY_FRAGMENT);
+    expect(LAY_FRAGMENT).toContain(`gl_FragDepth = depth + min(${BACK.slope} * fwidth(depth), ${BACK.most});`);
+  });
+
+  it('are not exported by the fluid entry, which gives BACK back', () => {
+    expect('LAY_VERTEX' in fluid).toBe(false);
+    expect('LAY_FRAGMENT' in fluid).toBe(false);
+    expect(fluid.BACK).toBe(BACK);
+  });
 });

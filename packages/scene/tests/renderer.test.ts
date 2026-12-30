@@ -5,7 +5,8 @@ import { bake } from '../src/bake.js';
 import { createPerspectiveCamera } from '../src/camera.js';
 import { multiply, orthographic, orbit, perspective, transformPoint } from '../src/matrix.js';
 import { develop, EVENING, GOLDEN } from '../src/moods.js';
-import { eyeOf, headingOf, widen } from '../src/renderer.js';
+import { eyeOf, headingOf, MODEL_ATLAS_UNIT, widen } from '../src/renderer.js';
+import type { Bake } from '../src/scene.js';
 import { lathe } from '../src/shapes.js';
 import { at, KEY, setup, VIEW } from './context.js';
 import type { MutableVec3, Renderer3D, SceneLook } from '../src/types.js';
@@ -298,6 +299,132 @@ describe('a scene with models', () => {
     expect(named('bufferData').filter(({ args }) => args[2] === 'STATIC_DRAW').length).toBeGreaterThanOrEqual(6);
     expect(frame(1)).toHaveLength(8);
     expect(scenery).toHaveBeenCalledOnce();
+  });
+});
+
+describe('a model with a picture', () => {
+  /** A picture, as far as the tests are concerned: the fake context only notes it. */
+  const picture = (width: number) => ({ width, height: width }) as unknown as ImageBitmap;
+  /** A bake that gives the model a picture. */
+  const pictured = (atlas: ImageBitmap): Bake => (batches) => ({ ...bake(batches), atlas });
+  const one = picture(2);
+  const two = picture(4);
+  /** Two models, each with its own picture, or with none. */
+  const models = (withPictures: boolean) => (r3: Renderer3D) => {
+    r3.begin(camera);
+    r3.still('one', withPictures ? pictured(one) : bake, (r) => r.box(0, 0, 0, 1, 1, 1, testTheme.accent));
+    r3.still('two', withPictures ? pictured(two) : bake, (r) => r.box(2, 0, 0, 1, 1, 1, testTheme.accent));
+  };
+  /** The texture that received a picture, by the bind that came before its upload. */
+  const textureOf = (calls: { name: string; args: unknown[] }[], image: ImageBitmap) => {
+    let bound: unknown = null;
+    for (const { name, args } of calls) {
+      if (name === 'bindTexture') bound = args[1];
+      if (name === 'texImage2D' && args[args.length - 1] === image) return bound;
+    }
+    return null;
+  };
+
+  it('uploads the picture of each model, binds it while the model is drawn, and frees it with the model', () => {
+    const { calls, named, renderer } = setup(true);
+    const frame = (state = 0) => {
+      calls.length = 0;
+      renderer.frame(flat, (r3: Renderer3D) => {
+        r3.begin(camera);
+        r3.still('one', pictured(one), (r) => r.box(0, 0, 0, 1, 1, 1, testTheme.accent));
+        r3.still('two', pictured(two), (r) => r.box(2, 0, 0, 1, 1, 1, testTheme.accent), state);
+      });
+    };
+    frame();
+    const [first, second] = [textureOf(calls, one), textureOf(calls, two)];
+    expect(first).toBeTruthy();
+    expect(second).toBeTruthy();
+    expect(first).not.toBe(second);
+    // A shader that declares `uniform sampler2D modelAtlas` is given the unit of the pictures.
+    expect(named('uniform1i').some(({ args }) => args[0] === null && args[1] === MODEL_ATLAS_UNIT)).toBe(true);
+    // Both pictures are bound on that unit while the models are drawn, and no other texture is.
+    let unit: unknown = 'TEXTURE0';
+    const bound: unknown[] = [];
+    for (const { name, args } of calls) {
+      if (name === 'activeTexture') [unit] = args;
+      if (name === 'bindTexture' && unit === 'TEXTURE0' + MODEL_ATLAS_UNIT) bound.push(args[1]);
+    }
+    expect(new Set(bound)).toEqual(new Set([first, second]));
+    // Another state makes the second model again: its old picture is freed, the first one stays.
+    frame(1);
+    const freed = named('deleteTexture').map(({ args }) => args[0]);
+    expect(freed).toContain(second);
+    expect(freed).not.toContain(first);
+    const again = textureOf(calls, two);
+    expect(again).toBeTruthy();
+    expect(again).not.toBe(second);
+    renderer.dispose();
+    expect(named('deleteTexture').map(({ args }) => args[0])).toContain(first);
+  });
+
+  it('keeps the picture and buffers of a model until its last still is freed', () => {
+    const shape = (r: Renderer3D) => r.box(0, 0, 0, 1, 1, 1, testTheme.accent);
+    for (const restore of [false, true]) {
+      const { calls, canvas, named, renderer } = setup(true);
+      let shared: ReturnType<Bake> | undefined;
+      const share: Bake = (batches) => (shared ??= pictured(one)(batches));
+      const frame = (first = share, second = share, state = 0) => renderer.frame(flat, (r3) => {
+        r3.begin(camera);
+        r3.still('one', first, shape, first === share);
+        r3.still('two', second, shape, state);
+      });
+      frame();
+      if (restore) {
+        calls.length = 0;
+        canvas.dispatchEvent(new Event('webglcontextrestored'));
+      }
+      const texture = textureOf(calls, one);
+      expect(texture).toBeTruthy();
+      expect(named('texImage2D').filter(({ args }) => args.at(-1) === one)).toHaveLength(1);
+      const geometry = [shared!.vertices, shared!.indices].map((data) => {
+        const upload = calls.findIndex(({ name, args }) => name === 'bufferData' && args[1] === data);
+        expect(upload).toBeGreaterThan(0);
+        return calls.slice(0, upload).findLast(({ name }) => name === 'bindBuffer')!.args[1];
+      });
+      const expectDeletes = (count: number) => {
+        expect(named('deleteTexture').filter(({ args }) => args[0] === texture)).toHaveLength(count);
+        for (const buffer of geometry) expect(named('deleteBuffer').filter(({ args }) => args[0] === buffer)).toHaveLength(count);
+      };
+
+      calls.length = 0;
+      frame(bake); // the first still gets its own model
+      frame(bake, share, 1); // the last still is rebuilt with the same model
+      expectDeletes(0);
+      expect(named('bindTexture').some(({ args }) => args[1] === texture)).toBe(true);
+
+      if (restore) {
+        frame(share, share, 1); // both stills are live at disposal
+        expectDeletes(0);
+      } else {
+        frame(bake, bake, 2);
+        expectDeletes(1);
+      }
+      renderer.dispose();
+      expectDeletes(1);
+    }
+  });
+
+  it('draws the same models without a picture, and uploads nothing', () => {
+    const drawn = (withPictures: boolean) => {
+      const { calls, named, renderer } = setup(true);
+      calls.length = 0;
+      renderer.frame(flat, models(withPictures));
+      return {
+        draws: named('drawElementsInstanced', 'drawArrays').map(({ name, args }) => [name, ...args]),
+        textures: named('createTexture').length,
+        uploads: named('texImage2D').length,
+      };
+    };
+    const without = drawn(false);
+    const withOnes = drawn(true);
+    expect(withOnes.draws).toEqual(without.draws);
+    expect(withOnes.uploads).toBe(without.uploads + 2); // one upload for each picture
+    expect(withOnes.textures).toBe(without.textures + 2);
   });
 });
 

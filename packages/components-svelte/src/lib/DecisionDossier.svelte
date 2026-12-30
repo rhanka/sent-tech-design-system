@@ -1,24 +1,15 @@
 <script lang="ts" module>
   import {
-    createDossierVisualRegistry,
     type DossierAnswerIntent,
     type DossierDocument,
     type DossierLabels,
     type DossierLocale,
     type DossierStorage,
   } from "@sentropic/diagram-canvas/decision-dossier";
-  import type { Component } from "svelte";
+  import type { Component, Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
-  import AreaChart from "./AreaChart.svelte";
-  import BarChart from "./BarChart.svelte";
-  import DecisionDossierChart from "./DecisionDossierChart.svelte";
-  import DecisionDossierDiagram from "./DecisionDossierDiagram.svelte";
-  import DecisionDossierImage from "./DecisionDossierImage.svelte";
-  import DecisionDossierSlot from "./DecisionDossierSlot.svelte";
-  import DonutChart from "./DonutChart.svelte";
-  import LineChart from "./LineChart.svelte";
-  import StackedBarChart from "./StackedBarChart.svelte";
   import type { DossierComponentMap, DossierVisualProps } from "./decision-dossier.js";
+  import { BUILT_IN_CHARTS, BUILT_IN_VISUALS } from "./DecisionDossierRegistry.js";
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   type DossierVisualRenderer = Component<DossierVisualProps<any>>;
@@ -37,14 +28,24 @@
     storageKey?: string;
     /** `none` (default) starts without a choice; `recommended` preselects the recommended options. */
     initialChoice?: "recommended" | "none";
-    /** The reader hands the answer over with the copy button. */
+    /** The reader hands the answer over with the copy or propose button. */
     onAnswer?: (intent: DossierAnswerIntent) => void;
+    /** Use the structured answer callback and replace the clipboard controls. */
+    proposeLabel?: string;
+    /** Host feedback displayed beside the answer, including in read-only mode. */
+    answerStatus?: Snippet;
+    /** Attributes for a stable host comment target. */
+    blockAttributes?: (anchor: string | undefined) => DossierAnchorAttributes | undefined;
+    /** Optional host action inside each block. */
+    blockAction?: Snippet<[anchor: string | undefined]>;
     /** Renderers by visual kind, added to the built-in ones or replacing them. */
     visuals?: Readonly<Record<string, DossierVisualRenderer>>;
     /** Charts by name, added to `area`, `bar`, `donut`, `line` and `stacked-bar`. */
     charts?: DossierComponentMap;
     /** Live components available to `component` visuals. */
     components?: DossierComponentMap;
+    /** Stable IDs for hosts that attach comments to dossier blocks. */
+    anchorFor?: (kind: "context" | "question" | "option" | "annex" | "visual", id?: string) => string;
     locale?: DossierLocale;
     labels?: Partial<DossierLabels>;
     /** Level of the title. The sections take the next levels. */
@@ -52,19 +53,12 @@
     class?: string;
   };
 
-  const BUILT_IN_VISUALS = createDossierVisualRegistry<DossierVisualRenderer>({
-    diagram: DecisionDossierDiagram,
-    chart: DecisionDossierChart,
-    image: DecisionDossierImage,
-    component: DecisionDossierSlot,
-  });
-  const BUILT_IN_CHARTS: DossierComponentMap = {
-    area: AreaChart,
-    bar: BarChart,
-    donut: DonutChart,
-    line: LineChart,
-    "stacked-bar": StackedBarChart,
+  type DossierAnchorAttributes = {
+    "data-anchor-id": string;
+    "data-anchor-kind": string;
+    "data-anchor-label": string;
   };
+
 </script>
 
 <script lang="ts">
@@ -92,10 +86,15 @@
     storageKey,
     initialChoice,
     onAnswer,
+    proposeLabel,
+    answerStatus,
+    blockAttributes,
+    blockAction,
     visuals,
     charts,
     components = {},
     locale = "fr",
+    anchorFor,
     labels,
     headingLevel = 1,
     class: className,
@@ -156,6 +155,10 @@
     card?.querySelector<HTMLInputElement>("input[type=radio]")?.focus();
   }
 
+  function proposeAnswer(event: MouseEvent) {
+    if (event.isTrusted) controller?.submit();
+  }
+
   let copiedYaml = $state<string>();
   let copyFailed = $state(false);
   let fallback = $state<HTMLElement>();
@@ -178,7 +181,7 @@
 </script>
 
 {#snippet block(content: DossierBlock | undefined)}
-  <DecisionDossierBlock block={content} {registry} labels={text} charts={allCharts} {components} />
+  <DecisionDossierBlock block={content} {registry} labels={text} charts={allCharts} {components} visualAnchor={anchorFor && ((id) => anchorFor?.("visual", id))} {blockAttributes} {blockAction} />
 {/snippet}
 
 {#snippet status()}
@@ -220,15 +223,18 @@
     </header>
 
     {#if dossier.context}
-      <section class="st-decisionDossier__card" aria-labelledby={`${uid}-context`}>
+      {@const anchor = anchorFor?.("context")}
+      <section class="st-decisionDossier__card" id={anchor} {...blockAttributes?.(anchor)} aria-labelledby={`${uid}-context`}>
         <svelte:element this={heading(1)} id={`${uid}-context`} class="st-decisionDossier__heading">{text.context}</svelte:element>
         {@render block(dossier.context)}
+        {@render blockAction?.(anchor)}
       </section>
     {/if}
 
     {#each dossier.questions as question, index (question.id)}
       {@const questionId = `${uid}-q${index + 1}`}
-      <section class="st-decisionDossier__card" aria-labelledby={questionId} data-dossier-question={question.id}>
+      {@const anchor = anchorFor?.("question", question.id)}
+      <section class="st-decisionDossier__card" id={anchor} {...blockAttributes?.(anchor)} aria-labelledby={questionId} data-dossier-question={question.id}>
         <div class="st-decisionDossier__meta"><Badge tone="info">{text.question(index + 1)}</Badge></div>
         <svelte:element this={heading(1)} id={questionId} class="st-decisionDossier__heading">{question.question}</svelte:element>
         {@render block(question)}
@@ -246,7 +252,8 @@
           {#each question.options as option, position (option.id)}
             {@const letter = dossierOptionLetter(position)}
             {@const selected = draft.choices[question.id] === option.id && !(readOnly && draft.preselected.includes(question.id))}
-            <div class={["st-decisionDossier__option", selected && "st-decisionDossier__option--selected"]} data-dossier-option={option.id}>
+            {@const optionAnchor = anchorFor?.("option", option.id)}
+            <div class={["st-decisionDossier__option", selected && "st-decisionDossier__option--selected"]} id={optionAnchor} {...blockAttributes?.(optionAnchor)} data-dossier-option={option.id}>
               <!-- Only the heading is the label: a visual inside a label would lose its own clicks. -->
               <svelte:element this={readOnly ? "div" : "label"} class="st-decisionDossier__optionHead">
                 {#if !readOnly}
@@ -274,6 +281,7 @@
                   <DecisionDossierText source={option.consequence} />
                 </div>
               {/if}
+              {@render blockAction?.(optionAnchor)}
             </div>
           {/each}
         </div>
@@ -295,6 +303,7 @@
             />
           </div>
         {/if}
+        {@render blockAction?.(anchor)}
       </section>
     {/each}
 
@@ -302,9 +311,11 @@
       <section class="st-decisionDossier__card" aria-labelledby={`${uid}-annexes`}>
         <svelte:element this={heading(1)} id={`${uid}-annexes`} class="st-decisionDossier__heading">{text.annexes}</svelte:element>
         {#each dossier.annexes as annex (annex.id)}
-          <section class="st-decisionDossier__annex" aria-labelledby={`${uid}-annex-${annex.id}`} data-dossier-annex={annex.id}>
+          {@const anchor = anchorFor?.("annex", annex.id)}
+          <section class="st-decisionDossier__annex" aria-labelledby={`${uid}-annex-${annex.id}`} id={anchor} {...blockAttributes?.(anchor)} data-dossier-annex={annex.id}>
             <svelte:element this={heading(2)} id={`${uid}-annex-${annex.id}`} class="st-decisionDossier__subheading">{annex.title}</svelte:element>
             {@render block(annex)}
+            {@render blockAction?.(anchor)}
           </section>
         {/each}
       </section>
@@ -328,20 +339,32 @@
             {#if draft.offRecommendation > 0}
               <Button size="sm" variant="secondary" onclick={() => controller.resetToRecommended()}>{text.reset}</Button>
             {/if}
-            <Button onclick={copyAnswer}>{text.copy}</Button>
+            {#if proposeLabel}
+              <Button onclick={proposeAnswer}>{proposeLabel}</Button>
+            {:else}
+              <Button onclick={copyAnswer}>{text.copy}</Button>
+            {/if}
           </div>
         </div>
-        <p class="st-decisionDossier__hint">{text.answerHint}</p>
         {#if draft.storageStatus === "failed"}<p class="st-decisionDossier__hint" role="alert">{text.storageFailed}</p>{/if}
-        <p class="st-decisionDossier__hint" role="status">{copyFailed ? text.copyFailed : copiedYaml === yaml ? text.copied : ""}</p>
-        {#if copyFailed}
-          <div class="st-decisionDossier__comment" bind:this={fallback}>
-            <Textarea class="st-decisionDossier__yamlField" label={text.answerText} rows={12} readonly value={yaml} />
-          </div>
-        {:else}
-          <!-- svelte-ignore a11y_no_noninteractive_tabindex (keyboard users must be able to scroll it) -->
-          <pre class="st-decisionDossier__yaml" role="region" tabindex="0" aria-label={text.answerText}>{yaml}</pre>
+        {@render answerStatus?.()}
+        {#if !proposeLabel}
+          <p class="st-decisionDossier__hint">{text.answerHint}</p>
+          <p class="st-decisionDossier__hint" role="status">{copyFailed ? text.copyFailed : copiedYaml === yaml ? text.copied : ""}</p>
+          {#if copyFailed}
+            <div class="st-decisionDossier__comment" bind:this={fallback}>
+              <Textarea class="st-decisionDossier__yamlField" label={text.answerText} rows={12} readonly value={yaml} />
+            </div>
+          {:else}
+            <!-- svelte-ignore a11y_no_noninteractive_tabindex (keyboard users must be able to scroll it) -->
+            <pre class="st-decisionDossier__yaml" role="region" tabindex="0" aria-label={text.answerText}>{yaml}</pre>
+          {/if}
         {/if}
+      </section>
+    {:else if answerStatus}
+      <section class="st-decisionDossier__card" aria-labelledby={`${uid}-answer`} data-dossier-answer>
+        <svelte:element this={heading(1)} id={`${uid}-answer`} class="st-decisionDossier__heading">{text.answer}</svelte:element>
+        {@render answerStatus()}
       </section>
     {/if}
   {/if}

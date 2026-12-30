@@ -10,20 +10,23 @@ export function ticks(span: number, width: number, minimum: number, steps: reado
   const step = steps.find((value) => (value / span) * width >= minimum) ?? Math.ceil(span * minimum / width);
   return Array.from({ length: Math.floor(span / step) + 1 }, (_, i) => i * step);
 }
-export function timeline(labels: ReturnType<typeof import("../labels.js").viewLabels>): Layout {
+export function timeline(labels: ReturnType<typeof import("../labels.js").viewLabels>, retained = false): Layout {
   const stamp = (time: number, unit: "clock" | "ms") => labels.time(unit === "ms" ? time : time * 60_000);
   return {
   /** Only dated cards; the date goes to the header; links are read on the axis. */
   prepare(graph) {
-    const dated = graph.cards.filter((card) => card.start !== undefined && !card.attach);
+    const dated = graph.cards.filter((card) => Number.isFinite(card.start) && !card.attach);
     const rows = new Set(dated.map((card) => card.parent));
     const counts = new Map<string | undefined, number>();
     for (const card of dated) counts.set(card.parent, (counts.get(card.parent) ?? 0) + 1);
     const dates = dated.length ? dated.map((card) => card.start!) : [0];
     const axis = { unit: "clock", base: 0, ...graph.axis, first: Math.min(...dates), last: Math.max(...dates) } as const;
     return {
-      ...graph, links: [], phases: undefined, axis,
-      cards: [...graph.cards.filter((card) => card.container && rows.has(card.id) && card.start === undefined).map((card) => ({ ...card, parent: undefined })), ...dated.map((card) => ({ ...card, container: undefined, kicker: stamp(axis.base + card.start!, axis.unit), pins: { ...card.pins, dated: true, rowCount: counts.get(card.parent) } }))],
+      ...graph, links: retained ? graph.links : [], phases: undefined, axis,
+      cards: [...graph.cards.filter((card) => !dated.includes(card) && (retained || card.container && rows.has(card.id)))
+        .map((card) => ({ ...card, parent: undefined, ...(retained && { start: undefined }) })),
+        ...dated.map((card) => ({ ...card, container: undefined, kicker: stamp(axis.base + card.start!, axis.unit),
+          pins: { ...card.pins, dated: true, rowCount: counts.get(card.parent) } }))],
     };
   },
   place(input) {
@@ -56,8 +59,11 @@ export function timeline(labels: ReturnType<typeof import("../labels.js").viewLa
       const tall = Math.max(...sorted.map((card) => input.size(card.id).height)), line = top + LINE;
       for (const card of sorted) {
         const x = xOf(card.start!), size = input.size(card.id), at = line + STEM + level.get(card.id)! * (tall + LEVEL_GAP);
-        boxes.set(card.id, { x: x - anchor(card), y: at, ...size });
-        marks.push({ role: "stem", from: { x, y: line }, to: { x, y: at } }, { role: "dot", at: { x, y: line }, tone: card.tone });
+        const box = card.manual ? { ...card.manual, width: Math.max(size.width, card.manual.width),
+          height: Math.max(size.height, card.manual.height) } : { x: x - anchor(card), y: at, ...size };
+        boxes.set(card.id, box);
+        const edge = Math.min(box.x + box.width, Math.max(box.x, x));
+        marks.push({ role: "stem", from: { x, y: line }, to: { x: edge, y: box.y } }, { role: "dot", at: { x, y: line }, tone: card.tone });
       }
       guides.push({ role: "axis", from: { x: head + 18, y: line }, to: { x: end - 16, y: line } });
       return LINE + STEM + (Math.max(...level.values()) + 1) * (tall + LEVEL_GAP) - LEVEL_GAP + 26;

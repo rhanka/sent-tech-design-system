@@ -82,12 +82,12 @@ function setLicenseField(absDir, value) {
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
-test("every publishable workspace is licensed, and the count is 30", () => {
+test("every publishable workspace is licensed, and the count is 31", () => {
   const publishable = publishableWorkspaces(root);
   assert.equal(
     publishable.length,
-    30,
-    "The repository publishes 30 packages. If that changed on purpose, change this number " +
+    31,
+    "The repository publishes 31 packages. If that changed on purpose, change this number " +
       "in the same commit - and make sure the new package is licensed.",
   );
   for (const { dir, manifest } of publishable) {

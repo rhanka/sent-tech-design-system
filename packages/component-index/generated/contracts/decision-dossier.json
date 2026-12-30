@@ -1,8 +1,8 @@
 {
   "componentId": "decision-dossier",
   "contractSource": "derived",
-  "digest": "sha256:75462b1119597d97481d4b744e61a9c952007ebfcc899d7ad1832843bc1c7d1f",
-  "entryDigest": "sha256:5e3111fb1d5e4f19853d694eaaa8ce7a2e743edb594ae18831cdfe94f87b9f21",
+  "digest": "sha256:25d7939e0635fd8199d52407ea30cab264f7a9089f10a6464aac61e5fe2d5948",
+  "entryDigest": "sha256:0357240fd3b5dab8d34083b7e37bb85e633d38ed224b2bcb1a82135251420ade",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -65,6 +65,18 @@
           "name": "DossierStorage.save",
           "reason": "function surface has no JSON Schema form",
           "sourceType": "(key: string, value: string) => void | Promise<void>"
+        },
+        {
+          "kind": "function",
+          "name": "anchorFor",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(kind: \"context\" | \"question\" | \"option\" | \"annex\" | \"visual\", id?: string | undefined) => string"
+        },
+        {
+          "kind": "function",
+          "name": "blockAttributes",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(anchor: string | undefined) => DossierAnchorAttributes | undefined"
         }
       ],
       "events": [
@@ -603,6 +615,10 @@
               "en"
             ]
           },
+          "proposeLabel": {
+            "description": "Use the structured answer callback and replace the clipboard controls.",
+            "type": "string"
+          },
           "readOnly": {
             "description": "Hides the inputs, the comments and the YAML answer, and marks the options\nthe reader chose. Nothing is saved or emitted.",
             "type": "boolean"
@@ -665,9 +681,19 @@
           "sourceType": "Readonly<Record<string, DossierVisualRenderer>>"
         }
       ],
-      "slots": [],
+      "slots": [
+        {
+          "name": "answerStatus"
+        },
+        {
+          "name": "blockAction",
+          "params": {
+            "type": "string"
+          }
+        }
+      ],
       "source": {
-        "declarationDigest": "sha256:522a4744088161ceb2a6833c58f04f824409d6a0e191b2996352a68eaa88af07",
+        "declarationDigest": "sha256:e0d00b567a62d397eacf9e5a243f74079df816990d400aae08430daea741be75",
         "declarationPath": "packages/components-svelte/dist/DecisionDossier.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DecisionDossierProps",

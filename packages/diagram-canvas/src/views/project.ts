@@ -2,6 +2,7 @@ import type { DiagramPlacement, DiagramPresentation, DiagramState, Entity, Relat
 import { stateTransitionLabel } from "../presentation/lifecycle.js";
 import { archimateMarkerPath } from "./archimate-types.js";
 import type { Card, Graph, Link, Marker } from "./model.js";
+import type { LayoutId, NotationId } from "./index.js";
 
 const attr = (item: Entity | Relation, key: string) => {
   const a = item.attributes[key];
@@ -22,6 +23,12 @@ export interface DocumentSource {
     readonly placement?: DiagramPlacement | undefined;
     readonly presentation?: DiagramPresentation | undefined;
     readonly summary?: boolean;
+    readonly choice?: {
+      readonly layout: LayoutId;
+      readonly notation: NotationId;
+      readonly manual?: readonly string[];
+      readonly editorRendering?: true;
+    };
   };
   readonly closed?: readonly string[];
 }
@@ -29,19 +36,28 @@ export interface DocumentSource {
 export function sourceForView(state: DiagramState & {
   readonly placements?: Readonly<Record<string, DiagramPlacement>>;
   readonly presentations?: Readonly<Record<string, DiagramPresentation>>;
-  readonly settings?: Readonly<Record<string, { readonly summary?: boolean }>>;
+  readonly settings?: Readonly<Record<string, { readonly summary?: boolean } & NonNullable<NonNullable<DocumentSource["authored"]>["choice"]>>>;
   readonly folds?: Readonly<Record<string, readonly string[]>>;
 }, id: string) {
   const view = state.views[id];
   if (!view || view.viewId !== id || view.semanticDocumentId !== state.document.documentId)
     throw Error("Unknown diagram view");
+  const settings = state.settings?.[id];
+  const choice = settings && { layout: settings.layout, notation: settings.notation,
+    ...(settings.manual && { manual: settings.manual }),
+    ...(settings.editorRendering && { editorRendering: settings.editorRendering }) };
   return { document: state.document, view, authored: { placement: state.placements?.[id],
-    presentation: state.presentations?.[id] ?? view.presentation.diagram, summary: state.settings?.[id]?.summary ?? false },
+    presentation: state.presentations?.[id] ?? view.presentation.diagram, summary: settings?.summary ?? false,
+    ...(choice && { choice }) },
     closed: state.folds?.[id] ?? [] };
 }
 
 /** Project the selected occurrences. Resolve endpoints by role even when stored in reverse order. */
-export function projectGraph({ document, view, authored, markers }: DocumentSource, typeKey = false): Graph {
+export function projectGraph({ document, view, authored, markers }: DocumentSource, editable = false, typeKey = false): Graph {
+  const choice = authored?.choice;
+  const computed = choice && choice.layout !== "architecture" && (editable || choice.manual || choice.layout === "file");
+  const manual = new Set(choice?.manual);
+  const tablesWithRows = choice ? new Set(Object.values(document.ports).filter(port => port.type === "field").map(port => port.owner)) : undefined;
   const parents = new Map<string, string>(), links: Link[] = [];
   const junctions: Card[] = [];
   if (view && authored) {
@@ -79,6 +95,7 @@ export function projectGraph({ document, view, authored, markers }: DocumentSour
     if (!from || !to) continue;
     const fromPort = retained && view?.portOccurrences[from], toPort = retained && view?.portOccurrences[to];
     const kind = attr(relation, "kind");
+    const step = relation.attributes.step;
     links.push({
       id, from: fromPort?.ownerOccurrence ?? from, to: toPort?.ownerOccurrence ?? to,
       type: relation.type === "message" ? kind ?? "message" : relation.type,
@@ -87,6 +104,7 @@ export function projectGraph({ document, view, authored, markers }: DocumentSour
         classEnds: [ownership(attr(relation, "sourceAggregation")), ownership(attr(relation, "targetAggregation"))],
       }),
       label,
+      ...(choice && step?.kind === "quantity" && { messageOrder: step.value }),
       ...(retained && { authored: { originals: [id], relation, fromPort, toPort, bends: retained.waypoints },
         proposed: retained.strokeStyle === "dashed", emphasis: retained.emphasis === "emphasis" }),
     });
@@ -101,6 +119,9 @@ export function projectGraph({ document, view, authored, markers }: DocumentSour
     const number = attr(entity, "stepNumber"), icon = presentation?.icon ?? attr(entity, "icon");
     const occurrence = view && authored && view.entityOccurrences[id];
     const lock = authored?.placement?.locks[id];
+    const geometry = lock ? { x: lock.x, y: lock.y, width: lock.w ?? occurrence?.geometry.width ?? 1,
+      height: lock.h ?? occurrence?.geometry.height ?? 1 } : occurrence?.geometry;
+    const date = entity.attributes.createdAt;
     cards.push({
       id, type: entity.type === "step" ? steps[attr(entity, "kind") ?? "task"] ?? "task" : entity.type,
       title: attr(entity, "name") ?? presentation?.text.title ?? (occurrence ? attr(entity, "operator") ?? "" : entity.id),
@@ -115,12 +136,16 @@ export function projectGraph({ document, view, authored, markers }: DocumentSour
         (typeKey && entity.profile === "archimate@2" && archimateMarkerPath(entity.type)
           ? { kind: "archimate", name: entity.type }
           : number ? { kind: "number", value: number } : icon ? { kind: "icon", name: icon } : undefined),
+      ...(choice && date?.kind === "date" && { start: Date.parse(date.value) }),
       ...(occurrence && {
-        authored: lock ? { x: lock.x, y: lock.y, width: lock.w ?? occurrence.geometry.width,
-          height: lock.h ?? occurrence.geometry.height } : occurrence.geometry,
-        pins: entity.profile === "archimate@2" ? { document, entity: entity.id } : { align: presentation?.align ?? "center" },
+        ...(!computed && { authored: geometry! }),
+        ...(computed && (manual.has(id) || lock || choice.layout === "file" && !choice.manual) && { manual: geometry! }),
+        pins: entity.profile === "archimate@2" ? { document, entity: entity.id } :
+          choice && entity.profile === "erd@1" ? { document, entity: entity.id, hasFieldRows: tablesWithRows?.has(entity.id) } :
+          { align: presentation?.align ?? "center" },
       }),
     });
   }
-  return { cards: [...cards, ...junctions], links };
+  return { cards: [...cards, ...junctions], links, ...(choice && cards.some(card => card.start !== undefined) &&
+    { axis: { unit: "ms", base: 0 } as const }) };
 }

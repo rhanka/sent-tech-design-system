@@ -64,6 +64,137 @@
   ],
   "bundled": [
     {
+      "id": "dossier-svelte",
+      "upstream": "Svelte",
+      "package": "svelte",
+      "for": [
+        "@sentropic/decision-dossier"
+      ],
+      "distFiles": [
+        "dist/renderer.json.gz",
+        "dist/static.mjs"
+      ],
+      "spdx": "MIT",
+      "licenseFrom": "node_modules/svelte/LICENSE.md",
+      "holders": [
+        "Svelte contributors"
+      ],
+      "homepage": "https://github.com/sveltejs/svelte",
+      "what": "Le runtime navigateur et le runtime de rendu serveur de Svelte, avec le code émis par le compilateur Svelte.",
+      "why": "Le build intègre ce code dans les sorties publiées et le consommateur reçoit une copie sans installer le paquet amont.",
+      "obligation": "La licence MIT exige la conservation de la notice de droit d’auteur et de la permission ci-dessous."
+    },
+    {
+      "id": "dossier-clsx",
+      "upstream": "clsx",
+      "package": "clsx",
+      "for": [
+        "@sentropic/decision-dossier"
+      ],
+      "distFiles": [
+        "dist/renderer.json.gz",
+        "dist/static.mjs"
+      ],
+      "spdx": "MIT",
+      "licenseFrom": "node_modules/clsx/license",
+      "holders": [
+        "Luke Edwards"
+      ],
+      "homepage": "https://github.com/lukeed/clsx",
+      "what": "La construction de noms de classes utilisée par le runtime Svelte.",
+      "why": "Le build intègre ce code dans les sorties publiées et le consommateur reçoit une copie sans installer le paquet amont.",
+      "obligation": "La licence MIT exige la conservation de la notice de droit d’auteur et de la permission ci-dessous."
+    },
+    {
+      "id": "dossier-devalue",
+      "upstream": "devalue",
+      "package": "devalue",
+      "for": [
+        "@sentropic/decision-dossier"
+      ],
+      "distFiles": [
+        "dist/static.mjs"
+      ],
+      "spdx": "MIT",
+      "licenseFrom": "node_modules/devalue/LICENSE",
+      "holders": [
+        "Les contributeurs de devalue"
+      ],
+      "homepage": "https://github.com/sveltejs/devalue",
+      "what": "La sérialisation intégrée au runtime de rendu serveur de Svelte.",
+      "why": "Le build intègre ce code dans les sorties publiées et le consommateur reçoit une copie sans installer le paquet amont.",
+      "obligation": "La licence MIT exige la conservation de la notice de droit d’auteur et de la permission ci-dessous."
+    },
+    {
+      "id": "dossier-ajv",
+      "upstream": "Ajv",
+      "package": "ajv",
+      "for": [
+        "@sentropic/decision-dossier"
+      ],
+      "distFiles": [
+        "dist/renderer.json.gz",
+        "dist/structure.mjs"
+      ],
+      "spdx": "MIT",
+      "licenseFrom": "node_modules/ajv/LICENSE",
+      "holders": [
+        "Evgeny Poberezkin"
+      ],
+      "homepage": "https://github.com/ajv-validator/ajv",
+      "what": "Le validateur autonome émis par Ajv et sa fonction ucs2length incorporée dans le résultat.",
+      "why": "Le build intègre ce code dans les sorties publiées et le consommateur reçoit une copie sans installer le paquet amont.",
+      "obligation": "La licence MIT exige la conservation de la notice de droit d’auteur et de la permission ci-dessous."
+    },
+    {
+      "id": "dossier-lucide",
+      "upstream": "Lucide",
+      "package": "lucide-react",
+      "for": [
+        "@sentropic/decision-dossier"
+      ],
+      "distFiles": [
+        "dist/renderer.json.gz",
+        "dist/static.mjs"
+      ],
+      "spdx": "ISC AND MIT",
+      "licenseFrom": "node_modules/lucide-react/LICENSE",
+      "holders": [
+        "Lucide Contributors 2025 (ISC)",
+        "Cole Bemis 2013-2023, pour les portions dérivées de Feather (MIT)"
+      ],
+      "homepage": "https://github.com/lucide-icons/lucide",
+      "what": "Les tracés et primitives SVG de Lucide copiés dans les composants Svelte du design system.",
+      "why": "Le build intègre ce code dans les sorties publiées et le consommateur reçoit une copie sans installer le paquet amont.",
+      "obligation": "ISC comme MIT exigent que la notice de copyright et la notice de permission figurent dans toute copie. Elles sont reproduites intégralement ci-dessous. Un identifiant SPDX seul ne satisfait ni l'une ni l'autre."
+    },
+    {
+      "id": "dossier-generated-bpmn-profile",
+      "upstream": "bpmn-moddle",
+      "package": "bpmn-moddle",
+      "for": [
+        "@sentropic/decision-dossier"
+      ],
+      "distFiles": [
+        "dist/renderer.json.gz",
+        "dist/static.mjs",
+        "dist/validation.mjs"
+      ],
+      "spdx": "MIT",
+      "licenseFrom": "node_modules/bpmn-moddle/LICENSE",
+      "needles": [
+        "camunda Services GmbH",
+        "Permission is hereby granted"
+      ],
+      "holders": [
+        "camunda Services GmbH"
+      ],
+      "homepage": "https://github.com/bpmn-io/bpmn-moddle",
+      "what": "Le profil bpmn@2 généré par tools/diagram-profile-gen/bpmn.mjs à partir du descripteur BPMN.",
+      "why": "Le paquet publie les données dérivées du descripteur sans installer bpmn-moddle chez le consommateur.",
+      "obligation": "La licence MIT exige la conservation de la notice de droit d’auteur et de la permission ci-dessous."
+    },
+    {
       "id": "generated-bpmn-profile",
       "upstream": "bpmn-moddle",
       "package": "bpmn-moddle",

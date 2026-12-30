@@ -1,11 +1,12 @@
 // Content, notation, layout: the three choices meet here, and nowhere else.
 import { cardDisplayScale, DEFAULT_EDGE_LABEL_SIZE, themedDisplayScale } from "../displayScale.js";
-import type { Card, CardPlan, CardSize, Graph, Insets, Layout, LayoutPlan, Link, Outside, Rect, Vec } from "./model.js";
+import type { Card, CardPlan, CardSize, Graph, Insets, Layout, LayoutInput, LayoutPlan, Link, Outside, Rect, Vec } from "./model.js";
 import type { NotationAdapter, Shape } from "./model.js";
 import { viewLabels } from "./labels.js";
 import { marked } from "./notations/shared.js";
 import { group, textShape, cardShape, guideShape, labelShape } from "./shapes.js";
 import { crosses, headBounds, overlaps, routeLinks, sidePortHeight } from "./links.js";
+import { spaceEditableLinks } from "./layouts/editable-spacing.js";
 import { labelSize, textWidth, wrapText } from "./text.js";
 import { typeKeyLegend } from "./type-key.js";
 
@@ -14,6 +15,8 @@ export interface SceneOptions {
   readonly collapsed?: ReadonlySet<string> | undefined;
   /** Prefix of the gradient ids: two drawings never share one. */
   readonly prefix: string;
+  readonly editable?: boolean;
+  readonly placeManual?: (plan: LayoutPlan, input: LayoutInput) => LayoutPlan;
   readonly compactSteps?: boolean;
   readonly legendWidth?: number | undefined;
   readonly typeKey?: { readonly width: number; readonly viewportWidth: number | undefined; readonly locale: string | undefined };
@@ -21,6 +24,7 @@ export interface SceneOptions {
   readonly pad?: number | undefined;
   /** Requested label size in drawing units. Compact steps have their own phone typography. */
   readonly label?: number | undefined;
+  readonly layoutLabel?: number | undefined;
 }
 /** Geometry of the drawing, for the sweep. */
 export interface SceneFacts {
@@ -152,10 +156,18 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   // What hangs under an open container needs its room too.
   for (const item of cards) { const mine = attached.get(item.id); if (mine && adapter.hang && isOpen(item)) margins.set(item.id, { ...ZERO, bottom: Math.max(...[...adapter.hang(item, { width: 600, height: 0 }, mine).values()].map((box) => box.y + box.height)) }); }
   const links = folded.links;
-  const plan: LayoutPlan = layout.place({
+  const input = {
     graph: { cards: cards.map((item) => (isOpen(item) ? item : { ...item, container: undefined })), links, phases: folded.phases, axis: folded.axis, legend: folded.legend },
-    size: (id) => sizes.get(id) ?? { width: 0, height: 0 }, margin: (id) => margins.get(id) ?? ZERO, frame: (id, side) => adapter.frame(card.get(id)!, side), gap: adapter.gap, labelSize: (link) => (link.label ? labelSize(link.label, text) : { width: 0, height: 0 }),
-  });
+    size: (id: string) => sizes.get(id) ?? { width: 0, height: 0 }, margin: (id: string) => margins.get(id) ?? ZERO, frame: (id: string, side: "top" | "left") => adapter.frame(card.get(id)!, side), gap: adapter.gap, labelSize: (link: Link) => (link.label ? labelSize(link.label, options.layoutLabel ?? text) : { width: 0, height: 0 }),
+  };
+  const placed = layout.place(input);
+  // Reserve the phone lettering at a 0.30 fit before painting. Keep this
+  // geometry stable when the viewport grows or the user changes the zoom.
+  const spaced = options.editable ? spaceEditableLinks(placed, { ...input,
+    labelSize: link => labelSize(link.label!, Math.max(40, options.layoutLabel ?? 18)),
+  }, adapter.id === "archimate" && options.legendWidth !== undefined ? Math.max(84, text * 1.92 + 24) : undefined) : placed;
+  // Manual anchors use displayed coordinates, which already include the label space.
+  const plan = options.placeManual?.(spaced, input) ?? spaced;
   const headerSide = (id: string) => plan.headers?.get(id) ?? "top";
 
   // Under an open container they start at its border: its own mark stays free.
@@ -195,9 +207,18 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   });
   // The layout stretched it over the drawing: a closed pool, a folded lane. Elsewhere it is a card like another.
   const elastic = (item: Card) => sizes.get(item.id)?.elastic === true, stretched = (item: Card) => elastic(item) && (plan.boxes.get(item.id)!.width > sizes.get(item.id)!.width + 4 || drawn.every((other) => other.parent !== undefined || elastic(other)));
-  const titles = open.flatMap((item) => { const box = plan.boxes.get(item.id)!; return plans.get(item.id)!.text.filter((line) => line.rotate === undefined && line.text !== "").map((line) => { const w = textWidth(line.text, "title", line.size); return { owner: item.id, rect: { x: box.x + (line.anchor === "middle" ? line.x - w / 2 : line.anchor === "end" ? line.x - w : line.x), y: box.y + line.y - line.size, width: w, height: line.size * 1.3 } }; }); });
+  const titles = open.flatMap(item => {
+    const box = plan.boxes.get(item.id)!;
+    return plans.get(item.id)!.text.filter(line => line.rotate === undefined && line.text !== "").map(line => {
+      // Reserve the enlarged heading before routing in the editable overview.
+      const size = options.editable ? Math.max(line.size, 54) : line.size;
+      const width = textWidth(line.text, "title", size);
+      const x = box.x + (line.anchor === "middle" ? line.x - width / 2 : line.anchor === "end" ? line.x - width : line.x);
+      return { owner: item.id, rect: { x, y: box.y + line.y - size, width, height: size * 1.3 } };
+    });
+  });
   const { routes: routed, repaired, arrows } = routeLinks({
-    adapter, plan, links: visible, text, headers, contiguous: adapter.gap === 0,
+    adapter, plan, links: visible, text, headers, onConnector: options.editable === true, contiguous: adapter.gap === 0,
     nodes: drawn.map((item) => { const rect = plan.boxes.get(item.id)!, { outline } = plans.get(item.id)!; return { id: item.id, rect, outline, open: isOpen(item), parents: parentsOf(item.id), parent: item.parent, strip: !isOpen(item) && stretched(item), band: BAND.has(item.type), halo: outline !== "rect" && rect.width < 60 ? 24 : 0 }; }),
     titles,
     captions: [...outside].flatMap(([id, title]) => {
@@ -291,14 +312,14 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
       title.lines.map((line, i) => textShape(line, { x: anchor === "start" ? box.x : anchor === "end" ? box.x + box.width : box.x + box.width / 2, y: box.y + (side === "file" ? (box.height - title.height) / 2 : 0) + i * title.line + title.size * 0.86 })))),
     ...visible.flatMap(link => {
       const seat = routed.get(link.id)?.label;
-      return seat ? [labelShape(link.id, seat.box, seat.lines, adapter.label(link), text, plan.fixedLabels?.has(link.id))] : [];
+      return seat ? [labelShape(link.id, seat.box, seat.lines, adapter.label(link), text, !options.editable && plan.fixedLabels?.has(link.id))] : [];
     }),
   ];
 
   // ---- frame
   const all: Rect[] = [...plan.boxes.values(), ...[...plan.fixedLabels ?? []].filter(([id]) => plan.boxes.has(id)).map(([, rect]) => rect), ...texts.map((text) => text.box), ...[...routed.values()].flatMap((route) => [...route.points.map((p) => ({ ...p, width: 0, height: 0 })), ...(route.label ? [route.label.box] : [])]), ...plan.guides.flatMap(guideBox),
     ...[...hung].flatMap(([id, boxes]) => { const host = plan.boxes.get(id)!; return [...boxes.values()].map((box) => ({ ...box, x: box.x + host.x, y: box.y + host.y })); })];
-  if (!all.length || drawn.some(item => item.authored)) all.push({ x: 0, y: 0, width: 1, height: 1 });
+  if (!all.length || (!options.editable && drawn.some(item => item.authored))) all.push({ x: 0, y: 0, width: 1, height: 1 });
   const pad = options.pad ?? 12;
   const x = Math.floor(Math.min(...all.map((r) => r.x)) - pad), y = Math.floor(Math.min(...all.map((r) => r.y)) - pad);
   let width = Math.ceil(Math.max(...all.map((r) => r.x + r.width)) + pad) - x, height = Math.ceil(Math.max(...all.map((r) => r.y + r.height)) + pad) - y;
