@@ -22,4 +22,9 @@ const props = editableView(gardenProject(lang), lang, storage, gardenView);
 mount(Shell, { target: main, props: { initial: { ...props, title } } });
 mount(GardenTheme, { target: document.querySelector("header"),
   props: { french: lang === "fr", touch: matchMedia("(pointer: coarse)").matches } });
-requestAnimationFrame(() => main.querySelector(".st-diagramView-edit button").click());
+requestAnimationFrame(() => {
+  const edit = main.querySelector(".st-diagramView-edit button");
+  if (!edit) return;
+  main.querySelector(".garden-preview").remove();
+  edit.click();
+});

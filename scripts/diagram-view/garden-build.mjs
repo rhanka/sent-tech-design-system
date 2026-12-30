@@ -7,6 +7,22 @@ const require = createRequire(import.meta.url);
 const text = path => readFileSync(path, "utf8");
 
 export async function buildGarden(out, options) {
+  mkdirSync(out, { recursive: true });
+  const { outputFiles } = await build({
+    stdin: { resolveDir: import.meta.dirname, contents: `
+      import { gardenProject, gardenView } from "./garden.ts";
+      import { planView, serializeView, sourceForView } from "@sentropic/diagram-canvas/views";
+      export async function preview(locale, title, width) {
+        const scene = sourceForView(gardenProject(locale), gardenView);
+        const authored = { ...scene.authored, choice: { ...scene.authored.choice, editorRendering: true } };
+        return serializeView(await planView({ ...scene, authored }, {
+          locale, title, prefix: "preview-" + width + "-", containerWidth: width,
+        }));
+      }
+    ` },
+    bundle: true, platform: "node", format: "esm", write: false,
+  });
+  const { preview } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString("base64")}`);
   const result = await build({
     ...options(false), minify: true,
     stdin: { resolveDir: import.meta.dirname, contents: 'import "./garden-page.js";' },
@@ -23,11 +39,18 @@ export async function buildGarden(out, options) {
     `header { position: sticky; top: 0; z-index: 2; flex-wrap: nowrap; padding: 8px 0;
        background: var(--st-semantic-surface-default) }
      .notice { margin: 0; font-size: .875rem }
-     @media (max-width: 600px) { body { padding-block-start: 0 } }
+     .garden-preview { margin: 0 16px; }
+     .garden-preview-title { font-size: 1rem; margin: 0 0 8px; }
+     .garden-preview .st-diagramView-stage { max-height: none; }
+     .garden-preview :is(.garden-preview-phone, [data-toggle]) { display: none; }
+     @media (max-width: 600px) {
+       body { padding-block-start: 0; }
+       .garden-preview .garden-preview-phone { display: block; }
+       .garden-preview .garden-preview-wide { display: none; }
+     }
      @media print { header { display: flex; position: static } header button { display: none } }`,
   ].join("\n");
   const script = result.outputFiles[0].text.replaceAll("</script", "<\\/script");
-  mkdirSync(out, { recursive: true });
   for (const lang of ["fr", "en"]) {
     const fr = lang === "fr", title = fr ? "Jardin partagé" : "Shared garden";
     const notice = fr ? "Exemple : rien ici n'est réel et rien n'est envoyé" : "Example: nothing here is real and nothing is sent";
@@ -37,9 +60,24 @@ export async function buildGarden(out, options) {
 <title>${title}</title><link rel="icon" href="data:,">
 <style>${css}</style>
 <header><p class="notice">${notice}</p></header>
-<main data-title="${title}"></main>
+<main data-title="${title}">
+  <figure class="st-diagramView garden-preview">
+    <figcaption class="garden-preview-title">${title}</figcaption>
+    <div class="st-diagramView-stage garden-preview-phone">${await preview(lang, title, 358)}</div>
+    <div class="st-diagramView-stage garden-preview-wide">${await preview(lang, title, 1280)}</div>
+  </figure>
+</main>
 <footer>${fr ? "Les modifications restent dans cette page." : "Changes stay on this page."}</footer>
-<script>${script}</script>
+<script id="garden-editor" type="text/plain">${script}</script>
+<script>
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    performance.mark("garden-editor-script-start");
+    const source = document.getElementById("garden-editor");
+    const script = document.createElement("script");
+    script.textContent = source.textContent;
+    source.replaceWith(script);
+  }));
+</script>
 </html>`);
   }
 }
