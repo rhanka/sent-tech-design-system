@@ -162,7 +162,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   // geometry stable when the viewport grows or the user changes the zoom.
   const plan: LayoutPlan = options.editable ? spaceEditableLinks(placed, { ...input,
     labelSize: link => labelSize(link.label!, Math.max(40, options.layoutLabel ?? 18)),
-  }) : placed;
+  }, adapter.id === "archimate" && options.legendWidth !== undefined ? Math.max(84, text * 1.92 + 24) : undefined) : placed;
   const headerSide = (id: string) => plan.headers?.get(id) ?? "top";
 
   // Under an open container they start at its border: its own mark stays free.

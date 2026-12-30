@@ -35,7 +35,14 @@ export function fitEditableText(plan: ViewPlan, width: number, notation: string)
       return Math.max(base, Math.min(floor, Math.floor(available * base / textWidth(line.content!, role, base))));
     };
     const size = textSize(name, "title", room - (!middle && card.container ? x : 0));
-    let title = resize(name, size, x, vertical ? y : Math.max(y, size * .87 + 4));
+    const glyph = (notation === "atlas" || notation === "simple") && parts.find(part => part.attrs["data-icon"]);
+    const placement = glyph && /translate\([^ ]+ ([^)]+)\) scale\(([^)]+)\)/.exec(String(glyph.attrs.transform));
+    const avatar = glyph && glyph.children?.find(part => part.tag === "circle");
+    const iconBottom = placement ? Number(placement[1]) + 64 * Number(placement[2])
+      : avatar ? Number(avatar.attrs.cy) + Number(avatar.attrs.r) + 1 : 0;
+    const stackedIcon = glyph && (!card.container || side);
+    const titleTop = stackedIcon ? iconBottom + size + 4 : size * .87 + 4;
+    let title = resize(name, size, x, vertical ? y : Math.max(y, titleTop));
     let types: Shape[] = type ? [type] : [];
     let tab: Shape | undefined, nextTab: Shape | undefined;
     if (!card.container && !vertical) {
@@ -50,10 +57,11 @@ export function fitEditableText(plan: ViewPlan, width: number, notation: string)
       if (type && heading + size * 1.2 < h - 12) {
         types = lines.map((line, i) => ({ ...resize(type, kickerSize, typeCenter, kickerSize * (.88 + i * 1.08) + 5, "middle"), content: line }));
       }
-      const baseline = Math.min(h - size * .25 - 4, Math.max((h + size * .65) / 2, heading + size + 9));
+      const bottom = h - size * .25 - 4;
+      const baseline = Math.max(titleTop, Math.min(bottom, Math.max((h + size * .65) / 2, heading + size + 9)));
       title = resize(name, size, center, baseline, "middle");
     } else if (type && notation === "archimate" && !vertical && !side) {
-      tab = parts.filter(part => part.tag === "rect")[1];
+      tab = parts.find(part => part.attrs["data-grouping-tab"] !== undefined);
       const nextSize = textSize(type, "kicker", w - 72);
       const top = nextSize * .88 + 4, bottom = top + size * 1.04;
       types = [resize(type, nextSize, Number(type.attrs.x), top)];

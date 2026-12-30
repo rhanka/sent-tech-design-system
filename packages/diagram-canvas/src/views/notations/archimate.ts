@@ -139,7 +139,7 @@ function leaf(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"]):
   };
 }
 
-function open(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"]): CardPlan {
+function open(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"], editable = false): CardPlan {
   const input = inputOf(card, box, s, false) as ReturnType<typeof inputOf> & { bandLayer?: string; columnCount?: number; columnRise?: number; layerLegend?: boolean; phoneInset?: boolean; foldSide?: "left" | "right" };
   const { width: w, height: h } = box;
   const paint = archimateLayerPaint(s.visual.layer);
@@ -151,7 +151,7 @@ function open(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"]):
   const fill = band ? band.fill : archimateToken("groupingFill", "#f8fafc");
   const shapes: Shape[] = nested ? parseShapes(sil.d) : [
     { tag: "rect", attrs: { width: w, height: h, fill, "fill-opacity": band ? 0.5 : 1, stroke: paint.border, "stroke-width": 1.5, "stroke-dasharray": "7 5" } },
-    { tag: "rect", attrs: { x: input.phoneInset ? laid.start : undefined, width: laid.tabWidth, height: laid.tabHeight, fill: band ? band.fill : archimateToken("groupingTabFill", "#e2e8f0"), stroke: paint.border, "stroke-width": 1.5 } },
+    { tag: "rect", attrs: { ...(editable && { "data-grouping-tab": "" }), x: input.phoneInset ? laid.start : undefined, width: laid.tabWidth, height: laid.tabHeight, fill: band ? band.fill : archimateToken("groupingTabFill", "#e2e8f0"), stroke: paint.border, "stroke-width": 1.5 } },
   ];
   const count = input.columnCount ?? 1;
   for (let i = 1; i < count; i += 1) shapes.push(path(`M${w * i / count} ${-(input.columnRise ?? 0)}V${h}`, { stroke: paint.border }));
@@ -254,7 +254,7 @@ export function archimate(labels: ReturnType<typeof import("../labels.js").viewL
     // A grouping without children is still a frame. It has no toggle.
     if (card.container !== true) return s.visual.grouping ? open(card, box, s, undefined) : leaf(card, box, s, undefined);
     if (toggle?.collapsed === true) return leaf(card, box, s, toggle);
-    return headerSide === "left" ? side(card, box, s, toggle) : open(card, box, s, toggle);
+    return headerSide === "left" ? side(card, box, s, toggle) : open(card, box, s, toggle, editable);
   },
   arrows(links) {
     const standard = links.filter(({ link }) => link.ends || link.classRelation);

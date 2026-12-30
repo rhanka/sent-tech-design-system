@@ -137,7 +137,7 @@ export function drawing(source: ViewSource, options: ViewOptions, selected?: str
       // A folded summary is a count, so it has no BPMN task symbol.
       { ...options, layout: "architecture", notation: notation === "bpmn" ? "simple" : notation, collapsed: [] });
   }
-  const adapter = stack ? stackedAtlas(graph, stack) : notation === "bpmn" ? createBpmn(options.bpmn, labels.openCall)
+  const adapter = stack ? stackedAtlas(graph, stack) : notation === "bpmn" ? createBpmn(options.bpmn, labels.openCall, editable)
     : notation === "archimate" ? archimate(labels, editable) : notation === "simple" ? simple : atlas;
   const layout = id === "file" ? file ? imported(file.positions, opening) : retainedFile(!options.collapsed?.length) :
     id === "timeline" ? timeline(labels, !!choice) : id === "tree" && choice ? retainedTree : layouts[id];
