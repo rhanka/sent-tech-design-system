@@ -227,6 +227,7 @@ export function seatShelves(
   orientation: PackOrientation,
   alongGap: (shelf: number, slot: number) => number,
   acrossGap: (shelf: number) => number,
+  centerAcross = false,
 ): SeatedShelves {
   const rows = orientation === "rows";
   const positions: { x: number; y: number }[] = new Array<{ x: number; y: number }>(boxes.length);
@@ -235,14 +236,15 @@ export function seatShelves(
   let cross = 0;
   shelves.forEach((shelf, shelfIndex) => {
     let alongCursor = 0;
-    let thickness = 0;
+    const crossSize = (box: PackBox) => rows ? box.height : box.width;
+    const thickness = Math.max(0, ...shelf.map(index => crossSize(boxes[index]!)));
     shelf.forEach((boxIndex, slot) => {
       const box = boxes[boxIndex]!;
-      positions[boxIndex] = rows ? { x: alongCursor, y: crossCursor } : { x: crossCursor, y: alongCursor };
+      const crossStart = crossCursor + (centerAcross ? (thickness - crossSize(box)) / 2 : 0);
+      positions[boxIndex] = rows ? { x: alongCursor, y: crossStart } : { x: crossStart, y: alongCursor };
       const length = rows ? box.width : box.height;
       main = Math.max(main, alongCursor + length);
       alongCursor += length + (slot + 1 < shelf.length ? alongGap(shelfIndex, slot) : 0);
-      thickness = Math.max(thickness, rows ? box.height : box.width);
     });
     cross = crossCursor + thickness;
     crossCursor += thickness + (shelfIndex + 1 < shelves.length ? acrossGap(shelfIndex) : 0);
