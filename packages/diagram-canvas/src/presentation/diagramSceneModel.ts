@@ -811,6 +811,12 @@ type SceneLabelPlacement = ReturnType<typeof placeSceneLinkLabels<SceneLabelMode
   repair?: { key: string; measure: LineMeasurer; labels: SceneLabelModel[] };
 };
 const labelPlacementByLayout = new WeakMap<SceneLaidOut, Map<string, SceneLabelPlacement>>();
+const overviewWidthsByLayout = new WeakMap<SceneLaidOut, {
+  measure: LineMeasurer;
+  version: string | undefined;
+  labelSize: number;
+  widths: Map<string, number>;
+}>();
 
 export interface SceneBadgeModel { readonly id: string; readonly occurrence: SceneOccurrenceRef; readonly kind: "step" | "count"; readonly text: string; readonly box: Rect; readonly target: Visible }
 export interface SceneModel {
@@ -1336,15 +1342,32 @@ export function resolveSceneAtZoom(
   // A piece that already exceeds the frame at the readability floor must
   // stay whole. Cap its enlargement against the original drawing so fitting
   // a wider pill cannot repeatedly enlarge it as the camera zoom decreases.
-  if (wholeWords && architecture && overviewEdgeLabelSize !== undefined && paintZoom !== undefined && frameWidth > 0 && bounds !== undefined) {
+  if (wholeWords && architecture && r7Connectors && entries.length > 0) {
+    // Resolve intrinsic label widths on first paint so a later refit can
+    // change scale without asking the layout measurer to replay the labels.
+    let cached = overviewWidthsByLayout.get(result);
+    if (cached?.measure !== input.measureLines || cached.version !== input.measureLines.version
+      || cached.labelSize !== baseLabelSize) {
+      cached = { measure: input.measureLines, version: input.measureLines.version, labelSize: baseLabelSize, widths: new Map() };
+      overviewWidthsByLayout.set(result, cached);
+    }
+    const { widths } = cached;
     const widest = entries.reduce((width, entry) => {
-      const text = labelInfo.get(entry.id)?.text;
-      const layout = text === undefined ? entry.size : measureWholeEdgeLabel(edgeLabelMeasure, {
-        text, role: "edge-label", folded: false, availableWidth: EDGE_LABEL_ALLOCATION, allocatedLines: 3,
-      });
-      return Math.max(width, layout.width + 12);
+      const { text, lines } = labelInfo.get(entry.id)!;
+      if (Number.isFinite(entry.size.width) && preservesEdgeLabelWords(text, lines)) {
+        return Math.max(width, entry.size.width + 12);
+      }
+      let measuredWidth = widths.get(text);
+      if (measuredWidth === undefined) {
+        measuredWidth = measureWholeEdgeLabel(edgeLabelMeasure, {
+          text, role: "edge-label", folded: false, availableWidth: EDGE_LABEL_ALLOCATION, allocatedLines: 3,
+        }).width;
+        widths.set(text, measuredWidth);
+      }
+      return Math.max(width, measuredWidth + 12);
     }, 0);
-    if (widest * overviewEdgeLabelSize / baseLabelSize * paintZoom > frameWidth) {
+    if (overviewEdgeLabelSize !== undefined && paintZoom !== undefined && frameWidth > 0 && bounds !== undefined
+      && widest * overviewEdgeLabelSize / baseLabelSize * paintZoom > frameWidth) {
       const capped = Math.min(overviewEdgeLabelSize, baseLabelSize * Math.max(1, bounds.width / widest));
       overviewEdgeLabelSize = capped > baseLabelSize ? capped : undefined;
     }
