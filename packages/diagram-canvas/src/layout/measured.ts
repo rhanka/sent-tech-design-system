@@ -150,6 +150,7 @@ import {
   innerWidthOf,
   LEGEND_KEY_HEIGHT,
   measureHeader,
+  preservesEdgeLabelWords,
   scaleEdgeLabelMeasurer,
   SWATCH_ALLOCATION,
   TOGGLE_ALLOCATION,
@@ -178,7 +179,7 @@ import {
 import { lintDiagramConventions, type ArrowDirectionEdgeInput, type ZoneTagLintEntry } from "./conventions.js";
 import { realizationRows } from "./archimateRows.js";
 import { attachToShaft, archimateDock, archimateInset } from "./archimateAttachment.js";
-import { rectsIntersect } from "../geometry.js";
+import { intervalOverlap, manhattanDistance, rectsIntersect, segmentBounds, segmentDistance } from "../geometry.js";
 import type { Rect, Vec2 } from "../transform.js";
 import { evaluateVisibility } from "../visibility.js";
 import {
@@ -1737,7 +1738,7 @@ function layoutMeasuredPass(
     const label = edgeBundles[edge.occurrence]?.label ?? edgeLabelOf(document, edge.relation);
     if (label === undefined) continue;
     const bundle = edgeBundles[edge.occurrence];
-    const chip = bundle?.relations === undefined ? undefined : measureBundleLabel(bundle.relations, edgeLabelMeasure, metrics.bundleLabelMaxWidth, bundle.members.length);
+    const chip = bundle?.relations === undefined ? undefined : measureBundleLabel(bundle.relations, edgeLabelMeasure, metrics.bundleLabelMaxWidth, bundle.members.length, false);
     const layout = chip === undefined ? edgeLabelMeasure({
       text: label,
       role: "edge-label",
@@ -3275,7 +3276,11 @@ function layoutMeasuredPass(
     }
     for (const edge of [...drawnEdges].sort((left, right) => byString(left.occurrence, right.occurrence))) {
       const layout = edgeLayouts.get(edge.occurrence as unknown as RelationRef);
-      if (layout !== undefined) recordSlot(edge.occurrence, "edge-label", layout, false);
+      if (layout === undefined) continue;
+      const text = edgeBundles[edge.occurrence]?.label ?? edgeLabelOf(document, edge.relation);
+      const legalWrap = presentation.edgeLabelWrap !== "legacy" && layout.width <= EDGE_LABEL_WIDTH
+        && text !== undefined && preservesEdgeLabelWords(text, layout.lines);
+      recordSlot(edge.occurrence, "edge-label", legalWrap ? { ...layout, overflow: false } : layout, false);
     }
 
     // Shapes no label may cover and no U-channel may run through: cards,
@@ -4873,8 +4878,8 @@ function layoutMeasuredPass(
             const aIn = a.within !== undefined ? 0 : 1;
             const bIn = b.within !== undefined ? 0 : 1;
             if (aIn !== bIn) return aIn - bIn;
-            const aDist = Math.abs(a.start.x - a.end.x) + Math.abs(a.start.y - a.end.y);
-            const bDist = Math.abs(b.start.x - b.end.x) + Math.abs(b.start.y - b.end.y);
+            const aDist = manhattanDistance(a.start, a.end);
+            const bDist = manhattanDistance(b.start, b.end);
             if (Math.abs(aDist - bDist) > 1e-4) return aDist - bDist;
             return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
           })
@@ -5031,8 +5036,8 @@ function layoutMeasuredPass(
         if (firstLeg === undefined || lastLeg === undefined
           || (firstLeg.x - request.start.x) * request.startExit.x + (firstLeg.y - request.start.y) * request.startExit.y <= 0
           || (lastLeg.x - request.end.x) * request.endExit.x + (lastLeg.y - request.end.y) * request.endExit.y <= 0) return;
-        const firstLen = Math.hypot(firstLeg.x - request.start.x, firstLeg.y - request.start.y);
-        const lastLen = Math.hypot(lastLeg.x - request.end.x, lastLeg.y - request.end.y);
+        const firstLen = segmentDistance(firstLeg, request.start);
+        const lastLen = segmentDistance(lastLeg, request.end);
         if (routeSpacing > 0 && (firstLen < borderClearance - 1e-4 || lastLen < borderClearance - 1e-4)) return;
         const within = request.within;
         if (within !== undefined && points.some(point => point.x < within.x || point.y < within.y
@@ -5042,10 +5047,7 @@ function layoutMeasuredPass(
         if (points.slice(1).some((point, i) => {
           const prev = points[i]!;
           if (shapesOf(request.id).some(shape => {
-            if (rectsIntersect(shape, {
-              x: Math.min(point.x, prev.x), y: Math.min(point.y, prev.y),
-              width: Math.abs(point.x - prev.x), height: Math.abs(point.y - prev.y),
-            })) return true;
+            if (rectsIntersect(shape, segmentBounds(point, prev))) return true;
             if (!(routeSpacing > 0)) return false;
             if (i === 0 && (Math.abs(prev.x - shape.x) < 1e-4 || Math.abs(prev.x - (shape.x + shape.width)) < 1e-4 || Math.abs(prev.y - shape.y) < 1e-4 || Math.abs(prev.y - (shape.y + shape.height)) < 1e-4)) return false;
             if (i === points.length - 2 && (Math.abs(point.x - shape.x) < 1e-4 || Math.abs(point.x - (shape.x + shape.width)) < 1e-4 || Math.abs(point.y - shape.y) < 1e-4 || Math.abs(point.y - (shape.y + shape.height)) < 1e-4)) return false;
@@ -5066,16 +5068,16 @@ function layoutMeasuredPass(
                 const b1 = other[j - 1]!;
                 const b2 = other[j]!;
                 if (Math.abs(a1.y - a2.y) < 1e-4 && Math.abs(b1.y - b2.y) < 1e-4 && Math.abs(a1.y - b1.y) < routeSpacing - 1e-4) {
-                  if (Math.min(Math.max(a1.x, a2.x), Math.max(b1.x, b2.x)) - Math.max(Math.min(a1.x, a2.x), Math.min(b1.x, b2.x)) > 1e-4) return true;
+                  if (intervalOverlap(Math.min(a1.x, a2.x), Math.max(a1.x, a2.x), Math.min(b1.x, b2.x), Math.max(b1.x, b2.x)) > 1e-4) return true;
                 }
                 if (Math.abs(a1.x - a2.x) < 1e-4 && Math.abs(b1.x - b2.x) < 1e-4 && Math.abs(a1.x - b1.x) < routeSpacing - 1e-4) {
-                  if (Math.min(Math.max(a1.y, a2.y), Math.max(b1.y, b2.y)) - Math.max(Math.min(a1.y, a2.y), Math.min(b1.y, b2.y)) > 1e-4) return true;
+                  if (intervalOverlap(Math.min(a1.y, a2.y), Math.max(a1.y, a2.y), Math.min(b1.y, b2.y), Math.max(b1.y, b2.y)) > 1e-4) return true;
                 }
               }
             }
             for (const e1 of candidateElbows) {
               for (let k = 1; k < other.length - 1; k += 1) {
-                if (Math.hypot(e1.x - other[k]!.x, e1.y - other[k]!.y) < routeSpacing - 1e-4) return true;
+                if (segmentDistance(e1, other[k]!) < routeSpacing - 1e-4) return true;
               }
             }
             return false;
@@ -5405,12 +5407,12 @@ function layoutMeasuredPass(
               for (const cDock of [candidate.source, candidate.target]) {
                 for (const oDock of [otherDocks.source, otherDocks.target]) {
                   if (cDock.entity === oDock.entity && cDock.port !== undefined && cDock.port === oDock.port) continue;
-                  if (cDock.entity === oDock.entity && Math.hypot(cDock.point.x - oDock.point.x, cDock.point.y - oDock.point.y) < routeSpacing - 1e-4) {
+                  if (cDock.entity === oDock.entity && segmentDistance(cDock.point, oDock.point) < routeSpacing - 1e-4) {
                     return false;
                   }
                 }
               }
-              if (Math.hypot(candidate.target.point.x - otherDocks.target.point.x, candidate.target.point.y - otherDocks.target.point.y) < routeSpacing - 1e-4) {
+              if (segmentDistance(candidate.target.point, otherDocks.target.point) < routeSpacing - 1e-4) {
                 return false;
               }
             }
@@ -5547,11 +5549,8 @@ function layoutMeasuredPass(
         const otherRoutes = otherRoutesOf(entry.id);
         const halfStroke = Math.max(metrics.linkStrokeWidth ?? 0, metrics.linkRelatedStrokeWidth ?? 0,
           metrics.linkEmphasisStrokeWidth ?? DEFAULT_LINK_EMPHASIS_STROKE_WIDTH) / 2;
-        const ink = otherRoutes.flatMap(points => points.slice(1).map((b, index) => {
-          const a = points[index]!;
-          return pad({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y),
-            width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) }, halfStroke);
-        }));
+        const ink = otherRoutes.flatMap(points =>
+          points.slice(1).map((b, index) => pad(segmentBounds(points[index]!, b), halfStroke)));
         const centered = { ...entry, centered: true };
         const obstacles = [...fixedShapes, ...[...footerBands.values()].map(band => pad(band, borderClearance)), ...ink];
         const place = (points: readonly Vec2[]) => placePackedLabel({ ...centered, route: points }, obstacles, taken, metrics.labelMargin);
@@ -5615,8 +5614,7 @@ function layoutMeasuredPass(
       const edges = [...retryRoutes].filter(([, route]) => gutter.strips.some(strip => route.some((point, i) => {
         const next = route[i + 1];
         if (next === undefined) return false;
-        return rectsIntersect(strip, { x: Math.min(point.x, next.x), y: Math.min(point.y, next.y),
-          width: Math.abs(point.x - next.x), height: Math.abs(point.y - next.y) });
+        return rectsIntersect(strip, segmentBounds(point, next));
       }))).map(([id]) => String(id)).sort(byString);
       const seenCombs = new Set<string>();
       const n = edges.reduce((sum, id) => {
@@ -5754,7 +5752,7 @@ function layoutMeasuredPass(
       const startArrowhead =
         flowArrows !== undefined &&
         startPt !== undefined &&
-        flowArrows.some((a) => Math.hypot(a.tip.x - startPt.x, a.tip.y - startPt.y) <= 1e-4);
+        flowArrows.some((a) => segmentDistance(a.tip, startPt) <= 1e-4);
       const combGroupId = combPlan?.memberCombId.get(String(edge.occurrence));
       const effectiveAuditArrow = combPlan?.suppressedArrowheads.has(String(edge.occurrence)) ? "none" : arrowhead;
       checkedRoutes.push({

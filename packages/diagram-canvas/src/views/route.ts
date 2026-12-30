@@ -1,3 +1,4 @@
+import { segmentDistance } from "../geometry.js";
 // The engine router, asked for the links a layout does not route itself. The scene it receives is
 // neutral: boxes, obstacles and label texts. No type, no notation, no layout name.
 import { convertR7Scene } from "../r7Scene.js";
@@ -100,7 +101,7 @@ export function seatLabel(points: readonly Vec[], size: { readonly width: number
   let best = { score: -1, x: points[0]!.x, y: points[0]!.y };
   for (let i = 1; i < points.length; i += 1) {
     const p = points[i - 1]!, q = points[i]!;
-    const length = Math.hypot(q.x - p.x, q.y - p.y);
+    const length = segmentDistance(q, p);
     const need = Math.abs(p.y - q.y) < 1 ? size.width : size.height;
     const score = length - need;
     if (score > best.score) best = { score, x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };

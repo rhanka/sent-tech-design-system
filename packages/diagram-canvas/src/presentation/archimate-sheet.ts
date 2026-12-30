@@ -17,6 +17,7 @@
  *   routes that go round the cards on tracks of their own in the gaps between the rows and the
  *   columns. It is an adapter, not a router: a host grid gets what an archimate@2 scene gets.
  */
+import { manhattanDistance } from "../geometry.js";
 import type { EntityRef, PortSide, RelationRef } from "@sentropic/diagram-core";
 import { ARCHIMATE_CARD, ARCHIMATE_GAP } from "../layout/archimateGeometry.js";
 import { dockEdges, type Dock, type FanEnd } from "../layout/dock.js";
@@ -556,7 +557,7 @@ function sheetScore(result: ArchimateSheetRoutes): readonly number[] {
   let crossed = 0;
   for (let first = 0; first < routes.length; first += 1) for (let second = first + 1; second < routes.length; second += 1) crossed += routeCrossings(routes[first]!, routes[second]!);
   let length = 0;
-  for (const points of routes) for (let k = 1; k < points.length; k += 1) length += Math.abs(points[k]!.x - points[k - 1]!.x) + Math.abs(points[k]!.y - points[k - 1]!.y);
+  for (const points of routes) for (let k = 1; k < points.length; k += 1) length += manhattanDistance(points[k]!, points[k - 1]!);
   return [
     result.obstructed.length,
     result.crowded.reduce((sum, side) => sum + Math.max(0, side.required - side.fitted), 0),

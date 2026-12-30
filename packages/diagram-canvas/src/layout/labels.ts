@@ -25,7 +25,7 @@
 
 import { type OccurrenceRef, type ViewDocument } from "@sentropic/diagram-core";
 
-import { rectsIntersect } from "../geometry.js";
+import { manhattanDistance, padRect as pad, rectsIntersect } from "../geometry.js";
 import { portAnchorPoint } from "../scene.js";
 import type { Rect, Vec2 } from "../transform.js";
 import type { TextSize } from "./types.js";
@@ -44,7 +44,11 @@ export interface LabelPlacement {
 export function segmentLength(route: readonly Vec2[], segment: number): number {
   const a = route[segment]!;
   const b = route[segment + 1]!;
-  return Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
+  return manhattanDistance(b, a);
+}
+
+export function centeredLabelBox(center: Vec2, { width, height }: TextSize): Rect {
+  return { x: center.x - width / 2, y: center.y - height / 2, width, height };
 }
 
 /** The label box centred on one segment of a route. */
@@ -55,7 +59,7 @@ export function labelBoxOnSegment(route: readonly Vec2[], segment: number, size:
   return {
     segment,
     centre,
-    box: { x: centre.x - size.width / 2, y: centre.y - size.height / 2, width: size.width, height: size.height },
+    box: centeredLabelBox(centre, size),
   };
 }
 
@@ -130,9 +134,7 @@ export function segmentHolds(
 }
 
 /** Grow a box by the free space L-R10 keeps around an edge label. */
-export function pad(box: Rect, margin: number): Rect {
-  return { x: box.x - margin, y: box.y - margin, width: box.width + 2 * margin, height: box.height + 2 * margin };
-}
+export { pad };
 
 /**
  * The drawn route of a relation occurrence, dock to dock, source to target: the
@@ -251,8 +253,9 @@ export function placePackedLabel(
     const inRange = (values: Set<number>, range: [number, number]): number[] =>
       [...values].filter((value) => value >= range[0] && value <= range[1]);
     const candidates: { x: number; y: number; cost: number; across: number }[] = [];
+    const usableYs = inRange(ys, yRange);
     for (const x of inRange(xs, xRange)) {
-      for (const y of inRange(ys, yRange)) {
+      for (const y of usableYs) {
         const dx = Math.abs(x - preferred.x);
         const dy = Math.abs(y - preferred.y);
         candidates.push({ x, y, cost: dx + dy, across: horizontal ? dy : dx });
@@ -260,16 +263,11 @@ export function placePackedLabel(
     }
     candidates.sort((left, right) => left.cost - right.cost || left.across - right.across || left.x - right.x || left.y - right.y);
     for (const candidate of candidates) {
-      const box: Rect = { x: candidate.x - width / 2, y: candidate.y - height / 2, width, height };
-      if (
-        bounds.some(
-          (rect) => box.x < rect.x || box.y < rect.y || box.x + box.width > rect.x + rect.width || box.y + box.height > rect.y + rect.height,
-        )
-      ) {
-        continue;
-      }
-      const padded: Rect = { x: box.x - padX, y: box.y - padY, width: width + 2 * padX, height: height + 2 * padY };
-      if (near.some((shape) => rectsIntersect(shape, padded)) || accepts?.(box) === false) continue;
+      const box = centeredLabelBox(candidate, entry.size);
+      if (bounds.some(rect => box.x < rect.x || box.y < rect.y
+        || box.x + width > rect.x + rect.width || box.y + height > rect.y + rect.height)) continue;
+      const padded = { x: box.x - padX, y: box.y - padY, width: width + 2 * padX, height: height + 2 * padY };
+      if (near.some(shape => rectsIntersect(shape, padded)) || accepts?.(box) === false) continue;
       return { segment, centre: { x: candidate.x, y: candidate.y }, box };
     }
   }

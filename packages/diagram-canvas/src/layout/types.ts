@@ -228,6 +228,8 @@ export interface LayoutOptions {
    * absent pins keep the frozen behaviour.
    */
   readonly presentation?: DiagramPresentation & {
+    /** Keep the label wrapping of a previously approved drawing. */
+    readonly edgeLabelWrap?: "legacy";
     readonly entities: Readonly<Record<string, EntityPresentation & {
       readonly stageShape?: "chevron";
       readonly foldSide?: "left" | "right";

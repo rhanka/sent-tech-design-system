@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:e2d885613d535e2504514304768facaa67d82c6a94be256109a7d503702deb36",
-  "entryDigest": "sha256:e0fecfa27f754033ae407776b378b8b40e5ca58e1fec93a08198d6e87cf3dcfe",
+  "digest": "sha256:075d2757b73fddade692f97d359c73912114d1fdd24e9531e03048a6f928d626",
+  "entryDigest": "sha256:fce9cbd566eabffaaaa0be75535ad547ddf074fc4cc0eb811425bb2c450b91ce",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -3262,6 +3262,10 @@
               "contractPin": {
                 "$ref": "#/$defs/PresentationPin"
               },
+              "edgeLabelWrap": {
+                "const": "legacy",
+                "description": "Keep the label wrapping of a previously approved drawing."
+              },
               "legends": {
                 "additionalProperties": {
                   "$ref": "#/$defs/LegendPresentation"
@@ -3626,7 +3630,7 @@
           "kind": "other",
           "name": "entities",
           "reason": "intersection members disagree",
-          "sourceType": "{ readonly entities: Readonly<Record<string, EntityPresentation & { readonly stageShape?: \"chevron\" | undefined; readonly foldSide?: \"left\" | \"right\" | undefined; readonly groupingEdge?: \"left\" | ... 1 more ... | undefined; ... 6 more ...; readonly completeTitle?: boolean | undefined; } & ... 4 more ... & LegacyFoot..."
+          "sourceType": "{ readonly edgeLabelWrap?: \"legacy\" | undefined; readonly entities: Readonly<Record<string, EntityPresentation & { readonly stageShape?: \"chevron\" | undefined; readonly foldSide?: \"left\" | \"right\" | undefined; ... 7 more ...; readonly completeTitle?: boolean | undefined; } & ... 4 more ... & LegacyFooterCaption>>; r..."
         }
       ],
       "warnings": []
@@ -8629,6 +8633,10 @@
               "contractPin": {
                 "$ref": "#/$defs/PresentationPin"
               },
+              "edgeLabelWrap": {
+                "const": "legacy",
+                "description": "Keep the label wrapping of a previously approved drawing."
+              },
               "legends": {
                 "additionalProperties": {
                   "$ref": "#/$defs/LegendPresentation"
@@ -9150,7 +9158,7 @@
           "kind": "other",
           "name": "entities",
           "reason": "intersection members disagree",
-          "sourceType": "{ readonly entities: Readonly<Record<string, EntityPresentation & { readonly stageShape?: \"chevron\" | undefined; readonly foldSide?: \"right\" | \"left\" | undefined; readonly groupingEdge?: \"right\" | ... 1 more ... | undefined; ... 6 more ...; readonly completeTitle?: boolean | undefined; } & ... 4 more ... & LegacyFoo..."
+          "sourceType": "{ readonly edgeLabelWrap?: \"legacy\" | undefined; readonly entities: Readonly<Record<string, EntityPresentation & { readonly stageShape?: \"chevron\" | undefined; readonly foldSide?: \"right\" | \"left\" | undefined; ... 7 more ...; readonly completeTitle?: boolean | undefined; } & ... 4 more ... & LegacyFooterCaption>>; r..."
         }
       ],
       "warnings": []
@@ -14390,6 +14398,10 @@
               "contractPin": {
                 "$ref": "#/$defs/PresentationPin"
               },
+              "edgeLabelWrap": {
+                "const": "legacy",
+                "description": "Keep the label wrapping of a previously approved drawing."
+              },
               "legends": {
                 "additionalProperties": {
                   "$ref": "#/$defs/LegendPresentation"
@@ -14924,7 +14936,7 @@
           "kind": "other",
           "name": "entities",
           "reason": "intersection members disagree",
-          "sourceType": "{ readonly entities: Readonly<Record<string, EntityPresentation & { readonly stageShape?: \"chevron\" | undefined; readonly foldSide?: \"left\" | \"right\" | undefined; readonly groupingEdge?: \"left\" | ... 1 more ... | undefined; ... 6 more ...; readonly completeTitle?: boolean | undefined; } & ... 4 more ... & LegacyFoot..."
+          "sourceType": "{ readonly edgeLabelWrap?: \"legacy\" | undefined; readonly entities: Readonly<Record<string, EntityPresentation & { readonly stageShape?: \"chevron\" | undefined; readonly foldSide?: \"left\" | \"right\" | undefined; ... 7 more ...; readonly completeTitle?: boolean | undefined; } & ... 4 more ... & LegacyFooterCaption>>; r..."
         }
       ],
       "warnings": []
@@ -20748,6 +20760,10 @@
               "contractPin": {
                 "$ref": "#/$defs/PresentationPin"
               },
+              "edgeLabelWrap": {
+                "const": "legacy",
+                "description": "Keep the label wrapping of a previously approved drawing."
+              },
               "legends": {
                 "additionalProperties": {
                   "$ref": "#/$defs/LegendPresentation"
@@ -21336,7 +21352,7 @@
           "kind": "other",
           "name": "entities",
           "reason": "intersection members disagree",
-          "sourceType": "{ readonly entities: Readonly<Record<string, EntityPresentation & { readonly stageShape?: \"chevron\" | undefined; readonly foldSide?: \"left\" | \"right\" | undefined; readonly groupingEdge?: \"left\" | ... 1 more ... | undefined; ... 6 more ...; readonly completeTitle?: boolean | undefined; } & ... 4 more ... & LegacyFoot..."
+          "sourceType": "{ readonly edgeLabelWrap?: \"legacy\" | undefined; readonly entities: Readonly<Record<string, EntityPresentation & { readonly stageShape?: \"chevron\" | undefined; readonly foldSide?: \"left\" | \"right\" | undefined; ... 7 more ...; readonly completeTitle?: boolean | undefined; } & ... 4 more ... & LegacyFooterCaption>>; r..."
         }
       ],
       "warnings": [
