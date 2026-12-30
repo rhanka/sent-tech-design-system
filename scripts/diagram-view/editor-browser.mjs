@@ -131,7 +131,7 @@ async function replay(page, ctx, lang, theme, width, expected) {
         break;
       case "disabled-layout": {
         const option = page.locator(field("layout") + ' option[value="' + step.layout + '"]');
-        assert(await option.isDisabled(), "unavailable layout is disabled");
+        assert(await option.evaluate(el => el.disabled), "unavailable layout is disabled");
         assert.match(await option.textContent(), lang === "fr" ? /Dates requises/ : /Dates required/);
         break;
       }
@@ -244,7 +244,7 @@ export async function editorBrowser(name, out, filter = "") {
   mkdirSync(captures, { recursive: true });
   try {
     const widths = process.env.EDITOR_WIDTH ? [Number(process.env.EDITOR_WIDTH)] : [1440, 1024, 390, 320];
-    const cases = filter === "smoke" ? [[1440, "en", "light"]] : widths.flatMap(width =>
+    const cases = filter === "editor-smoke" ? [[1440, "en", "light"]] : widths.flatMap(width =>
       ["en", "fr"].flatMap(lang => ["light", "dark"].map(theme => [width, lang, theme])));
     for (const [width, lang, theme] of cases) {
       const page = await browser.newPage({ hasTouch: width < 600, viewport: { width, height: width === 1440 ? 900 : 844 } });
@@ -263,9 +263,11 @@ export async function editorBrowser(name, out, filter = "") {
       const context = { name, out, chunks, trace, url, requests, shot };
       try {
         await replay(page, context, lang, theme, width, frames[lang]);
-        await examples(page, context, lang, theme, width);
-        if (width === 1440 && theme === "light") await lifecycle(page, context, lang);
-        if (width === 390 && theme === "dark") await touch(page, context, lang);
+        if (filter !== "editor-trace") {
+          await examples(page, context, lang, theme, width);
+          if (width === 1440 && theme === "light") await lifecycle(page, context, lang);
+          if (width === 390 && theme === "dark") await touch(page, context, lang);
+        }
         assert.deepEqual(errors, []);
       } catch (error) {
         console.error(name, width, lang, await page.locator("body").innerText().then(t => t.slice(0, 420)));

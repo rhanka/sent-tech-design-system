@@ -36,7 +36,7 @@ it("restores per-layout positions, bends, pins and view heads after switching an
   const startProject = { ...seeded, views: { ...seeded.views, [viewId]: { ...view,
     relationOccurrences: { ...view.relationOccurrences, [link.id]: { ...link, waypoints: [] } },
   } } };
-  const { storage, open } = setup(startProject, undefined, { allowedActions });
+  const { storage, open } = setup(startProject, undefined, { allowedActions, activeViewId: viewId });
   const editor = await open();
   const start = editor.snapshot();
   const initialPlan = await planView(editor.scene, options);
@@ -54,7 +54,7 @@ it("restores per-layout positions, bends, pins and view heads after switching an
   expect(editor.redo().status).toBe("accepted");
   const saved = await editor.save();
   expect(saved.status).toBe("saved");
-  const reopened = await setup(editor.snapshot().project, storage, { allowedActions }).open();
+  const reopened = await setup(editor.snapshot().project, storage, { allowedActions, activeViewId: viewId }).open();
   expect(reopened.perform({ kind: "set-layout", layout: "workflow" }).status).toBe("accepted");
   expect(reopened.snapshot().project.views[viewId]).toEqual(workflow);
   expect(reopened.snapshot().project.document).toEqual(startProject.document);
@@ -93,13 +93,13 @@ it("offers saved file positions and reopens a view saved in file layout with BPM
   const start = { ...project, settings: { ...project.settings, [viewId]: { ...project.settings[viewId]!,
     inactive: { file: { boxes, bends: {}, placement: { ...placement, locks: {} } } },
   } } };
-  const { storage, open } = setup(start, undefined, { allowedActions });
+  const { storage, open } = setup(start, undefined, { allowedActions, activeViewId: viewId });
   const editor = await open();
   expect(editor.viewChoices().layouts.find(option => option.value === "file")?.reason).toBeUndefined();
   expect(editor.perform({ kind: "set-layout", layout: "file" }).status).toBe("accepted");
   expect(editor.perform({ kind: "set-notation", notation: "bpmn" }).status).toBe("accepted");
   expect((await editor.save()).status).toBe("saved");
-  const reopened = await setup(editor.snapshot().project, storage, { allowedActions }).open();
+  const reopened = await setup(editor.snapshot().project, storage, { allowedActions, activeViewId: viewId }).open();
   expect(reopened.scene.authored.choice).toMatchObject({ layout: "file", notation: "bpmn" });
   const plan = await planView(reopened.scene, options);
   expect(plan.facts.boxes.find(box => box.id === grandchildOcc)?.rect).toMatchObject({ x: boxes[grandchildOcc]!.x });

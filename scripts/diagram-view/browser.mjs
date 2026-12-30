@@ -5,9 +5,9 @@ import { chromium } from "playwright-core";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 const [name, out, filter = ""] = process.argv.slice(2);
-if (filter === "editor" || filter === "editor-smoke") {
+if (["editor", "editor-smoke", "editor-trace"].includes(filter)) {
   const { editorBrowser } = await import("./editor-browser.mjs");
-  await editorBrowser(name, out, filter === "editor" ? "" : "smoke");
+  await editorBrowser(name, out, filter);
   process.exit(0);
 }
 const browser = await chromium.launch({ executablePath: process.env.CHROME });

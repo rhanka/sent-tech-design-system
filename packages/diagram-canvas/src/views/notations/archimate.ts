@@ -46,6 +46,7 @@ function subject(card: Card): Subject {
   const id = own.entity ?? `entity:${card.id}`;
   const type = ELEMENT[card.type] ?? card.type;
   const document = own.document ?? {
+    typeDefinitions: {},
     entities: { [id]: { id, profile: "archimate@2", type, attributes: {
       name: { kind: "text", value: card.title }, ...(card.type === "choice" ? { operator: { kind: "enum", value: "or" } } : {}), ...(own.layer ? { layer: { kind: "enum", value: own.layer } } : {}),
     } } }, relations: {},
