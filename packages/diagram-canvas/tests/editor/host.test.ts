@@ -105,7 +105,7 @@ it("keeps the draft, selection, unsubmitted field and history through a live lan
   const fr = { ...props, locale: "FR-ca" };
   render(fr);
   const panel = render(fr).panel!;
-  expect(panel.status).toBe("Modifications en attente");
+  expect(panel.status).toBe("Non enregistré");
   expect(panel.fields.find(f => f.id === "name")).toMatchObject({ label: "Nom", value: "Work in progress" });
   expect(panel.fields.find(f => f.id === "selection")!.value).toBe(copy);
   expect(panel.fields.find(f => f.id === "type")!.options![0]!.label).toBe("Carte");

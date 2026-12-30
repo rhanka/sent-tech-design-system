@@ -631,11 +631,11 @@ export class EditorTools {
     ];
     const dirty = this.dirty;
     const save = button("save", confirm && this.pendingAdd
-      ? t("Create card and save", "Créer la carte et enregistrer") : t("Save", "Enregistrer"), () => void this.save(),
+      ? t("Create & save", "Créer et sauver") : t("Save", "Enregistrer"), () => void this.save(),
       !confirm && !this.snapshot.dirty && !this.edits.size, "primary");
     const disclosure = {
       ...button(this.folded ? "expand" : "collapse",
-        this.folded ? t("Show fields", "Afficher les champs") : t("Hide fields", "Masquer les champs"),
+        this.folded ? t("Show fields", "Voir les champs") : t("Hide fields", "Masquer champs"),
         () => { this.folded = !this.folded; this.bridge.refresh(); }),
       expanded: !this.folded,
     };
@@ -643,7 +643,7 @@ export class EditorTools {
       this.name = value;
       if (mode === "inspect" && id) this.setEdit(id, "name", value === this.label(id) ? undefined : value);
     });
-    const cancel = button("cancel", mode === "confirm" ? t("Keep editing", "Continuer à modifier") : t("Cancel", "Fermer"),
+    const cancel = button("cancel", mode === "confirm" ? t("Keep editing", "Poursuivre") : t("Cancel", "Fermer"),
       () => confirm ? this.keepEditing() : this.choose(id));
     const cards = parts.filter(p => p.kind === "body");
     const names = new Map<string, string>();
@@ -661,7 +661,7 @@ export class EditorTools {
     for (const p of parts) if (p.kind === "port") names.set(p.occurrence, this.portName(p));
     let hint = "";
     if (mode === "confirm") {
-      actions.push(cancel, button("discard", t("Discard changes", "Abandonner les modifications"), () => this.discard(), false, "danger"));
+      actions.push(cancel, button("discard", t("Discard changes", "Abandonner"), () => this.discard(), false, "danger"));
     } else if (mode === "add") {
       const palette = editor.palette(this.search);
       hint = controls("add") || (!palette.length ? t("No matching types.", "Aucun type correspondant.") : "");
@@ -735,7 +735,7 @@ export class EditorTools {
           const labels = [t("Left", "Gauche"), t("Right", "Droite"), t("Up", "Haut"), t("Down", "Bas")];
           directions.forEach((key, index) => actions.push(button(key, labels[index]!, () => this.result(editor.nudge(id, key)))));
         }
-        actions.push(button("remove", t("Remove from view", "Retirer de la vue"), () => this.remove(id), !allowed("remove"), "danger"));
+        actions.push(button("remove", t("Remove", "Retirer"), () => this.remove(id), !allowed("remove"), "danger"));
         hint ||= controls("edit-label") || controls("retype") || controls("remove");
       } else hint = t("Select an element to edit it.", "Sélectionnez un élément à modifier.");
     }
@@ -760,7 +760,7 @@ export class EditorTools {
     }
     const status = this.saving ? t("Saving…", "Enregistrement…")
       : confirm ? t("Save changes before closing?", "Enregistrer avant de fermer ?") : this.message ||
-      (dirty ? t("Unsaved changes", "Modifications en attente") : t("Editing", "Modification en cours"));
+      (dirty ? t("Not saved", "Non enregistré") : t("Editing", "En modification"));
     return { modes, history, save, disclosure, empty: !id && mode === "inspect", confirm,
       actions, fields, handles: this.handles(parts), status, hint, refusal: this.refusal?.message ?? "",
       label: t("Editing tools", "Outils de modification"), key: e => {
