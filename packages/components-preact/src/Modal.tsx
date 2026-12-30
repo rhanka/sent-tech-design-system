@@ -19,6 +19,7 @@ export type ModalProps = HTMLAttributes<HTMLElement> & {
   dismissible?: boolean;
   closeOnOutsideClick?: boolean;
   preventDismiss?: boolean;
+  keepCloseFocusable?: boolean;
   lockScroll?: boolean;
   zIndex?: number;
 };
@@ -29,7 +30,7 @@ export function Modal({
   description,
   footer,
   onClose,
-  dismissible = true, closeOnOutsideClick = false, preventDismiss = false, lockScroll = true, zIndex, closeLabel = "Close",
+  dismissible = true, closeOnOutsideClick = false, preventDismiss = false, keepCloseFocusable = false, lockScroll = true, zIndex, closeLabel = "Close",
   children,
   className,
   ...rest
@@ -72,7 +73,7 @@ export function Modal({
       >
         <div className="st-modal__header">
           {title ? <h2 className="st-modal__title">{title}</h2> : null}
-          {!preventDismiss && <button type="button" className="st-modal__close" onClick={requestClose} aria-label={closeLabel}>
+          {(!preventDismiss || keepCloseFocusable) && <button type="button" aria-disabled={preventDismiss || undefined} className="st-modal__close" onClick={requestClose} aria-label={closeLabel}>
             <X size={18} strokeWidth={2.25} aria-hidden="true" />
           </button>}
         </div>

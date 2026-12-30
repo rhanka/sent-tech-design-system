@@ -41,7 +41,7 @@
       <dt><code>tone</code></dt>
       <dd>{fr ? "Le focus initial va à Valider avec default et à Annuler avec danger." : "Initial focus goes to Confirm with default and Cancel with danger."}</dd>
       <dt><code>busy</code>, <code>error</code></dt>
-      <dd>{fr ? "busy bloque les actions et la fermeture. Une erreur affichée et annoncée réactive les actions." : "busy blocks actions and dismissal. A visible, announced error re-enables the actions."}</dd>
+      <dd>{fr ? "busy bloque les actions et la fermeture, même si une erreur est affichée. Remettez busy à false pour permettre une nouvelle tentative." : "busy blocks actions and dismissal even while an error is visible. Set busy to false to allow a retry."}</dd>
       <dt><code>locale</code></dt>
       <dd>{fr ? "fr-FR par défaut. Les locales commençant par fr utilisent le français." : "Defaults to fr-FR. Locales starting with fr use French."}</dd>
       <dt><code>onConfirm</code>, <code>onCancel</code></dt>

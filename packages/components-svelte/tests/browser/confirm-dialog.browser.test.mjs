@@ -114,7 +114,7 @@ try {
         await page.waitForFunction(selector => {
           const dialog = document.querySelector(selector);
           return dialog?.querySelector('[role="status"]')?.textContent &&
-            [...dialog.querySelectorAll(".st-confirm-dialog__actions button")].every(button => button.disabled);
+            [...dialog.querySelectorAll(".st-confirm-dialog__actions button")].every(button => !button.disabled && button.getAttribute("aria-disabled") === "true");
         }, {}, panel);
         await page.keyboard.press("Escape");
         await page.mouse.click(2, 2);
@@ -122,7 +122,7 @@ try {
         await page.waitForFunction(selector => {
           const dialog = document.querySelector(selector);
           return dialog?.querySelector('[role="alert"]')?.textContent &&
-            [...dialog.querySelectorAll(".st-confirm-dialog__actions button")].every(button => !button.disabled);
+            [...dialog.querySelectorAll(".st-confirm-dialog__actions button")].every(button => button.getAttribute("aria-disabled") !== "true");
         }, {}, panel);
         await screenshot(page, `${width}-${color}-error`);
 

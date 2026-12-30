@@ -9,6 +9,7 @@ export type ModalProps = {
   dismissible?: boolean;
   closeOnOutsideClick?: boolean;
   preventDismiss?: boolean;
+  keepCloseFocusable?: boolean;
   lockScroll?: boolean;
   zIndex?: number;
   title?: string;
@@ -19,7 +20,7 @@ export type ModalProps = {
 
 defineOptions({ name: 'Modal', inheritAttrs: false });
 const props = withDefaults(defineProps<ModalProps>(), {
-  open: false, dismissible: true, closeOnOutsideClick: false, preventDismiss: false, lockScroll: true, title: undefined, description: undefined, class: undefined, closeLabel: 'Close',
+  open: false, dismissible: true, closeOnOutsideClick: false, preventDismiss: false, keepCloseFocusable: false, lockScroll: true, title: undefined, description: undefined, class: undefined, closeLabel: 'Close',
 });
 const emit = defineEmits<{ close: [] }>();
 
@@ -59,7 +60,7 @@ defineSlots<{ "default"?: () => unknown; "footer"?: () => unknown }>();
     <section ref="dialog" v-bind="{ ...$attrs, ...sectionProps() }">
       <div class="st-modal__header">
         <h2 v-if="props.title" class="st-modal__title">{{ props.title }}</h2>
-        <button v-if="!props.preventDismiss" type="button" class="st-modal__close" :aria-label="props.closeLabel" @click="requestClose">
+        <button v-if="!props.preventDismiss || props.keepCloseFocusable" type="button" :aria-disabled="props.preventDismiss || undefined" class="st-modal__close" :aria-label="props.closeLabel" @click="requestClose">
           <Icon name="x" :size="18" />
         </button>
       </div>

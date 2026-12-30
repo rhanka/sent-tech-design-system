@@ -19445,6 +19445,11 @@ html[data-st-host-pending] .st-header:not(.st-header--preserve),
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.st-confirm-dialog button[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: var(--st-component-button-anatomy-states-disabled-opacity, 0.55);
+}
+
 .st-confirm-dialog__actions .st-button {
   box-sizing: border-box;
   min-height: 44px;

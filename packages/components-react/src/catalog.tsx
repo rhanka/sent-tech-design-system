@@ -5056,11 +5056,12 @@ export type ModalProps = React.HTMLAttributes<HTMLElement> & {
   dismissible?: boolean;
   closeOnOutsideClick?: boolean;
   preventDismiss?: boolean;
+  keepCloseFocusable?: boolean;
   lockScroll?: boolean;
   zIndex?: number;
 };
 
-export function Modal({ open = false, title, description, footer, onClose, dismissible = true, closeOnOutsideClick = false, preventDismiss = false, lockScroll = true, zIndex, closeLabel = "Close", children, className, ...rest }: ModalProps) {
+export function Modal({ open = false, title, description, footer, onClose, dismissible = true, closeOnOutsideClick = false, preventDismiss = false, keepCloseFocusable = false, lockScroll = true, zIndex, closeLabel = "Close", children, className, ...rest }: ModalProps) {
   const dialogRef = React.useRef<HTMLElement>(null);
   const layer = React.useRef<ReturnType<typeof enterModal> | null>(null);
   const dismiss = React.useRef<() => boolean>(() => false);
@@ -5098,7 +5099,7 @@ export function Modal({ open = false, title, description, footer, onClose, dismi
       >
         <div className="st-modal__header">
           {title ? <h2 className="st-modal__title">{title}</h2> : null}
-          {!preventDismiss && <button type="button" className="st-modal__close" onClick={requestClose} aria-label={closeLabel}>
+          {(!preventDismiss || keepCloseFocusable) && <button type="button" aria-disabled={preventDismiss || undefined} className="st-modal__close" onClick={requestClose} aria-label={closeLabel}>
             <X size={18} strokeWidth={2.25} aria-hidden="true" />
           </button>}
         </div>

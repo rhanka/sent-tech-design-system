@@ -5,6 +5,7 @@
   import Icon from "./Icon.svelte";
   import Modal from "./Modal.svelte";
   import { confirmDialogCopy } from "./confirm-dialog-copy.js";
+  import { createConfirmDialogState } from "./confirm-dialog-state.js";
   import type { IconName } from "./icons.js";
 
   export type ConfirmDialogProps = {
@@ -25,22 +26,24 @@
   }: ConfirmDialogProps = $props();
 
   const copy = $derived(confirmDialogCopy(locale));
-  const pending = $derived(busy && !error);
+  const dialogState = createConfirmDialogState();
+  let content: HTMLDivElement | undefined = $state();
+  $effect(() => dialogState.update(open, busy, error, content));
   const danger = $derived(tone === "danger");
 </script>
 
-<Modal {open} {title} class="st-confirm-dialog" closeLabel={copy.close}
-  closeOnOutsideClick lockScroll preventDismiss={pending} onclose={onCancel}>
-  <div class="st-confirm-dialog__content">
+<Modal {open} title={title.trim() || "Modal"} class="st-confirm-dialog" closeLabel={copy.close}
+  closeOnOutsideClick lockScroll preventDismiss={busy} keepCloseFocusable onclose={onCancel}>
+  <div bind:this={content} class="st-confirm-dialog__content">
     {#if icon}<div class="st-confirm-dialog__icon" aria-hidden="true"><Icon name={icon} size={32} /></div>{/if}
     <h2 class="st-confirm-dialog__title">{title}</h2>
     <div class="st-confirm-dialog__message">{@render children()}</div>
-    <div class="st-confirm-dialog__status" role="status">{pending ? copy.busy : ""}</div>
+    <div class="st-confirm-dialog__status" role="status">{busy ? copy.busy : ""}</div>
     <div class="st-confirm-dialog__error" role="alert">{error ?? ""}</div>
     <div class="st-confirm-dialog__actions">
-      <Button variant={danger ? "danger" : "primary"} disabled={pending} onclick={onConfirm}
+      <Button variant={danger ? "danger" : "primary"} aria-disabled={busy || undefined} onclick={() => { if (!busy) dialogState.confirm(onConfirm); }}
         data-st-modal-initial-focus={!danger ? "" : undefined}>{copy.confirm}</Button>
-      <Button variant="secondary" disabled={pending} onclick={onCancel}
+      <Button variant="secondary" aria-disabled={busy || undefined} onclick={() => { if (!busy) onCancel(); }}
         data-st-modal-initial-focus={danger ? "" : undefined}>{copy.cancel}</Button>
     </div>
   </div>
@@ -102,6 +105,11 @@
     display: grid;
     gap: var(--st-spacing-2, 0.5rem);
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  :global(.st-confirm-dialog button[aria-disabled="true"]) {
+    cursor: not-allowed;
+    opacity: var(--st-component-button-anatomy-states-disabled-opacity, 0.55);
   }
 
   :global(.st-confirm-dialog__actions .st-button) {

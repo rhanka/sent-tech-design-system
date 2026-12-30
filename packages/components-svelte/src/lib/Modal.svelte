@@ -15,6 +15,7 @@
     dismissible?: boolean;
     closeOnOutsideClick?: boolean;
     preventDismiss?: boolean;
+    keepCloseFocusable?: boolean;
     lockScroll?: boolean;
     /** Override d'empilement (z-index du fond) — pour superposer une modale au-dessus
      *  d'un tiroir/une autre modale. Défaut = token `--st-component-overlay-zIndex`. */
@@ -33,6 +34,7 @@
     dismissible = true,
     closeOnOutsideClick = true,
     preventDismiss = false,
+    keepCloseFocusable = false,
     lockScroll = false,
     zIndex,
     children,
@@ -84,11 +86,12 @@
           <h2 class="st-modal__title">{title}</h2>
           {#if description}<p class="st-modal__description">{description}</p>{/if}
         </div>
-        {#if !preventDismiss}
+        {#if !preventDismiss || keepCloseFocusable}
           <button
             class="st-modal__close"
             type="button"
             aria-label={closeLabel}
+            aria-disabled={preventDismiss || undefined}
             onclick={requestClose}
           >
             <X size={18} strokeWidth={2.25} aria-hidden="true" />
