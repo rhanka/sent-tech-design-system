@@ -60,7 +60,7 @@ test("records preserve unasserted fields, concrete alternatives and unknown reas
   const { fields, head, evidence } = await source.read(garden.hub);
   assert.equal(head.state, "written");
   assert.ok(evidence?.length);
-  assert.deepEqual(fields.description, { value: "Vanne du jardin" });
+  assert.deepEqual(fields.description, { value: "Vanne du jardin", inherited: true });
   assert.equal(fields.setting?.assertion?.state, "contested");
   const alternatives = fields.setting?.assertion?.others ?? [];
   assert.deepEqual(alternatives.map(other => other.value), [{ value: 4, unit: "bar" }, { value: 5, unit: "bar" }]);
@@ -199,7 +199,7 @@ test("cursors accept reordered set filters", async () => {
   const table = await source.table(query, { size: 1 });
   assert.ok(table.next);
   const second = await source.table({
-    ...query, filters: query.filters.toReversed().map(filter => ({ ...filter, in: filter.in.toReversed() })),
+    ...query, filters: [...query.filters].reverse().map(filter => ({ ...filter, in: [...filter.in].reverse() })),
   }, { size: 1, after: table.next });
   assert.notEqual(second.items[0]?.head.id, table.items[0]?.head.id);
 });

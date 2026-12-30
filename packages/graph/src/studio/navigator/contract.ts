@@ -18,7 +18,8 @@ export type Text = string | { fr: string; en: string };
 export type State = "written" | "deduced" | "unknown" | "contested" | "replaced";
 export type FieldValue = string | number | boolean | { value: number; unit: string } | { object: ObjectHead };
 export interface Sort { by: FieldId | LinkKind | "name" | "state"; down?: boolean }
-export interface Filter { by: FieldId | LinkKind | "state"; in: (string | number | boolean | null)[] }
+/** The built-in name filter matches text in names, aliases and codes. Other values match exactly. */
+export interface Filter { by: FieldId | LinkKind | "state" | "name"; in: (string | number | boolean | null)[] }
 export interface Decision {
   action: "confirmed" | "rejected" | "corrected";
   by?: string;
@@ -40,7 +41,7 @@ export interface StudioConfig {
     columns: (FieldId | LinkKind)[];
     offByDefault?: boolean;
   }>;
-  fields: Record<FieldId, { label: Text }>;
+  fields: Record<FieldId, { label: Text; filterOptions?: { label: Text; value: Filter["in"][number] }[] }>;
   /** An omitted sentence falls back to the link kind. */
   links: Record<LinkKind, { out?: Text; in?: Text; group?: Text }>;
   families?: { label: Text; types: TypeId[] }[];
@@ -78,8 +79,8 @@ export interface ObjectHead {
   hint?: Text;
 }
 export type Field =
-  | { value: FieldValue | null; assertion?: never }
-  | { assertion: Assertion<FieldValue>; value?: never };
+  | { value: FieldValue | null; inherited: true; assertion?: never }
+  | { assertion: Assertion<FieldValue>; value?: never; inherited?: never };
 export interface Link extends Assertion<ObjectHead> { id: LinkId }
 export interface LinkGroup {
   id: GroupId;
@@ -119,7 +120,13 @@ export interface Passage {
   source: citation.SourcePayload | citation.SourceUnavailable;
 }
 
-export interface SearchQuery { text: string; types?: TypeId[]; states?: State[] }
+export interface SearchQuery {
+  text: string;
+  types?: TypeId[];
+  states?: State[];
+  /** Use the same field predicates as a table for review searches spanning types. */
+  filters?: Filter[];
+}
 export interface TableQuery {
   type: TypeId;
   columns: (FieldId | LinkKind)[];

@@ -17,9 +17,9 @@ interface ConformanceFixture {
   linkCount: number;
   groupCount: number;
   hiddenCount: number;
-  included: EvidenceId;
-  withheld: EvidenceId;
-  missingPlace: EvidenceId;
+  included?: EvidenceId;
+  withheld?: EvidenceId;
+  missingPlace?: EvidenceId;
   precision: Precision;
 }
 
@@ -63,6 +63,12 @@ export function studioSourceConformance(fixture: ConformanceFixture) {
     hub, hubName, hubQuery, hubType, unknownObject, objectCount, typeCount, linkCount, groupCount,
     hiddenCount, included, withheld, missingPlace, precision,
   } = fixture;
+
+  async function includedPassage(source: StudioDataSource) {
+    const id = included ?? (await source.read(hub)).evidence?.[0];
+    assert.ok(id);
+    return id;
+  }
 
   function check(name: string, run: (source: StudioDataSource) => Promise<void>) {
     return {
@@ -152,27 +158,34 @@ export function studioSourceConformance(fixture: ConformanceFixture) {
       }
     }),
     check("keeps evidence order, reports missing place and withholds source access", async source => {
-      const passages = await source.evidence([missingPlace, included, withheld]);
-      assert.deepEqual(passages.map(item => item.id), [missingPlace, included, withheld]);
-      assert.equal(passages[0]?.place, undefined);
-      assert.equal(passages[1]?.precision, precision);
-      assert.equal(passages[1]?.excerpt, "included");
-      assert.ok(passages[1]?.citation);
-      assert.equal(passages[2]?.excerpt, "withheld");
-      assert.equal(passages[2]?.citation, undefined);
-      assert.deepEqual((await source.passage(included)).citation, passages[1]?.citation);
-      await assert.rejects(source.passage(withheld), codeIs("refused"));
+      const id = await includedPassage(source);
+      const ids = [missingPlace, id, withheld].filter((id): id is EvidenceId => id !== undefined);
+      const passages = await source.evidence(ids);
+      assert.deepEqual(passages.map(item => item.id), ids);
+      if (missingPlace) assert.equal(passages.find(item => item.id === missingPlace)?.place, undefined);
+      const item = passages.find(item => item.id === id);
+      assert.equal(item?.precision, precision);
+      assert.equal(item.excerpt, "included");
+      assert.ok(item.citation);
+      assert.deepEqual((await source.passage(id)).citation, item.citation);
+      if (withheld) {
+        const item = passages.find(item => item.id === withheld);
+        assert.equal(item?.excerpt, "withheld");
+        assert.equal(item.citation, undefined);
+        await assert.rejects(source.passage(withheld), codeIs("refused"));
+      }
       await assert.rejects(source.passage("absent-evidence"), codeIs("not-found"));
     }),
     check("cancels every data call", async source => {
+      const id = await includedPassage(source);
       const calls = [
         (signal: AbortSignal) => source.open(signal),
         (signal: AbortSignal) => source.search({ text: "" }, undefined, signal),
         (signal: AbortSignal) => source.table({ type: hubType, columns: [] }, undefined, signal),
         (signal: AbortSignal) => source.read(hub, signal),
         (signal: AbortSignal) => source.neighbours({ id: hub, group: "absent-group" }, undefined, signal),
-        (signal: AbortSignal) => source.evidence([included], signal),
-        (signal: AbortSignal) => source.passage(included, signal),
+        (signal: AbortSignal) => source.evidence([id], signal),
+        (signal: AbortSignal) => source.passage(id, signal),
       ];
       for (const call of calls) {
         const controller = new AbortController();

@@ -158,6 +158,15 @@ const DOCS_ONTOLOGY_NAV_DEFINITIONS: readonly OntologyNavDefinition[] = [
     }
   },
   {
+    slug: "studio-navigator",
+    href: "/components/studio-navigator",
+    label: { fr: "Navigateur d’ontologie", en: "Ontology Navigator" },
+    description: {
+      fr: "Recherche, fiches, liens et passages dans un jardin fictif.",
+      en: "Search, records, links and evidence in an invented garden."
+    }
+  },
+  {
     slug: "ontology-explorer",
     href: "/components/ontology-explorer",
     label: { fr: "Ontology Explorer", en: "Ontology Explorer" },

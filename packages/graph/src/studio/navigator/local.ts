@@ -1,9 +1,10 @@
 import type {
-  Assertion, Count, Evidence, EvidenceId, Field, FieldId, FieldValue, Gap, GroupId, Link,
+  Assertion, Count, Evidence, EvidenceId, Field, FieldId, FieldValue, Filter, Gap, GroupId, Link,
   LinkGroup, LinkKind, NeighboursQuery, ObjectHead, ObjectId, ObjectRecord, Page, PageRequest,
   Row, SearchQuery, Start, State, StudioDataSource, TableQuery, Text, TypeId,
 } from "./contract.js";
 import { StudioDataError } from "./errors.js";
+import { normalizeState } from "./states.js";
 
 type InputState = { state?: string; rawState?: string };
 export type LocalAssertion<T> = Omit<Assertion<T>, "state" | "others" | "gap"> & InputState & {
@@ -47,16 +48,7 @@ export interface LocalStudioData {
   evidence: Evidence[];
 }
 
-const states: ReadonlySet<string> = new Set<State>(["written", "deduced", "unknown", "contested", "replaced"]);
 let readerSequence = 0;
-
-function normalizeState({ state, rawState }: InputState): Pick<ObjectHead, "state" | "rawState"> {
-  if (typeof state !== "string") return { state: "unknown" };
-  if (states.has(state)) {
-    return state === "unknown" && typeof rawState === "string" ? { state, rawState } : { state: state as State };
-  }
-  return { state: "unknown", rawState: state };
-}
 
 function assertion<T, U>(input: LocalAssertion<T>, resolve: (value: T) => U): Assertion<U> {
   const { value, evidence, reality, why, computed, decision, outOfDate, gap, others } = input;
@@ -85,6 +77,25 @@ function compare(left: string, right: string): number {
 
 function setKey<T>(items: readonly T[]): string[] {
   return [...new Set(items.map(item => JSON.stringify(item)))].sort(compare);
+}
+
+function filterKey(filters: Filter[]) {
+  return setKey(filters.map(filter => [filter.by, setKey(filter.in)]));
+}
+
+function cellValues(row: IndexedObject, cells: Field[]): ReturnType<typeof scalar>[] {
+  return cells.length ? cells.map(cell => cellValue(cell, row.head.state)) : [null];
+}
+
+function matchesFilters(row: IndexedObject, filters: Filter[], values: (key: string) => ReturnType<typeof scalar>[]) {
+  return filters.every(filter => {
+    if (filter.by === "name") {
+      return filter.in.some(value => typeof value === "string"
+        && row.matchTerms.some(term => term.includes(folded(value.trim()))));
+    }
+    if (filter.by === "state") return filter.in.includes(row.head.state);
+    return values(filter.by).some(value => filter.in.includes(value));
+  });
 }
 
 function folded(text: string): string {
@@ -127,6 +138,7 @@ function compareValues(left: ReturnType<typeof scalar>, right: ReturnType<typeof
 interface IndexedGroup extends Omit<LocalGroup, "links"> {
   visible: Link[];
   hidden: Link[];
+  names: Map<string, string[]>;
   summary: Omit<LinkGroup, "first" | "next">;
 }
 
@@ -159,16 +171,22 @@ function indexGroup(input: LocalGroup, resolve: (id: ObjectId) => ObjectHead): I
   const hidden = lines.filter(link => !visible(link));
   const byState: LinkGroup["byState"] = {};
   const destinations = new Set<ObjectId>();
+  const names = new Map<string, string[]>();
+  function valueIds(assertion: LocalAssertion<ObjectId>): ObjectId[] {
+    return [...(assertion.value === null ? [] : [assertion.value]), ...(assertion.others?.flatMap(valueIds) ?? [])];
+  }
   for (const link of shown) {
     byState[link.state] = (byState[link.state] ?? 0) + 1;
   }
   for (const link of input.links) {
+    const ids = new Set([...(link.endpoint === undefined ? [] : [link.endpoint]), ...valueIds(link)]);
+    names.set(link.id, [...ids].map(id => folded(resolve(id).name)));
     if (link.decision?.action === "rejected") continue;
     const destination = link.value ?? link.endpoint;
     if (destination !== undefined && destination !== null) destinations.add(resolve(destination).id);
   }
   return {
-    id, kind, direction, otherType, visible: shown, hidden,
+    id, kind, direction, otherType, visible: shown, hidden, names,
     summary: {
       id, kind, direction, ...(otherType !== undefined && { otherType }),
       count: shown.length, byState, hidden: hidden.length,
@@ -194,8 +212,8 @@ function linkCell({ id: _id, value, others, ...rest }: Assertion<ObjectHead> & {
 }
 
 function columnCells(row: IndexedObject, column: FieldId | LinkKind): Field[] {
-  if (column === "name") return [{ value: row.head.name }];
-  if (column === "state") return [{ value: row.head.state }];
+  if (column === "name") return [{ value: row.head.name, inherited: true }];
+  if (column === "state") return [{ value: row.head.state, inherited: true }];
   if (Object.hasOwn(row.fields, column)) return [row.fields[column]!];
   const links = Array.from(row.groups.values())
     .filter(group => group.kind === column)
@@ -251,7 +269,7 @@ export function createLocalSource(data: LocalStudioData): StudioDataSource {
         objectStates.add(normalized.state);
         return [key, { assertion: normalized }];
       }
-      return [key, { value: field.value === null ? null : resolveValue(field.value) }];
+      return [key, { value: field.value === null ? null : resolveValue(field.value), inherited: true }];
     }));
     objects.set(head.id, {
       head, fields, groups, states: objectStates, evidence: entry.evidence,
@@ -307,19 +325,16 @@ export function createLocalSource(data: LocalStudioData): StudioDataSource {
     if (!typeCounts.has(type)) throw new StudioDataError("not-found");
     const keys = new Set([...columns, ...filters.map(filter => filter.by)]);
     if (sort) keys.add(sort.by);
-    for (const key of keys) {
-      if (key !== "name" && key !== "state" && !allowed.has(key)) throw new StudioDataError("invalid");
-    }
+    checkKeys(keys);
     const candidates = ordered.filter(row => row.head.types.includes(type)).map(row => {
       const cells = new Map(Array.from(keys, key => [key, columnCells(row, key)]));
-      function values(key: string): ReturnType<typeof scalar>[] {
+      const values = (key: string) => {
         if (key === "state") return [row.head.state];
         if (key === "name") return [row.head.name];
-        const found = cells.get(key) ?? [];
-        return found.length ? found.map(cell => cellValue(cell, row.head.state)) : [null];
-      }
+        return cellValues(row, cells.get(key) ?? []);
+      };
       return { row, cells, values };
-    }).filter(({ values }) => filters.every(filter => values(filter.by).some(value => filter.in.includes(value))));
+    }).filter(({ row, values }) => matchesFilters(row, filters, values));
     if (sort) {
       candidates.sort((left, right) => compareValues(
         left.values(sort.by)[0] ?? null, right.values(sort.by)[0] ?? null, sort.down === true,
@@ -329,23 +344,32 @@ export function createLocalSource(data: LocalStudioData): StudioDataSource {
       head: row.head,
       cells: Object.fromEntries(columns.map(column => [column, cells.get(column)?.[0] ?? missingCell()])),
     }));
-    return page(JSON.stringify(["table", type, columns, sort?.by, sort?.down === true,
-      setKey(filters.map(filter => [filter.by, setKey(filter.in)]))]), rows, request);
+    return page(JSON.stringify(["table", type, columns, sort?.by, sort?.down === true, filterKey(filters)]), rows, request);
   }
 
   function search(query: SearchQuery, request?: PageRequest): Page<ObjectHead> {
     const text = folded(query.text.trim());
     const words = text.split(/\s+/u).filter(Boolean);
-    const matches = ordered.flatMap(({ head, states: objectStates, matchTerms }) => {
+    const filters = query.filters ?? [];
+    checkKeys(filters.map(filter => filter.by));
+    const matches = ordered.flatMap(row => {
+      const { head, states: objectStates, matchTerms } = row;
       if (query.types?.length && !query.types.some(type => head.types.includes(type))) return [];
       if (query.states?.length && !query.states.some(state => objectStates.has(state))) return [];
       if (!words.every(word => matchTerms.some(term => term.includes(word)))) return [];
+      if (!matchesFilters(row, filters, key => cellValues(row, columnCells(row, key)))) return [];
       const rank = matchTerms.includes(text) ? 0 : matchTerms.some(term => term.startsWith(text)) ? 1 : 2;
       return [{ head, rank }];
     });
     matches.sort((left, right) => left.rank - right.rank);
-    return page(JSON.stringify(["search", text, setKey(query.types ?? []), setKey(query.states ?? [])]),
+    return page(JSON.stringify(["search", text, setKey(query.types ?? []), setKey(query.states ?? []), filterKey(filters)]),
       matches.map(({ head }) => head), request);
+  }
+
+  function checkKeys(keys: Iterable<string>) {
+    for (const key of keys) {
+      if (key !== "name" && key !== "state" && !allowed.has(key)) throw new StudioDataError("invalid");
+    }
   }
 
   return {
@@ -369,7 +393,7 @@ export function createLocalSource(data: LocalStudioData): StudioDataSource {
       const lines = query.hidden ? group.hidden : group.visible;
       return page(neighbourKey(query), lines.filter(link =>
         (query.state === undefined || query.state === link.state)
-        && (!text || (link.value && folded(link.value.name).includes(text)))), request);
+        && (!text || group.names.get(link.id)?.some(name => name.includes(text)))), request);
     }),
     evidence: (ids, signal) => answer(signal, () => ids.map(id => notFound(evidence.get(id)))),
     passage: (id, signal) => answer(signal, () => {

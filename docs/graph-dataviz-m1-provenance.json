@@ -11068,12 +11068,12 @@
     },
     {
       "destination": "packages/graph/src/studio/navigator.css",
-      "sha256": "98c41dd37364dca74ecfece1342de739f48565c6333ece168c7c350c005a0bf5",
+      "sha256": "2aa09207d2e41bee5afd6bbff61a7ad2c91d157d1442910cc7d527e47fadfab0",
       "status": "local-monorepo-authored"
     },
     {
       "destination": "packages/graph/src/studio/navigator/contract.ts",
-      "sha256": "271d206c4dc8ed3fd7ab8da5f2891b3c8963dc338a3d65e661e07c78c888b4ae",
+      "sha256": "6628d6b7e424fdd94fd5591e153e93c81ad91a25183a739ab3490d63f6e7e72f",
       "status": "local-monorepo-authored"
     },
     {
@@ -11083,22 +11083,22 @@
     },
     {
       "destination": "packages/graph/src/studio/navigator/index.ts",
-      "sha256": "6853ec5f52b3a55248fb67c897956b0f9143a7564904d17772a353a2eaa2b3f0",
+      "sha256": "cf27df8c72b7bfca0874d4d9ee4ed8c4be47239215019f0886ce3ecaf4d0526a",
       "status": "local-monorepo-authored"
     },
     {
       "destination": "packages/graph/src/studio/navigator/local.ts",
-      "sha256": "85aeb530d73c11175e8ebdabfd3ab1b2920e0b442f2cb7a88d218363fd4d5008",
+      "sha256": "7ef4afd6f2a7e461710e3e158d0aae5cf64fbe9cb7bfc373b21f02f757e73d7e",
       "status": "local-monorepo-authored"
     },
     {
       "destination": "packages/graph/fixtures/studio-garden/README.md",
-      "sha256": "272da6669917c8b5e512c06cade371cf49fd4dc9cb50d2bde17c469ab8b18aa5",
+      "sha256": "cce3c3d18f3aff5f06497857076354683116d9d1ec9fd8bc2947ae130da81518",
       "status": "local-monorepo-authored"
     },
     {
       "destination": "packages/graph/fixtures/studio-garden/cut.ts",
-      "sha256": "2ef77ce4271e695a7eb9bd664eaf878584a2cc607ddb682c97e3f8023dfb6091",
+      "sha256": "97c677a109aa30f17b226662729a2cdac60e39fc9c84387ef7077d0cbda4779a",
       "status": "local-monorepo-authored"
     },
     {
@@ -11108,12 +11108,12 @@
     },
     {
       "destination": "packages/graph/fixtures/studio-garden/garden.ts",
-      "sha256": "ab5d6a63bb40ae220ad467066c4da7969e7a8bb520711249c2691182f00f1784",
+      "sha256": "a0de6690e2a98def4393eaa7ab3319e85cbded69aa3cbf0ebad70be9e5e26194",
       "status": "local-monorepo-authored"
     },
     {
       "destination": "packages/graph/tests/studio/navigator/conformance.ts",
-      "sha256": "b80d249896fa081d87d3a8804274346b786e9676e63d66e1dffa63f254025d80",
+      "sha256": "d1bef75d8df7c7748a7e12420bb63f5db9e26cc801204bf9c5dc1c7bc7f0a80b",
       "status": "local-monorepo-authored"
     },
     {
@@ -11123,12 +11123,117 @@
     },
     {
       "destination": "packages/graph/tests/studio/navigator/local.test.ts",
-      "sha256": "5b89fd8ce9d87ab749225ecc27816e2f8cd64c9f881b86c118aeaa8735ed3b84",
+      "sha256": "37a5e43b1eeec660069b8f4930f755df755c28f3732c4f1361e328a12717c2df",
       "status": "local-monorepo-authored"
     },
     {
       "destination": "packages/graph/tests/studio/navigator/partner.test.ts",
-      "sha256": "1c846c2f34b2773c49e605e491542a5f2a1c6e3bd1ecf4292e313003cf64b9b8",
+      "sha256": "c359994d53b48bcf094021acf20c6282d321840c72ad334ed401956fcd6eee9e",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/fixtures/studio-garden/server.ts",
+      "sha256": "5631c6af64e9162df1a65c3b382d6757ffb0fbea1477527653c7171a06c23433",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/src/studio/navigator/dataset.ts",
+      "sha256": "671a3caa9a87b89f9a103f8aa5ddc5a97e25890e29f46b57536265229c42a9d9",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/src/studio/navigator/service.ts",
+      "sha256": "59d93c4eab34b97b8dc67bd6543a960d28374528a1adc5fcc6367a0c18d4d542",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/src/studio/navigator/wire.ts",
+      "sha256": "b3872941e89607b1a91c6bf9ba41e8307d13eecbb62765907162dc5638ab4574",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/tests/studio/navigator/dataset.test.ts",
+      "sha256": "40b848531f54dac67a268ad0cb92578ac493f3f017562e60a8e729c1fc4ad840",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/tests/studio/navigator/service.test.ts",
+      "sha256": "0bba72eaf60e8cb0542b2cdae935edf70b25733803e286a7fbb533192e8e974e",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/src/studio/navigator/evidence.ts",
+      "sha256": "647195c62cfc2a9c37169d137c0c283a3948534a9145bb97ec3d6ab7e276b00f",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/src/studio/navigator/groups.ts",
+      "sha256": "cd4d9f07b62f293fcf2dd4fda7674346cf4bdae799f618391ccf645c9cac8b17",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/src/studio/navigator/navigator.ts",
+      "sha256": "a1e232dd062075decfcb882c5ad177fdafbd8759d5cd818d68221ce296907bf7",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/src/studio/navigator/requests.ts",
+      "sha256": "ead9630992f7c6cfb81e0c6c4338444bc154cca66d3638375cbe16e29ea9ddc0",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/src/studio/navigator/state.ts",
+      "sha256": "b0f34a698c4f3d295538f479a9a7654f4c2754440db4b36a56e391132ecf3135",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/src/studio/navigator/states.ts",
+      "sha256": "8496761990cdb8f9eda33d113ca9da97bc281283c82a99383a73c3076b45a3f2",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/src/studio/navigator/view.ts",
+      "sha256": "4a4f3603904d1892c70754d6e9d86d9d98ad5247f9487c8fe02948e88e2b7baf",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/src/studio/navigator/words.ts",
+      "sha256": "54d837dbff18bf978caa9a95c4b1d170c02975cb967f1f376047c8fbca9fffcf",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/tests/studio/navigator/evidence.test.ts",
+      "sha256": "d810ac1b85b3c548520a895824320a9fbceeee238a0ebf5f22de11103bce8d80",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/tests/studio/navigator/groups.test.ts",
+      "sha256": "51abea767659c2875019a4c34ff3a5c792ed1b804bb48a9def90f59dfae9c5f1",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/tests/studio/navigator/requests.test.ts",
+      "sha256": "e9f4d6d3847ed1c76850d0cc75a0f08803ffee8ebe506c4c0efca832b6c87fc4",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/tests/studio/navigator/state.test.ts",
+      "sha256": "547aa98233dfd3138013e1fce5f09fa9d5555dd6e9356f11c6aa40cf9655ce60",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/tests/studio/navigator/states.test.ts",
+      "sha256": "c6c96be2a5da45406818949bdef269f25d88c3f40818eab41b4215381bac22b2",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/tests/studio/navigator/view.test.ts",
+      "sha256": "66de7ca0bc9d7cceb3637907f40c4bb2bce673423c5beda6646bba5c572dbbf6",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/tests/studio/navigator/widget-fixture.ts",
+      "sha256": "a01ccc4e53c6f6dc37b063566996b62f8ccd039a7a565f952e893e336386e3a4",
       "status": "local-monorepo-authored"
     }
   ]

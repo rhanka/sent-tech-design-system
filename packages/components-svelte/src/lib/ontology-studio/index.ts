@@ -1,3 +1,5 @@
+export { default as StudioNavigator } from "./StudioNavigator.svelte";
+export type { StudioNavigatorProps } from "@sentropic/graph/studio/navigator";
 export { default as OntologyStudio } from "./OntologyStudio.svelte";
 export { default as GraphViewer } from "./GraphViewer.svelte";
 export { default as StudioRail } from "./StudioRail.svelte";

@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { find, hub, plot, settled, setup, widgets } from "./widget-fixture.js";
+
+test("neighbours count links, use a directional sentence, and page only on demand", async () => {
+  const { navigator, source } = setup();
+  const queried: Parameters<typeof source.neighbours>[] = [];
+  navigator.update({ dataSource: { ...source, neighbours: (...args) => {
+    queried.push(args);
+    return source.neighbours(...args);
+  } } });
+  await hub(navigator);
+  const groups = widgets(navigator).filter(item => item.kind === "group");
+  assert.equal(groups.length, 15);
+  assert.equal(groups.reduce((sum, group) => sum + Number(group.count.split(" ")[0]!.replaceAll(",", "")), 0), 4300);
+  const counts = groups.flatMap(group => group.states).reduce((sum, state) => sum + Number(state.count.replaceAll(",", "")), 0);
+  assert.equal(counts, 4300);
+  assert.equal(groups.filter(group => group.otherType === "Reading").length, 3);
+  assert.equal(queried.length, 0);
+  const connected = find(groups, "group", group => group.count === "273 links");
+  const expectedLabel = plot.config.links.connected!.out!;
+  assert.equal(connected.label, typeof expectedLabel === "string" ? expectedLabel : expectedLabel.en);
+  assert.equal(connected.objects, "260 objects");
+  assert.equal(connected.direction, "out");
+  assert.equal(connected.expanded, false);
+  const focus = navigator.snapshot().focus;
+  navigator.dispatch(connected.action);
+  const connectedNow = () => find(widgets(navigator), "group", group => group.label === connected.label && group.direction === "out");
+  assert.equal(connectedNow().children.filter(item => item.kind === "line").length, 10);
+  const more = find(connectedNow().children, "button", item => item.action.type === "group-more");
+  navigator.dispatch(more.action);
+  await settled();
+  assert.equal(queried.at(-1)?.[1]?.size, 50);
+  assert.equal(connectedNow().children.filter(item => item.kind === "line").length, 60);
+  assert.deepEqual(navigator.snapshot().focus, focus);
+  const search = find(connectedNow().children, "search");
+  assert.equal(search.action.type, "group-text");
+  if (search.action.type !== "group-text") assert.fail();
+  navigator.dispatch({ ...search.action, text: "0260" });
+  await settled();
+  assert.equal(connectedNow().count, "1 link");
+  const result = find(connectedNow().children, "line");
+  navigator.dispatch(find(result.children, "button", item => item.action.type === "object").action);
+  await settled();
+  const reverse = find(widgets(navigator), "group", group => group.direction === "in");
+  const inverse = plot.config.links.connected!.in!;
+  assert.equal(reverse.label, typeof inverse === "string" ? inverse : inverse.en);
+  navigator.destroy();
+});
+
+test("state and rejected filters make separate source requests", async () => {
+  const { navigator, source } = setup();
+  const queries: Parameters<typeof source.neighbours>[0][] = [];
+  navigator.update({ dataSource: { ...source, neighbours(query, ...args) {
+    queries.push(query);
+    return source.neighbours(query, ...args);
+  } } });
+  await hub(navigator);
+  const checked = find(widgets(navigator), "group", group => group.rejected === "2 rejected");
+  navigator.dispatch(checked.action);
+  assert.equal(queries.length, 0);
+  navigator.dispatch(find(widgets(navigator), "button", item => item.action.type === "rejected").action);
+  await settled();
+  assert.ok(queries.some(query => query.hidden));
+  const items = find(widgets(navigator), "group", group => group.rejected === "2 rejected").children;
+  const lines = items.filter(item => item.kind === "line");
+  assert.equal(lines.filter(item => item.rejected).length, 2);
+  assert.ok(lines.slice(-2).every(item => item.rejected));
+  navigator.dispatch({ type: "state-filter", state: "deduced" });
+  await settled();
+  assert.ok(queries.some(query => query.state === "deduced" && !query.hidden));
+  assert.ok(queries.some(query => query.state === "deduced" && query.hidden));
+  navigator.destroy();
+});
