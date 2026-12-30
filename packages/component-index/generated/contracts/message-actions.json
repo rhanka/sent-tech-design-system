@@ -1,7 +1,7 @@
 {
   "componentId": "message-actions",
   "contractSource": "derived",
-  "digest": "sha256:25969165772ae77e012bb92b9a6de994350c9a0c06270ef3108f64896d966675",
+  "digest": "sha256:9042bea6a9cb04498b083792dab86c200b1d3269e265dc7af86216925b8b5c95",
   "entryDigest": "sha256:c01232b89688b62951e8e6e3a6337ca2c793d024e49116f8ed0e22760dda1fcf",
   "format": "component-contract/v1",
   "frameworks": {
@@ -165,7 +165,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:bd54d9fcf1e0fc3a8db1921fa9863bc05c8dc021dbb5920e25022a470ec0cbea",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "MessageActionsProps",

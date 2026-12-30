@@ -1,7 +1,7 @@
 {
   "componentId": "breadcrumb",
   "contractSource": "derived",
-  "digest": "sha256:48cbbb0c8db60d819aac7e69203388a839fca5646369e982d8a269cf93e91f96",
+  "digest": "sha256:e889fdd0430db9456eb0c721229ddcc707247671cf947b11b0d1cd98eeddcc6c",
   "entryDigest": "sha256:38646893a8a9ce63c48f214ccf85aa32080283f0e3b28018d92f2dee43b6ad42",
   "format": "component-contract/v1",
   "frameworks": {
@@ -125,7 +125,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:bd54d9fcf1e0fc3a8db1921fa9863bc05c8dc021dbb5920e25022a470ec0cbea",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "BreadcrumbProps",

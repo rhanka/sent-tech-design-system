@@ -1,7 +1,7 @@
 {
   "componentId": "web-frame",
   "contractSource": "derived",
-  "digest": "sha256:f227839a61bf62eee86566e092ef5bc609b3bac68a388d13173393ebd012795c",
+  "digest": "sha256:7d05b28347f7dc9a67709137f6e1fdbe06ee9d35548dbb9a509968c379f828a9",
   "entryDigest": "sha256:4c6937c702bc738467d759dd2ceb66f17d376825cfff4cd3a4398dccbf8feab5",
   "format": "component-contract/v1",
   "frameworks": {
@@ -16,7 +16,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:626617cdd85a19a77cf14190624664d7a467dd6f0f40f5f65353573909b5cc97",
+        "declarationDigest": "sha256:64546b2024c74a86f6130b50ce7b9a78153ee80b41ce7d6c2ec7a2ec1ae21459",
         "declarationPath": "packages/components-angular/dist/WebFrame.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "WebFrameProps",

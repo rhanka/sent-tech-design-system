@@ -1,7 +1,7 @@
 {
   "componentId": "menu-popover",
   "contractSource": "derived",
-  "digest": "sha256:3d6b04e10f7a846dfeb0e6089aec25e1b5ca6ef7a9c6dc17001d48ce2f3112a3",
+  "digest": "sha256:d27c2d30a4173661ef7281f36a51671a4c0fc2cfb505a0ecf3c9ac542860eab3",
   "entryDigest": "sha256:c8e788c8c42ef034e3a999d9d7aa0fad444f7b978152ff595bd482052a01804c",
   "format": "component-contract/v1",
   "frameworks": {
@@ -501,7 +501,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:bd54d9fcf1e0fc3a8db1921fa9863bc05c8dc021dbb5920e25022a470ec0cbea",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "MenuPopoverProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "agent-row",
   "contractSource": "derived",
-  "digest": "sha256:92db04bf07663dd116af77e8ce212834669b71f2fbfd46fe679ec4e4b9033e3a",
+  "digest": "sha256:e4c1631cd003b42c98168d5b2fe7d8eb22a58d56e21dbc76b05702a2aa7ed0d7",
   "entryDigest": "sha256:44b8620b7ea1f93a986a6ded13881ac1de33810a021ba15831f550c20b583d8e",
   "format": "component-contract/v1",
   "frameworks": {
@@ -16,7 +16,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:626617cdd85a19a77cf14190624664d7a467dd6f0f40f5f65353573909b5cc97",
+        "declarationDigest": "sha256:64546b2024c74a86f6130b50ce7b9a78153ee80b41ce7d6c2ec7a2ec1ae21459",
         "declarationPath": "packages/components-angular/dist/AgentRow.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "AgentRowProps",
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:46f3c2eb39b56f373b1d3b28c5ae656aa90cac11a6dcd5b4ed1a3b37697fb176",
+        "declarationDigest": "sha256:47c3928bdb8288d73aa4e8b4b7c4ce0d76847a46078ffcec61086d195358c6c8",
         "declarationPath": "packages/components-react/dist/AgentRow.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "AgentRowProps",

@@ -1,8 +1,8 @@
 {
   "componentId": "modal",
   "contractSource": "derived",
-  "digest": "sha256:5024cba32278f1360976c36090a8efdddea7684a42130f2927611ed327f7bc2e",
-  "entryDigest": "sha256:58faa53b414998492a3bc9adce80feb013759832e238f0c4ec0bbfddf5d95c29",
+  "digest": "sha256:cafa3d5916a7f6978bda7fdb3d4326befd31db35b07c5cc07b8259353584fa17",
+  "entryDigest": "sha256:424797bd9c179683a605238ea55881a4cf60769ee9643b43c0eea3217401fd3b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -32,6 +32,9 @@
             "type": "string"
           },
           "dismissible": {
+            "type": "boolean"
+          },
+          "keepCloseFocusable": {
             "type": "boolean"
           },
           "lockScroll": {
@@ -70,7 +73,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:21a89f9e75954557f5699e9d5cc626207858d8caeb46df0b981a7968284c01fb",
+        "declarationDigest": "sha256:61ee5cb768e9042a55dbf123e82b9b698c9c9b2ff5d5ce826ea2534123e32677",
         "declarationPath": "packages/components-angular/dist/Modal.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ModalProps",
@@ -126,6 +129,9 @@
           "dismissible": {
             "type": "boolean"
           },
+          "keepCloseFocusable": {
+            "type": "boolean"
+          },
           "lockScroll": {
             "type": "boolean"
           },
@@ -144,7 +150,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:bd54d9fcf1e0fc3a8db1921fa9863bc05c8dc021dbb5920e25022a470ec0cbea",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ModalProps",
@@ -190,6 +196,9 @@
             "description": "Ferme sur clic du fond + Échap (défaut true). `false` = modale « statique »\n(étape obligatoire, wizard) que seul un bouton explicite peut fermer.",
             "type": "boolean"
           },
+          "keepCloseFocusable": {
+            "type": "boolean"
+          },
           "lockScroll": {
             "type": "boolean"
           },
@@ -222,7 +231,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:7c99b398aee039a0a83ed9a4b91ac69455d603b085af4619f22553bd56a45aa4",
+        "declarationDigest": "sha256:95affc4d39d95161009a34f9cff5e74d8125049006ce50346d42204e315cbad5",
         "declarationPath": "packages/components-svelte/dist/Modal.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ModalProps",
@@ -264,6 +273,9 @@
           "dismissible": {
             "type": "boolean"
           },
+          "keepCloseFocusable": {
+            "type": "boolean"
+          },
           "lockScroll": {
             "type": "boolean"
           },
@@ -292,7 +304,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:4cdc20a103fd6f0d6ce4b355575cb5ff9c0dd6a711f8fe93b16f731d60a6219b",
+        "declarationDigest": "sha256:11bdfdd3753be260efdf7cf34e9ab70ba19a8ff0f7c35dc9b01d979c42a3ce68",
         "declarationPath": "packages/components-vue/dist/Modal.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ModalProps",

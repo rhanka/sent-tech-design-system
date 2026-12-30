@@ -322,6 +322,12 @@
       "vue": "match",
       "angular": "match"
     },
+    "confirm-dialog": {
+      "svelte": "source-of-truth",
+      "react": "match",
+      "vue": "match",
+      "angular": "match"
+    },
     "popover": {
       "svelte": "source-of-truth",
       "react": "match",

@@ -1,11 +1,11 @@
 {
   "counts": {
     "byRenderable": {
-      "doc-only": 235,
+      "doc-only": 236,
       "https": 0,
       "mcp": 0
     },
-    "entries": 235
+    "entries": 236
   },
   "entries": [
     {
@@ -608,7 +608,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:42b5e6ab23497475c08ed45b3360daf29f053d8c040cfe3a395a4bcc881f4b1a",
+      "digest": "sha256:3ca9e555a6be76889e10985d2e551b3b8fa34c2acf8a23cba931dba1ca714e7d",
       "frameworks": [
         "svelte",
         "react",
@@ -1358,6 +1358,33 @@
         "vue": "match"
       },
       "path": "entries/config-item-card.json",
+      "producerId": "sentropic-ds",
+      "renderable": "doc-only",
+      "scope": "generic",
+      "status": "documented",
+      "visibility": "public"
+    },
+    {
+      "category": "overlay",
+      "componentId": "confirm-dialog",
+      "dataClass": "public-safe",
+      "deliveryChannels": [
+        "source"
+      ],
+      "digest": "sha256:a7925492e6c1a38004e13aa43e684576a271969c517ce34b23a4a7c41bfbdcee",
+      "frameworks": [
+        "svelte",
+        "react",
+        "vue",
+        "angular"
+      ],
+      "parity": {
+        "angular": "match",
+        "react": "match",
+        "svelte": "source-of-truth",
+        "vue": "match"
+      },
+      "path": "entries/confirm-dialog.json",
       "producerId": "sentropic-ds",
       "renderable": "doc-only",
       "scope": "generic",
@@ -3506,7 +3533,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:58faa53b414998492a3bc9adce80feb013759832e238f0c4ec0bbfddf5d95c29",
+      "digest": "sha256:424797bd9c179683a605238ea55881a4cf60769ee9643b43c0eea3217401fd3b",
       "frameworks": [
         "svelte",
         "react",
@@ -5626,7 +5653,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:a2824ead59579d0902cc7f18495ec45dbed1c922383fa5f860382bcaa1442697",
+      "digest": "sha256:a30e7dc43d5e770d0a2d4f29464c8a988749f0bceb581cbb7d3ec23d0ed1012a",
       "frameworks": [
         "svelte",
         "react",
@@ -6288,6 +6315,6 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "registryRevision": "sha256:f882e94a425f52120afd7a0e39aba674ce988f6fe65eed79278aed0d9032c320",
-  "sourceCommit": "ac6907d62c0e35288dd6a9d5109ac9b9ea55ff5d"
+  "registryRevision": "sha256:69013318903f8c20289f0b5ba79af94ad4e640376aaed5d6497ee1452b6fe842",
+  "sourceCommit": "6f7406767913c4a5d8e427981e06161c7696a616"
 }

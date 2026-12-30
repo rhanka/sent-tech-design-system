@@ -6204,7 +6204,15 @@ button.st-appChrome__drawerLink {
   justify-content: flex-end;
 }
 
-.st-confirm-dialog > .st-modal__header .st-modal__title,
+.st-confirm-dialog > .st-modal__header .st-modal__title {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
 .st-confirm-dialog > .st-modal__footer:empty {
   display: none;
 }
@@ -6226,6 +6234,7 @@ button.st-appChrome__drawerLink {
 
 .st-confirm-dialog__title {
   font-size: 1.25rem;
+  font-weight: bold;
   line-height: 1.2;
   margin: 0;
 }

@@ -29,8 +29,8 @@ export function ConfirmDialog({
   const dialogState = state.current;
   const content = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    dialogState.update(open, busy, error, content.current);
-  }, [dialogState, open, busy, error]);
+    dialogState.update(open, busy, content.current);
+  }, [dialogState, open, busy]);
   const danger = tone === "danger";
 
   return (
@@ -38,12 +38,12 @@ export function ConfirmDialog({
       closeOnOutsideClick lockScroll preventDismiss={busy} keepCloseFocusable onClose={onCancel}>
       <div ref={content} className="st-confirm-dialog__content">
         {icon && <div className="st-confirm-dialog__icon" aria-hidden="true"><Icon name={icon} size={32} /></div>}
-        <h2 className="st-confirm-dialog__title">{title}</h2>
+        <div className="st-confirm-dialog__title" aria-hidden="true">{title}</div>
         <div className="st-confirm-dialog__message">{children}</div>
         <div className="st-confirm-dialog__status" role="status">{busy ? copy.busy : ""}</div>
         <div className="st-confirm-dialog__error" role="alert">{error}</div>
         <div className="st-confirm-dialog__actions">
-          <Button variant={danger ? "danger" : "primary"} aria-disabled={busy || undefined} onClick={() => { if (!busy) dialogState.confirm(onConfirm); }}
+          <Button variant={danger ? "danger" : "primary"} aria-disabled={busy || undefined} onClick={event => { if (!busy) dialogState.confirm(event.detail, onConfirm); }}
             data-st-modal-initial-focus={!danger ? "" : undefined}>{copy.confirm}</Button>
           <Button variant="secondary" aria-disabled={busy || undefined} onClick={() => { if (!busy) onCancel(); }}
             data-st-modal-initial-focus={danger ? "" : undefined}>{copy.cancel}</Button>

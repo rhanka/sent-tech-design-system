@@ -377,6 +377,7 @@
    "angular": {
     "status": "complete",
     "props": [
+     "aria-disabled",
      "aria-label",
      "aria-pressed",
      "class",
@@ -765,6 +766,20 @@
    }
   },
   "container": {
+   "svelte": {
+    "status": "complete"
+   },
+   "react": {
+    "status": "complete"
+   },
+   "vue": {
+    "status": "complete"
+   },
+   "angular": {
+    "status": "complete"
+   }
+  },
+  "confirm-dialog": {
    "svelte": {
     "status": "complete"
    },
@@ -1936,6 +1951,7 @@
      "closeOnOutsideClick",
      "description",
      "dismissible",
+     "keepCloseFocusable",
      "lockScroll",
      "open",
      "preventDismiss",
@@ -1957,6 +1973,7 @@
      "closeLabel",
      "closeOnOutsideClick",
      "dismissible",
+     "keepCloseFocusable",
      "lockScroll",
      "open",
      "preventDismiss",
@@ -1976,6 +1993,7 @@
      "closeOnOutsideClick",
      "description",
      "dismissible",
+     "keepCloseFocusable",
      "lockScroll",
      "open",
      "preventDismiss",
@@ -2000,6 +2018,7 @@
      "closeOnOutsideClick",
      "description",
      "dismissible",
+     "keepCloseFocusable",
      "lockScroll",
      "open",
      "preventDismiss",

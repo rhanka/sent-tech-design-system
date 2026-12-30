@@ -1,7 +1,7 @@
 {
   "componentId": "status-matrix-timeline",
   "contractSource": "derived",
-  "digest": "sha256:d0fb3603e0599949e716b8a4e06d39a810c1ddad18ebd445070909010017c166",
+  "digest": "sha256:3630d17b7f925c0253ba0cd45a4eaec44b582a771f99081543b534f7b604b06a",
   "entryDigest": "sha256:5737ae1fea4e6f2b1f9c5813b8b87e3de63e6092f1840d7f485c30f66a1b7dbd",
   "format": "component-contract/v1",
   "frameworks": {
@@ -16,7 +16,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:626617cdd85a19a77cf14190624664d7a467dd6f0f40f5f65353573909b5cc97",
+        "declarationDigest": "sha256:64546b2024c74a86f6130b50ce7b9a78153ee80b41ce7d6c2ec7a2ec1ae21459",
         "declarationPath": "packages/components-angular/dist/StatusMatrixTimeline.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "StatusMatrixTimelineProps",
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:46f3c2eb39b56f373b1d3b28c5ae656aa90cac11a6dcd5b4ed1a3b37697fb176",
+        "declarationDigest": "sha256:47c3928bdb8288d73aa4e8b4b7c4ce0d76847a46078ffcec61086d195358c6c8",
         "declarationPath": "packages/components-react/dist/StatusMatrixTimeline.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "StatusMatrixTimelineProps",

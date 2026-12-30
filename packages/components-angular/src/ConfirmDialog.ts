@@ -21,20 +21,20 @@ export type ConfirmDialogProps = {
   standalone: true,
   imports: [Button, Icon, Modal],
   template: `
-    <st-modal [open]="open" [title]="title.trim() || 'Modal'" class="st-confirm-dialog" [closeLabel]="copy.close"
+    <st-modal [open]="open" [title]="(title || '').trim() || 'Modal'" class="st-confirm-dialog" [closeLabel]="copy.close"
       [closeOnOutsideClick]="true" [lockScroll]="true" [preventDismiss]="busy" [keepCloseFocusable]="true" (close)="cancel.emit()">
       <div #content class="st-confirm-dialog__content">
         @if (icon) {
           <div class="st-confirm-dialog__icon" aria-hidden="true"><st-icon [name]="icon" [size]="32"></st-icon></div>
         }
-        <h2 class="st-confirm-dialog__title">{{ title }}</h2>
+        <div class="st-confirm-dialog__title" aria-hidden="true">{{ title }}</div>
         <div class="st-confirm-dialog__message"><ng-content></ng-content></div>
         <div class="st-confirm-dialog__status" role="status">{{ busy ? copy.busy : "" }}</div>
         <div class="st-confirm-dialog__error" role="alert">{{ error }}</div>
         <div class="st-confirm-dialog__actions">
           <st-button [variant]="tone === 'danger' ? 'danger' : 'primary'" [aria-disabled]="busy || undefined"
             [attr.data-st-modal-initial-focus]="tone === 'danger' ? null : ''"
-            (click)="requestConfirm()">{{ copy.confirm }}</st-button>
+            (click)="requestConfirm($event)">{{ copy.confirm }}</st-button>
           <st-button variant="secondary" [aria-disabled]="busy || undefined"
             [attr.data-st-modal-initial-focus]="tone === 'danger' ? '' : null"
             (click)="requestCancel()">{{ copy.cancel }}</st-button>
@@ -46,8 +46,8 @@ export type ConfirmDialogProps = {
 export class ConfirmDialog implements ConfirmDialogProps {
   static readonly stComponentName = "ConfirmDialog";
 
-  @Input({ required: true }) open = false;
-  @Input({ required: true }) title = "";
+  @Input({ required: true }) open!: boolean;
+  @Input({ required: true }) title!: string;
   @Input() icon?: IconName;
   @Input() tone: "default" | "danger" = "default";
   @Input() busy = false;
@@ -61,11 +61,11 @@ export class ConfirmDialog implements ConfirmDialogProps {
   private readonly dialogState = createConfirmDialogState();
 
   ngAfterViewChecked(): void {
-    this.dialogState.update(this.open, this.busy, this.error, this.content?.nativeElement);
+    this.dialogState.update(this.open, this.busy, this.content?.nativeElement);
   }
 
-  requestConfirm(): void {
-    if (!this.busy) this.dialogState.confirm(() => this.confirm.emit());
+  requestConfirm(event: MouseEvent): void {
+    if (!this.busy) this.dialogState.confirm(event.detail, () => this.confirm.emit());
   }
 
   requestCancel(): void {

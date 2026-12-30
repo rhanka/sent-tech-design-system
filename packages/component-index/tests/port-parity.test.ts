@@ -69,7 +69,7 @@ describe("React, Preact and Angular public parity", () => {
           export type ProbeProps = {
             lock?: boolean;
             onToggle?: (open: boolean) => void;
-            onChange?: (value: string) => void;
+            onChange: (value: string) => void;
             onSelect?: (id: string, index?: number) => void;
           };
           const forwardRef = (render: (props: ProbeProps) => void) => render;
