@@ -9,5 +9,5 @@ it("implements the controlled confirmation contract", async () => {
   const view = render(<div />);
   await assertConfirmDialog(state => {
     view.rerender(<ConfirmDialog {...state}>The contact moves to the archive.</ConfirmDialog>);
-  });
+  }, "preact");
 });

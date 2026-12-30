@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { computeAccessibleName } from "dom-accessibility-api";
 
 /**
@@ -6,7 +9,15 @@ import { computeAccessibleName } from "dom-accessibility-api";
  * The driver accepts the shared state and translates callbacks and body content
  * to the framework's public API.
  */
-export async function assertConfirmDialog(render) {
+export async function assertConfirmDialog(render, framework) {
+  const stylePath = framework === "svelte" ? "lib/ConfirmDialog.svelte" : "styles.css";
+  const sourcePath = resolve(dirname(fileURLToPath(import.meta.url)), `../packages/components-${framework}/src`, stylePath);
+  const source = readFileSync(sourcePath, "utf8");
+  // Load the title rule explicitly because the test runners can stub stylesheet imports.
+  const titleRule = source.match(/\.st-confirm-dialog\s*>\s*\.st-modal__header\s+\.st-modal__title\)?\s*\{([^}]+)\}/);
+  assert.ok(titleRule, "The ConfirmDialog title rule exists");
+  const stylesheet = document.createElement("style");
+  stylesheet.textContent = `.st-confirm-dialog > .st-modal__header .st-modal__title {${titleRule[1]}}`;
   let confirmed = 0;
   let cancelled = 0;
   const controls = {
@@ -19,6 +30,12 @@ export async function assertConfirmDialog(render) {
   opener.focus();
   const dialog = () => document.querySelector(".st-modal.st-confirm-dialog");
   const buttons = () => [...dialog().querySelectorAll(".st-confirm-dialog__actions button")];
+  const assertName = expected => {
+    assert.equal(computeAccessibleName(dialog()), expected);
+    const title = dialog().querySelector(".st-modal__title");
+    assert.equal(title?.textContent.trim(), expected);
+    assert.notEqual(getComputedStyle(title).display, "none");
+  };
   const clickConfirm = detail => buttons()[0].dispatchEvent(new MouseEvent("click", { bubbles: true, detail }));
   const escape = () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   const backdrop = () => dialog().parentElement.click();
@@ -27,15 +44,17 @@ export async function assertConfirmDialog(render) {
   const overflow = document.body.style.overflow;
 
   try {
+    document.head.append(stylesheet);
+    assert.equal(stylesheet.sheet?.cssRules.length, 1);
     await render({ ...base, locale: "fr-CA" });
-    assert.equal(computeAccessibleName(dialog()), base.title);
+    assertName(base.title);
     assert.equal(dialog().querySelector(".st-confirm-dialog__message").textContent.trim(), "The contact moves to the archive.");
     assert.deepEqual(buttons().map(button => button.textContent.trim()), ["Valider", "Annuler"]);
     assert.ok(buttons().every(button => button.type === "button" && !button.firstElementChild));
     assert.equal(document.activeElement, buttons()[0]);
     assert.equal(document.body.style.overflow, "hidden");
     await render({ ...base, title: "" });
-    assert.equal(computeAccessibleName(dialog()), "Modal");
+    assertName("Modal");
     await render({ ...base, locale: "fr-CA" });
     buttons()[0].click();
     buttons()[0].click();
@@ -81,7 +100,7 @@ export async function assertConfirmDialog(render) {
     assert.ok([...buttons(), close()].every(button => !button.disabled && button.getAttribute("aria-disabled") === "true"));
 
     await render({ ...danger, busy: true, error: "Network failed." });
-    assert.equal(computeAccessibleName(dialog()), base.title);
+    assertName(base.title);
     assert.equal(dialog().querySelector('[role="alert"]').textContent.trim(), "Network failed.");
     assert.equal(document.activeElement, confirm);
     [...buttons(), close()].forEach(button => button.click());
@@ -110,12 +129,46 @@ export async function assertConfirmDialog(render) {
     confirm.click();
     assert.equal(confirmed, 7);
 
+    confirm.focus();
+    for (const key of ["Enter", " "]) {
+      const before = confirmed;
+      const dispatchKey = (type, repeat = false) => confirm.dispatchEvent(
+        new KeyboardEvent(type, { key, repeat, bubbles: true, cancelable: true }),
+      );
+      // jsdom dispatches the events but does not perform native button activation.
+      const press = async () => {
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.ok(dispatchKey("keydown"));
+        if (key === "Enter") clickConfirm(0);
+      };
+      const release = () => {
+        assert.ok(dispatchKey("keyup"));
+        if (key === " ") clickConfirm(0);
+      };
+      await press();
+      const repeated = [];
+      for (let i = 0; i < 2; i++) {
+        await new Promise(resolve => setTimeout(resolve, 0));
+        const allowed = dispatchKey("keydown", true);
+        if (key === "Enter" && allowed) clickConfirm(0);
+        repeated.push(allowed);
+      }
+      release();
+      assert.equal(confirmed, before + 1, `Holding ${JSON.stringify(key)} confirms once`);
+      assert.deepEqual(repeated, [false, false], `Repeated ${JSON.stringify(key)} keydowns are cancelled`);
+
+      await press();
+      release();
+      assert.equal(confirmed, before + 2, `A fresh ${JSON.stringify(key)} press confirms again`);
+    }
+
     for (const dismiss of [escape, backdrop, () => dialog().querySelector(".st-modal__close").click(), () => buttons()[1].click()]) {
       const before = cancelled;
       dismiss();
       assert.equal(cancelled, before + 1);
     }
   } finally {
+    stylesheet.remove();
     await render({ ...base, open: false });
     opener.remove();
   }

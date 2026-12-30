@@ -9,4 +9,7 @@ type DialogState = {
   onCancel: () => void;
 };
 
-export function assertConfirmDialog(render: (state: DialogState) => void | Promise<void>): Promise<void>;
+export function assertConfirmDialog(
+  render: (state: DialogState) => void | Promise<void>,
+  framework: "angular" | "preact" | "react" | "svelte" | "vue",
+): Promise<void>;
