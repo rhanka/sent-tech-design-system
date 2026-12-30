@@ -184,18 +184,6 @@
 
     {#if hasSecondaryBar}
       <div class="st-surveyNav__secondary">
-        {#if leaveLabel}
-          <Button
-            variant="ghost"
-            size="lg"
-            type="button"
-            disabled={submitting}
-            class="st-surveyNav__btn st-surveyNav__btn--leave"
-            onclick={() => onleave?.()}
-          >
-            {leaveLabel}
-          </Button>
-        {/if}
         {#if allowPartialSubmit}
           <Button
             variant="secondary"
@@ -206,6 +194,18 @@
             onclick={openPartialConfirm}
           >
             {resolvedPartialLabel}
+          </Button>
+        {/if}
+        {#if leaveLabel}
+          <Button
+            variant="ghost"
+            size="lg"
+            type="button"
+            disabled={submitting}
+            class="st-surveyNav__btn st-surveyNav__btn--leave"
+            onclick={() => onleave?.()}
+          >
+            {leaveLabel}
           </Button>
         {/if}
       </div>
@@ -225,15 +225,6 @@
     {#snippet footer()}
       <div class="st-surveyNav__modalFooter">
         <Button
-          variant="secondary"
-          size="lg"
-          type="button"
-          class="st-surveyNav__modalBtn"
-          onclick={cancelPartialConfirm}
-        >
-          {partialCancelLabel}
-        </Button>
-        <Button
           variant="primary"
           size="lg"
           type="button"
@@ -242,6 +233,15 @@
           onclick={confirmPartialSubmit}
         >
           {partialConfirmLabel}
+        </Button>
+        <Button
+          variant="secondary"
+          size="lg"
+          type="button"
+          class="st-surveyNav__modalBtn"
+          onclick={cancelPartialConfirm}
+        >
+          {partialCancelLabel}
         </Button>
       </div>
     {/snippet}

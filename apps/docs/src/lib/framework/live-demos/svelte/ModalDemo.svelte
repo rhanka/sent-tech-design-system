@@ -15,12 +15,12 @@
 
 <div class="ld-row">
   <Button aria-label={fr("Ouvrir le dialogue", "Open dialog")} onclick={() => (confirmOpen = true)}>{fr("Ouvrir", "Open dialog")}</Button>
-  <Button variant="secondary" onclick={() => (footerOpen = true)}>{fr("Voir les choix", "Show actions")}</Button>
+  <Button variant="secondary" onclick={() => (footerOpen = true)}>{fr("Voir le statut", "Show status")}</Button>
 
   <Modal
     open={confirmOpen}
-    title={fr("Confirmer l'action", "Confirm action")}
-    description={fr("Cette action recompile le thème du tenant.", "This action recompiles the tenant theme.")}
+    title={fr("Aperçu du thème", "Theme preview")}
+    description={fr("Le thème est disponible en aperçu.", "The theme is available to preview.")}
     closeLabel={fr("Fermer", "Close")}
     onclose={() => (confirmOpen = false)}
   >
@@ -29,15 +29,14 @@
 
   <Modal
     open={footerOpen}
-    title={fr("Publier le tenant", "Publish tenant")}
-    description={fr("Les changements seront visibles immédiatement.", "Changes will be visible immediately.")}
+    title={fr("Statut du thème", "Theme status")}
+    description={fr("Le thème est à jour.", "The theme is up to date.")}
     closeLabel={fr("Fermer", "Close")}
     onclose={() => (footerOpen = false)}
   >
-    <p>{fr("Vérifiez la configuration avant de publier.", "Review the configuration before publishing.")}</p>
+    <p>{fr("La configuration actuelle est active.", "The current configuration is active.")}</p>
     {#snippet footer()}
-      <Button variant="secondary" onclick={() => (footerOpen = false)}>{fr("Annuler", "Cancel")}</Button>
-      <Button onclick={() => (footerOpen = false)}>{fr("Publier", "Publish")}</Button>
+      <Button onclick={() => (footerOpen = false)}>{fr("Fermer", "Close")}</Button>
     {/snippet}
   </Modal>
 </div>

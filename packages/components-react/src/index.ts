@@ -272,6 +272,8 @@ export type { MessageActionsProps, MessageAction, MessageActionVariant } from ".
 export { MessageStatusBadge } from "./MessageStatusBadge.js";
 export type { MessageStatusBadgeProps } from "./MessageStatusBadge.js";
 export { Modal } from "./Modal.js";
+export { ConfirmDialog } from "./ConfirmDialog.js";
+export type { ConfirmDialogProps } from "./ConfirmDialog.js";
 export type { ModalProps } from "./Modal.js";
 export { MultiSelect } from "./MultiSelect.js";
 export type { MultiSelectProps, MultiSelectOption } from "./MultiSelect.js";

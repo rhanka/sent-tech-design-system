@@ -6191,6 +6191,72 @@ button.st-appChrome__drawerLink {
   opacity: 0.5;
 }
 
+/* --- ConfirmDialog: packages/components-svelte/src/lib/ConfirmDialog.svelte --- */
+.st-modal.st-confirm-dialog {
+  box-sizing: border-box;
+  gap: 0;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 28rem;
+  overflow-wrap: anywhere;
+}
+
+.st-confirm-dialog > .st-modal__header {
+  justify-content: flex-end;
+}
+
+.st-confirm-dialog > .st-modal__header .st-modal__title,
+.st-confirm-dialog > .st-modal__footer:empty {
+  display: none;
+}
+
+.st-confirm-dialog > .st-modal__header .st-modal__close {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.st-confirm-dialog__content {
+  display: grid;
+  text-align: center;
+}
+
+.st-confirm-dialog__icon {
+  display: flex;
+  justify-content: center;
+}
+
+.st-confirm-dialog__title {
+  font-size: 1.25rem;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.st-confirm-dialog__error {
+  color: var(--st-semantic-feedback-error, var(--st-semantic-text-primary));
+}
+
+.st-confirm-dialog__icon,
+.st-confirm-dialog__title,
+.st-confirm-dialog__message,
+.st-confirm-dialog__status:not(:empty),
+.st-confirm-dialog__error:not(:empty) {
+  margin-bottom: var(--st-spacing-3, 0.75rem);
+}
+
+.st-confirm-dialog__actions {
+  direction: ltr;
+  display: grid;
+  gap: var(--st-spacing-2, 0.5rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.st-confirm-dialog__actions .st-button {
+  box-sizing: border-box;
+  min-height: 44px;
+  min-width: 44px;
+  text-transform: none;
+  width: 100%;
+}
+
 /* --- Container: packages/components-svelte/src/lib/Container.svelte --- */
 .st-container {
   box-sizing: border-box;

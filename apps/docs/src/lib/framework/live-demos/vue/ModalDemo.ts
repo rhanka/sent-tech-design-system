@@ -34,16 +34,16 @@ export function createModalDemo(Vue: VueModule, ds: DsVue, fr: boolean): unknown
           h(
             Button as never,
             { variant: "secondary", onClick: () => (footerOpen.value = true) },
-            { default: () => tr("Voir les choix", "Show actions") }
+            { default: () => tr("Voir le statut", "Show status") }
           ),
           h(
             Modal as never,
             {
               open: confirmOpen.value,
-              title: tr("Confirmer l'action", "Confirm action"),
+              title: tr("Aperçu du thème", "Theme preview"),
               description: tr(
-                "Cette action recompile le thème du tenant.",
-                "This action recompiles the tenant theme."
+                "Le thème est disponible en aperçu.",
+                "The theme is available to preview."
               ),
               onClose: () => (confirmOpen.value = false)
             },
@@ -62,10 +62,10 @@ export function createModalDemo(Vue: VueModule, ds: DsVue, fr: boolean): unknown
             Modal as never,
             {
               open: footerOpen.value,
-              title: tr("Publier le tenant", "Publish tenant"),
+              title: tr("Statut du thème", "Theme status"),
               description: tr(
-                "Les changements seront visibles immédiatement.",
-                "Changes will be visible immediately."
+                "Le thème est à jour.",
+                "The theme is up to date."
               ),
               onClose: () => (footerOpen.value = false)
             },
@@ -74,22 +74,15 @@ export function createModalDemo(Vue: VueModule, ds: DsVue, fr: boolean): unknown
                 h(
                   "p",
                   tr(
-                    "Vérifiez la configuration avant de publier.",
-                    "Review the configuration before publishing."
+                    "La configuration actuelle est active.",
+                    "The current configuration is active."
                   )
                 ),
-              footer: () => [
-                h(
-                  Button as never,
-                  { variant: "secondary", onClick: () => (footerOpen.value = false) },
-                  { default: () => tr("Annuler", "Cancel") }
-                ),
-                h(
-                  Button as never,
-                  { onClick: () => (footerOpen.value = false) },
-                  { default: () => tr("Publier", "Publish") }
-                )
-              ]
+              footer: () => h(
+                Button as never,
+                { onClick: () => (footerOpen.value = false) },
+                { default: () => tr("Fermer", "Close") }
+              )
             }
           )
         ]);

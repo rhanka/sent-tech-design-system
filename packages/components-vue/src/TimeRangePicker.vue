@@ -526,8 +526,8 @@ const popoverClass = computed(() => classNames(
           </div>
           <p v-if="draftError" class="st-timeRangePicker__error" role="alert">{{ draftError }}</p>
           <div class="st-timeRangePicker__actions">
-            <Button type="button" variant="ghost" :size="props.size" @click="onCancel">{{ cancelLabel }}</Button>
             <Button type="button" variant="primary" :size="props.size" :disabled="!draftValid" @click="onApply">{{ applyLabel }}</Button>
+            <Button type="button" variant="ghost" :size="props.size" @click="onCancel">{{ cancelLabel }}</Button>
           </div>
         </div>
       </div>

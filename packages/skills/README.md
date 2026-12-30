@@ -4,6 +4,16 @@ Moteur maison Sent Tech de lint de design-system, versionnée comme workspace np
 L’objectif est d’offrir une vérification déterministe des anti-patterns principaux d’`impeccable`,
 avec des règles alignées tokens DS et des erreurs orientées action.
 
+## Confirmation and dismissal
+
+Put the positive action on the left and the negative action on the right. Use
+ConfirmDialog for a confirmation. Its buttons read “Valider” and “Annuler” in
+French, and “Confirm” and “Cancel” in English. The design system owns the order
+and wording. Both labels are plain text, with one word per button and no icons.
+Explain the consequence in the dialog body. A plain message uses a single
+“Fermer” button (“Close” in English). This rule does not apply to Back and Next
+in a wizard.
+
 ## Installation
 
 ```bash

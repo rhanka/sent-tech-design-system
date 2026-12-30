@@ -135,6 +135,20 @@ jobs:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
           DOSSIER_ARTIFACTS: ${{ runner.temp }}/diagram-first-paint/decision-dossier
         run: npm run test:browser:decision-dossier -w @sentropic/design-system-svelte
+      - name: ConfirmDialog public type contract
+        run: nice -n 19 node_modules/.bin/tsc --strict --noEmit --skipLibCheck --module NodeNext --target ES2022 packages/components-svelte/tests/packaging/confirm-dialog.types.ts
+      - name: ConfirmDialog (320, 390 and 1440 px, light and dark)
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+          CONFIRM_DIALOG_ARTIFACTS: ${{ runner.temp }}/confirm-dialog
+        run: nice -n 19 node packages/components-svelte/tests/browser/confirm-dialog.browser.test.mjs
+      - name: Upload ConfirmDialog captures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: confirm-dialog-captures
+          path: ${{ runner.temp }}/confirm-dialog
+          if-no-files-found: warn
       - name: Pane signs (Svelte and Vue, 390 px, light and dark)
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}

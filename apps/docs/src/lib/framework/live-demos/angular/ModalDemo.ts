@@ -25,16 +25,16 @@ export function createModalDemoNodes(
         {
           comp: "Button",
           props: { variant: "secondary", onClick: () => setState({ footerOpen: true }) },
-          children: [tr("Voir les choix", "Show actions")]
+          children: [tr("Voir le statut", "Show status")]
         },
         {
           comp: "Modal",
           props: {
             open: state.confirmOpen,
-            title: tr("Confirmer l'action", "Confirm action"),
+            title: tr("Aperçu du thème", "Theme preview"),
             description: tr(
-              "Cette action recompile le thème du tenant.",
-              "This action recompiles the tenant theme."
+              "Le thème est disponible en aperçu.",
+              "The theme is available to preview."
             ),
             onClose: () => setState({ confirmOpen: false })
           },
@@ -54,10 +54,10 @@ export function createModalDemoNodes(
           comp: "Modal",
           props: {
             open: state.footerOpen,
-            title: tr("Publier le tenant", "Publish tenant"),
+            title: tr("Statut du thème", "Theme status"),
             description: tr(
-              "Les changements seront visibles immédiatement.",
-              "Changes will be visible immediately."
+              "Le thème est à jour.",
+              "The theme is up to date."
             ),
             onClose: () => setState({ footerOpen: false })
           },
@@ -66,8 +66,8 @@ export function createModalDemoNodes(
               el: "p",
               children: [
                 tr(
-                  "Vérifiez la configuration avant de publier.",
-                  "Review the configuration before publishing."
+                  "La configuration actuelle est active.",
+                  "The current configuration is active."
                 )
               ]
             }

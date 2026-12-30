@@ -3,6 +3,8 @@ export type { ButtonProps, ButtonSize, ButtonVariant } from "./Button.js";
 export { Input } from "./Input.js";
 export type { InputProps, InputSize } from "./Input.js";
 export { Modal } from "./Modal.js";
+export { ConfirmDialog } from "./ConfirmDialog.js";
+export type { ConfirmDialogProps } from "./ConfirmDialog.js";
 export type { ModalProps } from "./Modal.js";
 export { Tabs } from "./Tabs.js";
 export type { TabsProps, TabItem } from "./Tabs.js";

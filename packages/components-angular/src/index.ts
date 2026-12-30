@@ -301,6 +301,8 @@ export type { MenuPopoverPlacement, MenuPopoverAlign, MenuPopoverProps } from ".
 export { MenuTriggerButton } from "./MenuTriggerButton.js";
 export type { MenuTriggerButtonSize, MenuTriggerButtonVariant, MenuTriggerButtonProps } from "./MenuTriggerButton.js";
 export { Modal } from "./Modal.js";
+export { ConfirmDialog } from "./ConfirmDialog.js";
+export type { ConfirmDialogProps } from "./ConfirmDialog.js";
 export type { ModalProps } from "./Modal.js";
 export { Notification } from "./Notification.js";
 export type { NotificationTone, NotificationProps } from "./Notification.js";

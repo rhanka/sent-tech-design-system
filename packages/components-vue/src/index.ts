@@ -181,6 +181,8 @@ export type { MenuPopoverProps, MenuPopoverPlacement, MenuPopoverSubmenuSide } f
 export { default as MenuTriggerButton } from "./MenuTriggerButton.vue";
 export type { MenuTriggerButtonProps } from "./MenuTriggerButton.vue";
 export { default as Modal } from "./Modal.vue";
+export { default as ConfirmDialog } from "./ConfirmDialog.vue";
+export type { ConfirmDialogProps } from "./ConfirmDialog.vue";
 export type { ModalProps } from "./Modal.vue";
 export { default as MultiSelect } from "./MultiSelect.vue";
 export type { MultiSelectProps, MultiSelectOption, MultiSelectSize } from "./MultiSelect.vue";

@@ -685,6 +685,17 @@ export const COMPONENTS: ComponentEntry[] = [
 
   // Overlays
   {
+    name: "ConfirmDialog",
+    slug: "confirm-dialog",
+    status: "documented",
+    category: "overlay",
+    groupSlug: "confirm-dialog",
+    description: {
+      fr: "Dialogue de confirmation avec actions bilingues.",
+      en: "Confirmation dialog with bilingual actions."
+    }
+  },
+  {
     name: "Drawer",
     slug: "drawer",
     status: "documented",
