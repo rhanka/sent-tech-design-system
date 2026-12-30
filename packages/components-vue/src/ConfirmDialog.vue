@@ -17,6 +17,7 @@ export type ConfirmDialogProps = {
   locale?: string;
 };
 
+/** @attrs none The confirmation surface accepts only the documented dialog inputs. */
 defineOptions({ name: 'ConfirmDialog', inheritAttrs: false });
 const props = defineProps<ConfirmDialogProps>();
 const emit = defineEmits<{ confirm: []; cancel: [] }>();
