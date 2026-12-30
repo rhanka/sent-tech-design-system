@@ -1,7 +1,7 @@
 {
   "componentId": "treegraph-chart",
   "contractSource": "derived",
-  "digest": "sha256:cb2f76217452eca5cd68e57eee6dd98bcb72e27a0e4e60d6ba484c91521a1f30",
+  "digest": "sha256:6ffadf9fc98653e2ce7e20633779dba2c2d5c0f76b7fa7a972552e9953ee22fa",
   "entryDigest": "sha256:9b2555b68b725e30829ac2e17935fb2ecd60979cdd1f6ada7ffe5f32b62f314d",
   "format": "component-contract/v1",
   "frameworks": {
@@ -166,7 +166,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:2884f7446f1c9d7cce064d0eab194ba4a1a9614c4e2a5d71bcd9fc5e7ba71d42",
+        "declarationDigest": "sha256:70cc3e5119197faba6252e6ed09e34df830a2def7ca68d10da4cd6c698820c0e",
         "declarationPath": "packages/components-react/dist/TreegraphChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TreegraphChartProps",
@@ -336,7 +336,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:822515a484ffe0a23cd08867b5346037654e074ff803f95c6f983bf89b5cff0c",
+        "declarationDigest": "sha256:1ef89bdf28390d04e204f403cbb7b562aeadde9019eedeea70ba653c7c8bcafc",
         "declarationPath": "packages/components-vue/dist/TreegraphChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TreegraphChartProps",

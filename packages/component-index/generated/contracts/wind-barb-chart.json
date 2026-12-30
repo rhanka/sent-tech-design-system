@@ -1,7 +1,7 @@
 {
   "componentId": "wind-barb-chart",
   "contractSource": "derived",
-  "digest": "sha256:06ca5eb6063c592cf1bf495ed31dee20696a5dc6f1318b4a77c24150e513663d",
+  "digest": "sha256:e28f040159b3ae7112165c67918482c8c91c0cdbf79db6dfa5499ec34007bf61",
   "entryDigest": "sha256:4f62998db5309ff6cc84522f856fc455e949fddf9bd8b2d55e1f75cd64303f4b",
   "format": "component-contract/v1",
   "frameworks": {
@@ -145,7 +145,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:47fd517af19571a1e5771e65f8f676ca8eb5edd6cb4be9ae92f93ebbf47e5d30",
+        "declarationDigest": "sha256:e9687d4d14a8f4d142661d2ec78697c507284a7ce149c566fb67fb5a35ba334c",
         "declarationPath": "packages/components-react/dist/WindBarbChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "WindBarbChartProps",
@@ -296,7 +296,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:e4cfd8a6c29825f2f6d1b27aa6b48efbda0a9a6dffc6e82c194f019475f02e87",
+        "declarationDigest": "sha256:b92a3b2c7827adb2c9fd4d7fe9b1c932b1ad4e53e85a1d7e74f87b7468a67ab4",
         "declarationPath": "packages/components-vue/dist/WindBarbChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "WindBarbChartProps",

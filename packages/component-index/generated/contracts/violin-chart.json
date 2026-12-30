@@ -1,7 +1,7 @@
 {
   "componentId": "violin-chart",
   "contractSource": "derived",
-  "digest": "sha256:f6e230b5dbeaf9cf028be208c11f0b140fc9abcc28476666840185bb2c7144f0",
+  "digest": "sha256:006ca286e8f2fb746ee90c9e66a456aa4f5d1b9b09cd1758af2c0e8753eaf420",
   "entryDigest": "sha256:0ed064b1299642cde94fb7eb00c04d6843ddd7a046139704bdc644b40805f26a",
   "format": "component-contract/v1",
   "frameworks": {
@@ -171,7 +171,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:559c03eb0aba2ca9c6638501e27c9f38a687219e662a87edb6abe60dc9ce5181",
+        "declarationDigest": "sha256:ff6781426832a8ae28dffd75a50354274bbdc8874261c8e543610228dbef1ac1",
         "declarationPath": "packages/components-react/dist/ViolinChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ViolinChartProps",
@@ -346,7 +346,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:26902deef84a7bd58f131e69c2f61b82092598920bf7c9b2c7e3957cad2d56b8",
+        "declarationDigest": "sha256:7f6089eb7047982e89dd8b632230430a19f5f013aae16afafd3a67f9e4ccd685",
         "declarationPath": "packages/components-vue/dist/ViolinChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ViolinChartProps",
