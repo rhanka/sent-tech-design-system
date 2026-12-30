@@ -114,6 +114,10 @@ st-diagram-view { display: block; min-width: 0 }
   grid-column: 1 / -1;
   min-width: 0;
 }
+.st-diagramView:has(.st-diagramView-edit) > .st-diagramView-legend:has(> [data-type-key]) {
+  grid-column: 1;
+  min-width: 0;
+}
 .st-diagramView:has(.st-diagramView-edit) > .st-diagramView-stage {
   grid-row: 3;
   --st-view-zoom-height: 48vh;

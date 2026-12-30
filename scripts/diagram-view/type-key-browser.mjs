@@ -61,8 +61,11 @@ try {
   const page = await browser.newPage({ reducedMotion: "reduce" });
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
   await page.goto(pathToFileURL(resolve(bundleDir, host + ".html")).href);
   await page.waitForFunction(() => !!window.testView);
+  const readerCases = await page.evaluate(() => window.testView.sweep(true));
+  console.log(`${host} ${readerCases} reader SVG comparisons passed`);
   await captureTypeKey(page, host, out);
   assert.deepEqual(errors, []);
 } finally {

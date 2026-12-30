@@ -40,7 +40,7 @@ export interface ViewPlan {
   /** Scale of the world at 100%. Width and height below remain in world units. */
   readonly maxDisplayScale: number;
   readonly commands: readonly { readonly layout: "file" | "workflow"; readonly label: string }[];
-  /** Narrow frames keep the key in CSS pixels, outside the scroll surface. */
+  /** The type key and narrow colour legends use CSS pixels outside the scroll surface. */
   readonly legend?: { readonly title: string; readonly root: Shape; readonly typeKey?: true; readonly viewportWidth?: number | undefined };
   readonly root: Shape; readonly width: number; readonly height: number; readonly containers: readonly string[]; readonly facts: SceneFacts }
 
@@ -260,8 +260,10 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   // ---- paint
   const visibleTypes = options.typeKey && new Set<string>();
   const paintCard = (item: Card, cardPlan: CardPlan, rect: Rect, toggle?: ReturnType<typeof toggleFor>) => {
-    const type = cardPlan.glyph?.attrs["data-archimate-type"];
-    if (visibleTypes && !collapsed.has(item.id) && typeof type === "string") visibleTypes.add(type);
+    if (visibleTypes && !collapsed.has(item.id)) {
+      const type = cardPlan.glyph?.attrs["data-archimate-type"];
+      if (typeof type === "string") visibleTypes.add(type);
+    }
     return cardShape(cardPlan, rect, item.id, options.prefix, toggle);
   };
   const nested = (item: Card) => parentsOf(item.id).length;

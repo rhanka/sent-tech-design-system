@@ -18,11 +18,14 @@ export function gardenTypeKey(locale: string): Graph {
         marker: { kind: "archimate", name: "business-process" } },
       { id: "schedule", type: "application-process", title: fr ? "Planification" : "Scheduling",
         marker: { kind: "archimate", name: "application-process" } },
+      { id: "notes", type: "note", title: fr ? "Carnet de terrain" : "Field notes",
+        marker: { kind: "icon", name: "base" } },
     ],
     links: [
       { id: "checks", from: "keeper", to: "water", type: "association", label: fr ? "Vérifie" : "Checks" },
       { id: "records", from: "water", to: "logs", type: "flow", label: fr ? "Consigne" : "Logs" },
       { id: "plans", from: "schedule", to: "harvest", type: "flow", label: fr ? "Planifie" : "Plans" },
+      { id: "observes", from: "keeper", to: "notes", type: "association", label: fr ? "Note" : "Notes" },
     ],
     legend: [{ label: fr ? "Suivi quotidien" : "Daily monitoring", tone: "blue" }],
   };
