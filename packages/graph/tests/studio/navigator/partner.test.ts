@@ -178,3 +178,14 @@ test("evidence referenced only by removed objects is indistinguishable from miss
     await assert.rejects(source.passage(id), codeIs("not-found"));
   }
 });
+
+test("a private contested alternative removes the whole link in both directions", () => {
+  const original = createGarden();
+  const hub = original.data.objects.find(object => object.head.id === original.hub)!;
+  const link = hub.groups.flatMap(group => group.links).find(link => link.state === "contested")!;
+  assert.ok(link.others && link.others.length === 2);
+  link.others[1]!.value = original.privateObjects[0]!.id;
+  const exported = cutGarden(original, "partner");
+  assert.ok(exported.data.objects.every(object =>
+    object.groups.every(group => group.links.every(other => other.id !== link.id))));
+});

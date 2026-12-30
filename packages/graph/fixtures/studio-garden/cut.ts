@@ -19,6 +19,21 @@ export function cutGarden(
     .flatMap(object => object.groups.flatMap(group => group.links.map(link => link.id))));
   const allowedObjects = new Set(data.objects.map(object => object.head.id).filter(id => !deniedObjects.has(id)));
 
+  function canReceiveLinkValue(assertion: LocalAssertion<string>): boolean {
+    return (assertion.value === null || allowedObjects.has(assertion.value))
+      && !assertion.computed?.inputs.some(id => !allowedObjects.has(id))
+      && (assertion.others?.every(canReceiveLinkValue) ?? true);
+  }
+  for (const object of data.objects) {
+    for (const group of object.groups) {
+      for (const link of group.links) {
+        if ((link.endpoint !== undefined && !allowedObjects.has(link.endpoint))
+          || !canReceiveLinkValue(link)
+          || (link.state === "contested" && (link.others?.length ?? 0) < 2)) deniedLinks.add(link.id);
+      }
+    }
+  }
+
   function canReceiveValue(value: unknown): boolean {
     return typeof value !== "object" || value === null || !("object" in value)
       || (typeof value.object === "string" && allowedObjects.has(value.object));
@@ -65,10 +80,9 @@ export function cutGarden(
     for (const [key, field] of Object.entries(object.fields)) object.fields[key] = cutField(field);
     for (const group of object.groups) {
       group.links = group.links.flatMap((link): LocalLink[] => {
-        const endpoint = link.value ?? link.endpoint;
-        if (deniedLinks.has(link.id) || (endpoint != null && !allowedObjects.has(endpoint))) return [];
+        if (deniedLinks.has(link.id)) return [];
         const allowed = cutAssertion(link, id => id === null || allowedObjects.has(id));
-        return [{ ...(allowed ?? unknown()), id: link.id }];
+        return allowed ? [allowed] : [];
       });
     }
     object.groups = object.groups.filter(group => group.links.length > 0);
