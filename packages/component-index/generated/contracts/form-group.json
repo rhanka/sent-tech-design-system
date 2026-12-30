@@ -1,7 +1,7 @@
 {
   "componentId": "form-group",
   "contractSource": "derived",
-  "digest": "sha256:d777274730ea715619b499473f3df279e682e83e845e626c3ffe10924d53d801",
+  "digest": "sha256:dbe5d43e2e619187b2c04232272d05dc51b3db832bc6c17ade1ea0afe52f5f8d",
   "entryDigest": "sha256:b3362d254f2e3ef54af1151ece162e527ffac584dcae1015e73024fe4e7e5495",
   "format": "component-contract/v1",
   "frameworks": {
@@ -88,7 +88,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:450e097d98be3ecb2dd7f4903085d69777eaa5898bf8801e766e9fe49b042a88",
+        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "FormGroupProps",
@@ -199,7 +199,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:fda6ff100dac54a643cf3d0b2eeca03e30fabb5981f3952d924aa3dfe74168a4",
+        "declarationDigest": "sha256:72db82291860914cf774541ba4ab0a312b72ef4db131fe7797c2c658d2e30bd9",
         "declarationPath": "packages/components-vue/dist/FormGroup.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "FormGroupProps",

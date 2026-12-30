@@ -1,7 +1,7 @@
 {
   "componentId": "hlc-chart",
   "contractSource": "derived",
-  "digest": "sha256:072b381b874eb4265eedeb977eb4b38294b9aee6c2b0034437b04a661b508dee",
+  "digest": "sha256:3c13f6f33660f92be7588826a1a105c741d3d0367138fc193e991963df49c3d7",
   "entryDigest": "sha256:756abf23e10af5e74b32aee86e222371e7d777c2864e042edc6397fabdd7e22f",
   "format": "component-contract/v1",
   "frameworks": {
@@ -145,7 +145,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:0f025f684d6374cad2f3032b28b72e22b54ff828883e37150a9f5f4a8da558ac",
+        "declarationDigest": "sha256:0a0286e52caabf6a1de6eb7806839c063023b73f76a022202466a826776eacc3",
         "declarationPath": "packages/components-react/dist/HLCChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "HLCChartProps",
@@ -294,7 +294,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:61490f1f53b8f0e72746e7467f9924e0ab69045002e0c7323ab3da37f7cafb21",
+        "declarationDigest": "sha256:295a212a6f88119c67cc85cf7d9723d0ce78f7adc1aef9b475d75ec6a28e4d67",
         "declarationPath": "packages/components-vue/dist/HLCChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HLCChartProps",
