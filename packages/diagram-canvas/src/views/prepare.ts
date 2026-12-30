@@ -5,11 +5,11 @@ import { STEP } from "./stepTypes.js";
 import { validate } from "./limits.js";
 import { projectGraph, type DocumentSource } from "./project.js";
 import { planScene, type ViewPlan } from "./scene.js";
-import type { Graph, Layout, NotationAdapter, Shape } from "./model.js";
+import type { Graph, Layout, LayoutInput, LayoutPlan, NotationAdapter, Shape } from "./model.js";
 import { textWidth } from "./text.js";
 import { fitEditableText } from "./editable-text.js";
 import type { ViewOptions, LayoutId, NotationId, BpmnFile } from "./index.js";
-import { flatLayout, manualLayout, spaceLanes } from "./layouts/view-choice.js";
+import { applyManualPositions, flatLayout, spaceLanes } from "./layouts/view-choice.js";
 
 export type ViewSource = Graph | DocumentSource | BpmnFile;
 
@@ -128,10 +128,14 @@ export function prepareView(source: ViewSource, view: ViewOptions, editing = fal
     const authored = choice?.layout === id;
     const base = editable && authored && (id === "lifecycle" || id === "sequence") ? flatLayout(layout, id === "sequence") : layout;
     const locks = "document" in source ? source.authored?.placement?.locks : undefined;
-    const arranged = authored && id !== "architecture" ? manualLayout(base, locks) : base;
-    const spaced = editable && authored ? spaceLanes(arranged, adapter.gap) : arranged;
+    const placeManual = (plan: LayoutPlan, input: LayoutInput) => applyManualPositions(plan, input, locks);
+    const withFileAnchors = authored && id === "file"
+      ? { ...base, place: (input: LayoutInput) => placeManual(base.place(input), input) }
+      : base;
+    const spaced = editable && authored ? spaceLanes(withFileAnchors, adapter.gap) : withFileAnchors;
     const options = {
       adapter, layout: spaced, labels, maxDisplayScale: view.maxDisplayScale, title: view.title, prefix: view.prefix,
+      ...(authored && id !== "architecture" && id !== "file" && { placeManual }),
       legendWidth: narrow(view.containerWidth) ? view.containerWidth : undefined,
       compactSteps: !!stack, pad: stack ? 0 : undefined, label: view.label ?? (stack ? 13 : undefined),
       collapsed: folded, editable, layoutLabel: editable ? view.label ?? 18 : undefined,

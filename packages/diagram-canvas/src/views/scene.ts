@@ -1,6 +1,6 @@
 // Content, notation, layout: the three choices meet here, and nowhere else.
 import { cardDisplayScale, DEFAULT_EDGE_LABEL_SIZE, themedDisplayScale } from "../displayScale.js";
-import type { Card, CardPlan, CardSize, Graph, Insets, Layout, LayoutPlan, Link, Outside, Rect, Vec } from "./model.js";
+import type { Card, CardPlan, CardSize, Graph, Insets, Layout, LayoutInput, LayoutPlan, Link, Outside, Rect, Vec } from "./model.js";
 import type { NotationAdapter, Shape } from "./model.js";
 import { viewLabels } from "./labels.js";
 import { marked } from "./notations/shared.js";
@@ -15,6 +15,7 @@ export interface SceneOptions {
   /** Prefix of the gradient ids: two drawings never share one. */
   readonly prefix: string;
   readonly editable?: boolean;
+  readonly placeManual?: (plan: LayoutPlan, input: LayoutInput) => LayoutPlan;
   readonly compactSteps?: boolean;
   readonly legendWidth?: number | undefined;
   readonly maxDisplayScale?: number | undefined;
@@ -160,9 +161,11 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   const placed = layout.place(input);
   // Reserve the phone lettering at a 0.30 fit before painting. Keep this
   // geometry stable when the viewport grows or the user changes the zoom.
-  const plan: LayoutPlan = options.editable ? spaceEditableLinks(placed, { ...input,
+  const spaced = options.editable ? spaceEditableLinks(placed, { ...input,
     labelSize: link => labelSize(link.label!, Math.max(40, options.layoutLabel ?? 18)),
   }, adapter.id === "archimate" && options.legendWidth !== undefined ? Math.max(84, text * 1.92 + 24) : undefined) : placed;
+  // Manual anchors use displayed coordinates, which already include the label space.
+  const plan = options.placeManual?.(spaced, input) ?? spaced;
   const headerSide = (id: string) => plan.headers?.get(id) ?? "top";
 
   // Under an open container they start at its border: its own mark stays free.

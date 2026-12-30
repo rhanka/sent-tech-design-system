@@ -11,47 +11,41 @@ export function flatLayout(base: Layout, byMessageOrder = false): Layout {
   } };
 }
 
-export function manualLayout(base: Layout, locks?: DiagramPlacement["locks"]): Layout {
-  return {
-    ...base,
-    place(input) {
-      const plan = base.place(input);
-      const boxes = new Map(plan.boxes);
-      const moved = new Set<string>();
-      for (const card of input.graph.cards) {
-        if (!card.manual) continue;
-        const box = boxes.get(card.id);
-        if (!box) continue;
-        const { x, y } = card.manual;
-        // Moving an occurrence supplies a position. Keep the layout's size
-        // unless the view has an explicit size lock.
-        const lock = locks?.[card.id];
-        const width = lock?.w ?? box.width;
-        const height = lock?.h ?? box.height;
-        if (box.x === x && box.y === y && box.width >= width && box.height >= height) continue;
-        boxes.set(card.id, { x, y, width: Math.max(box.width, width), height: Math.max(box.height, height) });
-        moved.add(card.id);
-      }
-      const routes = new Map(plan.routes), fixedRoutes = new Set(plan.fixedRoutes);
-      const labels = new Map(plan.labels), joins = new Set(plan.joins), gates = new Map(plan.gates);
-      for (const link of input.graph.links) {
-        const from = boxes.get(link.from), to = boxes.get(link.to);
-        if (!from || !to) continue;
-        const hint = link.authored;
-        if (hint && (hint.bends?.length || !plan.routes?.has(link.id) && (hint.fromPort || hint.toPort))) {
-          routes.set(link.id, authoredRoute(from, to, hint));
-          fixedRoutes.add(link.id);
-        } else if (moved.has(link.from) || moved.has(link.to)) {
-          routes.delete(link.id);
-          fixedRoutes.delete(link.id);
-        } else continue;
-        labels.delete(link.id);
-        joins.delete(link.id);
-        gates.delete(link.id);
-      }
-      return { ...plan, boxes, routes, fixedRoutes, labels, joins, ...(plan.gates && { gates }) };
-    },
-  };
+export function applyManualPositions(plan: LayoutPlan, input: LayoutInput, locks?: DiagramPlacement["locks"]): LayoutPlan {
+  const boxes = new Map(plan.boxes);
+  const moved = new Set<string>();
+  for (const card of input.graph.cards) {
+    if (!card.manual) continue;
+    const box = boxes.get(card.id);
+    if (!box) continue;
+    const { x, y } = card.manual;
+    // Moving an occurrence supplies a position. Keep the layout's size
+    // unless the view has an explicit size lock.
+    const lock = locks?.[card.id];
+    const width = lock?.w ?? box.width;
+    const height = lock?.h ?? box.height;
+    if (box.x === x && box.y === y && box.width >= width && box.height >= height) continue;
+    boxes.set(card.id, { x, y, width: Math.max(box.width, width), height: Math.max(box.height, height) });
+    moved.add(card.id);
+  }
+  const routes = new Map(plan.routes), fixedRoutes = new Set(plan.fixedRoutes);
+  const labels = new Map(plan.labels), joins = new Set(plan.joins), gates = new Map(plan.gates);
+  for (const link of input.graph.links) {
+    const from = boxes.get(link.from), to = boxes.get(link.to);
+    if (!from || !to) continue;
+    const hint = link.authored;
+    if (hint && (hint.bends?.length || !plan.routes?.has(link.id) && (hint.fromPort || hint.toPort))) {
+      routes.set(link.id, authoredRoute(from, to, hint));
+      fixedRoutes.add(link.id);
+    } else if (moved.has(link.from) || moved.has(link.to)) {
+      routes.delete(link.id);
+      fixedRoutes.delete(link.id);
+    } else continue;
+    labels.delete(link.id);
+    joins.delete(link.id);
+    gates.delete(link.id);
+  }
+  return { ...plan, boxes, routes, fixedRoutes, labels, joins, ...(plan.gates && { gates }) };
 }
 
 export function spaceLanes(base: Layout, gap: number): Layout {
