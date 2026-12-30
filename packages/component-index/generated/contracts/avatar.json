@@ -1,7 +1,7 @@
 {
   "componentId": "avatar",
   "contractSource": "derived",
-  "digest": "sha256:cd55a7c851ee0abdd5b41f7addc751420a9e7e4a5eb609d0026fc3ab0e1a47ce",
+  "digest": "sha256:001a6bd6debc877e428f66fd6740c3cc0041590801e95954a7d245c84cb9d61e",
   "entryDigest": "sha256:3e7de8b1bde66f8d886f62140e2b914e41a6412612a492347879721e7604594a",
   "format": "component-contract/v1",
   "frameworks": {
@@ -285,7 +285,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:2bd04a49032e1367f669c4ecc1fb1e6ab6ad9c9b6bd9e4c99743cfdf661f910d",
+        "declarationDigest": "sha256:19b0972e4bb9a9acae0d7d11db5eb810109ce332999cd2eb2aa6da59d857b5c1",
         "declarationPath": "packages/components-vue/dist/Avatar.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AvatarProps",

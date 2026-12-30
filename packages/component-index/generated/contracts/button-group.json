@@ -1,7 +1,7 @@
 {
   "componentId": "button-group",
   "contractSource": "derived",
-  "digest": "sha256:3cb871364558ab457f54b02a764c64394df5f297294616a45854c529b08a4008",
+  "digest": "sha256:2a0de01d916bc6ab20f1934b8ef7e68a2e22cdd7b4d63bbb465b59720b59e3eb",
   "entryDigest": "sha256:39a8b1b262f68210341ea449cb8316dc2769672ad22ac64ce489ac7437a3a79a",
   "format": "component-contract/v1",
   "frameworks": {
@@ -235,7 +235,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:44f792b24ba37f7b24e31c4fd03f553f3ea4108390443bed2e00a192965b6998",
+        "declarationDigest": "sha256:5677040c42e6ae6962edc6278f353b2551a2649418fff5cbd9dbe3c010c58c2e",
         "declarationPath": "packages/components-vue/dist/ButtonGroup.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ButtonGroupProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "app-header",
   "contractSource": "derived",
-  "digest": "sha256:add9e4103e8ddf449e26e32062753a1210cfabd5a6f67f7d97afc1add6be9f2d",
+  "digest": "sha256:cb1ef5de5c159fb5fdf602788da9a943134d0f7e326f5b71f027a926903ff40f",
   "entryDigest": "sha256:5e9a29a5d94ae14c3fd8ebf03da06a2607888f5123775efcfd27c27bac1370cc",
   "format": "component-contract/v1",
   "frameworks": {
@@ -197,7 +197,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:450e097d98be3ecb2dd7f4903085d69777eaa5898bf8801e766e9fe49b042a88",
+        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "AppHeaderProps",
@@ -423,7 +423,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:cafaec0efa95398acbfc0d26ec15556450ba3cefe359e42c5d660993d4715ac7",
+        "declarationDigest": "sha256:9768ee807f5f3e1b01b6dc84de99d68405bd23d60ce639bea6a00bc567fdfb38",
         "declarationPath": "packages/components-vue/dist/AppHeader.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AppHeaderProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "alert",
   "contractSource": "derived",
-  "digest": "sha256:dd41502d2b3cd2ead7cdf710ec021ab34fc27ee109997dccb60a0eac88369942",
+  "digest": "sha256:5f2cc85272d8555abf069f284085b2368a130b532a27de8354db6a1aa6589464",
   "entryDigest": "sha256:ba5417dae63a9a527e6e34d3315e30e8ce54638c655f1663eeb2ac2738c3da06",
   "format": "component-contract/v1",
   "frameworks": {
@@ -118,7 +118,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:450e097d98be3ecb2dd7f4903085d69777eaa5898bf8801e766e9fe49b042a88",
+        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "AlertProps",
@@ -257,7 +257,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:6e63eb05fc817c74c11809ed7805bc96747268faa75e4d0a8acdbf2a3f9ffb22",
+        "declarationDigest": "sha256:06b56a183f5ee21c3dc474256bd1351456906c28787f9560b7c2245288096fa1",
         "declarationPath": "packages/components-vue/dist/Alert.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AlertProps",

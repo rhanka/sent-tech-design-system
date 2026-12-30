@@ -1,7 +1,7 @@
 {
   "componentId": "area-range-chart",
   "contractSource": "derived",
-  "digest": "sha256:f7ea2fed6d3cd5052950845e0e5997b9d304db19b89f62dd2b30d7dbb337c506",
+  "digest": "sha256:2d1d00984cfb82a1091251b2e1c8ba2d86544d14708612f0b9cf7024340dd6ba",
   "entryDigest": "sha256:0c4451291f070ef61523077bcca38fb18207060f0e4f23c0658b5f6ce6d6abfb",
   "format": "component-contract/v1",
   "frameworks": {
@@ -181,7 +181,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:421a52883af6685f875f269f37f8a0e6305e41e374e1c40fbf0aeda4b959d2ee",
+        "declarationDigest": "sha256:783cbf1e64de4878fec7dab66a58cc4b46b5afdac4ecdb87ff3244853c190fcb",
         "declarationPath": "packages/components-react/dist/AreaRangeChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "AreaRangeChartProps",
@@ -366,7 +366,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:7966b6455dc4ccbbd7a1f457ffd7dff9aa211ceae3fd4997052230ed23c91345",
+        "declarationDigest": "sha256:6a8b31411c2af8bb2488d0e51d2c9c214fe52e1ab254f5e80b1a01947131c3a1",
         "declarationPath": "packages/components-vue/dist/AreaRangeChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AreaRangeChartProps",
