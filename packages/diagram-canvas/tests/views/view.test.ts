@@ -181,6 +181,42 @@ it("clears the committed drawing when the next scene fails to render", () => {
   expect(host.render({ scene, ...options }).plan?.facts.boxes.map(box => box.id)).toEqual(["book"]);
 });
 
+it("opens at width fit and lets all zoom inputs fit a tall drawing", () => {
+  const host = new DiagramViewHost(() => {});
+  const frame = host.render({ ...options, scene: { cards: [{ id: "x", type: "node", title: "X" }], links: [] } });
+  const style = new Map<string, string>();
+  const surface = { clientWidth: 1670, clientHeight: 760, scrollLeft: 0, scrollTop: 0,
+    setPointerCapture() {}, hasPointerCapture: () => false, releasePointerCapture() {},
+    style: { setProperty: (key: string, value: string) => style.set(key, value) } };
+  const zoom = () => Number(style.get("--st-diagram-zoom"));
+  const whole = 760 / 1297;
+  host.commit({ ...frame, plan: { ...frame.plan!, width: 1150, height: 1297, maxDisplayScale: 1.5 } }, surface, () => {});
+  expect(zoom()).toBe(1670 / 1150);
+  host.command(surface, "fit");
+  expect(zoom()).toBe(whole);
+  expect(surface.scrollTop).toBe(0);
+
+  const event = { preventDefault() {} };
+  const touch = (pointerId: number, clientX: number) =>
+    ({ pointerId, pointerType: "touch", clientX, clientY: 0, button: 0, buttons: 1 });
+  for (const zoomOut of [
+    () => { for (let i = 0; i < 10; i++) host.command(surface, "out"); },
+    () => { for (let i = 0; i < 10; i++) host.activate(surface, { closest: () => null }, event, "-"); },
+    () => host.wheel(surface, { ...event, ctrlKey: true, deltaY: 10000 }),
+    () => {
+      host.down(surface, touch(1, 0));
+      host.down(surface, touch(2, 100));
+      host.move(surface, touch(2, 10));
+      host.up(touch(2, 10));
+      host.up(touch(1, 0));
+    },
+  ]) {
+    host.command(surface, "actual");
+    zoomOut();
+    expect(zoom()).toBe(whole);
+  }
+});
+
 for (const notation of viewNotations("class")) {
   it(`${notation} wraps class text vertically and applies a lower theme ceiling once`, async () => {
     const draw = (title: string, maxDisplayScale?: number) => planView({

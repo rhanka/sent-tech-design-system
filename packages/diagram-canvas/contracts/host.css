@@ -36,6 +36,7 @@ st-diagram-view { display: block; min-width: 0 }
   max-height: 80vh;
   overscroll-behavior: contain;
   user-select: none;
+  touch-action: pan-x pan-y;
 }
 .st-diagramView-stage > svg {
   display: block;
@@ -143,9 +144,8 @@ st-diagram-view { display: block; min-width: 0 }
 }
 .st-diagramView:has(.st-diagramView-edit) > .st-diagramView-stage {
   grid-row: 3;
-  --st-view-zoom-height: 48vh;
-  /* Fit uses the page for vertical scrolling. Only a magnified view needs
-     an inner viewport for panning. */
+  /* The opening uses the page for vertical scrolling. Explicit zoom can
+     pan within the available viewport. */
   max-height: var(--st-view-limit, none);
   overscroll-behavior: auto;
   overflow-anchor: none;
@@ -204,7 +204,6 @@ st-diagram-view { display: block; min-width: 0 }
   }
   .st-diagramView:has(.st-diagramView-edit) > .st-diagramView-stage {
     grid-area: 2 / 1;
-    --st-view-zoom-height: 80vh;
   }
   .st-diagramView-controls:has(.st-diagramView-edit) {
     grid-area: 1 / 1;
@@ -236,4 +235,9 @@ st-diagram-view { display: block; min-width: 0 }
     border: 1px solid var(--st-semantic-border-subtle);
     background: var(--st-semantic-surface-raised, var(--st-semantic-surface-default));
   }
+}
+.st-diagramView-stage:fullscreen,
+.st-diagramView:fullscreen > .st-diagramView-stage,
+.st-diagramView:fullscreen:has(.st-diagramView-edit) > .st-diagramView-stage {
+  max-height: none;
 }

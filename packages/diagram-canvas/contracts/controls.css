@@ -2,7 +2,6 @@
    capture owner and never moves to a different parent. */
 .st-diagramView-stage[data-editing] {
   position: relative;
-  touch-action: var(--st-view-touch, pan-y pinch-zoom);
 }
 .st-diagramView:has([data-action="connect"] [aria-pressed="true"]) .st-diagramView-stage { touch-action: none }
 .st-diagramView-stage .st-diagramView-handle {

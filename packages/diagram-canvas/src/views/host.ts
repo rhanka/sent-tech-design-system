@@ -197,7 +197,10 @@ export class DiagramViewHost {
   private focusId: string | undefined;
   private selected: string | undefined;
   private containerWidth: number | undefined;
-  private scale: number | undefined;
+  private scale: number | "fit" | undefined;
+  private stopMeasuring?: () => void;
+  private readonly touches = new Map<number, PointerSample>();
+  private pinch?: { distance: number; zoom: number };
   private drag: (PointerSample & { left: number; top: number }) | undefined;
   private moved = false;
   private pending: ViewFrame | undefined;
@@ -275,6 +278,10 @@ export class DiagramViewHost {
   }
 
   dispose() {
+    this.stopMeasuring?.();
+    this.stopMeasuring = undefined;
+    this.touches.clear();
+    this.pinch = undefined;
     this.languageObserver?.disconnect();
     this.languageObserver = undefined;
     this.pageRoot = undefined;
@@ -309,7 +316,7 @@ export class DiagramViewHost {
       const summary = editor?.summary ?? (same && props.scene !== this.echo ? this.summary : !!retained && !!retained.summary);
       const drawingSource = retained && !!retained.summary !== summary
         ? { ...source, authored: { ...retained, summary } } : source;
-      let plan = drawing(drawingSource, options, selected, summary && !retained, this.scale === undefined);
+      let plan = drawing(drawingSource, options, selected, summary && !retained, typeof this.scale !== "number");
       if (editor?.preview && this.current?.plan) {
         const { width, height, root } = this.current.plan;
         plan = { ...plan, width, height, root: { ...plan.root, attrs: root.attrs } };
@@ -377,6 +384,8 @@ export class DiagramViewHost {
       if (this.drag && surface.hasPointerCapture(this.drag.pointerId))
         surface.releasePointerCapture(this.drag.pointerId);
       this.drag = undefined;
+      this.touches.clear();
+      this.pinch = undefined;
       this.moved = false;
       this.scale = this.selected = this.focusId = undefined;
       surface.scrollLeft = surface.scrollTop = 0;
@@ -389,6 +398,17 @@ export class DiagramViewHost {
       surface.scrollLeft = surface.scrollTop = 0;
     }
     this.observePageLanguage(surface, frame.props.locale);
+    const document = (surface as Surface & Partial<HTMLElement>).ownerDocument;
+    const window = document?.defaultView;
+    if (!this.stopMeasuring && window) {
+      const measure = () => this.resize(surface);
+      window.addEventListener("resize", measure);
+      document?.addEventListener("fullscreenchange", measure);
+      this.stopMeasuring = () => {
+        window.removeEventListener("resize", measure);
+        document?.removeEventListener("fullscreenchange", measure);
+      };
+    }
     // A draft may be discarded. Only Save changes the reader's retained folds.
     if (!frame.error && !frame.panel) {
       this.folds = frame.collapsed;
@@ -440,13 +460,33 @@ export class DiagramViewHost {
   }
 
   private range(surface: Surface, plan: ViewPlan) {
-    const { ownerDocument } = surface as Surface & {
-      ownerDocument?: { defaultView?: { getComputedStyle(el: Surface): { getPropertyValue(name: string): string } } };
-    };
-    const style = ownerDocument?.defaultView?.getComputedStyle(surface);
+    const element = surface as Surface & Partial<HTMLElement>;
+    const window = element.ownerDocument?.defaultView;
+    const style = window?.getComputedStyle(element as HTMLElement);
     const token = Number(style?.getPropertyValue("--st-component-diagramScene-maxDisplayScale"));
     const maxZoom = themedDisplayScale(plan.maxDisplayScale, token);
-    return { minZoom: Math.min(maxZoom, surface.clientWidth / plan.width), maxZoom };
+    const opening = Math.min(maxZoom, surface.clientWidth / plan.width);
+    if (!window || !style) {
+      const height = surface.clientHeight || Infinity;
+      return { opening, minZoom: Math.min(opening, height / plan.height), maxZoom };
+    }
+
+    const pixels = (value: string) => value.endsWith("px") ? parseFloat(value) : 0;
+    const drawing = element.querySelector?.(":scope > svg");
+    const drawingStyle = drawing && window.getComputedStyle(drawing);
+    const margins = drawingStyle ? pixels(drawingStyle.marginTop) + pixels(drawingStyle.marginBottom) : 0;
+    const padding = pixels(style.paddingTop) + pixels(style.paddingBottom);
+    const border = style.boxSizing === "border-box" ? pixels(style.borderTopWidth) + pixels(style.borderBottomWidth) : 0;
+    const maximum = pixels(style.maxHeight);
+    const viewHeight = window.visualViewport?.height ?? window.innerHeight;
+    let height = Math.min(viewHeight, maximum ? maximum - (style.boxSizing === "border-box" ? padding + border : 0) : Infinity);
+    // Auto height follows the SVG. Its current clientHeight is not a zoom limit.
+    // A stage smaller or larger than its contents can also be constrained by
+    // the surrounding layout (for example, a fullscreen flex panel).
+    if (drawing && Math.abs(surface.clientHeight - padding - margins - drawing.getBoundingClientRect().height) > 1)
+      height = Math.min(height, surface.clientHeight - padding);
+    const available = height - margins;
+    return { opening, minZoom: available > 0 ? Math.min(opening, available / plan.height) : opening, maxZoom };
   }
 
   resize(surface: Surface) {
@@ -457,12 +497,11 @@ export class DiagramViewHost {
     this.containerWidth = surface.clientWidth;
     if (changed && !this.current?.error) this.invalidate();
     const range = this.range(surface, plan);
-    if (this.scale !== undefined) this.scale = clampZoom(this.scale, range);
-    const zoom = this.scale ?? range.minZoom;
+    if (typeof this.scale === "number") this.scale = clampZoom(this.scale, range);
+    const zoom = this.scale === "fit" ? range.minZoom : this.scale ?? range.opening;
     const pinned = this.scale !== undefined || range.maxZoom < plan.maxDisplayScale;
     surface.style.setProperty("--st-view-width", pinned ? zoom * plan.width + "px" : "");
-    surface.style.setProperty("--st-view-limit", this.scale ? "var(--st-view-zoom-height)" : "");
-    surface.style.setProperty("--st-view-touch", this.scale ? "pinch-zoom" : "");
+    surface.style.setProperty("--st-view-limit", this.scale === undefined ? "" : "100dvh");
     surface.style.setProperty("--st-diagram-zoom", String(zoom));
     this.scroll();
   }
@@ -478,7 +517,7 @@ export class DiagramViewHost {
     this.invalidate();
   }
 
-  command(surface: Surface, action: Command, factor?: number) {
+  command(surface: Surface, action: Command, factor?: number, origin?: number) {
     const frame = this.current;
     if (!frame?.plan || frame.error) return;
     if (action === "fold") {
@@ -496,17 +535,17 @@ export class DiagramViewHost {
       this.invalidate();
       return;
     }
-    const { minZoom: fit, maxZoom } = this.range(surface, frame.plan);
-    const old = this.scale ?? fit;
+    const { opening, minZoom, maxZoom } = this.range(surface, frame.plan);
+    const old = this.scale === "fit" ? minZoom : this.scale ?? opening;
     if (!old) return;
-    this.scale = action === "fit" ? undefined : action === "actual" ? maxZoom :
-      clampZoom(old * (factor ?? (action === "in" ? ZOOM_STEP_RATIO : 1 / ZOOM_STEP_RATIO)),
-        { minZoom: fit, maxZoom });
-    const ratio = (this.scale ?? fit) / old;
+    this.scale = action === "fit" ? "fit" : action === "actual" ? maxZoom :
+      clampZoom((origin ?? old) * (factor ?? (action === "in" ? ZOOM_STEP_RATIO : 1 / ZOOM_STEP_RATIO)),
+        { minZoom, maxZoom });
+    const ratio = (this.scale === "fit" ? minZoom : this.scale) / old;
     const x = surface.scrollLeft + surface.clientWidth / 2, y = surface.scrollTop + surface.clientHeight / 2;
     this.resize(surface);
-    surface.scrollLeft = this.scale ? x * ratio - surface.clientWidth / 2 : 0;
-    surface.scrollTop = this.scale ? y * ratio - surface.clientHeight / 2 : 0;
+    surface.scrollLeft = action === "fit" ? 0 : x * ratio - surface.clientWidth / 2;
+    surface.scrollTop = action === "fit" ? 0 : y * ratio - surface.clientHeight / 2;
     this.scroll();
     if (narrow(surface.clientWidth)) this.invalidate();
   }
@@ -550,15 +589,30 @@ export class DiagramViewHost {
   }
 
   down(surface: Surface, event: PointerSample & { button: number; pointerType: string }) {
-    this.moved = false;
+    if (this.touches.size === 0) this.moved = false;
     if (this.tools?.down(event)) return;
-    // Touch uses native scrolling, including momentum.
-    if (event.button !== 0 || event.pointerType === "touch") return;
+    if (event.pointerType === "touch") {
+      this.touches.set(event.pointerId, event);
+      const plan = this.current?.plan;
+      if (this.touches.size === 2 && plan) {
+        const range = this.range(surface, plan);
+        this.pinch = { distance: this.touchDistance(), zoom: this.scale === "fit" ? range.minZoom : this.scale ?? range.opening };
+        this.moved = true;
+      } else this.pinch = undefined;
+      return;
+    }
+    if (event.button !== 0) return;
     this.drag = { pointerId: event.pointerId, clientX: event.clientX, clientY: event.clientY,
       left: surface.scrollLeft, top: surface.scrollTop };
   }
   move(surface: Surface, event: PointerSample & { buttons: number }) {
     if (this.tools?.move(event)) return;
+    if (this.touches.has(event.pointerId)) {
+      this.touches.set(event.pointerId, event);
+      if (this.pinch && this.pinch.distance > 0)
+        this.command(surface, "in", this.touchDistance() / this.pinch.distance, this.pinch.zoom);
+      return;
+    }
     if (!event.buttons) return this.up();
     const d = this.drag;
     if (!d || event.pointerId !== d.pointerId) return;
@@ -570,12 +624,24 @@ export class DiagramViewHost {
     surface.scrollTop = d.top + dy;
   }
   up(event?: PointerSample) {
-    if (event) this.tools?.up(event);
+    if (event) {
+      this.tools?.up(event);
+      this.endTouch(event.pointerId);
+    }
     this.drag = undefined;
   }
   lost(surface: Surface, id: number) {
     // A touch handle loses its implicit capture when the stage takes over.
     if (!surface.hasPointerCapture(id)) this.cancel(id);
   }
-  cancel(id: number) { this.tools?.cancel(id); this.drag = undefined; }
+  cancel(id: number) { this.tools?.cancel(id); this.endTouch(id); this.drag = undefined; }
+
+  private touchDistance() {
+    const [a, b] = this.touches.values();
+    return Math.hypot(a!.clientX - b!.clientX, a!.clientY - b!.clientY);
+  }
+
+  private endTouch(id: number) {
+    if (this.touches.delete(id)) this.pinch = undefined;
+  }
 }
