@@ -18,6 +18,7 @@ before(async () => {
   await mkdir(output, { recursive: true })
   const input = structuredClone(example)
   input.root.document.context.visuals[0].caption = 'Plan de la réserve'
+  input.root.document.context.body += '\n\n| Zone | Accès |\n| --- | --- |\n| Nord | [Plan](https://example.org/plan) |'
   examplePath = await writePage(input, 'review-example')
   browser = await chromium.launch({ executablePath })
 })
@@ -91,6 +92,20 @@ test('retains choices, both kinds of comments, disclosure, scroll and focus thro
       scroll: before, selection: [2, 7], yaml: [true, true, true],
     })
   })
+})
+
+test('static table cells stack with their column labels on a phone', async () => {
+  for (const width of [390, 1440]) {
+    await withPage({ viewport: { width, height: 900 }, javaScriptEnabled: false }, async page => {
+      await page.goto(examplePath)
+      const row = page.locator('.dossier-table tbody tr').filter({ hasText: 'Nord' })
+      assert.equal(await row.getByRole('link', { name: 'Plan' }).getAttribute('href'), 'https://example.org/plan')
+      const cells = await row.getByRole('cell').evaluateAll(cells => cells.map(cell => cell.getBoundingClientRect().top))
+      assert.equal(cells.length, 2)
+      assert.equal(cells[1] > cells[0], width === 390)
+      assert.equal(await row.locator('.phone-label').first().isVisible(), width === 390)
+    })
+  }
 })
 
 for (const [control, selector, key] of [

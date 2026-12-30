@@ -6,6 +6,7 @@ import { dataTag, defaultSettings, digest, digestInteractions, formatVersion, in
 import schema from './DecisionDossier.v2.json' with { type: 'json' }
 import { renderPage } from './dist/static.mjs'
 import { verify } from './verify.mjs'
+import { declarationMeta } from './declaration.mjs'
 
 export { check, schema, verify }
 
@@ -60,8 +61,8 @@ export async function buildResult(input, options = {}) {
     }))
     throw new DossierError({ ...result, ok: false, refusals })
   }
-  const html = pageHead(envelope.root.document.title, settings) +
-    // The Pages decision declaration will be inserted here once its format is approved.
+  const document = envelope.root.document
+  const html = pageHead(document.title, settings, declarationMeta(document)) +
     styleTag + renderer.style + styleEnd + pageBody + markup + nativeMountEnd +
     dataTag + jsonForHtml({ envelope, settings }) + scriptEnd + interactionsTag + renderer.interactions + scriptEnd + scriptTag + renderer.script + scriptEnd
   const manifest = {

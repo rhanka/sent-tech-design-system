@@ -143,6 +143,7 @@ jobs:
           npm run build -w @sentropic/decision-dossier
           npm test -w @sentropic/decision-dossier
           npm run test:static -w @sentropic/decision-dossier
+          node packages/decision-dossier/test/host.browser.mjs
       - name: Pane signs (Svelte and Vue, 390 px, light and dark)
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
@@ -284,7 +285,7 @@ jobs:
         run: |
           npm run build -w @sentropic/decision-dossier
           stale=0
-          git diff --exit-code -- packages/decision-dossier/dist || stale=1
+          git diff --quiet -- packages/decision-dossier/dist packages/decision-dossier/DecisionDossier.v2.json packages/decision-dossier/FIELDS.md || stale=1
           npm run index:check -w @sentropic/design-system-component-index || stale=1
           if [ "$stale" = 1 ]; then
             npm run index:generate -w @sentropic/design-system-component-index
@@ -299,6 +300,8 @@ jobs:
           name: regenerated-dossier-and-component-index
           path: |
             packages/decision-dossier/dist
+            packages/decision-dossier/DecisionDossier.v2.json
+            packages/decision-dossier/FIELDS.md
             packages/component-index/generated
           retention-days: 1
           if-no-files-found: error

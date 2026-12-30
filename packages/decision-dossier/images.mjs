@@ -8,6 +8,41 @@ const imageTypes = new Map([
   ['.webp', 'webp'], ['.avif', 'avif'],
 ])
 
+const jpegFrames = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf])
+
+function hasJpegFrame(bytes) {
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return false
+  let offset = 2
+  while (offset < bytes.length && bytes[offset++] === 0xff) {
+    while (bytes[offset] === 0xff) offset++
+    const marker = bytes[offset++]
+    if (marker === 0x01) continue
+    if (marker < 0xc0 || (marker >= 0xd0 && marker <= 0xda) || offset + 2 > bytes.length) return false
+    const size = bytes.readUInt16BE(offset)
+    if (size < 2 || offset + size > bytes.length) return false
+    if (jpegFrames.has(marker)) {
+      if (size < 11) return false
+      const precision = bytes[offset + 2]
+      const components = bytes[offset + 7]
+      const lossless = (marker & 0x03) === 3
+      const validPrecision = lossless ? precision >= 2 && precision <= 16 :
+        precision === 8 || (marker !== 0xc0 && precision === 12)
+      if (!validPrecision || size !== 8 + 3 * components || !bytes.readUInt16BE(offset + 3) ||
+          !bytes.readUInt16BE(offset + 5)) return false
+      const ids = new Set()
+      for (let index = offset + 8; index < offset + size; index += 3) {
+        const sampling = bytes[index + 1]
+        if (ids.has(bytes[index]) || ![1, 2, 3, 4].includes(sampling >> 4) ||
+            ![1, 2, 3, 4].includes(sampling & 15) || bytes[index + 2] > (lossless ? 0 : 3)) return false
+        ids.add(bytes[index])
+      }
+      return true
+    }
+    offset += size
+  }
+  return false
+}
+
 function matchesType(bytes, type) {
   const tag = (start, end) => bytes.toString('latin1', start, end)
   switch (type) {
@@ -15,7 +50,7 @@ function matchesType(bytes, type) {
       return bytes.length >= 33 && bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a' &&
         bytes.readUInt32BE(8) === 13 && tag(12, 16) === 'IHDR' && bytes.readUInt32BE(16) > 0 && bytes.readUInt32BE(20) > 0
     case 'jpeg':
-      return bytes.length >= 4 && bytes.subarray(0, 3).toString('hex') === 'ffd8ff'
+      return hasJpegFrame(bytes)
     case 'gif':
       return bytes.length >= 13 && ['GIF87a', 'GIF89a'].includes(tag(0, 6)) &&
         bytes.readUInt16LE(6) > 0 && bytes.readUInt16LE(8) > 0

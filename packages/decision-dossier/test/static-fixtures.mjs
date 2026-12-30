@@ -61,7 +61,7 @@ export async function fromV5(path) {
       id: 'root',
       component: 'DecisionDossier',
       document: {
-        ref: source.ref, cursor: source.cursor, title: source.title, subject: source.subject,
+        ref: source.ref, round: source.cursor, title: source.title, subject: source.subject,
         context: { id: first.id, kind: 'context', body: contextBody },
         questions: [{
           kind: 'question', id: question.id, question: question.question, body: question.context,

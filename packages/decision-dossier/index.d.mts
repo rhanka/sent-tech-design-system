@@ -70,11 +70,11 @@ export interface DossierQuestion extends Block {
   options: DossierOption[];
   recommendedOptionId: string;
   recommendation: string;
-  proof?: "claim-ok" | "native-required";
+  askAgain?: true;
 }
 export interface DossierDocument {
   ref: string;
-  cursor: string;
+  round: string;
   title: string;
   subject?: string;
   context: Block & { kind: "context" };

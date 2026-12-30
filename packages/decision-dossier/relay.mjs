@@ -22,6 +22,7 @@ export function installDecisionRelay(parentOrigin) {
 // The file demo uses the same port exchange in one document, which has no HTTP origin.
 export function relayDecisionPort(port) {
   let state
+  let proposal = 0
   function replayState() {
     if (state) document.dispatchEvent(new CustomEvent('st-dossier-state', { detail: state }))
   }
@@ -29,19 +30,29 @@ export function relayDecisionPort(port) {
     const intent = event.detail
     if (!fields(intent, ['event', 'name', 'target', 'context']) || intent.event !== 'intent') return
     const { name, context } = intent
-    if (name === 'propose' && fields(context, ['ref', 'answers', 'note']) ||
-        name === 'comment' && fields(context, ['block'])) {
-      const raw = JSON.stringify({ type: name, ...context })
-      if (byteLength(raw) <= proposalLimit) port.postMessage(raw)
+    if (!(name === 'propose' && fields(context, ['ref', 'round', 'answers', 'note'])) &&
+        !(name === 'comment' && fields(context, ['block']))) return
+    const raw = JSON.stringify({ type: name, ...context })
+    if (byteLength(raw) > proposalLimit) {
+      document.dispatchEvent(new CustomEvent('st-dossier-relay-refusal', { detail: 'too_large' }))
+      return
     }
+    if (name === 'propose') {
+      proposal++
+      state = undefined
+    }
+    port.postMessage(raw)
   }
   function receive(event) {
     if (!event.isTrusted || event.ports.length) return
     const message = parseMessage(event.data)
-    if (fields(message, ['type', 'state', 'marks']) && message.type === 'state' &&
+    const keys = ['type', 'proposal', 'state', 'marks']
+    if (message?.reason !== undefined) keys.push('reason')
+    if (fields(message, keys) && message.type === 'state' && proposal > 0 && message.proposal === proposal &&
         typeof message.state === 'string' && Array.isArray(message.marks) &&
+        (message.reason === undefined || typeof message.reason === 'string') &&
         message.marks.every(mark => typeof mark === 'string')) {
-      state = { state: message.state, marks: message.marks }
+      state = { state: message.state, marks: message.marks, reason: message.reason }
       replayState()
     }
   }

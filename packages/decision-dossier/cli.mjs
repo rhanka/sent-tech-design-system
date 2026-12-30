@@ -71,9 +71,7 @@ async function main() {
       : verify(bytes);
     return publish(result, result.ok ? 0 : 1);
   }
-  const { envelopeLimit } = await import("./check.mjs");
-  const bytes = await read(input, envelopeLimit);
-  if (bytes === null) return publish(diagnostic("payload-too-large", `Reduce the JSON to at most ${envelopeLimit} UTF-8 bytes.`), 1);
+  const bytes = await read(input, Infinity);
   let envelope;
   try {
     envelope = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));

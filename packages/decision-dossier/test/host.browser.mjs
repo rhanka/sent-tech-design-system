@@ -11,11 +11,12 @@ import input from '../example/greenhouse.json' with { type: 'json' }
 const dossier = input.root.document
 const blocks = listBlocks(dossier)
 const imageBaseDir = fileURLToPath(new URL('../example/', import.meta.url))
-const [editable, locked, hostScript, relayScript, structureScript] = await Promise.all([
+const [editable, locked, hostScript, relayScript, structureScript, declarationScript] = await Promise.all([
   build(input, { imageBaseDir }), build(input, { imageBaseDir, readOnly: true }),
   readFile(new URL('../host.mjs', import.meta.url), 'utf8'),
   readFile(new URL('../relay.mjs', import.meta.url), 'utf8'),
   readFile(new URL('../dist/structure.mjs', import.meta.url), 'utf8'),
+  readFile(new URL('../declaration.mjs', import.meta.url), 'utf8'),
 ])
 async function server(handle) {
   const listener = createServer(handle)
@@ -37,6 +38,7 @@ async function assertDialogHasNoRails(dialog) {
 }
 const host = await server((request, response) => {
   if (request.url === '/host.mjs') return send(response, 'text/javascript', hostScript)
+  if (request.url === '/declaration.mjs') return send(response, 'text/javascript', declarationScript)
   if (request.url === '/dist/structure.mjs') return send(response, 'text/javascript', structureScript)
   send(response, 'text/html', `<!doctype html><iframe title="Dossier" style="width:95%;height:80vh"></iframe>
 <script type="module">
@@ -64,6 +66,7 @@ const host = await server((request, response) => {
 })
 const frameServer = await server((request, response) => {
   if (request.url === '/host.mjs') return send(response, 'text/javascript', hostScript)
+  if (request.url === '/declaration.mjs') return send(response, 'text/javascript', declarationScript)
   if (request.url === '/dist/structure.mjs') return send(response, 'text/javascript', structureScript)
   if (request.url === '/relay.mjs') return send(response, 'text/javascript', relayScript)
   const origin = request.url === '/wrong-origin' ? frameServer.origin : host.origin
@@ -111,7 +114,7 @@ try {
   const notes = frame.locator('[data-dossier-comment=""] textarea')
   await notes.fill('Ask the greenhouse keeper.')
   assert.deepEqual(await frame.locator('html').evaluate(() => window.intents), [])
-  await notes.fill('é'.repeat(4200))
+  await notes.fill('é'.repeat(32_768))
   await propose.click()
   await frame.getByRole('alert').filter({ hasText: 'Shorten your notes' }).waitFor()
   assert.deepEqual(await page.evaluate(() => window.messages.map(message => message.type)), ['ready'])
@@ -125,6 +128,7 @@ try {
     { question: second.id, option: null, note: '' },
   ])
   assert.equal(result.snapshot.note, 'Ask the greenhouse keeper.')
+  assert.equal(result.snapshot.round, dossier.round)
   assert.equal(await frame.getByText('Saved', { exact: true }).count(), 0)
   assert(await page.evaluate(() => window.session.confirm(window.messages[1].snapshot)))
   const visual = blocks.find(block => block.kind === 'visual')
@@ -138,15 +142,22 @@ try {
     ['taken', 'In progress', 'silent', 'No recent update'],
     ['answered', 'Answered'], ['closed', 'Closed'], ['future', 'Status unavailable'],
   ]) {
-    await page.evaluate(([code, mark]) => window.session.state(code, mark ? [mark] : []), [code, mark])
+    await page.evaluate(([code, mark]) => window.session.state(window.messages[1].snapshot, code, mark ? [mark] : []), [code, mark])
     await frame.getByText(label, { exact: true }).waitFor()
     if (markLabel) await frame.getByText(markLabel, { exact: true }).waitFor()
   }
+  await page.evaluate(() => window.activate())
+  await propose.click()
+  await page.waitForFunction(() => window.messages[3]?.type === 'propose')
+  await page.evaluate(() => {
+    window.session.state(window.messages[1].snapshot, 'sent')
+    window.session.state(window.messages[3].snapshot, 'not_sent', [], 'version_changed')
+  })
+  await frame.getByText('The page was published again. Read the new version.', { exact: true }).waitFor()
+  assert.equal(await frame.getByText('Saved', { exact: true }).count(), 0)
   await page.evaluate(() => window.openFrame('/locked'))
   await page.evaluate(() => window.connect())
   await page.waitForFunction(() => window.messages[0]?.type === 'ready')
-  await page.evaluate(() => window.session.state('closed'))
-  await frame.getByText('Closed', { exact: true }).waitFor()
   assert.equal(await frame.locator('textarea, input[type=radio]').count(), 0)
   assert.equal(await frame.getByRole('button', { name: /^(Propose|Comment|Copy)/ }).count(), 0)
   assert.deepEqual(errors, [])

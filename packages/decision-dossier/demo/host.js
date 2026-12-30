@@ -9,6 +9,7 @@ const { port1: host, port2: frame } = new MessageChannel()
 let gestureAt = -Infinity
 let current
 let phase
+let sentProposal
 const states = [
   ['sent', 'Envoyé · aucune session à l’écoute', ['nobody']],
   ['transmitted', 'Transmis', []],
@@ -28,8 +29,9 @@ const review = createDecisionReview(data.envelope.root.document, {
   },
 })
 
-function showReview({ snapshot, questions }) {
-  current = snapshot
+function showReview(message) {
+  current = message
+  const { snapshot, questions } = message
   byId('answers').replaceChildren(...snapshot.answers.map((answer, index) => {
     const item = document.createElement('li')
     const title = document.createElement('strong')
@@ -59,19 +61,20 @@ host.onmessage = event => {
 function showState(index) {
   phase = index
   const [state, label, marks] = states[phase]
-  host.postMessage(JSON.stringify({ type: 'state', state, marks }))
+  host.postMessage(JSON.stringify({ type: 'state', proposal: sentProposal, state, marks }))
   byId('state').textContent = label
   byId('next').hidden = phase === states.length - 1
 }
 byId('send').onclick = event => {
-  if (event.isTrusted && review.confirm(current)) {
+  if (event.isTrusted && current && review.confirm(current.snapshot)) {
+    sentProposal = current.proposal
     showState(0)
     reviewDialog.close()
   }
 }
 byId('back').onclick = () => reviewDialog.close()
 reviewDialog.addEventListener('close', () => {
-  review.cancel(current)
+  if (current) review.cancel(current.snapshot)
   current = undefined
 })
 byId('next').onclick = () => showState(phase + 1)

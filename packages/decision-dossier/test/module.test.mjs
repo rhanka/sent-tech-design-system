@@ -45,6 +45,28 @@ test("one envelope builds deterministically and round-trips through the light ve
   assert.equal(require("@sentropic/decision-dossier/verify").verify, verify);
 });
 
+test("the declaration is unique, follows the charset and must match the source even after rehashing", () => {
+  const tag = html.match(/<meta charset="utf-8">\n(<meta name="pages-decision-v1" content="([\w-]+)">\n)/u);
+  assert(tag);
+  assert.equal(html.match(/<meta name="pages-decision-v1"/gu).length, 1);
+  const document = example.root.document;
+  const declaration = JSON.parse(Buffer.from(tag[2], "base64url"));
+  assert.deepEqual(declaration, {
+    schema: "pages-decision-v1", ref: document.ref, round: document.round,
+    questions: document.questions.map(question => ({
+      id: question.id, text: question.question, recommended: question.recommendedOptionId,
+      options: question.options.map(({ id, label, consequence }) => ({ id, label, consequence })),
+    })),
+  });
+  const manifestTag = /<script id="dossier-manifest" type="application\/json">[^<]+<\/script>\n/u;
+  for (const modified of [html.replace(tag[1], ""), html.replace(tag[1], tag[1].repeat(2)), html.replace(tag[2], "e30")]) {
+    assert.equal(verify(modified).refusals[0].code, "content-digest-mismatch");
+    const contentDigest = createHash("sha256").update(modified.replace(manifestTag, "")).digest("hex");
+    const rehashed = modified.replace(manifestTag, tag => tag.replace(verify(html).manifest.contentDigest, contentDigest));
+    assert.equal(verify(rehashed).refusals[0].code, "native-renderer-required");
+  }
+});
+
 test("native Diagram Core visuals build at each block level with their scene extensions intact", async () => {
   const input = change(document => {
     for (const block of [document.context, document.questions[0], document.questions[0].options[0], document.annexes[0]]) {
@@ -69,6 +91,10 @@ for (const [label, edit, code, path, id] of [
   ["unknown recommendation", d => { d.questions[0].recommendedOptionId = "missing"; }, "semantic-invalid", dossierPath + "/questions/0/recommendedOptionId", "horaire"],
   ["missing consequence", d => { delete d.questions[0].options[0].consequence; }, "schema-violation", dossierPath + "/questions/0/options/0/consequence", "matin"],
   ["duplicate id", d => { d.questions[0].id = d.context.id; }, "semantic-invalid", dossierPath + "/questions/0/id", "contexte"],
+  ["option id differing only by case", d => { d.questions[0].options[1].id = "MATIN"; },
+    "semantic-invalid", dossierPath + "/questions/0/options/1/id", "MATIN"],
+  ["false askAgain", d => { d.questions[0].askAgain = false; },
+    "schema-violation", dossierPath + "/questions/0/askAgain", "horaire"],
   ["chart", d => { d.context.visuals[0].component = "BarChart"; }, "component-unavailable", dossierPath + "/context/visuals/0/component", "atlas"],
   ["native diagram with missing alt", d => { d.context.visuals[0] = structuredClone(nativeDiagram); delete d.context.visuals[0].alt; },
     "schema-violation", dossierPath + "/context/visuals/0/alt", nativeDiagram.id],
@@ -109,6 +135,25 @@ test("length elicits advice and dossier text is escaped", async () => {
   assert(verify(escaped).ok);
 });
 
+test("body links and pipe tables render as escaped HTML", async () => {
+  const input = change(d => {
+    d.context.body = [
+      "[Detailed <plan>](https://example.org/plan?a=1&b=2)",
+      "[Unsafe](javascript:alert) <img src=x>",
+      "| Area | Link |", "| --- | --- |", "| **North** | [Map](https://example.org/map) |",
+    ].join("\n");
+  });
+  const page = await build(input, images);
+  const markup = page.slice(page.indexOf("<body>"), page.indexOf('<script id="dossier-data"'));
+  assert.match(markup, /href="https:\/\/example.org\/plan\?a=1&(?:amp|#38);b=2"/);
+  assert.match(markup, /Detailed &lt;plan/);
+  assert.match(markup, /<table[\s\S]*<strong>North<\/strong>[\s\S]*href="https:\/\/example.org\/map"/);
+  assert(!markup.includes('href="javascript:'));
+  assert(!markup.includes("<img src=x>"));
+  input.root.document.context.body = "[Link](http://example.org)";
+  assert((await check(input, images)).refusals.some(({ code, path }) => code === "semantic-invalid" && path.endsWith("/body")));
+});
+
 test("images from paths and embedded bytes produce the same verifiable source", async () => {
   const inline = change(d => {
     d.context.visuals[1].data.src = "data:image/png;base64," + readFileSync(screenshot).toString("base64");
@@ -128,6 +173,15 @@ test("images from paths and embedded bytes produce the same verifiable source", 
   assert(result.ok);
   assert.deepEqual(result.warnings.map(entry => entry.code), Array(3).fill("repeated-image"));
   assert(verify(await build(allLevels, images)).ok);
+});
+
+test("the minified envelope budget includes embedded bytes", async () => {
+  const input = change(d => { d.context.body = "x"; });
+  const limit = schema["x-sentropic"].limitBytes;
+  input.root.document.context.body += "x".repeat(limit - Buffer.byteLength(JSON.stringify(input)));
+  assert.equal(Buffer.byteLength(JSON.stringify(input)), limit);
+  const result = await check(input, images);
+  assert(result.refusals.some(({ code }) => code === "payload-too-large"));
 });
 
 test("file images stay within their directory and respect type and byte limits", async t => {
@@ -257,6 +311,11 @@ test("CLI exit codes, channels and streaming", () => {
   assert.equal(bad.status, 1);
   assert.equal(JSON.parse(bad.stdout).ok, false);
   assert.match(bad.stderr, /Block "root", field "\/contract"\. Add this required field\./);
+  const invalidJson = cli(["check", "-"], "{");
+  assert.equal(invalidJson.status, 1);
+  assert.equal(JSON.parse(invalidJson.stdout).refusals[0].code, "invalid-json");
+  const formatted = cli(["check", "-", "--images", imageBaseDir], " ".repeat(schema["x-sentropic"].limitBytes) + source);
+  assert.equal(formatted.status, 0, formatted.stderr);
   for (const args of [["check"], ["check", "missing-input-file.json"], ["unknown"]]) {
     const misuse = cli(args);
     assert.equal(misuse.status, 2);

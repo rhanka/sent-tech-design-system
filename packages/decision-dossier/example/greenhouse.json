@@ -5,7 +5,7 @@
     "component": "DecisionDossier",
     "document": {
       "ref": "decision:serre-des-aulnes",
-      "cursor": "tour:1",
+      "round": "tour:1",
       "title": "Arroser la serre des Aulnes",
       "subject": "Le jardin collectif doit choisir quand utiliser l’eau de pluie et comment suivre sa réserve.",
       "context": {

@@ -1,7 +1,7 @@
 import type { DossierDocument } from "./index.mjs";
 
 export const protocol: "pages.decision.v1";
-export const proposalLimit: 8192;
+export const proposalLimit: 65536;
 export interface BlockAnchor {
   readonly id: string;
   readonly kind: "context" | "question" | "option" | "annex" | "visual";
@@ -14,7 +14,7 @@ export interface AnswerRow {
 }
 export interface ReviewedAnswer {
   readonly ref: string;
-  readonly cursor: string;
+  readonly round: string;
   readonly answers: readonly AnswerRow[];
   readonly note: string;
 }
@@ -22,14 +22,13 @@ export interface ReviewQuestion {
   readonly id: string;
   readonly text: string;
   readonly recommended: string;
-  readonly proof?: "claim-ok" | "native-required";
-  readonly options: readonly { readonly id: string; readonly label: string }[];
+  readonly options: readonly { readonly id: string; readonly label: string; readonly consequence: string }[];
 }
 export type ReviewMessage =
   | { type: "ready" }
   | { type: "comment"; block: BlockAnchor }
-  | { type: "refused"; code: "empty-proposal" | "choice-required" }
-  | { type: "propose"; snapshot: ReviewedAnswer; questions: readonly ReviewQuestion[] };
+  | { type: "refused"; code: "nothing_chosen" | "too_large" | "hidden_characters" }
+  | { type: "propose"; proposal: number; snapshot: ReviewedAnswer; questions: readonly ReviewQuestion[] };
 interface ReviewOptions {
   /** Consume one trusted, recent gesture observed by the host. */
   takeGesture(): boolean;
@@ -51,4 +50,4 @@ export function createDecisionReview(document: DossierDocument, options: ReviewO
 export function connectDecisionFrame(
   frame: HTMLIFrameElement, frameOrigin: string, document: DossierDocument,
   options: ReviewOptions & { onMessage(message: ReviewMessage): void },
-): ReviewSession & { state(state: string, marks?: readonly string[]): void };
+): ReviewSession & { state(snapshot: ReviewedAnswer, state: string, marks?: readonly string[], reason?: string): void };

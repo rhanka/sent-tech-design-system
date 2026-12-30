@@ -19,16 +19,16 @@ Stable identifier. Block and visual IDs are unique across the dossier.
 string. up to 96 characters. Stable identifier. Block and visual IDs are unique across the dossier.
 
 ## body
-Paragraphs, lists, pipe tables, strong emphasis and inline code.
-string. aim for at most 4000 characters. Paragraphs, lists, pipe tables, strong emphasis and inline code.
+Paragraphs, lists, pipe tables, strong emphasis, inline code and HTTPS links.
+string. aim for at most 4000 characters. Paragraphs, lists, pipe tables, strong emphasis, inline code and HTTPS links.
 
 ## document
-Native dossier document. ref identifies the dossier and cursor identifies its round.
+Native dossier document. ref identifies the dossier and round identifies its decision round.
 
 | Field | Required | Value |
 | --- | --- | --- |
 | `ref` | Yes | [`id`](#id) |
-| `cursor` | Yes | [`id`](#id) |
+| `round` | Yes | [`id`](#id) |
 | `title` | Yes | string. aim for at most 160 characters |
 | `subject` | No | string. aim for at most 800 characters |
 | `context` | Yes | [`context`](#context) |
@@ -56,8 +56,8 @@ One decision.
 | `visuals` | No | array. [`visual`](#visual). 0–8 items |
 | `question` | Yes | string. aim for at most 240 characters |
 | `shortTitle` | No | string. aim for at most 100 characters |
-| `proof` | No | `claim-ok`, `native-required`. Optional confirmation policy for a question. |
-| `options` | Yes | array. [`option`](#option). 2–4 items |
+| `askAgain` | No | `true`. Optional author instruction carried in the Pages declaration. |
+| `options` | Yes | array. [`option`](#option). at least 2 items |
 | `recommendedOptionId` | Yes | [`id`](#id) |
 | `recommendation` | Yes | string. aim for at most 1200 characters. Explain the recommendation. The ID must identify an option in this question. |
 

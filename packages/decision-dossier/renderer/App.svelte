@@ -7,6 +7,8 @@
   import { Moon, Sun } from '../../components-svelte/src/lib/lucide/index.js'
   import Badge from '@sentropic/design-system-svelte/Badge.svelte'
   import { byteLength, listBlocks, proposalLimit } from '../host.mjs'
+  import { hasHiddenCharacters } from '../declaration.mjs'
+  import { markLabels, notSentLabels, refusalLabels, stateLabels, stateMarks } from './decision-labels.js'
   import { setContext } from 'svelte'
   import DrawingIsland from './DrawingIsland.svelte'
   let { dossier, locale, readOnly = false, figures } = $props()
@@ -27,12 +29,13 @@
 
   function nativeBlock(block) {
     if (!block) return undefined
-    const { visuals, ...text } = block
+    const { visuals, askAgain, ...text } = block
     return { ...text, visuals: visuals?.map(nativeVisual) }
   }
 
   const native = $derived({
     ...dossier,
+    cursor: dossier.round,
     context: nativeBlock(dossier.context),
     questions: dossier.questions.map(question => ({
       ...nativeBlock(question), options: question.options.map(nativeBlock),
@@ -49,22 +52,6 @@
     return block && { 'data-anchor-id': block.id, 'data-anchor-kind': block.kind, 'data-anchor-label': block.label }
   }
 
-  const stateLabels = {
-    sent: ['Saved', 'Envoyé', ['nobody', 'quiet', 'stopped', 'expired']],
-    transmitted: ['Delivered', 'Transmis', ['late', 'expired']],
-    taken: ['In progress', 'En cours', ['silent', 'changed']],
-    answered: ['Answered', 'Répondu', []],
-    closed: ['Closed', 'Fermé', []],
-  }
-  const markLabels = {
-    nobody: ['No session is listening', 'Aucune session à l’écoute'],
-    quiet: ['Session paused', 'Session en pause'],
-    stopped: ['Delivery stopped', 'Transmission arrêtée'],
-    expired: ['Delivery window expired', 'Délai de transmission dépassé'],
-    late: ['Awaiting acknowledgement', 'En attente de prise en charge'],
-    silent: ['No recent update', 'Sans nouvelles récentes'],
-    changed: ['Revision awaiting review', 'Modification à consulter'],
-  }
   const stateText = (dictionary, code) => Object.hasOwn(dictionary, code) ? dictionary[code][fr ? 1 : 0] : undefined
   let hosted = $state(false)
   let hostState = $state()
@@ -83,16 +70,23 @@
     const receive = event => {
       if (root.hasAttribute('data-dossier-hosted')) hostState = event.detail
     }
+    const relayRefusal = event => {
+      if (root.hasAttribute('data-dossier-hosted')) proposalProblem = event.detail
+    }
     document.addEventListener('st-dossier-state', receive)
+    document.addEventListener('st-dossier-relay-refusal', relayRefusal)
     if (hosted) document.dispatchEvent(new Event('st-dossier-state-request'))
     return () => {
       observer.disconnect()
       document.removeEventListener('st-dossier-state', receive)
+      document.removeEventListener('st-dossier-relay-refusal', relayRefusal)
     }
   })
-  const marks = $derived(hostState && Object.hasOwn(stateLabels, hostState.state)
-    ? stateLabels[hostState.state][2].filter(mark => hostState.marks.includes(mark))
+  const marks = $derived(hostState && Object.hasOwn(stateMarks, hostState.state)
+    ? stateMarks[hostState.state].filter(mark => hostState.marks.includes(mark))
     : [])
+  const reason = $derived(hostState?.state === 'refused' ? stateText(refusalLabels, hostState.reason) :
+    hostState?.state === 'not_sent' ? stateText(notSentLabels, hostState.reason) : undefined)
 
   function intent(name, target, context) {
     document.getElementById('dossier').dispatchEvent(new CustomEvent('st-intent', {
@@ -103,16 +97,20 @@
     if (!hosted || readOnly) return
     const context = {
       ref: answer.ref,
-      answers: answer.questions.map(({ questionId, optionId, comment }) =>
-        ({ question: questionId, option: optionId, note: comment })),
+      round: dossier.round,
+      answers: answer.questions.map(({ questionId, optionId, comment, preselected }) =>
+        ({ question: questionId, option: preselected ? null : optionId, note: comment })),
       note: answer.generalComment,
     }
-    if (!context.answers.some(answer => answer.option !== null)) {
-      proposalProblem = 'choice-required'
-    } else if (byteLength(JSON.stringify({ type: 'propose', ...context })) > proposalLimit) {
-      proposalProblem = 'too-long'
+    if (byteLength(JSON.stringify({ type: 'propose', ...context })) > proposalLimit) {
+      proposalProblem = 'too_large'
+    } else if (hasHiddenCharacters(context.note) || context.answers.some(answer => hasHiddenCharacters(answer.note))) {
+      proposalProblem = 'hidden_characters'
+    } else if (!context.answers.some(answer => answer.option !== null)) {
+      proposalProblem = 'nothing_chosen'
     } else {
       proposalProblem = undefined
+      hostState = undefined
       intent('propose', 'root', context)
     }
   }
@@ -154,14 +152,13 @@
 {/snippet}
 
 {#snippet answerStatus()}
-  {#if proposalProblem === 'choice-required'}
-    <p role="alert">{fr ? 'Choisissez au moins une option pour proposer la réponse.' : 'Choose at least one option to propose the answer.'}</p>
-  {:else if proposalProblem === 'too-long'}
-    <p role="alert">{fr ? 'Raccourcissez les notes pour proposer la réponse.' : 'Shorten your notes to propose the answer.'}</p>
+  {#if proposalProblem}
+    <p role="alert">{stateText(notSentLabels, proposalProblem)}</p>
   {/if}
   <div class="answer-status" role="status">
     {#if hostState}
       <Badge>{stateText(stateLabels, hostState.state) ?? (fr ? 'État indisponible' : 'Status unavailable')}</Badge>
+      {#if reason}<span>{reason}</span>{/if}
       {#each marks as mark (mark)}<span>{stateText(markLabels, mark)}</span>{/each}
     {/if}
   </div>

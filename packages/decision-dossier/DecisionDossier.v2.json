@@ -36,7 +36,7 @@
       "unevaluatedProperties": false
     },
     "body": {
-      "description": "Paragraphs, lists, pipe tables, strong emphasis and inline code.",
+      "description": "Paragraphs, lists, pipe tables, strong emphasis, inline code and HTTPS links.",
       "minLength": 1,
       "pattern": "\\S",
       "type": "string",
@@ -320,7 +320,7 @@
       "unevaluatedProperties": false
     },
     "document": {
-      "description": "Native dossier document. ref identifies the dossier and cursor identifies its round.",
+      "description": "Native dossier document. ref identifies the dossier and round identifies its decision round.",
       "properties": {
         "annexes": {
           "items": {
@@ -333,9 +333,6 @@
         "context": {
           "$ref": "#/$defs/context"
         },
-        "cursor": {
-          "$ref": "#/$defs/id"
-        },
         "questions": {
           "items": {
             "$ref": "#/$defs/question"
@@ -345,6 +342,9 @@
           "type": "array"
         },
         "ref": {
+          "$ref": "#/$defs/id"
+        },
+        "round": {
           "$ref": "#/$defs/id"
         },
         "subject": {
@@ -362,9 +362,9 @@
       },
       "required": [
         "context",
-        "cursor",
         "questions",
         "ref",
+        "round",
         "title"
       ],
       "type": "object",
@@ -565,6 +565,10 @@
     "question": {
       "description": "One decision.",
       "properties": {
+        "askAgain": {
+          "const": true,
+          "description": "Optional author instruction carried in the Pages declaration."
+        },
         "body": {
           "$ref": "#/$defs/body"
         },
@@ -578,16 +582,8 @@
           "items": {
             "$ref": "#/$defs/option"
           },
-          "maxItems": 4,
           "minItems": 2,
           "type": "array"
-        },
-        "proof": {
-          "description": "Optional confirmation policy for a question.",
-          "enum": [
-            "claim-ok",
-            "native-required"
-          ]
         },
         "question": {
           "minLength": 1,

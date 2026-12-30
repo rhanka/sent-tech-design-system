@@ -2,56 +2,40 @@ import schema from './DecisionDossier.v2.json' with { type: 'json' }
 import { layoutDossierScene, parseDossierText, planView } from './dist/validation.mjs'
 import validateStructure from './dist/structure.mjs'
 import { embedImage } from './images.mjs'
+import { decisionDeclaration, declarationLimit, hasHiddenCharacters } from './declaration.mjs'
+import { textSections } from './tables.mjs'
 
 export const envelopeLimit = schema['x-sentropic'].limitBytes
 export const pointer = value => String(value).replaceAll('~', '~0').replaceAll('/', '~1')
 const documentPath = '/root/document'
 const { maxCardWidth, maxCardHeight, maxTitleSize } = schema.$defs.scene['x-sentropic']
 const imageLimit = schema.$defs.imageData.properties.src['x-sentropic'].maxBytes
-const pagesHiddenText = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u061c\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff\u{e0000}-\u{e007f}]/u
 
 function pagesAdvice(document, warn) {
-  const message = 'This dossier will display, but answers cannot be sent from Pages.'
-  function jsonBytes(value) {
-    return Buffer.byteLength(JSON.stringify(value))
-  }
+  const message = 'This dossier will display, but its answers may not leave from Pages.'
   function advice(path, reason) {
     warn('pages-decision-limit', path, reason + ' ' + message)
   }
   function checkText(text, path) {
-    if ([...text].length > 300 || pagesHiddenText.test(text.replace(/\r\n?/g, '\n'))) {
-      advice(path, 'Use at most 300 characters and remove any hidden characters.')
-    }
+    if ([...text].length > 300) advice(path, 'Use at most 300 characters for this Pages text.')
+    if (hasHiddenCharacters(text) || /\p{Surrogate}/u.test(text)) advice(path, 'Remove hidden characters or unpaired surrogates from this Pages text.')
   }
 
   const path = documentPath + '/questions'
-  const ids = new Set([document.ref])
-  let declarationBytes = Buffer.byteLength('{"schema":"pages-decision-v1","ref":,"questions":[]}') +
-    jsonBytes(document.ref)
-  let optionCount = 0
-  function checkId(id, path) {
-    if (ids.has(id)) advice(path, 'Use a unique identifier in the Pages decision.')
-    ids.add(id)
-  }
   if (document.questions.length > 20) advice(path, 'Use at most 20 questions for a Pages decision.')
   for (const [i, question] of document.questions.entries()) {
     const questionPath = path + '/' + i
-    checkId(question.id, questionPath + '/id')
     checkText(question.question, questionPath + '/question')
-    optionCount += question.options.length
-    declarationBytes += Number(i > 0) +
-      Buffer.byteLength('{"id":,"text":,"recommended":,"options":[]}') +
-      jsonBytes(question.id) + jsonBytes(question.question) + jsonBytes(question.recommendedOptionId)
-    if (question.proof !== undefined) declarationBytes += Buffer.byteLength(',"proof":') + jsonBytes(question.proof)
+    if (question.options.length > 12) advice(questionPath + '/options', 'Use at most 12 options per question for a Pages decision.')
     for (const [j, option] of question.options.entries()) {
-      checkId(option.id, questionPath + '/options/' + j + '/id')
-      checkText(option.label, questionPath + '/options/' + j + '/label')
-      declarationBytes += Number(j > 0) + Buffer.byteLength('{"id":,"label":}') +
-        jsonBytes(option.id) + jsonBytes(option.label)
+      const optionPath = questionPath + '/options/' + j
+      checkText(option.label, optionPath + '/label')
+      checkText(option.consequence, optionPath + '/consequence')
     }
   }
-  if (optionCount > 12) advice(path, 'Use at most 12 options across the Pages decision.')
-  if (declarationBytes > 32 * 1024) advice(path, 'Shorten the questions or choices to fit the 32 KiB Pages budget.')
+  if (Buffer.byteLength(JSON.stringify(decisionDeclaration(document))) > declarationLimit) {
+    advice(path, 'Shorten the questions or choices to fit the 32 KiB Pages budget.')
+  }
 }
 
 function blockId(envelope, path) {
@@ -125,9 +109,23 @@ export function* visuals(document) {
   }
 }
 
-function containsLink(text) {
-  return parseDossierText(text).some(block => (block.inlines ?? block.items.flat())
-    .some(inline => inline.type === 'link'))
+function hasNonHttpsLink(text) {
+  for (const section of textSections(text)) {
+    const sources = section.headings ? [...section.headings, ...section.rows.flat()] : [section.text]
+    for (const source of sources) {
+      if (parseDossierText(source).some(block => (block.inlines ?? block.items.flat()).some(inline => {
+        if (inline.type !== 'link') return false
+        if (!/^https:\/\//i.test(inline.href)) return true
+        try {
+          const url = new URL(inline.href)
+          return url.protocol !== 'https:' || Boolean(url.username || url.password)
+        } catch {
+          return true
+        }
+      }))) return true
+    }
+  }
+  return false
 }
 
 async function validateDrawing(drawing, path, report, member) {
@@ -271,18 +269,12 @@ export async function prepare(input, { imageBaseDir } = {}) {
   const warnings = []
   const result = () => ({ ok: refusals.length === 0, refusals, warnings })
   let envelope
-  let serialized
   try {
-    serialized = JSON.stringify(input, (_key, value) => {
+    const serialized = JSON.stringify(input, (_key, value) => {
       if (typeof value === 'undefined' || typeof value === 'function' || typeof value === 'symbol' ||
           (typeof value === 'number' && !Number.isFinite(value))) throw new TypeError()
       return value
     })
-    if (Buffer.byteLength(serialized) > envelopeLimit) {
-      return { result: { ...result(), ok: false, refusals: [
-        issue(input, 'payload-too-large', '', `Reduce the envelope to at most ${envelopeLimit} UTF-8 bytes.`),
-      ] } }
-    }
     envelope = JSON.parse(serialized)
   } catch {
     return { result: { ...result(), ok: false, refusals: [issue(input, 'schema-violation', '', 'Provide a JSON object with only JSON values.')] } }
@@ -323,25 +315,25 @@ export async function prepare(input, { imageBaseDir } = {}) {
   pagesAdvice(document, warn)
   const registered = new Set()
   const imageSources = new Set()
-  let embeddedBytes = Buffer.byteLength(serialized)
+  let embeddedImageBytes = 0
   function register(id, path) {
-    if (registered.has(id)) report('semantic-invalid', path + '/id', 'Use an ID that is unique across dossier blocks and visuals.')
-    registered.add(id)
+    const key = id.toLowerCase()
+    if (registered.has(key)) report('semantic-invalid', path + '/id', 'Use an ID that is unique across dossier blocks and visuals, ignoring case.')
+    registered.add(key)
   }
-  function plainText(text, path) {
-    if (text && containsLink(text)) report('semantic-invalid', path, 'Use plain text for the link label or address.')
+  function checkLinks(text, path) {
+    if (text && hasNonHttpsLink(text)) report('semantic-invalid', path, 'Use an absolute HTTPS address without credentials in a text link.')
   }
-  plainText(document.subject, documentPath + '/subject')
+  checkLinks(document.subject, documentPath + '/subject')
   for (const [block, path] of blocks(document)) {
     register(block.id, path)
-    for (const field of ['body', 'recommendation', 'consequence']) plainText(block[field], path + '/' + field)
+    for (const field of ['body', 'recommendation', 'consequence']) checkLinks(block[field], path + '/' + field)
     if (block.kind === 'question' && !block.options.some(option => option.id === block.recommendedOptionId)) {
       report('semantic-invalid', path + '/recommendedOptionId', 'Name one of this question’s options as the recommendation.')
     }
   }
   for (const [visual, path] of visuals(document)) {
     register(visual.id, path)
-    plainText(visual.caption, path + '/caption')
     if (visual.kind === 'diagram') {
       validateSceneVisual(visual, path, report, 'scene')
       if (visual.phoneScene) validateSceneVisual(visual, path, report, 'phoneScene')
@@ -355,14 +347,12 @@ export async function prepare(input, { imageBaseDir } = {}) {
     else {
       const field = path + '/data/src'
       try {
-        const original = visual.data.src
-        const source = await embedImage(original, imageBaseDir, imageLimit)
-        const size = embeddedBytes + source.length + 2 - Buffer.byteLength(JSON.stringify(original))
-        if (size > envelopeLimit) {
-          report('payload-too-large', field, `Reduce the images to fit the ${envelopeLimit}-byte JSON budget after embedding.`)
-          continue
+        const source = await embedImage(visual.data.src, imageBaseDir, imageLimit)
+        embeddedImageBytes += source.length
+        if (embeddedImageBytes > envelopeLimit) {
+          report('payload-too-large', '', `Reduce the envelope to fit the ${envelopeLimit}-byte JSON budget after embedding.`)
+          return { result: result() }
         }
-        embeddedBytes = size
         visual.data.src = source
         if (imageSources.has(source)) warn('repeated-image', field, 'This image is already embedded elsewhere in the dossier.')
         imageSources.add(source)
@@ -370,6 +360,9 @@ export async function prepare(input, { imageBaseDir } = {}) {
         report('invalid-image', field, error.message)
       }
     }
+  }
+  if (Buffer.byteLength(JSON.stringify(envelope)) > envelopeLimit) {
+    report('payload-too-large', '', `Reduce the envelope to fit the ${envelopeLimit}-byte JSON budget after embedding.`)
   }
   return { result: result(), envelope }
 }

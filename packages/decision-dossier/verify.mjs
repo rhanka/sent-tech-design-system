@@ -1,5 +1,6 @@
 import { dataTag, digest, digestInteractions, formatVersion, interactionsTag, manifestTag, metadata, nativeMount, nativeMountEnd, pageBody, pageEnd, pageHead,
   pageLimit, pageStart, scriptEnd, scriptTag, settingValues, styleEnd, styleTag } from './page.mjs'
+import { declarationMeta } from './declaration.mjs'
 
 // The original 2.0.0 browser-only build had the same manifest version.
 const legacyRenderer = {
@@ -16,6 +17,11 @@ const previousStaticRenderers = [{
   scriptDigest: 'b65ef366ff1ac382520ee0d5fefab5e9a4c14b97329ddd0add0edf098d5c54dc',
   styleDigest: '41371efdac346dd5b3a9180fb32a7393f4b5dbe3a2e5fc6e5386d362062ea340',
   interactionsDigest: '3bbe0b19bdf7cd833e676ee3f2da1ee39ca0c8679d519086362336d746cd3349',
+}, {
+  scriptDigest: 'b65ef366ff1ac382520ee0d5fefab5e9a4c14b97329ddd0add0edf098d5c54dc',
+  styleDigest: '2851ab0f0c9ceddf38e67f386e85270f8efab3f468967602d36f36cc0f1fcfaa',
+  unpackedInteractionsDigest: '73218e60991be21aced56564a77e69a8caf9dd7f50fde5ab0ae4cddd2938e7a9',
+  interactionsSize: 1326819,
 }]
 
 function hasCurrentInteractions(interactions) {
@@ -102,8 +108,15 @@ export function verify(input) {
     hasCurrentInteractions(interactions.data)
   const previousRenderers = legacy ? [legacyRenderer] : previousStaticRenderers
   const encodedDigest = !currentRenderer && interactions ? digest(interactions.data) : undefined
-  const knownRenderer = currentRenderer || previousRenderers.some(renderer => scriptDigest === renderer.scriptDigest &&
-    styleDigest === renderer.styleDigest && encodedDigest === renderer.interactionsDigest)
+  const knownRenderer = currentRenderer || previousRenderers.some(renderer => {
+    if (scriptDigest !== renderer.scriptDigest || styleDigest !== renderer.styleDigest) return false
+    if (!renderer.unpackedInteractionsDigest) return encodedDigest === renderer.interactionsDigest
+    try {
+      return digestInteractions(interactions.data, renderer.interactionsSize) === renderer.unpackedInteractionsDigest
+    } catch {
+      return false
+    }
+  })
   if (fields.component !== metadata.component || !original.includes(nativeMount) || !source ||
       !knownRenderer) {
     return refuse('native-renderer-required', 'Rebuild with the native DecisionDossier renderer.')
@@ -117,7 +130,14 @@ export function verify(input) {
     return refuse('source-digest-mismatch', 'Rebuild the HTML from its original DecisionDossier envelope.')
   }
   const { settings } = payload
-  const title = payload.envelope.root.document?.title
+  const document = payload.envelope.root.document
+  const title = document?.title
+  let declaration
+  try {
+    declaration = currentRenderer ? declarationMeta(document) : ''
+  } catch {
+    return refuse('source-digest-mismatch', 'Rebuild the HTML from its original DecisionDossier envelope.')
+  }
   const bodyMatches = legacy
     ? original.slice(style.end, source.start) === pageBody + nativeMountEnd && source.end === script.start
     : original.slice(style.end, style.end + pageBody.length) === pageBody &&
@@ -127,7 +147,7 @@ export function verify(input) {
   if (typeof title !== 'string' || !settings ||
       !Object.entries(settingValues).every(([key, values]) =>
         (key === 'readOnly' && settings[key] === undefined) || values.includes(settings[key])) ||
-      original.slice(0, style.start) !== pageHead(title, settings) ||
+      original.slice(0, style.start) !== pageHead(title, settings, declaration) ||
       !bodyMatches || original.slice(script.end) !== pageEnd) {
     return refuse('native-renderer-required', 'Rebuild with the original native DecisionDossier page structure.')
   }
