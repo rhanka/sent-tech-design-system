@@ -51,10 +51,11 @@ const states: ReadonlySet<string> = new Set<State>(["written", "deduced", "unkno
 let readerSequence = 0;
 
 function normalizeState({ state, rawState }: InputState): Pick<ObjectHead, "state" | "rawState"> {
-  if (state !== undefined && states.has(state)) {
-    return state === "unknown" && rawState !== undefined ? { state, rawState } : { state: state as State };
+  if (typeof state !== "string") return { state: "unknown" };
+  if (states.has(state)) {
+    return state === "unknown" && typeof rawState === "string" ? { state, rawState } : { state: state as State };
   }
-  return state === undefined ? { state: "unknown" } : { state: "unknown", rawState: state };
+  return { state: "unknown", rawState: state };
 }
 
 function assertion<T, U>(input: LocalAssertion<T>, resolve: (value: T) => U): Assertion<U> {
