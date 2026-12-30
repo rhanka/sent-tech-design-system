@@ -206,16 +206,20 @@ function side(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"]):
   };
 }
 
-const specOf = (link: Link) => {
+const specOf = (link: Link, editable: boolean) => {
   if (link.authored?.relation?.profile === "archimate@2") return archimateRelationOf(link.authored.relation)!;
   const own = (link as Link & { spec?: unknown }).spec;
   if (own !== undefined) return own as NonNullable<ReturnType<typeof archimateRelationOf>>;
-  const type = RELATION[link.type] ?? link.type;
-  const attributes = type === "access" ? { accessMode: { kind: "enum", value: "write" } } : link.type === "creates" ? { directed: { kind: "boolean", value: true } } : {};
+  // A generic link has typed source and target roles. Its closest ArchiMate
+  // equivalent is a directed association. A real association keeps its spec.
+  const genericLink = editable && link.type === "link" && link.authored?.relation?.profile === "generic@2";
+  const type = genericLink ? "association" : RELATION[link.type] ?? link.type;
+  const attributes = type === "access" ? { accessMode: { kind: "enum", value: "write" } }
+    : genericLink || link.type === "creates" ? { directed: { kind: "boolean", value: true } } : {};
   return archimateRelationOf({ id: link.id, profile: "archimate@2", type, endpoints: [], attributes } as never) ?? archimateRelationOf({ id: link.id, profile: "archimate@2", type: "association", endpoints: [], attributes: {} } as never)!;
 };
 
-export function archimate(labels: ReturnType<typeof import("../labels.js").viewLabels>): NotationAdapter {
+export function archimate(labels: ReturnType<typeof import("../labels.js").viewLabels>, editable = false): NotationAdapter {
   const named = (card: Card): Card => card.authored && !card.kicker && !isJunction(card)
     ? { ...card, kicker: labels.element(card.type) ?? labels.archimateElementTypes?.[card.type] } : card.rows || card.pins?.document || card.pins?.dated ? card :
     { ...card, kicker: labels.element(ELEMENT[card.type] ?? card.type) ?? card.kicker };
@@ -259,7 +263,7 @@ export function archimate(labels: ReturnType<typeof import("../labels.js").viewL
       ? { ...plainStyle(link), width: 2, head: 3.5, radius: 9 } : plainStyle(link));
     if (!archimate.length) return standardPlans;
     if (!standard.length && archimate.every(({ heads }) => heads === "none")) return drawArrows(archimate, () => ({ stroke: LINK_STROKE, width: 2, radius: 9 }));
-    const edges = archimate.map(({ link, points }) => ({ occurrence: link.id, points, spec: specOf(link), radius: 9, ink: LINK_STROKE }));
+    const edges = archimate.map(({ link, points }) => ({ occurrence: link.id, points, spec: specOf(link, editable), radius: 9, ink: LINK_STROKE }));
     const shafts = renderArchimateShaftsByOccurrence(edges as never, undefined);
     const plans = new Map<string, ArrowPlan>(links.map(({ link }) => [link.id,
       standardPlans.get(link.id) ?? { shaft: parseShapes(shafts.get(link.id) ?? ""), heads: [] }]));

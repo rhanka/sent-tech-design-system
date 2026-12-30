@@ -7,6 +7,7 @@ import { projectGraph, type DocumentSource } from "./project.js";
 import { planScene, type ViewPlan } from "./scene.js";
 import type { Graph, Layout, NotationAdapter, Shape } from "./model.js";
 import { textWidth } from "./text.js";
+import { fitEditableText } from "./editable-text.js";
 import type { ViewOptions, LayoutId, NotationId, BpmnFile } from "./index.js";
 import { flatLayout, manualLayout, spaceLanes } from "./layouts/view-choice.js";
 
@@ -86,12 +87,12 @@ export class BpmnLayoutError extends Error {
   }
 }
 
-export function prepareView(source: ViewSource, view: ViewOptions) {
+export function prepareView(source: ViewSource, view: ViewOptions, editable = false) {
   const file = "positions" in source ? source : undefined;
   const choice = "document" in source ? source.authored?.choice : undefined;
   const labels = viewLabels(view.locale, view.labels);
   const retained = "document" in source && source.authored?.summary ? source.view : undefined;
-  const graph: Graph = retained ? { cards: [{ id: "summary/" + retained.viewId, type: "node", title: view.title,
+  let graph: Graph = retained ? { cards: [{ id: "summary/" + retained.viewId, type: "node", title: view.title,
     subtitle: labels.members(Object.keys(retained.entityOccurrences).length) + " · " + labels.links(Object.keys(retained.relationOccurrences).length) }],
     links: [] } : "document" in source ? projectGraph(source) : "graph" in source ? source.graph : source;
   validate(graph);
@@ -107,18 +108,43 @@ export function prepareView(source: ViewSource, view: ViewOptions) {
   }
   if (id === "file" && !positioned && choice?.layout !== "file") throw new Error(
     languageOf(view.locale) === "fr" ? "Positions du fichier requises." : "File positions required.");
+  if (editable && selected === "bpmn" && (id === "architecture" || id === "workflow")) {
+    // Retained zones that occupy the same vertical band become swimlanes.
+    const parents = new Set(graph.cards.map(card => card.parent));
+    const occurrences = "document" in source ? source.view?.entityOccurrences : undefined;
+    const zones = graph.cards.flatMap(card => {
+      const box = card.authored ?? occurrences?.[card.id]?.geometry;
+      return box && parents.has(card.id) && (card.type === "container" || card.type === "grouping") ? [{ card, box }] : [];
+    });
+    const lanes = new Set(zones.filter(({ card, box }) => zones.some(other => other.card !== card &&
+      other.card.parent === card.parent && other.box.x === box.x && other.box.width === box.width &&
+      (other.box.y >= box.y + box.height || box.y >= other.box.y + other.box.height))).map(({ card }) => card.id));
+    graph = { ...graph, cards: graph.cards.map(card => lanes.has(card.id) ? { ...card, type: "lane" } : card) };
+  }
   function finish(adapter: NotationAdapter, layout: Layout, fit = true): ViewPlan {
     const authored = choice?.layout === id;
     const base = authored && (id === "lifecycle" || id === "sequence") ? flatLayout(layout, id === "sequence") : layout;
     const arranged = authored && id !== "architecture" ? manualLayout(base) : base;
     const spaced = authored || (id === "file" && selected !== "bpmn") ? spaceLanes(arranged, adapter.gap) : arranged;
-    let plan = planScene(graph, {
+    const options = {
       adapter, layout: spaced, labels, maxDisplayScale: view.maxDisplayScale, title: view.title, prefix: view.prefix,
       legendWidth: narrow(view.containerWidth) ? view.containerWidth : undefined,
       compactSteps: !!stack, pad: stack ? 0 : undefined, label: view.label ?? (stack ? 13 : undefined),
-      collapsed: folded,
-    });
-    if (fit && id === "architecture" && (selected === "atlas" || selected === "archimate") &&
+      collapsed: folded, editable, layoutLabel: editable ? view.label ?? 18 : undefined,
+    };
+    let plan = planScene(graph, options);
+    if (editable) {
+      const width = view.containerWidth || Infinity;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const zoom = Math.min(width / plan.width, plan.maxDisplayScale);
+        const font = Math.min(64, Math.ceil(12.2 / zoom));
+        if (font <= (options.label ?? 18)) break;
+        options.label = font;
+        plan = planScene(graph, options);
+      }
+      if (narrow(width)) plan = fitEditableText(plan, width, adapter.id);
+    }
+    if (!editable && fit && id === "architecture" && (selected === "atlas" || selected === "archimate") &&
         "document" in source && source.authored && narrow(view.containerWidth)) {
       plan = fitRetainedTitles(plan, view.containerWidth!);
     }
@@ -127,7 +153,7 @@ export function prepareView(source: ViewSource, view: ViewOptions) {
   }
   // Decide on the full graph. Folding a lane must never turn it into a
   // flat step or change the layout of the remaining cards.
-  const stack = selected === "atlas" && narrow(view.containerWidth) && (id === "workflow" || id === "architecture")
+  const stack = !editable && selected === "atlas" && narrow(view.containerWidth) && (id === "workflow" || id === "architecture")
     && !graph.phases?.length && graph.cards.length > 1
     && graph.cards.every(card => (STEP.has(card.type) || card.type === "group") && !card.attach && !card.pins?.cell)
     ? view.containerWidth : undefined;
