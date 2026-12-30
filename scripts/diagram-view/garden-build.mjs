@@ -22,9 +22,6 @@ export async function buildGarden(out, options) {
     text(resolve(import.meta.dirname, "editor-page.css")).replace("./inter.woff2", `data:font/woff2;base64,${font}`),
     `header { position: sticky; top: 0; z-index: 2; flex-wrap: nowrap; padding: 8px 0;
        background: var(--st-semantic-surface-default) }
-     header button { min-height: 44px; font: inherit; padding: 0 12px; white-space: nowrap;
-       border: 1px solid var(--st-semantic-border-strong);
-       border-radius: var(--st-radius-sm, 4px); background: var(--st-semantic-surface-default); color: inherit }
      .notice { margin: 0; font-size: .875rem }
      @media (max-width: 600px) { body { padding-block-start: 0 } }
      @media print { header { display: flex; position: static } header button { display: none } }`,
@@ -39,7 +36,7 @@ export async function buildGarden(out, options) {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title><link rel="icon" href="data:,">
 <style>${css}</style>
-<header><p class="notice">${notice}</p><button type="button" aria-pressed="false">${fr ? "Mode sombre" : "Dark mode"}</button></header>
+<header><p class="notice">${notice}</p></header>
 <main data-title="${title}"></main>
 <footer>${fr ? "Les modifications restent dans cette page." : "Changes stay on this page."}</footer>
 <script>${script}</script>

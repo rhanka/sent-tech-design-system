@@ -1,5 +1,6 @@
 import { mount } from "svelte";
 import Shell from "./Shell.svelte";
+import GardenTheme from "./GardenTheme.svelte";
 import { editableView } from "../../apps/docs/src/routes/components/diagram-view/editing.ts";
 import { gardenProject, gardenView } from "./garden.ts";
 
@@ -19,10 +20,6 @@ const storage = {
 };
 const props = editableView(gardenProject(lang), lang, storage, gardenView);
 mount(Shell, { target: main, props: { initial: { ...props, title } } });
-document.querySelector("header button").onclick = event => {
-  const root = document.documentElement;
-  const dark = root.dataset.colorMode !== "dark";
-  root.dataset.colorMode = dark ? "dark" : "light";
-  event.currentTarget.setAttribute("aria-pressed", String(dark));
-};
+mount(GardenTheme, { target: document.querySelector("header"),
+  props: { french: lang === "fr", touch: matchMedia("(pointer: coarse)").matches } });
 requestAnimationFrame(() => main.querySelector(".st-diagramView-edit button").click());
