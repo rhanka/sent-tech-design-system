@@ -12,6 +12,8 @@ import { createBpmn } from "../../src/views/notations/bpmn.js";
 import { simple } from "../../src/views/notations/simple.js";
 import type { RoutedLink } from "../../src/views/model.js";
 import { planScene } from "../../src/views/scene.js";
+import { drawing } from "../../src/views/host.js";
+import { KEYBOARD_MOVE_STEP } from "../../src/editor/controller.js";
 
 const options = { title: "Publishing", prefix: "choice-" };
 const allowedActions = EDITOR_ACTIONS;
@@ -98,6 +100,26 @@ it("restores per-layout positions, bends, pins and view heads after switching an
   expect(reopened.snapshot().project.document).toEqual(startProject.document);
   expect(reopened.snapshot().head.viewHeads[second]).toBe(start.head.viewHeads[second]);
   expect(await planView(reopened.scene, options)).toEqual(moved);
+});
+
+it.each(["drag", "nudge"])("starts the first %s at the displayed Workflow coordinates", async gesture => {
+  const { project, viewId, output, input } = atlasDrawing();
+  const editor = await setup(project).open();
+  expect(editor.perform({ kind: "connect", type: "link", ends: [output, input],
+    label: "Publication and distribution of the manuscript" }).status).toBe("accepted");
+  expect(editor.perform({ kind: "set-layout", layout: "workflow" }).status).toBe("accepted");
+  const rendered = (editable: boolean) => drawing(editor.scene, options, undefined, false, true, editable);
+  const reader = rendered(false), shown = rendered(true);
+  const card = shown.facts.boxes.find(box => !box.container &&
+    reader.facts.boxes.some(other => other.id === box.id && other.rect.x !== box.rect.x))!;
+  expect(card).toBeDefined();
+  if (gesture === "drag") {
+    expect(editor.beginMove([card.id as typeof output], 1, { x: 0, y: 0 }).status).toBe("started");
+    expect(editor.finishMove(1, { x: KEYBOARD_MOVE_STEP, y: 0 }).status).toBe("accepted");
+  } else expect(editor.nudge(card.id as typeof output, "ArrowRight").status).toBe("accepted");
+  const expected = { x: card.rect.x + KEYBOARD_MOVE_STEP, y: card.rect.y };
+  expect(editor.snapshot().project.views[viewId]!.entityOccurrences[card.id]!.geometry).toMatchObject(expected);
+  expect(rendered(true).facts.boxes.find(box => box.id === card.id)!.rect).toMatchObject(expected);
 });
 
 it("refuses unavailable layouts with localized reasons and guards view permissions", async () => {

@@ -290,7 +290,8 @@ export class ViewController {
   private drawProject(project: EditorProjectV2, expanded = false) {
     const source = sourceForView(project, this.viewId);
     return drawing({ ...source, authored: { ...source.authored, summary: !expanded && this.summary } },
-      { title: "", prefix: "placement-", collapsed: expanded ? [] : this.collapsed, ...(this.locale && { locale: this.locale }) });
+      { title: "", prefix: "placement-", collapsed: expanded ? [] : this.collapsed, ...(this.locale && { locale: this.locale }) },
+      undefined, false, true, true);
   }
 
   private computedBoxes() {
