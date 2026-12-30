@@ -255,6 +255,7 @@ export async function editorBrowser(name, out, filter = "") {
         errors.push(m.text()); console.error(m.text().slice(0, 500)); } });
       page.on("request", r => requests.push(new URL(r.url()).pathname.split("/").at(-1)));
       const shot = async (page, example, step) => {
+        if (process.env.EDITOR_NO_SCREENSHOTS) return;
         await page.mouse.move(0, 0);
         await idle(page);
         await page.screenshot({ path: resolve(captures, [name, width, lang, theme, example, step].join("-") + ".png"),
