@@ -431,15 +431,15 @@ export class DiagramViewHost {
     }
     this.observePageLanguage(surface, frame.props.locale);
     const document = (surface as MeasuredSurface).ownerDocument;
-    const window = document?.defaultView;
-    if (!this.stopMeasuring && window) {
+    const hostWindow = document?.defaultView;
+    if (!this.stopMeasuring && hostWindow) {
       const measure = () => this.resize(surface);
-      const viewport = window.visualViewport;
-      window.addEventListener?.("resize", measure);
+      const viewport = hostWindow.visualViewport;
+      hostWindow.addEventListener?.("resize", measure);
       viewport?.addEventListener?.("resize", measure);
       document?.addEventListener?.("fullscreenchange", measure);
       this.stopMeasuring = () => {
-        window.removeEventListener?.("resize", measure);
+        hostWindow.removeEventListener?.("resize", measure);
         viewport?.removeEventListener?.("resize", measure);
         document?.removeEventListener?.("fullscreenchange", measure);
       };
@@ -496,24 +496,24 @@ export class DiagramViewHost {
 
   private range(surface: Surface, plan: ViewPlan) {
     const element = surface as MeasuredSurface;
-    const window = element.ownerDocument?.defaultView;
-    const style = window?.getComputedStyle?.(element);
+    const hostWindow = element.ownerDocument?.defaultView;
+    const style = hostWindow?.getComputedStyle?.(element);
     const token = Number(style?.getPropertyValue("--st-component-diagramScene-maxDisplayScale"));
     const maxZoom = themedDisplayScale(plan.maxDisplayScale, token);
     const opening = Math.min(maxZoom, surface.clientWidth / plan.width);
-    if (!window || !style) {
+    if (!hostWindow || !style) {
       const height = surface.clientHeight || Infinity;
       return { opening, minZoom: Math.min(opening, height / plan.height), maxZoom };
     }
 
     const pixels = (value: string) => value.endsWith("px") ? parseFloat(value) : 0;
     const drawing = element.querySelector?.(":scope > svg");
-    const drawingStyle = drawing && window.getComputedStyle?.(drawing);
+    const drawingStyle = drawing && hostWindow.getComputedStyle?.(drawing);
     const margins = drawingStyle ? pixels(drawingStyle.marginTop) + pixels(drawingStyle.marginBottom) : 0;
     const padding = pixels(style.paddingTop) + pixels(style.paddingBottom);
     const border = style.boxSizing === "border-box" ? pixels(style.borderTopWidth) + pixels(style.borderBottomWidth) : 0;
     const maximum = pixels(style.maxHeight);
-    const viewHeight = window.visualViewport?.height ?? window.innerHeight;
+    const viewHeight = hostWindow.visualViewport?.height ?? hostWindow.innerHeight;
     let height = Math.min(viewHeight, maximum ? maximum - (style.boxSizing === "border-box" ? padding + border : 0) : Infinity);
     // Auto height follows the SVG. Its current clientHeight is not a zoom limit.
     // A stage smaller or larger than its contents can also be constrained by
