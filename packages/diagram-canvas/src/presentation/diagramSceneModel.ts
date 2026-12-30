@@ -1814,11 +1814,12 @@ export function resolveSceneAtZoom(
         const repair = repairs[i];
         if (!repair) return label;
         occupied[i] = [];
-        const leaderLimit = repair.split ? undefined : polylineLength(label.leader) * clearanceZoom;
+        const originalLeaderLength = label.leader && polylineLength(label.leader) * clearanceZoom;
         const candidate = placeFixedRouteLabel<SceneLabelModel>(repair.choices, repair.route, routes,
           shapes.concat(occupied.flat()), clearanceZoom, cornerRadius, margin,
           heads.concat(occupied.flatMap(parts => parts.slice(0, 1))),
-          repair.split && retained, leaderLimit, repair.requireCalloutClearance);
+          repair.split && retained, repair.split ? undefined : originalLeaderLength ?? 0,
+          repair.requireCalloutClearance, originalLeaderLength);
         const placed = candidate ?? label;
         occupied[i] = footprint(placed);
         return placed;

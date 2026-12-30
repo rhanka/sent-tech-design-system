@@ -624,6 +624,7 @@ export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence:
   choices: readonly T[], route: LabelRoute, routes: readonly LabelRoute[], shapes: readonly Rect[],
   zoom: number, cornerRadius: number, minClearance: number,
   headsAndPills: readonly Rect[], retained = false, leaderLimit = Infinity, requireCalloutClearance = false,
+  originalLeaderLength?: number,
 ): T | undefined {
   const neighbours = routes.filter(other => other !== route);
   const neighbourInk = neighbours.map(other => routeBounds(other.points, cornerRadius, other.extraMargin));
@@ -668,7 +669,7 @@ export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence:
   if (onRoute) return onRoute;
   const leaderBlockers = leaderObstacles(route, routes, shapes);
   const startGap = route.extraMargin + (route.leaderClearance ?? 0.5);
-  const beside = (blockers: readonly Rect[], limit = 40) => {
+  const beside = (blockers: readonly Rect[], limit = 40, anchorBlockers = leaderBlockers) => {
     let best: T | undefined;
     let bestGap = Math.min(limit, leaderLimit) / zoom;
     for (const choice of choices) {
@@ -681,7 +682,7 @@ export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence:
         const band = bestGap + 2 * across + 0.5;
         const reach = segmentBounds(point(start - span, axis - band), point(end + span, axis + band));
         const local = blockers.filter(box => rectsIntersect(box, reach));
-        const tracks = leaderBlockers.filter(box => rectsIntersect(box, reach));
+        const tracks = anchorBlockers.filter(box => rectsIntersect(box, reach));
         for (const side of [-1, 1]) {
           const gaps = new Set([startGap]);
           for (const box of local) {
@@ -730,6 +731,13 @@ export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence:
   if (clear || !retained) return clear;
   const [callout] = attachPortraitLabels(choices.slice(0, 1), routes, relaxedBlockers, minClearance, cornerRadius, undefined, "clear");
   if (callout?.leader && !shapes.some(box => rectsIntersect(box, callout.box))) return callout;
+  // An existing callout on a comb may start from the shared shaft. Its
+  // siblings still block the leader wherever their routes branch away.
+  if (route.combCarrier !== undefined && originalLeaderLength !== undefined) {
+    const anchorBlockers = shapes.concat(neighbours.flatMap(other => other.combCarrier === route.combCarrier
+      ? combBranches(route, other) : padBoxes(segmentBoxes(other.paintPoints), other.extraMargin)));
+    return beside(paddedInk, originalLeaderLength, anchorBlockers);
+  }
 }
 
 /** Keep portrait pills on their carrier where there is room for the pill and
