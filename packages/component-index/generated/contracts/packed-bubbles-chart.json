@@ -1,7 +1,7 @@
 {
   "componentId": "packed-bubbles-chart",
   "contractSource": "derived",
-  "digest": "sha256:b4a7935e63b9e75578c92302bb738d0d720c046033e47a98f7a2f868ed598496",
+  "digest": "sha256:ce5eea56341d5e9141c02a8f3ee1eb5285a6e48061f19a36d2d18795f17a2d23",
   "entryDigest": "sha256:2b8bb74b27dc30302c69856fc238f4d5be9e2440545b7858ca162865b7807081",
   "format": "component-contract/v1",
   "frameworks": {
@@ -155,7 +155,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:89641c124665b584935d43ac80ec7b2841c26ebe9e7023c8e057e83b40e8dce0",
+        "declarationDigest": "sha256:ee28d3ef0b27c154a862dedcdee43a6a517be2c2b71cc93685cd370ca7274025",
         "declarationPath": "packages/components-react/dist/PackedBubblesChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "PackedBubblesChartProps",
@@ -312,7 +312,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:917067a76bcc2f8999f78df740f3caed37544c9288fc9bf9f5504723b6de5334",
+        "declarationDigest": "sha256:4973c1769687bbffbf3f205b8f198461c5cef4d75f204ecf63db99d5ec9e897a",
         "declarationPath": "packages/components-vue/dist/PackedBubblesChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PackedBubblesChartProps",

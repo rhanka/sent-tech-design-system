@@ -1,7 +1,7 @@
 {
   "componentId": "pareto-chart",
   "contractSource": "derived",
-  "digest": "sha256:0896e7d430dda857686d824b0397493b8d0054b494fe77149cb04a4b2228e9b1",
+  "digest": "sha256:fa1fa4c77dca2bc286d9e06bff2066618426d985ee7558d0c4a31d48e6dab4b8",
   "entryDigest": "sha256:c0ea80b9feb9094d4298af7bee8401b0e2164afa9673240cabd6e466947b815f",
   "format": "component-contract/v1",
   "frameworks": {
@@ -153,7 +153,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:e16d59a77bf39efad6d421dae36adc70fd0285852e3f6b54f5185cb4c34af0cd",
+        "declarationDigest": "sha256:887396aa7193aacc39ffda432cb64967a05cdf86cfa0192147a4b0121e53b52d",
         "declarationPath": "packages/components-react/dist/ParetoChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ParetoChartProps",
@@ -310,7 +310,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:953a5107f03471057994db4eb8156217fe445ce3b7e475478288af167b484278",
+        "declarationDigest": "sha256:df0325e0a29e17fd75c03be2ec7687eeb81f8dec0529e229287be33c3f6babdf",
         "declarationPath": "packages/components-vue/dist/ParetoChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ParetoChartProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "progress-bar",
   "contractSource": "derived",
-  "digest": "sha256:3a4696442ffb09f5ab919a27d1d4a191fa5610c9ea37b1e6057c11c19f1d5a3d",
+  "digest": "sha256:5f506ada0832b8c319883a3958811b218f4f5be39623bd5b40f8fa71c2112821",
   "entryDigest": "sha256:4ddc0c2a3c2560e428131b9a8a9ae20248099c35cc9de222e260d1bd68759838",
   "format": "component-contract/v1",
   "frameworks": {
@@ -140,7 +140,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:450e097d98be3ecb2dd7f4903085d69777eaa5898bf8801e766e9fe49b042a88",
+        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ProgressBarProps",
@@ -288,7 +288,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:231b541f1b4854abdd2d974e73c449da85d8a32083add59899f051c67871da30",
+        "declarationDigest": "sha256:5b66a32ab2753cd145f87c45727f2e643f9887779de699bbc32a6f12682e8533",
         "declarationPath": "packages/components-vue/dist/ProgressBar.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ProgressBarProps",

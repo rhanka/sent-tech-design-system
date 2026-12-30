@@ -1,7 +1,7 @@
 {
   "componentId": "parallel-coordinates-chart",
   "contractSource": "derived",
-  "digest": "sha256:c40fb1dcbbe59a16fd2da42a4d0e586916ab4800e9e729fcbcdecd7fccfa7917",
+  "digest": "sha256:297851c2b122a6e91885841583d945e092461026ffa18773996e967aca6ee8ca",
   "entryDigest": "sha256:e60ad04094064abe7be01086c4a60354537fa5f977801b4c6f9a49ec38a8f5ac",
   "format": "component-contract/v1",
   "frameworks": {
@@ -202,7 +202,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:f5c71f2b384b9828577ffc09e744fa6ea3eacc4204b760519fc06ac70ba43d5d",
+        "declarationDigest": "sha256:27bb125c10332a21c19ffff52d0047d20eeb3e3022cc59ee2b0e9dfecd71c26b",
         "declarationPath": "packages/components-react/dist/ParallelCoordinatesChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ParallelCoordinatesChartProps",
@@ -409,7 +409,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:0717d9ed3e2668e6f3211241e75ff0c547b438528e3e61fd361b74654058c4a6",
+        "declarationDigest": "sha256:7f03443a7cbfb992a807ddee1c5817fed8460e31209e379059e0ff49577bdc5b",
         "declarationPath": "packages/components-vue/dist/ParallelCoordinatesChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ParallelCoordinatesChartProps",
