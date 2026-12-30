@@ -19,8 +19,8 @@ Stable identifier. Block and visual IDs are unique across the dossier.
 string. up to 96 characters. Stable identifier. Block and visual IDs are unique across the dossier.
 
 ## body
-Paragraphs, lists, strong emphasis and inline code.
-string. aim for at most 4000 characters. Paragraphs, lists, strong emphasis and inline code.
+Paragraphs, lists, pipe tables, strong emphasis and inline code.
+string. aim for at most 4000 characters. Paragraphs, lists, pipe tables, strong emphasis and inline code.
 
 ## document
 Native dossier document. ref identifies the dossier and cursor identifies its round.
@@ -100,6 +100,7 @@ Full Diagram Core visual. The drawing opens in overview with its authored presen
 | `alt` | Yes | string. aim for at most 1600 characters |
 | `caption` | No | [`visualCaption`](#visualcaption) |
 | `scene` | Yes | [`diagramScene`](#diagramscene) |
+| `phoneScene` | No | [`diagramScene`](#diagramscene). Optional scene for viewports up to 600 CSS pixels. |
 
 ## diagramScene
 Diagram Core semantic document. The engine validates records and profiles. Keep authored presentation and layout hints in the scene extensions.
@@ -174,6 +175,7 @@ Raster image embedded by build.
 | `notation` | Yes | `simple`, `archimate`, `atlas` |
 | `layout` | Yes | `workflow`, `architecture` |
 | `scene` | Yes | [`scene`](#scene) |
+| `phoneScene` | No | [`scene`](#scene). Optional scene for viewports up to 600 CSS pixels. |
 | `title` | Yes | string. aim for at most 120 characters |
 | `textAlternative` | Yes | string. aim for at most 1600 characters |
 

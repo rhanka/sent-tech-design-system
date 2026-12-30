@@ -196,7 +196,7 @@ const packages = [
     requiredFiles: [
       "cli.mjs", "index.mjs", "index.d.mts", "verify.mjs", "verify.d.mts",
       "DecisionDossier.v2.json", "dossier.document.json", "FIELDS.md",
-      "example/greenhouse.json", "dist/renderer.json.gz", "dist/renderer-meta.json", "dist/validation.mjs",
+      "example/greenhouse.json", "dist/renderer.json.gz", "dist/renderer-meta.json", "dist/static.mjs", "dist/validation.mjs",
     ],
     absentPatterns: ["node_modules/", "(^|/)SKILL\\.md$", "^package/(renderer|scripts|test)/"],
   },

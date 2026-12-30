@@ -3,18 +3,21 @@
   import Button from '@sentropic/design-system-svelte/Button.svelte'
   import Badge from '@sentropic/design-system-svelte/Badge.svelte'
   import { byteLength, listBlocks, proposalLimit } from '../host.mjs'
-  import Plan from './Plan.svelte'
-  let { dossier, locale, colorScheme, readOnly = false } = $props()
+  import { setContext } from 'svelte'
+  import DrawingIsland from './DrawingIsland.svelte'
+  let { dossier, locale, readOnly = false, figures } = $props()
   const fr = $derived(locale === 'fr')
-  const components = { Plan }
+  setContext('dossier-figures', () => figures)
+  const components = { DrawingIsland }
+  const visuals = { diagram: DrawingIsland }
 
   function nativeVisual(visual) {
     if (visual.kind === 'diagram') return visual
     const { component, id, caption, data } = visual
     if (component === 'Image') return { kind: 'image', id, caption, ...data }
     return {
-      kind: 'component', id, name: 'Plan', caption,
-      props: { drawing: { id, ...data }, locale },
+      kind: 'component', id, name: 'DrawingIsland', caption,
+      props: { id },
     }
   }
 
@@ -59,11 +62,12 @@
     changed: ['Revision awaiting review', 'Modification à consulter'],
   }
   const stateText = (dictionary, code) => Object.hasOwn(dictionary, code) ? dictionary[code][fr ? 1 : 0] : undefined
-  const root = document.documentElement
-  let hosted = $state(root.hasAttribute('data-dossier-hosted'))
+  let hosted = $state(false)
   let hostState = $state()
   let proposalProblem = $state()
   $effect(() => {
+    const root = document.documentElement
+    hosted = root.hasAttribute('data-dossier-hosted')
     const observer = new MutationObserver(() => {
       hosted = root.hasAttribute('data-dossier-hosted')
       if (!hosted) {
@@ -76,6 +80,7 @@
       if (root.hasAttribute('data-dossier-hosted')) hostState = event.detail
     }
     document.addEventListener('st-dossier-state', receive)
+    if (hosted) document.dispatchEvent(new Event('st-dossier-state-request'))
     return () => {
       observer.disconnect()
       document.removeEventListener('st-dossier-state', receive)
@@ -116,19 +121,9 @@
       : { answer: 'Answer', commentPlaceholder: 'Note included with the answer' })),
   })
 
-  let explicitMode = $state()
-  const preference = matchMedia('(prefers-color-scheme: dark)')
-  let systemDark = $state(preference.matches)
-  $effect(() => {
-    const update = event => { systemDark = event.matches }
-    preference.addEventListener('change', update)
-    return () => preference.removeEventListener('change', update)
-  })
-  const dark = $derived((explicitMode ?? colorScheme) === 'system' ? systemDark : (explicitMode ?? colorScheme) === 'dark')
-
   function toggleTheme() {
-    explicitMode = dark ? 'light' : 'dark'
-    document.documentElement.dataset.colorMode = explicitMode
+    const root = document.documentElement
+    root.dataset.colorMode = getComputedStyle(root).colorScheme === 'dark' ? 'light' : 'dark'
   }
 </script>
 
@@ -161,10 +156,11 @@
 <main>
   <nav aria-label={fr ? 'Apparence' : 'Appearance'}>
     <Button variant="secondary" size="sm" onclick={toggleTheme}>
-      {fr ? (dark ? 'Mode clair' : 'Mode sombre') : (dark ? 'Light mode' : 'Dark mode')}
+      <span class="theme-light">{fr ? 'Mode sombre' : 'Dark mode'}</span>
+      <span class="theme-dark">{fr ? 'Mode clair' : 'Light mode'}</span>
     </Button>
   </nav>
-  <DecisionDossier document={native} {locale} {labels} initialChoice="none" {components} {anchorFor}
+  <DecisionDossier document={native} {locale} {labels} initialChoice="none" {components} {visuals} {anchorFor}
     {blockAttributes} {blockAction} {readOnly} onAnswer={propose}
     proposeLabel={hosted ? (fr ? 'Proposer' : 'Propose') : undefined}
     answerStatus={hosted ? answerStatus : undefined} />
@@ -175,6 +171,8 @@
     background: var(--st-semantic-surface-default);
   }
   main {
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
     max-width: 70rem;
     margin-inline: auto;
     padding: clamp(0.75rem, 3vw, 2rem);

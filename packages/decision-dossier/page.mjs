@@ -8,11 +8,13 @@ export const pageStart = '<!doctype html>\n<!-- Sentropic DecisionDossier -->\n'
 export const pageEnd = '</body>\n</html>\n'
 export const manifestTag = '<script id="dossier-manifest" type="application/json">'
 export const dataTag = '<script id="dossier-data" type="application/json">'
+export const interactionsTag = '<script id="dossier-interactions" type="application/octet-stream">'
 export const scriptTag = '<script id="dossier-renderer">'
 export const styleTag = '<style id="dossier-style">'
 export const scriptEnd = '</script>\n'
 export const styleEnd = '</style>\n'
-export const nativeMount = '<div id="dossier" data-component="DecisionDossier"></div>\n'
+export const nativeMount = '<div id="dossier" data-component="DecisionDossier">'
+export const nativeMountEnd = '</div>\n'
 export const digest = value => createHash('sha256').update(value).digest('hex')
 export const jsonForHtml = value => JSON.stringify(value).replaceAll('<', '\\u003c')
 

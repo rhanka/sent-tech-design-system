@@ -36,7 +36,7 @@
       "unevaluatedProperties": false
     },
     "body": {
-      "description": "Paragraphs, lists, strong emphasis and inline code.",
+      "description": "Paragraphs, lists, pipe tables, strong emphasis and inline code.",
       "minLength": 1,
       "pattern": "\\S",
       "type": "string",
@@ -224,6 +224,10 @@
         "kind": {
           "const": "diagram"
         },
+        "phoneScene": {
+          "$ref": "#/$defs/diagramScene",
+          "description": "Optional scene for viewports up to 600 CSS pixels."
+        },
         "scene": {
           "$ref": "#/$defs/diagramScene"
         },
@@ -391,6 +395,10 @@
             "atlas",
             "simple"
           ]
+        },
+        "phoneScene": {
+          "$ref": "#/$defs/scene",
+          "description": "Optional scene for viewports up to 600 CSS pixels."
         },
         "scene": {
           "$ref": "#/$defs/scene"

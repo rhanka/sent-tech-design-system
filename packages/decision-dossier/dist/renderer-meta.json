@@ -7,6 +7,7 @@
     "@sentropic/diagram-canvas": "0.38.0",
     "@sentropic/diagram-core": "0.24.0"
   },
-  "scriptDigest": "d5c95a5d1d7a68fd13f31da08590cf5222a361f9b6ff5baab562f72bc9365711",
-  "styleDigest": "f594f59afd124cf1afab0cad8cb316f91b52ffc1589ec6a893436a5551f711ee"
+  "scriptDigest": "b65ef366ff1ac382520ee0d5fefab5e9a4c14b97329ddd0add0edf098d5c54dc",
+  "styleDigest": "7fc313c8128e6d9a30f1b391f965592cc614d270142c8e252ea216cbc203539f",
+  "interactionsDigest": "01326b81ddaadbeac813f0697336a2027fc022547577a64b75d8ef4345c43a35"
 }

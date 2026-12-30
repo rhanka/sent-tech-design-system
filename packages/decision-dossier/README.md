@@ -1,6 +1,6 @@
 # Sentropic decision dossier
 
-`@sentropic/decision-dossier` 2.0.0 builds one offline HTML page from one JSON envelope. The package ships a prebuilt Svelte renderer and has zero runtime dependencies. Use Node 22.12 or later.
+`@sentropic/decision-dossier` 2.0.0 builds one offline HTML page from one JSON envelope. The package ships prebuilt Node and browser Svelte renderers and has zero runtime dependencies. Use Node 22.12 or later.
 
 ## Input
 
@@ -12,7 +12,15 @@ Context, questions, options and annexes can each carry visuals. `DiagramView` re
 
 For an `Image`, set `src` to a relative path such as `screenshots/reservoir.png` or a raster base64 data URL. The file extension or data URL declares the media type. Check and build validate the raster header and byte limit. The resolved file, including any symbolic links, must stay inside the image directory. Build embeds the bytes so the page works offline. The envelope budget also applies after embedding.
 
-Use `{ kind: "diagram", id, title, alt, scene }` for a full Diagram Core document. The native scene viewer opens the drawing in overview and uses its `sentropic:diagram-presentation` and `sentropic:ds-layout-hints` extensions. A narrow screen fits the same layout. The viewer supports the profiles shipped by Diagram Core and the scene engine. Check and build name invalid visuals in diagnostics and return `diagram-scene-refused` when the layout engine declines a scene.
+Use `{ kind: "diagram", id, title, alt, scene }` for a full Diagram Core document. The native scene viewer uses its `sentropic:diagram-presentation` and `sentropic:ds-layout-hints` extensions. Build produces both the wide drawing and a separate 9:16 portrait drawing. The design-system layout pairs cards at their normal size and seats them inside their frames. A media query selects the portrait SVG at widths up to 600 CSS pixels and scales the entire drawing, including cards, lines and labels, to fit the column. Taller drawings continue down the page at the same scale.
+
+For control over the portrait arrangement, supply a `phoneScene` alongside `scene` on a native visual or inside `data` on a `DiagramView`. Both scenes go through the same validation. Build reports `drawing-geometry` with the visual ID and variant if a multi-card portrait cannot seat two cards across, a card escapes its frame, or a connector label lies outside the drawing or farther than 24 drawing units from its line without a leader. In ArchiMate portraits, captions sit directly on their connectors.
+
+## Reading the standalone page
+
+Build renders the title, prose, pipe tables, options, recommendations and drawings to HTML and SVG in Node. Static content works offline with scripts disabled. The page uses the system colour scheme unless the build specifies light or dark. Authors can write a pipe table with a header and a `| --- | --- |` divider.
+
+The browser attaches controls after first paint. Zoom, pan and full screen work on the SVG already on the page. Folding a group recalculates only that drawing. The answer controls support local notes and YAML copy. The complete HTML, including both drawing variants, must fit within 2,250,000 bytes.
 
 ## Commands
 
@@ -76,6 +84,4 @@ Verification reports `unsupported-renderer-version` when the manifest names a di
 
 ## Development
 
-From the design-system workspace, run `npm run build --workspace @sentropic/decision-dossier` to generate the renderer, validator, JSON Schema and field reference. Run `npm run check --workspace @sentropic/decision-dossier` to detect stale outputs. `npm test --workspace @sentropic/decision-dossier` runs the package unit tests. The browser test uses `PAGES_TEST_CHROMIUM` and the built `packages/skills` CLI.
-
-The prebuilt renderer uses the native Svelte component. Vue Vapor and Preact Signals implementations remain separate work.
+From the design-system workspace, run `npm run build --workspace @sentropic/decision-dossier` to generate the renderer, validator, JSON Schema and field reference. Run `npm run check --workspace @sentropic/decision-dossier` to detect stale outputs. `npm test --workspace @sentropic/decision-dossier` runs the package unit tests. The browser suite uses `PAGES_TEST_CHROMIUM` and the built `packages/skills` CLI. Run `npm run test:static --workspace @sentropic/decision-dossier` for the static acceptance gate. It checks content without scripts, overflow at 320, 360, 390 and 412 pixels, label geometry, and the median of five first-contentful-paint measurements at 390 pixels with normal CPU speed and 4× slowdown. It also checks that attaching controls keeps the original SVG and that layout shift stays below 0.01.

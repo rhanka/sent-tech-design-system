@@ -64,7 +64,7 @@ export const schema = {
     drawingData: object({
       notation: { enum: ['simple', 'archimate', 'atlas'] },
       layout: { enum: ['workflow', 'architecture'] },
-      scene: ref('scene'), title: text(120), textAlternative: text(1600),
+      scene: ref('scene'), phoneScene: { ...ref('scene'), description: 'Optional scene for viewports up to 600 CSS pixels.' }, title: text(120), textAlternative: text(1600),
     }, ['notation', 'layout', 'scene', 'title', 'textAlternative']),
     scene: {
       ...object({ cards: drawingItems('card', 240, 40, 2), links: drawingItems('link', 200, 80, 1) }, ['cards', 'links'],

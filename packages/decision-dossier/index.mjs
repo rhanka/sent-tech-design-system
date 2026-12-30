@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { check, prepare } from './check.mjs'
-import { dataTag, defaultSettings, digest, formatVersion, jsonForHtml, manifestTag, metadata,
+import { check, prepare, visuals } from './check.mjs'
+import { dataTag, defaultSettings, digest, formatVersion, interactionsTag, jsonForHtml, manifestTag, metadata, nativeMountEnd,
   pageBody, pageEnd, pageHead, pageLimit, scriptEnd, scriptTag, settingValues, styleEnd, styleTag } from './page.mjs'
 import schema from './DecisionDossier.v2.json' with { type: 'json' }
+import { renderPage } from './dist/static.mjs'
 import { verify } from './verify.mjs'
 
 export { check, schema, verify }
@@ -32,7 +33,8 @@ function settingsFor(options) {
 function readRenderer() {
   const packed = readFileSync(new URL('./dist/renderer.json.gz', import.meta.url))
   const bundle = JSON.parse(gunzipSync(packed, { maxOutputLength: pageLimit }))
-  if (metadata.scriptDigest !== digest(bundle.script) || metadata.styleDigest !== digest(bundle.style)) {
+  if (metadata.scriptDigest !== digest(bundle.script) || metadata.styleDigest !== digest(bundle.style) ||
+      metadata.interactionsDigest !== digest(bundle.interactions)) {
     throw new Error('The installed renderer has changed. Reinstall the decision-dossier package.')
   }
   return bundle
@@ -49,10 +51,19 @@ export async function buildResult(input, options = {}) {
   const { result, envelope } = await prepare(input, { imageBaseDir })
   if (!result.ok) throw new DossierError(result)
   renderer ??= readRenderer()
+  const { markup, problems } = renderPage(envelope, settings)
+  if (problems.length) {
+    const paths = new Map(Array.from(visuals(envelope.root.document), ([visual, path]) => [visual.id, path]))
+    const refusals = problems.map(({ id, variant, message }) => ({
+      code: 'drawing-geometry', path: paths.get(id), severity: 'error', source: 'diagram-core',
+      message: `Correct drawing ${id} (${variant}). ${message}`, detail: { blockId: id },
+    }))
+    throw new DossierError({ ...result, ok: false, refusals })
+  }
   const html = pageHead(envelope.root.document.title, settings) +
     // The Pages decision declaration will be inserted here once its format is approved.
-    styleTag + renderer.style + styleEnd + pageBody +
-    dataTag + jsonForHtml({ envelope, settings }) + scriptEnd + scriptTag + renderer.script + scriptEnd
+    styleTag + renderer.style + styleEnd + pageBody + markup + nativeMountEnd +
+    dataTag + jsonForHtml({ envelope, settings }) + scriptEnd + interactionsTag + renderer.interactions + scriptEnd + scriptTag + renderer.script + scriptEnd
   const manifest = {
     formatVersion, moduleVersion: metadata.moduleVersion, dsVersions: metadata.dsVersions,
     component: metadata.component, contentDigest: digest(html + pageEnd), sourceDigest: digest(JSON.stringify(envelope)),

@@ -81,7 +81,7 @@ function schemaIssue(envelope, { keyword, instancePath, params, message }) {
     const: `Use ${JSON.stringify(params.allowedValue)}.`,
     enum: `Choose one of ${params.allowedValues?.map(value => JSON.stringify(value)).join(', ')}.`,
     minItems: `Provide at least ${params.limit} items.`,
-    maxItems: /\/scene\/(cards|links)$/.test(path)
+    maxItems: /\/(?:scene|phoneScene)\/(cards|links)$/.test(path)
       ? `Keep this drawing within the renderer limit of ${params.limit} ${path.split('/').at(-1)}.`
       : `Provide at most ${params.limit} items.`,
     minLength: 'Provide some text.',
@@ -116,7 +116,7 @@ function* blocks(document) {
   }
 }
 
-function* visuals(document) {
+export function* visuals(document) {
   for (const [block, path] of blocks(document)) {
     if (!Array.isArray(block.visuals)) continue
     for (const [index, visual] of block.visuals.entries()) {
@@ -130,9 +130,11 @@ function containsLink(text) {
     .some(inline => inline.type === 'link'))
 }
 
-async function validateDrawing(drawing, path, report) {
-  const { scene, notation, layout, title } = drawing.data
+async function validateDrawing(drawing, path, report, member) {
+  const { notation, layout, title } = drawing.data
+  const scene = drawing.data[member]
   const data = path + '/data'
+  const scenePath = data + '/' + member
   const cards = new Map(scene.cards.map((card, index) => [card.id, { card, index }]))
   const ids = new Set()
   let valid = true
@@ -146,7 +148,7 @@ async function validateDrawing(drawing, path, report) {
   }
   const parents = new Set(scene.cards.flatMap(card => card.parent === undefined ? [] : [card.parent]))
   for (const [index, card] of scene.cards.entries()) {
-    const field = data + '/scene/cards/' + index
+    const field = scenePath + '/cards/' + index
     addId(card.id, field + '/id')
     if (card.parent !== undefined && !cards.has(card.parent)) {
       reject(field + '/parent', 'Name a card in this scene as the parent.')
@@ -166,13 +168,13 @@ async function validateDrawing(drawing, path, report) {
     }
   }
   for (const [index, link] of scene.links.entries()) {
-    const field = data + '/scene/links/' + index
+    const field = scenePath + '/links/' + index
     addId(link.id, field + '/id')
     for (const endpoint of ['from', 'to']) {
       if (!cards.has(link[endpoint])) reject(field + '/' + endpoint, 'Name a card in this scene.')
     }
   }
-  if (!parents.size) reject(data + '/scene/cards', 'Give a card a child so the drawing can fold.')
+  if (!parents.size) reject(scenePath + '/cards', 'Give a card a child so the drawing can fold.')
   if (!valid) return
 
   try {
@@ -201,32 +203,32 @@ async function validateDrawing(drawing, path, report) {
       }
     }
     for (const id of oversize) {
-      if (cards.has(id)) reject(data + '/scene/cards/' + cards.get(id).index,
+      if (cards.has(id)) reject(scenePath + '/cards/' + cards.get(id).index,
         `Shorten this card to fit ${maxCardWidth} × ${maxCardHeight} pixels at 100%.`)
     }
     for (const id of oversizedTitles) {
-      if (cards.has(id)) reject(data + '/scene/cards/' + cards.get(id).index + '/title',
+      if (cards.has(id)) reject(scenePath + '/cards/' + cards.get(id).index + '/title',
         `Choose a card type or notation with titles at most ${maxTitleSize} pixels at 100%.`)
     }
   } catch (error) {
-    reject(data + '/scene', `Correct the drawing so it can be laid out. ${error.message}`)
+    reject(scenePath, `Correct the drawing so it can be laid out. ${error.message}`)
   }
 }
 
-function drawingSizeAdvice(visual, path, warn) {
+function drawingSizeAdvice(visual, path, warn, member) {
   for (const field of ['cards', 'links']) {
     const threshold = schema.$defs.scene.properties[field]['x-advice-maxItems']
-    if (visual.data.scene[field].length > threshold) {
-      warn('drawing-size-advice', path + '/data/scene/' + field,
+    if (visual.data[member][field].length > threshold) {
+      warn('drawing-size-advice', path + '/data/' + member + '/' + field,
         `Drawings with more than ${threshold} ${field} can take longer to lay out. Fold groups or zoom and pan to read details.`)
     }
   }
 }
 
-function validateSceneVisual(visual, path, report) {
-  const field = path + '/scene'
+function validateSceneVisual(visual, path, report, member) {
+  const field = path + '/' + member
   try {
-    const layout = layoutDossierScene(visual)
+    const layout = layoutDossierScene({ ...visual, scene: visual[member] })
     if (layout.status === 'refused') {
       const reasons = layout.refusals.map(({ code, message }) => `${code}: ${message}`)
       report('diagram-scene-refused', field, `Correct the scene so the diagram engine can lay it out. ${reasons.join(' ')}`, 'diagram-core')
@@ -342,10 +344,14 @@ export async function prepare(input, { imageBaseDir } = {}) {
     register(visual.id, path)
     plainText(visual.caption, path + '/caption')
     if (visual.kind === 'diagram') {
-      validateSceneVisual(visual, path, report)
+      validateSceneVisual(visual, path, report, 'scene')
+      if (visual.phoneScene) validateSceneVisual(visual, path, report, 'phoneScene')
     } else if (visual.component === 'DiagramView') {
-      drawingSizeAdvice(visual, path, warn)
-      await validateDrawing(visual, path, report)
+      for (const member of ['scene', 'phoneScene']) {
+        if (!visual.data[member]) continue
+        drawingSizeAdvice(visual, path, warn, member)
+        await validateDrawing(visual, path, report, member)
+      }
     }
     else {
       const field = path + '/data/src'

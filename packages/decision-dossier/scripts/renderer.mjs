@@ -59,6 +59,9 @@ const nativeRegistry = {
   name: 'dossier-native-visuals',
   enforce: 'pre',
   resolveId(id, importer) {
+    if (id === './DecisionDossierText.svelte' && /\/DecisionDossier(?:Block)?\.svelte$/.test(importer ?? '')) {
+      return join(root, 'renderer/Text.svelte')
+    }
     if (id === './DecisionDossierRegistry.js' && importer?.endsWith('/DecisionDossier.svelte')) {
       return join(root, 'renderer/visual-registry.js')
     }
@@ -90,7 +93,15 @@ async function bundle(entry, format, plugins, platform) {
       ssr: platform === 'node',
       minify: true, write: false, reportCompressedSize: false, assetsInlineLimit: Infinity,
       lib: { entry: join(root, 'renderer', entry), name: 'SentropicDecisionDossier', formats: [format] },
-      rolldownOptions: { platform, output: { codeSplitting: false } },
+      rolldownOptions: {
+        platform,
+        output: {
+          codeSplitting: false,
+          // Preserve module initialization order when the browser's eager
+          // imports and lazy diagram features share the same single chunk.
+          ...(platform === 'browser' && { strictExecutionOrder: true }),
+        },
+      },
     },
   })
   return (Array.isArray(result) ? result : [result]).flatMap(output => output.output)
@@ -110,11 +121,24 @@ const compiledSchema = {
     }
   },
 }
-const browser = await bundle('main.js', 'iife', [workspaceSources(), nativeRegistry, inlineSceneWorker, compiledSchema, svelte({ configFile: false, compilerOptions: { cssHash: ({ filename, css, hash }) => 'svelte-' + hash(basename(filename ?? '') + '\n' + css) } })], 'browser')
+const svelteCompiler = () => svelte({
+  configFile: false,
+  compilerOptions: { cssHash: ({ filename, css, hash }) => 'svelte-' + hash(basename(filename ?? '') + '\n' + css) },
+})
+const browser = await bundle('main.js', 'iife',
+  [workspaceSources(), nativeRegistry, inlineSceneWorker, compiledSchema, svelteCompiler()], 'browser')
 const script = browser.find(file => file.type === 'chunk')
 const style = browser.find(file => file.type === 'asset' && file.fileName.endsWith('.css'))
 if (browser.length !== 2 || !script || script.imports.length || script.dynamicImports.some(file => file !== script.fileName) || typeof style?.source !== 'string') {
   throw new Error('Expected one self-contained browser script and stylesheet.')
+}
+const [server, ...serverAssets] = await bundle('static.js', 'es',
+  [workspaceSources(), nativeRegistry, svelteCompiler()], 'node')
+if (serverAssets.some(file => file.type !== 'asset' || !file.fileName.endsWith('.css')) ||
+    server.type !== 'chunk' || server.imports.some(file => !file.startsWith('node:')) ||
+    server.dynamicImports.some(file => file !== server.fileName && !file.startsWith('node:'))) {
+  throw new Error('Expected one self-contained server renderer. ' +
+    JSON.stringify([server.fileName, server.imports, server.dynamicImports, serverAssets.map(file => file.fileName)]))
 }
 const [validator, ...other] = await bundle('validation.js', 'es', [workspaceSources()], 'node')
 if (other.length || validator.type !== 'chunk' || validator.imports.some(file => !file.startsWith('node:')) || validator.dynamicImports.some(file => file !== validator.fileName)) {
@@ -122,19 +146,22 @@ if (other.length || validator.type !== 'chunk' || validator.imports.some(file =>
 }
 
 const escapeEndTag = (text, tag) => text.replace(new RegExp('</' + tag, 'gi'), match => '<\\/' + match.slice(2))
-const scriptText = escapeEndTag(script.code, 'script')
+const scriptText = readFileSync(join(root, 'renderer/bootstrap.js'), 'utf8')
+const interactions = gzipSync(script.code, { level: 9 }).toString('base64')
 const styleText = escapeEndTag(style.source, 'style')
 const digest = data => createHash('sha256').update(data).digest('hex')
-const renderer = gzipSync(JSON.stringify({ script: scriptText, style: styleText }), { level: 9 })
+const renderer = gzipSync(JSON.stringify({ script: scriptText, style: styleText, interactions }), { level: 9 })
 const metadata = {
   component: 'DecisionDossier',
   moduleVersion: readJson(join(root, 'package.json')).version,
   dsVersions: Object.fromEntries([...versions].sort(([left], [right]) => left.localeCompare(right, 'en'))),
   scriptDigest: digest(scriptText),
   styleDigest: digest(styleText),
+  interactionsDigest: digest(interactions),
 }
 const files = {
   'dist/renderer.json.gz': renderer,
+  'dist/static.mjs': Buffer.from(server.code),
   'dist/structure.mjs': Buffer.from(validationCode),
   'dist/validation.mjs': Buffer.from(validator.code),
   'dist/renderer-meta.json': Buffer.from(JSON.stringify(metadata, null, 2) + '\n'),

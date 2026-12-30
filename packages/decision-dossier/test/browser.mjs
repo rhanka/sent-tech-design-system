@@ -41,8 +41,8 @@ async function openPage(width, theme) {
     if (request.url() !== url.href && !/^(data:|blob:)/.test(request.url())) errors.push(request.url())
   })
   await page.goto(url.href)
-  await page.locator('.st-diagramView-stage > svg').last().waitFor()
-  assert.equal(await page.locator('.st-diagramView-stage > svg').count(), 3)
+  await page.locator('#dossier[data-dossier-ready]').waitFor()
+  assert.equal(await page.locator('.st-diagramView:visible .st-diagramView-stage > svg').count(), 3)
   await page.evaluate(() => document.fonts.ready)
   const image = page.locator('[data-anchor-id="reserve-capture"] img')
   await image.evaluate(async img => {
@@ -105,7 +105,7 @@ async function inspectFigure(page, figure, drawing, folded, width, theme) {
     assert(link.length > 0, `Empty arrow · ${description}`)
     arrowsChecked++
   }
-  const key = `${drawing.notation}-${folded}`
+  const key = `${drawing.notation}-${folded}-${width <= 600 ? 'phone' : 'wide'}`
   const geometry = { placement: rendered.placement, arrows: rendered.arrows }
   if (dimensions.has(key)) assert.deepEqual(geometry, dimensions.get(key), `Layout changed · ${description}`)
   else dimensions.set(key, geometry)
@@ -118,13 +118,13 @@ function assertYaml(yaml) {
 }
 
 try {
-  for (const width of [1440, 390, 360, 320]) {
+  for (const width of [1440, 412, 390, 360, 320]) {
     for (const theme of ['light', 'dark']) {
       const { page, context, errors } = await openPage(width, theme)
       try {
         assert.equal(await page.locator('html').evaluate(e => getComputedStyle(e).colorScheme), theme)
         const native = page.locator(`[data-anchor-id="${nativeDiagram.id}"]`)
-        const nativeFigure = native.locator('figure.st-diagramSceneFigure[data-view-all="true"]')
+        const nativeFigure = native.locator('figure.st-diagramSceneFigure:visible')
         await nativeFigure.getByText('Float gauge', { exact: true }).waitFor()
         assert.equal(await nativeFigure.evaluate(figure => figure.closest('details')), null)
         const nativeZones = nativeFigure.locator('[data-scene-kind="zone"]')
@@ -133,7 +133,7 @@ try {
         await nativeFigure.getByText('Float gauge', { exact: true }).waitFor({ state: 'hidden' })
         await native.getByRole('button', { name: 'Tout déplier', exact: true }).click()
         await nativeFigure.getByText('Float gauge', { exact: true }).waitFor()
-        const figures = page.locator('.st-diagramView')
+        const figures = page.locator('.st-diagramView:visible')
         const figuresData = drawings
         for (const folded of [false, true]) {
           for (const [i, drawing] of figuresData.entries()) {
@@ -166,7 +166,7 @@ try {
 
   const { page, context, errors } = await openPage(390, 'light')
   try {
-    const atlas = page.locator('.st-diagramView').first()
+    const atlas = page.locator('.st-diagramView:visible').first()
     const abri = atlas.locator('[data-card="abri"]')
     await abri.locator('[data-toggle]').press('Enter')
     assert.equal(await abri.getAttribute('data-container'), 'folded')

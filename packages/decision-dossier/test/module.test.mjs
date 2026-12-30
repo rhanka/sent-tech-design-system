@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
+import { hashContent } from "@sentropic/diagram-core";
 import example from "../example/greenhouse.json" with { type: "json" };
 import documentSchema from "../dossier.document.json" with { type: "json" };
 import nativeDiagram from "./fixtures/native-diagram.json" with { type: "json" };
@@ -257,4 +258,47 @@ test("verify distinguishes a different renderer release from altered page conten
   const reported = cli(["verify", "-"], other);
   assert.equal(reported.status, 1);
   assert.equal(JSON.parse(reported.stdout).refusals[0].code, "unsupported-renderer-version");
+});
+
+test("both drawing contracts validate phoneScene and include its static content in the digest", async () => {
+  const input = change(document => {
+    const view = document.context.visuals[0].data;
+    view.phoneScene = structuredClone(view.scene);
+    view.phoneScene.cards[0].title = "Abri bis";
+    const native = structuredClone(nativeDiagram);
+    native.phoneScene = structuredClone(native.scene);
+    const extension = native.phoneScene.extensions[0];
+    extension.source = extension.source.replace("Float gauge", "Phone gauge");
+    extension.contentHash = hashContent(extension.source);
+    document.context.visuals.push(native);
+  });
+  const page = await build(input, images);
+  const staticHtml = page.slice(0, page.indexOf('<script id="dossier-data"'));
+  assert(staticHtml.includes("Abri bis"));
+  assert(staticHtml.includes("Phone gauge"));
+  assert.equal(staticHtml.match(/data-variant="phone"/g)?.length, 4);
+  assert(verify(page).ok);
+  assert.equal(verify(page.replace("Phone gauge", "Replaced gauge")).refusals[0].code, "content-digest-mismatch");
+
+  const wrongView = structuredClone(input);
+  wrongView.root.document.context.visuals[0].data.phoneScene.links[0].to = "unknown";
+  assert((await check(wrongView, images)).refusals.some(issue => issue.path.endsWith("/data/phoneScene/links/0/to")));
+
+  const wrongNative = structuredClone(input);
+  wrongNative.root.document.context.visuals.at(-1).phoneScene.extensions[0].source = "{";
+  assert((await check(wrongNative, images)).refusals.some(issue => issue.path.endsWith("/phoneScene")));
+});
+
+test("an authored two-column phone scene fits by scaling the complete SVG", async () => {
+  const input = change(document => {
+    const data = document.context.visuals[0].data;
+    data.phoneScene = structuredClone(data.scene);
+  });
+  const page = await build(input, images);
+  const figure = page.match(/<figure[^>]+data-dossier-drawing="atlas"[^>]+data-variant="phone"[\s\S]*?<svg[^>]+viewBox="([^"]+)"[^>]* width="([^"]+)"/);
+  assert(figure, "phone drawing is present in the static HTML");
+  const [, , width, height] = figure[1].split(" ").map(Number);
+  assert(Number(figure[2]) > 430, "the intrinsic SVG exceeds the old displayed-width budget");
+  assert(Math.abs(width / height - 9 / 16) < 1e-9);
+  assert(verify(page).ok);
 });

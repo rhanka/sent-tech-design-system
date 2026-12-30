@@ -1,0 +1,41 @@
+.theme-dark { display: none; }
+html[data-color-mode="dark"] .theme-dark { display: inline; }
+html[data-color-mode="dark"] .theme-light { display: none; }
+@media (prefers-color-scheme: dark) {
+  html:not([data-color-mode]) .theme-dark { display: inline; }
+  html:not([data-color-mode]) .theme-light { display: none; }
+}
+
+.dossier-drawing-island { min-width: 0; }
+[data-dossier-drawing] {
+  margin: 0;
+  min-width: 0;
+  background: var(--st-semantic-surface-default);
+}
+[data-dossier-drawing] [data-drawing-action] { width: auto; }
+[data-dossier-drawing] .st-diagramView-stage { max-height: none; touch-action: pan-y; overscroll-behavior: auto; }
+[data-dossier-drawing] .st-diagramView-stage[data-zoomed] { max-height: 80vh; touch-action: none; overscroll-behavior: contain; }
+[data-dossier-drawing] .st-diagramView-stage > svg { width: var(--st-view-width, auto); touch-action: inherit; }
+[data-dossier-drawing] .st-diagramView-stage [data-toggle] > rect.hit { width: 44px; height: 44px; }
+[data-dossier-drawing] .st-diagramView-stage [data-scene-occurrence] [data-toggle] { cursor: pointer; }
+[data-dossier-drawing][data-variant="phone"] { display: none; }
+@media (max-width: 600px) {
+  [data-dossier-drawing][data-variant="wide"] { display: none; }
+  [data-dossier-drawing][data-variant="phone"] { display: block; }
+  [data-dossier-drawing][data-variant="phone"] .st-diagramView-stage > svg { width: var(--st-view-width, 100%); }
+}
+[data-dossier-drawing]:fullscreen,
+[data-dossier-drawing][data-fullscreen-fallback] {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0.75rem;
+  overflow: auto;
+}
+[data-dossier-drawing][data-fullscreen-fallback] { position: fixed; inset: 0; z-index: 10; }
+[data-drawing-neighbours], .dossier-drawing-text { margin-block-start: 0.65rem; overflow-wrap: anywhere; }
+[data-drawing-neighbours] p { margin-block: 0 0.35rem; }
+[data-neighbour-buttons] { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+
+[data-dossier-drawing] [vector-effect="non-scaling-stroke"] { vector-effect: none; }
+.dossier-profile-table table { width: 100%; table-layout: fixed; overflow-wrap: anywhere; }

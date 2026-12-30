@@ -1,5 +1,11 @@
-import { dataTag, digest, formatVersion, manifestTag, metadata, nativeMount, pageBody, pageEnd, pageHead,
+import { dataTag, digest, formatVersion, interactionsTag, manifestTag, metadata, nativeMount, nativeMountEnd, pageBody, pageEnd, pageHead,
   pageLimit, pageStart, scriptEnd, scriptTag, settingValues, styleEnd, styleTag } from './page.mjs'
+
+// The original 2.0.0 browser-only build had the same manifest version.
+const legacyRenderer = {
+  scriptDigest: 'd5c95a5d1d7a68fd13f31da08590cf5222a361f9b6ff5baab562f72bc9365711',
+  styleDigest: 'f594f59afd124cf1afab0cad8cb316f91b52ffc1589ec6a893436a5551f711ee',
+}
 
 function refuse(code, message) {
   return { ok: false, refusals: [{ code, path: '', message, severity: 'error', source: 'host', detail: { blockId: 'page' } }], warnings: [] }
@@ -69,8 +75,12 @@ export function verify(input) {
   const script = segment(original, scriptTag, scriptEnd)
   const style = segment(original, styleTag, styleEnd)
   const source = segment(original, dataTag, scriptEnd)
+  const interactions = segment(original, interactionsTag, scriptEnd)
+  const legacy = interactions === null
+  const renderer = legacy ? legacyRenderer : metadata
   if (fields.component !== metadata.component || !original.includes(nativeMount) || !source ||
-      !script || !style || digest(script.data) !== metadata.scriptDigest || digest(style.data) !== metadata.styleDigest) {
+      !script || !style || digest(script.data) !== renderer.scriptDigest || digest(style.data) !== renderer.styleDigest ||
+      (!legacy && digest(interactions.data) !== metadata.interactionsDigest)) {
     return refuse('native-renderer-required', 'Rebuild with the native DecisionDossier renderer.')
   }
   let payload
@@ -83,12 +93,17 @@ export function verify(input) {
   }
   const { settings } = payload
   const title = payload.envelope.root.document?.title
+  const bodyMatches = legacy
+    ? original.slice(style.end, source.start) === pageBody + nativeMountEnd && source.end === script.start
+    : original.slice(style.end, style.end + pageBody.length) === pageBody &&
+      source.start > style.end + pageBody.length + nativeMountEnd.length &&
+      original.slice(source.start - nativeMountEnd.length, source.start) === nativeMountEnd &&
+      source.end === interactions.start && interactions.end === script.start
   if (typeof title !== 'string' || !settings ||
       !Object.entries(settingValues).every(([key, values]) =>
         (key === 'readOnly' && settings[key] === undefined) || values.includes(settings[key])) ||
       original.slice(0, style.start) !== pageHead(title, settings) ||
-      original.slice(style.end, source.start) !== pageBody || source.end !== script.start ||
-      original.slice(script.end) !== pageEnd) {
+      !bodyMatches || original.slice(script.end) !== pageEnd) {
     return refuse('native-renderer-required', 'Rebuild with the original native DecisionDossier page structure.')
   }
   // The manifest itself is outside the content digest. Require its exact build encoding.

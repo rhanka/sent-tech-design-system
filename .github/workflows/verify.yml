@@ -131,6 +131,14 @@ jobs:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
           DOSSIER_ARTIFACTS: ${{ runner.temp }}/diagram-first-paint/decision-dossier
         run: npm run test:browser:decision-dossier -w @sentropic/design-system-svelte
+      - name: Standalone decision dossier static content, geometry and first paint
+        env:
+          PAGES_TEST_CHROMIUM: ${{ steps.setup-chrome.outputs.chrome-path }}
+          DOSSIER_TEST_OUTPUT: ${{ runner.temp }}/diagram-first-paint/standalone-dossier
+        run: |
+          npm run build -w @sentropic/decision-dossier
+          npm test -w @sentropic/decision-dossier
+          npm run test:static -w @sentropic/decision-dossier
       - name: Pane signs (Svelte and Vue, 390 px, light and dark)
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}

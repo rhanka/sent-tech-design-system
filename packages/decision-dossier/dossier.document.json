@@ -13,7 +13,7 @@
       "type": "string",
       "minLength": 1,
       "pattern": "\\S",
-      "description": "Paragraphs, lists, strong emphasis and inline code.",
+      "description": "Paragraphs, lists, pipe tables, strong emphasis and inline code.",
       "x-advice-maxLength": 4000
     },
     "document": {
@@ -257,7 +257,8 @@
         "title": { "type": "string", "minLength": 1, "pattern": "\\S", "x-advice-maxLength": 120 },
         "alt": { "type": "string", "minLength": 1, "pattern": "\\S", "x-advice-maxLength": 1600 },
         "caption": { "$ref": "#/$defs/visualCaption" },
-        "scene": { "$ref": "#/$defs/diagramScene" }
+        "scene": { "$ref": "#/$defs/diagramScene" },
+        "phoneScene": { "$ref": "#/$defs/diagramScene", "description": "Optional scene for viewports up to 600 CSS pixels." }
       },
       "description": "Full Diagram Core visual. The drawing opens in overview with its authored presentation and layout."
     },

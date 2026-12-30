@@ -168,7 +168,8 @@ try {
         page.on('pageerror', error => errors.push(error.message))
         await page.goto(demo)
         await page.getByText("Exemple : rien ici n'est réel et rien n'est envoyé", { exact: true }).waitFor()
-        const buttonLabels = await page.getByRole('button').allTextContents()
+        const buttonLabels = await page.getByRole('button').evaluateAll(buttons =>
+          buttons.map(button => button instanceof HTMLElement ? button.innerText : button.textContent ?? ''))
         assert(buttonLabels.every(label => [...label.trim()].length <= 15))
         await page.locator('[data-dossier-comment=""] textarea').fill('Vérifier le registre de la serre.')
         await page.getByRole('button', { name: 'Proposer', exact: true }).click()

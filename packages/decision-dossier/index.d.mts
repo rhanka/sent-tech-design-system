@@ -30,6 +30,7 @@ export interface DrawingData {
   notation: "simple" | "archimate" | "atlas";
   layout: "workflow" | "architecture";
   scene: { cards: Card[]; links: Link[] };
+  phoneScene?: DrawingData["scene"];
   title: string;
   textAlternative: string;
 }
@@ -53,7 +54,7 @@ export interface DiagramScene {
   extensions: readonly object[];
 }
 export type Visual =
-  | { id: string; kind: "diagram"; title: string; alt: string; scene: DiagramScene; caption?: string }
+  | { id: string; kind: "diagram"; title: string; alt: string; scene: DiagramScene; phoneScene?: DiagramScene; caption?: string }
   | ({ id: string; kind: "component"; caption?: string } & (
       { component: "DiagramView"; data: DrawingData } | { component: "Image"; data: ImageData }
     ));

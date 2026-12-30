@@ -21,6 +21,10 @@ export function installDecisionRelay(parentOrigin) {
 
 // The file demo uses the same port exchange in one document, which has no HTTP origin.
 export function relayDecisionPort(port) {
+  let state
+  function replayState() {
+    if (state) document.dispatchEvent(new CustomEvent('st-dossier-state', { detail: state }))
+  }
   function forward(event) {
     const intent = event.detail
     if (!fields(intent, ['event', 'name', 'target', 'context']) || intent.event !== 'intent') return
@@ -37,16 +41,19 @@ export function relayDecisionPort(port) {
     if (fields(message, ['type', 'state', 'marks']) && message.type === 'state' &&
         typeof message.state === 'string' && Array.isArray(message.marks) &&
         message.marks.every(mark => typeof mark === 'string')) {
-      document.dispatchEvent(new CustomEvent('st-dossier-state', { detail: { state: message.state, marks: message.marks } }))
+      state = { state: message.state, marks: message.marks }
+      replayState()
     }
   }
   document.addEventListener('st-intent', forward)
+  document.addEventListener('st-dossier-state-request', replayState)
   port.addEventListener('message', receive)
   port.start()
   port.postMessage(JSON.stringify({ type: 'ready' }))
   document.documentElement.setAttribute('data-dossier-hosted', '')
   return () => {
     document.removeEventListener('st-intent', forward)
+    document.removeEventListener('st-dossier-state-request', replayState)
     port.close()
     document.documentElement.removeAttribute('data-dossier-hosted')
   }
