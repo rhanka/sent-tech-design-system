@@ -12,6 +12,7 @@ main nav .st-tooltip:is(.theme-light, .theme-dark) .st-tooltip__content {
 
 .dossier-drawing-island { min-width: 0; }
 [data-dossier-drawing] {
+  container: dossier-drawing / inline-size;
   margin: 0;
   min-width: 0;
   background: transparent;
@@ -25,12 +26,23 @@ main nav .st-tooltip:is(.theme-light, .theme-dark) .st-tooltip__content {
   gap: max(8px, var(--st-spacing-2, 8px));
 }
 .dossier-drawing-controls [data-drawing-zoom] {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
+.dossier-drawing-controls > .st-tooltip { flex: none; }
+@container dossier-drawing (width < 290px) {
+  .dossier-drawing-controls [data-drawing-zoom] { display: none; }
+}
 .dossier-drawing-controls > :first-child .st-tooltip__content {
   inset-inline-start: 0;
+  transform: none;
+}
+.dossier-drawing-controls > .st-tooltip:has([data-drawing-action="fullscreen"]) .st-tooltip__content {
+  inset-inline: auto 0;
   transform: none;
 }
 .dossier-drawing-controls .st-tooltip__content { visibility: hidden; }

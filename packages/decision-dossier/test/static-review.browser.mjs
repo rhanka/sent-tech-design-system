@@ -39,15 +39,19 @@ async function withPage(options, run) {
   }
 }
 
+async function openBeforeTakeover(page) {
+  await page.addInitScript(() => {
+    const fonts = document.fonts.ready
+    const hold = new Promise(resolve => { window.releaseDossier = resolve })
+    const minimumDelay = new Promise(resolve => setTimeout(resolve, 3000))
+    Object.defineProperty(document.fonts, 'ready', { value: Promise.all([fonts, hold, minimumDelay]) })
+  })
+  await page.goto(examplePath)
+}
+
 test('retains choices, both kinds of comments, disclosure, scroll and focus through delayed takeover', async () => {
   await withPage({}, async page => {
-    await page.addInitScript(() => {
-      const fonts = document.fonts.ready
-      const hold = new Promise(resolve => { window.releaseDossier = resolve })
-      const minimumDelay = new Promise(resolve => setTimeout(resolve, 3000))
-      Object.defineProperty(document.fonts, 'ready', { value: Promise.all([fonts, hold, minimumDelay]) })
-    })
-    await page.goto(examplePath)
+    await openBeforeTakeover(page)
     const ready = page.locator('#dossier[data-dossier-ready]')
     const details = page.locator('[data-dossier-drawing]:visible .dossier-drawing-text').first()
     const radio = page.locator('[data-dossier-option="soir"] input')
@@ -89,7 +93,67 @@ test('retains choices, both kinds of comments, disclosure, scroll and focus thro
   })
 })
 
-for (const { visual, rows } of portraitCases) {
+for (const [control, selector, key] of [
+  ['unedited field', '[data-dossier-comment="horaire"] textarea'],
+  ['radio', '[data-dossier-option="soir"] input', 'Space'],
+  ['disclosure', '[data-dossier-drawing]:visible .dossier-drawing-text summary', 'Enter'],
+]) {
+  test(`keyboard focus stays on the ${control} through delayed takeover`, async () => {
+    await withPage({}, async page => {
+      await openBeforeTakeover(page)
+      const target = page.locator(selector).first()
+      const ready = page.locator('#dossier[data-dossier-ready]')
+      await target.focus()
+      await page.keyboard.press('Tab')
+      await page.keyboard.press('Shift+Tab')
+      if (key) await page.keyboard.press(key)
+      assert(await target.evaluate(node => document.activeElement === node), 'focused before takeover')
+      assert.equal(await ready.count(), 0)
+      await page.evaluate(() => window.releaseDossier())
+      await ready.waitFor()
+      assert(await target.evaluate(node => document.activeElement === node && node.matches(':focus-visible')),
+        'same control visibly focused after takeover')
+    })
+  })
+}
+
+for (const width of [320, 360, 390, 412]) {
+  test(`toolbar fits at ${width} px at maximum zoom with fallback fonts`, async () => {
+    await withPage({ viewport: { width, height: 900 } }, async page => {
+      await page.goto(examplePath)
+      await page.locator('#dossier[data-dossier-ready]').waitFor()
+      const figure = page.locator('[data-dossier-drawing]:visible').first()
+      const controls = figure.locator('.dossier-drawing-controls')
+      const stage = figure.locator('.st-diagramView-stage')
+      // Exercise a five-digit zoom percentage from a large intrinsic drawing.
+      await stage.evaluate(node => node.firstElementChild.setAttribute('width', String(node.clientWidth * 123.45)))
+      await stage.press('1')
+      const percentage = new Intl.NumberFormat('fr', { style: 'percent' }).format(123.45)
+      assert.equal(await controls.getAttribute('aria-label'), 'Zoom ' + percentage)
+      for (const family of ['"DejaVu Sans", sans-serif', '"Noto Sans", sans-serif', '"DejaVu Sans Mono", monospace']) {
+        const geometry = await controls.evaluate((toolbar, family) => {
+          const readout = toolbar.querySelector('[data-drawing-zoom]')
+          readout.style.fontFamily = family
+          const buttons = [...toolbar.querySelectorAll('button')]
+          const boxes = buttons.map(button => button.getBoundingClientRect())
+          const visible = readout.getClientRects().length > 0
+          return {
+            rows: new Set(boxes.map(box => box.top)).size,
+            fits: toolbar.scrollWidth <= toolbar.clientWidth + 1,
+            fullButtons: boxes.every(box => box.width === 36 && box.height === 36),
+            visible,
+            uncutReadout: !visible || readout.scrollWidth <= readout.clientWidth + 1,
+          }
+        }, family)
+        assert.deepEqual(geometry, {
+          rows: 1, fits: true, fullButtons: true, visible: width > 320, uncutReadout: true,
+        }, family)
+      }
+    })
+  })
+}
+
+for (const { visual, rows, startsFirstColumn } of portraitCases) {
   test('portrait at 390 px: ' + visual.id, async () => {
     const input = structuredClone(example)
     input.root.document.context.visuals = [visual]
@@ -97,7 +161,7 @@ for (const { visual, rows } of portraitCases) {
     await withPage({ javaScriptEnabled: false }, async page => {
       await page.goto(path)
       const figure = page.locator(`[data-dossier-drawing="${visual.id}"][data-variant=phone]`)
-      const { rowSizes, sizes, span, width } = await figure.evaluate(drawing => {
+      const { rowSizes, sizes, span, width, lastRowStartsLeft } = await figure.evaluate(drawing => {
         const svg = drawing.querySelector('.st-diagramView-stage > svg')
         const nodes = svg.querySelectorAll(drawing.classList.contains('st-diagramSceneFigure')
           ? '[data-scene-kind=card] > :is(svg, .st-diagramArchimateCard)'
@@ -115,11 +179,14 @@ for (const { visual, rows } of portraitCases) {
           span: Math.max(0, ...rows.filter(row => row.length === 2)
             .map(row => Math.max(...row.map(card => card.right)) - Math.min(...row.map(card => card.left)))),
           width: innerWidth,
+          lastRowStartsLeft: rows.length > 1 && rows.at(-1)[0].left <
+            Math.min(...rows[0].map(card => card.left)) + cards[0].width / 2,
         }
       })
       assert.deepEqual(rowSizes, rows)
       assert.equal(new Set(sizes.map(String)).size, 1, 'cards keep the same size')
       if (rows.includes(2)) assert(span >= width * 0.6, `two cards span only ${span}px of ${width}px`)
+      if (startsFirstColumn) assert(lastRowStartsLeft, 'Ash starts in the first column below North')
     })
   })
 }

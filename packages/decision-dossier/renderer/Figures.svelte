@@ -18,7 +18,7 @@
     data-variant={variant}
     data-containers={JSON.stringify(frame.containers)} data-collapsed={JSON.stringify(frame.collapsed)}
     data-view-all={drawing.kind === "diagram" ? "true" : undefined}>
-    <div class="st-diagramView-controls dossier-drawing-controls">
+    <div class="st-diagramView-controls dossier-drawing-controls" role="group" aria-label={'Zoom ' + percentage.format(1)}>
       {#each frame.controls.filter(control => control.action in icons || control.action === "fold") as { action, label } (action)}
         <Tooltip content={label}>
           <IconButton variant="secondary" data-drawing-action={action} aria-label={label}
@@ -37,7 +37,7 @@
           <Icon name="maximize-2" />
         </IconButton>
       </Tooltip>
-      <span data-drawing-zoom>{percentage.format(1)}</span>
+      <span data-drawing-zoom aria-hidden="true">{percentage.format(1)}</span>
     </div>
     {#if drawing.kind === "diagram" && drawing.scene.profileRefs.some(profile => /^(dataflow|process|state)@/.test(profile))}
       <Button size="sm" variant="secondary" data-drawing-action="explore">{fr ? "Explorer les étapes" : "Explore steps"}</Button>

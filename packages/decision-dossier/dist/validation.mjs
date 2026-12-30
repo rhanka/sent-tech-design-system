@@ -34491,9 +34491,9 @@ function vD(e) {
 						} : YT(t, n.id),
 						span: e && r?.spansRow === !0
 					};
-				}), p = (e ? _w(l.map((e) => u.get(e.id) ?? t.size(e.id)), Infinity, (e) => f[e].span || f[e + 1].span ? Infinity : 0) : Array.from({ length: Math.ceil(f.length / d) }, (e, t) => f.slice(t * d, (t + 1) * d).map((e, n) => t * d + n))).flatMap((t, n) => t.map((t, r) => ({
-					...f[t],
-					col: n % 2 == 0 ? r : (e ? 2 : d) - 1 - r,
+				}), p = (e ? _w(l.map((e) => u.get(e.id) ?? t.size(e.id)), Infinity, (e) => f[e].span || f[e + 1].span ? Infinity : 0) : Array.from({ length: Math.ceil(f.length / d) }, (e, t) => f.slice(t * d, (t + 1) * d).map((e, n) => t * d + n))).flatMap((t, n) => t.map((r, i) => ({
+					...f[r],
+					col: n % 2 == 0 || e && t.length === 1 ? i : (e ? 2 : d) - 1 - i,
 					row: n
 				}))), m = (e, t, n) => {
 					let r = p.find((t) => o(e.from, t.card.id)), i = p.find((t) => o(e.to, t.card.id));
@@ -34501,23 +34501,23 @@ function vD(e) {
 				}, h = ZT(XT(p.filter((e) => !e.span).map((e) => ({
 					at: e.col,
 					extent: e.own.x
-				}))), (e) => QT(t, n.links, (t) => m(t, "col", e), X.gapMin, X.gapBase)), g = Math.max(h.length, ...p.filter((e) => e.span).map((e) => e.own.x.before + e.own.x.after)), _ = ZT(XT(p.map((e) => ({
+				}))), (e) => QT(t, n.links, (t) => m(t, "col", e), X.gapMin, X.gapBase)), g = Math.max(h.length, ...p.filter((e) => e.span).map((e) => e.own.x.before + e.own.x.after)), _ = e && h.at.size === 1 ? 0 : (g - h.length) / 2, v = ZT(XT(p.map((e) => ({
 					at: e.row,
 					extent: e.own.y
-				}))), (e) => Math.max(X.gapMinBlock, ...n.links.filter((t) => t.label && m(t, "row", e)).map((e) => t.labelSize(e).height + 2 * X.routeSpacing))), v = /* @__PURE__ */ new Map();
+				}))), (e) => Math.max(X.gapMinBlock, ...n.links.filter((t) => t.label && m(t, "row", e)).map((e) => t.labelSize(e).height + 2 * X.routeSpacing))), y = /* @__PURE__ */ new Map();
 				for (let e of p) {
 					let n = u.get(e.card.id), r = n ?? t.size(e.card.id), i = {
-						x: (e.span ? g / 2 : h.at.get(e.col) + (g - h.length) / 2) - r.width / 2,
-						y: _.at.get(e.row) - r.height / 2,
+						x: (e.span ? g / 2 : h.at.get(e.col) + _) - r.width / 2,
+						y: v.at.get(e.row) - r.height / 2,
 						width: r.width,
 						height: r.height
 					};
-					if (v.set(e.card.id, i), n) for (let [e, t] of n.boxes) v.set(e, aE(t, i.x, i.y));
+					if (y.set(e.card.id, i), n) for (let [e, t] of n.boxes) y.set(e, aE(t, i.x, i.y));
 				}
 				return {
 					width: g,
-					height: _.length,
-					boxes: v,
+					height: v.length,
+					boxes: y,
 					spansRow: l.length > 1 || f.some((e) => e.span)
 				};
 			}, c = (e) => {

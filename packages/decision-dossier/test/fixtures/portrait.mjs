@@ -13,6 +13,8 @@ const zoneCases = [
     zone('South'), card('Ash', 'south'), card('Beech', 'south')], [2, 2]],
   ['nested-full-rows', [zone('Garden'), zone('North', 'garden'), card('Oak', 'north'), card('Elm', 'north'),
     zone('Field'), zone('South', 'field'), card('Ash', 'south'), card('Beech', 'south')], [2, 2]],
+  ['full-row-then-card', [{ ...zone('North'), id: 'a-north' }, card('Oak', 'a-north'),
+    card('Elm', 'a-north'), { ...card('Ash'), id: 'b-ash' }], [2, 1], true],
   ['single-card', [card('Oak')], [1]],
 ]
 
@@ -67,8 +69,8 @@ function griddedSingletonZones() {
 }
 
 export const portraitCases = [
-  ...zoneCases.flatMap(([id, cards, rows]) => [legacy, native].map(visual => ({
-    visual: visual(visual.name + '-' + id, cards), rows,
+  ...zoneCases.flatMap(([id, cards, rows, startsFirstColumn]) => [legacy, native].map(visual => ({
+    visual: visual(visual.name + '-' + id, cards, !startsFirstColumn), rows, startsFirstColumn,
   }))),
   ...[3, 4, 5, 6, 7].flatMap(count => [legacy, native].map(visual => ({
     visual: visual(visual.name + '-siblings-' + count, Array.from({ length: count }, (_, index) => card('Tree-' + (index + 1)))),

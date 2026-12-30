@@ -44160,9 +44160,9 @@ function gN(e) {
 						} : sk(t, n.id),
 						span: e && r?.spansRow === !0
 					};
-				}), p = (e ? LD(l.map((e) => u.get(e.id) ?? t.size(e.id)), Infinity, (e) => f[e].span || f[e + 1].span ? Infinity : 0) : Array.from({ length: Math.ceil(f.length / d) }, (e, t) => f.slice(t * d, (t + 1) * d).map((e, n) => t * d + n))).flatMap((t, n) => t.map((t, r) => ({
-					...f[t],
-					col: n % 2 == 0 ? r : (e ? 2 : d) - 1 - r,
+				}), p = (e ? LD(l.map((e) => u.get(e.id) ?? t.size(e.id)), Infinity, (e) => f[e].span || f[e + 1].span ? Infinity : 0) : Array.from({ length: Math.ceil(f.length / d) }, (e, t) => f.slice(t * d, (t + 1) * d).map((e, n) => t * d + n))).flatMap((t, n) => t.map((r, i) => ({
+					...f[r],
+					col: n % 2 == 0 || e && t.length === 1 ? i : (e ? 2 : d) - 1 - i,
 					row: n
 				}))), m = (e, t, n) => {
 					let r = p.find((t) => o(e.from, t.card.id)), i = p.find((t) => o(e.to, t.card.id));
@@ -44170,23 +44170,23 @@ function gN(e) {
 				}, h = lk(ck(p.filter((e) => !e.span).map((e) => ({
 					at: e.col,
 					extent: e.own.x
-				}))), (e) => uk(t, n.links, (t) => m(t, "col", e), Qr.gapMin, Qr.gapBase)), g = Math.max(h.length, ...p.filter((e) => e.span).map((e) => e.own.x.before + e.own.x.after)), _ = lk(ck(p.map((e) => ({
+				}))), (e) => uk(t, n.links, (t) => m(t, "col", e), Qr.gapMin, Qr.gapBase)), g = Math.max(h.length, ...p.filter((e) => e.span).map((e) => e.own.x.before + e.own.x.after)), _ = e && h.at.size === 1 ? 0 : (g - h.length) / 2, v = lk(ck(p.map((e) => ({
 					at: e.row,
 					extent: e.own.y
-				}))), (e) => Math.max(Qr.gapMinBlock, ...n.links.filter((t) => t.label && m(t, "row", e)).map((e) => t.labelSize(e).height + 2 * Qr.routeSpacing))), v = /* @__PURE__ */ new Map();
+				}))), (e) => Math.max(Qr.gapMinBlock, ...n.links.filter((t) => t.label && m(t, "row", e)).map((e) => t.labelSize(e).height + 2 * Qr.routeSpacing))), y = /* @__PURE__ */ new Map();
 				for (let e of p) {
 					let n = u.get(e.card.id), r = n ?? t.size(e.card.id), i = {
-						x: (e.span ? g / 2 : h.at.get(e.col) + (g - h.length) / 2) - r.width / 2,
-						y: _.at.get(e.row) - r.height / 2,
+						x: (e.span ? g / 2 : h.at.get(e.col) + _) - r.width / 2,
+						y: v.at.get(e.row) - r.height / 2,
 						width: r.width,
 						height: r.height
 					};
-					if (v.set(e.card.id, i), n) for (let [e, t] of n.boxes) v.set(e, _k(t, i.x, i.y));
+					if (y.set(e.card.id, i), n) for (let [e, t] of n.boxes) y.set(e, _k(t, i.x, i.y));
 				}
 				return {
 					width: g,
-					height: _.length,
-					boxes: v,
+					height: v.length,
+					boxes: y,
 					spansRow: l.length > 1 || f.some((e) => e.span)
 				};
 			}, c = (e) => {
@@ -46912,7 +46912,7 @@ function HF(e, t) {
 		let u = le(i);
 		for (let t = 0, r = u.length; t < r; t++) {
 			let { variant: r, drawing: i, frame: d } = u[t];
-			e.push(`<div${se(m(i.kind === "diagram" ? "st-diagramSceneFigure" : "st-diagramView"))}${p("data-dossier-drawing", n.id)}${p("data-variant", r)}${p("data-containers", JSON.stringify(d.containers))}${p("data-collapsed", JSON.stringify(d.collapsed))}${p("data-view-all", i.kind === "diagram" ? "true" : void 0)}><div class="st-diagramView-controls dossier-drawing-controls"><!--[-->`);
+			e.push(`<div${se(m(i.kind === "diagram" ? "st-diagramSceneFigure" : "st-diagramView"))}${p("data-dossier-drawing", n.id)}${p("data-variant", r)}${p("data-containers", JSON.stringify(d.containers))}${p("data-collapsed", JSON.stringify(d.collapsed))}${p("data-view-all", i.kind === "diagram" ? "true" : void 0)}><div class="st-diagramView-controls dossier-drawing-controls" role="group"${p("aria-label", "Zoom " + l().format(1))}><!--[-->`);
 			let f = le(d.controls.filter((e) => e.action in c || e.action === "fold"));
 			for (let t = 0, n = f.length; t < n; t++) {
 				let { action: n, label: r } = f[t];
@@ -46954,7 +46954,7 @@ function HF(e, t) {
 					});
 				},
 				$$slots: { default: !0 }
-			}), e.push(`<!----> <span data-drawing-zoom="">${o(l().format(1))}</span></div> `), i.kind === "diagram" && i.scene.profileRefs.some((e) => /^(dataflow|process|state)@/.test(e)) ? (e.push("<!--[0-->"), ur(e, {
+			}), e.push(`<!----> <span data-drawing-zoom="" aria-hidden="true">${o(l().format(1))}</span></div> `), i.kind === "diagram" && i.scene.profileRefs.some((e) => /^(dataflow|process|state)@/.test(e)) ? (e.push("<!--[0-->"), ur(e, {
 				size: "sm",
 				variant: "secondary",
 				"data-drawing-action": "explore",

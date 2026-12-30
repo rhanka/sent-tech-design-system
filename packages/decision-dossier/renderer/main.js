@@ -10,6 +10,9 @@ const source = JSON.parse(document.getElementById("dossier-data").textContent)
 const target = document.getElementById("dossier")
 const dossier = source.envelope.root.document
 // Native controls can be edited while the static page is still on its own.
+const active = document.activeElement
+const focused = target.contains(active) ? active : null
+const focusedOption = focused?.matches("input[type=radio]") ? focused.closest("[data-dossier-option]") : null
 const choices = [...target.querySelectorAll("[data-dossier-question] input[type=radio]:checked")]
 const comments = [...target.querySelectorAll("[data-dossier-comment] textarea")]
   .filter(field => field.value !== field.defaultValue)
@@ -31,6 +34,9 @@ if (choices.length || comments.length) {
     }
   })
 }
+// Hydrating the dynamic option label can replace its radio input.
+const focusTarget = focused?.isConnected ? focused : focusedOption?.querySelector("input[type=radio]")
+if (focusTarget && document.activeElement !== focusTarget) focusTarget.focus({ preventScroll: true })
 // Newly active choice controls can change the height above the reader.
 if (window.scrollX !== scrollX || window.scrollY !== scrollY) {
   window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" })

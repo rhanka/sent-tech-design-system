@@ -32,7 +32,10 @@ export function attachDrawings(root, dossier, locale) {
       const fit = fitWidth()
       if (!fit) return
       const text = percentage.format(zoom ? svg().getBoundingClientRect().width / fit : 1)
-      if (readout.textContent !== text) readout.textContent = text
+      if (readout.textContent !== text) {
+        readout.textContent = text
+        readout.parentElement.setAttribute("aria-label", "Zoom " + text)
+      }
     }
 
     function setZoom(action, factor, x = stage.clientWidth / 2, y = stage.clientHeight / 2) {

@@ -33,18 +33,21 @@ function architectureLayout(portrait: boolean): Layout {
               index => entries[index]!.span || entries[index + 1]!.span ? Infinity : 0)
           : Array.from({ length: Math.ceil(entries.length / across) }, (_, row) =>
               entries.slice(row * across, (row + 1) * across).map((_, seat) => row * across + seat));
-        // Every second row turns back so neighbours stay neighbours.
+        // Every second full row turns back so neighbours stay neighbours.
+        // A single portrait card always starts at the first column.
         const cells = rows.flatMap((items, row) => items.map((index, seat) => ({
-          ...entries[index]!, col: row % 2 === 0 ? seat : (portrait ? 2 : across) - 1 - seat, row,
+          ...entries[index]!, col: row % 2 === 0 || (portrait && items.length === 1)
+            ? seat : (portrait ? 2 : across) - 1 - seat, row,
         })));
         const between = (link: { from: string; to: string }, axis: "col" | "row", at: number) => { const a = cells.find((cell) => inside(link.from, cell.card.id)), b = cells.find((cell) => inside(link.to, cell.card.id)); return a !== undefined && b !== undefined && a !== b && a[axis] !== b[axis] && Math.min(a[axis], b[axis]) === at; };
         const x = centres(tracks(cells.filter(cell => !cell.span).map((cell) => ({ at: cell.col, extent: cell.own.x }))), (from) => labelGap(input, graph.links, (link) => between(link, "col", from), spacing.gapMin, spacing.gapBase));
         const width = Math.max(x.length, ...cells.filter(cell => cell.span).map(cell => cell.own.x.before + cell.own.x.after));
+        const columnInset = portrait && x.at.size === 1 ? 0 : (width - x.length) / 2;
         const y = centres(tracks(cells.map((cell) => ({ at: cell.row, extent: cell.own.y }))), (from) => Math.max(spacing.gapMinBlock, ...graph.links.filter((link) => link.label && between(link, "row", from)).map((link) => input.labelSize(link).height + 2 * spacing.routeSpacing)));
         const boxes = new Map<string, Rect>();
         for (const cell of cells) {
           const part = parts.get(cell.card.id), size = part ?? input.size(cell.card.id);
-          const cx = cell.span ? width / 2 : x.at.get(cell.col)! + (width - x.length) / 2;
+          const cx = cell.span ? width / 2 : x.at.get(cell.col)! + columnInset;
           const at = { x: cx - size.width / 2, y: y.at.get(cell.row)! - size.height / 2, width: size.width, height: size.height };
           boxes.set(cell.card.id, at);
           if (part) for (const [id, box] of part.boxes) boxes.set(id, shift(box, at.x, at.y));
