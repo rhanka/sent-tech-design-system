@@ -11,6 +11,8 @@ import type { EntityRef, OccurrenceRef } from "@sentropic/diagram-core";
 
 import type { TextRole } from "./types.js";
 
+declare const __ST_FOCUS_DOSSIER__: boolean;
+
 export type { TextRole };
 
 /** Fixed card footprint, card pixels at zoom 1 (M3 §4.6.1). */
@@ -73,6 +75,7 @@ const edgeLabelPieces = (text: string) => text.match(/[^\s·/_.-]+[·/_.-]?|[·/
 export function preservesEdgeLabelWords(text: string, lines: readonly string[]): boolean {
   return edgeLabelPieces(text).join(" ") === lines.flatMap(edgeLabelPieces).join(" ");
 }
+
 /** Enumerate distinct wraps in allocation order. */
 export function edgeLabelWraps(text: string, widths: readonly number[], allocatedLines: number,
   measure: LineMeasurer, wholeWords: boolean, maxLines = Infinity,
@@ -101,7 +104,9 @@ export function measureWholeEdgeLabel(measure: LineMeasurer, request: MeasureReq
   const pieces = edgeLabelPieces(request.text);
   const measured = pieces.map(text => measure({ ...request, text, availableWidth: Infinity, allocatedLines: 1 }));
   const longest = measured.reduce((width, piece) => Math.max(width, piece.width), 0);
-  if (Number.isFinite(longest)) {
+  // The standalone reader's pinned measurers report finite advances even
+  // with an unbounded allocation. The fallback probes are for injected hosts.
+  if ((typeof __ST_FOCUS_DOSSIER__ !== "undefined" && __ST_FOCUS_DOSSIER__) || Number.isFinite(longest)) {
     const width = Math.max(request.availableWidth, longest);
     // The card bridge scales widths in both directions. Leave one
     // floating-point tolerance when a piece exactly fills the allocation.

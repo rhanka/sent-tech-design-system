@@ -13,6 +13,14 @@ export function cleanPathCoordinate(value: number): number {
   return Number(value.toPrecision(12));
 }
 
+export function safeConnectorRadius(radius: number): number {
+  return Number.isFinite(radius) && radius > 0 ? radius : 0;
+}
+
+export function normalizedTurn(inX: number, inY: number, outX: number, outY: number, inLen: number, outLen: number): number {
+  return (inX * outY - inY * outX) / (inLen * outLen);
+}
+
 /**
  * Remove consecutive duplicate points and redundant forward-collinear interior
  * points while preserving the exact first and last dock coordinates.
@@ -60,7 +68,7 @@ function roundedBend(prev: Vec2, corner: Vec2, next: Vec2, radius: number) {
   const inLen = Math.hypot(inX, inY);
   const outLen = Math.hypot(outX, outY);
   const r = Math.min(radius, inLen / 2, outLen / 2);
-  const cross = inLen > EPSILON && outLen > EPSILON ? (inX * outY - inY * outX) / (inLen * outLen) : 0;
+  const cross = inLen > EPSILON && outLen > EPSILON ? normalizedTurn(inX, inY, outX, outY, inLen, outLen) : 0;
   if (r <= EPSILON || Math.abs(cross) <= EPSILON) return undefined;
   return {
     enter: { x: corner.x - (inX / inLen) * r, y: corner.y - (inY / inLen) * r },
@@ -73,7 +81,7 @@ function quadraticMidpoint(start: Vec2, control: Vec2, end: Vec2): Vec2 {
     y: 0.25 * start.y + 0.5 * control.y + 0.25 * end.y };
 }
 
-const coordinatePair = ({ x, y }: Vec2) => `${cleanPathCoordinate(x)} ${cleanPathCoordinate(y)}`;
+export const coordinatePair = ({ x, y }: Vec2) => `${cleanPathCoordinate(x)} ${cleanPathCoordinate(y)}`;
 
 /**
  * Shared SVG `<path d="...">` builder for connectors with rounded elbows (DE-2).
@@ -104,7 +112,7 @@ function walkConnector(
 ): void {
   if (points.length < 2) return;
   const simplified = simplifyElbowPoints(points);
-  const safeRadius = Number.isFinite(cornerRadius) && cornerRadius > 0 ? cornerRadius : 0;
+  const safeRadius = safeConnectorRadius(cornerRadius);
   let cursor = simplified[0]!;
   emit(cursor);
 

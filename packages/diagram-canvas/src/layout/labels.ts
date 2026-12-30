@@ -25,7 +25,7 @@
 
 import { type OccurrenceRef, type ViewDocument } from "@sentropic/diagram-core";
 
-import { padRect as pad, rectsIntersect } from "../geometry.js";
+import { manhattanDistance, padRect as pad, rectsIntersect } from "../geometry.js";
 import { portAnchorPoint } from "../scene.js";
 import type { Rect, Vec2 } from "../transform.js";
 import type { TextSize } from "./types.js";
@@ -44,7 +44,7 @@ export interface LabelPlacement {
 export function segmentLength(route: readonly Vec2[], segment: number): number {
   const a = route[segment]!;
   const b = route[segment + 1]!;
-  return Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
+  return manhattanDistance(b, a);
 }
 
 export function centeredLabelBox(center: Vec2, { width, height }: TextSize): Rect {

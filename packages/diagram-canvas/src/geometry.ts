@@ -104,8 +104,8 @@ export function padRect(box: Rect, padding: number): Rect {
 
 export function clampToRect(point: Vec2, rect: Rect): Vec2 {
   return {
-    x: Math.max(rect.x, Math.min(point.x, rect.x + rect.width)),
-    y: Math.max(rect.y, Math.min(point.y, rect.y + rect.height)),
+    x: clamp(point.x, rect.x, rect.x + rect.width),
+    y: clamp(point.y, rect.y, rect.y + rect.height),
   };
 }
 
@@ -146,6 +146,19 @@ export function segmentBounds(a: Vec2, b: Vec2): Rect {
 
 export function segmentDistance(a: Vec2, b: Vec2): number {
   return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+export function manhattanDistance(a: Vec2, b: Vec2): number {
+  return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+}
+
+export function clamp(value: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(value, hi));
+}
+
+/** Length of the common interval, negative when the intervals are separate. */
+export function intervalOverlap(lo: number, hi: number, otherLo: number, otherHi: number): number {
+  return Math.min(hi, otherHi) - Math.max(lo, otherLo);
 }
 
 export function polylineLength(points: readonly Vec2[] = [], within?: Rect): number {

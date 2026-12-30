@@ -1,3 +1,4 @@
+import { manhattanDistance, segmentDistance } from "../geometry.js";
 import type { EntityRef, PortSide, RelationRef } from "@sentropic/diagram-core";
 import type { Rect, Vec2 } from "../transform.js";
 import { simplifyElbowPoints, DEFAULT_EDGE_CORNER_RADIUS } from "../presentation/connectorPath.js";
@@ -159,7 +160,7 @@ function connect(
           x: r.x + (exit.x + 1) * r.width / 2 + (exit.y ? shift : 0),
           y: r.y + (exit.y + 1) * r.height / 2 + (exit.x ? shift : 0),
         };
-        if (used.ports.some(p => Math.hypot(p.x - point.x, p.y - point.y) < pitch - EPS)) continue;
+        if (used.ports.some(p => segmentDistance(p, point) < pitch - EPS)) continue;
         const stub = { x: point.x + exit.x * run, y: point.y + exit.y * run };
         if (!clear(point, stub, r)) continue;
         xs.add(stub.x);
@@ -229,7 +230,7 @@ function connect(
     const c = i % cells, p = point(c), cost = costs[i]!;
     if (cost >= best) continue;
     const canTurn = !used.corners.some(q => Math.abs(p.x - q.x) < pitch && Math.abs(p.y - q.y) < pitch &&
-      Math.hypot(p.x - q.x, p.y - q.y) < pitch - EPS);
+      segmentDistance(p, q) < pitch - EPS);
     const end = goals.get(c);
     const before = previous[i]! < 0 ? starts[-1 - previous[i]!]!.dock.point : point(previous[i]! % cells);
     if (end && (canTurn || state(end) === i) &&
@@ -248,7 +249,7 @@ function connect(
         const q = point(next);
         const goal = goals.get(next);
         if (goal && (p.x - q.x) * goal.dock.exit.x + (p.y - q.y) * goal.dock.exit.y < -EPS) continue;
-        const nextCost = cost + (turn ? pitch : 0) + (Math.abs(p.x - q.x) + Math.abs(p.y - q.y));
+        const nextCost = cost + (turn ? pitch : 0) + (manhattanDistance(p, q));
         if (nextCost >= costs[j]! || nextCost >= best || !clear(p, q)) continue;
         visit(j, nextCost, i);
       }
@@ -311,7 +312,7 @@ export function architectureRoutes(
   };
   const priorityById = new Map<RelationRef, number>();
   for (const req of order) {
-    const dist = Math.abs(req.start.x - req.end.x) + Math.abs(req.start.y - req.end.y);
+    const dist = manhattanDistance(req.start, req.end);
     priorityById.set(req.id, pairs.get(req.pairKey)?.length === 2 ? dist : preferDirect && isDirect(req) ? 1e9 + dist : Number.MAX_VALUE);
   }
   order.sort((a, b) => priorityById.get(a.id)! - priorityById.get(b.id)! || (b.endStubLength ?? 0) - (a.endStubLength ?? 0));

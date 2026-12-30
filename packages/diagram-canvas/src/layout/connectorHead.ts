@@ -1,5 +1,5 @@
 import type { LinkEmphasis, StrokeStyle } from "@sentropic/diagram-core";
-import { cleanPathCoordinate, simplifyElbowPoints } from "../presentation/connectorPath.js";
+import { cleanPathCoordinate, coordinatePair, normalizedTurn, safeConnectorRadius, simplifyElbowPoints } from "../presentation/connectorPath.js";
 import type { Rect, Vec2 } from "../transform.js";
 
 /** Five closed `r7` connector stroke weight tiers mapped to CSS-px arrowhead specs. */
@@ -80,14 +80,14 @@ export function extractEdgeArrivalSegment(
   const ux = dx / lastRunLen;
   const uy = dy / lastRunLen;
   let rEnd = 0;
-  const safeRadius = Number.isFinite(cornerRadius) && cornerRadius > 0 ? cornerRadius : 0;
+  const safeRadius = safeConnectorRadius(cornerRadius);
   if (simplified.length >= 3 && safeRadius > EPSILON) {
     const prev2 = simplified[simplified.length - 3]!;
     const inDx = prev.x - prev2.x;
     const inDy = prev.y - prev2.y;
     const inLen = Math.hypot(inDx, inDy);
     if (inLen > EPSILON) {
-      const cross = (inDx * dy - inDy * dx) / (inLen * lastRunLen);
+      const cross = normalizedTurn(inDx, inDy, dx, dy, inLen, lastRunLen);
       if (Math.abs(cross) > EPSILON) {
         rEnd = Math.min(safeRadius, inLen / 2, lastRunLen / 2);
       }
@@ -179,7 +179,7 @@ export function resolveConnectorHead(input: {
   const maxY = Math.max(tip.y, left.y, right.y);
 
   return {
-    path: `M${cleanPathCoordinate(tip.x)} ${cleanPathCoordinate(tip.y)} L${cleanPathCoordinate(left.x)} ${cleanPathCoordinate(left.y)} L${cleanPathCoordinate(right.x)} ${cleanPathCoordinate(right.y)} Z`,
+    path: `M${coordinatePair(tip)} L${coordinatePair(left)} L${coordinatePair(right)} Z`,
     tip: { x: tip.x, y: tip.y },
     lengthWorld,
     widthWorld,

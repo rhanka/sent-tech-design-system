@@ -1,5 +1,5 @@
 import type { EntityRef, RelationRef } from "@sentropic/diagram-core";
-import { clampToRect, expandRect, normaliseRect, normalizedOverlap, polylineIntersectsRect, polylineLength, rectCenter, rectContainsRect, rectFromPoints, rectsIntersect, rectUnion, segmentBounds, segmentDistance } from '../geometry.js';
+import { clamp, clampToRect, expandRect, intervalOverlap, manhattanDistance, normaliseRect, normalizedOverlap, polylineIntersectsRect, polylineLength, rectCenter, rectContainsRect, rectFromPoints, rectsIntersect, rectUnion, segmentBounds, segmentDistance } from '../geometry.js';
 import { centeredLabelBox, pad, placePackedLabel } from '../layout/labels.js';
 import { resolveConnectorHead, type SceneEdgeHead } from '../layout/connectorHead.js';
 import { fullSharesSegment, LexHeap, routeEdges, routesConflict } from '../layout/route.js';
@@ -19,13 +19,17 @@ interface LabelConnector {
   readonly fixed?: true;
 }
 
+const horizontalAxes = { along: "x", cross: "y", span: "width", depth: "height" } as const;
+const verticalAxes = { along: "y", cross: "x", span: "height", depth: "width" } as const;
+
 export function straightRuns(points: readonly Vec2[], verticalFirst = false) {
   return points.slice(1).flatMap((b, index) => {
     const a = points[index]!;
     if (a.x !== b.x && a.y !== b.y) return [];
     const horizontal = a.y === b.y && (!verticalFirst || a.x !== b.x);
-    const start = horizontal ? a.x : a.y, end = horizontal ? b.x : b.y;
-    return [{ horizontal, axis: horizontal ? a.y : a.x, lo: Math.min(start, end), hi: Math.max(start, end) }];
+    const axes = horizontal ? horizontalAxes : verticalAxes;
+    const start = a[axes.along], end = b[axes.along];
+    return [{ horizontal, axes, axis: a[axes.cross], lo: Math.min(start, end), hi: Math.max(start, end) }];
   });
 }
 
@@ -76,8 +80,8 @@ function padBoxes(boxes: readonly Rect[], margin: number): Rect[] {
   return boxes.map(box => pad(box, margin));
 }
 
-function connectorHeads(routes: readonly ConnectorInk[]): Rect[] {
-  return routes.flatMap(({ connector }) => connector.head === undefined ? [] : [connector.head.box]);
+export function connectorHeadBoxes({ head }: { readonly head?: { readonly box: Rect } }): Rect[] {
+  return head === undefined ? [] : [head.box];
 }
 
 function otherConnectorInk(route: ConnectorInk, other: ConnectorInk): readonly Rect[] {
@@ -111,7 +115,7 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
     const entry = { id: label.occurrence, route: route.painted, size: label.box, centered: true,
       ...(room === undefined ? {} : { limit: room }) };
     const ink = others.flatMap(other => otherConnectorInk(route, other));
-    const blockers = [...shapes, ...connectorHeads([route, ...others])];
+    const blockers = [...shapes, ...[route, ...others].flatMap(({ connector }) => connectorHeadBoxes(connector))];
     return placePackedLabel(entry, [...blockers, ...ink], occupied, margin)
       ?? placePackedLabel(entry, [...blockers, ...padBoxes(ink, margin)], occupied, 0);
   };
@@ -221,10 +225,9 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
     // rounded turn, never a run a pill may sit on. Zoom-scaled boxes carry
     // float noise an exact comparison would read as « off the path », so the
     // centre is accepted within the half-pixel tolerance (owner 03/12).
-    const onPath = straightRuns(route.painted).some(({ horizontal, axis, lo, hi }) => {
-      const along = horizontal ? centre.x : centre.y;
-      const across = horizontal ? centre.y : centre.x;
-      return Math.abs(across - axis) <= ON_PATH_TOLERANCE_PX
+    const onPath = straightRuns(route.painted).some(({ axes, axis, lo, hi }) => {
+      const along = centre[axes.along];
+      return Math.abs(centre[axes.cross] - axis) <= ON_PATH_TOLERANCE_PX
         && along >= lo - ON_PATH_TOLERANCE_PX && along <= hi + ON_PATH_TOLERANCE_PX;
     });
     const others = othersFor(route);
@@ -258,7 +261,7 @@ const FOREIGN_CLEARANCE_PX = 4;
 
 function foreignObstacles(route: ConnectorInk, others: readonly ConnectorInk[]): readonly Rect[] {
   const ink = others.flatMap(other => padBoxes(otherConnectorInk(route, other), FOREIGN_CLEARANCE_PX));
-  const heads = padBoxes(connectorHeads(others), FOREIGN_CLEARANCE_PX);
+  const heads = padBoxes(others.flatMap(({ connector }) => connectorHeadBoxes(connector)), FOREIGN_CLEARANCE_PX);
   return [...ink, ...heads];
 }
 
@@ -278,14 +281,15 @@ function slideOntoOwnPath<T extends { readonly box: Rect }>(
     const candidate = centeredLabelBox({ x, y }, box);
     if (!candidates.some(seen => seen.x === candidate.x && seen.y === candidate.y)) candidates.push(candidate);
   };
-  for (const { horizontal, axis, lo, hi } of straightRuns(route.painted, true)) {
-    const cross = horizontal ? centre.y : centre.x;
+  for (const { horizontal, axes, axis, lo, hi } of straightRuns(route.painted, true)) {
+    const cross = centre[axes.cross];
     const along = Math.abs(cross - axis) <= ON_PATH_TOLERANCE_PX
-      ? (horizontal ? centre.x : centre.y) : (lo + hi) / 2;
-    const span = horizontal ? box.width : box.height;
+      ? centre[axes.along] : (lo + hi) / 2;
+    const span = box[axes.span];
     const add = (at: number) => horizontal ? push(at, axis) : push(axis, at);
-    if (hi - lo >= span) add(Math.min(Math.max(along, lo + span / 2), hi - span / 2));
-    add(Math.min(Math.max(along, lo), hi));
+    const half = span / 2;
+    if (hi - lo >= span) add(Math.min(Math.max(along, lo + half), hi - half));
+    add(clamp(along, lo, hi));
     add((lo + hi) / 2);
   }
   const clear = (obstacles: readonly Rect[]) => candidates.find(candidate => !obstacles.some(rect => rectsIntersect(rect, candidate)));
@@ -396,7 +400,7 @@ function routeThroughPill(
   trialBudget: { remainingCells: number }, limit?: Rect, nominalFrame?: Rect,
 ): { readonly route: ConnectorInk; readonly box: Rect } | undefined {
   const ink = others.flatMap(other => otherConnectorInk(route, other));
-  const heads = connectorHeads(others);
+  const heads = others.flatMap(({ connector }) => connectorHeadBoxes(connector));
   const blockers = [...shapes, ...padBoxes(taken, margin)];
   const pillBlockers = [...blockers, ...heads, ...ink];
   const drawing = pillBlockers.reduce(rectUnion, label.box);
@@ -412,7 +416,7 @@ function routeThroughPill(
     const frame = rectUnion(drawing, slot);
     return frame.width * frame.height;
   };
-  const distance = (slot: Rect): number => Math.abs(slot.x - box.x) + Math.abs(slot.y - box.y);
+  const distance = (slot: Rect): number => manhattanDistance(slot, box);
   seeds.sort((a, b) => (nominalFrame === undefined ? 0 : frameArea(a) - frameArea(b)) || distance(a) - distance(b));
   const { connector } = route;
   const { pairKey, headInput, within } = connector;
@@ -578,9 +582,13 @@ interface LabelRoute {
   readonly combCarrier?: string | undefined;
 }
 
+function paintedStrokeBoxes(route: LabelRoute) {
+  return padBoxes(segmentBoxes(route.paintPoints), route.extraMargin);
+}
+
 function leaderObstacles(route: LabelRoute, routes: readonly LabelRoute[], shapes: readonly Rect[]) {
   return [...shapes, ...routes.filter(other => other !== route)
-    .flatMap(other => padBoxes(segmentBoxes(other.paintPoints), other.extraMargin))];
+    .flatMap(paintedStrokeBoxes)];
 }
 
 export function blockedLabelLeader(
@@ -605,18 +613,19 @@ function subtractTrack(ranges: readonly (readonly [number, number])[], start: nu
 
 function combBranches(route: LabelRoute, other: LabelRoute): Rect[] {
   const own = segmentBoxes(route.paintPoints);
-  return segmentBoxes(other.paintPoints).flatMap(segment => {
+  const branches = segmentBoxes(other.paintPoints).flatMap(segment => {
     const vertical = segment.width === 0;
     if (!vertical && segment.height !== 0) return [segment];
-    const [cross, along, span] = vertical ? ["x", "y", "height"] as const : ["y", "x", "width"] as const;
+    const { along, cross, span, depth } = vertical ? verticalAxes : horizontalAxes;
     let ranges: [number, number][] = [[segment[along], segment[along] + segment[span]]];
     for (const track of own) {
-      if (track[cross] !== segment[cross] || track[vertical ? "width" : "height"] !== 0) continue;
+      if (track[cross] !== segment[cross] || track[depth] !== 0) continue;
       const start = track[along];
       ranges = subtractTrack(ranges, start, start + track[span]);
     }
     return ranges.map(([lo, hi]) => ({ ...segment, [along]: lo, [span]: hi - lo }));
-  }).map(box => pad(box, other.extraMargin));
+  });
+  return padBoxes(branches, other.extraMargin);
 }
 
 /** Seat a repaired pill using only the already-painted connector geometry. */
@@ -644,23 +653,22 @@ export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence:
   const relaxedBlockers = protect(0.25);
   const runs = straightRuns(route.paintPoints);
   const halfShaft = polylineLength(route.paintPoints) / 2;
-  const leavesInk = (box: Rect) => runs.some(({ horizontal, axis, lo, hi }) => {
-    const start = horizontal ? box.x : box.y;
-    const end = start + (horizontal ? box.width : box.height);
-    const cross = horizontal ? box.y : box.x;
+  const leavesInk = (box: Rect) => runs.some(({ axes, axis, lo, hi }) => {
+    const start = box[axes.along];
+    const end = start + box[axes.span];
+    const cross = box[axes.cross];
     return lo + minClearance <= start && end <= hi - minClearance
-      && axis >= cross && axis <= cross + (horizontal ? box.height : box.width);
+      && axis >= cross && axis <= cross + box[axes.depth];
   }) && polylineLength(route.paintPoints, box) <= halfShaft;
   const seatShaft = (clearance: number, blockers: readonly Rect[], slide = false) => {
     for (const choice of choices) {
       // No translation can fit the pill if every visible run is too short.
-      if (!runs.some(({ horizontal, lo, hi }) => {
-        const span = horizontal ? choice.box.width : choice.box.height;
-        return span <= Math.min(hi - lo - 2 * minClearance, halfShaft) + 1e-6;
-      })) continue;
-      const box = (!slide && pack(choice.box, route.paintPoints, blockers, clearance, leavesInk))
-        || pack(choice.box, route.paintPoints, blockers, clearance, leavesInk, false);
-      if (box) return { ...choice, box, onRoute: true as const };
+      if (!runs.some(({ axes, lo, hi }) =>
+        choice.box[axes.span] <= Math.min(hi - lo - 2 * minClearance, halfShaft) + 1e-6)) continue;
+      for (const centered of slide ? [false] : [true, false]) {
+        const box = pack(choice.box, route.paintPoints, blockers, clearance, leavesInk, centered);
+        if (box) return { ...choice, box, onRoute: true as const };
+      }
     }
     return undefined;
   };
@@ -673,9 +681,8 @@ export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence:
     let best: T | undefined;
     let bestGap = Math.min(limit, leaderLimit) / zoom;
     for (const choice of choices) {
-      for (const { horizontal, axis, lo: start, hi: end } of runs) {
-        const [along, cross, length, depth] = horizontal
-          ? ["x", "y", "width", "height"] as const : ["y", "x", "height", "width"] as const;
+      for (const { horizontal, axes, axis, lo: start, hi: end } of runs) {
+        const { along, cross, span: length, depth } = axes;
         const point = (at: number, normal: number) => horizontal ? { x: at, y: normal } : { x: normal, y: at };
         const span = choice.box[length];
         const across = choice.box[depth] / 2;
@@ -709,7 +716,7 @@ export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence:
                 const box = pack(choice.box,
                   [point(lo - slide, labelAxis), point(hi + slide, labelAxis)], local, 0.25);
                 if (!box) continue;
-                const anchor = Math.max(lo, Math.min(box[along] + span / 2, hi));
+                const anchor = clamp(box[along] + span / 2, lo, hi);
                 best = { ...choice, box, leader: [point(anchor, axis), point(anchor, endAxis)] };
                 bestGap = gap;
                 break gapsLoop;
@@ -735,7 +742,7 @@ export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence:
   // siblings still block the leader wherever their routes branch away.
   if (route.combCarrier !== undefined && originalLeaderLength !== undefined) {
     const anchorBlockers = shapes.concat(neighbours.flatMap(other => other.combCarrier === route.combCarrier
-      ? combBranches(route, other) : padBoxes(segmentBoxes(other.paintPoints), other.extraMargin)));
+      ? combBranches(route, other) : paintedStrokeBoxes(other)));
     return beside(paddedInk, originalLeaderLength, anchorBlockers);
   }
 }
@@ -759,12 +766,12 @@ export function attachPortraitLabels<T extends LabelBox & { readonly occurrence:
     const shaft = polylineLength(route.paintPoints);
     const canCoverShaft = (candidate: Rect) => {
       let covered = 0;
-      for (const { horizontal, axis, lo, hi } of straights) {
-        const cross = horizontal ? candidate.y : candidate.x;
-        const crossSize = horizontal ? candidate.height : candidate.width;
+      for (const { axes, axis, lo, hi } of straights) {
+        const cross = candidate[axes.cross];
+        const crossSize = candidate[axes.depth];
         if (axis < cross || axis > cross + crossSize) continue;
-        const start = horizontal ? candidate.x : candidate.y;
-        covered += Math.max(0, Math.min(hi, start + (horizontal ? candidate.width : candidate.height)) - Math.max(lo, start));
+        const start = candidate[axes.along];
+        covered += Math.max(0, intervalOverlap(lo, hi, start, start + candidate[axes.span]));
       }
       return covered > 0 && covered < shaft / 2;
     };
@@ -795,7 +802,7 @@ export function attachPortraitLabels<T extends LabelBox & { readonly occurrence:
       const projected = ((centre.x - a.x) * dx + (centre.y - a.y) * dy) / lengthSquared;
       // Rounded turns are sampled in paintPoints. Attach at a curve sample
       // instead of interpolating on a chord that may lie off the paint.
-      const t = dx !== 0 && dy !== 0 ? Number(projected >= 0.5) : Math.max(0, Math.min(1, projected));
+      const t = dx !== 0 && dy !== 0 ? Number(projected >= 0.5) : clamp(projected, 0, 1);
       const anchor = { x: a.x + t * dx, y: a.y + t * dy };
       const end = clampToRect(anchor, cleared.box);
       const gap = segmentDistance(anchor, end);

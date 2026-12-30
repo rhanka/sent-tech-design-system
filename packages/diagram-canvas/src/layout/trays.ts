@@ -20,6 +20,7 @@
  * per relation, the ordered `RouteGate`s `routeEdges` is then asked to honour. The polylines stay
  * the router's: a relation whose gates cannot be walked is searched again, as before.
  */
+import { manhattanDistance } from "../geometry.js";
 import type { RelationRef } from "@sentropic/diagram-core";
 
 import type { Rect, Vec2 } from "../transform.js";
@@ -385,7 +386,7 @@ export function allocateTrays(input: {
     const lines = runs.map((run, k) => (runTrays[k] === undefined ? run.line : reference.get(runTrays[k]!)!));
     const normal = polyline(points[0]!, points[points.length - 1]!, runs, lines);
     // A run that collapses on the reference lines (a jog inside one tray) cannot be ordered.
-    if (normal.some((point, k) => k > 0 && Math.abs(point.x - normal[k - 1]!.x) + Math.abs(point.y - normal[k - 1]!.y) <= EPS)) {
+    if (normal.some((point, k) => k > 0 && manhattanDistance(point, normal[k - 1]!) <= EPS)) {
       free.push(route.id);
       continue;
     }

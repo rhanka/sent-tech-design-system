@@ -1,4 +1,3 @@
-import { permuteFlowRuns } from "./flow-order.js";
 /**
  * Orthogonal routing between docked ends, around obstacles.
  *
@@ -71,7 +70,9 @@ import { permuteFlowRuns } from "./flow-order.js";
 
 import type { EntityRef, RelationRef } from "@sentropic/diagram-core";
 
+import { manhattanDistance, segmentDistance } from "../geometry.js";
 import type { Rect, Vec2 } from "../transform.js";
+import { permuteFlowRuns } from "./flow-order.js";
 
 /**
  * One track of a cable tray assigned to a relation (`trays.ts`): the line the route runs on
@@ -363,7 +364,7 @@ export function labelDetour(input: {
     for (const other of allFixed) {
       for (let k = 1; k < other.length - 1; k += 1) {
         const elbow = other[k]!;
-        if (Math.hypot(p.x - elbow.x, p.y - elbow.y) < routeSpacing - SPACING_EPS) return false;
+        if (segmentDistance(p, elbow) < routeSpacing - SPACING_EPS) return false;
       }
     }
     return true;
@@ -1261,8 +1262,8 @@ export function routeEdges(input: {
         const aInternal = a.within !== undefined ? 0 : 1;
         const bInternal = b.within !== undefined ? 0 : 1;
         if (aInternal !== bInternal) return aInternal - bInternal;
-        const aDist = Math.abs(a.start.x - a.end.x) + Math.abs(a.start.y - a.end.y);
-        const bDist = Math.abs(b.start.x - b.end.x) + Math.abs(b.start.y - b.end.y);
+        const aDist = manhattanDistance(a.start, a.end);
+        const bDist = manhattanDistance(b.start, b.end);
         if (Math.abs(aDist - bDist) > SPACING_EPS) return aDist - bDist;
       }
       return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
@@ -1675,13 +1676,13 @@ export function routeEdges(input: {
         const last = corners[corners.length - 1] ?? request.start;
         const startRun = (first.x - request.start.x) * request.startExit.x + (first.y - request.start.y) * request.startExit.y;
         const endRun = (last.x - request.end.x) * request.endExit.x + (last.y - request.end.y) * request.endExit.y;
-        const startStub = Math.abs(startPoint.x - request.start.x) + Math.abs(startPoint.y - request.start.y);
-        const endStub = Math.abs(endPoint.x - request.end.x) + Math.abs(endPoint.y - request.end.y);
+        const startStub = manhattanDistance(startPoint, request.start);
+        const endStub = manhattanDistance(endPoint, request.end);
         if (corners.length === 0) {
           if (startRun < startStub + endStub - SPACING_EPS || endRun < startStub + endStub - SPACING_EPS) return undefined;
         } else if (startRun < startStub - SPACING_EPS || endRun < endStub - SPACING_EPS) return undefined;
         for (let k = 1; k < corners.length; k += 1) {
-          if (Math.abs(corners[k]!.x - corners[k - 1]!.x) + Math.abs(corners[k]!.y - corners[k - 1]!.y) <= SPACING_EPS) return undefined;
+          if (manhattanDistance(corners[k]!, corners[k - 1]!) <= SPACING_EPS) return undefined;
         }
         const full = [request.start, ...corners, request.end];
         if (hasSamePair) {

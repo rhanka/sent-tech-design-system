@@ -1,3 +1,4 @@
+import { segmentDistance } from "../geometry.js";
 /**
  * Built-in geometric check for minimum route spacing (DE-2, OWNER-ADDENDA ask 2).
  *
@@ -177,7 +178,7 @@ export function segmentToPassableBorderDistance(a: Vec2, b: Vec2, rect: Rect): n
 }
 
 function samePoint(left: Vec2, right: Vec2): boolean {
-  return Math.hypot(left.x - right.x, left.y - right.y) <= EPS;
+  return segmentDistance(left, right) <= EPS;
 }
 
 /**
@@ -273,12 +274,12 @@ function hubDistances(route: CheckedRoute): readonly number[] {
   const last = route.points.length - 1;
   if (route.fanHubEnd === "target") {
     for (let index = last - 1; index >= 0; index -= 1) {
-      distances[index] = distances[index + 1]! + Math.hypot(route.points[index]!.x - route.points[index + 1]!.x, route.points[index]!.y - route.points[index + 1]!.y);
+      distances[index] = distances[index + 1]! + segmentDistance(route.points[index]!, route.points[index + 1]!);
     }
     return distances.reverse();
   }
   for (let index = 1; index <= last; index += 1) {
-    distances[index] = distances[index - 1]! + Math.hypot(route.points[index]!.x - route.points[index - 1]!.x, route.points[index]!.y - route.points[index - 1]!.y);
+    distances[index] = distances[index - 1]! + segmentDistance(route.points[index]!, route.points[index - 1]!);
   }
   return distances;
 }
@@ -298,13 +299,13 @@ function sharedTrunkLength(left: CheckedRoute, right: CheckedRoute): number {
   const a = hubPoints(left, hubEnd), b = hubPoints(right, hubEnd);
   if (a.length < 2 || b.length < 2 || !samePoint(a[0]!, b[0]!)) return 0;
   const unit = (from: Vec2, to: Vec2): Vec2 => {
-    const length = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+    const length = segmentDistance(to, from) || 1;
     return { x: (to.x - from.x) / length, y: (to.y - from.y) / length };
   };
   let i = 0, j = 0, usedA = 0, usedB = 0, shared = 0;
   while (i + 1 < a.length && j + 1 < b.length) {
-    const lengthA = Math.hypot(a[i + 1]!.x - a[i]!.x, a[i + 1]!.y - a[i]!.y);
-    const lengthB = Math.hypot(b[j + 1]!.x - b[j]!.x, b[j + 1]!.y - b[j]!.y);
+    const lengthA = segmentDistance(a[i + 1]!, a[i]!);
+    const lengthB = segmentDistance(b[j + 1]!, b[j]!);
     const runA = lengthA - usedA, runB = lengthB - usedB;
     if (runA <= EPS) { i += 1; usedA = 0; continue; }
     if (runB <= EPS) { j += 1; usedB = 0; continue; }
@@ -553,7 +554,7 @@ export function checkRouteSpacing(input: CheckRouteSpacingInput): RouteSpacingRe
       let minElbowDist = Number.POSITIVE_INFINITY;
       for (const e1 of left.elbows) {
         for (const e2 of right.elbows) {
-          const dist = Math.hypot(e1.point.x - e2.point.x, e1.point.y - e2.point.y);
+          const dist = segmentDistance(e1.point, e2.point);
           // Shared trunk/hub join elbows of the same comb, or the one join where
           // two members of an archimate fan leave their shared head, are exempt
           // among themselves (§4.6 step 7).
@@ -640,7 +641,7 @@ export function checkRouteSpacing(input: CheckRouteSpacingInput): RouteSpacingRe
         if (a.fanGroupId !== undefined && a.fanGroupId === b.fanGroupId && a.fanHub && b.fanHub && samePoint(a.point, b.point)) continue;
         // Pairs of arrowhead tips on the same entity are counted once below as `arrowhead-spacing`.
         if (a.isArrowhead && b.isArrowhead) continue;
-        const dist = Math.hypot(a.point.x - b.point.x, a.point.y - b.point.y);
+        const dist = segmentDistance(a.point, b.point);
         if (dist < routeSpacing - EPS) {
           conflicts.push({
             kind: "port-spacing",
@@ -661,7 +662,7 @@ export function checkRouteSpacing(input: CheckRouteSpacingInput): RouteSpacingRe
     for (let j = i + 1; j < arrowheads.length; j += 1) {
       const b = arrowheads[j]!;
       if (a.entity === b.entity && a.port !== undefined && a.port === b.port && samePoint(a.point, b.point)) continue;
-      const dist = Math.hypot(a.point.x - b.point.x, a.point.y - b.point.y);
+      const dist = segmentDistance(a.point, b.point);
       if (dist < routeSpacing - EPS) {
         conflicts.push({
           kind: "arrowhead-spacing",

@@ -1,9 +1,12 @@
 import { edgeLabelWraps, type LineMeasurer } from "../layout/measure.js";
-import { attachPortraitLabels, routeBounds, straightRuns } from "./sceneLabelClearance.js";
+import { clamp } from "../geometry.js";
+import { attachPortraitLabels, connectorHeadBoxes, routeBounds, straightRuns } from "./sceneLabelClearance.js";
 import type { Rect, Vec2 } from "../transform.js";
 import type { SceneLabelModel } from "./diagramSceneModel.js";
 import { cardLineMeasurer, defaultCardMeasure } from "./diagramCardModel.js";
 import { paintedConnectorPoints } from "./connectorPath.js";
+
+declare const __ST_FOCUS_DOSSIER__: boolean;
 
 interface Link {
   readonly occurrence: string;
@@ -52,7 +55,7 @@ export function placeArchitectureLabels(
   cleanWrap = false,
   allowMeasuredCallouts = false,
 ) {
-  const blocked = [...shapes, ...links.flatMap(link => link.head ? [link.head.box] : [])];
+  const blocked = [...shapes, ...links.flatMap(connectorHeadBoxes)];
   const routes = new Map(links.map(link => [link.occurrence, runs(link)]));
   const ink = links.flatMap(link => routeBounds(link.points, link.cornerRadius, link.strokeWidth / 2 + 4)
     .map(box => ({ ...box, occurrence: link.occurrence })));
@@ -70,21 +73,21 @@ export function placeArchitectureLabels(
     const avoidTallStack = cleanWrap && portrait && !label.bundle?.groups.length && text.split(/\s+/).length <= 3;
     const siblings = links.filter(link => link.pairKey === own.pairKey && link !== own)
       .flatMap(link => routes.get(link.occurrence) ?? []);
-    for (const { horizontal, lo, hi, axis } of routes.get(label.occurrence) ?? []) {
+    for (const { horizontal, axes, lo, hi, axis } of routes.get(label.occurrence) ?? []) {
       for (const option of options) {
         const splitWord = option.lines.join(" ") !== text;
         const { width, height } = option.box;
-        const half = (horizontal ? width : height) / 2;
-        const across = (horizontal ? height : width) / 2;
+        const half = option.box[axes.span] / 2;
+        const across = option.box[axes.depth] / 2;
         const mid = (lo + hi) / 2;
         const overlapsPair = siblings.some(run => run.horizontal === horizontal && run.lo < hi && run.hi > lo
           && Math.abs(axis - run.axis) < across * 2 + 4);
         const events: [number, number][] = [[lo, 0], [hi, 0]];
         const reserve = (r: Rect, weight: number, pad: number) => {
-          const low = horizontal ? r.y : r.x;
-          if (axis + across + pad <= low || axis - across - pad >= low + (horizontal ? r.height : r.width)) return;
-          const a = (horizontal ? r.x : r.y) - half - pad;
-          const b = a + (horizontal ? r.width : r.height) + 2 * (half + pad);
+          const low = r[axes.cross];
+          if (axis + across + pad <= low || axis - across - pad >= low + r[axes.depth]) return;
+          const a = r[axes.along] - half - pad;
+          const b = a + r[axes.span] + 2 * (half + pad);
           if (b > lo && a < hi) events.push([Math.max(lo, a), weight], [Math.min(hi, b), -weight]);
         };
         for (const rect of blocked) reserve(rect, 10_000, fixedCaptions ? 6 : 3);
@@ -95,7 +98,7 @@ export function placeArchitectureLabels(
           const [start, delta] = events[i]!, end = events[i + 1]![0];
           penalty += delta;
           if (start === end || penalty > score) continue;
-          const centre = Math.max(start, Math.min(mid, end));
+          const centre = clamp(mid, start, end);
           const overhang = Math.max(0, half - Math.min(centre - lo, hi - centre));
           if (fixedCaptions && (penalty > 0 || overhang > 0)) continue;
           // Prefer wrapping to obscuring over half the visible shaft; when cleanWrap
@@ -126,7 +129,7 @@ export function placeArchitectureLabels(
       && (best.box.height > shaft || own.points.length > 2 || best.box.width + 4 * own.cornerRadius <= shaft);
     // A live font can leave no clear seat on a retained wide route. Use a
     // readable callout instead of stacking fragments across another shaft.
-    const measuredCallout = crosses && !portrait && !composed && allowMeasuredCallouts;
+    const measuredCallout = (typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) && crosses && !portrait && !composed && allowMeasuredCallouts;
     if (best && (score >= 10_000 || (crosses && (composed || crowded || measuredCallout)))) {
       const routes = links.map(link => ({
         occurrence: link.occurrence, points: link.points, extraMargin: link.strokeWidth / 2,

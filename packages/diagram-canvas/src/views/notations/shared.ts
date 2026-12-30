@@ -1,3 +1,4 @@
+import { segmentDistance } from "../../geometry.js";
 // What every adapter shares: the arrow builder, the pictograms and small geometry helpers.
 import { CONNECTOR_HEAD_SPECS, resolveConnectorHead } from "../../layout/connectorHead.js";
 import { connectorPath } from "../../presentation/connectorPath.js";
@@ -56,7 +57,7 @@ export const avatarShape = (initials: string, x: number, y: number, size: number
 });
 
 const unit = (from: Vec, to: Vec): Vec => {
-  const length = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+  const length = segmentDistance(to, from) || 1;
   return { x: (to.x - from.x) / length, y: (to.y - from.y) / length };
 };
 const at = (tip: Vec, u: Vec, back: number, side: number): string => `${+(tip.x - u.x * back - u.y * side).toFixed(2)} ${+(tip.y - u.y * back + u.x * side).toFixed(2)}`;
