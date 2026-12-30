@@ -1,7 +1,10 @@
 // Rows and columns: the common ground of lifecycle, class and entity views. Containers group cells.
 import { DIAGRAM_SCENE_SPACING as spacing } from "../../layout/spacing.generated.js";
 import type { Card, Graph, Guide, Layout, LayoutInput, LayoutPlan, Link, Rect, Side } from "../model.js";
-import { boxAt, centres, extent, hierarchy, labelGap, ranksOf, tracks, union } from "./tools.js";
+import { overlaps } from "../links.js";
+import { boxAt, centres, extent, hierarchy, labelGap, ranksOf, shift, tracks, union, type Hierarchy } from "./tools.js";
+
+type Seat = { readonly col: number; readonly row: number };
 
 export interface GridOptions {
   /** Column and row of a card. Defaults: rank and order. */
@@ -20,21 +23,77 @@ export const seated = (graph: Graph, options: GridOptions = {}): Graph => {
   const cells = (card: Card): { readonly col: number; readonly row: number }[] => (h.open(card) ? h.children(card.id).flatMap(cells) : [options.cell?.(card, rank) ?? { col: rank.get(card.id) ?? 0, row: card.order ?? 0 }]);
   return { ...graph, cards: graph.cards.map((card) => { if (!h.open(card)) return card; const own = cells(card), rows = own.map((cell) => cell.row); return { ...card, rank: Math.min(...own.map((cell) => cell.col)), order: Math.round(rows.reduce((sum, row) => sum + row, 0) / rows.length - 0.01) }; }) };
 };
+
+function freeRows(cells: Map<string, Seat>) {
+  const taken = new Set<string>();
+  for (const [id, { col, row: preferred }] of cells) {
+    let row = preferred;
+    while (taken.has(col + "/" + row)) row++;
+    cells.set(id, { col, row });
+    taken.add(col + "/" + row);
+  }
+}
+
+/** Each level reserves tracks for whole child frames before placing their parent. */
+function nestedGrid(input: LayoutInput, h: Hierarchy, options: GridOptions, cellOf: (card: Card) => Seat, pad: number) {
+  const block = (siblings: readonly Card[]): Map<string, Rect> => {
+    const cells = new Map(siblings.map(card => [card.id, cellOf(card)]));
+    freeRows(cells);
+    const descendants = new Map<string, Map<string, Rect>>();
+    const bounds = new Map<string, Rect>();
+    const owners = new Map<string, string>();
+    for (const card of siblings) {
+      const { id } = card;
+      owners.set(id, id);
+      if (!h.open(card)) continue;
+      const children = block(h.children(id));
+      const body = union([...children.values()]);
+      const frame = input.frame(id, "top");
+      bounds.set(id, { x: 0, y: 0, width: Math.max(frame.least, body.width + 2 * pad + frame.left + frame.right),
+        height: body.height + 2 * pad + frame.top + frame.bottom });
+      descendants.set(id, new Map([...children].map(([child, box]) => {
+        owners.set(child, id);
+        return [child, shift(box, pad + frame.left - body.x, pad + frame.top - body.y)];
+      })));
+    }
+    const parts = [...cells].map(([id, seat]) => {
+      const frame = bounds.get(id);
+      const own = frame ? { x: { before: frame.width / 2, after: frame.width / 2 },
+        y: { before: frame.height / 2, after: frame.height / 2 } } : extent(input, id);
+      return { id, seat, own };
+    });
+    const crosses = (link: Link, axis: keyof Seat, from: number) => {
+      const a = cells.get(owners.get(link.from)!), b = cells.get(owners.get(link.to)!);
+      return !!a && !!b && a[axis] !== b[axis] && Math.min(a[axis], b[axis]) === from;
+    };
+    const x = centres(tracks(parts.map(({ seat, own }) => ({ at: seat.col, extent: own.x }))), from =>
+      labelGap(input, input.graph.links, link => crosses(link, "col", from), options.columnGap ?? spacing.gapMin,
+        Math.max(options.labelRoom ?? 0, 52)));
+    const y = centres(tracks(parts.map(({ seat, own }) => ({ at: seat.row, extent: own.y }))), from =>
+      Math.max(options.rowGap ?? spacing.gapMinBlock, ...input.graph.links.filter(link =>
+        link.label !== undefined && crosses(link, "row", from)).map(link => input.labelSize(link).height + 2 * spacing.routeSpacing)));
+    const boxes = new Map<string, Rect>();
+    for (const { id, seat } of parts) {
+      const { width, height } = bounds.get(id) ?? input.size(id);
+      const box = { x: x.at.get(seat.col)! - width / 2, y: y.at.get(seat.row)! - height / 2, width, height };
+      boxes.set(id, box);
+      for (const [child, rect] of descendants.get(id) ?? []) boxes.set(child, shift(rect, box.x, box.y));
+    }
+    return boxes;
+  };
+  return block(h.roots);
+}
+
 export const grid = (options: GridOptions = {}): Layout => ({
   prepare: (graph) => seated(graph, options),
   place(input): LayoutPlan {
     const { graph } = input, h = hierarchy(graph);
     const cards = graph.cards.filter((card) => !h.open(card) && card.attach === undefined);
     const rank = ranksOf(cards, graph.links);
-    const cells = new Map(cards.map((card) => [card.id, options.cell?.(card, rank) ?? { col: rank.get(card.id)!, row: card.order ?? 0 }]));
+    const cellOf = (card: Card) => options.cell?.(card, rank) ?? { col: rank.get(card.id) ?? card.rank ?? 0, row: card.order ?? 0 };
+    const cells = new Map(cards.map((card) => [card.id, cellOf(card)]));
     // Assign a free row when two unpositioned tables have the same graph rank.
-    const taken = new Set<string>();
-    for (const [id, cell] of cells) {
-      let { col, row } = cell;
-      while (taken.has(col + "/" + row)) row++;
-      cells.set(id, { col, row });
-      taken.add(col + "/" + row);
-    }
+    freeRows(cells);
     const groups = graph.cards.filter(h.open);
     const pad = options.pad ?? 26;
     const at = (link: Link) => ({ a: cells.get(link.from), b: cells.get(link.to) });
@@ -78,7 +137,7 @@ export const grid = (options: GridOptions = {}): Layout => ({
         }).map(link => input.labelSize(link).height + labelRoom));
     });
     const cx = (col: number) => x.at.get(col) ?? (x.at.get(Math.floor(col))! + x.at.get(Math.ceil(col))!) / 2;
-    const boxes = new Map<string, Rect>([...cells].map(([id, cell]) => [id, boxAt(input, id, cx(cell.col), y.at.get(cell.row)!)]));
+    let boxes = new Map<string, Rect>([...cells].map(([id, cell]) => [id, boxAt(input, id, cx(cell.col), y.at.get(cell.row)!)]));
     const headers = new Map<string, Side>();
     const wrap = (group: Card): Rect => {
       const known = boxes.get(group.id);
@@ -91,6 +150,13 @@ export const grid = (options: GridOptions = {}): Layout => ({
       return box;
     };
     groups.forEach(wrap);
+    // Keep the shared leaf tracks where they satisfy the hierarchy. Interleaved
+    // descendant cells and wide headers can make sibling frames overlap even
+    // when every leaf occupies a distinct cell.
+    if (options.zones && groups.some(group => {
+      const siblings = group.parent ? h.children(group.parent) : h.roots;
+      return siblings.some(sibling => sibling !== group && overlaps(boxes.get(group.id)!, boxes.get(sibling.id)!));
+    })) boxes = nestedGrid(input, h, options, cellOf, pad);
     return { boxes, headers, guides: options.guides?.(input, boxes) ?? [], routes: options.routes?.(input, boxes), ...(options.zones ? { zones: true } : {}) };
   },
 });

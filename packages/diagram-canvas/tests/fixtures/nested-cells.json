@@ -1,0 +1,466 @@
+{
+ "scene": {
+  "cards": [
+   {
+    "id": "c1",
+    "type": "facility",
+    "near": true,
+    "container": true,
+    "pins": {
+     "cell": true
+    },
+    "kicker": "≈ Établissement",
+    "title": "Lorem"
+   },
+   {
+    "id": "c2",
+    "type": "technology-interface",
+    "near": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c1",
+    "kicker": "≈ Interface technologique",
+    "title": "Ipsumd am el sedte"
+   },
+   {
+    "id": "c3",
+    "type": "technology-collaboration",
+    "near": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c1",
+    "kicker": "≈ Collaboration technologique",
+    "title": "Magnaaliq enim",
+    "subtitle": "Minimv"
+   },
+   {
+    "id": "c4",
+    "type": "equipment",
+    "container": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c1",
+    "kicker": "Équipement",
+    "title": "Quisnostr ul la nisia"
+   },
+   {
+    "id": "c5",
+    "type": "technology-interface",
+    "near": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c4",
+    "kicker": "≈ Interface technologique",
+    "title": "Commo co loremipsu"
+   },
+   {
+    "id": "c6",
+    "type": "equipment",
+    "near": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c4",
+    "kicker": "≈ Équipement",
+    "title": "Dolorame el sedtempor"
+   },
+   {
+    "id": "c7",
+    "type": "artifact",
+    "pins": {
+     "cell": true
+    },
+    "parent": "c4",
+    "kicker": "Artefact",
+    "title": "Magna al enimminim"
+   },
+   {
+    "id": "c8",
+    "type": "technology-collaboration",
+    "near": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c4",
+    "kicker": "≈ Collaboration technologique",
+    "title": "Veni qu nos",
+    "subtitle": "Ullamco"
+   },
+   {
+    "id": "c9",
+    "type": "device",
+    "near": true,
+    "container": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c4",
+    "kicker": "≈ Appareil",
+    "title": "Labo Nisia Commo",
+    "subtitle": "co + l ipsumdo"
+   },
+   {
+    "id": "c10",
+    "type": "technology-interface",
+    "near": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c9",
+    "kicker": "≈ Interface technologique",
+    "title": "Amete se te magn"
+   },
+   {
+    "id": "c11",
+    "type": "equipment",
+    "near": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c9",
+    "kicker": "≈ Équipement",
+    "title": "Aliqu en mi veni"
+   },
+   {
+    "id": "c12",
+    "type": "technology-collaboration",
+    "near": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c9",
+    "kicker": "≈ Collaboration technologique",
+    "title": "Quisno ull labor",
+    "subtitle": "Nisial"
+   },
+   {
+    "id": "c13",
+    "type": "distribution-network",
+    "pins": {
+     "cell": true
+    },
+    "parent": "c9",
+    "kicker": "Réseau de distribution",
+    "title": "Commo co loremip"
+   },
+   {
+    "id": "c14",
+    "type": "technology-collaboration",
+    "near": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c9",
+    "kicker": "≈ Collaboration technologique",
+    "title": "Dolor ame el sedte",
+    "subtitle": "Magnaa"
+   },
+   {
+    "id": "c15",
+    "type": "distribution-network",
+    "pins": {
+     "cell": true
+    },
+    "parent": "c9",
+    "kicker": "Réseau de distribution",
+    "title": "Enimminimv quisn"
+   },
+   {
+    "id": "c16",
+    "type": "technology-collaboration",
+    "near": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c9",
+    "kicker": "≈ Collaboration technologique",
+    "title": "Ullamco labori nisia",
+    "subtitle": "Commo"
+   },
+   {
+    "id": "c17",
+    "type": "artifact",
+    "pins": {
+     "cell": true
+    },
+    "parent": "c9",
+    "kicker": "Artefact",
+    "title": "Conse lo ip dolo"
+   },
+   {
+    "id": "c18",
+    "type": "device",
+    "container": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c9",
+    "kicker": "Appareil",
+    "title": "Ametel se tempor",
+    "subtitle": "ma ali enim"
+   },
+   {
+    "id": "c19",
+    "type": "technology-interface",
+    "near": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c18",
+    "kicker": "≈ Interface technologique",
+    "title": "Minimv qu nostru"
+   },
+   {
+    "id": "c20",
+    "type": "technology-interface",
+    "near": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c18",
+    "kicker": "≈ Interface technologique",
+    "title": "Ullam la nisiali"
+   },
+   {
+    "id": "c21",
+    "type": "technology-interface",
+    "near": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c18",
+    "kicker": "≈ Interface technologique",
+    "title": "Commod conse lo ipsumd"
+   },
+   {
+    "id": "c22",
+    "type": "technology-interface",
+    "near": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c18",
+    "kicker": "≈ Interface technologique",
+    "title": "Amete sedtem ma aliqua"
+   },
+   {
+    "id": "c23",
+    "type": "technology-interface",
+    "near": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c18",
+    "kicker": "≈ Interface technologique",
+    "title": "Enimmini ve quisno"
+   },
+   {
+    "id": "c24",
+    "type": "technology-collaboration",
+    "near": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c18",
+    "kicker": "≈ Collaboration technologique",
+    "title": "Ullamc laboris",
+    "subtitle": "Nisia"
+   },
+   {
+    "id": "c25",
+    "type": "device",
+    "pins": {
+     "cell": true
+    },
+    "parent": "c18",
+    "kicker": "Appareil",
+    "title": "Commodo co loremip"
+   },
+   {
+    "id": "c26",
+    "type": "communication-network",
+    "container": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c1",
+    "kicker": "Réseau de communication",
+    "title": "Dolora eli Sed",
+    "subtitle": "Tempo ma aliquaenimm"
+   },
+   {
+    "id": "c27",
+    "type": "technology-collaboration",
+    "near": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c26",
+    "kicker": "≈ Collaboration technologique",
+    "title": "Venia quis nostru",
+    "subtitle": "Ullam"
+   },
+   {
+    "id": "c28",
+    "type": "path",
+    "near": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c26",
+    "kicker": "≈ Chemin de communication",
+    "title": "Labor ni aliqu"
+   },
+   {
+    "id": "c29",
+    "type": "technology-collaboration",
+    "near": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c26",
+    "kicker": "≈ Collaboration technologique",
+    "title": "Commo cons loremi",
+    "subtitle": "Dolor"
+   },
+   {
+    "id": "c30",
+    "type": "device",
+    "pins": {
+     "cell": true
+    },
+    "parent": "c26",
+    "kicker": "Appareil",
+    "title": "Ametelitsedt ma aliq"
+   }
+  ],
+  "links": [
+   {
+    "id": "l1",
+    "from": "c12",
+    "to": "c19",
+    "type": "creates",
+    "archimate": "association"
+   },
+   {
+    "id": "l2",
+    "from": "c12",
+    "to": "c11",
+    "type": "creates",
+    "archimate": "association"
+   },
+   {
+    "id": "l3",
+    "from": "c14",
+    "to": "c20",
+    "type": "creates",
+    "archimate": "association"
+   },
+   {
+    "id": "l4",
+    "from": "c14",
+    "to": "c13",
+    "type": "creates",
+    "archimate": "association"
+   },
+   {
+    "id": "l5",
+    "from": "c16",
+    "to": "c21",
+    "type": "creates",
+    "archimate": "association"
+   },
+   {
+    "id": "l6",
+    "from": "c16",
+    "to": "c15",
+    "type": "creates",
+    "archimate": "association"
+   },
+   {
+    "id": "l7",
+    "from": "c8",
+    "to": "c10",
+    "type": "creates",
+    "archimate": "association"
+   },
+   {
+    "id": "l8",
+    "from": "c8",
+    "to": "c6",
+    "type": "creates",
+    "archimate": "association"
+   },
+   {
+    "id": "l9",
+    "from": "c3",
+    "to": "c5",
+    "type": "creates",
+    "archimate": "association"
+   },
+   {
+    "id": "l10",
+    "from": "c3",
+    "to": "c2",
+    "type": "creates",
+    "archimate": "association"
+   },
+   {
+    "id": "l11",
+    "from": "c24",
+    "to": "c23",
+    "type": "creates",
+    "archimate": "association"
+   },
+   {
+    "id": "l12",
+    "from": "c24",
+    "to": "c25",
+    "type": "creates",
+    "archimate": "association"
+   },
+   {
+    "id": "l13",
+    "from": "c27",
+    "to": "c22",
+    "type": "creates",
+    "archimate": "association"
+   },
+   {
+    "id": "l14",
+    "from": "c27",
+    "to": "c28",
+    "type": "creates",
+    "archimate": "association"
+   },
+   {
+    "id": "l15",
+    "from": "c29",
+    "to": "c28",
+    "type": "creates",
+    "archimate": "association"
+   },
+   {
+    "id": "l16",
+    "from": "c29",
+    "to": "c30",
+    "type": "creates",
+    "archimate": "association"
+   }
+  ]
+ },
+ "options": {
+  "notation": "archimate",
+  "layout": "architecture",
+  "label": 18
+ },
+ "opening": [
+  "c18",
+  "c26"
+ ],
+ "unfolded": []
+}
