@@ -1,6 +1,10 @@
 <script>
   import DecisionDossier from '@sentropic/design-system-svelte/DecisionDossier.svelte'
   import Button from '@sentropic/design-system-svelte/Button.svelte'
+  import Icon from '@sentropic/design-system-svelte/Icon.svelte'
+  import IconButton from '@sentropic/design-system-svelte/IconButton.svelte'
+  import Tooltip from '@sentropic/design-system-svelte/Tooltip.svelte'
+  import { Moon, Sun } from '../../components-svelte/src/lib/lucide/index.js'
   import Badge from '@sentropic/design-system-svelte/Badge.svelte'
   import { byteLength, listBlocks, proposalLimit } from '../host.mjs'
   import { setContext } from 'svelte'
@@ -121,11 +125,21 @@
       : { answer: 'Answer', commentPlaceholder: 'Note included with the answer' })),
   })
 
-  function toggleTheme() {
+  function toggleTheme(event, mode) {
     const root = document.documentElement
-    root.dataset.colorMode = getComputedStyle(root).colorScheme === 'dark' ? 'light' : 'dark'
+    const nav = event.currentTarget.closest('nav')
+    root.dataset.colorMode = mode
+    nav.querySelector('.theme-' + mode + ' button').focus({ preventScroll: true })
   }
 </script>
+
+{#snippet themeButton(current, next, label, glyph)}
+  <Tooltip class={'theme-' + current} content={label} placement="bottom">
+    <IconButton variant="secondary" aria-label={label} onclick={event => toggleTheme(event, next)}>
+      <Icon {glyph} />
+    </IconButton>
+  </Tooltip>
+{/snippet}
 
 {#snippet blockAction(anchor)}
   {@const block = anchors.get(anchor)}
@@ -155,10 +169,8 @@
 
 <main>
   <nav aria-label={fr ? 'Apparence' : 'Appearance'}>
-    <Button variant="secondary" size="sm" onclick={toggleTheme}>
-      <span class="theme-light">{fr ? 'Mode sombre' : 'Dark mode'}</span>
-      <span class="theme-dark">{fr ? 'Mode clair' : 'Light mode'}</span>
-    </Button>
+    {@render themeButton('light', 'dark', fr ? 'Mode sombre' : 'Dark mode', Moon)}
+    {@render themeButton('dark', 'light', fr ? 'Mode clair' : 'Light mode', Sun)}
   </nav>
   <DecisionDossier document={native} {locale} {labels} initialChoice="none" {components} {visuals} {anchorFor}
     {blockAttributes} {blockAction} {readOnly} onAnswer={propose}

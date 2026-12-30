@@ -7,6 +7,13 @@ const legacyRenderer = {
   styleDigest: 'f594f59afd124cf1afab0cad8cb316f91b52ffc1589ec6a893436a5551f711ee',
 }
 
+// The first static bundle also used module version 2.0.0.
+const previousStaticRenderer = {
+  scriptDigest: 'b65ef366ff1ac382520ee0d5fefab5e9a4c14b97329ddd0add0edf098d5c54dc',
+  styleDigest: '7fc313c8128e6d9a30f1b391f965592cc614d270142c8e252ea216cbc203539f',
+  interactionsDigest: '01326b81ddaadbeac813f0697336a2027fc022547577a64b75d8ef4345c43a35',
+}
+
 function refuse(code, message) {
   return { ok: false, refusals: [{ code, path: '', message, severity: 'error', source: 'host', detail: { blockId: 'page' } }], warnings: [] }
 }
@@ -77,10 +84,14 @@ export function verify(input) {
   const source = segment(original, dataTag, scriptEnd)
   const interactions = segment(original, interactionsTag, scriptEnd)
   const legacy = interactions === null
-  const renderer = legacy ? legacyRenderer : metadata
+  const scriptDigest = script && digest(script.data)
+  const styleDigest = style && digest(style.data)
+  const interactionsDigest = interactions ? digest(interactions.data) : undefined
+  const renderers = legacy ? [legacyRenderer] : [metadata, previousStaticRenderer]
+  const knownRenderer = renderers.some(renderer => scriptDigest === renderer.scriptDigest &&
+    styleDigest === renderer.styleDigest && interactionsDigest === renderer.interactionsDigest)
   if (fields.component !== metadata.component || !original.includes(nativeMount) || !source ||
-      !script || !style || digest(script.data) !== renderer.scriptDigest || digest(style.data) !== renderer.styleDigest ||
-      (!legacy && digest(interactions.data) !== metadata.interactionsDigest)) {
+      !knownRenderer) {
     return refuse('native-renderer-required', 'Rebuild with the native DecisionDossier renderer.')
   }
   let payload

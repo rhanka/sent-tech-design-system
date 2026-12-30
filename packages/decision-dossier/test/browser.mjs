@@ -175,12 +175,18 @@ try {
     await abri.press('Enter')
     await page.getByRole('button', { name: 'Serre', exact: true }).click()
     assert.equal(await atlas.locator('[data-card="serre"]').getAttribute('aria-current'), 'true')
-    await atlas.getByRole('button', { name: '100 %', exact: true }).click()
-    const size = await atlas.locator('svg').first().evaluate(svg => svg.getBoundingClientRect().width)
+    const svg = atlas.locator('.st-diagramView-stage > svg')
+    const fit = (await svg.boundingBox()).width
+    await atlas.locator('[data-drawing-action=in]').click()
+    const size = (await svg.boundingBox()).width
+    assert(size > fit)
+    assert.equal(await atlas.locator('[data-drawing-zoom]').textContent(), '125\u00a0%')
     await atlas.getByRole('button', { name: 'Ajuster', exact: true }).click()
-    assert(await atlas.locator('svg').first().evaluate(svg => svg.getBoundingClientRect().width) <= size)
+    assert.equal((await svg.boundingBox()).width, fit)
+    assert.equal(await atlas.locator('[data-drawing-zoom]').textContent(), '100\u00a0%')
     await page.getByRole('button', { name: 'Mode sombre', exact: true }).click()
     assert.equal(await page.locator('html').evaluate(e => getComputedStyle(e).colorScheme), 'dark')
+    assert.equal(await page.getByRole('button', { name: 'Mode clair', exact: true }).evaluate(button => button === document.activeElement), true)
 
     for (const id of anchors) assert.equal(await page.locator('[id=' + JSON.stringify('dossier-block-' + id) + ']').count(), 1)
     assert.equal(await page.locator('input[type=radio]:checked').count(), 0)

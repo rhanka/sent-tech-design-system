@@ -8,7 +8,30 @@ export function inspectGeometry() {
     const name = drawing.dataset.dossierDrawing
     const bounds = svg.viewBox.baseVal
     const phone = drawing.dataset.variant === 'phone'
-    if (phone && bounds.width / bounds.height > 9 / 16 + 0.001) failures.push(name + ' is wider than the 9:16 portrait frame')
+    const stageBox = svg.parentElement.getBoundingClientRect()
+    const svgBox = svg.getBoundingClientRect()
+    const inset = Math.min(svgBox.left - stageBox.left, stageBox.right - svgBox.right,
+      svgBox.top - stageBox.top, stageBox.bottom - svgBox.bottom)
+    if (inset < 7.5) failures.push(name + ' has less than 8 px of drawing inset')
+    const painted = svg.getBBox()
+    const blankBelow = (bounds.y + bounds.height - painted.y - painted.height) * svgBox.height / bounds.height
+    if (blankBelow > 32) failures.push(name + ' reserves ' + Math.round(blankBelow) + ' px below the drawing')
+    const controls = drawing.querySelector('.dossier-drawing-controls')
+    const buttons = [...controls.querySelectorAll('button')]
+    const expected = ['out', 'in', 'fit', ...(JSON.parse(drawing.dataset.containers).length ? ['fold'] : []), 'fullscreen']
+    if (buttons.map(button => button.dataset.drawingAction).join() !== expected.join()) failures.push(name + ' has unexpected toolbar actions')
+    const tops = new Set(buttons.map(button => button.getBoundingClientRect().top))
+    if (tops.size !== 1 || controls.scrollWidth > controls.clientWidth + 1) failures.push(name + ' toolbar does not fit in one row')
+    for (const button of buttons) {
+      const box = button.getBoundingClientRect()
+      const hitArea = getComputedStyle(button, '::before')
+      const label = button.getAttribute('aria-label')
+      if (box.width !== 36 || box.height !== 36 || hitArea.minWidth !== '44px' || hitArea.minHeight !== '44px' ||
+          !label || button.closest('.st-tooltip').querySelector('[role="tooltip"]').textContent !== label) {
+        failures.push(name + ' has an invalid toolbar button: ' + label)
+      }
+    }
+    if (!/^100\s*%$/.test(controls.querySelector('span[data-drawing-zoom]').textContent)) failures.push(name + ' has no fit readout')
     if (phone && svg.parentElement.scrollWidth > svg.parentElement.clientWidth + 1) failures.push(name + ' overflows its stage at fit')
     const toWorld = svg.getScreenCTM().inverse()
     diagrams[name] = drawing.dataset.variant + ' ' + svg.getAttribute('viewBox')

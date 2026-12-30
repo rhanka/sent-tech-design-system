@@ -295,10 +295,10 @@ test("an authored two-column phone scene fits by scaling the complete SVG", asyn
     data.phoneScene = structuredClone(data.scene);
   });
   const page = await build(input, images);
-  const figure = page.match(/<figure[^>]+data-dossier-drawing="atlas"[^>]+data-variant="phone"[\s\S]*?<svg[^>]+viewBox="([^"]+)"[^>]* width="([^"]+)"/);
+  const figure = page.match(/<figure[^>]+data-dossier-drawing="atlas"[^>]+data-variant="phone"[\s\S]*?class="st-diagramView-stage"[^>]*>(?:\s|<!---->)*<svg[^>]+viewBox="([^"]+)"[^>]* width="([^"]+)"/);
   assert(figure, "phone drawing is present in the static HTML");
   const [, , width, height] = figure[1].split(" ").map(Number);
   assert(Number(figure[2]) > 430, "the intrinsic SVG exceeds the old displayed-width budget");
-  assert(Math.abs(width / height - 9 / 16) < 1e-9);
+  assert(width / height > 9 / 16, "the short drawing does not reserve a 9:16 frame");
   assert(verify(page).ok);
 });

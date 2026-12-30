@@ -1,9 +1,15 @@
 <script>
   import Button from "@sentropic/design-system-svelte/Button.svelte"
-  import { profileTable } from "./drawing.js"
+  import Icon from "@sentropic/design-system-svelte/Icon.svelte"
+  import IconButton from "@sentropic/design-system-svelte/IconButton.svelte"
+  import Tooltip from "@sentropic/design-system-svelte/Tooltip.svelte"
+  import { foldsToExpand, profileTable } from "./drawing.js"
 
   let { visual, locale, variants } = $props()
   const fr = $derived(locale === "fr")
+  const fullscreen = $derived(fr ? "Plein écran" : "Full screen")
+  const icons = { out: "zoom-out", in: "zoom-in", fit: "scan" }
+  const percentage = $derived(new Intl.NumberFormat(locale, { style: "percent" }))
 </script>
 
 {#each variants as { variant, drawing, frame } (variant)}
@@ -12,16 +18,30 @@
     data-variant={variant}
     data-containers={JSON.stringify(frame.containers)} data-collapsed={JSON.stringify(frame.collapsed)}
     data-view-all={drawing.kind === "diagram" ? "true" : undefined}>
-    <div class="st-diagramView-controls">
-      {#each frame.controls as control (control.action)}
-        <Button size="sm" variant="secondary" data-drawing-action={control.action} aria-label={control.label}>{control.text}</Button>
+    <div class="st-diagramView-controls dossier-drawing-controls">
+      {#each frame.controls.filter(control => control.action in icons || control.action === "fold") as { action, label } (action)}
+        <Tooltip content={label}>
+          <IconButton variant="secondary" data-drawing-action={action} aria-label={label}
+            data-expand={action === "fold" && foldsToExpand(drawing, frame.containers, frame.collapsed) ? "" : undefined}>
+            {#if action === "fold"}
+              <Icon name="fold-vertical" class="dossier-fold-icon" />
+              <Icon name="unfold-vertical" class="dossier-unfold-icon" />
+            {:else}
+              <Icon name={icons[action]} />
+            {/if}
+          </IconButton>
+        </Tooltip>
       {/each}
-      <Button size="sm" variant="secondary" data-drawing-action="fullscreen"
-        aria-pressed="false">{fr ? "Plein écran" : "Full screen"}</Button>
-      {#if drawing.kind === "diagram" && drawing.scene.profileRefs.some(profile => /^(dataflow|process|state)@/.test(profile))}
-        <Button size="sm" variant="secondary" data-drawing-action="explore">{fr ? "Explorer les étapes" : "Explore steps"}</Button>
-      {/if}
+      <Tooltip content={fullscreen}>
+        <IconButton variant="secondary" data-drawing-action="fullscreen" aria-label={fullscreen} aria-pressed="false">
+          <Icon name="maximize-2" />
+        </IconButton>
+      </Tooltip>
+      <span data-drawing-zoom>{percentage.format(1)}</span>
     </div>
+    {#if drawing.kind === "diagram" && drawing.scene.profileRefs.some(profile => /^(dataflow|process|state)@/.test(profile))}
+      <Button size="sm" variant="secondary" data-drawing-action="explore">{fr ? "Explorer les étapes" : "Explore steps"}</Button>
+    {/if}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div class="st-diagramView-stage" role="region" tabindex="0" aria-label={drawing.title}>
       {@html frame.svg}

@@ -110,6 +110,10 @@ try {
             if (javaScriptEnabled) await page.locator('#dossier[data-dossier-ready]').waitFor()
             await page.evaluate(() => document.fonts.ready)
             assert.equal(await page.locator('h1').textContent(), dossier.title)
+            const theme = page.locator('nav[aria-label="Apparence"] button:visible')
+            assert.equal(await theme.count(), 1)
+            assert.equal(await theme.getAttribute('aria-label'), colorScheme === 'light' ? 'Mode sombre' : 'Mode clair')
+            assert.equal(await theme.locator('svg').count(), 1)
             const finalLine = last.body.trim().split(/\r?\n/).at(-1).replace(/^[-*] /, '').replaceAll('**', '')
             const lastBlock = page.locator('[data-anchor-id="' + last.id + '"]')
             assert((await lastBlock.innerText()).trimEnd().endsWith(finalLine))
@@ -183,12 +187,14 @@ try {
           for (const figure of await page.locator('[data-dossier-drawing]:visible').all()) {
             const fold = figure.locator('[data-drawing-action=fold]')
             if (await fold.count() === 0) continue
-            const original = await figure.locator('svg').first().getAttribute('viewBox')
+            const svg = figure.locator('.st-diagramView-stage > svg')
+            const original = await svg.getAttribute('viewBox')
             await fold.click()
             assert.equal(await fold.getAttribute('aria-label'), 'Tout déplier')
+            assert.equal(await fold.locator('xpath=../..').getByRole('tooltip', { includeHidden: true }).textContent(), 'Tout déplier')
             await fold.click()
             assert.equal(await fold.getAttribute('aria-label'), 'Tout replier')
-            assert.equal(await figure.locator('svg').first().getAttribute('viewBox'), original)
+            assert.equal(await svg.getAttribute('viewBox'), original)
           }
         })
       }

@@ -1,7 +1,7 @@
 import { flushSync, mount } from "svelte"
 import { dossierLabels } from "@sentropic/diagram-canvas/decision-dossier"
 import NativeDiagram from "../../components-svelte/src/lib/DecisionDossierDiagram.svelte"
-import { drawingFrame, drawingVariant } from "./drawing.js"
+import { drawingFrame, drawingVariant, foldsToExpand } from "./drawing.js"
 
 const shortcuts = new Map([["+", "in"], ["=", "in"], ["-", "out"], ["0", "fit"], ["1", "actual"]])
 const activation = new Set(["Enter", " "])
@@ -11,6 +11,7 @@ export function attachDrawings(root, dossier, locale) {
   const blocks = [dossier.context, ...dossier.questions.flatMap(question => [question, ...question.options]), ...dossier.annexes ?? []]
   for (const block of blocks) for (const visual of block.visuals ?? []) visuals.set(visual.id, visual)
   const fr = locale === "fr"
+  const percentage = new Intl.NumberFormat(locale, { style: "percent" })
 
   for (const figure of root.querySelectorAll("[data-dossier-drawing]")) {
     const visual = visuals.get(figure.dataset.dossierDrawing)
@@ -18,15 +19,25 @@ export function attachDrawings(root, dossier, locale) {
     const prefix = "dossier-drawing-" + visual.id + "-" + figure.dataset.variant
     const stage = figure.querySelector(".st-diagramView-stage")
     const svg = () => stage.firstElementChild
+    const readout = figure.querySelector("[data-drawing-zoom]")
     let selected
     let zoom
     const pointers = new Map()
     let pinch
     let moved = false
 
+    const fitWidth = () => drawing.portrait ? stage.clientWidth : Math.min(Number(svg().getAttribute("width")), stage.clientWidth)
+
+    function syncZoom() {
+      const fit = fitWidth()
+      if (!fit) return
+      const text = percentage.format(zoom ? svg().getBoundingClientRect().width / fit : 1)
+      if (readout.textContent !== text) readout.textContent = text
+    }
+
     function setZoom(action, factor, x = stage.clientWidth / 2, y = stage.clientHeight / 2) {
       const intrinsic = Math.max(Number(svg().getAttribute("width")), drawing.portrait ? svg().viewBox.baseVal.width : 0)
-      const fit = drawing.portrait ? stage.clientWidth : Math.min(intrinsic, stage.clientWidth)
+      const fit = fitWidth()
       const current = svg().getBoundingClientRect().width
       if (!current || !fit) return
       const next = action === "fit" ? fit : action === "actual" ? intrinsic :
@@ -38,6 +49,7 @@ export function attachDrawings(root, dossier, locale) {
       stage.style.setProperty("--st-view-width", zoom ? zoom + "px" : "")
       stage.toggleAttribute("data-zoomed", !!zoom)
       stage.scrollTo(zoom ? left : 0, zoom ? top : 0)
+      syncZoom()
     }
 
     function replaceDrawing(collapsed, focusId) {
@@ -59,9 +71,11 @@ export function attachDrawings(root, dossier, locale) {
       const fold = figure.querySelector("[data-drawing-action=fold]")
       const control = frame.controls.find(control => control.action === "fold")
       if (fold && control) {
-        fold.textContent = control.text
         fold.setAttribute("aria-label", control.label)
+        fold.toggleAttribute("data-expand", foldsToExpand(drawing, frame.containers, frame.collapsed))
+        fold.closest(".st-tooltip").querySelector('[role="tooltip"]').textContent = control.label
       }
+      syncZoom()
       if (focusId) {
         const id = CSS.escape(focusId)
         stage.querySelector(`[data-card="${id}"] [data-toggle], [data-scene-occurrence="${id}"] [data-toggle]`)?.focus({ preventScroll: true })
@@ -123,6 +137,7 @@ export function attachDrawings(root, dossier, locale) {
     function command(action) {
       if (action === "fullscreen") return fullscreen()
       if (action === "explore") {
+        resize.disconnect()
         const target = document.createElement("div")
         figure.replaceChildren(target)
         flushSync(() => mount(NativeDiagram, { target, props: { visual: drawing, labels: dossierLabels(locale) } }))
@@ -131,10 +146,7 @@ export function attachDrawings(root, dossier, locale) {
       if (action !== "fold") return setZoom(action, action === "out" ? 1 / 1.25 : 1.25)
       const containers = JSON.parse(figure.dataset.containers)
       const collapsed = JSON.parse(figure.dataset.collapsed)
-      const all = drawing.kind === "diagram"
-        ? containers.every(id => collapsed.includes(id))
-        : collapsed.some(id => containers.includes(id))
-      replaceDrawing(all ? [] : containers)
+      replaceDrawing(foldsToExpand(drawing, containers, collapsed) ? [] : containers)
     }
 
     function activate(event) {
@@ -153,6 +165,8 @@ export function attachDrawings(root, dossier, locale) {
       }
     }
 
+    const resize = new ResizeObserver(syncZoom)
+    resize.observe(stage)
     figure.addEventListener("fullscreenchange", syncFullscreen)
     figure.addEventListener("click", event => {
       const action = event.target.closest("[data-drawing-action]")?.dataset.drawingAction
@@ -173,7 +187,8 @@ export function attachDrawings(root, dossier, locale) {
       if (!event.ctrlKey && !event.metaKey) return
       event.preventDefault()
       const bounds = stage.getBoundingClientRect()
-      setZoom("in", Math.exp(-event.deltaY * 0.002), event.clientX - bounds.left, event.clientY - bounds.top)
+      setZoom("in", Math.exp(-event.deltaY * 0.002),
+        event.clientX - bounds.left - stage.clientLeft, event.clientY - bounds.top - stage.clientTop)
     }, { passive: false })
 
     const distance = () => {

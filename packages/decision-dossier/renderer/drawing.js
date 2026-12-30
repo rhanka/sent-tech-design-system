@@ -5,7 +5,6 @@ import { renderSceneSvg } from "../../diagram-canvas/src/presentation/renderScen
 import { getProfilePainter } from '@sentropic/diagram-canvas/profile-painters'
 import { connectorPath, parseConnectorPath, sceneLabelOptions, DEFAULT_EDGE_CORNER_RADIUS } from "@sentropic/diagram-canvas/diagramSceneModel"
 import { ARCHIMATE_GAP } from "../../diagram-canvas/src/layout/archimateGeometry.ts"
-import { NARROW_FIT_ASPECT } from "../../diagram-canvas/src/camera.ts"
 import { PHONE_MAX_WIDTH } from "../../diagram-canvas/src/layout/types.ts"
 import { drawingDiagnostics } from "./drawing-geometry.js"
 
@@ -15,18 +14,10 @@ export function drawingVariant(visual, variant) {
   return { ...wide, scene: phoneScene ?? wide.scene, portrait: true, autoPortrait: !phoneScene }
 }
 
-function portraitFrame(svg) {
-  return svg.replace(/^<svg[^>]+>/, tag => {
-    const viewBox = /viewBox="([^"]+)"/.exec(tag)
-    const [x, y, width, height] = viewBox[1].split(/\s+/).map(Number)
-    // Match the portrait camera: 9:16 at fit, with taller scenes continuing
-    // down the page at the same width scale.
-    const h = Math.max(height, width / NARROW_FIT_ASPECT)
-    const scale = Number(/\bwidth="([^"]+)"/.exec(tag)[1]) / width
-    return tag.replace(viewBox[0], `viewBox="${x} ${y} ${width} ${h}"`)
-      .replace(/\bheight="[^"]+"/, `height="${h * scale}"`)
-      .replace(' data-pans="true"', '')
-  })
+export function foldsToExpand(drawing, containers, collapsed) {
+  return drawing.kind === "diagram"
+    ? containers.every(id => collapsed.includes(id))
+    : collapsed.some(id => containers.includes(id))
 }
 
 function boundsOf(svg, shiftX = 0) {
@@ -36,19 +27,18 @@ function boundsOf(svg, shiftX = 0) {
 
 export function drawingFrame(drawing, prefix, locale, { collapsed, selected } = {}) {
   if (drawing.kind !== "diagram") {
-    const { controls, plan, error } = new DiagramViewHost(() => {}).render({
+    const { controls, plan, error, collapsed: folds } = new DiagramViewHost(() => {}).render({
       scene: drawing.scene, layout: drawing.layout, notation: drawing.notation,
       title: drawing.title, prefix, locale, collapsed, selected, portrait: drawing.portrait,
     })
     if (!plan) throw new Error(error)
     const svg = serializeView({ root: { ...plan.root, attrs: { ...plan.root.attrs, role: "group" } } })
     const legend = plan.legend && { ...plan.legend, svg: serializeView({ root: plan.legend.root }) }
-    const markup = drawing.portrait ? portraitFrame(svg) : svg
     const { boxes, links } = plan.facts
-    const problems = drawingDiagnostics(boundsOf(markup), boxes.map(box => ({
+    const problems = drawingDiagnostics(boundsOf(svg), boxes.map(box => ({
       id: box.id, box: box.rect, parent: box.parents[0], frame: box.container, card: !box.container && !box.hung,
     })), links, links.flatMap(link => link.label ? [{ id: link.id, box: link.label.box }] : []), { portrait: drawing.portrait && collapsed === undefined })
-    return { svg: markup, legend, controls, problems, containers: plan.containers, collapsed: collapsed ?? [] }
+    return { svg, legend, controls, problems, containers: plan.containers, collapsed: folds }
   }
 
   const first = nativeFrame(drawing, prefix, locale, collapsed)
@@ -92,10 +82,9 @@ function nativeFrame(drawing, prefix, locale, collapsed, gap) {
     .replace(/<g data-scene-occurrence="([^"]+)"/g,
     (tag, id) => kinds.has(id) ? tag + ` data-scene-kind="${kinds.get(id)}"` : tag).replace(/\b(id="|url\(#)(scene-arrow[\w-]*|scene-connector-mask)(?=["\)])/g,
     (_, attribute, id) => attribute + prefix + "-" + id)
-  const markup = drawing.portrait ? portraitFrame(group) : group
   const westShift = (autoPortrait ? 390 : input.targetWidth) <= PHONE_MAX_WIDTH ? Math.max(0, -(scene.bounds?.x ?? 0)) : 0
   const radius = input.metrics?.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS
-  const problems = drawingDiagnostics(boundsOf(markup, westShift), scene.nodes.map(node => {
+  const problems = drawingDiagnostics(boundsOf(group, westShift), scene.nodes.map(node => {
     const id = node.occurrence
     const occurrence = result.view.entityOccurrences[id]
     const parent = result.view.groups[occurrence?.group]?.occurrence
@@ -109,10 +98,10 @@ function nativeFrame(drawing, prefix, locale, collapsed, gap) {
   })), scene.labels.map(label => ({ id: label.occurrence, box: label.box, leader: label.erdPill ? undefined : label.leader })),
   { inline, portrait: drawing.portrait && collapsed === undefined })
   const fr = locale === "fr"
-  const folded = containers.length > 0 && containers.every(id => folds.includes(id))
+  const folded = foldsToExpand(drawing, containers, folds)
   const control = (action, en, french, text) => ({ action, label: fr ? french : en, text: text ?? (fr ? french : en) })
   return {
-    svg: markup, containers, collapsed: folds, problems,
+    svg: group, containers, collapsed: folds, problems,
     controls: [
       control("out", "Zoom out", "Dézoomer", "−"),
       control("in", "Zoom in", "Zoomer", "+"),
