@@ -71,12 +71,21 @@ async function main() {
       : verify(bytes);
     return publish(result, result.ok ? 0 : 1);
   }
-  const bytes = await read(input, Infinity);
+  const { envelopeLimit } = await import("./check.mjs");
+  // Allow formatting around the JSON within a bounded input stream.
+  const inputLimit = 2 * envelopeLimit;
+  const bytes = await read(input, inputLimit);
+  if (bytes === null) {
+    return publish(diagnostic("payload-too-large", `Use a JSON input up to ${inputLimit} UTF-8 bytes, including formatting.`), 1);
+  }
   let envelope;
   try {
     envelope = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
   } catch {
     return publish(diagnostic("invalid-json", "Provide one valid UTF-8 JSON envelope."), 1);
+  }
+  if (Buffer.byteLength(JSON.stringify(envelope)) > envelopeLimit) {
+    return publish(diagnostic("payload-too-large", `Reduce the JSON to at most ${envelopeLimit} UTF-8 bytes before embedding images.`), 1);
   }
   const { check, buildResult } = await import("./index.mjs");
   const imageBaseDir = images ?? (input === "-" ? undefined : dirname(input));

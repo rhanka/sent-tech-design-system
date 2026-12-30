@@ -26,7 +26,7 @@ export const markLabels = {
   quiet: ['Session paused', 'Session en pause'],
   stopped: ['Delivery stopped', 'Transmission arrêtée'],
   expired: ['Delivery window expired', 'Délai de transmission dépassé'],
-  late: ['Awaiting acknowledgement', 'En attente de prise en charge'],
+  late: ['Awaiting acknowledgement', 'Pas encore pris en charge'],
   silent: ['No recent update', 'Sans nouvelles récentes'],
   changed: ['Revision awaiting review', 'Modification à consulter'],
 }

@@ -1,14 +1,23 @@
 <script>
   import DecisionDossierText from "../../components-svelte/src/lib/DecisionDossierText.svelte"
   import { textSections } from "../tables.mjs"
+  import { parseDossierText } from "./validation.js"
 
   let { source } = $props()
+
+  function plainHeading(label) {
+    return parseDossierText(label)
+      .flatMap(block => block.type === "paragraph" ? [block.inlines] : block.items)
+      .map(inlines => inlines.map(inline => inline.text).join(""))
+      .join(" ")
+  }
 </script>
 
 {#each textSections(source) as section}
   {#if section.heading}
     <svelte:element this={"h" + section.level} class="dossier-text-heading">{section.heading}</svelte:element>
   {:else if section.headings}
+    {@const labels = section.headings.map(plainHeading)}
     <table class="dossier-table" role="table">
       <thead role="rowgroup"><tr role="row">{#each section.headings as label}<th scope="col" role="columnheader"><DecisionDossierText source={label} /></th>{/each}</tr></thead>
       <tbody role="rowgroup">
@@ -16,7 +25,7 @@
           <tr role="row">
             {#each row as value, column}
               <td role="cell">
-                <span class="phone-label" aria-hidden="true">{section.headings[column]}</span>
+                <span class="phone-label" aria-hidden="true">{labels[column] ?? ""}</span>
                 <DecisionDossierText source={value} />
               </td>
             {/each}

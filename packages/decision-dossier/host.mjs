@@ -93,7 +93,6 @@ export function createDecisionReview(document, options) {
       return { type: 'ready' }
     }
     if (!ready || readOnly) return
-    if (message?.type === 'propose') proposal++
     if (pending) return
     if (message?.type === 'comment') {
       if (!fields(message, ['type', 'block'])) return
@@ -120,7 +119,7 @@ export function createDecisionReview(document, options) {
     pending = Object.freeze({
       ref, round, answers: ordered, note: message.note,
     })
-    return { type: 'propose', proposal, snapshot: pending, questions: Object.freeze([...questions.values()]) }
+    return { type: 'propose', proposal: ++proposal, snapshot: pending, questions: Object.freeze([...questions.values()]) }
   }
 
   function finish(snapshot) {
@@ -168,7 +167,10 @@ export function connectDecisionFrame(frame, frameOrigin, document, options) {
     if (!active() || !event.isTrusted || event.ports.length) return
     const result = review.receive(event.data)
     if (result?.type === 'ready') ready = true
-    if (result?.type === 'propose') proposals.set(result.snapshot, result.proposal)
+    if (result?.type === 'propose') {
+      proposals.set(result.snapshot, result.proposal)
+      port1.postMessage(JSON.stringify({ type: 'accepted', proposal: result.proposal }))
+    }
     if (result) options.onMessage(result)
   }
   target.postMessage(protocol, origin, [port2])

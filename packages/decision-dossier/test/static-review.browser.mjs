@@ -18,7 +18,7 @@ before(async () => {
   await mkdir(output, { recursive: true })
   const input = structuredClone(example)
   input.root.document.context.visuals[0].caption = 'Plan de la réserve'
-  input.root.document.context.body += '\n\n| Zone | Accès |\n| --- | --- |\n| Nord | [Plan](https://example.org/plan) |'
+  input.root.document.context.body += '\n\n| **Zone** | `Accès` |\n| --- | --- |\n| Nord | [Plan](https://example.org/plan) | Sur place |'
   examplePath = await writePage(input, 'review-example')
   browser = await chromium.launch({ executablePath })
 })
@@ -101,9 +101,10 @@ test('static table cells stack with their column labels on a phone', async () =>
       const row = page.locator('.dossier-table tbody tr').filter({ hasText: 'Nord' })
       assert.equal(await row.getByRole('link', { name: 'Plan' }).getAttribute('href'), 'https://example.org/plan')
       const cells = await row.getByRole('cell').evaluateAll(cells => cells.map(cell => cell.getBoundingClientRect().top))
-      assert.equal(cells.length, 2)
+      assert.equal(cells.length, 3)
       assert.equal(cells[1] > cells[0], width === 390)
       assert.equal(await row.locator('.phone-label').first().isVisible(), width === 390)
+      assert.deepEqual(await row.locator('.phone-label').allTextContents(), ['Zone', 'Accès', ''])
     })
   }
 })

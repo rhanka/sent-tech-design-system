@@ -24,7 +24,7 @@ export function relayDecisionPort(port) {
   let state
   let proposal = 0
   function replayState() {
-    if (state) document.dispatchEvent(new CustomEvent('st-dossier-state', { detail: state }))
+    document.dispatchEvent(new CustomEvent('st-dossier-state', { detail: state ?? null }))
   }
   function forward(event) {
     const intent = event.detail
@@ -37,15 +37,20 @@ export function relayDecisionPort(port) {
       document.dispatchEvent(new CustomEvent('st-dossier-relay-refusal', { detail: 'too_large' }))
       return
     }
-    if (name === 'propose') {
-      proposal++
-      state = undefined
-    }
+    // Already published renderers clear their status before dispatching the intent.
+    if (name === 'propose' && state) replayState()
     port.postMessage(raw)
   }
   function receive(event) {
     if (!event.isTrusted || event.ports.length) return
     const message = parseMessage(event.data)
+    if (fields(message, ['type', 'proposal']) && message.type === 'accepted' &&
+        Number.isSafeInteger(message.proposal) && message.proposal > proposal) {
+      proposal = message.proposal
+      state = undefined
+      replayState()
+      return
+    }
     const keys = ['type', 'proposal', 'state', 'marks']
     if (message?.reason !== undefined) keys.push('reason')
     if (fields(message, keys) && message.type === 'state' && proposal > 0 && message.proposal === proposal &&

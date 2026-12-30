@@ -51,7 +51,10 @@ function showReview(message) {
 host.onmessage = event => {
   if (!event.isTrusted || event.ports.length) return
   const message = review.receive(event.data)
-  if (message?.type === 'propose') showReview(message)
+  if (message?.type === 'propose') {
+    host.postMessage(JSON.stringify({ type: 'accepted', proposal: message.proposal }))
+    showReview(message)
+  }
   if (message?.type === 'comment') {
     byId('comment-block').textContent = message.block.label
     byId('comment-note').value = ''

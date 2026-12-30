@@ -28,7 +28,7 @@ export function textSections(source) {
     index += 2
     while (isRow(lines[index])) {
       const row = cells(lines[index])
-      if (row.length !== headings.length) break
+      if (row.length < headings.length) break
       rows.push(row)
       index++
     }

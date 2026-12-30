@@ -110,7 +110,6 @@
       proposalProblem = 'nothing_chosen'
     } else {
       proposalProblem = undefined
-      hostState = undefined
       intent('propose', 'root', context)
     }
   }
