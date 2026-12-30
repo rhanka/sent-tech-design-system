@@ -27,6 +27,7 @@ jobs:
       - run: npm ci
       - name: Verify Graph package
         run: |
+          npm --workspace @sentropic/design-system-citation-core run build
           npm --workspace @sentropic/graph run build
           npm --workspace @sentropic/graph run check
           npm --workspace @sentropic/graph run test
@@ -81,6 +82,7 @@ jobs:
       - name: Install and build
         run: |
           npm ci
+          npm --workspace @sentropic/design-system-citation-core run build
           npm --workspace @sentropic/graph run build
       - name: Dist import closure (packed package with registry dependencies)
         run: npm run dist:import-closure -- --workspaces=@sentropic/graph

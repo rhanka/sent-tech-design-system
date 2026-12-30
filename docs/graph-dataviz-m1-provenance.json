@@ -11073,7 +11073,7 @@
     },
     {
       "destination": "packages/graph/src/studio/navigator/contract.ts",
-      "sha256": "d9760d17db83b54facaf608e7e4fe6f30fe156451986eef8d008f0ea63a1dd55",
+      "sha256": "271d206c4dc8ed3fd7ab8da5f2891b3c8963dc338a3d65e661e07c78c888b4ae",
       "status": "local-monorepo-authored"
     },
     {
@@ -11083,7 +11083,12 @@
     },
     {
       "destination": "packages/graph/src/studio/navigator/index.ts",
-      "sha256": "187d081c469ca3680686cf034fc6f1e7cf5026c1271bb449dac0132f573e59bd",
+      "sha256": "6853ec5f52b3a55248fb67c897956b0f9143a7564904d17772a353a2eaa2b3f0",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/src/studio/navigator/local.ts",
+      "sha256": "ef150a012698814ff5df8e272f89b4bc158fb889e2b6c22b041b131dbb0899ac",
       "status": "local-monorepo-authored"
     }
   ]

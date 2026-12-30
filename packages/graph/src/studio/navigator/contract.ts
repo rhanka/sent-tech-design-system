@@ -1,6 +1,4 @@
-import type {
-  CitationAnchor, ResolvedCitation, SourcePayload, SourceUnavailable,
-} from "@sentropic/design-system-citation-core";
+import type { contract as citation } from "@sentropic/design-system-citation-core";
 
 /** Opaque identifiers are compared by equality. */
 export type ObjectId = string;
@@ -104,7 +102,7 @@ export interface ObjectRecord {
 }
 export interface Row { head: ObjectHead; cells: Record<FieldId | LinkKind, Field> }
 
-export type Anchor = CitationAnchor
+export type Anchor = citation.CitationAnchor
   | { kind: "workbook-cell"; sheet: string; range: string }
   | { kind: "slide-shape"; slide: number; shape?: string; box?: [number, number, number, number] };
 export type Precision = "zone" | "cell" | "shape" | "paragraph" | "page" | "document";
@@ -113,12 +111,12 @@ export type Evidence = {
   place?: Text;
   precision: Precision;
 } & (
-  | { excerpt: "included"; citation?: ResolvedCitation }
+  | { excerpt: "included"; citation?: citation.ResolvedCitation }
   | { excerpt: "from-host" | "withheld"; citation?: never }
 );
 export interface Passage {
-  citation: ResolvedCitation;
-  source: SourcePayload | SourceUnavailable;
+  citation: citation.ResolvedCitation;
+  source: citation.SourcePayload | citation.SourceUnavailable;
 }
 
 export interface SearchQuery { text: string; types?: TypeId[]; states?: State[] }
