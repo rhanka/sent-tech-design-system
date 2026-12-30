@@ -11108,7 +11108,7 @@
     },
     {
       "destination": "packages/graph/fixtures/studio-garden/garden.ts",
-      "sha256": "021b174b84a9063b5902c8197c2db22518c380277fcd2d8115cd5c9aa01b94c3",
+      "sha256": "ab5d6a63bb40ae220ad467066c4da7969e7a8bb520711249c2691182f00f1784",
       "status": "local-monorepo-authored"
     },
     {

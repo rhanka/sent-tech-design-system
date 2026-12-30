@@ -169,7 +169,7 @@ export function createGarden(seed = 12031, revision: 0 | 1 = 0) {
   const privatePriority = 970731;
   const privatePerson = "Privet steward";
   const restrictedPlace = "Garden archive";
-  hub.evidence = [zone.id, passages.restricted.id];
+  hub.evidence = [zone.id, shape.id, passages.restricted.id, passages.withheld.id];
   hub.fields = {
     description: { value: "Vanne du jardin" },
     [privateField]: { assertion: { value: privatePriority, state: "written", evidence: [passages.restricted.id] } },
