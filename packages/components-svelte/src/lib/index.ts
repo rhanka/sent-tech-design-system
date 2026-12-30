@@ -71,6 +71,7 @@ export { default as Card } from "./Card.svelte";
 export { default as ChatMessage } from "./ChatMessage.svelte";
 export { default as ChatComposer } from "./ChatComposer.svelte";
 export { default as ChatThread } from "./ChatThread.svelte";
+export { focusChatThread } from "./chat-thread-focus.js";
 export { default as ChatToolCall } from "./ChatToolCall.svelte";
 export { default as ChatPermissionRequest } from "./ChatPermissionRequest.svelte";
 export { default as ChatTerminalOutput } from "./ChatTerminalOutput.svelte";

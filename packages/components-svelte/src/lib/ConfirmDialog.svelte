@@ -119,4 +119,26 @@
     text-transform: none;
     width: 100%;
   }
+
+  @media (width < 600px) {
+    :global(.st-confirm-dialog__actions .st-button) {
+      height: 48px;
+      max-height: 48px;
+      padding: 0 var(--st-spacing-2, 0.5rem);
+      white-space: normal;
+      word-break: normal;
+      overflow-wrap: normal;
+    }
+  }
+
+  @media (width >= 600px) {
+    :global(.st-confirm-dialog__actions) {
+      display: flex;
+      justify-content: center;
+    }
+
+    :global(.st-confirm-dialog__actions .st-button) {
+      width: auto;
+    }
+  }
 </style>

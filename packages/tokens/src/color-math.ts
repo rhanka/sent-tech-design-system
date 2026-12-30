@@ -59,6 +59,26 @@ export const contrastRatio = (a: RgbColor, b: RgbColor): number => {
 export const quantizeRgb = (color: RgbColor): RgbColor =>
   color.map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255) / 255);
 
+export function ensureContrastAgainst(
+  candidate: RgbColor,
+  backgrounds: readonly RgbColor[],
+  minRatio: number,
+  extreme: RgbColor,
+): RgbColor {
+  const quantizedBackgrounds = backgrounds.map(quantizeRgb);
+  const initial = quantizeRgb(candidate);
+  if (quantizedBackgrounds.every((bg) => contrastRatio(initial, bg) >= minRatio)) {
+    return initial;
+  }
+  for (let amount = 99; amount >= 0; amount--) {
+    const stepped = quantizeRgb(mixRgb(candidate, extreme, amount / 100));
+    if (quantizedBackgrounds.every((bg) => contrastRatio(stepped, bg) >= minRatio)) {
+      return stepped;
+    }
+  }
+  return extreme;
+}
+
 export const toHex = (color: RgbColor): string =>
   "#" +
   quantizeRgb(color)

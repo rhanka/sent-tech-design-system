@@ -73,38 +73,21 @@
   .st-notification {
     background: var(--st-component-notification-background, var(--st-semantic-surface-raised));
     border: 1px solid var(--st-component-notification-border, var(--st-semantic-border-subtle));
-    border-left-width: var(--st-component-notification-accentWidth, 0.25rem);
-    border-left-style: solid;
-    border-left-color: var(--st-component-notification-accent, var(--st-semantic-feedback-info));
     border-radius: 0;
     color: var(--st-component-notification-text, var(--st-semantic-text-primary));
-    display: flex;
+    box-sizing: border-box;
+    display: grid;
     gap: var(--st-spacing-4, 1rem);
-    justify-content: space-between;
+    position: relative;
+    text-align: center;
     padding: var(--st-spacing-4, 1rem);
     width: min(100%, 32rem);
   }
 
-  .st-notification--info {
-    --st-component-notification-accent: var(--st-component-notification-infoAccent, var(--st-semantic-feedback-info));
-  }
-
-  .st-notification--success {
-    --st-component-notification-accent: var(--st-component-notification-successAccent, var(--st-semantic-feedback-success));
-  }
-
-  .st-notification--warning {
-    --st-component-notification-accent: var(--st-component-notification-warningAccent, var(--st-semantic-feedback-warning));
-  }
-
-  .st-notification--error {
-    --st-component-notification-accent: var(--st-component-notification-errorAccent, var(--st-semantic-feedback-error));
-  }
 
   .st-notification__content {
     display: grid;
     gap: 0.25rem;
-    flex: 1;
     min-width: 0;
   }
 
@@ -121,16 +104,17 @@
   }
 
   .st-notification__meta {
-    align-items: start;
-    display: flex;
-    flex-shrink: 0;
-    gap: 0.5rem;
+    display: contents;
   }
 
   .st-notification__actions {
-    align-items: start;
     display: flex;
     gap: var(--st-spacing-2, 0.5rem);
+    justify-content: center;
+  }
+
+  .st-notification:has(.st-notification__close) .st-notification__content {
+    padding-inline: 2rem;
   }
 
   .st-notification__close {
@@ -145,11 +129,50 @@
     height: 1.75rem;
     justify-content: center;
     min-width: 1.75rem;
+    inset-block-start: var(--st-spacing-4, 1rem);
+    inset-inline-end: var(--st-spacing-4, 1rem);
+    position: absolute;
     padding: 0;
     width: 1.75rem;
   }
 
   .st-notification__close:hover {
     background: var(--st-component-control-hoverBackground, var(--st-semantic-surface-subtle));
+  }
+  @media (width < 600px) {
+    .st-notification:has(.st-notification__close) .st-notification__content {
+      padding-inline: 2.75rem;
+    }
+
+    .st-notification__close {
+      width: 44px;
+      height: 44px;
+    }
+
+    :global(.st-notification__actions:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3)))) {
+      direction: ltr;
+      width: 100%;
+    }
+
+    :global(.st-notification__actions:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3))) > :is(button, a[href])) {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    :global(.st-notification__actions:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3))) > :is(button, a[href])) {
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 48px;
+      min-height: 44px;
+      max-height: 48px;
+      padding: 0 var(--st-spacing-2, 0.5rem);
+      text-align: center;
+      white-space: normal;
+      word-break: normal;
+      overflow-wrap: normal;
+      width: 100%;
+    }
   }
 </style>

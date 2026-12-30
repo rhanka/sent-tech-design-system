@@ -137,10 +137,11 @@ jobs:
         run: npm run test:browser:decision-dossier -w @sentropic/design-system-svelte
       - name: ConfirmDialog public type contract
         run: nice -n 19 node_modules/.bin/tsc --strict --noEmit --skipLibCheck --module NodeNext --target ES2022 packages/components-svelte/tests/packaging/confirm-dialog.types.ts
-      - name: ConfirmDialog (320, 390 and 1440 px, light and dark)
+      - name: ConfirmDialog and alignment (320, 390 and 1440 px, light and dark)
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
           CONFIRM_DIALOG_ARTIFACTS: ${{ runner.temp }}/confirm-dialog
+          ALIGNMENT_ARTIFACTS: ${{ runner.temp }}/alignment-captures
         run: nice -n 19 node packages/components-svelte/tests/browser/confirm-dialog.browser.test.mjs
       - name: Upload ConfirmDialog captures
         if: ${{ !cancelled() }}
@@ -149,6 +150,13 @@ jobs:
           name: confirm-dialog-captures
           path: ${{ runner.temp }}/confirm-dialog
           if-no-files-found: warn
+      - name: Upload alignment captures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: alignment-captures
+          path: ${{ runner.temp }}/alignment-captures
+          if-no-files-found: error
       - name: Standalone decision dossier static content, geometry and first paint
         env:
           PAGES_TEST_CHROMIUM: ${{ steps.setup-chrome.outputs.chrome-path }}

@@ -19,6 +19,7 @@ export type { AvatarGroupProps } from "./AvatarGroup.js";
 export { ChatMessage } from "./ChatMessage.js";
 export type { ChatMessageProps, ChatMessageRole, ChatMessageStatus } from "./ChatMessage.js";
 export { ChatThread } from "./ChatThread.js";
+export { focusChatThread } from "./chat-thread-focus.js";
 export type { ChatThreadProps } from "./ChatThread.js";
 export { DisplaySettings } from "./DisplaySettings.js";
 export type {

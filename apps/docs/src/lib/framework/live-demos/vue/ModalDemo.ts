@@ -40,6 +40,7 @@ export function createModalDemo(Vue: VueModule, ds: DsVue, fr: boolean): unknown
             Modal as never,
             {
               open: confirmOpen.value,
+              alignment: "center",
               title: tr("Aperçu du thème", "Theme preview"),
               description: tr(
                 "Le thème est disponible en aperçu.",
@@ -62,6 +63,7 @@ export function createModalDemo(Vue: VueModule, ds: DsVue, fr: boolean): unknown
             Modal as never,
             {
               open: footerOpen.value,
+              alignment: "center",
               title: tr("Statut du thème", "Theme status"),
               description: tr(
                 "Le thème est à jour.",

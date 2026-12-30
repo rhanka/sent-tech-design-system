@@ -29,7 +29,7 @@
 <!-- The wide layout is kept and always shown whole: a phone only zooms out. -->
 <div class="st-decisionDossierDiagram">
   {#if refusal !== undefined}
-    <p role="alert">{labels.visualFailed(visual.title)} ({refusal})</p>
+    <p class="st-dossierDiagram__refusal" role="alert">{labels.visualFailed(visual.title)} ({refusal})</p>
   {/if}
   {#if scene.containers.length > 0}
     <Button size="sm" variant="secondary" onclick={() => (collapsed = allFolded ? [] : scene.containers)}>
@@ -61,4 +61,5 @@
     justify-self: stretch;
     min-width: 0;
   }
+  .st-dossierDiagram__refusal { text-align: center; }
 </style>

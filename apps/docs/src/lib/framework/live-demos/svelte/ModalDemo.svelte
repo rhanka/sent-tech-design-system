@@ -19,6 +19,7 @@
 
   <Modal
     open={confirmOpen}
+    alignment="center"
     title={fr("Aperçu du thème", "Theme preview")}
     description={fr("Le thème est disponible en aperçu.", "The theme is available to preview.")}
     closeLabel={fr("Fermer", "Close")}
@@ -29,6 +30,7 @@
 
   <Modal
     open={footerOpen}
+    alignment="center"
     title={fr("Statut du thème", "Theme status")}
     description={fr("Le thème est à jour.", "The theme is up to date.")}
     closeLabel={fr("Fermer", "Close")}

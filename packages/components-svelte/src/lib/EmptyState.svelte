@@ -45,6 +45,7 @@
     display: grid;
     gap: var(--st-spacing-2, 0.5rem);
     max-width: 34rem;
+    min-width: 0;
   }
 
   .st-empty-state__title {
@@ -61,5 +62,41 @@
   .st-empty-state__action {
     display: flex;
     justify-content: center;
+  }
+
+  @media (width < 600px) {
+    .st-empty-state__content,
+    .st-empty-state__action {
+      justify-self: stretch;
+      max-width: none;
+    }
+  }
+
+  @media (width < 600px) {
+    :global(.st-empty-state__action:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3)))) {
+      direction: ltr;
+      width: 100%;
+    }
+
+    :global(.st-empty-state__action:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3))) > :is(button, a[href])) {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    :global(.st-empty-state__action:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3))) > :is(button, a[href])) {
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 48px;
+      min-height: 44px;
+      max-height: 48px;
+      padding: 0 var(--st-spacing-2, 0.5rem);
+      text-align: center;
+      white-space: normal;
+      word-break: normal;
+      overflow-wrap: normal;
+      width: 100%;
+    }
   }
 </style>

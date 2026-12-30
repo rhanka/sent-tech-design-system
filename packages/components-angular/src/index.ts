@@ -122,6 +122,7 @@ export type { ChatMessageRole, ChatMessageStatus, ChatMessageProps } from "./Cha
 export { ChatComposer } from "./ChatComposer.js";
 export type { ChatComposerProps } from "./ChatComposer.js";
 export { ChatThread } from "./ChatThread.js";
+export { focusChatThread } from "./chat-thread-focus.js";
 export type { ChatThreadProps } from "./ChatThread.js";
 export { MessageActions } from "./MessageActions.js";
 export type { MessageActionVariant, MessageAction, MessageActionsProps } from "./MessageActions.js";

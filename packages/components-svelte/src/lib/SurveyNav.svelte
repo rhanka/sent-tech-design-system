@@ -217,6 +217,7 @@
   <Modal
     open={confirmOpen}
     class="st-surveyNav__modal"
+    alignment="center"
     title={partialConfirmTitle}
     description={resolvedConfirmDescription}
     closeLabel={partialCloseLabel}
@@ -293,10 +294,25 @@
 
   .st-surveyNav__modalFooter {
     display: flex;
-    flex-wrap: wrap;
     gap: var(--st-spacing-2, 0.5rem);
-    justify-content: flex-end;
+    justify-content: center;
     width: 100%;
+  }
+
+  @media (width < 600px) {
+    .st-surveyNav__modalFooter {
+      direction: ltr;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .st-surveyNav__modalFooter :global(.st-surveyNav__modalBtn) {
+      height: 48px;
+      max-height: 48px;
+      min-width: 0;
+      padding: 0 var(--st-spacing-2, 0.5rem);
+      white-space: normal;
+    }
   }
 
   @container (max-width: 25rem) {

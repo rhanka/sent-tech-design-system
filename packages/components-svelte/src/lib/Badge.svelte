@@ -4,10 +4,9 @@
 
   type BadgeProps = Omit<HTMLAttributes<HTMLSpanElement>, "class"> & {
     /**
-     * `"brand"` (additive) is the marketing icon-chip tone: brand gradient
-     * background (`--st-component-badge-brandBackground`, falling back to
-     * `--st-semantic-gradient-accent` then `action-primary`) with inverse text;
-     * a nested Icon follows the text colour.
+     * `"brand"` is the marketing icon-chip tone. It uses the theme's brand
+     * badge pair or falls back to the primary action colors. A nested Icon
+     * follows the text color.
      */
     tone?: "neutral" | "success" | "warning" | "error" | "info" | "brand";
     /**
@@ -131,38 +130,32 @@
   .st-badge--brand {
     /* A nested Icon takes the chip text colour, whatever the theme icon colour. */
     --st-component-icon-color: currentColor;
-    background: var(
-      --st-component-badge-brandBackground,
-      var(--st-semantic-gradient-accent, var(--st-semantic-action-primary))
-    );
-    color: var(--st-component-badge-brandText, var(--st-semantic-text-inverse, #ffffff));
+    background: var(--st-component-badge-brandBackground, var(--st-semantic-action-primary));
+    color: var(--st-component-badge-brandText, var(--st-semantic-action-primaryText, #ffffff));
   }
 
   .st-badge--neutral {
-    background: var(--st-semantic-surface-subtle);
-    color: var(--st-semantic-text-secondary);
+    background: var(--st-component-badge-neutralBackground, var(--st-semantic-surface-subtle));
+    color: var(--st-component-badge-neutralText, var(--st-semantic-text-secondary));
   }
 
   .st-badge--success {
-    background: color-mix(in srgb, var(--st-semantic-feedback-success) 14%, white);
-    color: var(--st-semantic-feedback-success);
+    background: var(--st-component-badge-successBackground, color-mix(in srgb, var(--st-semantic-feedback-success) 14%, white));
+    color: var(--st-component-badge-successText, color-mix(in srgb, var(--st-semantic-feedback-success) 44%, black));
   }
 
   .st-badge--warning {
-    background: color-mix(in srgb, var(--st-semantic-feedback-warning) 14%, white);
-    color: var(--st-semantic-feedback-warning);
+    background: var(--st-component-badge-warningBackground, color-mix(in srgb, var(--st-semantic-feedback-warning) 14%, white));
+    color: var(--st-component-badge-warningText, color-mix(in srgb, var(--st-semantic-feedback-warning) 44%, black));
   }
 
   .st-badge--error {
-    background: color-mix(in srgb, var(--st-semantic-feedback-error) 14%, white);
-    color: var(--st-semantic-feedback-error);
+    background: var(--st-component-badge-errorBackground, color-mix(in srgb, var(--st-semantic-feedback-error) 14%, white));
+    color: var(--st-component-badge-errorText, color-mix(in srgb, var(--st-semantic-feedback-error) 44%, black));
   }
 
   .st-badge--info {
-    background: var(
-      --st-component-badge-infoBackground,
-      color-mix(in srgb, var(--st-semantic-feedback-info) 14%, white)
-    );
-    color: var(--st-component-badge-infoText, var(--st-semantic-feedback-info));
+    background: var(--st-component-badge-infoBackground, color-mix(in srgb, var(--st-semantic-feedback-info) 14%, white));
+    color: var(--st-component-badge-infoText, color-mix(in srgb, var(--st-semantic-feedback-info) 44%, black));
   }
 </style>

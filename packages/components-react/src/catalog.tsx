@@ -5050,6 +5050,8 @@ export type ModalProps = React.HTMLAttributes<HTMLElement> & {
   open?: boolean;
   title?: React.ReactNode;
   description?: React.ReactNode;
+  /** Set the alignment of the dialog text and footer actions. */
+  alignment?: "start" | "center";
   footer?: React.ReactNode;
   onClose?: () => void;
   closeLabel?: string;
@@ -5061,7 +5063,7 @@ export type ModalProps = React.HTMLAttributes<HTMLElement> & {
   zIndex?: number;
 };
 
-export function Modal({ open = false, title, description, footer, onClose, dismissible = true, closeOnOutsideClick = false, preventDismiss = false, keepCloseFocusable = false, lockScroll = true, zIndex, closeLabel = "Close", children, className, ...rest }: ModalProps) {
+export function Modal({ open = false, title, description, alignment, footer, onClose, dismissible = true, closeOnOutsideClick = false, preventDismiss = false, keepCloseFocusable = false, lockScroll = true, zIndex, closeLabel = "Close", children, className, ...rest }: ModalProps) {
   const dialogRef = React.useRef<HTMLElement>(null);
   const layer = React.useRef<ReturnType<typeof enterModal> | null>(null);
   const dismiss = React.useRef<() => boolean>(() => false);
@@ -5091,7 +5093,7 @@ export function Modal({ open = false, title, description, footer, onClose, dismi
       <section
         {...rest}
         ref={dialogRef}
-        className={classNames("st-modal", className)}
+        className={classNames("st-modal", alignment && `st-modal--${alignment}`, className)}
         role="dialog"
         aria-modal="true"
         aria-label={text(title) || "Modal"}

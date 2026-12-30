@@ -31,6 +31,7 @@ export function createModalDemoNodes(
           comp: "Modal",
           props: {
             open: state.confirmOpen,
+            alignment: "center",
             title: tr("Aperçu du thème", "Theme preview"),
             description: tr(
               "Le thème est disponible en aperçu.",
@@ -54,6 +55,7 @@ export function createModalDemoNodes(
           comp: "Modal",
           props: {
             open: state.footerOpen,
+            alignment: "center",
             title: tr("Statut du thème", "Theme status"),
             description: tr(
               "Le thème est à jour.",

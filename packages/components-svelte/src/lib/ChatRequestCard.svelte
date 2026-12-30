@@ -12,13 +12,14 @@
     subtitle?: Snippet;
     children: Snippet;
     compact?: boolean;
+    centered?: boolean;
     resolved?: boolean;
     summary?: string;
     element?: HTMLDivElement;
     titleElement?: HTMLElement;
   };
   let {
-    kind, class: className, title, titleId, icon, subtitle, children, compact = false,
+    kind, class: className, title, titleId, icon, subtitle, children, compact = false, centered = false,
     resolved = false, summary, element = $bindable(), titleElement = $bindable(), ...rest
   }: Props = $props();
   const prefix = $derived(kind === "permission" ? "st-chatPermission" : "st-chatQuestion");
@@ -44,7 +45,7 @@
   {@render children()}
 {/snippet}
 
-<div {...rest} bind:this={element} class="st-chatRequest {className}" class:compact class:resolved
+<div {...rest} bind:this={element} class="st-chatRequest {className}" class:compact class:resolved class:centered
   data-kind={kind} role="group" aria-labelledby={titleId}>
   {#if summary}
     <details>
@@ -97,6 +98,13 @@
     display: flex;
     align-items: flex-start;
     gap: var(--st-spacing-2, .5rem);
+  }
+  .st-chatRequest.centered {
+    text-align: center;
+  }
+  .centered .st-chatRequest__header {
+    align-items: center;
+    flex-direction: column;
   }
   .st-chatRequest__icon {
     display: inline-flex;

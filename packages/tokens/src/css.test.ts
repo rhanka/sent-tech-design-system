@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { contrastRatio, parseRgb } from "./color-math.js";
 import { component, createComponent } from "./component.js";
 import { foundation } from "./foundation.js";
 import { semantic } from "./semantic.js";
@@ -15,6 +16,35 @@ describe("token CSS serialization", () => {
     expect(toCssVariables({ action: { primary: "#123456" } }, "[data-theme='x']")).toBe(
       "[data-theme='x'] {\n  --st-action-primary: #123456;\n}\n"
     );
+  });
+
+  it("publishes foreground and background tokens for all badge tones", () => {
+    const css = toCssVariables({ component }, ":root");
+    for (const tone of ["neutral", "success", "warning", "error", "info", "brand"]) {
+      for (const color of ["Background", "Text"]) {
+        expect(css).toContain(`--st-component-badge-${tone}${color}:`);
+      }
+    }
+  });
+
+  it("keeps theme badge backgrounds and corrects low-contrast text pairs", () => {
+    const custom = createComponent({
+      ...semantic,
+      text: { ...semantic.text, secondary: "#777777" },
+      action: { ...semantic.action, primary: "#00aced", primaryText: "#ffffff" }
+    }, {
+      ...foundation,
+      badge: { infoBackground: "#dd7146", infoText: "#ffefe2" }
+    }).badge;
+    expect(custom.infoBackground).toBe("#dd7146");
+    expect(custom.brandBackground).toBe("#00aced");
+    for (const [text, background] of [
+      [custom.infoText, custom.infoBackground],
+      [custom.neutralText, custom.neutralBackground],
+      [custom.brandText, custom.brandBackground]
+    ]) {
+      expect(contrastRatio(parseRgb(text), parseRgb(background))).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it("contains stable chat component tokens", () => {

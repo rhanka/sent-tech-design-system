@@ -9,6 +9,8 @@ export type ModalProps = {
   open?: boolean;
   title?: string;
   description?: string;
+  /** Set the alignment of the dialog text and footer actions. */
+  alignment?: "start" | "center";
   size?: ModalSize;
   class?: string;
   closeLabel?: string;
@@ -75,6 +77,7 @@ export class Modal {
   @NgInput() open?: boolean;
   @NgInput() title?: string;
   @NgInput() description?: string;
+  @NgInput() alignment?: ModalProps["alignment"];
   @NgInput() size?: ModalSize;
   @NgInput() closeLabel?: string;
   @NgInput() closeOnOutsideClick = false;
@@ -90,6 +93,7 @@ export class Modal {
   get hostClass(): string {
     return classNames(
       "st-modal",
+      this.alignment && `st-modal--${this.alignment}`,
       this.size && `st-modal--${this.size}`,
       this.classInput,
     );

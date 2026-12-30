@@ -8,6 +8,8 @@
     open?: boolean;
     title: string;
     description?: string;
+    /** Set the alignment of the dialog text and footer actions. */
+    alignment?: "start" | "center";
     closeLabel?: string;
     class?: string;
     /** Ferme sur clic du fond + Échap (défaut true). `false` = modale « statique »
@@ -29,6 +31,7 @@
     open = false,
     title,
     description,
+    alignment,
     closeLabel = "Close",
     class: className,
     dismissible = true,
@@ -43,7 +46,7 @@
     ...rest
   }: ModalProps = $props();
 
-  const classes = () => ["st-modal", className].filter(Boolean).join(" ");
+  const classes = () => ["st-modal", alignment && `st-modal--${alignment}`, className].filter(Boolean).join(" ");
 
   let current: ReturnType<typeof enterModal> | undefined;
 
@@ -177,5 +180,68 @@
     display: flex;
     gap: var(--st-spacing-2, 0.5rem);
     justify-content: flex-end;
+  }
+
+  .st-modal--start {
+    text-align: start;
+  }
+
+  .st-modal--start .st-modal__footer {
+    justify-content: flex-start;
+  }
+
+  .st-modal--center {
+    box-sizing: border-box;
+    text-align: center;
+  }
+
+  .st-modal--center .st-modal__header {
+    justify-content: center;
+    position: relative;
+  }
+
+  .st-modal--center .st-modal__header:has(.st-modal__close) {
+    min-height: 2rem;
+    padding-inline: 2.5rem;
+  }
+
+  .st-modal--center .st-modal__close {
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    position: absolute;
+  }
+
+  .st-modal--center .st-modal__footer {
+    justify-content: center;
+  }
+
+  @media (width < 600px) {
+    .st-modal { box-sizing: border-box; }
+
+    :global(.st-modal__footer:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3)))) {
+      direction: ltr;
+      width: 100%;
+    }
+
+    :global(.st-modal__footer:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3))) > :is(button, a[href])) {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    :global(.st-modal__footer:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3))) > :is(button, a[href])) {
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 48px;
+      min-height: 44px;
+      max-height: 48px;
+      padding: 0 var(--st-spacing-2, 0.5rem);
+      text-align: center;
+      white-space: normal;
+      word-break: normal;
+      overflow-wrap: normal;
+      width: 100%;
+    }
   }
 </style>

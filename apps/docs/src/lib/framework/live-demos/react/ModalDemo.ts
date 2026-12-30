@@ -47,6 +47,7 @@ export function createModalDemo(
       h(Modal, {
         key: "confirm",
         open: confirmOpen,
+        alignment: "center",
         title: tr("Aperçu du thème", "Theme preview"),
         description: tr(
           "Le thème est disponible en aperçu.",
@@ -65,6 +66,7 @@ export function createModalDemo(
       h(Modal, {
         key: "footer",
         open: footerOpen,
+        alignment: "center",
         title: tr("Statut du thème", "Theme status"),
         description: tr(
           "Le thème est à jour.",

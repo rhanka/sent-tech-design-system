@@ -14,6 +14,8 @@ export type ModalProps = {
   zIndex?: number;
   title?: string;
   description?: string;
+  /** Set the alignment of the dialog text and footer actions. */
+  alignment?: "start" | "center";
   class?: string;
   closeLabel?: string;
 };
@@ -26,7 +28,7 @@ const emit = defineEmits<{ close: [] }>();
 
 const attrs = useAttrs();
 const sectionProps = () => ({
-  class: classNames('st-modal', props.class),
+  class: classNames('st-modal', props.alignment && `st-modal--${props.alignment}`, props.class),
   role: 'dialog',
   'aria-modal': 'true' as const,
   'aria-label': props.title || (attrs['aria-labelledby'] ? undefined : (attrs['aria-label'] as string | undefined) ?? 'Modal'),

@@ -198,39 +198,33 @@
 .st-badge--brand {
   /* A nested Icon takes the chip text colour, whatever the theme icon colour. */
   --st-component-icon-color: currentColor;
-  background: var(
-    --st-component-badge-brandBackground,
-    var(--st-semantic-gradient-accent, var(--st-semantic-action-primary))
-  );
-  color: var(--st-component-badge-brandText, var(--st-semantic-text-inverse, #ffffff));
+  background: var(--st-component-badge-brandBackground, var(--st-semantic-action-primary));
+  color: var(--st-component-badge-brandText, var(--st-semantic-action-primaryText, #ffffff));
 }
 
 .st-badge--neutral {
-  background: var(--st-semantic-surface-subtle);
-  color: var(--st-semantic-text-secondary);
+  background: var(--st-component-badge-neutralBackground, var(--st-semantic-surface-subtle));
+  color: var(--st-component-badge-neutralText, var(--st-semantic-text-secondary));
 }
 
 .st-badge--success {
-  background: color-mix(in srgb, var(--st-semantic-feedback-success) 14%, white);
-  color: var(--st-semantic-feedback-success);
+  background: var(--st-component-badge-successBackground, color-mix(in srgb, var(--st-semantic-feedback-success) 14%, white));
+  color: var(--st-component-badge-successText, color-mix(in srgb, var(--st-semantic-feedback-success) 44%, black));
 }
 
 .st-badge--warning {
-  background: color-mix(in srgb, var(--st-semantic-feedback-warning) 14%, white);
-  color: var(--st-semantic-feedback-warning);
+  background: var(--st-component-badge-warningBackground, color-mix(in srgb, var(--st-semantic-feedback-warning) 14%, white));
+  color: var(--st-component-badge-warningText, color-mix(in srgb, var(--st-semantic-feedback-warning) 44%, black));
 }
 
 .st-badge--error {
-  background: color-mix(in srgb, var(--st-semantic-feedback-error) 14%, white);
-  color: var(--st-semantic-feedback-error);
+  background: var(--st-component-badge-errorBackground, color-mix(in srgb, var(--st-semantic-feedback-error) 14%, white));
+  color: var(--st-component-badge-errorText, color-mix(in srgb, var(--st-semantic-feedback-error) 44%, black));
 }
 
 .st-badge--info {
-  background: var(
-    --st-component-badge-infoBackground,
-    color-mix(in srgb, var(--st-semantic-feedback-info) 14%, white)
-  );
-  color: var(--st-component-badge-infoText, var(--st-semantic-feedback-info));
+  background: var(--st-component-badge-infoBackground, color-mix(in srgb, var(--st-semantic-feedback-info) 14%, white));
+  color: var(--st-component-badge-infoText, color-mix(in srgb, var(--st-semantic-feedback-info) 44%, black));
 }
 
 /* --- Icon: packages/components-svelte/src/lib/Icon.svelte --- */
@@ -1290,69 +1284,20 @@
 /* --- Alert: packages/components-svelte/src/lib/Alert.svelte --- */
 .st-alert {
   background: var(--st-component-alert-background, var(--st-semantic-surface-raised));
-  /* Per-side box border (P-B): top/right/bottom resolve per theme (base = 1px
-     subtle box; DSFR = none; Carbon = none — its only visible edge is the left
-     bar). Fallbacks reproduce the prior 1px subtle box. */
-  border-top: var(
-    --st-component-alert-borderTop,
-    1px solid var(--st-component-alert-border, var(--st-semantic-border-subtle))
-  );
-  border-right: var(
-    --st-component-alert-borderRight,
-    1px solid var(--st-component-alert-border, var(--st-semantic-border-subtle))
-  );
-  border-bottom: var(
-    --st-component-alert-borderBottom,
-    1px solid var(--st-component-alert-border, var(--st-semantic-border-subtle))
-  );
-  /* Left accent edge: a real left border of `accentWidth` (base 4px / Carbon
-     3px), coloured per severity via --alert-accent. DSFR sets accentWidth 0 and
-     draws the accent as a ::before filet instead (see below). */
-  border-left-style: solid;
-  border-left-width: var(--st-component-alert-accentWidth, 0.25rem);
-  border-left-color: var(--alert-accent, var(--st-semantic-feedback-info));
+  border: 1px solid var(--st-component-alert-border, var(--st-semantic-border-subtle));
   border-radius: 0;
   color: var(--st-component-alert-text, var(--st-semantic-text-primary));
-  display: flex;
+  display: grid;
   font-size: var(--st-component-alert-fontSize, inherit);
   line-height: var(--st-component-alert-lineHeight, normal);
   letter-spacing: var(--st-component-alert-letterSpacing, normal);
   gap: var(--st-spacing-4, 1rem);
-  justify-content: space-between;
+  text-align: center;
   position: relative;
   padding: var(--st-component-alert-paddingTop, var(--st-spacing-4, 1rem))
     var(--st-component-alert-paddingRight, var(--st-spacing-4, 1rem))
     var(--st-component-alert-paddingBottom, var(--st-spacing-4, 1rem))
     var(--st-component-alert-paddingLeft, var(--st-spacing-4, 1rem));
-}
-
-/* Severity filet (DSFR): a left bar drawn as a ::before INSIDE the box, so it
-   adds NO measured border (the real `.fr-alert` accent technique). Width 0 by
-   default (base/Carbon use a real left border) → the bar is invisible. */
-.st-alert::before {
-  background: var(--alert-accent, var(--st-semantic-feedback-info));
-  bottom: 0;
-  content: "";
-  left: 0;
-  position: absolute;
-  top: 0;
-  width: var(--st-component-alert-filetWidth, 0);
-}
-
-.st-alert--info {
-  --alert-accent: var(--st-component-alert-infoBorder, var(--st-semantic-feedback-info));
-}
-
-.st-alert--success {
-  --alert-accent: var(--st-component-alert-successBorder, var(--st-semantic-feedback-success));
-}
-
-.st-alert--warning {
-  --alert-accent: var(--st-component-alert-warningBorder, var(--st-semantic-feedback-warning));
-}
-
-.st-alert--error {
-  --alert-accent: var(--st-component-alert-errorBorder, var(--st-semantic-feedback-error));
 }
 
 .st-alert__content {
@@ -1376,6 +1321,35 @@
   align-items: start;
   display: flex;
   gap: var(--st-spacing-2, 0.5rem);
+  justify-content: center;
+}
+
+@media (width < 600px) {
+  .st-alert__actions:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3))) {
+    direction: ltr;
+    width: 100%;
+  }
+
+  .st-alert__actions:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3))) > :is(button, a[href]) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .st-alert__actions:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3))) > :is(button, a[href]) {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    min-height: 44px;
+    max-height: 48px;
+    padding: 0 var(--st-spacing-2, 0.5rem);
+    text-align: center;
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: normal;
+    width: 100%;
+  }
 }
 
 /* --- AnomalySwimLaneChart: packages/components-svelte/src/lib/AnomalySwimLaneChart.svelte --- */
@@ -4851,6 +4825,17 @@ button.st-appChrome__drawerLink {
   }
 }
 
+
+.st-chatThread:focus-visible,
+.st-chatThread[data-st-chat-focus="keyboard"]:focus {
+  outline: var(--st-focus-width, 2px) solid var(--st-focus-color, var(--st-semantic-border-interactive, #00689b));
+  outline-offset: calc(-1 * var(--st-focus-width, 2px));
+}
+
+.st-chatThread[data-st-chat-focus="programmatic"]:focus {
+  outline: none;
+}
+
 .st-chatThread__list {
   display: flex;
   flex-direction: column;
@@ -6262,6 +6247,28 @@ button.st-appChrome__drawerLink {
   width: 100%;
 }
 
+@media (width < 600px) {
+  .st-confirm-dialog__actions .st-button {
+    height: 48px;
+    max-height: 48px;
+    padding: 0 var(--st-spacing-2, 0.5rem);
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: normal;
+  }
+}
+
+@media (width >= 600px) {
+  .st-confirm-dialog__actions {
+    display: flex;
+    justify-content: center;
+  }
+
+  .st-confirm-dialog__actions .st-button {
+    width: auto;
+  }
+}
+
 /* --- Container: packages/components-svelte/src/lib/Container.svelte --- */
 .st-container {
   box-sizing: border-box;
@@ -7657,6 +7664,10 @@ button.st-appChrome__drawerLink {
   min-width: var(--st-component-diagramScene-readoutMinWidth);
   text-align: center;
 }
+.st-diagramSceneFigure-refused {
+  text-align: center;
+}
+
 .st-diagramSceneFigure-frame {
   grid-column: 1 / -1;
   min-width: 0;
@@ -8591,6 +8602,7 @@ button.st-appChrome__drawerLink {
   display: grid;
   gap: var(--st-spacing-2, 0.5rem);
   max-width: 34rem;
+  min-width: 0;
 }
 
 .st-empty-state__title {
@@ -8607,6 +8619,42 @@ button.st-appChrome__drawerLink {
 .st-empty-state__action {
   display: flex;
   justify-content: center;
+}
+
+@media (width < 600px) {
+  .st-empty-state__content,
+  .st-empty-state__action {
+    justify-self: stretch;
+    max-width: none;
+  }
+}
+
+@media (width < 600px) {
+  .st-empty-state__action:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3))) {
+    direction: ltr;
+    width: 100%;
+  }
+
+  .st-empty-state__action:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3))) > :is(button, a[href]) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .st-empty-state__action:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3))) > :is(button, a[href]) {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    min-height: 44px;
+    max-height: 48px;
+    padding: 0 var(--st-spacing-2, 0.5rem);
+    text-align: center;
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: normal;
+    width: 100%;
+  }
 }
 
 /* --- ErrorBarChart: packages/components-svelte/src/lib/ErrorBarChart.svelte --- */
@@ -13419,6 +13467,69 @@ a.st-iconButton {
   justify-content: flex-end;
 }
 
+.st-modal--start {
+  text-align: start;
+}
+
+.st-modal--start .st-modal__footer {
+  justify-content: flex-start;
+}
+
+.st-modal--center {
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.st-modal--center .st-modal__header {
+  justify-content: center;
+  position: relative;
+}
+
+.st-modal--center .st-modal__header:has(.st-modal__close) {
+  min-height: 2rem;
+  padding-inline: 2.5rem;
+}
+
+.st-modal--center .st-modal__close {
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  position: absolute;
+}
+
+.st-modal--center .st-modal__footer {
+  justify-content: center;
+}
+
+@media (width < 600px) {
+  .st-modal { box-sizing: border-box; }
+
+  .st-modal__footer:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3))) {
+    direction: ltr;
+    width: 100%;
+  }
+
+  .st-modal__footer:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3))) > :is(button, a[href]) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .st-modal__footer:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3))) > :is(button, a[href]) {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    min-height: 44px;
+    max-height: 48px;
+    padding: 0 var(--st-spacing-2, 0.5rem);
+    text-align: center;
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: normal;
+    width: 100%;
+  }
+}
+
 /* --- MultiSelect: packages/components-svelte/src/lib/MultiSelect.svelte --- */
 .st-field {
   color: var(--st-component-field-labelText, var(--st-semantic-text-primary));
@@ -14057,38 +14168,21 @@ a.st-iconButton {
 .st-notification {
   background: var(--st-component-notification-background, var(--st-semantic-surface-raised));
   border: 1px solid var(--st-component-notification-border, var(--st-semantic-border-subtle));
-  border-left-width: var(--st-component-notification-accentWidth, 0.25rem);
-  border-left-style: solid;
-  border-left-color: var(--st-component-notification-accent, var(--st-semantic-feedback-info));
   border-radius: 0;
   color: var(--st-component-notification-text, var(--st-semantic-text-primary));
-  display: flex;
+  box-sizing: border-box;
+  display: grid;
   gap: var(--st-spacing-4, 1rem);
-  justify-content: space-between;
+  position: relative;
+  text-align: center;
   padding: var(--st-spacing-4, 1rem);
   width: min(100%, 32rem);
 }
 
-.st-notification--info {
-  --st-component-notification-accent: var(--st-component-notification-infoAccent, var(--st-semantic-feedback-info));
-}
-
-.st-notification--success {
-  --st-component-notification-accent: var(--st-component-notification-successAccent, var(--st-semantic-feedback-success));
-}
-
-.st-notification--warning {
-  --st-component-notification-accent: var(--st-component-notification-warningAccent, var(--st-semantic-feedback-warning));
-}
-
-.st-notification--error {
-  --st-component-notification-accent: var(--st-component-notification-errorAccent, var(--st-semantic-feedback-error));
-}
 
 .st-notification__content {
   display: grid;
   gap: 0.25rem;
-  flex: 1;
   min-width: 0;
 }
 
@@ -14105,16 +14199,17 @@ a.st-iconButton {
 }
 
 .st-notification__meta {
-  align-items: start;
-  display: flex;
-  flex-shrink: 0;
-  gap: 0.5rem;
+  display: contents;
 }
 
 .st-notification__actions {
-  align-items: start;
   display: flex;
   gap: var(--st-spacing-2, 0.5rem);
+  justify-content: center;
+}
+
+.st-notification:has(.st-notification__close) .st-notification__content {
+  padding-inline: 2rem;
 }
 
 .st-notification__close {
@@ -14129,12 +14224,51 @@ a.st-iconButton {
   height: 1.75rem;
   justify-content: center;
   min-width: 1.75rem;
+  inset-block-start: var(--st-spacing-4, 1rem);
+  inset-inline-end: var(--st-spacing-4, 1rem);
+  position: absolute;
   padding: 0;
   width: 1.75rem;
 }
 
 .st-notification__close:hover {
   background: var(--st-component-control-hoverBackground, var(--st-semantic-surface-subtle));
+}
+@media (width < 600px) {
+  .st-notification:has(.st-notification__close) .st-notification__content {
+    padding-inline: 2.75rem;
+  }
+
+  .st-notification__close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .st-notification__actions:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3))) {
+    direction: ltr;
+    width: 100%;
+  }
+
+  .st-notification__actions:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3))) > :is(button, a[href]) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .st-notification__actions:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3))) > :is(button, a[href]) {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    min-height: 44px;
+    max-height: 48px;
+    padding: 0 var(--st-spacing-2, 0.5rem);
+    text-align: center;
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: normal;
+    width: 100%;
+  }
 }
 
 /* --- NumberInput: packages/components-svelte/src/lib/NumberInput.svelte --- */
@@ -20118,32 +20252,16 @@ button.st-tile {
 .st-toast {
   background: var(--st-component-toast-background, var(--st-semantic-surface-raised));
   border: 1px solid var(--st-component-toast-border, var(--st-semantic-border-subtle));
-  border-left-width: 0.25rem;
   border-radius: 0;
+  box-sizing: border-box;
   box-shadow: var(--st-component-toast-shadow, 0 18px 45px rgb(15 23 42 / 0.18));
   color: var(--st-component-toast-text, var(--st-semantic-text-primary));
-  display: flex;
+  display: grid;
   gap: var(--st-spacing-4, 1rem);
-  justify-content: space-between;
+  text-align: center;
   padding: var(--st-spacing-4, 1rem);
   width: min(100%, 28rem);
   z-index: var(--st-component-toast-zIndex, 60);
-}
-
-.st-toast--info {
-  border-left-color: var(--st-component-toast-infoBorder, var(--st-semantic-feedback-info));
-}
-
-.st-toast--success {
-  border-left-color: var(--st-component-toast-successBorder, var(--st-semantic-feedback-success));
-}
-
-.st-toast--warning {
-  border-left-color: var(--st-component-toast-warningBorder, var(--st-semantic-feedback-warning));
-}
-
-.st-toast--error {
-  border-left-color: var(--st-component-toast-errorBorder, var(--st-semantic-feedback-error));
 }
 
 .st-toast__content {
@@ -20167,6 +20285,56 @@ button.st-tile {
   align-items: start;
   display: flex;
   gap: var(--st-spacing-2, 0.5rem);
+  justify-content: center;
+}
+
+@media (width < 600px) {
+  .st-toast__actions:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3))) {
+    direction: ltr;
+    width: 100%;
+  }
+
+  .st-toast__actions:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3))) > :is(button, a[href]) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .st-toast__actions:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3))) > :is(button, a[href]) {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    min-height: 44px;
+    max-height: 48px;
+    padding: 0 var(--st-spacing-2, 0.5rem);
+    text-align: center;
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: normal;
+    width: 100%;
+  }
+}
+/* Some ports provide a built-in close button in addition to the action slot. */
+:where(.st-toast > button) {
+  justify-self: center;
+}
+
+@media (width < 600px) {
+  .st-toast > button {
+    box-sizing: border-box;
+    height: 48px;
+    width: 100%;
+  }
+
+  .st-toast:has(> button):has(> .st-toast__actions > :is(button, a[href]):only-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--st-spacing-2, 0.5rem);
+  }
+
+  .st-toast:has(> button):has(> .st-toast__actions > :is(button, a[href]):only-child) > .st-toast__content {
+    grid-column: 1 / -1;
+  }
 }
 
 /* --- Toggle: packages/components-svelte/src/lib/Toggle.svelte --- */

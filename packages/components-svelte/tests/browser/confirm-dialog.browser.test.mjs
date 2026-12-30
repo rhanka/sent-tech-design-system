@@ -5,9 +5,12 @@ import { fileURLToPath } from "node:url";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import puppeteer from "puppeteer-core";
 import { build } from "vite";
+import { checkAlignment } from "./alignment-checks.mjs";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 const fixture = "packages/components-svelte/tests/browser/confirm-dialog.html";
+const alignmentFixture = fixture.replace("confirm-dialog.html", "alignment.html");
+const alignmentDir = process.env.ALIGNMENT_ARTIFACTS;
 const origin = "http://confirm-dialog.test/";
 const artifactDir = process.env.CONFIRM_DIALOG_ARTIFACTS;
 const mime = { html: "text/html", css: "text/css", js: "text/javascript" };
@@ -16,10 +19,11 @@ const { output } = await build({
   configFile: false,
   publicDir: false,
   plugins: [svelte({ configFile: false })],
-  build: { write: false, modulePreload: false, rollupOptions: { input: join(root, fixture) } },
+  build: { write: false, modulePreload: false, rollupOptions: { input: [join(root, fixture), join(root, alignmentFixture)] } },
 });
 const files = new Map(output.map((file) => [file.fileName, file.type === "chunk" ? file.code : file.source]));
 if (artifactDir) await mkdir(artifactDir, { recursive: true });
+if (alignmentDir) await mkdir(alignmentDir, { recursive: true });
 
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME_BIN,
@@ -41,6 +45,7 @@ async function assertLayout(page, labels, focus) {
     const height = parseFloat(getComputedStyle(message).lineHeight);
     const { left, right, width } = dialog.getBoundingClientRect();
     return {
+      phone: innerWidth < 600,
       buttons: buttons.map((button) => {
         const { x, y, width, height } = button.getBoundingClientRect();
         return { x, y, width, height, text: button.textContent.trim(), icons: button.children.length };
@@ -58,7 +63,10 @@ async function assertLayout(page, labels, focus) {
   const [left, right] = metrics.buttons;
   assert.equal(left.y, right.y);
   assert.ok(left.x + left.width <= right.x);
-  assert.ok(Math.abs(left.width - right.width) < 1);
+  if (metrics.phone) {
+    assert.ok(Math.abs(left.width - right.width) < 1);
+    assert.ok(metrics.buttons.every(({ height }) => height <= 48));
+  }
   assert.ok(metrics.buttons.every(({ width, height }) => width >= 44 && height >= 44));
   assert.ok(metrics.withinViewport && metrics.wrapped && metrics.nameFits && metrics.centered && metrics.iconAboveTitle);
   assert.equal(await page.$eval(focus, node => document.activeElement === node), true);
@@ -136,6 +144,10 @@ try {
         await page.waitForSelector(panel);
         await page.mouse.click(2, 2);
         await page.waitForSelector(panel, { hidden: true });
+        for (const framework of ["svelte", "vue", "react", "preact", "angular"]) {
+          await page.goto(`${origin}${alignmentFixture}?framework=${framework}`);
+          await checkAlignment(page, width, color, framework, alignmentDir);
+        }
         assert.deepEqual(errors, []);
         console.log(`ConfirmDialog ${width}px ${color}: passed`);
       } finally {

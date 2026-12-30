@@ -13,6 +13,8 @@ export type ModalProps = HTMLAttributes<HTMLElement> & {
   open?: MaybeSignal<boolean>;
   title?: ComponentChildren;
   description?: ComponentChildren;
+  /** Set the alignment of the dialog text and footer actions. */
+  alignment?: "start" | "center";
   footer?: ComponentChildren;
   onClose?: () => void;
   closeLabel?: string;
@@ -28,6 +30,7 @@ export function Modal({
   open: openInput = false,
   title,
   description,
+  alignment,
   footer,
   onClose,
   dismissible = true, closeOnOutsideClick = false, preventDismiss = false, keepCloseFocusable = false, lockScroll = true, zIndex, closeLabel = "Close",
@@ -65,7 +68,7 @@ export function Modal({
       <section
         {...rest}
         ref={dialogRef}
-        className={classNames("st-modal", className)}
+        className={classNames("st-modal", alignment && `st-modal--${alignment}`, className)}
         role="dialog"
         aria-modal="true"
         aria-label={text(title) || "Modal"}

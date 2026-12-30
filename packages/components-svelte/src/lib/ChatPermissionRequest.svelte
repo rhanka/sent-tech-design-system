@@ -120,6 +120,12 @@
     { choices, detail, device, approvalId, toolCallId, fallbackReason, responder: !!onchoose }, labels
   ));
   const resolvedChoices = $derived(analysis.choices);
+  const displayedChoices = $derived.by(() => {
+    const [first, second] = resolvedChoices;
+    return resolvedChoices.length === 2 && first.effect !== "allow" && second.effect === "allow"
+      ? [second, first]
+      : resolvedChoices;
+  });
   const chosen = $derived(value === undefined ? undefined
     : normalizePermissionChoices(choices, labels).find((c) => c.value === value));
   const isResolved = $derived(value !== undefined);
@@ -303,7 +309,7 @@
 
 <ChatRequestCard
   {...rest}
-  kind="permission" class={classes()} {compact} resolved={final}
+  kind="permission" centered={!review} class={classes()} {compact} resolved={final}
   title={title ?? labels.title} {titleId}
   summary={compact && chosen && (outcome === "applied" || outcome === "denied")
     ? [chosen.label, detail ?? toolName, result.delivery, result.saved].filter(Boolean).join(" · ") : undefined}
@@ -379,14 +385,14 @@
           <div><dt>{labels.affects}</dt><dd>{reported(choice.affects)}</dd></div>
         </dl>
         <ChatRequestActions class="st-chatPermission__actions" label={labels.reviewTitle}>
-          <Button size="sm" variant="secondary" data-review="back" onclick={() => closeReview("back", true)}>{labels.back}</Button>
           <Button size="sm" variant="primary" data-review="confirm" aria-label={`${labels.confirm}: ${choice.label}`}
             onclick={confirm}>{labels.confirm}</Button>
+          <Button size="sm" variant="secondary" data-review="back" onclick={() => closeReview("back", true)}>{labels.back}</Button>
         </ChatRequestActions>
       </section>
     {:else}
       <ChatRequestActions class="st-chatPermission__actions" busy={waiting && !expired} label={choicesLabel ?? labels.choices} bind:element={actionsEl}>
-        {#each resolvedChoices as choice (choice.value)}
+        {#each displayedChoices as choice (choice.value)}
           <Button
             size="sm"
             variant={choice.variant ?? "secondary"}
@@ -413,6 +419,10 @@
     flex-wrap: wrap;
     gap: var(--st-spacing-1, 0.25rem);
     margin: 0;
+  }
+
+  :global(.st-chatRequest.centered) .st-chatPermission__tool {
+    justify-content: center;
   }
 
   .st-chatPermission__toolLabel {
