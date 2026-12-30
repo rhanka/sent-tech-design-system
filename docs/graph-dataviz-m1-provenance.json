@@ -49,7 +49,7 @@
       "gitBlob": "ace049eeddcc4467ac0e103cde9466d7eb0805aa",
       "sha256": "2e336ec40b2a4febb1b1cef53ca2e411fb6817fbb55ba9fe99ace6db83949092",
       "status": "adapted-gd-m2-processing",
-      "destinationSha256": "48de77a9da027026e4800e2342464a3ce401d10e8792bd6a8be47c28db2f8d9e",
+      "destinationSha256": "ad1de6fa2a254c51ff89497e97171327e406ca361d2766b3247c3ccad4702918",
       "note": "GD-M2-PROCESSING: LayoutOutcome/toPositions/force-fa2/hierarchy-aware adaptation; prior M1 source hash kept in sha256; diagram-vue: add engine and presentation public entry points. GL-0 reserves version 0.4.0. GL-3 reserves 0.5.0. Studio S1. Expose scene, studio, studio/canvas and the Studio stylesheet."
     },
     {
@@ -593,7 +593,7 @@
       "gitBlob": "5668937bc0c0b7f36d4617558cb5f25dab49ff50",
       "sha256": "e48a39ba97e2d5593171f39d0f7f738c7340d793aaa3dbeb4f86186f74ecc272",
       "status": "adapted-gd-m2-processing",
-      "destinationSha256": "fc350f1daeaab89f4954dcebb5d0767023ecca70257803395d436368ddcdee70",
+      "destinationSha256": "2a35019a2c38b5c3bcb1b6d73b6e654dfba6bc9dfd01acce4e598430f4ee1d66",
       "note": "GD-M2-PROCESSING: LayoutOutcome/toPositions/force-fa2/hierarchy-aware adaptation; prior M1 source hash kept in sha256; diagram-vue: add engine and presentation public entry points Studio S1. Build scene, studio and studio/canvas as separate entries."
     },
     {
@@ -11065,6 +11065,26 @@
       "sha256": "cbc71734ccc7a232f8b6823384e7cdcb6525e97c55a7e3ba045783cfab37ce9b",
       "status": "adapted-studio",
       "destinationSha256": "943045730a62592b5f2604b775e4702e80fdc027946f99f4d77be2e3e24a4db2"
+    },
+    {
+      "destination": "packages/graph/src/studio/navigator.css",
+      "sha256": "98c41dd37364dca74ecfece1342de739f48565c6333ece168c7c350c005a0bf5",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/src/studio/navigator/contract.ts",
+      "sha256": "d9760d17db83b54facaf608e7e4fe6f30fe156451986eef8d008f0ea63a1dd55",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/src/studio/navigator/errors.ts",
+      "sha256": "3e1579a922cf1c2c45a7e103de47cfbe5c9392617368b1ca5c14f8033d80a9fa",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/src/studio/navigator/index.ts",
+      "sha256": "187d081c469ca3680686cf034fc6f1e7cf5026c1271bb449dac0132f573e59bd",
+      "status": "local-monorepo-authored"
     }
   ]
 }

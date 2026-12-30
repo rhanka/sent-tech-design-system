@@ -6,6 +6,7 @@
     "apps",
     "dataviz-core",
     "graph",
+    "citation-core",
     "diagram-core",
     "diagram-codecs",
     "diagram-canvas",
@@ -28,6 +29,10 @@
     [
       "apps",
       "graph"
+    ],
+    [
+      "graph",
+      "citation-core"
     ],
     [
       "diagram-codecs",
