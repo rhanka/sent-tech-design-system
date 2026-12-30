@@ -63,11 +63,11 @@ export async function planView(source: ViewSource, view: ViewOptions): Promise<V
     return finish(stackedAtlas(graph, stack), (await import("./layouts/steps.js")).steps);
   }
   const adapter = await notations[selected](labels, view, editable);
-  const layout = view.portraitLayout ?? (
-    id === "file" ? await import("./layouts/imported.js").then(({ imported, retainedFile }) =>
-      file ? imported(file.positions, opening) : retainedFile(!view.collapsed?.length)) :
-      id === "tree" && editable && choice ? (await import("./layouts/tree.js")).retainedTree :
-      id === "timeline" && editable && choice ? (await import("./layouts/timeline.js")).timeline(labels, true) : await layouts[id](labels)
-  );
+  // An absent portrait override leaves layout selection to the view.
+  if (view.portraitLayout !== undefined) return finish(adapter, view.portraitLayout);
+  const layout = id === "file" ? await import("./layouts/imported.js").then(({ imported, retainedFile }) =>
+    file ? imported(file.positions, opening) : retainedFile(!view.collapsed?.length)) :
+    id === "tree" && editable && choice ? (await import("./layouts/tree.js")).retainedTree :
+    id === "timeline" && editable && choice ? (await import("./layouts/timeline.js")).timeline(labels, true) : await layouts[id](labels);
   return finish(adapter, layout);
 }
