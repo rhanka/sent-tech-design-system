@@ -62,11 +62,12 @@ export interface ViewOptions {
 export async function planView(source: ViewSource, view: ViewOptions): Promise<ViewPlan> {
   const { selected, labels, id, file, opening, finish, phone, choice, editable } = prepareView(source, view);
   const adapter = await notations[selected](labels, view, editable);
-  if (view.portraitLayout) return finish(adapter, view.portraitLayout);
+  // An absent portrait override leaves layout selection to the view.
+  if (view.portraitLayout !== undefined) return finish(adapter, view.portraitLayout);
   if (phone) return finish(adapter, await loadPhoneLayout());
   const layout = id === "file" ? await import("./layouts/imported.js").then(({ imported, retainedFile }) =>
-      file ? imported(file.positions, opening) : retainedFile(!view.collapsed?.length)) :
-      id === "tree" && editable && choice ? (await import("./layouts/tree.js")).retainedTree :
-      id === "timeline" && editable && choice ? (await import("./layouts/timeline.js")).timeline(labels, true) : await layouts[id](labels);
+    file ? imported(file.positions, opening) : retainedFile(!view.collapsed?.length)) :
+    id === "tree" && editable && choice ? (await import("./layouts/tree.js")).retainedTree :
+    id === "timeline" && editable && choice ? (await import("./layouts/timeline.js")).timeline(labels, true) : await layouts[id](labels);
   return finish(adapter, layout);
 }
