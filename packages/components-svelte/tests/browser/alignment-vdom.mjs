@@ -22,7 +22,7 @@ export function alignmentTree({ h, component, ds, active, show, messages, update
       component(ChatThread, { label: "Conversation", messages, tabindex: 0, tabIndex: 0 }),
       button("Reply", { "data-case": "reply" }),
     ]),
-    h("div", { role: "group", "aria-label": "Badge tones" }, ["neutral", "success", "warning", "error", "info"].map(tone =>
+    h("div", { role: "group", "aria-label": "Badge tones" }, ["neutral", "success", "warning", "error", "info", "brand"].map(tone =>
       component(Badge, { tone }, { default: tone }))),
     component(Modal, {
       open: active === "message",

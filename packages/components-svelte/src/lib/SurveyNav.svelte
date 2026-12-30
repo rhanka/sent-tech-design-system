@@ -52,6 +52,7 @@
 </script>
 
 <script lang="ts">
+  import "./phone-actions.css";
   import { tick } from "svelte";
   import Button from "./Button.svelte";
   import Modal from "./Modal.svelte";
@@ -224,7 +225,7 @@
     onclose={cancelPartialConfirm}
   >
     {#snippet footer()}
-      <div class="st-surveyNav__modalFooter">
+      <div class="st-surveyNav__modalFooter st-phone-actions">
         <Button
           variant="primary"
           size="lg"
@@ -297,22 +298,6 @@
     gap: var(--st-spacing-2, 0.5rem);
     justify-content: center;
     width: 100%;
-  }
-
-  @media (width < 600px) {
-    .st-surveyNav__modalFooter {
-      direction: ltr;
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .st-surveyNav__modalFooter :global(.st-surveyNav__modalBtn) {
-      height: 48px;
-      max-height: 48px;
-      min-width: 0;
-      padding: 0 var(--st-spacing-2, 0.5rem);
-      white-space: normal;
-    }
   }
 
   @container (max-width: 25rem) {

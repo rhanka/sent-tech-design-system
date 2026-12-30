@@ -46,6 +46,72 @@ async function assertTextAlign(page, selector, expected) {
   assert.ok(alignments.every(align => align === expected || (expected === "start" && align === "left")), selector);
 }
 
+async function assertRtlActions(page, framework) {
+  const metrics = await page.$eval(".st-alert__actions", group => {
+    group.dir = "rtl";
+    const [positive, negative] = group.querySelectorAll("button");
+    const before = parseFloat(getComputedStyle(positive).fontSize);
+    const words = ["Synchronisationsberechtigungen", "Synchronisationsberechtigungen", "Réinitialisation", "المزامنة"];
+    const icon = document.createElement("span");
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = "✓";
+    const label = document.createElement("span");
+    for (const word of words) {
+      if (label.childNodes.length) label.append(" ");
+      const segment = document.createElement("span");
+      segment.textContent = word;
+      label.append(segment);
+    }
+    positive.replaceChildren(icon, label);
+
+    const action = positive.getBoundingClientRect();
+    const secondary = negative.getBoundingClientRect();
+    const allWordsFit = [...label.children].every(word => {
+      const [rect] = word.getClientRects();
+      return word.getClientRects().length === 1 && rect.left >= action.left - 1 &&
+        rect.right <= action.right + 1 && rect.top >= action.top && rect.bottom <= action.bottom;
+    });
+    const direction = getComputedStyle(positive).direction;
+    const iconOnRight = icon.getBoundingClientRect().left >= label.getBoundingClientRect().right;
+    const sameFontSize = parseFloat(getComputedStyle(positive).fontSize) === before;
+
+    // A slot may include a custom wrapper or non-action content. Only the
+    // explicitly marked row and controls should get the phone action layout.
+    const wrapper = document.createElement("div");
+    wrapper.className = "st-phone-actions";
+    wrapper.dir = "rtl";
+    const button = document.createElement("button");
+    button.className = "st-phone-action";
+    button.textContent = "متابعة";
+    wrapper.append(button);
+    group.after(wrapper);
+    const explicit = Math.abs(button.getBoundingClientRect().width - wrapper.clientWidth) < 1;
+    const info = document.createElement("span");
+    info.textContent = "Status";
+    wrapper.append(info);
+    const mixed = getComputedStyle(button).minHeight !== "48px";
+    wrapper.remove();
+
+    return {
+      direction, allWordsFit, iconOnRight, sameFontSize, explicit, mixed,
+      positiveOnLeft: action.right <= secondary.left + 1 && Math.abs(action.top - secondary.top) < 1,
+      grew: action.height > 48,
+      shortHeight: secondary.height,
+    };
+  });
+  assert.deepEqual(metrics, {
+    direction: "rtl",
+    allWordsFit: true,
+    iconOnRight: true,
+    sameFontSize: true,
+    explicit: true,
+    mixed: true,
+    positiveOnLeft: true,
+    grew: true,
+    shortHeight: 48,
+  }, `${framework} RTL phone actions`);
+}
+
 export async function checkAlignment(page, width, theme, framework, artifactDir) {
   const capture = async (name, selector) => {
     if (!artifactDir) return;
@@ -132,7 +198,12 @@ export async function checkAlignment(page, width, theme, framework, artifactDir)
       return { tone: badge.textContent.trim(), ratio: (lighter + 0.05) / (darker + 0.05) };
     });
   });
-  assert.equal(ratios.length, framework === "svelte" ? 6 : 5);
+  assert.equal(ratios.length, 6);
   for (const { tone, ratio } of ratios) assert.ok(ratio >= 4.5, `${theme} ${tone}: ${ratio.toFixed(2)}:1`);
   await capture("badges", '[aria-label="Badge tones"]');
+
+  if (width === 320) {
+    await assertRtlActions(page, framework);
+    await capture("rtl-actions", ".st-alert");
+  }
 }

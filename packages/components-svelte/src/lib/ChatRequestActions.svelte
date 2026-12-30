@@ -1,4 +1,5 @@
 <script lang="ts">
+  import "./phone-actions.css";
   import type { Snippet } from "svelte";
 
   let {
@@ -6,7 +7,7 @@
   }: { class: string; label: string; busy?: boolean; children: Snippet; element?: HTMLDivElement } = $props();
 </script>
 
-<div class="st-chatRequest__actions {className}" role="group" aria-label={label} aria-busy={busy} bind:this={element}>
+<div class="st-chatRequest__actions st-phone-actions {className}" role="group" aria-label={label} aria-busy={busy} bind:this={element}>
   {@render children()}
 </div>
 
@@ -18,25 +19,5 @@
 
   :global(.st-chatRequest.centered) .st-chatRequest__actions {
     justify-content: center;
-  }
-
-  @media (width < 600px) {
-    .st-chatRequest__actions:has(> :global(button:only-child)),
-    .st-chatRequest__actions:has(> :global(button:nth-child(2):last-child)) {
-      direction: ltr;
-      flex-wrap: nowrap;
-    }
-
-    .st-chatRequest__actions > :global(button:only-child),
-    .st-chatRequest__actions:has(> :global(button:nth-child(2):last-child)) > :global(button) {
-      box-sizing: border-box;
-      flex: 1 1 0;
-      height: 48px;
-      min-height: 44px;
-      max-height: 48px;
-      min-width: 0;
-      padding: 0 var(--st-spacing-2, 0.5rem);
-      white-space: normal;
-    }
   }
 </style>

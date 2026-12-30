@@ -1,4 +1,5 @@
 <script lang="ts">
+  import "./phone-actions.css";
   import type { Snippet } from "svelte";
 
   import Button from "./Button.svelte";
@@ -110,10 +111,9 @@
   }
 
   :global(.st-confirm-dialog__actions) {
-    direction: ltr;
-    display: grid;
+    display: flex;
+    justify-content: center;
     gap: var(--st-spacing-2, 0.5rem);
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   :global(.st-confirm-dialog button[aria-disabled="true"]) {
@@ -126,28 +126,5 @@
     min-height: 44px;
     min-width: 44px;
     text-transform: none;
-    width: 100%;
-  }
-
-  @media (width < 600px) {
-    :global(.st-confirm-dialog__actions .st-button) {
-      height: 48px;
-      max-height: 48px;
-      padding: 0 var(--st-spacing-2, 0.5rem);
-      white-space: normal;
-      word-break: normal;
-      overflow-wrap: normal;
-    }
-  }
-
-  @media (width >= 600px) {
-    :global(.st-confirm-dialog__actions) {
-      display: flex;
-      justify-content: center;
-    }
-
-    :global(.st-confirm-dialog__actions .st-button) {
-      width: auto;
-    }
   }
 </style>

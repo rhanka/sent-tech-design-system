@@ -900,7 +900,8 @@ function tagOf(semantic: SemanticInput, f: FoundationInput): {
 // Badge feedback surfaces are pale in either mode. Darken the matching hue
 // for small text, independently of the icon and border feedback colors.
 const badgeTint = (color: string) => `color-mix(in srgb, ${color} 14%, white)`;
-const badgeInk = (color: string) => `color-mix(in srgb, ${color} 44%, black)`;
+// At 37%, even white ink mixed with black meets 4.5:1 on the darkest 14% tint.
+const badgeInk = (color: string) => `color-mix(in srgb, ${color} 37%, black)`;
 
 /** Keep a theme's background and move under-contrasting text toward the nearest readable shade. */
 function badgeTextFor(background: string, preferred: string): string {

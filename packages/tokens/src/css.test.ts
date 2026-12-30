@@ -47,6 +47,36 @@ describe("token CSS serialization", () => {
     }
   });
 
+  it.each(["#ffff00", "#00ffff"])("keeps saturated feedback badges readable for %s", color => {
+    const resolveColor = (value: string) => {
+      const mix = /^color-mix\(in srgb, (#[0-9a-f]+) (\d+)%, (black|white)\)$/.exec(value);
+      if (!mix) return parseRgb(value);
+      const weight = Number(mix[2]) / 100;
+      const other = mix[3] === "white" ? 1 : 0;
+      return parseRgb(mix[1]).map(channel => channel * weight + other * (1 - weight));
+    };
+    const badge = createComponent({
+      ...semantic,
+      feedback: { success: color, warning: color, error: color, info: color }
+    }, foundation).badge;
+    for (const tone of ["success", "warning", "error", "info"] as const) {
+      expect(contrastRatio(
+        resolveColor(badge[`${tone}Text`]), resolveColor(badge[`${tone}Background`])
+      ), tone).toBeGreaterThanOrEqual(4.5);
+    }
+
+    const customInfo = createComponent({
+      ...semantic,
+      feedback: { ...semantic.feedback, info: "#000000" }
+    }, {
+      ...foundation,
+      badge: { infoText: color }
+    }).badge;
+    expect(contrastRatio(
+      resolveColor(customInfo.infoText), resolveColor(customInfo.infoBackground)
+    ), "info with independent text override").toBeGreaterThanOrEqual(4.5);
+  });
+
   it("contains stable chat component tokens", () => {
     expect(component.chat).toMatchObject({
       userBubbleBackground: expect.any(String),

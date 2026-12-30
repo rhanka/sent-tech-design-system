@@ -1,4 +1,5 @@
 <script lang="ts">
+  import "./phone-actions.css";
   import { X } from "./lucide/index.js";
   import { enterModal } from "./modal-layer.js";
   import type { Snippet } from "svelte";
@@ -217,31 +218,5 @@
 
   @media (width < 600px) {
     .st-modal { box-sizing: border-box; }
-
-    :global(.st-modal__footer:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3)))) {
-      direction: ltr;
-      width: 100%;
-    }
-
-    :global(.st-modal__footer:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3))) > :is(button, a[href])) {
-      flex: 1 1 0;
-      min-width: 0;
-    }
-
-    :global(.st-modal__footer:has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3))) > :is(button, a[href])) {
-      box-sizing: border-box;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      height: 48px;
-      min-height: 44px;
-      max-height: 48px;
-      padding: 0 var(--st-spacing-2, 0.5rem);
-      text-align: center;
-      white-space: normal;
-      word-break: normal;
-      overflow-wrap: normal;
-      width: 100%;
-    }
   }
 </style>

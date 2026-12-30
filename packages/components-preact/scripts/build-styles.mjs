@@ -299,16 +299,19 @@ function dedent(block) {
 // Svelte's scoping and they live in `icon.css`, which the component imports.
 // A consumer's dev server then reads a real file rather than a virtual style
 // module. The baseline of such a component is that stylesheet.
-function importedStylesheets(source, dir) {
-  return [...source.matchAll(/import\s+"(\.\/[^"]+\.css)"/g)].map(([, imported]) =>
-    readFileSync(join(dir, imported), "utf8"),
-  );
+function importedStylesheets(source, dir, included) {
+  const paths = [...source.matchAll(/import\s+"(\.\/[^"]+\.css)"/g)].map(([, imported]) => join(dir, imported));
+  return paths.filter(path => {
+    if (included.has(path)) return false;
+    included.add(path);
+    return true;
+  }).map(path => readFileSync(path, "utf8"));
 }
 
-export function styleBlocks(source, file = "component.svelte", dir) {
+export function styleBlocks(source, file = "component.svelte", dir, included = new Set()) {
   const blocks = [...source.matchAll(STYLE_BLOCK)].map((match) => match[1]);
   // IconButton shares its button styles with diagram controls and imports the link rules separately.
-  const imported = dir === undefined ? [] : importedStylesheets(source, dir);
+  const imported = dir === undefined ? [] : importedStylesheets(source, dir, included);
   if (!blocks.length && !imported.length) {
     throw new Error(`${file}: no <style> block to compose from the Svelte baseline`);
   }
@@ -316,10 +319,11 @@ export function styleBlocks(source, file = "component.svelte", dir) {
 }
 
 export function composeStyles(svelteLibDir = defaultSvelteLibDir, baseline = coverage(exportedComponents(), svelteLibDir)) {
+  const included = new Set();
   const sections = baseline.map((name) => {
     const relative = `packages/components-svelte/src/lib/${name}.svelte`;
     const source = readFileSync(join(svelteLibDir, `${name}.svelte`), "utf8");
-    const css = styleBlocks(source, relative, svelteLibDir).join("\n\n");
+    const css = styleBlocks(source, relative, svelteLibDir, included).join("\n\n");
     return `/* --- ${name}: ${relative} --- */\n${css}`;
   });
   return `${HEADER}\n${sections.join("\n\n")}\n\n${PORT_RULES}`;

@@ -6,7 +6,7 @@ import "@sentropic/design-system-angular/styles.css";
 class Alignment {
   active = "";
   messages = [{ id: "1", content: "The session is ready." }];
-  readonly tones = ["neutral", "success", "warning", "error", "info"] as const;
+  readonly tones = ["neutral", "success", "warning", "error", "info", "brand"] as const;
   readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   readonly view = inject(ChangeDetectorRef);
 

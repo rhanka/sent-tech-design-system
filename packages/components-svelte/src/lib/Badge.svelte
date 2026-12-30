@@ -141,21 +141,21 @@
 
   .st-badge--success {
     background: var(--st-component-badge-successBackground, color-mix(in srgb, var(--st-semantic-feedback-success) 14%, white));
-    color: var(--st-component-badge-successText, color-mix(in srgb, var(--st-semantic-feedback-success) 44%, black));
+    color: var(--st-component-badge-successText, color-mix(in srgb, var(--st-semantic-feedback-success) 37%, black));
   }
 
   .st-badge--warning {
     background: var(--st-component-badge-warningBackground, color-mix(in srgb, var(--st-semantic-feedback-warning) 14%, white));
-    color: var(--st-component-badge-warningText, color-mix(in srgb, var(--st-semantic-feedback-warning) 44%, black));
+    color: var(--st-component-badge-warningText, color-mix(in srgb, var(--st-semantic-feedback-warning) 37%, black));
   }
 
   .st-badge--error {
     background: var(--st-component-badge-errorBackground, color-mix(in srgb, var(--st-semantic-feedback-error) 14%, white));
-    color: var(--st-component-badge-errorText, color-mix(in srgb, var(--st-semantic-feedback-error) 44%, black));
+    color: var(--st-component-badge-errorText, color-mix(in srgb, var(--st-semantic-feedback-error) 37%, black));
   }
 
   .st-badge--info {
     background: var(--st-component-badge-infoBackground, color-mix(in srgb, var(--st-semantic-feedback-info) 14%, white));
-    color: var(--st-component-badge-infoText, color-mix(in srgb, var(--st-semantic-feedback-info) 44%, black));
+    color: var(--st-component-badge-infoText, color-mix(in srgb, var(--st-semantic-feedback-info) 37%, black));
   }
 </style>

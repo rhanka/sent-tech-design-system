@@ -6639,11 +6639,15 @@ export function Toast({ tone = "info", title, message, actions, onClose, items, 
               <h2 className="st-toast__title">{item.title}</h2>
               {item.message ? <p className="st-toast__message">{item.message}</p> : null}
             </div>
-            {item.actions ? <div className="st-toast__actions">{item.actions}</div> : null}
-            {onDismiss ? (
-              <button type="button" onClick={() => onDismiss(item.id)} aria-label={resolvedDismissLabel(item.title)}>
-                {resolvedCloseLabel}
-              </button>
+            {item.actions || onDismiss ? (
+              <div className="st-toast__actions">
+                {item.actions}
+                {onDismiss ? (
+                  <button className="st-phone-action" type="button" onClick={() => onDismiss(item.id)} aria-label={resolvedDismissLabel(item.title)}>
+                    {resolvedCloseLabel}
+                  </button>
+                ) : null}
+              </div>
             ) : null}
           </section>
         ))}
@@ -6657,8 +6661,14 @@ export function Toast({ tone = "info", title, message, actions, onClose, items, 
         <h2 className="st-toast__title">{title}</h2>
         {message ? <p className="st-toast__message">{message}</p> : children}
       </div>
-      {actions ? <div className="st-toast__actions">{actions}</div> : null}
-      {onClose ? <button type="button" onClick={onClose}>{resolvedCloseLabel}</button> : null}
+      {actions || onClose ? (
+        <div className="st-toast__actions">
+          {actions}
+          {onClose ? (
+            <button className="st-phone-action" type="button" onClick={onClose}>{resolvedCloseLabel}</button>
+          ) : null}
+        </div>
+      ) : null}
     </section>
   );
 }

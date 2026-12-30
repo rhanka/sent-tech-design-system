@@ -402,6 +402,12 @@
     font-size: var(--st-component-badge-sm-fontSize, 0.6875rem);
   }
 
+.st-badge--brand {
+  --st-component-icon-color: currentColor;
+  background: var(--st-component-badge-brandBackground, var(--st-semantic-action-primary));
+  color: var(--st-component-badge-brandText, var(--st-semantic-action-primaryText, #ffffff));
+}
+
   .st-badge--neutral {
     background: var(--st-component-badge-neutralBackground, var(--st-semantic-surface-subtle));
     color: var(--st-component-badge-neutralText, var(--st-semantic-text-secondary));
@@ -409,22 +415,22 @@
 
   .st-badge--success {
     background: var(--st-component-badge-successBackground, color-mix(in srgb, var(--st-semantic-feedback-success) 14%, white));
-    color: var(--st-component-badge-successText, color-mix(in srgb, var(--st-semantic-feedback-success) 44%, black));
+    color: var(--st-component-badge-successText, color-mix(in srgb, var(--st-semantic-feedback-success) 37%, black));
   }
 
   .st-badge--warning {
     background: var(--st-component-badge-warningBackground, color-mix(in srgb, var(--st-semantic-feedback-warning) 14%, white));
-    color: var(--st-component-badge-warningText, color-mix(in srgb, var(--st-semantic-feedback-warning) 44%, black));
+    color: var(--st-component-badge-warningText, color-mix(in srgb, var(--st-semantic-feedback-warning) 37%, black));
   }
 
   .st-badge--error {
     background: var(--st-component-badge-errorBackground, color-mix(in srgb, var(--st-semantic-feedback-error) 14%, white));
-    color: var(--st-component-badge-errorText, color-mix(in srgb, var(--st-semantic-feedback-error) 44%, black));
+    color: var(--st-component-badge-errorText, color-mix(in srgb, var(--st-semantic-feedback-error) 37%, black));
   }
 
   .st-badge--info {
     background: var(--st-component-badge-infoBackground, color-mix(in srgb, var(--st-semantic-feedback-info) 14%, white));
-    color: var(--st-component-badge-infoText, color-mix(in srgb, var(--st-semantic-feedback-info) 44%, black));
+    color: var(--st-component-badge-infoText, color-mix(in srgb, var(--st-semantic-feedback-info) 37%, black));
   }
 
 .st-barChart {
@@ -1163,7 +1169,6 @@
       scroll-behavior: auto;
     }
   }
-
 
   .st-chatThread:focus-visible,
   .st-chatThread[data-st-chat-focus="keyboard"]:focus {
@@ -4354,7 +4359,6 @@
     font-size: 1rem;
   }
 
-
   .st-multiSelect__trigger {
     align-items: center;
     background: var(--st-component-control-anatomy-field-fillBg, var(--st-component-control-background, var(--st-semantic-surface-default)));
@@ -7455,7 +7459,6 @@
     width: 0.3125rem;
   }
 
-
 .st-visually-hidden {
   border: 0;
   clip: rect(0 0 0 0);
@@ -7596,7 +7599,6 @@
     width: min(100%, 32rem);
   }
 
-
   .st-notification__content {
     display: grid;
     gap: 0.25rem;
@@ -7724,7 +7726,6 @@
   grid-template-columns: 1fr auto;
   gap: 0.5rem;
 }
-
 
 /* ==========================================================================
    Layout system (Flex / Stack / Inline / Container / Row / Col / Hidden /
@@ -13258,7 +13259,6 @@
     }
   }
 
-
 /* DivergentBarChart */
 .st-divergentBarChart {
     color: var(--st-component-divergentBarChart-labelColor, var(--st-semantic-text-secondary));
@@ -13380,7 +13380,6 @@
       transition: none;
     }
   }
-
 
 /* ── ChordDiagram ── */
 .st-chordDiagram {
@@ -15596,7 +15595,6 @@
 
 .st-vennChart__tooltipLabel { font-weight: 600; }
 .st-vennChart__tooltipValue { opacity: 0.85; }
-
 
 /* ---------------------------------------------------------------------------
    ConfigItemCard — carte d'item de configuration (agents, workflows, gabarits)
@@ -18529,7 +18527,6 @@
 .st-priorityMatrix__labelBox { fill: var(--st-semantic-surface-default); stroke: var(--st-semantic-border-subtle); stroke-width: 1; }
 .st-priorityMatrix__labelText { fill: var(--st-semantic-text-primary); font-size: 0.6875rem; }
 
-
 /* Diagram scene and card styles; geometry comes from diagram-canvas. */
 
   .st-diagramSceneFigure-flowNavigator { display: flex; align-items: center; gap: var(--st-spacing-2); grid-column: 1 / -1; }
@@ -18702,7 +18699,6 @@
     white-space: nowrap;
   }
 
-
   .st-diagramCard {
     width: var(--st-component-diagramCard-width, 460px);
     height: var(--st-component-diagramCard-height, 200px);
@@ -18811,7 +18807,6 @@
     word-break: normal;
   }
 
-
   .st-diagramCardHeader {
     display: flex;
     align-items: center;
@@ -18861,7 +18856,6 @@
        (hrpn folded-card placement), not vertically centred. */
     align-self: flex-start;
   }
-
 
   /* The positioning wrapper, present in collapsed AND expanded states:
      folding never moves the occurrence (second review, blocking). */
@@ -18957,7 +18951,6 @@
     word-break: normal;
   }
 
-
   .st-diagramZoneHeader {
     display: flex;
     flex-direction: column;
@@ -18983,7 +18976,6 @@
     overflow-wrap: normal;
     word-break: normal;
   }
-
 
 /* AgentRow — compact pane agent row (mirrors the Svelte host). */
 /* The host theme supplies the inherited color-scheme. */
@@ -20194,10 +20186,9 @@ html[data-st-host-pending] .st-header:not(.st-header--preserve),
 }
 
 .st-confirm-dialog__actions {
-  direction: ltr;
-  display: grid;
+  display: flex;
   gap: var(--st-spacing-2, 0.5rem);
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-content: center;
 }
 
 .st-confirm-dialog button[aria-disabled="true"] {
@@ -20210,7 +20201,6 @@ html[data-st-host-pending] .st-header:not(.st-header--preserve),
   min-height: 44px;
   min-width: 44px;
   text-transform: none;
-  width: 100%;
 }
 
   .st-modal--start {
@@ -20246,28 +20236,6 @@ html[data-st-host-pending] .st-header:not(.st-header--preserve),
     justify-content: center;
   }
 
-  @media (width < 600px) {
-    .st-confirm-dialog__actions .st-button {
-      height: 48px;
-      max-height: 48px;
-      padding: 0 var(--st-spacing-2, 0.5rem);
-      white-space: normal;
-      word-break: normal;
-      overflow-wrap: normal;
-    }
-  }
-
-  @media (width >= 600px) {
-    .st-confirm-dialog__actions {
-      display: flex;
-      justify-content: center;
-    }
-
-    .st-confirm-dialog__actions .st-button {
-      width: auto;
-    }
-  }
-
 @media (width < 600px) {
   .st-modal { box-sizing: border-box; }
 
@@ -20284,64 +20252,55 @@ html[data-st-host-pending] .st-header:not(.st-header--preserve),
     width: 44px;
     height: 44px;
   }
-
-  :is(
-    .st-empty-state__action,
-    .st-alert__actions,
-    .st-toast__actions,
-    .st-notification__actions,
-    .st-modal__footer
-  ):has(> :is(button, a[href]):first-child):not(:has(> :nth-child(3))) {
-    direction: ltr;
-    width: 100%;
-
-    & > :is(button, a[href]) {
-      flex: 1 1 0;
-      min-width: 0;
-    }
-
-    & > :is(button, a[href]) {
-      box-sizing: border-box;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      height: 48px;
-      min-height: 44px;
-      max-height: 48px;
-      padding: 0 var(--st-spacing-2, 0.5rem);
-      text-align: center;
-      white-space: normal;
-      word-break: normal;
-      overflow-wrap: normal;
-      width: 100%;
-    }
-  }
-}
-
-:where(.st-toast > button) {
-  justify-self: center;
-}
-
-@media (width < 600px) {
-  .st-toast > button {
-    box-sizing: border-box;
-    height: 48px;
-    width: 100%;
-  }
-}
-
-@media (width < 600px) {
-  .st-toast:has(> button):has(> .st-toast__actions > :is(button, a[href]):only-child) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--st-spacing-2, 0.5rem);
-  }
-
-  .st-toast:has(> button):has(> .st-toast__actions > :is(button, a[href]):only-child) > .st-toast__content {
-    grid-column: 1 / -1;
-  }
 }
 
 .st-diagramTools__refusal,
 .st-diagramSceneFigure-refused {
   text-align: center;
+}
+
+.st-confirm-dialog__actions:dir(rtl) {
+  flex-direction: row-reverse;
+}
+
+@media (width < 600px) {
+  :is(.st-empty-state__action, .st-alert__actions, .st-toast__actions, .st-notification__actions,
+    .st-modal__footer, .st-confirm-dialog__actions, .st-phone-actions):has(> :is(.st-button, .st-phone-action)):not(
+      :has(> :not(:is(.st-button, .st-phone-action)), > :nth-child(3 of :is(.st-button, .st-phone-action)))
+    ) {
+    align-items: flex-start;
+    display: flex;
+    flex-flow: row nowrap;
+    gap: var(--st-spacing-2, 0.5rem);
+    justify-content: safe flex-start;
+    min-inline-size: 0;
+    overflow-x: auto;
+    width: 100%;
+
+    &:dir(rtl) {
+      flex-direction: row-reverse;
+    }
+
+    & > :is(.st-button, .st-phone-action) {
+      flex: 1 0 44px;
+      min-inline-size: min-content;
+      align-items: center;
+      box-sizing: border-box;
+      display: inline-flex;
+      height: auto;
+      justify-content: center;
+      min-height: 48px;
+      padding: 0.25rem var(--st-spacing-2, 0.5rem);
+      text-align: center;
+      white-space: normal;
+      word-break: normal;
+      overflow-wrap: normal;
+      hyphens: none;
+    }
+
+    /* The scroll container clips an outline drawn outside the button. */
+    & > :is(.st-button, .st-phone-action):focus-visible {
+      outline-offset: calc(-1 * var(--st-focus-width, 2px));
+    }
+  }
 }

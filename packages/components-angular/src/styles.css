@@ -402,6 +402,12 @@
     font-size: var(--st-component-badge-sm-fontSize, 0.6875rem);
   }
 
+.st-badge--brand {
+  --st-component-icon-color: currentColor;
+  background: var(--st-component-badge-brandBackground, var(--st-semantic-action-primary));
+  color: var(--st-component-badge-brandText, var(--st-semantic-action-primaryText, #ffffff));
+}
+
   .st-badge--neutral {
     background: var(--st-component-badge-neutralBackground, var(--st-semantic-surface-subtle));
     color: var(--st-component-badge-neutralText, var(--st-semantic-text-secondary));
@@ -409,22 +415,22 @@
 
   .st-badge--success {
     background: var(--st-component-badge-successBackground, color-mix(in srgb, var(--st-semantic-feedback-success) 14%, white));
-    color: var(--st-component-badge-successText, color-mix(in srgb, var(--st-semantic-feedback-success) 44%, black));
+    color: var(--st-component-badge-successText, color-mix(in srgb, var(--st-semantic-feedback-success) 37%, black));
   }
 
   .st-badge--warning {
     background: var(--st-component-badge-warningBackground, color-mix(in srgb, var(--st-semantic-feedback-warning) 14%, white));
-    color: var(--st-component-badge-warningText, color-mix(in srgb, var(--st-semantic-feedback-warning) 44%, black));
+    color: var(--st-component-badge-warningText, color-mix(in srgb, var(--st-semantic-feedback-warning) 37%, black));
   }
 
   .st-badge--error {
     background: var(--st-component-badge-errorBackground, color-mix(in srgb, var(--st-semantic-feedback-error) 14%, white));
-    color: var(--st-component-badge-errorText, color-mix(in srgb, var(--st-semantic-feedback-error) 44%, black));
+    color: var(--st-component-badge-errorText, color-mix(in srgb, var(--st-semantic-feedback-error) 37%, black));
   }
 
   .st-badge--info {
     background: var(--st-component-badge-infoBackground, color-mix(in srgb, var(--st-semantic-feedback-info) 14%, white));
-    color: var(--st-component-badge-infoText, color-mix(in srgb, var(--st-semantic-feedback-info) 44%, black));
+    color: var(--st-component-badge-infoText, color-mix(in srgb, var(--st-semantic-feedback-info) 37%, black));
   }
 
 .st-barChart {
@@ -1163,7 +1169,6 @@
       scroll-behavior: auto;
     }
   }
-
 
   .st-chatThread:focus-visible,
   .st-chatThread[data-st-chat-focus="keyboard"]:focus {
@@ -4396,7 +4401,6 @@ a.st-iconButton {
     font-size: 1rem;
   }
 
-
   .st-multiSelect__trigger {
     align-items: center;
     background: var(--st-component-control-anatomy-field-fillBg, var(--st-component-control-background, var(--st-semantic-surface-default)));
@@ -7481,7 +7485,6 @@ a.st-iconButton {
     width: 0.3125rem;
   }
 
-
 .st-visually-hidden {
   border: 0;
   clip: rect(0 0 0 0);
@@ -7622,7 +7625,6 @@ a.st-iconButton {
     width: min(100%, 32rem);
   }
 
-
   .st-notification__content {
     display: grid;
     gap: 0.25rem;
@@ -7750,7 +7752,6 @@ a.st-iconButton {
   grid-template-columns: 1fr auto;
   gap: 0.5rem;
 }
-
 
 /* ==========================================================================
    Layout system (Flex / Stack / Inline / Container / Row / Col / Hidden /
@@ -13284,7 +13285,6 @@ a.st-iconButton {
     }
   }
 
-
 /* DivergentBarChart */
 .st-divergentBarChart {
     color: var(--st-component-divergentBarChart-labelColor, var(--st-semantic-text-secondary));
@@ -13406,7 +13406,6 @@ a.st-iconButton {
       transition: none;
     }
   }
-
 
 /* ── ChordDiagram ── */
 .st-chordDiagram {
@@ -15622,7 +15621,6 @@ a.st-iconButton {
 
 .st-vennChart__tooltipLabel { font-weight: 600; }
 .st-vennChart__tooltipValue { opacity: 0.85; }
-
 
 /* ---------------------------------------------------------------------------
    ConfigItemCard — carte d'item de configuration (agents, workflows, gabarits)
@@ -19415,10 +19413,9 @@ html[data-st-host-pending] .st-header:not(.st-header--preserve),
 }
 
 .st-confirm-dialog__actions {
-  direction: ltr;
-  display: grid;
+  display: flex;
   gap: var(--st-spacing-2, 0.5rem);
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-content: center;
 }
 
 .st-confirm-dialog button[aria-disabled="true"] {
@@ -19431,7 +19428,6 @@ html[data-st-host-pending] .st-header:not(.st-header--preserve),
   min-height: 44px;
   min-width: 44px;
   text-transform: none;
-  width: 100%;
 }
 
   .st-modal--start {
@@ -19467,28 +19463,6 @@ html[data-st-host-pending] .st-header:not(.st-header--preserve),
     justify-content: center;
   }
 
-  @media (width < 600px) {
-    .st-confirm-dialog__actions .st-button {
-      height: 48px;
-      max-height: 48px;
-      padding: 0 var(--st-spacing-2, 0.5rem);
-      white-space: normal;
-      word-break: normal;
-      overflow-wrap: normal;
-    }
-  }
-
-  @media (width >= 600px) {
-    .st-confirm-dialog__actions {
-      display: flex;
-      justify-content: center;
-    }
-
-    .st-confirm-dialog__actions .st-button {
-      width: auto;
-    }
-  }
-
 .st-alert__actions > [slot="actions"]:not(st-button, button, a[href]),
 .st-toast__actions > [slot="actions"]:not(st-button, button, a[href]),
 .st-notification__actions > [slot="actions"]:not(st-button, button, a[href]),
@@ -19518,41 +19492,6 @@ html[data-st-host-pending] .st-header:not(.st-header--preserve),
     width: 44px;
     height: 44px;
   }
-
-  :is(
-    .st-empty-state__action,
-    .st-alert__actions,
-    .st-toast__actions,
-    .st-notification__actions,
-    .st-modal__footer,
-    :is(.st-alert__actions, .st-toast__actions, .st-notification__actions, .st-modal__footer)
-      > [slot]:not(st-button, button, a[href])
-  ):has(> :is(button, a[href], st-button):first-child):not(:has(> :nth-child(3))) {
-    direction: ltr;
-    width: 100%;
-
-    & > :is(button, a[href], st-button) {
-      flex: 1 1 0;
-      min-width: 0;
-    }
-
-    & > :is(button, a[href]),
-    & > st-button > button {
-      box-sizing: border-box;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      height: 48px;
-      min-height: 44px;
-      max-height: 48px;
-      padding: 0 var(--st-spacing-2, 0.5rem);
-      text-align: center;
-      white-space: normal;
-      word-break: normal;
-      overflow-wrap: normal;
-      width: 100%;
-    }
-  }
 }
 
 .st-diagramTools__refusal,
@@ -19564,4 +19503,60 @@ html[data-st-host-pending] .st-header:not(.st-header--preserve),
 
 .st-modal--start .st-modal__footer > [slot="footer"]:not(st-button, button, a[href]) {
   justify-content: flex-start;
+}
+
+.st-confirm-dialog__actions:dir(rtl) {
+  flex-direction: row-reverse;
+}
+
+@media (width < 600px) {
+  :is(.st-empty-state__action, .st-alert__actions, .st-toast__actions,
+    .st-notification__actions, .st-modal__footer, .st-confirm-dialog__actions, .st-phone-actions,
+    :is(.st-alert__actions, .st-toast__actions, .st-notification__actions, .st-modal__footer)
+      > [slot]:not(st-button, button, a[href])):has(> :is(.st-button, .st-phone-action, st-button:has(> .st-button))):not(
+      :has(> :not(:is(.st-button, .st-phone-action, st-button:has(> .st-button))), > :nth-child(3 of :is(.st-button, .st-phone-action, st-button:has(> .st-button))))
+    ) {
+    align-items: flex-start;
+    display: flex;
+    flex-flow: row nowrap;
+    gap: var(--st-spacing-2, 0.5rem);
+    justify-content: safe flex-start;
+    min-inline-size: 0;
+    overflow-x: auto;
+    width: 100%;
+
+    &:dir(rtl) {
+      flex-direction: row-reverse;
+    }
+
+    & > :is(.st-button, .st-phone-action, st-button:has(> .st-button)) {
+      flex: 1 0 44px;
+      min-inline-size: min-content;
+    }
+
+    & > :is(.st-button, .st-phone-action, st-button:has(> .st-button)):not(st-button),
+    & > st-button > button.st-button {
+      align-items: center;
+      box-sizing: border-box;
+      display: inline-flex;
+      height: auto;
+      justify-content: center;
+      min-height: 48px;
+      padding: 0.25rem var(--st-spacing-2, 0.5rem);
+      text-align: center;
+      white-space: normal;
+      word-break: normal;
+      overflow-wrap: normal;
+      hyphens: none;
+    }
+
+    & > :is(.st-button, .st-phone-action):not(st-button):focus-visible,
+    & > st-button > button.st-button:focus-visible {
+      outline-offset: calc(-1 * var(--st-focus-width, 2px));
+    }
+
+    & > st-button > button.st-button {
+      width: 100%;
+    }
+  }
 }

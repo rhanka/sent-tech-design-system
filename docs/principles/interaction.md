@@ -13,7 +13,9 @@ Center the title, text, and action group in questions, messages, empty states, a
 
 For a Modal that presents a message, set `alignment="center"`. Set `alignment="start"` to align the text and actions in forms and settings. Omitting `alignment` preserves the existing Modal layout. Supply the action buttons in the footer. ConfirmDialog applies the message layout itself.
 
-Below 600 px, one action fills the available width. Place two actions in source order with the positive action first and the negative action second. They share one row and have equal widths and 44–48 px targets. Let labels wrap at word boundaries. Keep the full label visible and check localized labels at 320 px.
+Below 600 px, one action fills the available width. Place two actions in source order with the positive action first and the negative action second. The buttons share a single row with the positive action on the physical left, including in right-to-left languages. Library buttons carry the action class. For a custom control, put `st-phone-action` on the rendered button or link. Use `st-phone-actions` on a dedicated wrapper for a pair inside mixed slot content.
+
+Phone actions start at 48 px tall and can grow when labels wrap. Keep each word whole and keep the button’s font size and reading direction. Actions share the available width equally when their labels fit. A word wider than its share gives that button its minimum content width, and the row can scroll horizontally if needed. Check localized labels at 320 px.
 
 ## Focus after chat updates
 

@@ -61,5 +61,5 @@
     justify-self: stretch;
     min-width: 0;
   }
-  .st-dossierDiagram__refusal { text-align: center; }
+  .st-dossierDiagram__refusal { justify-self: stretch; text-align: center; }
 </style>
