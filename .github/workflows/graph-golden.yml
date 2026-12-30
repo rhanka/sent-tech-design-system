@@ -61,6 +61,7 @@ jobs:
           install-dependencies: true
 
       - run: npm ci
+      - run: npm run build -w @sentropic/design-system-citation-core
 
       # test:golden:webgl = golden:build (tsup JS bundle the harness page
       # imports) -> golden:webgl:preflight (hard-fails when the SwiftShader

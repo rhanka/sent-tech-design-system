@@ -88,6 +88,7 @@ tscBuild(join(repo, "packages", "tokens"));
 tscBuild(join(repo, "packages", "themes"));
 // The Preact project also type-checks the optional Studio entry. Its Graph
 // subpaths need tsup declarations even though the kit only bundles core controls.
+execFileSync("npm", ["run", "build", "-w", "@sentropic/design-system-citation-core"], { cwd: repo, stdio: "inherit" });
 execFileSync("npm", ["run", "build", "-w", "@sentropic/graph"], { cwd: repo, stdio: "inherit" });
 // Its diagram figure types against Diagram Canvas, which builds on Diagram Core.
 tscBuild(join(repo, "packages", "diagram-core"));
