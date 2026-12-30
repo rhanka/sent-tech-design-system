@@ -48,7 +48,7 @@ function subject(card: Card): Subject {
   const document = own.document ?? {
     entities: { [id]: { id, profile: "archimate@2", type, attributes: {
       name: { kind: "text", value: card.title }, ...(card.type === "choice" ? { operator: { kind: "enum", value: "or" } } : {}), ...(own.layer ? { layer: { kind: "enum", value: own.layer } } : {}),
-    } } }, relations: {},
+    } } }, relations: {}, typeDefinitions: {},
   };
   const semantic = document as import("@sentropic/diagram-core").SemanticDocument;
   const entity = semantic.entities[id]!;

@@ -107,6 +107,8 @@ jobs:
           chrome-version: stable
           install-dependencies: true
       - run: npm ci
+      - name: Diagram View notation and fold regression
+        run: node --experimental-transform-types --test scripts/diagram-view/outside-profile.test.mjs
       - name: Build diagram dependencies
         run: node scripts/ensure-theme-dists.mjs --workspaces="@sentropic/design-system-svelte,@sentropic/design-system-vue,@sentropic/design-system-preact,@sentropic/design-system-react,@sentropic/design-system-angular"
       - name: Diagram first paint (real DOM cases, no skips)
