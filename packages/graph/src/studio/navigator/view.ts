@@ -72,6 +72,7 @@ export interface ViewModel {
   words: NavigatorWords;
   status: ReadonlyMap<string, RequestStatus>;
   changed: boolean;
+  resultPending?: boolean;
   review: ReadonlyMap<number, Count>;
   pageIndex: number;
   groups: ReadonlyMap<string, GroupPage>;
@@ -185,10 +186,10 @@ export function buildNavigatorView(model: ViewModel): NavigatorWidget[] {
   function searchResults(content: Extract<NavigatorContent, { screen: "search" }>): NavigatorWidget[] {
     const review = content.place.review === undefined ? undefined : config.toReview?.[content.place.review];
     const label = review ? text(review.label) : word("results");
-    return [title(label), ...path(label), ...resultCount(content.page), {
+    return [title(label), ...path(label), ...(model.resultPending ? [] : [...resultCount(content.page), {
       kind: "table", label, columns: [{ label: word("name") }, { label: word("type") }],
       rows: content.page.items.map(head => ({ cells: [[open(head)], identities(head)] })),
-    }, ...pages(content.page)];
+    }, ...pages(content.page)])];
   }
 
   function fieldValue(value: FieldValue | null): NavigatorWidget[] {
@@ -225,7 +226,7 @@ export function buildNavigatorView(model: ViewModel): NavigatorWidget[] {
           ...columns.filter(id => id !== "state" && id !== "name" && start?.can.filters.includes(id))
             .map(id => ({ id, label: fieldLabel(id) }))],
       },
-      ...resultCount(content.page), {
+      ...(model.resultPending ? [] : [...resultCount(content.page), {
         kind: "table", label, columns: [
           makeColumn("name", word("name")), ...columns.map(id => makeColumn(id, id === "state" ? word("state") : fieldLabel(id))),
         ],
@@ -233,7 +234,7 @@ export function buildNavigatorView(model: ViewModel): NavigatorWidget[] {
           cells: [[open(row.head), ...(row.head.hint ? [prose(text(row.head.hint))] : [])],
             ...columns.map(id => id === "state" ? [badge(row.head.state)] : fieldCell(row.cells[id]))],
         })),
-      }, ...pages(content.page),
+      }, ...pages(content.page)]),
     ];
   }
 
@@ -364,9 +365,8 @@ export function buildNavigatorView(model: ViewModel): NavigatorWidget[] {
     const hidden = model.groups.get(hiddenSlot);
     const filtered = asked.state !== undefined || asked.text !== undefined;
     const activePage = visible?.key === JSON.stringify(asked) ? visible.page : undefined;
-    const shown = activePage?.items ?? visible?.page.items ?? group.first;
-    const total = activePage?.total ?? (choice.open ? visible?.page.total : undefined)
-      ?? (asked.state ? group.byState[asked.state] ?? 0 : group.count);
+    const shown = activePage?.items ?? (filtered ? [] : group.first);
+    const total = activePage?.total ?? (asked.text ? undefined : asked.state ? group.byState[asked.state] ?? 0 : group.count);
     const children: NavigatorWidget[] = [];
     if (choice.open) {
       if (group.count > 50) children.push({
@@ -388,7 +388,7 @@ export function buildNavigatorView(model: ViewModel): NavigatorWidget[] {
       directionLabel: word(group.direction === "out" ? "outgoing" : "incoming"),
       otherType: group.otherType ? typeLabel(group.otherType) : undefined,
       otherTypeSign: group.otherType ? typeConfig(group.otherType)?.sign : undefined,
-      count: itemCount(total, "link"), objects: group.objects === undefined
+      count: total === undefined ? word("unknown") : itemCount(total, "link"), objects: group.objects === undefined
         ? undefined : `${filtered ? `${word("all")}: ` : ""}${itemCount(group.objects, "object")}`,
       rejected: group.hidden ? `${count(group.hidden)} ${word("rejected")}` : undefined,
       states: states.map(state => ({ mark: mark(state), count: count(group.byState[state] ?? 0) })),

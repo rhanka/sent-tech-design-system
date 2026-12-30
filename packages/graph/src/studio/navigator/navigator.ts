@@ -58,10 +58,11 @@ export function createStudioNavigator<Capability>(initial: StudioNavigatorProps<
   let sequence = 0;
   let focus: NavigatorSnapshot["focus"];
   let clipboard: NavigatorSnapshot["clipboard"];
-  let pendingFocus = false;
+  let pendingFocus = state.place.scroll > 0;
+  let focusReady = false;
+  const restoringGroups = new Set<string>();
   let pendingObjectIntent: string | undefined;
   let pageIndex = 0;
-  let cursors: (string | undefined)[] = [undefined];
   const listeners = new Set<(snapshot: NavigatorSnapshot) => void>();
   const groups = new Map<string, GroupPage>();
   const evidence = new Map<string, OpenPassage>();
@@ -82,6 +83,8 @@ export function createStudioNavigator<Capability>(initial: StudioNavigatorProps<
       state: structuredClone(state), focus, clipboard,
       widgets: buildNavigatorView({
         start: revision, state, path: contentPath, content, config: props.config, words, status: requests.statuses,
+        resultPending: (state.place.screen === "table" || state.place.screen === "search")
+          && state.place.screen === content?.screen && !displayedPlace(),
         changed, review, pageIndex, groups, evidence, can: props.can, sourceSlot: props.renderSource !== undefined,
         objectName: id => records.peek(id)?.head.name,
       }),
@@ -89,6 +92,11 @@ export function createStudioNavigator<Capability>(initial: StudioNavigatorProps<
   }
 
   function notify() {
+    if (pendingFocus && focusReady && !changed && [...restoringGroups].every(slot => !requests.busy(slot))) {
+      focus = { target: "title", sequence: ++sequence, scroll: state.place.scroll };
+      pendingFocus = false;
+      restoringGroups.clear();
+    }
     if (destroyed || !listeners.size) return;
     const frame = snapshot();
     for (const listener of listeners) listener(frame);
@@ -108,6 +116,18 @@ export function createStudioNavigator<Capability>(initial: StudioNavigatorProps<
 
   function emit(event: NavigatorIntent) {
     props.onIntent?.(event, structuredClone(state));
+  }
+
+  function displayedPlace() {
+    const place = state.place;
+    if (content?.screen !== place.screen) return false;
+    if (content.screen === "entry") return true;
+    if (content.screen === "object") return place.screen === "object" && content.record.head.id === place.id;
+    if (content.screen === "table" && place.screen === "table") {
+      return JSON.stringify(tableQuery(content.place)) === JSON.stringify(tableQuery(place));
+    }
+    return content.screen === "search" && place.screen === "search"
+      && JSON.stringify(searchQuery(content.place)) === JSON.stringify(searchQuery(place));
   }
 
   function currentRecord() {
@@ -132,7 +152,16 @@ export function createStudioNavigator<Capability>(initial: StudioNavigatorProps<
         pages.clear();
         review.clear();
         pageIndex = 0;
-        cursors = [undefined];
+        cancelDetails();
+        content = undefined;
+        contentPath = [];
+        groups.clear();
+        evidence.clear();
+        pendingFocus = true;
+        focusReady = false;
+        if (state.place.screen === "table" || state.place.screen === "search") {
+          state = { ...state, place: { ...state.place, pagination: undefined } };
+        }
       }
       changed = false;
       revision = start;
@@ -144,6 +173,7 @@ export function createStudioNavigator<Capability>(initial: StudioNavigatorProps<
   }
 
   function cancelDetails() {
+    restoringGroups.clear();
     for (const slot of groupRequests) requests.cancel(slot);
     for (const slot of evidenceRequests) requests.cancel(slot);
     requests.cancel("copy");
@@ -155,11 +185,14 @@ export function createStudioNavigator<Capability>(initial: StudioNavigatorProps<
     if (next === state) return;
     cancelDetails();
     if (state.place.screen !== "entry") requests.cancel(state.place.screen);
+    else for (const index of (props.config.toReview ?? []).keys()) {
+      requests.cancel(JSON.stringify(["review", index]));
+    }
     state = next;
     pendingFocus = focusTitle;
+    focusReady = false;
     pendingObjectIntent = objectIntent;
     pageIndex = 0;
-    cursors = [undefined];
     publishState();
     if (!changed) loadScreen();
     notify();
@@ -169,10 +202,7 @@ export function createStudioNavigator<Capability>(initial: StudioNavigatorProps<
     const wasObject = content?.screen === "object";
     content = next;
     contentPath = state.path;
-    if (pendingFocus) {
-      focus = { target: "title", sequence: ++sequence, scroll: state.place.scroll };
-      pendingFocus = false;
-    }
+    focusReady = true;
     if (next.screen === "object") {
       groups.clear();
       evidence.clear();
@@ -183,6 +213,10 @@ export function createStudioNavigator<Capability>(initial: StudioNavigatorProps<
       for (const group of next.record.groups) {
         const choice = groupChoice(next.place, group);
         if (!choice.open) continue;
+        if (pendingFocus && next.place.scroll > 0) {
+          restoringGroups.add(groupSlot(group.id));
+          if (next.place.rejected && group.hidden) restoringGroups.add(groupSlot(group.id, true));
+        }
         loadGroup(next.place, next.record, group, undefined, false, choice.shown ?? 0);
         loadGroup(next.place, next.record, group, true, false, choice.rejectedShown ?? 0);
       }
@@ -212,7 +246,7 @@ export function createStudioNavigator<Capability>(initial: StudioNavigatorProps<
     return { type: place.type, columns: type?.columns ?? [], sort: place.sort, filters };
   }
 
-  function loadScreen(index = 0, after?: string) {
+  function loadScreen(page?: { index: number; after: string[] }) {
     if (!mounted || !revision || changed) return;
     const place = state.place;
     const version = revision.version;
@@ -229,7 +263,9 @@ export function createStudioNavigator<Capability>(initial: StudioNavigatorProps<
       }
       requests.run("object", async signal => {
         const record = sameVersion(await source.read(place.id, signal), version);
-        if (record.head.id !== place.id) throw new StudioDataError("invalid");
+        if (record.head.id !== place.id || record.groups.some(group => group.first.length > groupPreview)) {
+          throw new StudioDataError("invalid");
+        }
         return record;
       }, record => {
         records.set(place.id, record);
@@ -237,16 +273,21 @@ export function createStudioNavigator<Capability>(initial: StudioNavigatorProps<
       });
       return;
     }
+    const afters = page?.after ?? (place.pagination?.version === version ? place.pagination.after : []);
+    const index = page?.index ?? afters.length;
+    const after = index > 0 ? afters[index - 1] : undefined;
     const query = place.screen === "search" ? searchQuery(place) : tableQuery(place);
     const key = JSON.stringify([place.screen, query, after, pageSize]);
     const cached = pages.get(key) as Page<ObjectHead> | Page<Row> | undefined;
-    const pagePlace = place;
     function show(page: Page<ObjectHead> | Page<Row>) {
       pageIndex = index;
-      cursors[index] = after;
-      cursors.length = index + 1;
-      if (pagePlace.screen === "search") accept({ screen: "search", place: pagePlace, page: page as Page<ObjectHead> });
-      else accept({ screen: "table", place: pagePlace, page: page as Page<Row> });
+      const pagination = index ? { version, after: afters.slice(0, index) } : undefined;
+      const prior = state.place;
+      const nextPlace = { ...place, pagination, scroll: prior.scroll };
+      state = { ...state, place: nextPlace };
+      if (nextPlace.screen === "search") accept({ screen: "search", place: nextPlace, page: page as Page<ObjectHead> });
+      else accept({ screen: "table", place: nextPlace, page: page as Page<Row> });
+      if (place.pagination?.after.length !== pagination?.after.length) publishState();
     }
     if (cached) {
       requests.cancel(place.screen);
@@ -322,8 +363,6 @@ export function createStudioNavigator<Capability>(initial: StudioNavigatorProps<
       syncGroupPassages(group);
       if (restore && items.length < restore && page.next) {
         loadGroup(place, record, group, hidden, true, restore);
-      } else if (restore && state.place.scroll > 0) {
-        focus = { target: "title", sequence: ++sequence, scroll: state.place.scroll };
       } else if (more && !restore && state.place.screen === "object") {
         const choice = { ...groupChoice(state.place, group), [hidden ? "rejectedShown" : "shown"]: items.length };
         replacePlace({ ...state.place, groups: [...state.place.groups.filter(item => item.id !== group.id), choice] });
@@ -352,7 +391,9 @@ export function createStudioNavigator<Capability>(initial: StudioNavigatorProps<
     const { place } = current;
     const refs = place.passages.filter(ref => ref.group === group.id);
     if (!refs.length) return;
-    const visible = groups.get(groupSlot(group.id))?.page.items ?? group.first;
+    const query = groupQuestion(place, group.id);
+    const active = groups.get(groupSlot(group.id));
+    const visible = active?.key === JSON.stringify(query) ? active.page.items : query.state || query.text ? [] : group.first;
     const hiddenPage = groups.get(groupSlot(group.id, true));
     const hidden = place.rejected && hiddenPage?.key === JSON.stringify(groupQuestion(place, group.id, true))
       ? hiddenPage.page.items : [];
@@ -429,7 +470,12 @@ export function createStudioNavigator<Capability>(initial: StudioNavigatorProps<
     const label = stateMark(link.state, props.config, words).label;
     const target = link.value ? [link.value.name] : link.others?.flatMap(other => other.value ? [other.value.name] : []) ?? [];
     const source = props.dataSource;
-    requests.run("copy", async signal => ids.length ? source.evidence(ids, signal) : [], passages => {
+    requests.run("copy", async signal => {
+      const items = ids.length ? await source.evidence(ids, signal) : [];
+      const returned = new Set(items.map(item => item.id));
+      if (items.length !== ids.length || ids.some(id => !returned.has(id))) throw new StudioDataError("invalid");
+      return items;
+    }, passages => {
       const places = passages.length ? [...new Set(passages.map(item => evidenceWords({ evidence: item }, words).place))]
         : [words.word("noPlace")];
       clipboard = { text: [[record.head.name, sentence, ...target].join(" "), label, ...places].join(" · "), sequence: ++sequence };
@@ -485,6 +531,7 @@ export function createStudioNavigator<Capability>(initial: StudioNavigatorProps<
           return;
         }
         const choice = groupChoice(place, group);
+        if (action.type === "group-text" && (choice.text ?? "") === action.text) return;
         const detail = action.type === "group" ? { ...choice, open: !choice.open }
           : { id: choice.id, open: choice.open, text: action.text };
         const next = { ...place, groups: [...place.groups.filter(existing => existing.id !== group.id), detail] };
@@ -500,8 +547,8 @@ export function createStudioNavigator<Capability>(initial: StudioNavigatorProps<
           return;
         }
         if (action.type === "group") emit({ type: "open-group", object: place.id, group: group.id, version: record.version });
-        loadGroup(next, record, group);
-        loadGroup(next, record, group, true);
+        loadGroup(next, record, group, undefined, false, detail.shown);
+        loadGroup(next, record, group, true, false, detail.rejectedShown);
         return;
       }
     }
@@ -527,13 +574,14 @@ export function createStudioNavigator<Capability>(initial: StudioNavigatorProps<
         if (place.screen !== "search" || place.review !== undefined) navigate(go(state, next), undefined, false);
         else {
           replacePlace(next);
+          pageIndex = 0;
           loadScreen();
           notify();
         }
         return;
       }
       case "scroll":
-        if (place.screen === "object" && !currentRecord()) return;
+        if (pendingFocus || !displayedPlace()) return;
         if (Number.isFinite(action.position) && action.position >= 0 && place.scroll !== action.position) {
           replacePlace({ ...place, scroll: action.position });
           notify();
@@ -543,11 +591,12 @@ export function createStudioNavigator<Capability>(initial: StudioNavigatorProps<
       case "table-sort":
       case "table-filters":
         if (place.screen !== "table") return;
-        if (action.type === "table-text") replacePlace({ ...place, text: action.text, scroll: 0 });
+        if (action.type === "table-text") replacePlace({ ...place, text: action.text, scroll: 0, pagination: undefined });
         if (action.type === "table-sort") replacePlace({
-          ...place, sort: { by: action.by, down: place.sort?.by === action.by && !place.sort.down }, scroll: 0,
+          ...place, sort: { by: action.by, down: place.sort?.by === action.by && !place.sort.down }, scroll: 0, pagination: undefined,
         });
-        if (action.type === "table-filters") replacePlace({ ...place, filters: structuredClone(action.filters), scroll: 0 });
+        if (action.type === "table-filters") replacePlace({ ...place, filters: structuredClone(action.filters), scroll: 0, pagination: undefined });
+        pageIndex = 0;
         loadScreen();
         break;
       case "page":
@@ -557,8 +606,12 @@ export function createStudioNavigator<Capability>(initial: StudioNavigatorProps<
             ? JSON.stringify(tableQuery(place)) !== JSON.stringify(tableQuery(content.place))
             : place.screen === "search" && content.screen === "search"
               && JSON.stringify(searchQuery(place)) !== JSON.stringify(searchQuery(content.place)))) return;
-        if (action.direction === "next" && content.page.next) loadScreen(pageIndex + 1, content.page.next);
-        if (action.direction === "previous" && pageIndex > 0) loadScreen(pageIndex - 1, cursors[pageIndex - 1]);
+        if (action.direction === "next" && content.page.next) {
+          loadScreen({ index: pageIndex + 1, after: [...(place.pagination?.after ?? []), content.page.next] });
+        }
+        if (action.direction === "previous" && pageIndex > 0) {
+          loadScreen({ index: pageIndex - 1, after: place.pagination?.after ?? [] });
+        }
         break;
       case "retry": {
         const status = requests.statuses.get(action.slot);
@@ -613,9 +666,9 @@ export function createStudioNavigator<Capability>(initial: StudioNavigatorProps<
         evidence.clear();
         review.clear();
         changed = false;
-        cursors = [undefined];
         pageIndex = 0;
         pendingFocus = true;
+        focusReady = false;
         pendingObjectIntent = undefined;
         state = structuredClone(next.state ?? initialState(props.config));
         if (mounted) open();
@@ -625,10 +678,17 @@ export function createStudioNavigator<Capability>(initial: StudioNavigatorProps<
         pages.clear();
         if (revision) pages.useVersion(revision.version);
         review.clear();
+        content = undefined;
+        contentPath = [];
+        pageIndex = 0;
+        focusReady = false;
         if (stateChanged) {
           state = structuredClone(next.state!);
           pendingFocus = true;
           pendingObjectIntent = undefined;
+        }
+        if (state.place.screen === "table" || state.place.screen === "search") {
+          state = { ...state, place: { ...state.place, pagination: undefined } };
         }
         if (mounted && !revision) open();
         else loadScreen();

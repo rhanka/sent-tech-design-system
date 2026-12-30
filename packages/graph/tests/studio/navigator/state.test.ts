@@ -63,3 +63,23 @@ test("returning to a group restores previous pages as well as scroll", async () 
   assert.equal(navigator.snapshot().focus?.scroll, 1650);
   navigator.destroy();
 });
+
+test("back restores the previous table page and scroll", async () => {
+  const { navigator } = setup();
+  navigator.start();
+  await settled();
+  navigator.dispatch({ type: "table", objectType: "valve" });
+  await settled();
+  navigator.dispatch({ type: "page", direction: "next" });
+  await settled();
+  const page = find(widgets(navigator), "table");
+  const object = find(widgets(navigator), "button", entry => entry.action.type === "object");
+  navigator.dispatch({ type: "scroll", position: 426 });
+  navigator.dispatch(object.action);
+  await settled();
+  navigator.dispatch({ type: "back" });
+  await settled();
+  assert.deepEqual(find(widgets(navigator), "table"), page);
+  assert.equal(navigator.snapshot().focus?.scroll, 426);
+  navigator.destroy();
+});

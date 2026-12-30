@@ -1,4 +1,4 @@
-import type { EvidenceId, Filter, GroupId, LinkId, ObjectId, Sort, State, StudioConfig, TypeId } from "./contract.js";
+import type { Cursor, DataVersion, EvidenceId, Filter, GroupId, LinkId, ObjectId, Sort, State, StudioConfig, TypeId } from "./contract.js";
 
 export type NavigatorTab = "record" | "neighbours";
 export interface PassageRef { anchor: string; id: EvidenceId; link?: LinkId; group?: GroupId }
@@ -10,10 +10,12 @@ export interface GroupChoice {
   rejectedShown?: number;
 }
 
+interface Pagination { version: DataVersion; after: Cursor[] }
+
 export type NavigatorPlace = (
   | { screen: "entry" }
-  | { screen: "search"; text: string; review?: number }
-  | { screen: "table"; type: TypeId; text: string; sort?: Sort; filters: Filter[]; review?: number }
+  | { screen: "search"; text: string; review?: number; pagination?: Pagination }
+  | { screen: "table"; type: TypeId; text: string; sort?: Sort; filters: Filter[]; review?: number; pagination?: Pagination }
   | {
     screen: "object"; id: ObjectId; tab: NavigatorTab;
     groups: GroupChoice[]; state?: State; rejected?: boolean; passages: PassageRef[]; folds: string[];

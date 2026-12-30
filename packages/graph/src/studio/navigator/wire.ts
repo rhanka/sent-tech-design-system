@@ -85,7 +85,10 @@ function fieldValue(input: unknown): FieldValue {
 const fieldAssertion = assertion(fieldValue);
 const field: Decode<Field> = input => {
   const value = dictionary(input);
-  if (value.assertion !== undefined) return { assertion: fieldAssertion(value.assertion) };
+  if (value.assertion !== undefined) {
+    if (Object.hasOwn(value, "value") || Object.hasOwn(value, "inherited")) return invalid();
+    return { assertion: fieldAssertion(value.assertion) };
+  }
   oneOf(true)(value.inherited);
   return { value: nullable(fieldValue)(value.value), inherited: true };
 };
@@ -192,9 +195,10 @@ function source(input: unknown): Passage["source"] {
       projection: optional(shape({ name: oneOf("engram.html.sanitized"), version: oneOf("1") })),
       assets: optional(map(shape({ mediaType: oneOf("image/png", "image/jpeg", "image/gif", "image/webp"), bytes }))),
     })(input) };
-    default: return shape({
+    case undefined: return shape({
       code: oneOf("missing", "corrupt", "digest-mismatch", "unsupported", "aborted"), message: string,
     })(input);
+    default: return invalid();
   }
 }
 export const passage = shape<Passage>({ citation, source });

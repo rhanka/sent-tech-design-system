@@ -5,7 +5,7 @@ import { createGarden } from "../../../fixtures/studio-garden/garden.js";
 import {
   createLocalSource, StudioDataError, type NavigatorClock, type ObjectHead, type ObjectRecord, type Page,
 } from "../../../src/studio/navigator/index.js";
-import { createCache } from "../../../src/studio/navigator/requests.js";
+import { createCache, createRequests } from "../../../src/studio/navigator/requests.js";
 import { find, garden, hub, plot, settled, setup, widgets } from "./widget-fixture.js";
 
 function defer<T>() {
@@ -161,10 +161,43 @@ test("version change keeps the record until reload and empties the record cache"
   const reload = find(widgets(navigator), "status", item => item.text === "The data has changed").button;
   assert.ok(reload);
   navigator.dispatch(reload.action);
+  const frames: boolean[] = [];
+  navigator.subscribe(frame => frames.push(frame.widgets.some(widget => widget.kind === "layout")));
   await settled();
   assert.equal(widgets(navigator).some(item => item.kind === "status"), false);
   assert.equal(reads, 3);
+  assert.equal(frames[0], false);
+  assert.equal(frames.at(-1), true);
   navigator.destroy();
+});
+
+test("a group filter hides rows and totals from the previous query, including after an error", async () => {
+  const { navigator, source } = setup();
+  const pending = defer<never>();
+  navigator.update({ dataSource: { ...source, neighbours: () => pending.promise } });
+  await hub(navigator);
+  const initial = find(widgets(navigator), "group", group => group.count === "1,100 links");
+  navigator.dispatch(initial.action);
+  const group = () => find(widgets(navigator), "group", item => item.label === initial.label);
+  assert.equal(group().children.filter(item => item.kind === "line").length, 10);
+  const search = find(group().children, "search");
+  navigator.dispatch({ ...search.action, text: "new filter" });
+  assert.equal(group().count, "Unknown");
+  assert.equal(group().children.some(item => item.kind === "line"), false);
+  pending.reject(new StudioDataError("unavailable"));
+  await settled();
+  assert.equal(group().children.some(item => item.kind === "line"), false);
+  assert.equal(find(group().children, "status").text, "Data unavailable");
+  navigator.destroy();
+});
+
+test("accepting a page still notifies when a cached continuation cancels the slot", async () => {
+  let notifications = 0;
+  const requests = createRequests(new FakeClock(), () => { notifications++; }, () => {});
+  requests.run("group", async () => 1, () => requests.cancel("group"));
+  await settled();
+  assert.equal(notifications, 1);
+  assert.equal(requests.busy("group"), false);
 });
 
 test("unavailable retries the question, cancellation stays silent, and terminal errors have no retry", async () => {

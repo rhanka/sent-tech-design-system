@@ -47,10 +47,12 @@ export function createRequests(clock: NavigatorClock, changed: () => void, versi
     });
 
     void (async () => {
+      let accepted = false;
       try {
         const result = await ask(controller.signal);
         if (active.get(slot) !== request) return;
         statuses.delete(slot);
+        accepted = true;
         accept(result);
       } catch (error) {
         if (active.get(slot) !== request) return;
@@ -65,6 +67,8 @@ export function createRequests(clock: NavigatorClock, changed: () => void, versi
         if (active.get(slot) === request) {
           active.delete(slot);
           request.clearTimer();
+          changed();
+        } else if (accepted && !destroyed) {
           changed();
         }
       }
