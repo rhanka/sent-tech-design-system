@@ -1,7 +1,7 @@
 {
   "componentId": "display-settings",
   "contractSource": "derived",
-  "digest": "sha256:6feb592dbf6fdc7be7e2226d54939ec28cb219333c9474c24efcd0dd348a8c03",
+  "digest": "sha256:f4a653748e302473ac05634849a7075fe2f750d2570ad9e112b47ef68a918e3a",
   "entryDigest": "sha256:1108fc2c59c48bea9b2f3c5d51a55e3769922e5f48170129bd3904e7fdc8321c",
   "format": "component-contract/v1",
   "frameworks": {
@@ -397,7 +397,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:cc69026b2c9b9b9e8304cd103c0f5a73d6032c55fe6ea68e8b25b8ecba94e246",
+        "declarationDigest": "sha256:435420b4dbf43050955c97a0585844eeb8c33017dd11022841b17392a1d6ccb1",
         "declarationPath": "packages/components-vue/dist/DisplaySettings.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DisplaySettingsProps",

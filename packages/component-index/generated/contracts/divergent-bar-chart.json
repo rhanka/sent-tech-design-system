@@ -1,7 +1,7 @@
 {
   "componentId": "divergent-bar-chart",
   "contractSource": "derived",
-  "digest": "sha256:b84068698ce98aedd49dead2d4756330ac2f2bae29fa63dbbad335275e7a2d5d",
+  "digest": "sha256:9a22b7d86378bdb6605fddccca9da186601cd23e42b4490d40ebab1edfa41bb1",
   "entryDigest": "sha256:fac19f75c0b69c6761196ae297a08ba8eae29a5c1640ccdc22eb27efd2f4f204",
   "format": "component-contract/v1",
   "frameworks": {
@@ -187,7 +187,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:c75f9e26250f3365c3978fad4d606cd04e41ec87c533a3cd6a2e28a8cb3beeb3",
+        "declarationDigest": "sha256:f5c41a96a93b3135d3c1fabf627d2149df59112a1f5d7660b85140992619a47f",
         "declarationPath": "packages/components-react/dist/DivergentBarChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DivergentBarChartProps",
@@ -378,7 +378,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:21e5f5311a13f01f8104a77dfb80fa3ede410334efe34906b93c585116df7b0f",
+        "declarationDigest": "sha256:e36998d734d47110a356d76fb7bfe6d0c67976a87e1c2b29fbc4089c78f04910",
         "declarationPath": "packages/components-vue/dist/DivergentBarChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DivergentBarChartProps",

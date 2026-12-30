@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-view",
   "contractSource": "derived",
-  "digest": "sha256:c63f8498f2e5f6ddc24078a9f88309dad6915dc3c547d27d9265acc03ec87581",
+  "digest": "sha256:88b692fdaa46814dfd86a05f18b88501710b53a3fe33a9d710fa69f70d5a0f6f",
   "entryDigest": "sha256:a4bb70c84ed49272df06596ba0c78c4d6989a6a78e3876edf36514bca0bdd051",
   "format": "component-contract/v1",
   "frameworks": {
@@ -839,6 +839,9 @@
                   "choice": {
                     "additionalProperties": false,
                     "properties": {
+                      "editorRendering": {
+                        "const": true
+                      },
                       "layout": {
                         "enum": [
                           "class",
@@ -4260,6 +4263,10 @@
                 ],
                 "type": "object"
               },
+              "editorRendering": {
+                "const": true,
+                "description": "Use the editor's layout and notation rules when reading this saved choice."
+              },
               "inactive": {},
               "layout": {
                 "enum": [
@@ -5573,6 +5580,9 @@
                   "choice": {
                     "additionalProperties": false,
                     "properties": {
+                      "editorRendering": {
+                        "const": true
+                      },
                       "layout": {
                         "enum": [
                           "erd",
@@ -8994,6 +9004,10 @@
                 ],
                 "type": "object"
               },
+              "editorRendering": {
+                "const": true,
+                "description": "Use the editor's layout and notation rules when reading this saved choice."
+              },
               "inactive": {},
               "layout": {
                 "enum": [
@@ -9373,7 +9387,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a939aa68b571fb377bc0a60f8874fd290e7b263cc4f9825c98375aac5078e8de",
+        "declarationDigest": "sha256:4bcea43c3339f57e160341e061e32e9ac46e57191df7d0c9ebff354333c9ffe0",
         "declarationPath": "packages/diagram-canvas/dist/views/host.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DiagramViewProps",
@@ -10181,6 +10195,9 @@
                   "choice": {
                     "additionalProperties": false,
                     "properties": {
+                      "editorRendering": {
+                        "const": true
+                      },
                       "layout": {
                         "enum": [
                           "class",
@@ -13602,6 +13619,10 @@
                 ],
                 "type": "object"
               },
+              "editorRendering": {
+                "const": true,
+                "description": "Use the editor's layout and notation rules when reading this saved choice."
+              },
               "inactive": {},
               "layout": {
                 "enum": [
@@ -14828,6 +14849,9 @@
                   "choice": {
                     "additionalProperties": false,
                     "properties": {
+                      "editorRendering": {
+                        "const": true
+                      },
                       "layout": {
                         "enum": [
                           "class",
@@ -18249,6 +18273,10 @@
                 ],
                 "type": "object"
               },
+              "editorRendering": {
+                "const": true,
+                "description": "Use the editor's layout and notation rules when reading this saved choice."
+              },
               "inactive": {},
               "layout": {
                 "enum": [
@@ -18628,7 +18656,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a83a1c88c252ebf33d1c97d9284c240bf0ca6770f4c94b11cdd81c5ab380cb5b",
+        "declarationDigest": "sha256:c291b5fef9b88af513fbb18482b39488de6879ee82703afd6e9ae587e1646ba0",
         "declarationPath": "packages/components-vue/dist/DiagramView.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramViewProps",
