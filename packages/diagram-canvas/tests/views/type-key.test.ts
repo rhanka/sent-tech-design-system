@@ -1,6 +1,8 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { createDocument, documentRef, entityRef, text, type SemanticDocument } from "@sentropic/diagram-core";
-import { archimateMarkerNames, planView, serializeView, type Shape } from "../../src/views/index.js";
+import { archimateMarkerNames, planView, serializeView, type Graph, type Shape } from "../../src/views/index.js";
+import { DiagramViewHost } from "../../src/views/host.js";
+import { distanceToSegment } from "../../src/geometry.js";
 import { gardenTypeKey } from "./type-key-fixture.js";
 
 const options = { title: "Community garden", prefix: "garden-", layout: "architecture" } as const;
@@ -62,4 +64,80 @@ it("projects semantic ArchiMate types for the opt-in key and accepts explicitly 
   const explicit = await planView({ document, markers: { [id]: { kind: "archimate", name: "equipment" } } },
     { ...options, typeKey: true, notation: "simple" });
   expect(typesIn(explicit.legend!.root)).toEqual(["equipment"]);
+});
+
+it.each(["simple", "atlas", "archimate"] as const)("draws the %s key example two across in the shared phone host", async notation => {
+  const scene = gardenTypeKey("fr");
+  for (const layout of ["architecture", "workflow"] as const) {
+    const props = { ...options, scene, layout, notation, locale: "fr", typeKey: true };
+    const host = new DiagramViewHost(vi.fn());
+    const zoom = vi.fn();
+    const stage = {
+      clientWidth: 390, clientHeight: 1000, scrollLeft: 0, scrollTop: 0,
+      style: { setProperty: zoom }, hasPointerCapture: () => false,
+      setPointerCapture: vi.fn(), releasePointerCapture: vi.fn(), getBoundingClientRect: () => ({ left: 0, top: 0 }),
+    };
+    const render = () => {
+      const frame = host.render(props);
+      host.commit(frame, stage, vi.fn());
+      return frame.plan!;
+    };
+    render();
+    const phone = await planView(scene, { ...props, containerWidth: 390 });
+    await vi.waitFor(() => expect(render().facts).toEqual(phone.facts));
+    const boxes = new Map(phone.facts.boxes.map(box => [box.id, box.rect]));
+    const children = ["water", "logs", "wire"].map(id => boxes.get(id)!)
+      .sort((a, b) => a.y - b.y || a.x - b.x);
+    const left = children[0]!, right = children[1]!, next = children[2]!;
+    expect(left.y).toEqual(right.y);
+    expect(left.x + left.width).toBeLessThan(right.x);
+    expect(next.y).toBeGreaterThan(left.y + left.height);
+    const outside = ["keeper", "harvest", "schedule", "notes"].map(id => boxes.get(id)!)
+      .sort((a, b) => a.y - b.y || a.x - b.x);
+    expect(outside.map(box => box.y)).toEqual([outside[0]!.y, outside[0]!.y, outside[2]!.y, outside[2]!.y]);
+    expect(outside[2]!.y).toBeGreaterThan(outside[0]!.y + left.height);
+    for (const id of ["water", "logs", "wire", "keeper", "harvest", "schedule", "notes"]) {
+      expect(boxes.get(id)).toMatchObject({ width: left.width, height: left.height });
+    }
+    expect(left.width / left.height).toBeCloseTo(16 / 9);
+    for (const { label, points } of phone.facts.links) {
+      const { x, y, width, height } = label!.box;
+      const center = { x: x + width / 2, y: y + height / 2 };
+      expect(Math.min(...points.slice(1).map((point, i) => distanceToSegment(center, points[i]!, point)))).toBeCloseTo(0);
+    }
+    expect(zoom).toHaveBeenCalledWith("--st-diagram-zoom", String(Math.min(phone.maxDisplayScale, 390 / phone.width)));
+
+    stage.clientWidth = 600;
+    host.resize(stage);
+    const wide = await planView(scene, props);
+    expect(render().facts).toEqual(wide.facts);
+    expect((await planView(scene, { ...props, containerWidth: 600 })).root).toEqual(wide.root);
+    expect((await planView(scene, { ...props, containerWidth: 599 })).facts).toEqual(phone.facts);
+    host.dispose();
+  }
+});
+
+it("omits the fallback type word for an out-of-profile ArchiMate card", async () => {
+  const plan = await planView(gardenTypeKey("fr"), { ...options, notation: "archimate", locale: "fr", typeKey: true });
+  const note = flat(plan.root).find(shape => shape.attrs["data-card"] === "notes")!;
+  expect(flat(note).filter(shape => shape.attrs["data-slot"] === "title").map(shape => shape.content).join(" ")).toBe("Carnet de terrain");
+  expect(flat(note).filter(shape => shape.attrs["data-slot"] === "kicker")).toEqual([]);
+});
+
+it("keeps hand-placed cards, phases and timelines in their own layouts on phones", async () => {
+  const graph: Graph = {
+    cards: [{ id: "a", type: "task", title: "Start", start: 0 }, { id: "b", type: "task", title: "Finish", start: 60 }],
+    links: [{ id: "forward", from: "a", to: "b", type: "flow" }],
+  };
+  const handPlaced: Graph = {
+    ...graph,
+    cards: graph.cards.map((card, index) => ({ ...card, authored: { x: index * 400, y: 150, width: 288, height: 162 } })),
+  };
+  const phased: Graph = { ...graph, phases: [{ label: "Review", from: 0, to: 1 }] };
+  for (const [scene, layout] of [[handPlaced, "architecture"], [phased, "workflow"], [graph, "timeline"]] as const) {
+    const view = { ...options, layout, notation: "simple" } as const;
+    const phone = await planView(scene, { ...view, containerWidth: 390 });
+    expect(phone.root.attrs["data-portrait"]).toBeUndefined();
+    expect(phone.facts).toEqual((await planView(scene, { ...view, containerWidth: 600 })).facts);
+  }
 });

@@ -39,6 +39,7 @@ interface Subject {
   document: import("@sentropic/diagram-core").SemanticDocument;
   id: string;
   entity: import("@sentropic/diagram-core").Entity;
+  fallback?: true;
   visual: NonNullable<ReturnType<typeof archimateVisualOf>>;
 }
 function subject(card: Card): Subject {
@@ -55,7 +56,7 @@ function subject(card: Card): Subject {
   const visual = archimateVisualOf(semantic, entity);
   if (!visual) {
     if (type === "business-object") throw new Error("Unresolved ArchiMate element " + id);
-    return subject({ ...card, type: "business-object", pins: {} });
+    return { ...subject({ ...card, type: "business-object", pins: {} }), fallback: true };
   }
   return { document: semantic, id, entity, visual };
 }
@@ -63,7 +64,7 @@ function subject(card: Card): Subject {
 
 const inputOf = (card: Card, box: Size, { document, id }: Subject, collapsed: boolean) => ({
   document, entity: id, width: box.width, height: box.height, zone: card.container === true, collapsed, measure: cardMeasure,
-  text: { title: card.title, ...(card.kicker === undefined || pins(card).document === undefined && card.kicker === undefined ? {} : { kicker: card.kicker }), ...(card.body ? { body: card.body } : {}), ...(card.subtitle ? { subtitle: card.subtitle } : {}), ...(card.detail ? { detail: card.detail } : {}) },
+  text: { title: card.title, ...(card.kicker === undefined ? {} : { kicker: card.kicker }), ...(card.body ? { body: card.body } : {}), ...(card.subtitle ? { subtitle: card.subtitle } : {}), ...(card.detail ? { detail: card.detail } : {}) },
   paddedHeader: pins(card).document === undefined,
   ...pins(card).input,
 });
@@ -130,7 +131,7 @@ function leaf(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"]):
   const line = (slot: TextLine["slot"], text: string, x: number, top: number, font: { size: number; lineHeight: number }, extra: Partial<TextLine>): TextLine =>
     ({ slot, text, x: r1(x), y: r1(top + font.lineHeight / 2 + font.size * 0.35), size: font.size, anchor: "middle", fill: paint.ink, ...extra });
   let y = laid.top;
-  const text = laid.kicker.map((value: string, index: number) => line("kicker", value, kx, kickY + index * geo.kicker.lineHeight, geo.kicker, { spacing: "0.5", fill: paint.icon }));
+  const text = (s.fallback ? [] : laid.kicker).map((value: string, index: number) => line("kicker", value, kx, kickY + index * geo.kicker.lineHeight, geo.kicker, { spacing: "0.5", fill: paint.icon }));
   for (const value of laid.title) { text.push(line("title", value, cx, y, geo.title, { weight: 650 })); y += geo.title.lineHeight; }
   if (laid.desc.length > 0) y += 4;
   for (const value of laid.desc) { text.push(line("body", value, cx, y, geo.desc, { opacity: 0.85 })); y += geo.desc.lineHeight; }
@@ -191,7 +192,7 @@ function open(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"], 
   return {
     ...box, shapes, glyph: mark && icon(card, s.entity, s.visual.icon, mark.x, mark.y, g.icon, paint.icon), rules: [], outline: "rect", font: FONT,
     text: [
-      { slot: "kicker", text: laid.kicker, ...at, y: kickerY, size: g.tabKicker, spacing: "0.5", fill: paint.icon },
+      ...(!s.fallback ? [{ slot: "kicker" as const, text: laid.kicker, ...at, y: kickerY, size: g.tabKicker, spacing: "0.5", fill: paint.icon }] : []),
       ...laid.title.map((text: string, index: number): TextLine => ({ slot: "title", text, ...at, y: titleY + index * g.tabTitleLineHeight, size: g.tabTitle, weight: 700, fill: paint.ink })),
       ...extra,
     ],
@@ -202,8 +203,8 @@ function open(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"], 
 const LANE = 232, LANE_TEXT = 76;
 const LANE_TYPE_SIZE = 18, LANE_TYPE_LINE = 22;
 const laneTitles = (card: Card) => wrapText(card.title, "title", 26, LANE - 24);
-function laneTypes(card: Card, entityType: string) {
-  const kicker = (card.kicker ?? entityType.replace(/-/g, " ")).toUpperCase();
+function laneTypes(card: Card, { entity }: Subject) {
+  const kicker = (card.kicker ?? entity.type.replace(/-/g, " ")).toUpperCase();
   const gutter = CARD_GEOMETRY.toggleInset + CARD_GEOMETRY.toggleBoxSize + 4;
   return wrapText(kicker, "kicker", LANE_TYPE_SIZE, (LANE - 2 * gutter) / 1.06);
 }
@@ -213,7 +214,7 @@ function side(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"]):
   const sil = s.visual.grouping
     ? [{ tag: "rect" as const, attrs: { width: box.width, height: box.height, fill: archimateToken("groupingFill", "#f8fafc"), stroke: paint.border, "stroke-width": 1.5, "stroke-dasharray": "7 5" } }]
     : parseShapes(silhouette(g, s.visual, s.entity.type, box.width, box.height, paint.fill, paint.border).d);
-  const kickers = laneTypes(card, s.entity.type);
+  const kickers = laneTypes(card, s);
   const titles = laneTitles(card);
   const wrappedTypeHeight = Math.max(0, kickers.length - 1) * LANE_TYPE_LINE;
   const top = Math.max(LANE_TEXT + wrappedTypeHeight, (box.height - titles.length * 30) / 2);
@@ -224,7 +225,7 @@ function side(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"]):
   return {
     ...box, shapes: sil, glyph: icon(card, s.entity, s.visual.icon, left ? LANE - g.inset - g.icon : g.inset, g.inset, g.icon, paint.icon), rules: [rule(LANE, 0, LANE, box.height, paint.border)], outline: "rect", font: FONT,
     text: [
-      ...kickers.map((text, index): TextLine => ({ slot: "kicker", text, x: LANE / 2, y: kickerY + index * LANE_TYPE_LINE, size: LANE_TYPE_SIZE, spacing: "0.5", anchor: "middle", fill: paint.icon })),
+      ...(s.fallback ? [] : kickers).map((text, index): TextLine => ({ slot: "kicker", text, x: LANE / 2, y: kickerY + index * LANE_TYPE_LINE, size: LANE_TYPE_SIZE, spacing: "0.5", anchor: "middle", fill: paint.icon })),
       ...titles.map((text, index): TextLine => ({ slot: "title", text, x: LANE / 2, y: top + 24 + index * 30, size: 26, weight: 700, anchor: "middle", fill: paint.ink })),
     ],
     toggle: toggle && { ...foldToggleBox(LANE, 2 * typeLineCenter, foldSide), kind: "button" },
@@ -260,7 +261,7 @@ export function archimate(labels: ReturnType<typeof import("../labels.js").viewL
   },
   frame(card, headerSide) {
     if (headerSide === "left") {
-      const kickers = laneTypes(card, subject(card).entity.type);
+      const kickers = laneTypes(card, subject(card));
       return { top: 0, right: 0, bottom: 0, left: LANE, least: LANE_TEXT + Math.max(0, kickers.length - 1) * LANE_TYPE_LINE + laneTitles(card).length * 30 + 16 };
     }
     // Retain the normal heading width, then ask the painter how much extra
@@ -282,8 +283,8 @@ export function archimate(labels: ReturnType<typeof import("../labels.js").viewL
     }
     return { top, right: 0, bottom: 0, left: 0, least };
   },
-  plan(source, box, { headerSide, toggle }) {
-    if (isTable(source)) return tablePlan(source, toggle);
+  plan(source, box, { headerSide, toggle, phone }) {
+    if (isTable(source)) return tablePlan(source, toggle, phone ? box : undefined);
     const card = source, s = subject(card);
     if (card.rows && !toggle) {
       const paint = archimateLayerPaint(s.visual.layer);

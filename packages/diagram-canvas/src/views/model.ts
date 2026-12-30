@@ -133,6 +133,7 @@ export interface PlanContext {
   /** Side the layout gave to the header of open containers. */
   readonly headerSide: Side;
   readonly toggle?: Toggle | undefined;
+  readonly phone?: true | undefined;
 }
 
 export type HeadKind = `erd:${string}` | "arrow" | "arrow-notched" | "arrow-open" | "arrow-hollow" | "circle-hollow" | "diamond-hollow" | "diamond-filled" | "slash" | "none";
@@ -163,7 +164,7 @@ export interface NotationAdapter {
   /** Room between two open containers of the same row or column. */
   readonly gap: number;
   /** Size of a leaf or of a folded container, asked before the layout runs. */
-  measure(card: Card, folded: boolean): CardSize;
+  measure(card: Card, folded: boolean, phone?: true): CardSize;
   /** Room an open container keeps for its header, on the side the layout chose, and around its children. */
   frame(card: Card, side: Side): Frame;
   /** Title drawn next to the shape. Absent: the title is inside the card. */
@@ -227,6 +228,8 @@ export interface LayoutPlan {
   readonly zones?: boolean | undefined;
 }
 export interface Layout {
+  /** A two-up drawing with one 16:9 card size and labels seated on the connectors. */
+  readonly phone?: true;
   /** Cards and links this layout draws: a tree draws containment, a timeline draws dates. Absent: all of them. */
   prepare?(graph: Graph): Graph;
   place(input: LayoutInput): LayoutPlan;

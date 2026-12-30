@@ -2,8 +2,7 @@
 // component entries load this registry. planView retains per-module loading.
 import { clampZoom, themedDisplayScale } from "../camera.js";
 import { WHEEL_ZOOM_RATE, ZOOM_STEP_RATIO } from "../presentation/diagramSceneModel.js";
-import { steps } from "./layouts/steps.js";
-import { BpmnLayoutError, narrow, prepareView, type ViewSource } from "./prepare.js";
+import { BpmnLayoutError, loadPhoneLayout, narrow, prepareView, type ViewSource } from "./prepare.js";
 import { bpmnReadOnly, viewLabels } from "./labels.js";
 import type { EditorExitReason, ViewEditingCapability, ViewSnapshot } from "../editor/controller.js";
 import type { EditorTools, ToolPanel, EditorSurface } from "../editor/tools.js";
@@ -21,10 +20,10 @@ import { lifecycle } from "./layouts/lifecycle.js";
 import { architecture } from "./layouts/architecture.js";
 import { createBpmn } from "./notations/bpmn.js";
 import { simple } from "./notations/simple.js";
-import { atlas, stackedAtlas } from "./notations/atlas.js";
+import { atlas } from "./notations/atlas.js";
 import { archimate } from "./notations/archimate.js";
 import { archimateMarkerLabel } from "./archimate-types.js";
-import type { LayoutId, Shape, ViewOptions, ViewPlan } from "./index.js";
+import type { Layout, LayoutId, Shape, ViewOptions, ViewPlan } from "./index.js";
 export type { Shape };
 export { jsxStyle } from "./jsxStyle.js";
 export { sourceForView } from "./project.js";
@@ -98,6 +97,7 @@ export interface ViewFrame {
   controls: Control[];
   collapsed: readonly string[];
   plan?: ViewPlan;
+  loadPortrait?: true;
   file?: BpmnFile;
   chooser?: { label: string; index: number; names: string[] };
   notes?: { summary: string; text: string };
@@ -130,18 +130,19 @@ function importInfo(file: BpmnFile, labels: ReturnType<typeof viewLabels>) {
   return { file, ...(chooser && { chooser }), ...(text && { notes: { summary: labels.importNotes, text } }) };
 }
 
-export function drawing(source: ViewSource, options: ViewOptions, selected?: string | null, summary = false, fit = true, editing = false): ViewPlan {
-  const { graph, selected: notation, labels, file, opening, id, finish, stack, choice, editable } = prepareView(source, options, editing, 288);
+export function drawing(source: ViewSource, options: ViewOptions, selected?: string | null, summary = false, fit = true, editing = false, portrait?: { layout: Layout | undefined; needed: boolean }): ViewPlan {
+  const { graph, selected: notation, labels, file, opening, id, finish, phone, choice, editable } = prepareView(source, options, editing, 288);
   if (summary) {
     const subtitle = labels.members(graph.cards.filter(c => !c.junctionFor).length) + " · " + labels.links(graph.links.length);
     return drawing({ cards: [{ id: "summary", type: "node", title: options.title, subtitle }], links: [] },
       // A folded summary is a count, so it has no BPMN task symbol.
       { ...options, layout: "architecture", notation: notation === "bpmn" ? "simple" : notation, collapsed: [] });
   }
-  const adapter = stack ? stackedAtlas(graph, stack) : notation === "bpmn" ? createBpmn(options.bpmn, labels.openCall, editable)
+  const adapter = notation === "bpmn" ? createBpmn(options.bpmn, labels.openCall, editable)
     : notation === "archimate" ? archimate(labels, editable) : notation === "simple" ? simple : atlas;
-  const layout = options.portraitLayout ??
-    (stack ? steps : id === "file" ? file ? imported(file.positions, opening) : retainedFile(!options.collapsed?.length)
+  if (portrait && phone) portrait.needed = true;
+  const layout = options.portraitLayout ?? (phone ? portrait?.layout : undefined) ??
+    (id === "file" ? file ? imported(file.positions, opening) : retainedFile(!options.collapsed?.length)
       : id === "timeline" ? timeline(labels, editable && !!choice) : id === "tree" && editable && choice ? retainedTree : layouts[id]);
   const plan = finish(adapter, layout, fit);
   // Give the live drawing a navigable group instead of an atomic image.
@@ -235,6 +236,8 @@ export class DiagramViewHost {
   private focusId: string | undefined;
   private selected: string | undefined;
   private containerWidth: number | undefined;
+  private portraitLayout: Layout | undefined;
+  private portraitLoad: Promise<Layout> | undefined;
   private scale: number | "fit" | undefined;
   private stopMeasuring: (() => void) | undefined;
   private readonly touches = new Map<number, PointerSample>();
@@ -316,6 +319,7 @@ export class DiagramViewHost {
   }
 
   dispose() {
+    this.portraitLoad = undefined;
     this.stopMeasuring?.();
     this.stopMeasuring = undefined;
     this.touches.clear();
@@ -357,7 +361,8 @@ export class DiagramViewHost {
       const summary = editor?.summary ?? (same && props.scene !== this.echo ? this.summary : !!retained && !!retained.summary);
       const drawingSource = retained && !!retained.summary !== summary
         ? { ...source, authored: { ...retained, summary } } : source;
-      let plan = drawing(drawingSource, options, selected, summary && !retained, typeof this.scale !== "number", !!(editor || capability));
+      const portrait = { layout: this.portraitLayout, needed: false };
+      let plan = drawing(drawingSource, options, selected, summary && !retained, typeof this.scale !== "number", !!(editor || capability), portrait);
       if (editor?.preview && this.current?.plan) {
         const { width, height, root } = this.current.plan;
         plan = { ...plan, width, height, root: { ...plan.root, attrs: root.attrs } };
@@ -377,7 +382,8 @@ export class DiagramViewHost {
         else add("fold", labels.collapseAll, "fold-vertical");
       }
       for (const { label } of plan.commands) controls.push({ action: "layout", label, text: label });
-      const frame: ViewFrame = { title, props, plan, controls, collapsed, summary, ...("positions" in source && importInfo(source, labels)) };
+      const frame: ViewFrame = { title, props, plan, controls, collapsed, summary,
+        ...(portrait.needed && !portrait.layout && { loadPortrait: true }), ...("positions" in source && importInfo(source, labels)) };
       const fr = props.locale?.toLowerCase().startsWith("fr");
       if (capability) {
         const loading = !!this.pending && this.pending.props.scene === props.scene;
@@ -434,6 +440,17 @@ export class DiagramViewHost {
     if (replaced || prev.layout !== frame.props.layout || prev.notation !== frame.props.notation)
       this.placement = undefined;
     this.current = frame;
+    surface.style.setProperty("--st-view-drawing-visibility", frame.loadPortrait ? "hidden" : "");
+    if (frame.loadPortrait && !this.portraitLoad) {
+      const pending = this.portraitLoad = loadPhoneLayout();
+      void pending.then(layout => {
+        if (this.portraitLoad !== pending) return;
+        this.portraitLayout = layout;
+        if (this.current?.loadPortrait) this.invalidate();
+      }, () => {
+        if (this.portraitLoad === pending) this.portraitLoad = undefined;
+      });
+    }
     if (openingSidebar) {
       this.scale = undefined;
       surface.scrollLeft = surface.scrollTop = 0;

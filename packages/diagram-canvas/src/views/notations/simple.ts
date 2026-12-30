@@ -123,8 +123,8 @@ export const simple: NotationAdapter = {
   id: "simple", gap: 18, maxDisplayScale: cardDisplayScale(G.width, G.height, G.title),
   measure: (card, folded) => (card.pins?.size as Size | undefined) ?? (card.pins?.band === true && !folded ? { width: G.width, height: 92, elastic: true } : undefined) ?? (isTable(card) ? measureTable(card, folded) : card.rows && !folded ? measureRows(card) : measureLeaf(card, folded)),
   frame,
-  plan: (card, box, { headerSide, toggle }) =>
-    (isTable(card) ? tablePlan(card, toggle) : card.rows && !toggle ? rowsPlan(card, box, { ink: TEXT, muted: TEXT_MUTED, rule: BORDER, font: FONT, inset: 0, shell: (size) => [surface(card, size)] })
+  plan: (card, box, { headerSide, toggle, phone }) =>
+    (isTable(card) ? tablePlan(card, toggle, phone ? box : undefined) : card.rows && !toggle ? rowsPlan(card, box, { ink: TEXT, muted: TEXT_MUTED, rule: BORDER, font: FONT, inset: 0, shell: (size) => [surface(card, size)] })
       : card.container === true && toggle?.collapsed !== true ? open(card, box, headerSide, toggle) : leaf(card, box, card.container === true ? toggle : undefined)),
   arrows: (links) => drawArrows(links, ({ link }) => plainStyle(link)),
   label: plainLabel,

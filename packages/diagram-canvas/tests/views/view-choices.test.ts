@@ -76,7 +76,7 @@ it("uses the dossier's two-card portrait rows instead of stacking phone steps", 
   };
   const phone = { ...options, layout: "architecture", notation: "atlas", containerWidth: 390 } as const;
   const [first, second] = (await planView(graph, phone)).facts.boxes;
-  expect(first!.rect.y).not.toBe(second!.rect.y);
+  expect(first!.rect.y).toBe(second!.rect.y);
 
   const portrait = { ...phone, portraitLayout: portraitArchitecture };
   for (const plan of [await planView(graph, portrait), drawing(graph, portrait)]) {

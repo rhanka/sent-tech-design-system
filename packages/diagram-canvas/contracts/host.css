@@ -40,6 +40,7 @@ st-diagram-view { display: block; min-width: 0 }
 }
 .st-diagramView-stage > svg {
   display: block;
+  visibility: var(--st-view-drawing-visibility, visible);
   /* Fit preserves the intrinsic SVG width, including before hydration.
      Explicit zoom pins both bounds to the requested pixel width. */
   min-width: var(--st-view-width, 0);

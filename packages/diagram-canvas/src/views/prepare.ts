@@ -129,6 +129,10 @@ export function prepareView(source: ViewSource, view: ViewOptions, editing = fal
       (other.box.y >= box.y + box.height || box.y >= other.box.y + other.box.height))).map(({ card }) => card.id));
     graph = { ...graph, cards: graph.cards.map(card => lanes.has(card.id) ? { ...card, type: "lane" } : card) };
   }
+  const phone = view.portraitLayout === undefined && narrow(view.containerWidth) && selected !== "bpmn" && !positioned
+    && (id === "architecture" || id === "workflow") && !graph.phases?.length
+    && !graph.cards.some(card => card.authored || card.manual || card.pins?.cell)
+    && !graph.links.some(link => link.authored?.bends?.length);
   function finish(adapter: NotationAdapter, layout: Layout, fit = true): ViewPlan {
     const authored = choice?.layout === id;
     const base = editable && authored && (id === "lifecycle" || id === "sequence") ? flatLayout(layout, id === "sequence") : layout;
@@ -137,7 +141,7 @@ export function prepareView(source: ViewSource, view: ViewOptions, editing = fal
     const withFileAnchors = authored && id === "file"
       ? { ...base, place: (input: LayoutInput) => placeManual(base.place(input), input) }
       : base;
-    const spaced = editable && authored ? spaceLanes(withFileAnchors, adapter.gap) : withFileAnchors;
+    const spaced = editable && authored && !layout.phone ? spaceLanes(withFileAnchors, adapter.gap) : withFileAnchors;
     const options = {
       adapter, layout: spaced, labels, maxDisplayScale: view.maxDisplayScale, title: view.title, prefix: view.prefix,
       ...(authored && id !== "architecture" && id !== "file" && { placeManual }),
@@ -146,11 +150,11 @@ export function prepareView(source: ViewSource, view: ViewOptions, editing = fal
         width: Math.max(1, Math.min(560, view.containerWidth || initialKeyWidth)),
         viewportWidth: view.containerWidth, locale: view.locale,
       } }),
-      compactSteps: !!stack, pad: stack ? 0 : undefined, label: view.label ?? (stack ? 13 : undefined),
+      label: view.label,
       collapsed: folded, editable, layoutLabel: editable ? view.label ?? 18 : undefined,
     };
     let plan = planScene(graph, options);
-    if (editable) {
+    if (editable && !layout.phone) {
       const width = view.containerWidth || Infinity;
       for (let attempt = 0; attempt < 5; attempt++) {
         const zoom = Math.min(width / plan.width, plan.maxDisplayScale);
@@ -161,19 +165,16 @@ export function prepareView(source: ViewSource, view: ViewOptions, editing = fal
       }
       if (narrow(width)) plan = fitEditableText(plan, width, adapter.id);
     }
-    if (!editable && fit && id === "architecture" && (selected === "atlas" || selected === "archimate") &&
+    if (!editable && !layout.phone && fit && id === "architecture" && (selected === "atlas" || selected === "archimate") &&
         "document" in source && source.authored && narrow(view.containerWidth)) {
       plan = fitRetainedTitles(plan, view.containerWidth!);
     }
     if (!positioned || selected !== "bpmn") return plan;
     return { ...plan, commands: [id === "file" ? { layout: "workflow", label: labels.arrange } : { layout: "file", label: labels.restorePositions }] };
   }
-  // Decide on the full graph. Folding a lane must never turn it into a
-  // flat step or change the layout of the remaining cards.
-  const stack = !editable && view.portraitLayout === undefined && selected === "atlas"
-    && narrow(view.containerWidth) && (id === "workflow" || id === "architecture")
-    && !graph.phases?.length && graph.cards.length > 1
-    && graph.cards.every(card => (STEP.has(card.type) || card.type === "group") && !card.attach && !card.pins?.cell)
-    ? view.containerWidth : undefined;
-  return { graph, file, opening, selected, labels, id, finish, stack, choice, editable };
+  return { graph, file, opening, selected, labels, id, finish, phone, choice, editable };
+}
+
+export async function loadPhoneLayout() {
+  return (await import("./layouts/dossierPortrait.js")).phonePortrait;
 }

@@ -17,7 +17,6 @@ export interface SceneOptions {
   readonly prefix: string;
   readonly editable?: boolean;
   readonly placeManual?: (plan: LayoutPlan, input: LayoutInput) => LayoutPlan;
-  readonly compactSteps?: boolean;
   readonly legendWidth?: number | undefined;
   readonly typeKey?: { readonly width: number; readonly viewportWidth: number | undefined; readonly locale: string | undefined };
   readonly maxDisplayScale?: number | undefined;
@@ -95,7 +94,7 @@ const BAND = new Set(["lane", "pool"]);
 const ZERO: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   const { adapter, labels, layout, label = DEFAULT_EDGE_LABEL_SIZE } = options;
-  const text = options.compactSteps ? label : Math.max(DEFAULT_EDGE_LABEL_SIZE, label);
+  const text = Math.max(DEFAULT_EDGE_LABEL_SIZE, label);
   const parentIds = new Set(source.cards.map(card => card.parent));
   const normalized = { ...source, cards: source.cards.map(card => ({ ...card, container: parentIds.has(card.id) })) };
   const raw = layout.prepare?.(normalized) ?? normalized;
@@ -128,7 +127,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   const cards = prepareCards(folded.cards, attached).map(card => sceneCards?.get(card.id) ?? card);
   const card = new Map(cards.map((item) => [item.id, item]));
   const isOpen = (item: Card) => item.container === true && !tables.has(item.id) && containers.includes(item.id) && !collapsed.has(item.id);
-  const sizes = new Map<string, CardSize>(cards.filter((item) => !isOpen(item)).map((item) => [item.id, adapter.measure(item, collapsed.has(item.id))]));
+  const sizes = new Map<string, CardSize>(cards.filter((item) => !isOpen(item)).map((item) => [item.id, adapter.measure(item, collapsed.has(item.id), layout.phone)]));
   if (adapter.id === "bpmn") {
     const incidents = new Map<string, number>();
     for (const { from, to } of folded.links) if (from !== to && sizes.get(from)?.elastic && sizes.get(to)?.elastic) {
@@ -139,6 +138,12 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
       const size = sizes.get(id)!;
       if (sidePortHeight(count) > size.height) sizes.set(id, { ...size, height: sidePortHeight(count) });
     }
+  }
+  if (layout.phone) {
+    const ratio = 16 / 9;
+    const uniform = [...sizes].filter(([id, size]) => !card.get(id)!.junctionFor && size.width >= 60);
+    const width = Math.ceil(Math.max(0, ...uniform.map(([, size]) => Math.max(size.width, size.height * ratio))));
+    for (const [id] of uniform) sizes.set(id, { width, height: width / ratio });
   }
   const hung = new Map<string, ReadonlyMap<string, Rect>>();
   const outside = new Map<string, Outside>();
@@ -178,7 +183,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   } : undefined;
   const planOf = (item: Card): CardPlan => {
     const rect = plan.boxes.get(item.id)!;
-    const base = adapter.plan(item, rect, { headerSide: headerSide(item.id), toggle: toggleFor(item) });
+    const base = adapter.plan(item, rect, { headerSide: headerSide(item.id), toggle: toggleFor(item), phone: layout.phone });
     const label = plan.fixedLabels?.get(item.id);
     if (!label) return base;
     const lines = base.text.filter(line => line.slot === "title");
@@ -218,7 +223,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
     });
   });
   const { routes: routed, repaired, arrows } = routeLinks({
-    adapter, plan, links: visible, text, headers, onConnector: options.editable === true, contiguous: adapter.gap === 0,
+    adapter, plan, links: visible, text, headers, onConnector: layout.phone || options.editable === true, contiguous: adapter.gap === 0,
     nodes: drawn.map((item) => { const rect = plan.boxes.get(item.id)!, { outline } = plans.get(item.id)!; return { id: item.id, rect, outline, open: isOpen(item), parents: parentsOf(item.id), parent: item.parent, strip: !isOpen(item) && stretched(item), band: BAND.has(item.type), halo: outline !== "rect" && rect.width < 60 ? 24 : 0 }; }),
     titles,
     captions: [...outside].flatMap(([id, title]) => {
@@ -354,7 +359,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   // Retained rectangles and class/table painters can have a different
   // footprint from the notation. Count extra lines vertically only.
   let maxDisplayScale = adapter.maxDisplayScale;
-  if (!options.compactSteps) for (const item of drawn) {
+  for (const item of drawn) {
     const { width, height } = plan.boxes.get(item.id)!;
     const leaf = !isOpen(item) && !stretched(item);
     const title = Math.max(0, ...plans.get(item.id)!.text.filter(t => t.slot === "title").map(t => t.size));
@@ -364,7 +369,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   }
   maxDisplayScale = themedDisplayScale(maxDisplayScale, options.maxDisplayScale);
   const root: Shape = {
-    tag: "svg", attrs: { xmlns: "http://www.w3.org/2000/svg", viewBox: [x, y, width, height].join(" "), width: width * maxDisplayScale, height: height * maxDisplayScale, role: "img", "aria-label": options.title, "font-family": "var(--st-font-sans, system-ui, sans-serif)", "text-rendering": "geometricPrecision" },
+    tag: "svg", attrs: { xmlns: "http://www.w3.org/2000/svg", viewBox: [x, y, width, height].join(" "), width: width * maxDisplayScale, height: height * maxDisplayScale, role: "img", "aria-label": options.title, ...(layout.phone && { "data-portrait": "" }), "font-family": "var(--st-font-sans, system-ui, sans-serif)", "text-rendering": "geometricPrecision" },
     children: [{ tag: "title", attrs: {}, content: options.title }, ...body],
   };
   return {

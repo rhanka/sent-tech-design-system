@@ -50,6 +50,9 @@ export async function suite(mount) {
     const { scene, ...options } = props;
     const source = typeof scene === "string" ? await readBpmn(scene) : scene;
     const plan = await planView(source, { ...options, containerWidth: main.querySelector(".st-diagramView-stage").clientWidth });
+    // The shared host imports its phone layout after measuring the stage.
+    for (let attempt = 0; plan.root.attrs["data-portrait"] !== undefined &&
+        !svg()?.hasAttribute("data-portrait") && attempt < 20; attempt++) await next();
     const parse = markup => new DOMParser().parseFromString(markup, "image/svg+xml").documentElement;
     const { legend, ...drawing } = plan;
     const expected = parse(serializeView(drawing));

@@ -6,8 +6,9 @@ import { architecture } from "./architecture.js";
 import { centres, extent, hierarchy, labelGap, shift, tracks } from "./tools.js";
 
 const PAD = spacing.routeSpacing;
-export const portraitArchitecture: Layout = {
+const portrait = (phone = false): Layout => ({
   ...architecture,
+  ...(phone && { phone: true }),
   place(input) {
     const { graph } = input;
     if (graph.cards.some(card => card.authored || card.pins?.cell === true)) return architecture.place(input);
@@ -19,11 +20,25 @@ export const portraitArchitecture: Layout = {
     const block = (items: readonly Card[]): Block => {
       const sorted = [...items].sort((a, b) => mean(a) - mean(b));
       const parts = new Map(sorted.map((card) => [card.id, h.open(card) ? zone(card) : undefined]));
-      const entries = sorted.map((card) => {
+      const ordered: Card[] = [];
+      if (phone) {
+        // Let a full-width frame go before an incomplete row so the next
+        // ordinary card can complete the pair. Keep the order of the cards.
+        let first: Card | undefined;
+        for (const card of sorted) {
+          if (parts.get(card.id)?.spansRow) ordered.push(card);
+          else if (first) {
+            ordered.push(first, card);
+            first = undefined;
+          } else first = card;
+        }
+        if (first) ordered.push(first);
+      } else ordered.push(...sorted);
+      const entries = ordered.map((card) => {
         const part = parts.get(card.id), own = part ? { x: { before: part.width / 2, after: part.width / 2 }, y: { before: part.height / 2, after: part.height / 2 } } : extent(input, card.id);
         return { card, own, span: part?.spansRow === true };
       });
-      const rows = portraitRows(sorted.map(card => parts.get(card.id) ?? input.size(card.id)),
+      const rows = portraitRows(ordered.map(card => parts.get(card.id) ?? input.size(card.id)),
         index => entries[index]!.span || entries[index + 1]!.span ? Infinity : 0);
       // Every second full row turns back so neighbours stay neighbours.
       // A single portrait card always starts at the first column.
@@ -53,4 +68,8 @@ export const portraitArchitecture: Layout = {
     };
     return { boxes: block(h.roots).boxes, headers, guides: [] };
   },
-};
+});
+
+export const portraitArchitecture = portrait();
+/** DiagramView uses the dossier rows and frames with uniformly sized cards. */
+export const phonePortrait = portrait(true);

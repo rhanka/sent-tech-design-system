@@ -7,6 +7,26 @@ import { chromium } from "playwright-core";
 const entry = "[data-type-key-entry]";
 const types = ["application-component", "application-process", "business-actor", "business-process", "communication-network", "facility"];
 
+async function assertPhoneRows(svg) {
+  await svg.waitFor();
+  assert.equal(await svg.getAttribute("data-portrait"), "");
+  const groups = await svg.locator('[data-card]').evaluateAll(nodes => {
+    const inside = new Set(["water", "logs", "wire"]);
+    const outside = new Set(["keeper", "harvest", "schedule", "notes"]);
+    const rows = (ids) => {
+      const result = new Map();
+      for (const node of nodes) {
+        if (!ids.has(node.getAttribute("data-card"))) continue;
+        const { e: x, f: y } = node.transform.baseVal.getItem(0).matrix;
+        result.set(y, [...(result.get(y) ?? []), x]);
+      }
+      return [...result].sort(([a], [b]) => a - b).map(([, columns]) => new Set(columns).size);
+    };
+    return [rows(inside), rows(outside)];
+  });
+  assert.deepEqual(groups, [[2, 1], [2, 2]]);
+}
+
 async function captureTypeKey(page, host, out) {
   await mkdir(out, { recursive: true });
   const keys = page.locator("[data-type-key]");
@@ -27,6 +47,12 @@ async function captureTypeKey(page, host, out) {
       for (const notation of ["atlas", "archimate"]) {
         await show(locale, notation);
         assert.equal(await keys.count(), 2);
+        if (width === 390) {
+          for (const container of ["main", "aside"])
+            await assertPhoneRows(page.locator(container + " .st-diagramView-stage > svg[data-portrait]"));
+        }
+        if (notation === "archimate")
+          assert.equal(await page.locator('main [data-card="notes"] [data-slot="kicker"]').count(), 0);
         const entries = await labels(keys.first());
         assert.deepEqual(entries.map(item => item.type), types);
         assert.deepEqual(entries, await labels(keys.last()));
@@ -65,7 +91,7 @@ async function captureFoldButtons(page, host, out, width) {
     const card = page.locator('main [data-card="garden"]');
     const button = card.locator("[data-toggle]");
     const label = `${host} ${width}px ${notation} ${layout} ${folded ? "folded" : "open"}`;
-    if (!folded) assert.equal(headerSide, layout === "workflow" ? "left" : "top", label);
+    if (!folded) assert.equal(headerSide, layout === "workflow" && width >= 600 ? "left" : "top", label);
     assert.equal(await button.getAttribute("aria-expanded"), String(!folded), label);
     const metrics = await button.evaluate(control => {
       const face = control.querySelector("rect");

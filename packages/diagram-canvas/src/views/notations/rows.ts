@@ -44,8 +44,8 @@ export function rowsPlan(card: Card, box: Size, paint: RowPaint): CardPlan {
 
 // Same line measurer as the live component of the engine.
 const lines = cardLineMeasurer(cardMeasure);
-function erd(card: Card, folded: boolean): ErdCard {
-  const table = measureErdCard(card.pins!.document as never, card.pins!.entity as never, folded, lines, undefined, { sourceOrder: true });
+function erd(card: Card, folded: boolean, width?: number): ErdCard {
+  const table = measureErdCard(card.pins!.document as never, card.pins!.entity as never, folded, lines, width, { sourceOrder: true });
   // In a view the rows determine the height. The scene grid's unused
   // 16:9 capacity would otherwise leave a blank band under short tables.
   const { rowHeight, bottomInset } = ERD_CARD_GEOMETRY;
@@ -54,8 +54,8 @@ function erd(card: Card, folded: boolean): ErdCard {
 export const isTable = (card: Card) => card.type === "entity" && card.pins?.document !== undefined;
 export const measureTable = (card: Card, folded: boolean): Size => { const { width, height } = erd(card, folded); return { width, height }; };
 /** erd@1, unchanged: the engine paints the table, the plan only carries its shapes. */
-export function tablePlan(card: Card, toggle: PlanContext["toggle"]): CardPlan {
-  const drawn = erd(card, toggle?.collapsed === true);
+export function tablePlan(card: Card, toggle: PlanContext["toggle"], size?: Size): CardPlan {
+  const drawn = { ...erd(card, toggle?.collapsed === true, size?.width), ...size };
   const format = card.pins?.fieldCount as ((count: number) => string) | undefined;
   const localize = (s: Shape): Shape => {
     if (s.attrs["data-erd-field-count"] !== undefined && format) return { ...s, content: format(drawn.fieldCount) };

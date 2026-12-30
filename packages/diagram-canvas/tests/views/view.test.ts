@@ -81,11 +81,12 @@ it("preserves visible long-body text and a shared height, even after folding its
     });
     const open = await drawAtlas([]);
     const atlasSize = open.facts.boxes.find(box => box.id === "long")!.rect;
-    expect(atlasSize.width).toBe(460);
+    if (width >= 600) expect(atlasSize.width).toBe(460);
+    else expect(atlasSize.width / atlasSize.height).toBeCloseTo(16 / 9);
     expect(atlasSize.height).toBeGreaterThan(200);
     expect(flat(open.root).filter(node => node.attrs["data-slot"] === "body").map(node => node.content).join("\n")).toBe(body);
     for (const plan of [open, await drawAtlas(["group"])]) {
-      for (const id of ["store", "archive"]) expect(plan.facts.boxes.find(box => box.id === id)!.rect).toMatchObject({ width: 460, height: atlasSize.height });
+      for (const id of ["store", "archive"]) expect(plan.facts.boxes.find(box => box.id === id)!.rect).toMatchObject({ width: atlasSize.width, height: atlasSize.height });
     }
 
     const drawMeasured = (collapsed: ReturnType<typeof occurrenceRef>[]) => renderSceneSvg({
@@ -125,10 +126,10 @@ it.each(["measured", "atlas"] as const)("keeps four complete body lines inside p
         { id: "store", type: "node", title: "Store" },
       ] }, { ...options, layout: "architecture", notation: "atlas", containerWidth: 390, collapsed: folded ? ["group"] : [] });
       const box = (id: string) => plan.facts.boxes.find(card => card.id === id)!.rect;
-      expect(box("desk").width).toBe(460);
+      expect(box("desk").width / box("desk").height).toBeCloseTo(16 / 9);
       height = box("desk").height;
       for (const id of folded ? ["store"] : ["store", "trigger"]) {
-        expect(box(id)).toMatchObject({ width: 460, height });
+        expect(box(id)).toMatchObject({ width: box("desk").width, height });
       }
       const desk = flat(plan.root).find(node => node.attrs["data-card"] === "desk")!;
       lines = flat(desk).filter(node => node.attrs["data-slot"] === "body").map(node => ({

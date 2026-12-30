@@ -5,7 +5,7 @@ import { anatomyCardGeometry, anatomyZoneGeometry, layoutCard, layoutZone, zoneC
 import { getDiagramGlyph } from "../../presentation/registry.js";
 import { plainLabel, plainStyle } from "./links.js";
 import { resolveDirectDiagramTone, type DiagramTonePaint } from "../../presentation/categoryTone.js";
-import type { Card, CardPlan, Graph, NotationAdapter, PlanContext, Shape, Size, TextLine } from "../model.js";
+import type { Card, CardPlan, NotationAdapter, PlanContext, Shape, Size, TextLine } from "../model.js";
 import { cardMeasure, textWidth, tightest, wrapText } from "../text.js";
 import { isTable, measureRows, measureTable, rowsPlan, tablePlan, type RowPaint } from "./rows.js";
 import { avatarShape, drawArrows, glyphShape, rect, rule, titleOf, toneInk, typeGlyph } from "./shared.js";
@@ -116,32 +116,40 @@ function openPlan(card: Card, box: Size, label: string | undefined): CardPlan {
 
 const TASK = { width: 288, height: 162, icon: 38, title: 28, line: 34, sub: 21, subLine: 27, foot: 34 } as const;
 /** Lines of a step: the box grows with them, no text is ever cut. */
-function stepText(card: Card, w: number, folded: boolean) {
+function stepText(card: Card, w: number, folded: boolean, phone?: true) {
   const left = anatomyCardGeometry("v2").accentWidth, wide = w - left - 28;
   const foot = card.footer ? TASK.foot : 0, head = card.kicker || folded || card.marker?.kind === "number" ? 46 : card.marker ? 30 : 0, subject = card.subtitle ?? card.body;
   let size: number = TASK.title, titles = wrapText(titleOf(card), "title", size, wide);
   if (titles.length > (subject ? 2 : 3)) { size = 25; titles = wrapText(titleOf(card), "title", size, wide); }
   const subs = subject ? wrapText(subject, "body", TASK.sub, wide) : [], lh = size + 6;
-  const total = titles.length * lh + (subs.length ? 4 + subs.length * TASK.subLine : 0);
+  const body = phone && card.subtitle && card.body ? wrapText(card.body, "body", TASK.sub, wide) : [];
+  const detail = phone && card.detail ? wrapText(card.detail, "body", TASK.sub, wide) : [];
+  const total = titles.length * lh + (subs.length + body.length + detail.length) * TASK.subLine +
+    [subs, body, detail].filter(lines => lines.length > 0).length * 4;
   // A first line that reaches the icon starts under it.
   const top = (card.marker?.kind === "icon" || card.marker?.kind === "archimate") &&
     textWidth(titles[0]!, "title", size) > w - left - 2 * (TASK.icon + 18) ? TASK.icon + 12 : head - 4;
-  return { left, foot, head, top, size, titles, subs, lh, total, height: Math.max(TASK.height, top + total + 14 + foot) };
+  return { left, foot, head, top, size, titles, subs, body, detail, lh, total, height: Math.max(TASK.height, top + total + 14 + foot) };
 }
-function stepPlan(card: Card, box: Size, toggle: PlanContext["toggle"]): CardPlan {
+function stepPlan(card: Card, box: Size, toggle: PlanContext["toggle"], phone?: true): CardPlan {
   const g = anatomyCardGeometry("v2");
   const tone = toneOf(text(card) as never);
   const ink = token("Card", "text", "text-primary"), muted = token("Card", "secondaryText", "text-secondary"), line = token("Card", "rule", "border-subtle");
   const border = tone?.border ?? token("Card", "border", "border-strong");
-  const { width: w, height: h } = box, { left, foot, head, top, size, titles, subs, lh, total } = stepText(card, w, toggle !== undefined), cx = left + (w - left) / 2;
+  const { width: w, height: h } = box, { left, foot, head, top, size, titles, subs, body, detail, lh, total } = stepText(card, w, toggle !== undefined, phone), cx = left + (w - left) / 2;
   const icon = card.marker?.kind === "icon" || card.marker?.kind === "archimate" ? card.marker.name : undefined;
   const out: TextLine[] = [];
   if (card.kicker) out.push({ slot: "kicker", text: card.kicker, x: left + (icon ? 56 : 12), y: 34, size: 18, weight: 400, fill: muted, spacing: "0.04em", upper: true });
   if (card.marker?.kind === "number" || card.marker?.kind === "avatar") out.push({ slot: "marker", text: card.marker.kind === "number" ? card.marker.value : card.marker.initials, x: left + 14, y: 36, size: 24, weight: 700, fill: muted });
   let y = Math.max(top, head / 2 + (h - foot - total) / 2);
   titles.forEach((value, i) => out.push({ slot: "title", text: value, x: cx, y: y + i * lh + size * 0.88 + 2, size, weight: 700, anchor: "middle", fill: ink }));
-  y += titles.length * lh + 4;
-  subs.forEach((value, i) => out.push({ slot: "subtitle", text: value, x: cx, y: y + i * TASK.subLine + TASK.sub * 0.9, size: TASK.sub, weight: 400, anchor: "middle", fill: muted }));
+  y += titles.length * lh;
+  for (const [slot, lines] of [["subtitle", subs], ["body", body], ["detail", detail]] as const) {
+    if (!lines.length) continue;
+    y += 4;
+    lines.forEach((value, i) => out.push({ slot, text: value, x: cx, y: y + i * TASK.subLine + TASK.sub * 0.9, size: TASK.sub, weight: 400, anchor: "middle", fill: muted }));
+    y += lines.length * TASK.subLine;
+  }
   if (card.footer) out.push({ slot: "footer", text: card.footer, x: cx, y: h - 11, size: 20, weight: 700, anchor: "middle", fill: ink });
   return {
     ...box,
@@ -241,13 +249,13 @@ function sizeScene(cards: readonly Card[]): ReadonlyMap<string, Card> {
 const atlasAdapter: NotationAdapter = {
   defaultGatewayTitle: true,
   id: "atlas", gap: 18, maxDisplayScale: DEFAULT_MAX_DISPLAY_SCALE,
-  measure(card, folded) {
+  measure(card, folded, phone) {
     if (card.junctionFor) return { width: 12, height: 12 };
     if (card.pins?.size) return card.pins.size as Size;
     if (card.pins?.band === true && !folded) return { width: 352, height: 92, elastic: true };
     if (isTable(card)) return measureTable(card, folded);
     if (card.rows && !folded) return measureRows(card);
-    if (STEP.has(card.type) && card.pins?.plain !== true) return { width: TASK.width, height: stepText(card, TASK.width, folded).height };
+    if (STEP.has(card.type) && card.pins?.plain !== true) return { width: TASK.width, height: stepText(card, TASK.width, folded, phone).height };
     // A component keeps the engine card; it grows with its text and never cuts a word.
     if (!folded) return layoutCard(leafProps(own(card), undefined), cardMeasure).box;
     const closed = layoutCard(zoneCollapsedCardProps({ ...zoneProps(own(card), undefined, true, card.title), autoSize: true }), cardMeasure);
@@ -263,14 +271,14 @@ const atlasAdapter: NotationAdapter = {
     // The footer of an open container takes its own room, under the cards it holds.
     return { top: Math.ceil(header.ruleY + 1), right: 0, bottom: header.footerRuleY === undefined ? 0 : Math.ceil(layout.box.y + layout.box.height - header.footerRuleY), left: 0, least };
   },
-  plan(card, box, { headerSide, toggle }: PlanContext) {
+  plan(card, box, { headerSide, toggle, phone }: PlanContext) {
     const whole = own(card);
     if (card.junctionFor) return { ...box, outline: "ellipse", rules: [], text: [],
       shapes: [{ tag: "circle", attrs: { cx: 6, cy: 6, r: 6, fill: token("Card", "text", "text-primary") } }] };
     if (card.authored && card.type === "container" && !toggle) return openPlan(whole, box, undefined);
-    if (isTable(card)) return tablePlan(card, toggle);
+    if (isTable(card)) return tablePlan(card, toggle, phone ? box : undefined);
     if (card.rows && toggle === undefined) return rowsPlan(card, box, classPaint(card));
-    if (pin(card, "native") !== true && card.pins?.plain !== true && STEP.has(card.type) && (card.container !== true || toggle?.collapsed === true)) return stepPlan(card, box, toggle);
+    if (pin(card, "native") !== true && card.pins?.plain !== true && STEP.has(card.type) && (card.container !== true || toggle?.collapsed === true)) return stepPlan(card, box, toggle, phone);
     if (card.container !== true) {
       const plan = cardPlan(leafProps(whole, box), card.marker, card.tone);
       // With no other content, centre a retained title on the actual card.
@@ -292,84 +300,3 @@ const atlasAdapter: NotationAdapter = {
 };
 
 export const atlas: NotationAdapter = { ...atlasAdapter, sizeScene };
-
-/** A stack uses CSS pixels at actual size. Reserve separate columns for the
- * marker and fold control so neither can cover a wrapped line. */
-function compactStep(card: Card, width: number) {
-  const ink = token("Card", "text", "text-primary"), muted = token("Card", "secondaryText", "text-secondary");
-  const marker = card.marker;
-  const number = marker?.kind === "number" ? marker.value : undefined;
-  const left = marker ? 26 + (number ? Math.max(20, textWidth(number, "title", 13)) : 22) : 16;
-  const room = width - left - (card.container ? 44 : 16);
-  const lines: TextLine[] = [];
-  let y = 0;
-  function add(slot: TextLine["slot"], value: string | undefined, size: number, leading: number, bold = false) {
-    if (!value) return;
-    if (y) y += 4;
-    const role = bold ? "title" : "body";
-    function push(line: string) {
-      lines.push({ slot, text: line, x: left, y: y + size, size, weight: bold ? 700 : 400, fill: slot === "title" ? ink : muted });
-      y += leading;
-    }
-    for (const line of wrapText(value, role, size, room)) {
-      if (textWidth(line, role, size) <= room) { push(line); continue; }
-      // A single unbroken identifier must also fit the column.
-      let part = "";
-      for (const char of line) {
-        if (part && textWidth(part + char, role, size) > room) { push(part); part = ""; }
-        part += char;
-      }
-      push(part);
-    }
-  }
-  add("kicker", card.kicker?.toUpperCase(), 12, 16);
-  add("title", card.title, 16, 20, true);
-  add("subtitle", card.subtitle, 13, 18);
-  add("body", card.body, 13, 18);
-  add("detail", card.detail, 13, 18);
-  add("footer", card.footer, 12, 16, true);
-  const height = Math.max(76, y + 24), inset = (height - y) / 2;
-  const text = lines.map(line => ({ ...line, y: line.y + inset }));
-  if (number) text.push({ slot: "marker", text: number, x: 14, y: inset + 15, size: 13, weight: 700, fill: muted });
-  const glyph = marker?.kind === "icon" ? glyphShape(marker.name, 14, inset - 3, 22)
-    : marker?.kind === "archimate" ? typeGlyph(marker.name, 14, inset - 3, 22)
-    : marker?.kind === "avatar" ? avatarShape(marker.initials, 14, inset - 3, 22, toneInk(card.tone)) : undefined;
-  return { height, text, glyph };
-}
-
-export function stackedAtlas(graph: Graph, width: number): NotationAdapter {
-  const cards = new Map(graph.cards.map(card => [card.id, card]));
-  const padding = 10;
-  function widthOf(card: Card): number {
-    const parent = card.parent === undefined ? undefined : cards.get(card.parent);
-    return parent ? Math.max(120, widthOf(parent) - 2 * padding) : Math.floor(width);
-  }
-  return {
-    ...atlasAdapter, maxDisplayScale: 1,
-    measure(card) {
-      const width = widthOf(card);
-      return { width, height: compactStep(card, width).height };
-    },
-    frame(card) {
-      const least = widthOf(card);
-      return { least, top: compactStep(card, least).height, left: padding, right: padding, bottom: padding };
-    },
-    plan(card, box, { toggle }) {
-      const { width, height } = box;
-      const { text: lines, glyph } = compactStep(card, width);
-      const tone = pin<DiagramTonePaint>(card, "tonePaint") ?? resolveDirectDiagramTone(card.tone);
-      const border = tone?.border ?? token("Card", "border", "border-strong");
-      return {
-        width, height, text: lines, glyph, font: FONT, outline: "rect", rules: [],
-        shapes: [
-          rect(0.5, 0.5, width - 1, height - 1, { fill: tone?.zoneSurface ?? token("Card", "surface", "surface-raised"),
-            stroke: border, "stroke-width": 1, "stroke-dasharray": card.proposed ? "4 5" : undefined }),
-          rect(0, 0, 4, height, { fill: tone?.accent ?? border }),
-        ],
-        toggle: toggle && { x: width - 38, y: 6, size: 32, kind: "button" },
-      };
-    },
-    arrows: links => drawArrows(links, ({ link }) => ({ ...plainStyle(link), width: link.emphasis ? 2.5 : 1.75 })),
-    label: link => ({ ...plainLabel(link), borderWidth: 1.5 }),
-  };
-}
