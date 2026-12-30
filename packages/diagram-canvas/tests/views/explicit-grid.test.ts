@@ -19,7 +19,7 @@ test("three open frame levels leave room for the next column and row", async () 
     ],
     links: [],
   };
-  const { facts } = await planView(scene, { layout: "architecture", notation: "archimate", collapsed: [] });
+  const { facts } = await planView(scene, { title: "Nested frames", prefix: "nested-", layout: "architecture", notation: "archimate", collapsed: [] });
   const boxes = new Map(facts.boxes.map(({ id, rect }) => [id, rect]));
   for (const [parent, child] of [["outer", "middle"], ["middle", "inner"], ["inner", "leaf"]] as const) {
     const frame = boxes.get(parent)!;
@@ -77,3 +77,29 @@ for (const state of ["opening", "failing", "unfolded"] as const) {
     assert.deepEqual([...columns].sort((a, b) => a[1] - b[1]).map(([rank]) => rank), expectedColumns);
   });
 }
+
+test("open ArchiMate groups reserve room for a full type line and title", async () => {
+  const type = "Wide group classification ".repeat(4).trim();
+  const title = "W".repeat(100);
+  const scene: Graph = {
+    cards: [
+      { id: "product", type: "product", title: "Product", pins: cell },
+      { id: "group", type: "grouping", title, pins: cell },
+      { id: "inside-product", type: "node", title: "Inside", parent: "product", rank: 0, order: 0, pins: cell },
+      { id: "inside-group", type: "node", title: "Inside", parent: "group", rank: 1, order: 0, pins: cell },
+    ],
+    links: [],
+  };
+  const { root, facts } = await planView(scene, {
+    title: "Wide headings", prefix: "wide-", layout: "architecture", notation: "archimate", label: 18, collapsed: [],
+    labels: { archimateElementTypes: { product: type } },
+  });
+  const headerText = (id: string, slot: string) => root.children!
+    .find(shape => shape.attrs["data-card"] === id)!.children!
+    .filter(shape => shape.attrs["data-slot"] === slot).map(shape => shape.content).join(" ");
+  assert.equal(headerText("product", "kicker"), type.toUpperCase());
+  assert.equal(headerText("group", "title"), title);
+  const product = facts.boxes.find(box => box.id === "product")!.rect;
+  const group = facts.boxes.find(box => box.id === "group")!.rect;
+  assert.ok(product.x + product.width <= group.x);
+});

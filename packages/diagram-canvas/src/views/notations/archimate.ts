@@ -2,7 +2,7 @@
 import { ARCHIMATE_CARD, ARCHIMATE_MAX_DISPLAY_SCALE } from "../../layout/archimateGeometry.js";
 import { archimateFoldSide, CARD_GEOMETRY, foldToggleBox } from "../../presentation/diagramCardModel.js";
 import { archimateLayerPaint, archimateToken, archimateVisualOf } from "../../presentation/archimate.js";
-import { archimateHeadsByOwner, archimateRelationOf, ARCHIMATE_SPARX_GEOMETRY as g, layoutCardText, layoutZoneText, renderArchimateHeadLayer, renderArchimateShaftsByOccurrence, silhouette } from "../../presentation/archimate-sparx.js";
+import { archimateHeadsByOwner, archimateRelationOf, ARCHIMATE_SPARX_GEOMETRY as g, layoutCardText, layoutZoneText, renderArchimateHeadLayer, renderArchimateShaftsByOccurrence, silhouette, type ArchimateSparxNodeInput } from "../../presentation/archimate-sparx.js";
 import { archimateSparxIconPath } from "../../presentation/archimate-symbols.js";
 import { LINK_STROKE } from "../../presentation/connectorStyle.js";
 import type { ArrowPlan, Card, CardPlan, Link, NotationAdapter, PlanContext, Shape, Size, TextLine } from "../model.js";
@@ -140,15 +140,21 @@ function leaf(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"]):
   };
 }
 
+const hasGroupingIcon = (card: Card, s: Subject) => s.visual.grouping && card.marker?.kind === "archimate";
+
+function openText(card: Card, input: ArchimateSparxNodeInput, s: Subject, frameWidth = input.width) {
+  const textInput = hasGroupingIcon(card, s) ? { ...input, width: frameWidth - g.icon - g.inset } : input;
+  return layoutZoneText(textInput, s.entity, s.visual);
+}
+
 function open(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"]): CardPlan {
   const input = inputOf(card, box, s, false) as ReturnType<typeof inputOf> & { bandLayer?: string; columnCount?: number; columnRise?: number; layerLegend?: boolean; phoneInset?: boolean; foldSide?: "left" | "right" };
   const { width: w, height: h } = box;
   const paint = archimateLayerPaint(s.visual.layer);
   const nested = !s.visual.grouping;
   const band = input.bandLayer === undefined ? undefined : archimateLayerPaint(input.bandLayer as never);
-  const typedGrouping = s.visual.grouping && card.marker?.kind === "archimate";
-  const laid = layoutZoneText((typedGrouping ? { ...input, width: w - g.icon - g.inset } : input) as never, s.entity, s.visual);
-  const mark = laid.icon ?? (typedGrouping ? { x: laid.tabWidth + 4, y: 6 } : undefined);
+  const laid = openText(card, input as ArchimateSparxNodeInput, s, w);
+  const mark = laid.icon ?? (hasGroupingIcon(card, s) ? { x: laid.tabWidth + 4, y: 6 } : undefined);
   const two = laid.title.length > 1;
   const sil = silhouette(two && s.visual.shape === "rect-split-band" ? { ...g, band: 28 } : g, s.visual, s.entity.type, w, h, paint.fill, paint.border);
   const fill = band ? band.fill : archimateToken("groupingFill", "#f8fafc");
@@ -253,9 +259,24 @@ export function archimate(labels: ReturnType<typeof import("../labels.js").viewL
       const kickers = laneTypes(card, subject(card).entity.type);
       return { top: 0, right: 0, bottom: 0, left: LANE, least: LANE_TEXT + Math.max(0, kickers.length - 1) * LANE_TYPE_LINE + laneTitles(card).length * 30 + 16 };
     }
-    // A centred heading leaves the same room on its two sides: its icon and its fold sign.
+    // Retain the normal heading width, then ask the painter how much extra
+    // room its text needs, including split bands, bold and letter-spacing.
     const text = Math.max(tightest(card.title, "title", g.tabTitle), textWidth((card.kicker ?? "").toUpperCase(), "kicker", g.tabKicker) * 1.06);
-    return { top: 72, right: 0, bottom: 0, left: 0, least: Math.ceil(text + 2 * (g.inset + g.icon + g.dogear + CARD_GEOMETRY.toggleBoxSize) + g.tabPadding) };
+    const top = 72;
+    let least = Math.ceil(text + 2 * (g.inset + g.icon + g.dogear + CARD_GEOMETRY.toggleBoxSize) + g.tabPadding);
+    const s = subject(card);
+    const input = inputOf(card, { width: least, height: top }, s, false) as ArchimateSparxNodeInput;
+    const fits = (width: number) => openText(card, { ...input, width }, s).overflow.length === 0;
+    if (!fits(least)) {
+      let high = least * 2;
+      while (!fits(high)) high *= 2;
+      while (least < high) {
+        const middle = Math.floor((least + high) / 2);
+        if (fits(middle)) high = middle;
+        else least = middle + 1;
+      }
+    }
+    return { top, right: 0, bottom: 0, left: 0, least };
   },
   plan(source, box, { headerSide, toggle }) {
     if (isTable(source)) return tablePlan(source, toggle);
