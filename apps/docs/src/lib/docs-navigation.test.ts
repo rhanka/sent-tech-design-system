@@ -128,22 +128,25 @@ describe("docs navigation model", () => {
     ]);
   });
 
-  it("surfaces the Ontology Studio, Explorer, and live Studio in navigation", () => {
+  it("surfaces the Studio, Navigator, and Explorer in ontology navigation", () => {
     const frOntology = buildOntologyNav("fr");
     const enOntology = buildOntologyNav("en");
     expect(frOntology.map((item) => item.href)).toEqual([
       "/studio",
       "/components/ontology-studio",
+      "/components/studio-navigator",
       "/components/ontology-explorer"
     ]);
     expect(frOntology.map((item) => item.label)).toEqual([
       "Studio interactif",
       "Ontology Studio",
+      "Navigateur d’ontologie",
       "Ontology Explorer"
     ]);
     expect(enOntology.map((item) => item.label)).toEqual([
       "Interactive Studio",
       "Ontology Studio",
+      "Ontology Navigator",
       "Ontology Explorer"
     ]);
     expect(frOntology.every((item) => item.description.length > 0)).toBe(true);
@@ -158,7 +161,7 @@ describe("docs navigation model", () => {
     expect(homePage).toContain("buildOntologyNav");
     expect(homePage).toContain('href="/studio"');
 
-    // Breadcrumb tests for all three ontology routes.
+    expect(resolveBreadcrumb("/components/studio-navigator", "en").at(-1)?.label).toBe("Ontology Navigator");
     expect(resolveBreadcrumb("/components/ontology-studio", "en").at(-1)?.label).toBe("Ontology Studio");
     expect(resolveBreadcrumb("/components/ontology-explorer", "en").at(-1)?.label).toBe("Ontology Explorer");
     expect(resolveBreadcrumb("/studio", "fr").map((item) => item.label)).toEqual([
