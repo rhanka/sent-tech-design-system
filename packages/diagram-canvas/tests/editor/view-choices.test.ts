@@ -248,6 +248,24 @@ it("seeds Architecture from the original placement of a card added in Workflow",
   expect(editor.snapshot().project.views[viewId]!.entityOccurrences[geometry.id]!.geometry).toMatchObject(at);
 });
 
+it("keeps the displayed size of a Workflow card when its Architecture box is larger", async () => {
+  const { project, viewId, siblingOcc } = atlasDrawing();
+  const view = project.views[viewId]!;
+  const original = view.entityOccurrences[siblingOcc]!;
+  const occurrence = { ...original, geometry: { ...original.geometry, width: 600, height: 300 } };
+  const scene = { ...project, views: { ...project.views, [viewId]: {
+    ...view, entityOccurrences: { ...view.entityOccurrences, [siblingOcc]: occurrence },
+  } } };
+  const editor = await setup(scene).open();
+  expect(editor.perform({ kind: "set-layout", layout: "workflow" }).status).toBe("accepted");
+  const box = () => drawing(editor.scene, options, undefined, false, true, true)
+    .facts.boxes.find(entry => entry.id === siblingOcc)!.rect;
+  const before = box();
+  expect(before.width).toBeLessThan(occurrence.geometry.width);
+  expect(editor.nudge(siblingOcc, "ArrowDown").status).toBe("accepted");
+  expect(box()).toEqual({ ...before, y: before.y + KEYBOARD_MOVE_STEP });
+});
+
 it("moves a Workflow subtree without authoring any dimensions from the computed frame", async () => {
   const { project, viewId, groupOcc, childOcc, copy } = atlasDrawing();
   const editor = await setup(project).open();

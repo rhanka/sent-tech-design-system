@@ -11,7 +11,7 @@ export function flatLayout(base: Layout, byMessageOrder = false): Layout {
   } };
 }
 
-export function manualLayout(base: Layout, computedGroups?: ReadonlySet<string | undefined>, locks?: DiagramPlacement["locks"]): Layout {
+export function manualLayout(base: Layout, locks?: DiagramPlacement["locks"]): Layout {
   return {
     ...base,
     place(input) {
@@ -23,11 +23,11 @@ export function manualLayout(base: Layout, computedGroups?: ReadonlySet<string |
         const box = boxes.get(card.id);
         if (!box) continue;
         const { x, y } = card.manual;
-        // A computed group owns its frame size unless a placement lock sets it.
-        const autoSize = computedGroups?.has(card.id);
+        // Moving an occurrence supplies a position. Keep the layout's size
+        // unless the view has an explicit size lock.
         const lock = locks?.[card.id];
-        const width = autoSize ? lock?.w ?? box.width : card.manual.width;
-        const height = autoSize ? lock?.h ?? box.height : card.manual.height;
+        const width = lock?.w ?? box.width;
+        const height = lock?.h ?? box.height;
         if (box.x === x && box.y === y && box.width >= width && box.height >= height) continue;
         boxes.set(card.id, { x, y, width: Math.max(box.width, width), height: Math.max(box.height, height) });
         moved.add(card.id);
