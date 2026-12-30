@@ -25,6 +25,7 @@ export interface Node {
   readonly halo: number;
 }
 export interface LinkInput {
+  readonly onConnector?: boolean;
   readonly adapter: NotationAdapter;
   readonly contiguous?: boolean;
   readonly plan: LayoutPlan; readonly links: readonly Link[]; readonly text: number;
@@ -102,16 +103,18 @@ export function routeLinks(input: LinkInput): LinkOutput {
   const { plan, links, text, nodes, headers, titles, hung } = input;
   const at = new Map(nodes.map((node) => [node.id, node]));
   const routes = new Map<string, Route>();
-  const sizeOf = (link: Link): (Size & { readonly lines: readonly string[] }) | undefined => (link.label && !plan.plain?.has(link.id) ? labelSize(link.label, text) : undefined);
+  const sizeOf = (link: Link): (Size & { readonly lines: readonly string[] }) | undefined =>
+    link.label && (input.onConnector || !plan.plain?.has(link.id)) ? labelSize(link.label, text) : undefined;
+  const fixedLabels = input.onConnector ? undefined : plan.fixedLabels;
   const byId = new Map(links.map((link) => [link.id, link]));
   const set = (link: Link, points: readonly Vec[], box?: Rect) => {
     const size = sizeOf(link);
     if (!size) { routes.set(link.id, { points }); return; }
-    const authored = plan.fixedLabels?.get(link.id);
+    const authored = fixedLabels?.get(link.id);
     if (authored) { routes.set(link.id, { points, label: { box: authored, lines: size.lines } }); return; }
     // A router seat can describe one line even when the measured title wraps.
     // Keep its centre on the path and use the actual pill in clearance tests.
-    const seat = box && input.contiguous && size.lines.length > 1
+    const seat = input.onConnector ? seatLabel(tidy(points), size, true) : box && input.contiguous && size.lines.length > 1
       ? { x: box.x + (box.width - size.width) / 2, y: box.y + (box.height - size.height) / 2, width: size.width, height: size.height }
       : box ?? seatLabel(points, size);
     routes.set(link.id, { points, label: { box: seat, lines: size.lines } });
@@ -181,7 +184,8 @@ export function routeLinks(input: LinkInput): LinkOutput {
       else if (inA && inB && !end) { if (points.some((p) => !within(point(p), node.rect, -1))) sum += 40; }
       if (!end) { const { x, y, width, height } = node.rect; for (const [from, to] of [[{ x, y }, { x: x + width, y }], [{ x, y: y + height }, { x: x + width, y: y + height }], [{ x, y }, { x, y: y + height }], [{ x: x + width, y }, { x: x + width, y: y + height }]] as const) if (shared(points, [from, to], 18) > 40) sum += 14; }
     }
-    for (const title of titles) if (title.owner !== link.from && title.owner !== link.to && crosses(points, title.rect)) sum += 12;
+    for (const title of titles) if (title.owner !== link.from && title.owner !== link.to && crosses(points, title.rect)) sum += input.onConnector ? 70 : 12;
+    if (input.onConnector) for (const header of headers) if (crosses(points, header)) sum += 50;
     for (const [id, route] of routes) {
       if (id === link.id) continue;
       const other = byId.get(id)!, family = other.type === link.type && (other.from === link.from || other.to === link.to);
@@ -231,8 +235,8 @@ export function routeLinks(input: LinkInput): LinkOutput {
     const route = routes.get(link.id);
     if (!route || owned.has(link.id) || straight(link) || link.from === link.to) continue;
     const now = price(link, route.points);
-    if (now < 12) continue;
-    let best = { cost: now - 6, points: undefined as Vec[] | undefined };
+    if (now < 12 && (!input.onConnector || route.points.length <= 2)) continue;
+    let best = { cost: now - (input.onConnector ? 0.2 : 6), points: undefined as Vec[] | undefined };
     for (const points of shapes(link)) { const cost = price(link, points); if (cost < best.cost) best = { cost, points }; }
     if (best.points) { set(link, docked(link, tidy(best.points))); if (!repaired.includes(link.id)) repaired.push(link.id); }
   }
@@ -393,15 +397,19 @@ export function routeLinks(input: LinkInput): LinkOutput {
   }
 
   // ---- labels: on their own line, in the first place that is free
+  if (input.onConnector) for (const [id, route] of routes) {
+    if (route.label) routes.set(id, { ...route, label: { ...route.label, box: seatLabel(tidy(route.points), route.label.box, true) } });
+  }
   const arrows = input.adapter.arrows(routedLinks());
   const heads = [...arrows.values()].flatMap(arrow => arrow.heads.flatMap(shape => headBounds(shape)));
   const clearance = new Map(links.filter(link => link.label).map(link => [link.id, 12 + input.adapter.label(link).borderWidth / 2]));
   const grow = new Set(plan.grow);
-  const bodies = [...solid.map((item) => item.rect), ...strips.map((node) => node.rect), ...hung.map((item) => item.rect)];
-  if (plan.fixedLabels?.size) {
+  const bodies = [...solid.map((item) => item.rect), ...strips.map((node) => node.rect), ...hung.map((item) => item.rect),
+    ...(input.onConnector ? headers : [])];
+  if (fixedLabels?.size) {
     const obstacles = [...bodies, ...headers, ...heads, ...(input.captions ?? [])];
     for (const [id, route] of routes) {
-      const anchor = plan.fixedLabels.get(id);
+      const anchor = fixedLabels.get(id);
       if (!anchor || !route.label) continue;
       const box = fileLabel(anchor, route.label.lines, text, obstacles);
       routes.set(id, { ...route, label: { ...route.label, box } });
@@ -479,7 +487,7 @@ export function routeLinks(input: LinkInput): LinkOutput {
     return [...indices].sort((u, v) => u - v).map(i => i / count);
   }
   for (let round = 0; round < 3; round += 1) for (const [id, route] of routes) {
-    if (!route.label || plan.fixedLabels?.has(id)) continue;
+    if (!route.label || fixedLabels?.has(id)) continue;
     const original = route.label.box, now = fault(id, original);
     if (now === 0) continue;
     // A single-line router reservation can be wider than the available
@@ -534,7 +542,7 @@ export function routeLinks(input: LinkInput): LinkOutput {
   // of the collision tests. Inside each interval the result is constant.
   // Check boundaries too, since even a single tangent point can be legal.
   for (const [id, route] of routes) {
-    if (!route.label || plan.fixedLabels?.has(id) || fault(id, route.label.box, false) === 0) continue;
+    if (!route.label || fixedLabels?.has(id) || fault(id, route.label.box, false) === 0) continue;
     const link = byId.get(id)!;
     const measured = sizeOf(link)!;
     const sizes = [{ ...route.label.box, lines: route.label.lines }, measured];
@@ -556,7 +564,7 @@ export function routeLinks(input: LinkInput): LinkOutput {
       if (seat) break;
     }
     if (seat) routes.set(id, { ...route, label: seat });
-    else {
+    else if (!input.onConnector) {
       // Keep the text visible above the drawing, including earlier fallbacks.
       const top = Math.min(...heads.map(r => r.y), ...bodies.map(r => r.y), ...open.map(n => n.rect.y),
         ...[...routes.values()].map(r => Math.min(r.label?.box.y ?? Infinity, ...r.points.map(p => p.y))));
