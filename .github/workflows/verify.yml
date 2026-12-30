@@ -277,7 +277,31 @@ jobs:
       # Contract guards read built declarations: build every library dist
       # first (dependency-ordered, dataviz-core before its consumers).
       - name: Build declarations for contract guards
-        run: node scripts/ensure-theme-dists.mjs
+        run: node scripts/ensure-theme-dists.mjs --no-hash
+
+      - name: Check committed dossier and component index artifacts
+        id: dossier-artifacts
+        run: |
+          npm run build -w @sentropic/decision-dossier
+          stale=0
+          git diff --exit-code -- packages/decision-dossier/dist || stale=1
+          npm run index:check -w @sentropic/design-system-component-index || stale=1
+          if [ "$stale" = 1 ]; then
+            npm run index:generate -w @sentropic/design-system-component-index
+            echo 'upload=true' >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+      - name: Upload regenerated dossier and component index
+        if: ${{ failure() && steps.dossier-artifacts.outputs.upload == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: regenerated-dossier-and-component-index
+          path: |
+            packages/decision-dossier/dist
+            packages/component-index/generated
+          retention-days: 1
+          if-no-files-found: error
 
       # The repository-level guards — layering, provenance invariants, theme
       # shape and theme invariants, the licensing gate's own defect tests — were
