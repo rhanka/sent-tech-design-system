@@ -312,7 +312,7 @@ export class DiagramViewHost {
       const summary = editor?.summary ?? (same && props.scene !== this.echo ? this.summary : !!retained && !!retained.summary);
       const drawingSource = retained && !!retained.summary !== summary
         ? { ...source, authored: { ...retained, summary } } : source;
-      let plan = drawing(drawingSource, options, selected, summary && !retained, this.scale === undefined, !!editor);
+      let plan = drawing(drawingSource, options, selected, summary && !retained, this.scale === undefined, !!(editor || capability));
       if (editor?.preview && this.current?.plan) {
         const { width, height, root } = this.current.plan;
         plan = { ...plan, width, height, root: { ...plan.root, attrs: root.attrs } };

@@ -13,7 +13,7 @@ import { simple } from "../../src/views/notations/simple.js";
 import type { RoutedLink } from "../../src/views/model.js";
 import { planScene } from "../../src/views/scene.js";
 import { DiagramViewHost, drawing, sourceForView } from "../../src/views/host.js";
-import { KEYBOARD_MOVE_STEP } from "../../src/editor/controller.js";
+import { bundle, KEYBOARD_MOVE_STEP } from "../../src/editor/controller.js";
 
 const options = { title: "Publishing", prefix: "choice-" };
 const allowedActions = EDITOR_ACTIONS;
@@ -197,6 +197,42 @@ it("keeps original Architecture coordinates when a saved Workflow view is moved 
   expect(geometry(reopened)).toEqual(original);
   expect(reopened.perform({ kind: "set-layout", layout: "workflow" }).status).toBe("accepted");
   expect(geometry(reopened)).toEqual(moved);
+});
+
+it("restores existing Architecture locks when a Workflow card is added and moved before the first switch", async () => {
+  const { project, viewId, grandchildOcc } = atlasDrawing();
+  const start = migrateProject(project);
+  const workflow = { ...start, settings: { ...start.settings, [viewId]: { ...start.settings[viewId]!, layout: "workflow" as const } } };
+  const editor = await setup(workflow, undefined, { activeViewId: viewId }).open();
+  const at = { x: 226, y: 698 };
+  expect(editor.perform({ kind: "add", type: "node", name: "Archive", at }).status).toBe("accepted");
+  const snapshot = editor.snapshot();
+  const added = Object.values(snapshot.project.views[viewId]!.entityOccurrences)
+    .find(occurrence => !workflow.views[viewId]!.entityOccurrences[occurrence.id])!.id;
+  expect(editor.nudge(added, "ArrowRight").status).toBe("accepted");
+  expect(editor.nudge(grandchildOcc, "ArrowRight").status).toBe("accepted");
+  expect(editor.perform({ kind: "set-layout", layout: "architecture" }).status).toBe("accepted");
+  const restored = editor.snapshot().project;
+  expect(restored.views[viewId]!.entityOccurrences[added]!.geometry).toMatchObject(at);
+  expect(restored.placements[viewId]).toEqual(start.placements[viewId]);
+});
+
+it("reserves editable connector spacing before the editor is opened", async () => {
+  const { project, viewId, output, input } = atlasDrawing();
+  const editor = await setup(project).open();
+  expect(editor.perform({ kind: "connect", type: "link", ends: [output, input],
+    label: "Publication and distribution of the manuscript" }).status).toBe("accepted");
+  expect(editor.perform({ kind: "set-notation", notation: "archimate" }).status).toBe("accepted");
+  const { scene, binding } = setup(editor.snapshot().project, undefined, { activeViewId: viewId });
+  const { editorRendering: _editorRendering, ...choice } = scene.authored.choice!;
+  const source = { ...scene, authored: { ...scene.authored, choice } };
+  const host = new DiagramViewHost(() => {});
+  const editing = { enabled: true, binding, load: async () => bundle(binding.profile) };
+  const frame = host.render({ ...options, scene: source, editing });
+  const editable = drawing(source, options, undefined, false, true, true);
+  expect(editable.facts.links).toHaveLength(1);
+  expect(host.render({ ...options, scene: source }).plan!.facts.links).not.toEqual(editable.facts.links);
+  expect(frame.plan!.facts.links).toEqual(editable.facts.links);
 });
 
 it("seeds Architecture from the original placement of a card added in Workflow", async () => {

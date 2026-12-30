@@ -188,6 +188,33 @@ it.each([["layout", "workflow"], ["notation", "simple"]])(
   },
 );
 
+it.each([["layout", "workflow"], ["notation", "simple"]])(
+  "commits a pending inspector type before changing %s, with separate undo steps", async (choice, value) => {
+    const { project, siblingOcc, outside } = atlasDrawing();
+    const { scene, binding } = setup(project);
+    const onSnapshot = vi.fn<NonNullable<DiagramViewProps["onSnapshot"]>>();
+    const { render, edit } = reader();
+    const props = { prefix: "pending-type-", scene, selected: siblingOcc, onSnapshot,
+      editing: { enabled: true, binding, load: async () => bundle(binding.profile) } };
+    const panel = () => render(props).panel!;
+    const field = (id: string) => panel().fields.find(f => f.id === id)!;
+    const type = () => onSnapshot.mock.lastCall?.[0].project.document.entities[outside]?.type;
+    render(props);
+    await edit();
+    const original = field(choice).value;
+    field("type").set("container");
+    field(choice).set(value);
+    expect(field(choice).value).toBe(value);
+    expect(type()).toBe("container");
+    expect(field("type").value).toBe("");
+    panel().history[0]!.run();
+    expect(field(choice).value).toBe(original);
+    expect(type()).toBe("container");
+    panel().history[0]!.run();
+    expect(type()).toBe("node");
+  },
+);
+
 it("keeps a pending creation through a failed close, language change and retry", async () => {
   const { scene, binding, storage } = setup(atlasDrawing().project);
   const { host, stage, render, edit } = reader();

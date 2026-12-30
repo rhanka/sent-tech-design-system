@@ -192,8 +192,10 @@ function retainArchitecture(p: EditorProjectV2, view: ViewDocument, moved: Reado
   const previous = state.inactive.architecture;
   const missing = [...moved].filter(id => !Object.hasOwn(previous?.boxes ?? {}, id));
   if (!missing.length) return p;
+  const placement = p.placements[viewId];
   const snapshot = previous ?? {
-    placement: createPlacement({ viewId, documentId: p.document.documentId }), bends: {}, boxes: {}, noPlacement: true as const,
+    placement: placement ?? createPlacement({ viewId, documentId: p.document.documentId }), bends: {}, boxes: {},
+    ...(placement === undefined && { noPlacement: true as const }),
   };
   const boxes = { ...snapshot.boxes, ...Object.fromEntries(missing.map(id => [id, view.entityOccurrences[id]!.geometry])) };
   return { ...p, settings: { ...p.settings, [viewId]: { ...state,

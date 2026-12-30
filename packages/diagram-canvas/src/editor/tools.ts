@@ -277,12 +277,26 @@ export class EditorTools {
     else return this.applyEdit({ kind: "rename", id, name });
   }
 
+  private applyPendingEdits() {
+    for (const [id, { name, type }] of this.edits) {
+      const rename = this.applyPendingName(id, name);
+      if (rename && rename.status !== "accepted") return rename;
+      if (type) {
+        const entity = this.view.entityOccurrences[id]?.entity;
+        if (entity && this.snapshot.project.document.entities[entity]?.type === type) this.setEdit(id, "type");
+        else {
+          const decision = this.applyEdit({ kind: "change-type", id, type });
+          if (decision.status !== "accepted") return decision;
+        }
+        if (this.mode === "inspect" && this.selected === id) this.type = "";
+      }
+    }
+  }
+
   private setViewChoice(action: Extract<ViewAction, { kind: "set-layout" | "set-notation" }>) {
     this.pointers.reset();
-    for (const [id, { name }] of this.edits) {
-      const decision = this.applyPendingName(id, name);
-      if (decision && decision.status !== "accepted") return this.result(decision);
-    }
+    const refused = this.applyPendingEdits();
+    if (refused) return this.result(refused);
     this.result(this.editor.perform(action));
     this.focus = action.kind === "set-layout" ? '[data-field="layout"] select' : '[data-field="notation"] select';
   }
@@ -380,15 +394,8 @@ export class EditorTools {
   private async save() {
     if (this.saving) return;
     const close = this.confirming;
-    for (const [id, { name, type }] of this.edits) {
-      const rename = this.applyPendingName(id, name);
-      if (rename && rename.status !== "accepted") return this.result(rename);
-      if (type) {
-        const decision = this.applyEdit({ kind: "change-type", id, type });
-        if (decision.status !== "accepted") return this.result(decision);
-        if (this.mode === "inspect" && this.selected === id) this.type = "";
-      }
-    }
+    const refused = this.applyPendingEdits();
+    if (refused) return this.result(refused);
     const add = close ? this.pendingAdd : undefined;
     if (add) {
       const decision = this.createCard(add);
