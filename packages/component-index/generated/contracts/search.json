@@ -1,7 +1,7 @@
 {
   "componentId": "search",
   "contractSource": "derived",
-  "digest": "sha256:4f764f2a5cdc617660cc17b8a27cff4a19a896808e1fe853e609823d540c8084",
+  "digest": "sha256:d8fff37e99f4e555bfc011d85d9400cb8154f693ddbf102a6f5f15da50fbf63e",
   "entryDigest": "sha256:c036fe5c10be0dbc0d8cab8e008986bdc6da5ba0b4e8ef70aef35cc8d540336e",
   "format": "component-contract/v1",
   "frameworks": {
@@ -193,7 +193,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:450e097d98be3ecb2dd7f4903085d69777eaa5898bf8801e766e9fe49b042a88",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SearchProps",
@@ -375,7 +375,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:23165bc0f7d22735c5301803f8c5cf8e1806c1cacc1edee7515fe543fb9bec84",
+        "declarationDigest": "sha256:7dae71b50bbc005fd6bf0902004d3096e99360b3253f521f1fd80614a9fc1053",
         "declarationPath": "packages/components-vue/dist/Search.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SearchProps",

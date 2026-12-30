@@ -1,7 +1,7 @@
 {
   "componentId": "organization-chart",
   "contractSource": "derived",
-  "digest": "sha256:0630452126a47f41b430ee3ca5eae0a3c72614e8385de3f2221522321599b1e1",
+  "digest": "sha256:9b0631950f279118c46b136941a36e37a8cab4fa6716a739be8ca9870792e786",
   "entryDigest": "sha256:d67ee0ef5560c16153f69a9bbb94e2c33cb202c61d0bf05756b3700dd3e91b28",
   "format": "component-contract/v1",
   "frameworks": {
@@ -166,7 +166,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:2eb376f5740ee06e0fe1a199b9407932fa05497d3c39ce7b5c258643b06e5ce8",
+        "declarationDigest": "sha256:20f8ad9b8e8e429d00de144f7930d2df3307692d8de4cd15b790288471d8e8cb",
         "declarationPath": "packages/components-react/dist/OrganizationChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "OrganizationChartProps",
@@ -336,7 +336,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:5070847fc8a50386ba375031d26669be1f7aec464b5e25cbd1a55312f52e1243",
+        "declarationDigest": "sha256:16f9fb7ff343a9dbfb0324ecbd2f0d3a90dbc4fa1ea1d5d87b8afe0e79865ab7",
         "declarationPath": "packages/components-vue/dist/OrganizationChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "OrganizationChartProps",

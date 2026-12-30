@@ -1,7 +1,7 @@
 {
   "componentId": "content-switcher",
   "contractSource": "derived",
-  "digest": "sha256:d97abbf6654639812d41a5960b886075e38c5d7cdc0bdd302057ae1bafca7063",
+  "digest": "sha256:ed329813799498c6019063acf421d6ded1ac824a04427fa2cbf8afdcf6e88ebc",
   "entryDigest": "sha256:ab05e2e11e6cde0a5799f7c2d356350b4ae1e02bde1ad38983dba8177dd19d95",
   "format": "component-contract/v1",
   "frameworks": {
@@ -171,7 +171,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:450e097d98be3ecb2dd7f4903085d69777eaa5898bf8801e766e9fe49b042a88",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ContentSwitcherProps",
@@ -366,7 +366,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:f48cdf3ed502e739e46e8c25035103ff3170742923382882a8c920bea75bf399",
+        "declarationDigest": "sha256:267bc30483f3600888401ece015334b91341e077f14528c19d84ee3a400d0479",
         "declarationPath": "packages/components-vue/dist/ContentSwitcher.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ContentSwitcherProps",

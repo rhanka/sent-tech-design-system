@@ -1,7 +1,7 @@
 {
   "componentId": "rating",
   "contractSource": "derived",
-  "digest": "sha256:ad232429984d229849005e87c462bbd4fed567ca8740786f1e66b4c4a177fdf6",
+  "digest": "sha256:481777d4bd8aad22e2718a0ac7dec1f3a2c26100e81571f3d0ca11924a777d60",
   "entryDigest": "sha256:635a35420b1e461d4a10d646efaf778fb03c865ad9dd9e2caf98b3aa1af9901e",
   "format": "component-contract/v1",
   "frameworks": {
@@ -141,7 +141,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:450e097d98be3ecb2dd7f4903085d69777eaa5898bf8801e766e9fe49b042a88",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "RatingProps",
@@ -316,7 +316,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:236a3cb03cbd6a381b7b1af2f7ad682399d260b66555570976abbe22e6afb708",
+        "declarationDigest": "sha256:33abc38c8d2611ffd5c1b506ae8862fc4c4313de9ba4e4987eec22a00ae63aaf",
         "declarationPath": "packages/components-vue/dist/Rating.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RatingProps",

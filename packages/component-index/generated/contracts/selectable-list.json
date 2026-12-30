@@ -1,7 +1,7 @@
 {
   "componentId": "selectable-list",
   "contractSource": "derived",
-  "digest": "sha256:6290e8fdffd41113a826cbcdbf1f0c37606cee583c7cf1a1f90fde2cca51ab88",
+  "digest": "sha256:8a732518e6df1d993ef1499d5efcbe893452e11a00292b9a888f652c3f90abf3",
   "entryDigest": "sha256:d4dc3346fe8a3d40b53aad0ba27b519285a51f96b8f34bd3fe474212df78c63b",
   "format": "component-contract/v1",
   "frameworks": {
@@ -148,7 +148,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:eea48b7257716c65a464576db22fdab86b21aae94ca1759bc719c7fb43ecf1a8",
+        "declarationDigest": "sha256:e116ab199264b1d17ddba7cd5fdce896bd3ad351170ddd9d0000d3ff5cb2e2d1",
         "declarationPath": "packages/components-react/dist/SelectableList.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SelectableListProps",
@@ -338,7 +338,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:d13381ce0e4961589ed9f17068204b7ebd38d8bbcff3ec49c5a54ce336c4f6ed",
+        "declarationDigest": "sha256:163443cfa532617c464b65d1e5624229eaa0f8054905db2b5364d9911f40c5ee",
         "declarationPath": "packages/components-vue/dist/SelectableList.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SelectableListProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "radar-chart",
   "contractSource": "derived",
-  "digest": "sha256:2ad94ef95a26c69f81b9048d1eb0c38784acc2bacf81ee425375b43d4d02c426",
+  "digest": "sha256:6143bd9a56e24cc1854ebd6e85e8ee3d3019471a0ed10cb98959739885d6837f",
   "entryDigest": "sha256:d50e9d3597b422e6eb2aa47f0d281a96b7cd5c02aa742e123f49db4a8b8e9138",
   "format": "component-contract/v1",
   "frameworks": {
@@ -191,7 +191,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a2ca08c6f59029738461d84d59297c02bed584bc3cab8f2de46904763dc81298",
+        "declarationDigest": "sha256:446178619189b64aed714ae22e6093d47cf791aeccf1866c95fb10c6a095a8cd",
         "declarationPath": "packages/components-react/dist/RadarChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "RadarChartProps",
@@ -386,7 +386,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a4ab66629c7ddfbfc858dc77bad7e277edf81ac265929744b27481a1c1b7bb18",
+        "declarationDigest": "sha256:371633b1a12f578dd87daf33ce31a3b256e323885e76da8fece48c474a29cf42",
         "declarationPath": "packages/components-vue/dist/RadarChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RadarChartProps",

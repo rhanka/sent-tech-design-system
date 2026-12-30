@@ -1,7 +1,7 @@
 {
   "componentId": "code-snippet",
   "contractSource": "derived",
-  "digest": "sha256:8ee491369ab14c250d568399251e372b732c7750d693439ec74bd606a51ff2d2",
+  "digest": "sha256:03a97b80433ad0e80d7fbddfdc61edd25bccf1f8091dee95c42be58cc50759cd",
   "entryDigest": "sha256:f87244cce116239c36cdf36017c1f4b15fd596546df51e3ce92ec7ed6e9d4940",
   "format": "component-contract/v1",
   "frameworks": {
@@ -103,7 +103,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:450e097d98be3ecb2dd7f4903085d69777eaa5898bf8801e766e9fe49b042a88",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "CodeSnippetProps",
@@ -210,7 +210,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:14b7f712c434076734f1c4df97a9ba5951bf4718e0dd0b8d288d0be65d3fab3b",
+        "declarationDigest": "sha256:e9eda382a7581b5f11361587abb645e42fd86dfed6f0b7082544d06d4f48bc6e",
         "declarationPath": "packages/components-vue/dist/CodeSnippet.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "CodeSnippetProps",

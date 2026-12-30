@@ -1,7 +1,7 @@
 {
   "componentId": "dataviz-score-card",
   "contractSource": "derived",
-  "digest": "sha256:8020d8e499b0ccf49933a564811f437da9860b41f5a852482344621d55e517b0",
+  "digest": "sha256:19c8d610a6e689ef4e8d9e26e53c1a39bad24d5f3e6f3bf94be75913a6604d5c",
   "entryDigest": "sha256:c41ad64f500b4e050fa64341bed17002f0744a8d02ab20be61383b9e4ca64df9",
   "format": "component-contract/v1",
   "frameworks": {
@@ -126,7 +126,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:c7a38cb91bea8d7369601804db79aff2a5a747631e3a3f069a8953e86a50ae32",
+        "declarationDigest": "sha256:3db285c658f381ad4e06c0e7c8753bb7dab0cfd1d246b98f94b8eac07d9d6200",
         "declarationPath": "packages/components-react/dist/ScoreCard.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ScoreCardProps",
@@ -263,7 +263,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:af3af6843a3fc8691306b91bb8305b081fa1bd4afa0d9b2e486047672dc7a6ae",
+        "declarationDigest": "sha256:68f57d924d988fbc50bf5d134b46ee391251964b0efedd3356756c8b9dc89a0f",
         "declarationPath": "packages/components-vue/dist/ScoreCard.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ScoreCardProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "tree-view",
   "contractSource": "derived",
-  "digest": "sha256:a71f93e7d3c8a0f91d00744fa4045b0c2d4032a3ab2296a5ddd1698608d7e3fd",
+  "digest": "sha256:28f20acd9bdc74a9168283b0d12d631644b5ebf0c3977ec23818fc24bb1336f6",
   "entryDigest": "sha256:d1a334a2deed2b993ff6278085be219e0bd0f8403c0c7da8aa9283b1e2c60cf0",
   "format": "component-contract/v1",
   "frameworks": {
@@ -216,7 +216,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:450e097d98be3ecb2dd7f4903085d69777eaa5898bf8801e766e9fe49b042a88",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TreeViewProps",
@@ -489,7 +489,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:c4e582e905c57267fd0272eb15e4aeda8424ccb7423e5e8c7c6648b0c5136f78",
+        "declarationDigest": "sha256:ceb0d022674e51a57dbcd85ac7a53ae87972188c6c485ef3ce52caec685d6e27",
         "declarationPath": "packages/components-vue/dist/TreeView.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TreeViewProps",

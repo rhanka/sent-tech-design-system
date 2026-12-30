@@ -1,7 +1,7 @@
 {
   "componentId": "polygon-chart",
   "contractSource": "derived",
-  "digest": "sha256:db03a1363d76548498dc6a6a5716dc2a08c7a9d7b812629dbb8d8909f934a2c9",
+  "digest": "sha256:7d9577163946b6e6f15505bb84a746e89e7dfcc2ae0993f0475913adcd5e25fe",
   "entryDigest": "sha256:df701d3c410288dbe1d6d1de6a4f4ad91e65bc656a76e761faf129ab1c009846",
   "format": "component-contract/v1",
   "frameworks": {
@@ -153,7 +153,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:eae7f00195d16e498d3032d2dbf72c5b63f96a8ea857508fb9efa4f6663c27f6",
+        "declarationDigest": "sha256:0842adce49f60eb540edd50bc26162acfefd81bed8b69efd08992c21a2d3a6a7",
         "declarationPath": "packages/components-react/dist/PolygonChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "PolygonChartProps",
@@ -310,7 +310,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:bd88a7264b9688b79c47cbe9fcd6108ba47a6a88b6b9ebfe1f898f8098b8cbc7",
+        "declarationDigest": "sha256:08aee3566ca20de12f7caac3a7d60c2f49defc46c1b0fc00dfc5357f25abb2c0",
         "declarationPath": "packages/components-vue/dist/PolygonChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PolygonChartProps",

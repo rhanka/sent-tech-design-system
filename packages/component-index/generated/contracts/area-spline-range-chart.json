@@ -1,7 +1,7 @@
 {
   "componentId": "area-spline-range-chart",
   "contractSource": "derived",
-  "digest": "sha256:43a45a58f6a258431a2af99b752690049572a58c8a22c2f1811afe963eed7e0a",
+  "digest": "sha256:359796ee489e17d8c2d0f2f539138c2e8c3cf3be45e640bd7ee63cc732c76a04",
   "entryDigest": "sha256:8fe0633a386e7a8be94cd9e13891aaf37493150521749b4c9c435b5d632cafe1",
   "format": "component-contract/v1",
   "frameworks": {
@@ -175,7 +175,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:66cd0c0692df691bb94b465d28258f5b2066a7245e051d73927cf05f0431391a",
+        "declarationDigest": "sha256:103b72b5775581a5c3f6b50245ef3103b5cb35509b96f347a7210aea8aec0b65",
         "declarationPath": "packages/components-react/dist/AreaSplineRangeChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "AreaSplineRangeChartProps",
@@ -354,7 +354,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a66ec107d963f51deb2e524350537fa3b439f954c41cafeda25ca8135f1af39f",
+        "declarationDigest": "sha256:28ddf806ed06bb0212f711d719477a0acf90b0f5687e5dbd927cae05be69039a",
         "declarationPath": "packages/components-vue/dist/AreaSplineRangeChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AreaSplineRangeChartProps",

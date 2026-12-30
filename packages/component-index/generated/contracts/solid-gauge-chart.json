@@ -1,7 +1,7 @@
 {
   "componentId": "solid-gauge-chart",
   "contractSource": "derived",
-  "digest": "sha256:2067ad788a61022a10f1e63bb71fa7aeb8b4e9e27a1858d737daef8a5c3fbae2",
+  "digest": "sha256:3773bf2cf7817e55cefb99e9268b37178670edda5485412b739d64f3f2e8d458",
   "entryDigest": "sha256:0c1054f7efc776e38ad43bf545e65189386c7ad6f509d97e7b43c33a8af9be87",
   "format": "component-contract/v1",
   "frameworks": {
@@ -212,7 +212,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:f2bd8c7920b36a1ec6927ef8ac5c905b6f0ff785bc882ec55924063037d41bc4",
+        "declarationDigest": "sha256:4bcdad567025e3e75ed2de393b76ceecec376ae4c4f5b46bddce22ad01ca53eb",
         "declarationPath": "packages/components-react/dist/SolidGaugeChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SolidGaugeChartProps",
@@ -427,7 +427,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d002a257f61224734b76a13f70baee5bd50d3c2c4e348aa27bd1f5f8f4cb16d1",
+        "declarationDigest": "sha256:b732d7a3c78f313e3a48f512f14a8decafe863594e4d077db2b9a19ced848df0",
         "declarationPath": "packages/components-vue/dist/SolidGaugeChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SolidGaugeChartProps",

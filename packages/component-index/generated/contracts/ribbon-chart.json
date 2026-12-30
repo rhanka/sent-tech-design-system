@@ -1,7 +1,7 @@
 {
   "componentId": "ribbon-chart",
   "contractSource": "derived",
-  "digest": "sha256:29ac34d69885fccc781e418389bd7c19c3a62c5be96ae9970307344d645b377c",
+  "digest": "sha256:f5c24b10fab3928fb52bfce1453c440c24f935e78dcffe5beaff3b3dcba93cfd",
   "entryDigest": "sha256:9136d8a73a0c5cc9f96580333660c8f1485534694068c899fbdf2f89e815dbe8",
   "format": "component-contract/v1",
   "frameworks": {
@@ -180,7 +180,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:2fa2e10d0f7ee1db09dadd222d0a355ac1e9ce9e2be8bc2343c9d9d508192aed",
+        "declarationDigest": "sha256:da5c9857f9d9e36d1c4526eef08b1a659f5a43e254d72b26a44ff49bfe88423d",
         "declarationPath": "packages/components-react/dist/RibbonChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "RibbonChartProps",
@@ -363,7 +363,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ed9abe683eab8ab4a79061d9e3acc0b337ce39d0299ec311dfdb66501c62e3a7",
+        "declarationDigest": "sha256:13c4555165632230bd0d457431810173cdbb2e96617f7a4294aafc89cf300617",
         "declarationPath": "packages/components-vue/dist/RibbonChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RibbonChartProps",

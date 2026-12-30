@@ -1,7 +1,7 @@
 {
   "componentId": "typography",
   "contractSource": "derived",
-  "digest": "sha256:67686cf93d4f27a48de1cf569ce79d86a182a5f8220ef62458279ff6f7f74356",
+  "digest": "sha256:564f0361c2c0704f4af1c032b0b5c613fb499bad4e82f9890bd1ce190f7b7647",
   "entryDigest": "sha256:e63d090fbbc0d8dcf748f0c1fb9ee40881f33c95f0bbb750a70b913461ccef28",
   "format": "component-contract/v1",
   "frameworks": {
@@ -167,7 +167,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:09e7657768802fe21c6d6467ccb84d5f95dee18c86ae44cb7a549cccf5c138a9",
+        "declarationDigest": "sha256:b48210b14451630e1bdd5e0c6736576031f3fde56254dc4d4c8d721256d33dd6",
         "declarationPath": "packages/components-react/dist/Typography.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TypographyProps",
@@ -335,7 +335,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:f0161e102d37d3369a74ec865b8acc27a8ccc464be3e665009e575546c7ac216",
+        "declarationDigest": "sha256:3c3a3885837b23e7b6475e2fb86c6f0734acfe8fec512d320003f9cd2d749839",
         "declarationPath": "packages/components-vue/dist/Typography.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TypographyProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "streamgraph-chart",
   "contractSource": "derived",
-  "digest": "sha256:1de7743840954fde1bc1c4ec41f2adad03c4a1261b4f2f37ad0ef176172d1520",
+  "digest": "sha256:4051bf2a0df3151b2492e93292bdfdb0cd44fd67bec4426de1061a7ca0ee17c2",
   "entryDigest": "sha256:2e1e36e7c0ec83c9b3b6f48837cf1b38fa8cced1eb42207bffaa4ccfe71659cc",
   "format": "component-contract/v1",
   "frameworks": {
@@ -203,7 +203,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:4d87fdbb9d1cff209d1e773c1e9312ab850cbba3a9d3f6caf1c595640e686255",
+        "declarationDigest": "sha256:ef2573f4f0e3db0368bc438ecaaac6076ffc536bf7eba1acf0702b8ba60c2cc7",
         "declarationPath": "packages/components-react/dist/StreamgraphChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "StreamgraphChartProps",
@@ -410,7 +410,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:38bb7859874fdf022fe2033d6ccdffd2e91cadf6aaaed6a9bf1d1b2413cb6c54",
+        "declarationDigest": "sha256:4c0e5bbb009ef8065726203305a5066e507216562944796d66c1dcc0a95c8326",
         "declarationPath": "packages/components-vue/dist/StreamgraphChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StreamgraphChartProps",

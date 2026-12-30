@@ -1,7 +1,7 @@
 {
   "componentId": "card",
   "contractSource": "derived",
-  "digest": "sha256:ce21aea03aee03906cf9af96262a822df81273ac8bcd644a1b6052d3e01a030d",
+  "digest": "sha256:35d66165c37df35d21a9008e56c673c6a0e0215c366dc511ea13b15e80579602",
   "entryDigest": "sha256:62eb4ada365c278009e975b9418bd6a2769de0ad68a76c5833184d5634d9eee8",
   "format": "component-contract/v1",
   "frameworks": {
@@ -142,7 +142,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:7ec2db47573fa43888a480d4a933a9e57b9021940b671ce9cbee4ca33cdd4848",
+        "declarationDigest": "sha256:cf1d73bd8f74052d142b81b20a6906bdb4f680e49e3b7767699a6b9fb6d1a863",
         "declarationPath": "packages/components-vue/dist/Card.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "CardProps",

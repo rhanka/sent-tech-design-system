@@ -1,7 +1,7 @@
 {
   "componentId": "gantt-chart",
   "contractSource": "derived",
-  "digest": "sha256:e7cc7301ba99029aafac0841b079a2c1100383a9eb3a93f9b31fcd957a4650c0",
+  "digest": "sha256:0a0c9f3165b0a932a91b59f15ac166bbfa08473fde2a76e6d8400312927215a2",
   "entryDigest": "sha256:7557875caeb89a6aad3faa04ab1e04afbdb5ea7b1b2c4a099f0faaec7d267999",
   "format": "component-contract/v1",
   "frameworks": {
@@ -149,7 +149,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:94998624559b72b499232bd9bbb84e19f726786da729e28d7feea2faaf8737eb",
+        "declarationDigest": "sha256:ede6596cfbefd66b53e80ac8e9a9a9f13628cdce38afd16559f37bed6532135b",
         "declarationPath": "packages/components-react/dist/GanttChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "GanttChartProps",
@@ -302,7 +302,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:fa9523452af0e2c77e4d4b38a44a9445e75de4844d2327986f10e089f1268bf7",
+        "declarationDigest": "sha256:74b9c14c7f058fbce315b4d1622d2a7a952d856104757d5b7c6b57cb0b683247",
         "declarationPath": "packages/components-vue/dist/GanttChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "GanttChartProps",

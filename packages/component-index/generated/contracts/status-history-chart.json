@@ -1,7 +1,7 @@
 {
   "componentId": "status-history-chart",
   "contractSource": "derived",
-  "digest": "sha256:e7afd4b76241bc2e20f4827d332660bd2ad1b421db16ef3f3aacd52cd3e7bba1",
+  "digest": "sha256:0f2b5a8738df5596338e0de13f5180d2f8d6b1d14032b1a0ce9effb0e00094f8",
   "entryDigest": "sha256:8b570513ff57c9cface409077f9af684474b7ee33b50d17039e8f4d8f9d1b734",
   "format": "component-contract/v1",
   "frameworks": {
@@ -220,7 +220,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:e2c60c531220117ef68d7fd0e687da8702228a7fd95f0d16e98d40845a8ae939",
+        "declarationDigest": "sha256:d7a8f4a110ad5c742aa2ca35b36cb8e654f588cf6d3fdee7c08672e2fcdd25bd",
         "declarationPath": "packages/components-react/dist/StatusHistoryChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "StatusHistoryChartProps",
@@ -443,7 +443,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:1facad93803ef2797f4f4f28cfb6cbd80c6fffac408557d72a928faeb70604fe",
+        "declarationDigest": "sha256:76ba13fa617c0180d3bed7848542df96f92f1a97b1f060e679e78ceaa41cde68",
         "declarationPath": "packages/components-vue/dist/StatusHistoryChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StatusHistoryChartProps",

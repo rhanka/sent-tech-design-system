@@ -1,7 +1,7 @@
 {
   "componentId": "priority-matrix",
   "contractSource": "derived",
-  "digest": "sha256:e2a6155f2c1b6e23aa187999272214e87e458a639d1cd353f9d8bf96a62b19bf",
+  "digest": "sha256:1963f638f70671e76ce00bc0ce54a3ba30c2dcf9a451158aeacfba2794c08c16",
   "entryDigest": "sha256:b86bcea38c30397c2bb082310dcb022318b592377f59253a7aae2bb6415a03b7",
   "format": "component-contract/v1",
   "frameworks": {
@@ -205,7 +205,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:28af77d1494843d849b797a48b8a44aa4a4b14246dfea1e5de2ec09b7d6de935",
+        "declarationDigest": "sha256:af7fb8a48e2e07112afad6924a664d5ae67a423ad81a62ca14c22bab4f0858e0",
         "declarationPath": "packages/components-react/dist/PriorityMatrix.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "PriorityMatrixProps",
@@ -416,7 +416,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6685be3d73782dfe756d99ca90ecfe7a593c6c76518582803f7de69a053b3274",
+        "declarationDigest": "sha256:4608b831bb72370a298022a0d8aca1ceb272f8467ade8c20195a82866f12171a",
         "declarationPath": "packages/components-vue/dist/PriorityMatrix.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PriorityMatrixProps",

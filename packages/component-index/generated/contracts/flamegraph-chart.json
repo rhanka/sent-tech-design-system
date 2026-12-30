@@ -1,7 +1,7 @@
 {
   "componentId": "flamegraph-chart",
   "contractSource": "derived",
-  "digest": "sha256:344d6c19b14dffbc15eaa432e08e63bd44970c2cafeb0d81f0477c2dd71b2224",
+  "digest": "sha256:c4a8721d1c5ca2ef9fc077e0fb5761adf53060181c5b992666c9cf2024aafb95",
   "entryDigest": "sha256:681307fad83114673f99eabf2c08b5fa945ebd964136a73f1d23ddd86bf1870b",
   "format": "component-contract/v1",
   "frameworks": {
@@ -140,7 +140,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:b58b33ba1928722de1fe26953ecaacffcccd19debed5f6c32e124c57235128ec",
+        "declarationDigest": "sha256:db3bb98b3b65a40067dbad0854c176238db4d12d43fdbe7f6dccc1bb40228976",
         "declarationPath": "packages/components-react/dist/FlamegraphChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "FlamegraphChartProps",
@@ -283,7 +283,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6d4270f6e6eb4e5eb3121757c197d4eb1fcadf22e7154f75fbb2e4350d88aae4",
+        "declarationDigest": "sha256:3fc3a07008fac3ca8087cff0bb0379606f3d677a0b3fae6f0f6686a376306ea8",
         "declarationPath": "packages/components-vue/dist/FlamegraphChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "FlamegraphChartProps",

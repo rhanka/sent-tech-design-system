@@ -1,7 +1,7 @@
 {
   "componentId": "range-slider",
   "contractSource": "derived",
-  "digest": "sha256:e5d9d4479c3dd0805a7b0ce17c46dd3cdd90b29d861e4c65c5e9c2b04c3dd776",
+  "digest": "sha256:7dcd7eb25c0c8dffb43ff1b9947135c3dbbeee812aa7836a46a6819b30902ded",
   "entryDigest": "sha256:4288fe566a90359117ace6c25a9f65f7528e6047d39548c08032334c4687e233",
   "format": "component-contract/v1",
   "frameworks": {
@@ -252,7 +252,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:68bc264a35fddc7e214975c3c4833f34c984736729e5c04264b2c85400d3bc07",
+        "declarationDigest": "sha256:49b16591a5166585b641a0ea42769ec8ac72dc3dd558723193397dfbea9ecfed",
         "declarationPath": "packages/components-react/dist/RangeSlider.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "RangeSliderProps",
@@ -551,7 +551,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:709144c36832ffd8d80961b6c44c7310fd438e6c62c1c34dcffb6d7c31715444",
+        "declarationDigest": "sha256:389fc72dea3395f199bcb1213314672bbe13e77969257ab9302fae30d70c450d",
         "declarationPath": "packages/components-vue/dist/RangeSlider.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RangeSliderProps",

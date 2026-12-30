@@ -1,7 +1,7 @@
 {
   "componentId": "histogram-chart",
   "contractSource": "derived",
-  "digest": "sha256:213d3c56abdf3d5808b6a1ce87198d2626b51a38b63b707afa43513a7bb8b094",
+  "digest": "sha256:f859b593c908efeaffcd73a53af120042e4444836b747cc700746b5bca2dc4e7",
   "entryDigest": "sha256:b557d6f2282cbee5198eae60a831c32c761a227db459f03916100813e35577cd",
   "format": "component-contract/v1",
   "frameworks": {
@@ -176,7 +176,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:3df404dc9b4c08dd88e6dc542fd15b252d57e9ddc8aaffcce097ee9aada55ed9",
+        "declarationDigest": "sha256:d3914f7640243e5f7c40439b61fa1f0e668f403297753484b8957ae949eca3bb",
         "declarationPath": "packages/components-react/dist/HistogramChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "HistogramChartProps",
@@ -356,7 +356,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:f914b681f9ca11fb7bc74c6230f8152bfd4d1f0bb447c9536698d66eeb0a8146",
+        "declarationDigest": "sha256:6ed9d010c017de822bc0a5c0bed7ce2ed4dec3b919f4c3dd179d3f973fcb0ab4",
         "declarationPath": "packages/components-vue/dist/HistogramChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HistogramChartProps",

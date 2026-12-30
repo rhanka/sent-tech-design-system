@@ -1,7 +1,7 @@
 {
   "componentId": "word-cloud-chart",
   "contractSource": "derived",
-  "digest": "sha256:4679a703cbba4696bbd24a5b088952d5269fd82e845984a0bf74ffe0fd7d22a3",
+  "digest": "sha256:fb60197f7b3bc455d23cb397f00cf50ed3d465c57f6fa6917ef2478fc2dbfa1b",
   "entryDigest": "sha256:62e32e58d1c6101272e75739927e488eba819104840928d839100c41a38c6cc1",
   "format": "component-contract/v1",
   "frameworks": {
@@ -154,7 +154,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:1e257f6dfbeb219e9b8ee09542b6b6ff6a957632e774edf620436c4a72357835",
+        "declarationDigest": "sha256:77c680c2a65b1abd4811668b04a87b254670c39bd28d06bf94b28e71b144ee07",
         "declarationPath": "packages/components-react/dist/WordCloudChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "WordCloudChartProps",
@@ -312,7 +312,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6f6c93092229bb1a95f9cc6ea5c4ff8d630e7a63326c121fbed7ded919942bf7",
+        "declarationDigest": "sha256:7eae694e610ad214d9d0c32a289e6555962facc52e7839f709fa28d28bd24ef6",
         "declarationPath": "packages/components-vue/dist/WordCloudChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "WordCloudChartProps",

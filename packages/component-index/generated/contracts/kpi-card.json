@@ -1,7 +1,7 @@
 {
   "componentId": "kpi-card",
   "contractSource": "derived",
-  "digest": "sha256:aeaf58954c487228fa44fc0f71778a7958befcee6377c681279ec4a62043a812",
+  "digest": "sha256:7047e3ee48216d1f76c6419eff6f1e038c51a54e6288fda1878e440f27d228f7",
   "entryDigest": "sha256:1ecd956e3e57a52d4eef44014bbded6a96dfefca0a70bc17a2544ceb14d558c1",
   "format": "component-contract/v1",
   "frameworks": {
@@ -269,7 +269,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ee28c9cc1b2cf9d47053271eb3e976f4ff7eeb5bcb4975d1691f30b541e9f447",
+        "declarationDigest": "sha256:4794fb594af2dc34d3256070ed7a652eb8c38667d34f9074d18139a92fdd41e8",
         "declarationPath": "packages/components-react/dist/KpiCard.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "KpiCardProps",
@@ -553,7 +553,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:495c231f007fb156132adf0805034298f811a25d9d379bfd6a8898cd02c07f53",
+        "declarationDigest": "sha256:1a8428aa8070cb57617a7124cf699448677b44d666f9aa95fc3835e6a7d378ca",
         "declarationPath": "packages/components-vue/dist/KpiCard.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "KpiCardProps",
