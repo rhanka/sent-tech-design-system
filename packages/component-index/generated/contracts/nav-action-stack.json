@@ -1,7 +1,7 @@
 {
   "componentId": "nav-action-stack",
   "contractSource": "derived",
-  "digest": "sha256:0a4731ccb6c0b336df97d96e70769870f3eeac924d524edaee15681a78b250b5",
+  "digest": "sha256:607b103ac3b73330fab2b9ecb7ad72d65297391f13c02454c4da311b40be6aec",
   "entryDigest": "sha256:3efb0a08500ef087eed75ddde5407734f7a4153a9aa267502e77e4e585d82da0",
   "format": "component-contract/v1",
   "frameworks": {
@@ -219,7 +219,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9cf5cdbdf95e9033d95446a82e87bad60f9bcd2215f17c4ce99b39d3d4584bb3",
+        "declarationDigest": "sha256:c2ae1d10f1289c5c6ba76f51456fd5cbf6c913eef951d472c61e66aaed7398ef",
         "declarationPath": "packages/components-react/dist/NavActionStack.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "NavActionStackProps",
@@ -532,7 +532,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:968139081090f59b7e707bb69a0a7d543258e997207835b09a66ed801a0fa0e7",
+        "declarationDigest": "sha256:0f47dc8a5bf110402d780f82c4524526ad5c4aa501fd192e11b3d0d0c8a229c3",
         "declarationPath": "packages/components-vue/dist/NavActionStack.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "NavActionStackProps",

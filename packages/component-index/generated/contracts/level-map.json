@@ -1,7 +1,7 @@
 {
   "componentId": "level-map",
   "contractSource": "derived",
-  "digest": "sha256:168bb7a036bcfb8b5d8cbde6703f798a3698f6d7a8b64cbdd11ae9b04b3d94f2",
+  "digest": "sha256:35bd987384ac8b93adca7de0ba892fc10e0fb390bf95a60309f655ad489069ad",
   "entryDigest": "sha256:d23f12380581dd58e5660a6500679d3f2b61ea806abdd7ab2c556213037381a7",
   "format": "component-contract/v1",
   "frameworks": {
@@ -219,7 +219,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:8b1cdad36a6e8a3943ea4fa60437a75c3bc101a006083c4cdddb8de6539dc1ee",
+        "declarationDigest": "sha256:36118e020b9ad90ece44e60992ba7e1e9ea1d1a998cdea33b340845b88d6896f",
         "declarationPath": "packages/components-react/dist/LevelMap.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "LevelMapProps",
@@ -647,7 +647,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:fb983292118afeb9d56090b93ba95430fbac013c97146db70755fa066257a598",
+        "declarationDigest": "sha256:d9b85f71a429de7aa08fe24fcfd86a69080038a6173146b30e37b36899072298",
         "declarationPath": "packages/components-vue/dist/LevelMap.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LevelMapProps",

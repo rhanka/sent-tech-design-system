@@ -1,7 +1,7 @@
 {
   "componentId": "language-toggle",
   "contractSource": "derived",
-  "digest": "sha256:3995a8d512ccd23c563b303adf13c13dbc4a9fc14ae13fb3fa947262eacf39fb",
+  "digest": "sha256:f102cb7fce2ce12181d23a496faba929d8ac88674cdb24d8ff7a9b6b53bb86f3",
   "entryDigest": "sha256:41cbe9270785e77939f388b8370764c3844fd6a9d42099022c77c3786efa9f05",
   "format": "component-contract/v1",
   "frameworks": {
@@ -139,7 +139,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:450e097d98be3ecb2dd7f4903085d69777eaa5898bf8801e766e9fe49b042a88",
+        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "LanguageToggleProps",
@@ -290,7 +290,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:5ac484b707db7982720020ee8e8793785239545f1402e640dc200fd8b22ebe79",
+        "declarationDigest": "sha256:9633f7290ae0bae1db8489ecc1fe2a222cd364a1988f6b057e4937b2fa122c79",
         "declarationPath": "packages/components-vue/dist/LanguageToggle.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LanguageToggleProps",

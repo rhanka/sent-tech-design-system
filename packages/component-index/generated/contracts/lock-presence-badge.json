@@ -1,7 +1,7 @@
 {
   "componentId": "lock-presence-badge",
   "contractSource": "derived",
-  "digest": "sha256:bba717289d18e67180070957aedd7592c2963dafe2b86baf0db2633bfc4546e7",
+  "digest": "sha256:e29d9e2318c8cabe0d6b3253a018e25c0d1f79df56c0fa686f2c7dfb16910b3c",
   "entryDigest": "sha256:85153f1cebcd271323d0ee39a3a67d2031e5d3a3c65f2f1ca1070dcb7e667482",
   "format": "component-contract/v1",
   "frameworks": {
@@ -842,7 +842,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6732e74c5445094b532bffb8e01113e8db2513762c6d09b4c9e21eb3a1c1b4b7",
+        "declarationDigest": "sha256:33b3a3b7d860b1b61406782e86665e620d9d5f89c9a694e6c586ea2d2587eab3",
         "declarationPath": "packages/components-vue/dist/presence-badge/LockPresenceBadge.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LockPresenceBadgeProps",

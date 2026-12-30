@@ -1,7 +1,7 @@
 {
   "componentId": "menu-trigger-button",
   "contractSource": "derived",
-  "digest": "sha256:22bc142986c43307dbb7a9222fc0c1c3f45e48ebabf56714d898d0312950e4fb",
+  "digest": "sha256:e5526c32053e7dd31989ab56768ca11cbb3c5d59cd77214db5407fee9e96beeb",
   "entryDigest": "sha256:e006aab58d798d81116becfa7edaec77a230824204c3c554fce7bb541185ffec",
   "format": "component-contract/v1",
   "frameworks": {
@@ -103,7 +103,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:450e097d98be3ecb2dd7f4903085d69777eaa5898bf8801e766e9fe49b042a88",
+        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "MenuTriggerButtonProps",
@@ -230,7 +230,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:82b91b10bb1b067d674c24b2d20490f549739eb3c0bf26be07cb358559b7853a",
+        "declarationDigest": "sha256:9d88299de3d7dbf63ae8ffc993637a12b49012f9c1563bd11c2abbf4283ac59b",
         "declarationPath": "packages/components-vue/dist/MenuTriggerButton.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "MenuTriggerButtonProps",
