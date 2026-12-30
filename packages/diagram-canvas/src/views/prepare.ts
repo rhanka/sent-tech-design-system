@@ -127,7 +127,9 @@ export function prepareView(source: ViewSource, view: ViewOptions, editing = fal
   function finish(adapter: NotationAdapter, layout: Layout, fit = true): ViewPlan {
     const authored = choice?.layout === id;
     const base = editable && authored && (id === "lifecycle" || id === "sequence") ? flatLayout(layout, id === "sequence") : layout;
-    const arranged = authored && id !== "architecture" ? manualLayout(base) : base;
+    const groups = authored && id !== "architecture" && id !== "file" ? new Set(graph.cards.map(card => card.parent)) : undefined;
+    const locks = "document" in source ? source.authored?.placement?.locks : undefined;
+    const arranged = authored && id !== "architecture" ? manualLayout(base, groups, locks) : base;
     const spaced = editable && authored ? spaceLanes(arranged, adapter.gap) : arranged;
     const options = {
       adapter, layout: spaced, labels, maxDisplayScale: view.maxDisplayScale, title: view.title, prefix: view.prefix,

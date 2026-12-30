@@ -1,3 +1,4 @@
+import type { DiagramPlacement } from "@sentropic/diagram-core";
 import type { Layout, LayoutInput, LayoutPlan, Rect } from "../model.js";
 import { authoredRoute } from "./retained.js";
 
@@ -10,7 +11,7 @@ export function flatLayout(base: Layout, byMessageOrder = false): Layout {
   } };
 }
 
-export function manualLayout(base: Layout): Layout {
+export function manualLayout(base: Layout, computedGroups?: ReadonlySet<string | undefined>, locks?: DiagramPlacement["locks"]): Layout {
   return {
     ...base,
     place(input) {
@@ -21,7 +22,12 @@ export function manualLayout(base: Layout): Layout {
         if (!card.manual) continue;
         const box = boxes.get(card.id);
         if (!box) continue;
-        const { x, y, width, height } = card.manual;
+        const { x, y } = card.manual;
+        // A computed group owns its frame size unless a placement lock sets it.
+        const autoSize = computedGroups?.has(card.id);
+        const lock = locks?.[card.id];
+        const width = autoSize ? lock?.w ?? box.width : card.manual.width;
+        const height = autoSize ? lock?.h ?? box.height : card.manual.height;
         if (box.x === x && box.y === y && box.width >= width && box.height >= height) continue;
         boxes.set(card.id, { x, y, width: Math.max(box.width, width), height: Math.max(box.height, height) });
         moved.add(card.id);

@@ -225,6 +225,11 @@ it("moves a Workflow subtree without authoring any dimensions from the computed 
   for (const id of [groupOcc, childOcc, copy]) {
     expect(moved[id]!.geometry).toEqual({ ...before[id]!.geometry, x: box(id).x, y: box(id).y + KEYBOARD_MOVE_STEP });
   }
+  const after = drawing(editor.scene, options, undefined, false, true, true);
+  for (const id of [groupOcc, childOcc]) {
+    const { width, height } = box(id);
+    expect(after.facts.boxes.find(entry => entry.id === id)!.rect).toMatchObject({ width, height });
+  }
 });
 
 it("refuses unavailable layouts with localized reasons and guards view permissions", async () => {
