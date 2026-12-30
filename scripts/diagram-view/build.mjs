@@ -66,7 +66,10 @@ async function bundle(ssr) {
   const result = await build(options(ssr));
   return result.outputFiles[0].text;
 }
-if (mode === "editor") {
+if (mode === "garden") {
+  const { buildGarden } = await import("./garden-build.mjs");
+  await buildGarden(out, options);
+} else if (mode === "editor") {
   const { buildEditor } = await import("./editor-build.mjs");
   await buildEditor(name, resolve(out, name), options);
 } else {
