@@ -50,7 +50,7 @@ export async function buildGarden(out, options) {
      }
      @media print { header { display: flex; position: static } header button { display: none } }`,
   ].join("\n");
-  const script = result.outputFiles[0].text.replaceAll("</script", "<\\/script");
+  const script = JSON.stringify(result.outputFiles[0].text).replaceAll("<", "\\u003c");
   for (const lang of ["fr", "en"]) {
     const fr = lang === "fr", title = fr ? "Jardin partagé" : "Shared garden";
     const notice = fr ? "Exemple : rien ici n'est réel et rien n'est envoyé" : "Example: nothing here is real and nothing is sent";
@@ -68,13 +68,13 @@ export async function buildGarden(out, options) {
   </figure>
 </main>
 <footer>${fr ? "Les modifications restent dans cette page." : "Changes stay on this page."}</footer>
-<script id="garden-editor" type="text/plain">${script}</script>
+<script id="garden-editor" type="application/json">${script}</script>
 <script>
   requestAnimationFrame(() => requestAnimationFrame(() => {
     performance.mark("garden-editor-script-start");
     const source = document.getElementById("garden-editor");
     const script = document.createElement("script");
-    script.textContent = source.textContent;
+    script.textContent = JSON.parse(source.textContent);
     source.replaceWith(script);
   }));
 </script>

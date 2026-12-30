@@ -19,12 +19,11 @@ const storage = {
   },
 };
 const props = editableView(gardenProject(lang), lang, storage, gardenView);
+// Mount the live drawing in the same task that removes the static preview.
+main.querySelector(".garden-preview")?.remove();
 mount(Shell, { target: main, props: { initial: { ...props, title } } });
 mount(GardenTheme, { target: document.querySelector("header"),
   props: { french: lang === "fr", touch: matchMedia("(pointer: coarse)").matches } });
 requestAnimationFrame(() => {
-  const edit = main.querySelector(".st-diagramView-edit button");
-  if (!edit) return;
-  main.querySelector(".garden-preview").remove();
-  edit.click();
+  main.querySelector(".st-diagramView-edit button")?.click();
 });
