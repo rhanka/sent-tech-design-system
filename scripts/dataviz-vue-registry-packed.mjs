@@ -30,7 +30,13 @@ export async function verifyRegistryPacked({ registry = 'https://registry.npmjs.
       assert(!entry.link && (entry.resolved?.startsWith('https://registry.npmjs.org/') || entry.resolved?.startsWith(registry + '/')), `${path} did not resolve from public npm`);
     }
     const ds = JSON.parse(readFileSync(join(root, 'packages/components-vue/package.json'), 'utf8'));
-    for (const [name, version] of [['@sentropic/design-system-vue', ds.version], ['@sentropic/graph', '0.6.0'], ['@sentropic/design-system-rich-text', '0.1.1']]) {
+    // Follow the exact pins of the Vue package the registry actually served.
+    // Its workspace manifest may already target a graph release that is ahead of npm.
+    const installedVue = JSON.parse(readFileSync(join(temp, 'node_modules/@sentropic/design-system-vue/package.json'), 'utf8'));
+    const pins = [['@sentropic/design-system-vue', ds.version],
+      ...['@sentropic/graph', '@sentropic/design-system-rich-text'].map(name => [name, installedVue.dependencies?.[name]])];
+    for (const [name, version] of pins) {
+      assert.match(version ?? '', /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/, `Expected an exact registry pin for ${name}`);
       assert.equal(lock.packages[`node_modules/${name}`]?.version, version, name);
       console.log(`Registry closure: ${name}@${version}`);
     }
