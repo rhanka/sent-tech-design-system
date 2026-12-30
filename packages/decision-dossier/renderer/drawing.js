@@ -32,7 +32,10 @@ export function drawingFrame(drawing, prefix, locale, { collapsed, selected } = 
       title: drawing.title, prefix, locale, collapsed, selected, portrait: drawing.portrait,
     })
     if (!plan) throw new Error(error)
-    const svg = serializeView({ root: { ...plan.root, attrs: { ...plan.root.attrs, role: "group" } } })
+    // The surrounding stage supplies the accessible name for this SVG.
+    const { "aria-label": _title, ...attrs } = plan.root.attrs
+    const svg = serializeView({ root: { ...plan.root, attrs: { ...attrs, role: "group" },
+      children: plan.root.children.filter(child => child.tag !== "title") } })
     const legend = plan.legend && { ...plan.legend, svg: serializeView({ root: plan.legend.root }) }
     const { boxes, links } = plan.facts
     const problems = drawingDiagnostics(boundsOf(svg), boxes.map(box => ({
@@ -76,7 +79,8 @@ function nativeFrame(drawing, prefix, locale, collapsed, gap) {
   }, { title: drawing.title, onComponentLayout: (node, layout) => components.set(node.occurrence, layout.box) })
   // The standalone printer has document-local IDs. Inline figures share a document.
   const kinds = new Map(scene.nodes.map(node => [node.occurrence, node.kind]))
-  const group = svg.replace(' role="img"', ' role="group"')
+  const group = svg.replace(/ role="img" aria-label="[^"]*"/, ' role="group"')
+    .replace(/^(<svg[^>]*>)<title>[^<]*<\/title>/, "$1")
     .replace(/(data-toggle="true" data-collapsed="(true|false)"[^>]+) aria-hidden="true">/g,
       (_, attributes, collapsed) => attributes + ' role="button" tabindex="0" aria-expanded="' + (collapsed === "false") + '">')
     .replace(/<g data-scene-occurrence="([^"]+)"/g,

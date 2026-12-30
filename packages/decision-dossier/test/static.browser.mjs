@@ -212,7 +212,8 @@ try {
     for (const name of fixtures.keys()) {
       const baseline = join(baselineDir, name + '-before.html')
       const original = await readFile(baseline)
-      assert(verify(original).ok, 'The original 2.0.0 page remains verifiable')
+      const verification = verify(original)
+      assert(verification.ok, `${name} baseline verification failed: ${verification.refusals.map(issue => issue.code).join(', ')}`)
       const before = report[name].before = { bytes: original.length }
       for (const rate of [1, 4]) before['cpu' + rate] = await measure(baseline, rate, false)
     }

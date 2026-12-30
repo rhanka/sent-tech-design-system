@@ -180,12 +180,12 @@ Raster image embedded by build.
 | `textAlternative` | Yes | string. aim for at most 1600 characters |
 
 ## scene
-Use at least one parent with children so the drawing can fold. Parent references must be acyclic.
+Parent references must be acyclic. A parent with children can be folded.
 
 | Field | Required | Value |
 | --- | --- | --- |
-| `cards` | Yes | array. [`card`](#card). 2–240 items. warns above 40 items |
-| `links` | Yes | array. [`link`](#link). 1–200 items. warns above 80 items |
+| `cards` | Yes | array. [`card`](#card). 1–240 items. warns above 40 items |
+| `links` | Yes | array. [`link`](#link). 0–200 items. warns above 80 items |
 
 ## card
 

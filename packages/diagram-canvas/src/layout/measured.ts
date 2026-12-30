@@ -1303,6 +1303,12 @@ function layoutMeasuredPass(
     if (kind !== "container-expanded" && kind !== "legend-expanded") return [];
     return [...graph.nodes.keys()].filter((child) => visible(child) && placementParentOf(child) === id);
   };
+  // A frame containing more than one card needs both portrait columns,
+  // even when its only immediate child is another frame.
+  const spansPortraitRow = (id: EntityRef): boolean => {
+    const children = placedChildrenOf(id);
+    return children.length > 1 || (children.length === 1 && spansPortraitRow(children[0]!));
+  };
 
   const isArchimate = isArchimateDocument(document);
   const fixed = retained && authoredLayout.placeAuthored(retained, [...visibleEntities].sort(byString), representativeOf, placementParentOf, id => {
@@ -1536,12 +1542,15 @@ function layoutMeasuredPass(
       const local = grid.stage_columns === "inherit" && Array.isArray(tracks) ? { ...grid, stage_columns: tracks } : grid;
       if (twoUpPortrait) {
         const columns = local.stage_columns;
-        const spansRow = (id: EntityRef) => kinds.get(id) === "container-expanded" && placedChildrenOf(id).length > 1;
+        const loneCard = (band: LayoutGrid["transverse_bands"][number]) =>
+          band.items.length === 1 && !spansPortraitRow(band.items[0]!);
+        const bands = local.transverse_bands;
+        const splitPair = bands.slice(1).some((band, index) => loneCard(band) && loneCard(bands[index]!));
         if (Array.isArray(columns) && columns.length === 2 &&
-            local.transverse_bands.every(band => band.items.length <= 2 && (band.items.length === 1 || !band.items.some(spansRow)))) {
+            !splitPair && bands.every(band => band.items.length <= 2 && (band.items.length === 1 || !band.items.some(spansPortraitRow)))) {
           restacked[scopeKey] = local;
         } else {
-          restacked[scopeKey] = narrowRestackGridForPhone(local, adjacencyOrder(children), 2, spansRow);
+          restacked[scopeKey] = narrowRestackGridForPhone(local, adjacencyOrder(children), 2, spansPortraitRow);
         }
       } else {
         restacked[scopeKey] = narrowRestackGridForPhone(local, adjacencyOrder(children));
@@ -2293,15 +2302,15 @@ function layoutMeasuredPass(
           const width = twoUpPortrait || (arch && !run.items.some(itemHasZone))
             ? Infinity : (options.targetWidth - 2 * FIT_PAINT_INSET) / shelfFloor - chromeWidth;
           shelves = narrowCardRows(boxes, width, (index) => {
-          const item = run.items[index]!;
-          const next = run.items[index + 1]!;
-          const leftZone = itemHasZone(item);
-          const rightZone = itemHasZone(next);
-          const spansRow = (item: RunItem) => "run" in item || (isStretchedBox(item.entity) && placedChildrenOf(item.entity).length > 1);
-          if (twoUpPortrait && (spansRow(item) || spansRow(next))) return Infinity;
-          if (zoneRule && leftZone && rightZone) return zoneGutter;
-          return ("run" in item ? item.gapAfter : undefined)
-            ?? (zoneRule ? (leftZone || rightZone ? rowGaps.zoneX : levelCardX) : baseX);
+            const item = run.items[index]!;
+            const next = run.items[index + 1]!;
+            const leftZone = itemHasZone(item);
+            const rightZone = itemHasZone(next);
+            const spansRow = (item: RunItem) => "run" in item || spansPortraitRow(item.entity);
+            if (twoUpPortrait && (spansRow(item) || spansRow(next))) return Infinity;
+            if (zoneRule && leftZone && rightZone) return zoneGutter;
+            return ("run" in item ? item.gapAfter : undefined)
+              ?? (zoneRule ? (leftZone || rightZone ? rowGaps.zoneX : levelCardX) : baseX);
           });
         }
       } else if (plannedLevel !== undefined) {

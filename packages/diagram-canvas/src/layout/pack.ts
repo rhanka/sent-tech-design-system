@@ -252,7 +252,7 @@ export function seatShelves(
   return { positions, width: rows ? main : cross, height: rows ? cross : main };
 }
 
-/** Pair adjacent siblings when both fit at the readable scale. */
+/** Pair adjacent siblings when both fit. An infinite gap forces a row break. */
 export function narrowCardRows(
   boxes: readonly PackBox[],
   width: number,
@@ -261,7 +261,8 @@ export function narrowCardRows(
   const rows: number[][] = [];
   for (let index = 0; index < boxes.length; index += 1) {
     const next = boxes[index + 1];
-    if (next !== undefined && boxes[index]!.width + gapOf(index) + next.width <= width) {
+    const gap = next === undefined ? Infinity : gapOf(index);
+    if (next !== undefined && gap !== Infinity && boxes[index]!.width + gap + next.width <= width) {
       rows.push([index, index + 1]);
       index += 1;
     } else {

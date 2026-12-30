@@ -124,7 +124,7 @@ try {
       try {
         assert.equal(await page.locator('html').evaluate(e => getComputedStyle(e).colorScheme), theme)
         const native = page.locator(`[data-anchor-id="${nativeDiagram.id}"]`)
-        const nativeFigure = native.locator('figure.st-diagramSceneFigure:visible')
+        const nativeFigure = native.locator('[data-dossier-drawing].st-diagramSceneFigure:visible')
         await nativeFigure.getByText('Float gauge', { exact: true }).waitFor()
         assert.equal(await nativeFigure.evaluate(figure => figure.closest('details')), null)
         const nativeZones = nativeFigure.locator('[data-scene-kind="zone"]')

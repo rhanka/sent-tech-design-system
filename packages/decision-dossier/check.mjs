@@ -174,20 +174,19 @@ async function validateDrawing(drawing, path, report, member) {
       if (!cards.has(link[endpoint])) reject(field + '/' + endpoint, 'Name a card in this scene.')
     }
   }
-  if (!parents.size) reject(scenePath + '/cards', 'Give a card a child so the drawing can fold.')
   if (!valid) return
 
   try {
     const options = { notation, layout, title, prefix: 'dossier-drawing-' + drawing.id }
     const open = await planView(scene, options)
-    if (!open.containers.length) {
+    if (parents.size && !open.containers.length) {
       reject(data + '/layout', 'Choose a layout that preserves a foldable container.')
       return
     }
-    const folded = await planView(scene, { ...options, collapsed: open.containers })
+    const plans = open.containers.length ? [open, await planView(scene, { ...options, collapsed: open.containers })] : [open]
     const oversize = new Set()
     const oversizedTitles = new Set()
-    for (const plan of [open, folded]) {
+    for (const plan of plans) {
       for (const box of plan.facts.boxes) {
         if ((box.container && !box.folded) || box.strip) continue
         if (box.rect.width * plan.maxDisplayScale > maxCardWidth + 0.01 ||

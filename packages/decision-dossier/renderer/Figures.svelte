@@ -13,8 +13,8 @@
 </script>
 
 {#each variants as { variant, drawing, frame } (variant)}
-  <figure class={drawing.kind === "diagram" ? "st-diagramSceneFigure" : "st-diagramView"}
-    aria-label={drawing.title} data-dossier-drawing={visual.id}
+  <div class={drawing.kind === "diagram" ? "st-diagramSceneFigure" : "st-diagramView"}
+    data-dossier-drawing={visual.id}
     data-variant={variant}
     data-containers={JSON.stringify(frame.containers)} data-collapsed={JSON.stringify(frame.collapsed)}
     data-view-all={drawing.kind === "diagram" ? "true" : undefined}>
@@ -43,7 +43,9 @@
       <Button size="sm" variant="secondary" data-drawing-action="explore">{fr ? "Explorer les étapes" : "Explore steps"}</Button>
     {/if}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <div class="st-diagramView-stage" role="region" tabindex="0" aria-label={drawing.title}>
+    <div class="st-diagramView-stage" role="region" tabindex="0"
+      aria-label={visual.kind === "diagram" || visual.caption === drawing.title
+        ? (fr ? "Schéma interactif" : "Interactive diagram") : drawing.title}>
       {@html frame.svg}
     </div>
     <p hidden role="status" data-drawing-error>{fr ? "Ce pliage rend le schéma illisible." : "This fold would make the diagram unreadable."}</p>
@@ -66,5 +68,5 @@
         <div class="dossier-profile-table">{@html profileTable(drawing.scene)}</div>
       {/if}
     </details>
-  </figure>
+  </div>
 {/each}

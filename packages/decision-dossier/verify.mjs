@@ -7,12 +7,16 @@ const legacyRenderer = {
   styleDigest: 'f594f59afd124cf1afab0cad8cb316f91b52ffc1589ec6a893436a5551f711ee',
 }
 
-// The first static bundle also used module version 2.0.0.
-const previousStaticRenderer = {
+// Earlier static bundles also used module version 2.0.0.
+const previousStaticRenderers = [{
   scriptDigest: 'b65ef366ff1ac382520ee0d5fefab5e9a4c14b97329ddd0add0edf098d5c54dc',
   styleDigest: '7fc313c8128e6d9a30f1b391f965592cc614d270142c8e252ea216cbc203539f',
   interactionsDigest: '01326b81ddaadbeac813f0697336a2027fc022547577a64b75d8ef4345c43a35',
-}
+}, {
+  scriptDigest: 'b65ef366ff1ac382520ee0d5fefab5e9a4c14b97329ddd0add0edf098d5c54dc',
+  styleDigest: '41371efdac346dd5b3a9180fb32a7393f4b5dbe3a2e5fc6e5386d362062ea340',
+  interactionsDigest: '3bbe0b19bdf7cd833e676ee3f2da1ee39ca0c8679d519086362336d746cd3349',
+}]
 
 function refuse(code, message) {
   return { ok: false, refusals: [{ code, path: '', message, severity: 'error', source: 'host', detail: { blockId: 'page' } }], warnings: [] }
@@ -87,7 +91,7 @@ export function verify(input) {
   const scriptDigest = script && digest(script.data)
   const styleDigest = style && digest(style.data)
   const interactionsDigest = interactions ? digest(interactions.data) : undefined
-  const renderers = legacy ? [legacyRenderer] : [metadata, previousStaticRenderer]
+  const renderers = legacy ? [legacyRenderer] : [metadata, ...previousStaticRenderers]
   const knownRenderer = renderers.some(renderer => scriptDigest === renderer.scriptDigest &&
     styleDigest === renderer.styleDigest && interactionsDigest === renderer.interactionsDigest)
   if (fields.component !== metadata.component || !original.includes(nativeMount) || !source ||

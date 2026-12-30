@@ -632,14 +632,14 @@
       "unevaluatedProperties": false
     },
     "scene": {
-      "description": "Use at least one parent with children so the drawing can fold. Parent references must be acyclic.",
+      "description": "Parent references must be acyclic. A parent with children can be folded.",
       "properties": {
         "cards": {
           "items": {
             "$ref": "#/$defs/card"
           },
           "maxItems": 240,
-          "minItems": 2,
+          "minItems": 1,
           "type": "array",
           "x-advice-maxItems": 40
         },
@@ -648,7 +648,7 @@
             "$ref": "#/$defs/link"
           },
           "maxItems": 200,
-          "minItems": 1,
+          "minItems": 0,
           "type": "array",
           "x-advice-maxItems": 80
         }

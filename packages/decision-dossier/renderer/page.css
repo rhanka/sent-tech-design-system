@@ -14,8 +14,9 @@ main nav .st-tooltip:is(.theme-light, .theme-dark) .st-tooltip__content {
 [data-dossier-drawing] {
   margin: 0;
   min-width: 0;
-  background: var(--st-semantic-surface-default);
+  background: transparent;
 }
+[data-dossier-drawing] .st-diagramView-legend { background: transparent; }
 [data-dossier-drawing] .dossier-drawing-controls {
   --view-tool-size: var(--st-component-iconButton-mdSize, 2.25rem);
   flex-wrap: nowrap;
@@ -59,9 +60,11 @@ main nav .st-tooltip:is(.theme-light, .theme-dark) .st-tooltip__content {
   height: 100%;
   padding: 0.75rem;
   overflow: auto;
+  background: var(--st-component-card-background, var(--st-semantic-surface-raised));
 }
 [data-dossier-drawing][data-fullscreen-fallback] { position: fixed; inset: 0; z-index: 10; }
 [data-drawing-neighbours], .dossier-drawing-text { margin-block-start: 0.65rem; overflow-wrap: anywhere; }
+.dossier-drawing-text { padding-inline: 8px; }
 [data-drawing-neighbours] p { margin-block: 0 0.35rem; }
 [data-neighbour-buttons] { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 

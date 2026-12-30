@@ -79,7 +79,8 @@ for (const [label, edit, code, path, id] of [
     d.context.visuals[0] = structuredClone(nativeDiagram);
     d.context.visuals[0].scene.relations["relation:reading"].endpoints[1].target = "entity:missing";
   }, "diagram-scene-refused", dossierPath + "/context/visuals/0/scene", nativeDiagram.id],
-  ["not foldable", d => { for (const card of d.context.visuals[0].data.scene.cards) { delete card.parent; delete card.container; } }, "semantic-invalid", dossierPath + "/context/visuals/0/data/scene/cards", "atlas"],
+  ["empty container", d => { delete d.context.visuals[0].data.scene.cards[2].parent; },
+    "semantic-invalid", dossierPath + "/context/visuals/0/data/scene/cards/0/container", "atlas"],
   ["foreign URL", d => { d.context.visuals[1].data.src = "https://example.org/image.png"; },
     "invalid-image", imagePath, "reserve-capture"],
 ]) {
@@ -295,7 +296,7 @@ test("an authored two-column phone scene fits by scaling the complete SVG", asyn
     data.phoneScene = structuredClone(data.scene);
   });
   const page = await build(input, images);
-  const figure = page.match(/<figure[^>]+data-dossier-drawing="atlas"[^>]+data-variant="phone"[\s\S]*?class="st-diagramView-stage"[^>]*>(?:\s|<!---->)*<svg[^>]+viewBox="([^"]+)"[^>]* width="([^"]+)"/);
+  const figure = page.match(/data-dossier-drawing="atlas"[^>]+data-variant="phone"[\s\S]*?class="st-diagramView-stage"[^>]*>(?:\s|<!---->)*<svg[^>]+viewBox="([^"]+)"[^>]* width="([^"]+)"/);
   assert(figure, "phone drawing is present in the static HTML");
   const [, , width, height] = figure[1].split(" ").map(Number);
   assert(Number(figure[2]) > 430, "the intrinsic SVG exceeds the old displayed-width budget");

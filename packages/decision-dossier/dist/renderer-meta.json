@@ -8,6 +8,6 @@
     "@sentropic/diagram-core": "0.24.0"
   },
   "scriptDigest": "b65ef366ff1ac382520ee0d5fefab5e9a4c14b97329ddd0add0edf098d5c54dc",
-  "styleDigest": "41371efdac346dd5b3a9180fb32a7393f4b5dbe3a2e5fc6e5386d362062ea340",
-  "interactionsDigest": "3bbe0b19bdf7cd833e676ee3f2da1ee39ca0c8679d519086362336d746cd3349"
+  "styleDigest": "a1c536c0b675deee2eeb212cc723d79a7fd41eff7b7d136f91b27598ec78504e",
+  "interactionsDigest": "7e45e05c10b3574615990fe7044252d4e329c373994a595eae756e37b9e509cc"
 }

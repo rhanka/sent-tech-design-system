@@ -67,8 +67,8 @@ export const schema = {
       scene: ref('scene'), phoneScene: { ...ref('scene'), description: 'Optional scene for viewports up to 600 CSS pixels.' }, title: text(120), textAlternative: text(1600),
     }, ['notation', 'layout', 'scene', 'title', 'textAlternative']),
     scene: {
-      ...object({ cards: drawingItems('card', 240, 40, 2), links: drawingItems('link', 200, 80, 1) }, ['cards', 'links'],
-        'Use at least one parent with children so the drawing can fold. Parent references must be acyclic.'),
+      ...object({ cards: drawingItems('card', 240, 40, 1), links: drawingItems('link', 200, 80, 0) }, ['cards', 'links'],
+        'Parent references must be acyclic. A parent with children can be folded.'),
       'x-sentropic': { maxCardWidth: 285, maxCardHeight: 124, maxTitleSize: 20 },
     },
     card: object({
