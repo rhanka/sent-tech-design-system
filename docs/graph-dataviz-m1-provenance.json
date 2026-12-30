@@ -11073,7 +11073,7 @@
     },
     {
       "destination": "packages/graph/src/studio/navigator/contract.ts",
-      "sha256": "271d206c4dc8ed3fd7ab8da5f2891b3c8963dc338a3d65e661e07c78c888b4ae",
+      "sha256": "1370369e2da8897b07ccc6b930df65150ea8496088a763a3c945d2b06166c922",
       "status": "local-monorepo-authored"
     },
     {
@@ -11088,7 +11088,7 @@
     },
     {
       "destination": "packages/graph/src/studio/navigator/local.ts",
-      "sha256": "85aeb530d73c11175e8ebdabfd3ab1b2920e0b442f2cb7a88d218363fd4d5008",
+      "sha256": "493862438ec8c732fe0e317722cc50975122145f46b4c689dd67d2ef5b9cd15b",
       "status": "local-monorepo-authored"
     },
     {
@@ -11123,7 +11123,7 @@
     },
     {
       "destination": "packages/graph/tests/studio/navigator/local.test.ts",
-      "sha256": "5b89fd8ce9d87ab749225ecc27816e2f8cd64c9f881b86c118aeaa8735ed3b84",
+      "sha256": "4ba3458c01f74ef057ec27a0e4e7dd6d191e5b77d3ee09cbf6c937e9926cb6da",
       "status": "local-monorepo-authored"
     },
     {

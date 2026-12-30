@@ -194,8 +194,8 @@ function linkCell({ id: _id, value, others, ...rest }: Assertion<ObjectHead> & {
 }
 
 function columnCells(row: IndexedObject, column: FieldId | LinkKind): Field[] {
-  if (column === "name") return [{ value: row.head.name }];
-  if (column === "state") return [{ value: row.head.state }];
+  if (column === "name") return [{ value: row.head.name, inherited: true }];
+  if (column === "state") return [{ value: row.head.state, inherited: true }];
   if (Object.hasOwn(row.fields, column)) return [row.fields[column]!];
   const links = Array.from(row.groups.values())
     .filter(group => group.kind === column)
@@ -251,7 +251,7 @@ export function createLocalSource(data: LocalStudioData): StudioDataSource {
         objectStates.add(normalized.state);
         return [key, { assertion: normalized }];
       }
-      return [key, { value: field.value === null ? null : resolveValue(field.value) }];
+      return [key, { value: field.value === null ? null : resolveValue(field.value), inherited: true }];
     }));
     objects.set(head.id, {
       head, fields, groups, states: objectStates, evidence: entry.evidence,
@@ -304,13 +304,15 @@ export function createLocalSource(data: LocalStudioData): StudioDataSource {
 
   function table(query: TableQuery, request?: PageRequest): Page<Row> {
     const { type, columns, sort, filters = [] } = query;
+    const text = folded(query.text?.trim() ?? "");
     if (!typeCounts.has(type)) throw new StudioDataError("not-found");
     const keys = new Set([...columns, ...filters.map(filter => filter.by)]);
     if (sort) keys.add(sort.by);
     for (const key of keys) {
       if (key !== "name" && key !== "state" && !allowed.has(key)) throw new StudioDataError("invalid");
     }
-    const candidates = ordered.filter(row => row.head.types.includes(type)).map(row => {
+    const candidates = ordered.filter(row => row.head.types.includes(type)
+      && row.matchTerms.some(term => term.includes(text))).map(row => {
       const cells = new Map(Array.from(keys, key => [key, columnCells(row, key)]));
       function values(key: string): ReturnType<typeof scalar>[] {
         if (key === "state") return [row.head.state];
@@ -329,7 +331,7 @@ export function createLocalSource(data: LocalStudioData): StudioDataSource {
       head: row.head,
       cells: Object.fromEntries(columns.map(column => [column, cells.get(column)?.[0] ?? missingCell()])),
     }));
-    return page(JSON.stringify(["table", type, columns, sort?.by, sort?.down === true,
+    return page(JSON.stringify(["table", type, text, columns, sort?.by, sort?.down === true,
       setKey(filters.map(filter => [filter.by, setKey(filter.in)]))]), rows, request);
   }
 

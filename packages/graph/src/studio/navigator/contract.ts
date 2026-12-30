@@ -78,8 +78,8 @@ export interface ObjectHead {
   hint?: Text;
 }
 export type Field =
-  | { value: FieldValue | null; assertion?: never }
-  | { assertion: Assertion<FieldValue>; value?: never };
+  | { value: FieldValue | null; inherited: true; assertion?: never }
+  | { assertion: Assertion<FieldValue>; value?: never; inherited?: never };
 export interface Link extends Assertion<ObjectHead> { id: LinkId }
 export interface LinkGroup {
   id: GroupId;
@@ -123,6 +123,8 @@ export interface SearchQuery { text: string; types?: TypeId[]; states?: State[] 
 export interface TableQuery {
   type: TypeId;
   columns: (FieldId | LinkKind)[];
+  /** Filter the entire table by the object's name, aliases or code. */
+  text?: string;
   sort?: Sort;
   filters?: Filter[];
 }

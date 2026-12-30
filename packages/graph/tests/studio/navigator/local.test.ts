@@ -60,7 +60,7 @@ test("records preserve unasserted fields, concrete alternatives and unknown reas
   const { fields, head, evidence } = await source.read(garden.hub);
   assert.equal(head.state, "written");
   assert.ok(evidence?.length);
-  assert.deepEqual(fields.description, { value: "Vanne du jardin" });
+  assert.deepEqual(fields.description, { value: "Vanne du jardin", inherited: true });
   assert.equal(fields.setting?.assertion?.state, "contested");
   const alternatives = fields.setting?.assertion?.others ?? [];
   assert.deepEqual(alternatives.map(other => other.value), [{ value: 4, unit: "bar" }, { value: 5, unit: "bar" }]);
