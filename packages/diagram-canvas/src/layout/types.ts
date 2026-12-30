@@ -272,6 +272,8 @@ export interface LayoutOptions {
    * (v1 cards are 460 px), let the frame grow around it instead of capping the
    * layout slot below the painted card. Opt-in; the drawing is then scaled to
    * the column by the renderer. Default off (slot capped at the phone frame).
+   * With compactPortrait, keep two sibling cards per row and size frames
+   * from both cards before fitting the completed drawing to the column.
    */
   readonly phoneKeepsWideCards?: boolean;
   /** The shared architecture reader requests r7 for full and compact cards alike.

@@ -1,0 +1,250 @@
+{
+  "contract": "2.0",
+  "root": {
+    "id": "root",
+    "component": "DecisionDossier",
+    "document": {
+      "ref": "decision:serre-des-aulnes",
+      "round": "tour:1",
+      "title": "Arroser la serre des Aulnes",
+      "subject": "Le jardin collectif doit choisir quand utiliser l’eau de pluie et comment suivre sa réserve.",
+      "context": {
+        "body": "« Comment garder assez d’eau pour les semis pendant une semaine sèche ? » La citerne alimente une seule serre. Une tournée prend dix minutes. Prévoyez trois minutes pour lire ce dossier fictif.",
+        "visuals": [
+          {
+            "id": "atlas",
+            "kind": "component",
+            "component": "DiagramView",
+            "data": {
+              "notation": "atlas",
+              "layout": "architecture",
+              "title": "La réserve et son voisin",
+              "textAlternative": "L’abri contient la pompe. Elle alimente le bac dans la serre voisine.",
+              "scene": {
+                "cards": [
+                  {
+                    "id": "abri",
+                    "type": "container",
+                    "kicker": "Réserve",
+                    "title": "Abri",
+                    "subtitle": "Départ de l’eau",
+                    "container": true
+                  },
+                  {
+                    "id": "serre",
+                    "type": "container",
+                    "kicker": "Culture",
+                    "title": "Serre",
+                    "subtitle": "Arrivée de l’eau",
+                    "container": true
+                  },
+                  {
+                    "id": "pompe",
+                    "type": "node",
+                    "kicker": "Équipement",
+                    "title": "Pompe",
+                    "body": "Prélève l’eau",
+                    "parent": "abri"
+                  },
+                  {
+                    "id": "bac",
+                    "type": "node",
+                    "kicker": "Équipement",
+                    "title": "Bac",
+                    "body": "Reçoit l’eau",
+                    "parent": "serre"
+                  }
+                ],
+                "links": [
+                  {
+                    "id": "eau",
+                    "from": "pompe",
+                    "to": "bac",
+                    "type": "link",
+                    "label": "Eau"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "reserve-capture",
+            "kind": "component",
+            "component": "Image",
+            "data": {
+              "src": "greenhouse-reservoir.png",
+              "alt": "Tableau de bord fictif : la réserve d’eau est à 62 % à 7 h 30.",
+              "width": 460,
+              "height": 204
+            }
+          }
+        ],
+        "id": "contexte",
+        "kind": "context"
+      },
+      "questions": [
+        {
+          "id": "horaire",
+          "question": "À quel moment faire la tournée ?",
+          "shortTitle": "Horaire de la tournée",
+          "body": "Le sol sèche plus vite les jours de soleil. Une personne peut passer chaque jour.",
+          "visuals": [
+            {
+              "id": "simple",
+              "kind": "component",
+              "component": "DiagramView",
+              "data": {
+                "notation": "simple",
+                "layout": "workflow",
+                "title": "Les étapes d’une tournée",
+                "textAlternative": "Inspecter puis arroser. La tournée se termine en notant le volume utilisé.",
+                "scene": {
+                  "cards": [
+                    {
+                      "id": "tournee",
+                      "type": "lane",
+                      "title": "Tournée",
+                      "container": true
+                    },
+                    {
+                      "id": "inspecter",
+                      "type": "task",
+                      "title": "Inspecter",
+                      "parent": "tournee"
+                    },
+                    {
+                      "id": "arroser",
+                      "type": "task",
+                      "title": "Arroser",
+                      "parent": "tournee"
+                    },
+                    {
+                      "id": "noter",
+                      "type": "task",
+                      "title": "Noter",
+                      "parent": "tournee"
+                    }
+                  ],
+                  "links": [
+                    {
+                      "id": "sol",
+                      "from": "inspecter",
+                      "to": "arroser",
+                      "type": "flow",
+                      "label": "Sol sec"
+                    },
+                    {
+                      "id": "volume",
+                      "from": "arroser",
+                      "to": "noter",
+                      "type": "flow",
+                      "label": "Volume"
+                    }
+                  ]
+                }
+              }
+            }
+          ],
+          "recommendedOptionId": "matin",
+          "recommendation": "Le matin, il reste du temps pour organiser un deuxième passage si le sol est déjà sec.",
+          "options": [
+            {
+              "id": "matin",
+              "label": "Passer le matin",
+              "consequence": "Les semis reçoivent de l’eau avant la chaleur. Il faut une relève tôt.",
+              "kind": "option"
+            },
+            {
+              "id": "soir",
+              "label": "Passer le soir",
+              "consequence": "La relève est plus facile à trouver. Les semis attendent la fin de la journée.",
+              "kind": "option"
+            }
+          ],
+          "kind": "question"
+        },
+        {
+          "id": "niveau",
+          "question": "Comment connaître le niveau de la citerne ?",
+          "shortTitle": "Suivi de la réserve",
+          "body": "Depuis la serre, la citerne est cachée par l’abri. Les deux options permettent de repérer une baisse du niveau.",
+          "visuals": [
+            {
+              "id": "archimate",
+              "kind": "component",
+              "component": "DiagramView",
+              "data": {
+                "notation": "archimate",
+                "layout": "architecture",
+                "title": "La mesure du niveau d’eau",
+                "textAlternative": "La sonde de la citerne envoie la mesure à l’afficheur de la serre.",
+                "scene": {
+                  "cards": [
+                    {
+                      "id": "citerne",
+                      "type": "grouping",
+                      "title": "Citerne",
+                      "container": true
+                    },
+                    {
+                      "id": "serre",
+                      "type": "grouping",
+                      "title": "Serre",
+                      "container": true
+                    },
+                    {
+                      "id": "sonde",
+                      "type": "device",
+                      "title": "Sonde",
+                      "parent": "citerne"
+                    },
+                    {
+                      "id": "afficheur",
+                      "type": "application-component",
+                      "title": "Afficheur",
+                      "parent": "serre"
+                    }
+                  ],
+                  "links": [
+                    {
+                      "id": "mesure",
+                      "from": "sonde",
+                      "to": "afficheur",
+                      "type": "flow",
+                      "label": "Niveau"
+                    }
+                  ]
+                }
+              }
+            }
+          ],
+          "recommendedOptionId": "sonde",
+          "recommendation": "Une sonde évite le détour quotidien et laisse la vérification à la règle possible.",
+          "options": [
+            {
+              "id": "sonde",
+              "label": "Lire un afficheur",
+              "consequence": "La mesure se lit dans la serre. Il faut vérifier la sonde chaque mois.",
+              "kind": "option"
+            },
+            {
+              "id": "regle",
+              "label": "Mesurer à la règle",
+              "consequence": "Une règle graduée suffit. Chaque lecture demande un passage à la citerne.",
+              "kind": "option"
+            }
+          ],
+          "kind": "question"
+        }
+      ],
+      "annexes": [
+        {
+          "id": "suivi",
+          "title": "Suivi de la première semaine",
+          "body": "Notez chaque jour le volume utilisé et le nombre de tournées. Comparez le total avec la baisse du niveau de la citerne.",
+          "kind": "annex"
+        }
+      ]
+    }
+  }
+}

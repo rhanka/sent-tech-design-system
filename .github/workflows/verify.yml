@@ -149,6 +149,15 @@ jobs:
           name: confirm-dialog-captures
           path: ${{ runner.temp }}/confirm-dialog
           if-no-files-found: warn
+      - name: Standalone decision dossier static content, geometry and first paint
+        env:
+          PAGES_TEST_CHROMIUM: ${{ steps.setup-chrome.outputs.chrome-path }}
+          DOSSIER_TEST_OUTPUT: ${{ runner.temp }}/diagram-first-paint/standalone-dossier
+        run: |
+          npm run build -w @sentropic/decision-dossier
+          npm test -w @sentropic/decision-dossier
+          npm run test:static -w @sentropic/decision-dossier
+          node packages/decision-dossier/test/host.browser.mjs
       - name: Pane signs (Svelte and Vue, 390 px, light and dark)
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
@@ -283,7 +292,33 @@ jobs:
       # Contract guards read built declarations: build every library dist
       # first (dependency-ordered, dataviz-core before its consumers).
       - name: Build declarations for contract guards
-        run: node scripts/ensure-theme-dists.mjs
+        run: node scripts/ensure-theme-dists.mjs --no-hash
+
+      - name: Check committed dossier and component index artifacts
+        id: dossier-artifacts
+        run: |
+          npm run build -w @sentropic/decision-dossier
+          stale=0
+          git diff --quiet -- packages/decision-dossier/dist packages/decision-dossier/DecisionDossier.v2.json packages/decision-dossier/FIELDS.md || stale=1
+          npm run index:check -w @sentropic/design-system-component-index || stale=1
+          if [ "$stale" = 1 ]; then
+            npm run index:generate -w @sentropic/design-system-component-index
+            echo 'upload=true' >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+      - name: Upload regenerated dossier and component index
+        if: ${{ failure() && steps.dossier-artifacts.outputs.upload == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: regenerated-dossier-and-component-index
+          path: |
+            packages/decision-dossier/dist
+            packages/decision-dossier/DecisionDossier.v2.json
+            packages/decision-dossier/FIELDS.md
+            packages/component-index/generated
+          retention-days: 1
+          if-no-files-found: error
 
       # The repository-level guards — layering, provenance invariants, theme
       # shape and theme invariants, the licensing gate's own defect tests — were
@@ -409,7 +444,10 @@ jobs:
       - name: Restore built dists
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: packages/*/dist
+          # The dossier check compares against the tracked dist from checkout.
+          path: |
+            packages/*/dist
+            !packages/decision-dossier/dist
           key: dist-v1-${{ hashFiles('packages/*/src/**', 'packages/*/package.json', 'packages/*/*.config.*', 'packages/*/tsconfig*.json') }}
           restore-keys: |
             dist-v1-

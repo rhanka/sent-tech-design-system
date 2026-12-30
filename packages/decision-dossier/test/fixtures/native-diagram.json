@@ -1,0 +1,116 @@
+{
+  "kind": "diagram",
+  "id": "water-network",
+  "title": "Water network",
+  "alt": "A gauge inside the shed reports a water level to the tank.",
+  "scene": {
+    "documentId": "document:water-network",
+    "schemaVersion": {
+      "major": 1,
+      "minor": 1
+    },
+    "revision": 1,
+    "profileRefs": [
+      "generic@2"
+    ],
+    "typeDefinitions": {},
+    "entities": {
+      "entity:shed": {
+        "id": "entity:shed",
+        "profile": "generic@2",
+        "type": "container",
+        "attributes": {
+          "name": {
+            "kind": "text",
+            "value": "Shed"
+          }
+        }
+      },
+      "entity:gauge": {
+        "id": "entity:gauge",
+        "profile": "generic@2",
+        "type": "node",
+        "attributes": {
+          "name": {
+            "kind": "text",
+            "value": "Gauge"
+          }
+        }
+      },
+      "entity:tank": {
+        "id": "entity:tank",
+        "profile": "generic@2",
+        "type": "node",
+        "attributes": {
+          "name": {
+            "kind": "text",
+            "value": "Tank"
+          }
+        }
+      }
+    },
+    "relations": {
+      "relation:houses": {
+        "id": "relation:houses",
+        "profile": "generic@2",
+        "type": "contains",
+        "attributes": {},
+        "endpoints": [
+          {
+            "role": "parent",
+            "target": "entity:shed"
+          },
+          {
+            "role": "child",
+            "target": "entity:gauge"
+          }
+        ]
+      },
+      "relation:reading": {
+        "id": "relation:reading",
+        "profile": "generic@2",
+        "type": "link",
+        "attributes": {
+          "label": {
+            "kind": "text",
+            "value": "Water level"
+          }
+        },
+        "endpoints": [
+          {
+            "role": "source",
+            "target": "entity:gauge"
+          },
+          {
+            "role": "target",
+            "target": "entity:tank"
+          }
+        ]
+      }
+    },
+    "ports": {},
+    "resources": {},
+    "extensions": [
+      {
+        "namespace": "sentropic:diagram-presentation",
+        "schemaVersion": "2",
+        "scope": {
+          "kind": "document"
+        },
+        "validation": "validated",
+        "contentHash": "fnv1a64:1fcb4c6960902743",
+        "source": "{\"anatomy\":\"v2\",\"entities\":{\"entity:shed\":{\"form\":\"container\",\"text\":{\"kicker\":\"Shelter\",\"title\":\"Potting shed\",\"subtitle\":\"Shelters the gauge\"}},\"entity:gauge\":{\"form\":\"card\",\"text\":{\"kicker\":\"Sensor\",\"title\":\"Float gauge\",\"body\":\"Measures the water level\"}},\"entity:tank\":{\"form\":\"card\",\"text\":{\"kicker\":\"Storage\",\"title\":\"Rain tank\",\"body\":\"Holds water for the greenhouse\"}}}}"
+      },
+      {
+        "namespace": "sentropic:ds-layout-hints",
+        "schemaVersion": "2",
+        "scope": {
+          "kind": "document"
+        },
+        "validation": "validated",
+        "contentHash": "fnv1a64:4e05e7ab5d01789e",
+        "source": "{\"vocabulary\":\"ds-layout-hints@2\",\"mode\":\"auto-pack\",\"rootOrder\":[\"entity:tank\",\"entity:shed\"]}"
+      }
+    ]
+  }
+}

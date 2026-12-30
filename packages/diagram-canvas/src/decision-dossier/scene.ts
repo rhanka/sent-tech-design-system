@@ -86,8 +86,8 @@ function presentationOf(scene: SceneDocument, extension: PresentationExtension |
 }
 
 /**
- * The layout keeps its wide target width on every screen: a phone zooms out on
- * the same drawing and never restacks it (owner rule).
+ * Default inputs use the wide scene. A host that builds a separate phone plan
+ * can apply the portrait layout options before passing them to the renderer.
  */
 export function dossierSceneInput(visual: DossierDiagramVisual): DossierSceneInput {
   const scene = visual.scene as unknown as SceneDocument;
