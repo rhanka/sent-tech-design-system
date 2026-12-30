@@ -90,6 +90,7 @@ export class ViewController {
   private binding: ViewBinding;
   private boundDigest: string;
   private viewport: EditorViewportState;
+  private visibleBoxes: ViewPlan["facts"]["boxes"] | undefined;
   private locale: string | undefined;
   private transient: readonly OccurrenceRef[] | undefined;
   private transientSummary: boolean | undefined;
@@ -237,6 +238,7 @@ export class ViewController {
         this.transient = this.transientSummary = undefined;
       }
       const receipt = this.journal.audit.at(-1)!.receipt;
+      this.visibleBoxes = undefined;
       this.cancelGesture();
       this.notify();
       return { status: "accepted", receipt: { ...receipt } };
@@ -293,14 +295,19 @@ export class ViewController {
   private drawProject(project: EditorProjectV2, expanded = false) {
     const source = sourceForView(project, this.viewId);
     return drawing({ ...source, authored: { ...source.authored, summary: !expanded && this.summary } },
-      { title: "", prefix: "placement-", collapsed: expanded ? [] : this.collapsed, ...(this.locale && { locale: this.locale }) },
+      { title: "", prefix: "placement-", collapsed: expanded ? [] : this.collapsed,
+        containerWidth: this.viewport.width || undefined, ...(this.locale && { locale: this.locale }) },
       undefined, false, true, true);
   }
 
+  updateDrawing(plan: ViewPlan) { this.visibleBoxes = plan.facts.boxes; }
+
   private computedBoxes() {
     if (this.project.settings[this.viewId]!.layout === "architecture") return;
-    const plan = this.drawProject(this.project, true);
-    return new Map(plan.facts.boxes.map(box => [box.id, box.rect]));
+    const visible = this.visibleBoxes ?? this.drawProject(this.project).facts.boxes;
+    // Use the expanded plan only for descendants missing from the live drawing.
+    const hidden = this.collapsed.length || this.summary ? this.drawProject(this.project, true).facts.boxes : [];
+    return new Map([...hidden, ...visible].map(box => [box.id, box.rect]));
   }
 
   nudge(id: OccurrenceRef, key: "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown") {

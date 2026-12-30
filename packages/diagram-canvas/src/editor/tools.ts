@@ -195,6 +195,7 @@ export class EditorTools {
       }
     }
     if (!this.bridge.isCurrent()) return;
+    if (!this.preview && frame.plan) this.editor.updateDrawing(frame.plan);
     if (this.selected && !this.view.relationOccurrences[this.selected]) {
       const visible = this.editor.focus(this.plan, this.selected);
       if (visible !== this.selected) {

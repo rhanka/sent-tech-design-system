@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { relationRef } from "@sentropic/diagram-core";
+import { occurrenceRef, relationRef } from "@sentropic/diagram-core";
 import { EDITOR_ACTIONS, migrateProject } from "../../src/editor/core/index.js";
 import { planView } from "../../src/views/index.js";
 import { archimateDrawing, atlasDrawing } from "./action-fixture.js";
@@ -117,13 +117,32 @@ it.each(["drag", "nudge"])("starts the first %s at the displayed Workflow coordi
   const card = shown.facts.boxes.find(box => !box.container &&
     reader.facts.boxes.some(other => other.id === box.id && other.rect.x !== box.rect.x))!;
   expect(card).toBeDefined();
+  const id = occurrenceRef(card.id.slice("occurrence:".length));
   if (gesture === "drag") {
-    expect(editor.beginMove([card.id as typeof output], 1, { x: 0, y: 0 }).status).toBe("started");
+    expect(editor.beginMove([id], 1, { x: 0, y: 0 }).status).toBe("started");
     expect(editor.finishMove(1, { x: KEYBOARD_MOVE_STEP, y: 0 }).status).toBe("accepted");
-  } else expect(editor.nudge(card.id as typeof output, "ArrowRight").status).toBe("accepted");
+  } else expect(editor.nudge(id, "ArrowRight").status).toBe("accepted");
   const expected = { x: card.rect.x + KEYBOARD_MOVE_STEP, y: card.rect.y };
   expect(editor.snapshot().project.views[viewId]!.entityOccurrences[card.id]!.geometry).toMatchObject(expected);
   expect(rendered(true).facts.boxes.find(box => box.id === card.id)!.rect).toMatchObject(expected);
+});
+
+it("nudges from the visible Workflow position when another group is collapsed", async () => {
+  const { project, viewId, groupOcc, siblingOcc, output, input } = atlasDrawing();
+  const editor = await setup(project).open();
+  expect(editor.perform({ kind: "connect", type: "link", ends: [output, input],
+    label: "Publication and distribution of the manuscript" }).status).toBe("accepted");
+  expect(editor.perform({ kind: "set-layout", layout: "workflow" }).status).toBe("accepted");
+  const position = () => drawing(editor.scene, options, undefined, false, true, true)
+    .facts.boxes.find(box => box.id === siblingOcc)!.rect;
+  const expanded = position();
+  expect(editor.fold([groupOcc]).status).toBe("accepted");
+  const shown = position();
+  expect(shown.y).not.toBe(expanded.y);
+  expect(editor.nudge(siblingOcc, "ArrowRight").status).toBe("accepted");
+  const expected = { x: shown.x + KEYBOARD_MOVE_STEP, y: shown.y };
+  expect(editor.snapshot().project.views[viewId]!.entityOccurrences[siblingOcc]!.geometry).toMatchObject(expected);
+  expect(position()).toMatchObject(expected);
 });
 
 it("uses reader Tree rendering for a choice with no editable rendering history", async () => {
