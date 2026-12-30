@@ -19,6 +19,7 @@ export async function assertConfirmDialog(render) {
   opener.focus();
   const dialog = () => document.querySelector(".st-modal.st-confirm-dialog");
   const buttons = () => [...dialog().querySelectorAll(".st-confirm-dialog__actions button")];
+  const clickConfirm = detail => buttons()[0].dispatchEvent(new MouseEvent("click", { bubbles: true, detail }));
   const escape = () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   const backdrop = () => dialog().parentElement.click();
   const close = () => dialog().querySelector(".st-modal__close");
@@ -27,10 +28,7 @@ export async function assertConfirmDialog(render) {
 
   try {
     await render({ ...base, locale: "fr-CA" });
-    const duplicateTitle = dialog().querySelector(".st-modal__title");
-    duplicateTitle.style.display = "none";
     assert.equal(computeAccessibleName(dialog()), base.title);
-    duplicateTitle.style.removeProperty("display");
     assert.equal(dialog().querySelector(".st-confirm-dialog__message").textContent.trim(), "The contact moves to the archive.");
     assert.deepEqual(buttons().map(button => button.textContent.trim()), ["Valider", "Annuler"]);
     assert.ok(buttons().every(button => button.type === "button" && !button.firstElementChild));
@@ -49,6 +47,18 @@ export async function assertConfirmDialog(render) {
     buttons()[0].click();
     assert.equal(confirmed, 2);
 
+    // The host refuses again without changing any controlled props.
+    await Promise.resolve();
+    clickConfirm(1);
+    await Promise.resolve();
+    clickConfirm(2);
+    assert.equal(confirmed, 3);
+    await Promise.resolve();
+    clickConfirm(1);
+    assert.equal(confirmed, 4);
+    assert.equal(dialog().querySelector('[role="alert"]').textContent.trim(), "Try again.");
+    assert.equal(dialog().querySelectorAll('h2:not([aria-hidden="true"])').length, 1);
+
     await render({ ...base, open: false, error: "Try again." });
     assert.equal(dialog(), null);
     assert.equal(document.activeElement, opener);
@@ -63,7 +73,7 @@ export async function assertConfirmDialog(render) {
     const [confirm, cancel] = buttons();
     confirm.focus();
     confirm.click();
-    assert.equal(confirmed, 3);
+    assert.equal(confirmed, 5);
 
     await render({ ...danger, busy: true });
     assert.equal(dialog().querySelector('[role="status"]').textContent.trim(), "Confirming…");
@@ -77,7 +87,7 @@ export async function assertConfirmDialog(render) {
     [...buttons(), close()].forEach(button => button.click());
     escape();
     backdrop();
-    assert.equal(confirmed, 3);
+    assert.equal(confirmed, 5);
     assert.equal(cancelled, 0);
     cancel.focus();
     tab();
@@ -88,7 +98,7 @@ export async function assertConfirmDialog(render) {
     assert.ok([...buttons(), close()].every(button => button.getAttribute("aria-disabled") !== "true"));
     confirm.click();
     confirm.click();
-    assert.equal(confirmed, 4);
+    assert.equal(confirmed, 6);
 
     const closeButton = close();
     closeButton.focus();
@@ -98,7 +108,7 @@ export async function assertConfirmDialog(render) {
     await render({ ...danger, error: "Network failed." });
     assert.equal(document.activeElement, closeButton);
     confirm.click();
-    assert.equal(confirmed, 5);
+    assert.equal(confirmed, 7);
 
     for (const dismiss of [escape, backdrop, () => dialog().querySelector(".st-modal__close").click(), () => buttons()[1].click()]) {
       const before = cancelled;

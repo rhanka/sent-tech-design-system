@@ -28,10 +28,10 @@ const copy = computed(() => confirmDialogCopy(props.locale));
 const danger = computed(() => props.tone === 'danger');
 const dialogState = createConfirmDialogState();
 const content = useTemplateRef<HTMLDivElement>('content');
-watchEffect(() => dialogState.update(props.open, props.busy ?? false, props.error, content.value), { flush: 'post' });
+watchEffect(() => dialogState.update(props.open, props.busy ?? false, content.value), { flush: 'post' });
 
-function requestConfirm() {
-  if (!props.busy) dialogState.confirm(() => emit('confirm'));
+function requestConfirm(event: MouseEvent) {
+  if (!props.busy) dialogState.confirm(event.detail, () => emit('confirm'));
 }
 
 function requestCancel() {
@@ -44,7 +44,7 @@ function requestCancel() {
     close-on-outside-click lock-scroll :prevent-dismiss="props.busy" keep-close-focusable @close="emit('cancel')">
     <div ref="content" class="st-confirm-dialog__content">
       <div v-if="props.icon" class="st-confirm-dialog__icon" aria-hidden="true"><Icon :name="props.icon" :size="32" /></div>
-      <h2 class="st-confirm-dialog__title">{{ props.title }}</h2>
+      <div class="st-confirm-dialog__title" aria-hidden="true">{{ props.title }}</div>
       <div class="st-confirm-dialog__message"><slot /></div>
       <div class="st-confirm-dialog__status" role="status">{{ props.busy ? copy.busy : '' }}</div>
       <div class="st-confirm-dialog__error" role="alert">{{ props.error }}</div>

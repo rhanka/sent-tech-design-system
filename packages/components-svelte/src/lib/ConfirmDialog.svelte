@@ -28,7 +28,7 @@
   const copy = $derived(confirmDialogCopy(locale));
   const dialogState = createConfirmDialogState();
   let content: HTMLDivElement | undefined = $state();
-  $effect(() => dialogState.update(open, busy, error, content));
+  $effect(() => dialogState.update(open, busy, content));
   const danger = $derived(tone === "danger");
 </script>
 
@@ -36,12 +36,12 @@
   closeOnOutsideClick lockScroll preventDismiss={busy} keepCloseFocusable onclose={onCancel}>
   <div bind:this={content} class="st-confirm-dialog__content">
     {#if icon}<div class="st-confirm-dialog__icon" aria-hidden="true"><Icon name={icon} size={32} /></div>{/if}
-    <h2 class="st-confirm-dialog__title">{title}</h2>
+    <div class="st-confirm-dialog__title" aria-hidden="true">{title}</div>
     <div class="st-confirm-dialog__message">{@render children()}</div>
     <div class="st-confirm-dialog__status" role="status">{busy ? copy.busy : ""}</div>
     <div class="st-confirm-dialog__error" role="alert">{error ?? ""}</div>
     <div class="st-confirm-dialog__actions">
-      <Button variant={danger ? "danger" : "primary"} aria-disabled={busy || undefined} onclick={() => { if (!busy) dialogState.confirm(onConfirm); }}
+      <Button variant={danger ? "danger" : "primary"} aria-disabled={busy || undefined} onclick={event => { if (!busy) dialogState.confirm(event.detail, onConfirm); }}
         data-st-modal-initial-focus={!danger ? "" : undefined}>{copy.confirm}</Button>
       <Button variant="secondary" aria-disabled={busy || undefined} onclick={() => { if (!busy) onCancel(); }}
         data-st-modal-initial-focus={danger ? "" : undefined}>{copy.cancel}</Button>
@@ -62,7 +62,15 @@
     justify-content: flex-end;
   }
 
-  :global(.st-confirm-dialog > .st-modal__header .st-modal__title),
+  :global(.st-confirm-dialog > .st-modal__header .st-modal__title) {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+
   :global(.st-confirm-dialog > .st-modal__footer:empty) {
     display: none;
   }
@@ -84,6 +92,7 @@
 
   :global(.st-confirm-dialog__title) {
     font-size: 1.25rem;
+    font-weight: bold;
     line-height: 1.2;
     margin: 0;
   }

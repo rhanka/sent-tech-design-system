@@ -1,7 +1,7 @@
 {
   "componentId": "side-nav",
   "contractSource": "derived",
-  "digest": "sha256:6888fca469ba9044c9eea528dd33b28799be36c1583c4918457a607c216dec17",
+  "digest": "sha256:2ef26c5af7c60ae5dd9232d08656b1f602609000b3b8cd64faadc60d905ec2e6",
   "entryDigest": "sha256:259f1c6aac347a4b92de351a75947e89165727112c6921b516f48c79977c2d62",
   "format": "component-contract/v1",
   "frameworks": {
@@ -137,7 +137,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:4e95e371cd552a6effdcb23595c7f4f7a1f4c4296b89c4775811e9331ea788ca",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SideNavProps",

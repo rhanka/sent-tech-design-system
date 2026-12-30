@@ -1,8 +1,8 @@
 {
   "componentId": "modal",
   "contractSource": "derived",
-  "digest": "sha256:5024cba32278f1360976c36090a8efdddea7684a42130f2927611ed327f7bc2e",
-  "entryDigest": "sha256:58faa53b414998492a3bc9adce80feb013759832e238f0c4ec0bbfddf5d95c29",
+  "digest": "sha256:532b869023bdc357662f3a802114b74e1ba24459bc38c8abd6788b08270f7e3d",
+  "entryDigest": "sha256:e189ca2ca430d6c28fc935633341993c55a5d2286a4face9a8ff62289de9c1e0",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -19,6 +19,12 @@
       "props": {
         "additionalProperties": false,
         "properties": {
+          "alignment": {
+            "enum": [
+              "start",
+              "center"
+            ]
+          },
           "class": {
             "type": "string"
           },
@@ -32,6 +38,9 @@
             "type": "string"
           },
           "dismissible": {
+            "type": "boolean"
+          },
+          "keepCloseFocusable": {
             "type": "boolean"
           },
           "lockScroll": {
@@ -70,7 +79,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:21a89f9e75954557f5699e9d5cc626207858d8caeb46df0b981a7968284c01fb",
+        "declarationDigest": "sha256:fe167d791f604495d745763ced1078ed01c195b0ca7b2634a2b6c809d49417cb",
         "declarationPath": "packages/components-angular/dist/Modal.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ModalProps",
@@ -117,6 +126,13 @@
       "props": {
         "additionalProperties": false,
         "properties": {
+          "alignment": {
+            "description": "Set the alignment of the dialog text and footer actions.",
+            "enum": [
+              "start",
+              "center"
+            ]
+          },
           "closeLabel": {
             "type": "string"
           },
@@ -124,6 +140,9 @@
             "type": "boolean"
           },
           "dismissible": {
+            "type": "boolean"
+          },
+          "keepCloseFocusable": {
             "type": "boolean"
           },
           "lockScroll": {
@@ -144,7 +163,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:4e95e371cd552a6effdcb23595c7f4f7a1f4c4296b89c4775811e9331ea788ca",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ModalProps",
@@ -174,6 +193,13 @@
       "props": {
         "additionalProperties": false,
         "properties": {
+          "alignment": {
+            "description": "Set the alignment of the dialog text and footer actions.",
+            "enum": [
+              "start",
+              "center"
+            ]
+          },
           "class": {
             "type": "string"
           },
@@ -188,6 +214,9 @@
           },
           "dismissible": {
             "description": "Ferme sur clic du fond + Échap (défaut true). `false` = modale « statique »\n(étape obligatoire, wizard) que seul un bouton explicite peut fermer.",
+            "type": "boolean"
+          },
+          "keepCloseFocusable": {
             "type": "boolean"
           },
           "lockScroll": {
@@ -222,7 +251,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:7c99b398aee039a0a83ed9a4b91ac69455d603b085af4619f22553bd56a45aa4",
+        "declarationDigest": "sha256:8ca889cc4f4b0acd6361d45e0f8b5a150a78d9f7887b31bf9dd37a8f6cb60c26",
         "declarationPath": "packages/components-svelte/dist/Modal.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ModalProps",
@@ -249,6 +278,13 @@
       "props": {
         "additionalProperties": false,
         "properties": {
+          "alignment": {
+            "description": "Set the alignment of the dialog text and footer actions.",
+            "enum": [
+              "start",
+              "center"
+            ]
+          },
           "class": {
             "type": "string"
           },
@@ -262,6 +298,9 @@
             "type": "string"
           },
           "dismissible": {
+            "type": "boolean"
+          },
+          "keepCloseFocusable": {
             "type": "boolean"
           },
           "lockScroll": {
@@ -292,7 +331,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:4cdc20a103fd6f0d6ce4b355575cb5ff9c0dd6a711f8fe93b16f731d60a6219b",
+        "declarationDigest": "sha256:557ae16bc9b3b2f48fb6fe81dcaa09ef1decedcbb3e5c9fb2b80c626525b18ac",
         "declarationPath": "packages/components-vue/dist/Modal.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ModalProps",

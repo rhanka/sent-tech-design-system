@@ -136,7 +136,8 @@ jobs:
           DOSSIER_ARTIFACTS: ${{ runner.temp }}/diagram-first-paint/decision-dossier
         run: npm run test:browser:decision-dossier -w @sentropic/design-system-svelte
       - name: ConfirmDialog public type contract
-        run: nice -n 19 node_modules/.bin/tsc --strict --noEmit --skipLibCheck --module NodeNext --target ES2022 packages/components-svelte/tests/packaging/confirm-dialog.types.ts
+        # Resolve svelte-package's .svelte.d.ts files from the public barrel.
+        run: nice -n 19 node_modules/.bin/tsc --strict --noEmit --skipLibCheck --module ESNext --moduleResolution Bundler --target ES2022 packages/components-svelte/tests/packaging/confirm-dialog.types.ts
       - name: ConfirmDialog and alignment (320, 390 and 1440 px, light and dark)
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}

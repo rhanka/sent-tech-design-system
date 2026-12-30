@@ -1,7 +1,7 @@
 {
   "componentId": "header",
   "contractSource": "derived",
-  "digest": "sha256:a506c3c5bcef3aa1f29a2ab7e3e5a5689fdafd7b292d3c1d2e08f1c64eabd227",
+  "digest": "sha256:94521f32d22df4cb135e5f4cad4bb272afbe7d0075778ab1e396be32d821a3af",
   "entryDigest": "sha256:d92ef0fb15aece501d1c342bdc9252e29ee324a751a04c40d4cf657ea2e40a63",
   "format": "component-contract/v1",
   "frameworks": {
@@ -235,7 +235,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:4e95e371cd552a6effdcb23595c7f4f7a1f4c4296b89c4775811e9331ea788ca",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "HeaderProps",

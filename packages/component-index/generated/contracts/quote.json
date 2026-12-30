@@ -1,7 +1,7 @@
 {
   "componentId": "quote",
   "contractSource": "derived",
-  "digest": "sha256:964270c45a6e66973a4041ec97a94aec6a7abad1113905745c12429f99c97a98",
+  "digest": "sha256:44780b409eba428b0d8322f49875790e2ad5126a5c5fff219ff02a5f345a8e45",
   "entryDigest": "sha256:c625d388529d7fa6339632d54d3e6b897909db8d6039253f220d40c1f227d74a",
   "format": "component-contract/v1",
   "frameworks": {
@@ -85,7 +85,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:4e95e371cd552a6effdcb23595c7f4f7a1f4c4296b89c4775811e9331ea788ca",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "QuoteProps",

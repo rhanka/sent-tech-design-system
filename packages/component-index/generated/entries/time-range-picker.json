@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:d8d5de82c9d2379be0f6441033d4904185271c538e2318f866b9dd7e507773ee",
+      "digest": "sha256:55dc9c579aa9df95919c4dbce25c2a9a32e0d51de4eb43cb7b60ea28a4fd2b5b",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/TimeRangePicker.svelte",
@@ -13,7 +13,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:5af128511085157cff329c2ddd1695a106573359984a97d1742dfc8ef8d1b46a",
+      "digest": "sha256:15456bf2a038666e1d4867f5b46d4413ce526265839855f76d31807b20bc47e2",
       "framework": "react",
       "package": "@sentropic/design-system-react",
       "path": "packages/components-react/src/TimeRangePicker.tsx",
@@ -21,7 +21,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:94242a06caf61c33de5acd6633c72815f11e4a9a2af8674db497f4534a4559c8",
+      "digest": "sha256:9118a289e3dbeadddb0a46836652fee642a215013e8e7bd5ace9a49e2db837d4",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/TimeRangePicker.vue",
@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:b9163fb67cfb92755f3e11a3f55ca30d26cf23ebd99dfd8f81c1d86cebe1fdaf",
+      "digest": "sha256:b318da791df66103e5e935af45e3cd33629fd85f20375e2e4dbeb74dcfdc88b9",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/TimeRangePicker.ts",
@@ -40,7 +40,7 @@
     "en": "Time-range selector: relative presets or an absolute range.",
     "fr": "Sélecteur de plage temporelle : presets relatifs ou plage absolue."
   },
-  "digest": "sha256:a2824ead59579d0902cc7f18495ec45dbed1c922383fa5f860382bcaa1442697",
+  "digest": "sha256:a30e7dc43d5e770d0a2d4f29464c8a988749f0bceb581cbb7d3ec23d0ed1012a",
   "displayName": "TimeRangePicker",
   "format": "component-entry/v1",
   "frameworks": [

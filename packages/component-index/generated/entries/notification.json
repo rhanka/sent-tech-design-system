@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:67ed4309101090a6c86affd197fe60078d4756d404ecf99410b31ddc6bf98ce0",
+      "digest": "sha256:41d77f7cb1cc6fcbeab3dbd2ad4927aa43f7c412785e129a56ba17c1ecc3641d",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Notification.svelte",
@@ -40,7 +40,7 @@
     "en": "Inline/actionable notification with info/success/warning/error tones.",
     "fr": "Notification inline/actionable avec tonalités info/success/warning/error."
   },
-  "digest": "sha256:4142d3b1cc7b6389b4f2b7de671d2423586213a52ae1a52faa912af7f80bdd1d",
+  "digest": "sha256:8d763c174c6fba4b25736af54dba0d06b52b69225f1cf398bf04af07c70dfdf1",
   "displayName": "Notification",
   "format": "component-entry/v1",
   "frameworks": [

@@ -1,15 +1,10 @@
 export function createConfirmDialogState() {
-  let submitted = false;
+  let confirming = false;
   let wasBusy = false;
-  let previousError: string | undefined;
   let previousFocus: HTMLElement | undefined;
 
   return {
-    update(open: boolean, busy: boolean, error: string | undefined, content?: HTMLElement | null) {
-      // The host signals the end of a submission through the controlled props.
-      if (!open || (wasBusy && !busy) || error !== previousError) submitted = false;
-      previousError = error;
-
+    update(open: boolean, busy: boolean, content?: HTMLElement | null) {
       if (!open) {
         previousFocus = undefined;
         wasBusy = false;
@@ -33,9 +28,10 @@ export function createConfirmDialogState() {
       wasBusy = busy;
     },
 
-    confirm(onConfirm: () => void) {
-      if (submitted) return;
-      submitted = true;
+    confirm(clickCount: number, onConfirm: () => void) {
+      if (confirming || clickCount > 1) return;
+      confirming = true;
+      queueMicrotask(() => { confirming = false; });
       onConfirm();
     },
   };

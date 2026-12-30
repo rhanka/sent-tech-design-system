@@ -1,8 +1,8 @@
 {
   "componentId": "badge",
   "contractSource": "derived",
-  "digest": "sha256:e0e7f3e19b93755ff47dbbf710b9ded0b347909dc6823bbf2f9542f4629c2890",
-  "entryDigest": "sha256:f2c23f6201a756d182676267c6cc8b60ee8824eb1a315ba74b9f6946bffe5b8f",
+  "digest": "sha256:6ef04d5d098d8bd7643863ea0991eda3d45eedba3226e6ee9c44f2f1896cdef5",
+  "entryDigest": "sha256:f754c8b3f8df38fae581063034e6e7dc58438ead5550738179e558a56a36cf64",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

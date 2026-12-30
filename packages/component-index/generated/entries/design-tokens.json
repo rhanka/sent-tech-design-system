@@ -18,28 +18,28 @@
     },
     {
       "channel": "tokens",
-      "digest": "sha256:aa9bf34db006bad7c80931e4b200cfb88bd120675bf17b644c64f4fcde549bc2",
+      "digest": "sha256:8ae7d88fed3124ee184df68eade2999102249faea1986d60eba66bb321547d66",
       "package": "@sentropic/design-system-tokens",
       "path": "packages/tokens/src/component.ts",
       "version": "0.23.3"
     },
     {
       "channel": "tokens",
-      "digest": "sha256:115aa1a86632dc30b461ad5aa18720be88ac9f99358600b8e4ae6106ad098af7",
+      "digest": "sha256:d620e5ac44f348e7684c1c4a3c5dcca5e0a9e0656929338e1737179e9dd5a59d",
       "package": "@sentropic/design-system-themes",
       "path": "packages/themes/css/sent-tech.css",
       "version": "0.23.3"
     },
     {
       "channel": "tokens",
-      "digest": "sha256:be825e9037f76c564f386ab363b433823fbf511dc116442f552074bea45d7baf",
+      "digest": "sha256:fafd0905a7ede77ba6e70db9cfbc8edfd6ef546c93f1bc04629310a76da3d5cb",
       "package": "@sentropic/design-system-themes",
       "path": "packages/themes/css/forge.css",
       "version": "0.23.3"
     },
     {
       "channel": "tokens",
-      "digest": "sha256:a0b83a65508f37521836fb7fa10e440472e16ae42d902d0e786e42730d7cfecd",
+      "digest": "sha256:f309eb2fa87717d9769cd853693a8c620870ffcf46c26a4866c29bcd0378f3c3",
       "package": "@sentropic/design-system-themes",
       "path": "packages/themes/css/entropic.css",
       "version": "0.23.3"
@@ -49,7 +49,7 @@
     "en": "The design system publishes foundation, semantic, and component tokens. Components never consume raw colors: they read semantic variables and component tokens.",
     "fr": "Le design system publie des tokens foundation, semantic et component. Les composants ne consomment pas les couleurs brutes : ils lisent les variables sémantiques et les component tokens."
   },
-  "digest": "sha256:1a39c69894abf42a6fae5c38bcd7253f51712b97a85f8f107498bef336fe4f6b",
+  "digest": "sha256:bf8c676a759823422ad4bb86a7ffa6a8ecfcc5e7da7e56d105fde668c2c2ca6c",
   "displayName": "DesignTokens",
   "format": "component-entry/v1",
   "frameworks": [],
