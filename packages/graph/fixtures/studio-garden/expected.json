@@ -1,0 +1,45 @@
+{
+  "objects": 2000,
+  "types": {
+    "valve": 140,
+    "pump": 12,
+    "sensor": 180,
+    "cabinet": 24,
+    "cable": 260,
+    "path": 30,
+    "program": 40,
+    "sector": 8,
+    "requirement": 90,
+    "rule": 40,
+    "reading": 1100,
+    "document": 76
+  },
+  "hub": {
+    "name": "Vanne V-12",
+    "links": 4300,
+    "hidden": 2,
+    "groups": 15,
+    "minimumPerState": 10,
+    "groupCounts": {
+      "pressure": 1100,
+      "temperature": 1100,
+      "flow": 1100,
+      "connected": 273,
+      "checked": 178,
+      "cited/document": 76,
+      "cited/requirement": 90,
+      "replaces": 139,
+      "answers": 90,
+      "controlled": 40,
+      "commanded": 40,
+      "protected": 30,
+      "housed": 24,
+      "powered": 12,
+      "waters": 8
+    },
+    "cableObjects": 260
+  },
+  "partner": { "objects": 1957, "hubLinks": 4257, "hubHidden": 2, "hubGroups": 14, "sensors": 177, "hubSensors": 175 },
+  "review": 9,
+  "changedLinks": 12
+}

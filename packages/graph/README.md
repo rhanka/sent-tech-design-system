@@ -39,3 +39,11 @@ download bytes. `StudioDataset.comparisonSummary` carries inventory coverage and
 findings for the Gaps panel. The `dataset.comparison` name is reserved for the
 future cancellable comparison reader. `onInspectFinding` receives the selected
 finding ID.
+
+### Draft Studio Navigator data source
+
+`@sentropic/graph/studio/navigator` exposes the draft `studio-data/0` contract
+and `createLocalSource` for an in-memory snapshot. Cut the snapshot for the
+intended audience before serializing it or handing it to the reader. A snapshot
+contains both directions of a link under the same opaque link ID. Replace the
+reader for a new snapshot and restart any pagination from its new version.

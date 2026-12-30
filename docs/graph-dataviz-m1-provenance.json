@@ -29,7 +29,7 @@
       "gitBlob": "e2491261c069841e4eb8e8e55192f7bd8588a8a6",
       "sha256": "5fbf13fc479d075155b6e2bb6b0d18fabf89498a3323c4e81380b5a37aed5017",
       "status": "adapted-studio",
-      "destinationSha256": "be0ef64cdb6e74f8b581562697c59de70a52fd29240024bc122918ea7e189dcf",
+      "destinationSha256": "d7ee687ac61c2906ffed0a75039aaaccb28de5b4c6df98636218ab783c9850dc",
       "note": "Studio S1. Describe the scene projections, profile inputs and Studio source revision."
     },
     {
@@ -49,7 +49,7 @@
       "gitBlob": "ace049eeddcc4467ac0e103cde9466d7eb0805aa",
       "sha256": "2e336ec40b2a4febb1b1cef53ca2e411fb6817fbb55ba9fe99ace6db83949092",
       "status": "adapted-gd-m2-processing",
-      "destinationSha256": "48de77a9da027026e4800e2342464a3ce401d10e8792bd6a8be47c28db2f8d9e",
+      "destinationSha256": "ad1de6fa2a254c51ff89497e97171327e406ca361d2766b3247c3ccad4702918",
       "note": "GD-M2-PROCESSING: LayoutOutcome/toPositions/force-fa2/hierarchy-aware adaptation; prior M1 source hash kept in sha256; diagram-vue: add engine and presentation public entry points. GL-0 reserves version 0.4.0. GL-3 reserves 0.5.0. Studio S1. Expose scene, studio, studio/canvas and the Studio stylesheet."
     },
     {
@@ -593,7 +593,7 @@
       "gitBlob": "5668937bc0c0b7f36d4617558cb5f25dab49ff50",
       "sha256": "e48a39ba97e2d5593171f39d0f7f738c7340d793aaa3dbeb4f86186f74ecc272",
       "status": "adapted-gd-m2-processing",
-      "destinationSha256": "fc350f1daeaab89f4954dcebb5d0767023ecca70257803395d436368ddcdee70",
+      "destinationSha256": "2a35019a2c38b5c3bcb1b6d73b6e654dfba6bc9dfd01acce4e598430f4ee1d66",
       "note": "GD-M2-PROCESSING: LayoutOutcome/toPositions/force-fa2/hierarchy-aware adaptation; prior M1 source hash kept in sha256; diagram-vue: add engine and presentation public entry points Studio S1. Build scene, studio and studio/canvas as separate entries."
     },
     {
@@ -11065,6 +11065,71 @@
       "sha256": "cbc71734ccc7a232f8b6823384e7cdcb6525e97c55a7e3ba045783cfab37ce9b",
       "status": "adapted-studio",
       "destinationSha256": "943045730a62592b5f2604b775e4702e80fdc027946f99f4d77be2e3e24a4db2"
+    },
+    {
+      "destination": "packages/graph/src/studio/navigator.css",
+      "sha256": "98c41dd37364dca74ecfece1342de739f48565c6333ece168c7c350c005a0bf5",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/src/studio/navigator/contract.ts",
+      "sha256": "271d206c4dc8ed3fd7ab8da5f2891b3c8963dc338a3d65e661e07c78c888b4ae",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/src/studio/navigator/errors.ts",
+      "sha256": "3e1579a922cf1c2c45a7e103de47cfbe5c9392617368b1ca5c14f8033d80a9fa",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/src/studio/navigator/index.ts",
+      "sha256": "6853ec5f52b3a55248fb67c897956b0f9143a7564904d17772a353a2eaa2b3f0",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/src/studio/navigator/local.ts",
+      "sha256": "85aeb530d73c11175e8ebdabfd3ab1b2920e0b442f2cb7a88d218363fd4d5008",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/fixtures/studio-garden/README.md",
+      "sha256": "272da6669917c8b5e512c06cade371cf49fd4dc9cb50d2bde17c469ab8b18aa5",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/fixtures/studio-garden/cut.ts",
+      "sha256": "2ef77ce4271e695a7eb9bd664eaf878584a2cc607ddb682c97e3f8023dfb6091",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/fixtures/studio-garden/expected.json",
+      "sha256": "3f01360fe9d81c51f3e238c46d01d76e8cd730cd4f083a08e4bf2c7f68fe51ae",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/fixtures/studio-garden/garden.ts",
+      "sha256": "ab5d6a63bb40ae220ad467066c4da7969e7a8bb520711249c2691182f00f1784",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/tests/studio/navigator/conformance.ts",
+      "sha256": "b80d249896fa081d87d3a8804274346b786e9676e63d66e1dffa63f254025d80",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/tests/studio/navigator/dist.test.ts",
+      "sha256": "de1f70f36f586fcdf0880966eb7cb4015569293692626162ccbb1a28d717c82a",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/tests/studio/navigator/local.test.ts",
+      "sha256": "5b89fd8ce9d87ab749225ecc27816e2f8cd64c9f881b86c118aeaa8735ed3b84",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/tests/studio/navigator/partner.test.ts",
+      "sha256": "1c846c2f34b2773c49e605e491542a5f2a1c6e3bd1ecf4292e313003cf64b9b8",
+      "status": "local-monorepo-authored"
     }
   ]
 }

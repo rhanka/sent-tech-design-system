@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/graph",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Fast WebGL-oriented graph rendering primitives for known-position graphs.",
   "license": "MIT",
   "repository": {
@@ -55,14 +55,21 @@
       "types": "./dist/studio/canvas.d.ts",
       "import": "./dist/studio/canvas.js"
     },
-    "./studio.css": "./src/studio/studio.css"
+    "./studio/navigator": {
+      "types": "./dist/studio/navigator/index.d.ts",
+      "import": "./dist/studio/navigator/index.js",
+      "require": "./dist/studio/navigator/index.cjs"
+    },
+    "./studio.css": "./src/studio/studio.css",
+    "./navigator.css": "./src/studio/navigator.css"
   },
   "files": [
     "dist",
     "README.md",
     "FEATURES.md",
     "LICENSE",
-    "src/studio/studio.css"
+    "src/studio/studio.css",
+    "src/studio/navigator.css"
   ],
   "publishConfig": {
     "access": "public"
@@ -79,6 +86,9 @@
     "bench:worker": "npm run build && node bench/layout-worker-bench.mjs",
     "prepublishOnly": "npm run test && npm run build",
     "check": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@sentropic/design-system-citation-core": "0.2.0"
   },
   "devDependencies": {
     "@napi-rs/canvas": "^1.0.0",

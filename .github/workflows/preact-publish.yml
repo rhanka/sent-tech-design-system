@@ -129,6 +129,7 @@ jobs:
           npm --workspace @sentropic/design-system-themes run build
           npm --workspace @sentropic/diagram-core run build
           npm --workspace @sentropic/diagram-canvas run build
+          npm --workspace @sentropic/design-system-citation-core run build
           # Studio declarations need graph even though main-entry consumers do not.
           npm --workspace @sentropic/graph run build
           npm --workspace @sentropic/design-system-preact run build

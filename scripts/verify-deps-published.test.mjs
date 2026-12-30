@@ -30,6 +30,9 @@ const canvasWorkflow = readFileSync(
 const canvasManifest = JSON.parse(
   readFileSync(new URL("../packages/diagram-canvas/package.json", import.meta.url), "utf8"),
 );
+const graphManifest = JSON.parse(
+  readFileSync(new URL("../packages/graph/package.json", import.meta.url), "utf8"),
+);
 const reviewCoreManifest = JSON.parse(
   readFileSync(new URL("../packages/review-core/package.json", import.meta.url), "utf8"),
 );
@@ -54,7 +57,7 @@ test("collectSentropicDeps reads every exact @sentropic/* pin of the svelte mani
   const byName = new Map(deps.map((d) => [d.name, d.version]));
   assert.equal(byName.get(themesManifest.name), themesManifest.version);
   assert.equal(byName.get("@sentropic/design-system-rich-text"), "0.1.1");
-  assert.equal(byName.get("@sentropic/graph"), "0.6.0");
+  assert.equal(byName.get(graphManifest.name), graphManifest.version);
   assert.equal(byName.get("@sentropic/design-system-theme-dsfr"), "0.2.2");
   // DC-2a L4: the scene host makes diagram-canvas a runtime dependency. It
   // must stay an exact pin — a range would drop out of the gate in silence.
@@ -169,6 +172,7 @@ test('Preact publish builds graph before Preact and checks packed imports and re
     'npm --workspace @sentropic/design-system-themes run build',
     'npm --workspace @sentropic/diagram-core run build',
     'npm --workspace @sentropic/diagram-canvas run build',
+    'npm --workspace @sentropic/design-system-citation-core run build',
     'npm --workspace @sentropic/graph run build',
     'npm --workspace @sentropic/design-system-preact run build',
     'run: npm run dist:import-closure -- --workspaces=@sentropic/design-system-preact',
