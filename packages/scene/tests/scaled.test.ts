@@ -4,7 +4,7 @@ import { createPerspectiveCamera } from '../src/camera.js';
 import { FluidMeter, keyOf } from '../src/fluidMeter.js';
 import { MOST_PIXELS } from '../src/quality.js';
 import { SCALED_STEPS, ScaledRenderer } from '../src/scaled.js';
-import { at, KEY, setup } from './context.js';
+import { at, fakeContext, KEY, setup } from './context.js';
 import type { Renderer3D } from '../src/types.js';
 
 const VIEW = { width: 872, height: 540 };
@@ -163,4 +163,54 @@ it('keeps the last level with lights on a device that shows 25 pictures per seco
   expect(stepOn(12)).toBe(0);
   expect(stepOn(38 / SCALED_STEPS[LIT].cost)).toBe(LIT);
   expect(stepOn(44 / SCALED_STEPS[LIT].cost)).toBe(LIT + 1);
+});
+
+describe('the native pixels of the canvas', () => {
+  /** A renderer that takes the native pixels of the canvas, as a game may do from its own pixelRatioFor. */
+  class Native extends ScaledRenderer {
+    /** The pixels that the steps would give. */
+    stepped(cssWidth: number, cssHeight: number, device: number): number {
+      return super.pixelRatioFor(cssWidth, cssHeight, device);
+    }
+    override pixelRatioFor(cssWidth: number, cssHeight: number, device: number): number {
+      return this.nativePixels(cssWidth, cssHeight, device);
+    }
+  }
+
+  /** A context whose card refuses more than `limit` pixels on one side. */
+  const card = (limit: number): WebGL2RenderingContext => {
+    const gl = fakeContext().gl as unknown as WebGL2RenderingContext;
+    const most = gl.MAX_RENDERBUFFER_SIZE;
+    return new Proxy(gl, {
+      get: (target, key) => key === 'getParameter'
+        ? (what: unknown) => (what === most ? limit : true)
+        : Reflect.get(target, key),
+    });
+  };
+
+  /** A memory that keeps the step `step` for the game. */
+  const seeded = (step: number) => {
+    const kept = new Map([[keyOf({ key: KEY }, 'game'), JSON.stringify({ step, wait: 99, next: 1, room: false })]]);
+    return at({ getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => void kept.set(key, value) });
+  };
+
+  const share = (renderer: ScaledRenderer) => (renderer as unknown as { share: number }).share;
+
+  it('gives the pixels of the device up to the limit of the card, and keeps them all for the scene', () => {
+    const renderer = new Native(card(4096), { view: VIEW, theme: testTheme, reducedMotion: false, memory: seeded(LOW) });
+    expect(renderer.pixelRatioFor(100, 200, 2)).toBe(2); // the device gives fewer pixels than the card refuses
+    expect(renderer.pixelRatioFor(100, 200, 3)).toBe(3);
+    expect(renderer.pixelRatioFor(5000, 5000, 2)).toBe(4096 / 5000); // the card is the limit
+    renderer.stepped(5000, 5000, 2); // the steps would draw the scene smaller
+    expect(share(renderer)).toBeLessThan(1);
+    renderer.pixelRatioFor(5000, 5000, 2);
+    expect(share(renderer)).toBe(1); // nativePixels keeps all the pixels for the scene
+  });
+
+  it('changes nothing while a game does not call it', () => {
+    const renderer = new ScaledRenderer(card(4096), { view: VIEW, theme: testTheme, reducedMotion: false, memory: seeded(LOW) });
+    expect(renderer.pixelRatioFor(100, 200, 2)).toBe(2);
+    expect(renderer.pixelRatioFor(5000, 5000, 2)).toBe(1); // the steps give at least one pixel for one, whatever the card refuses
+    expect(share(renderer)).toBe(0.72); // the scene keeps the share of the steps
+  });
 });

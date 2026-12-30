@@ -22,6 +22,8 @@ const NO_FIT = createFit();
 /** What each part of a vertex of a model is for. The first one takes 12 bytes, those of bytes 4, those of halves 8. */
 const MODEL_LAYOUT = [[0, 3, 'FLOAT'], [1, 4, 'BYTE'], [9, 4, 'BYTE'], [6, 4, 'UNSIGNED_BYTE'], [7, 4, 'HALF_FLOAT'], [8, 4, 'HALF_FLOAT']] as const;
 const GRAIN_UNIT = 3;
+/** The texture unit that the picture of a model is bound to, when it has one. */
+export const MODEL_ATLAS_UNIT = 5;
 
 /** Two matrices and an area. */
 const EYE_FLOATS = 36;
@@ -170,6 +172,8 @@ export class SceneRenderer {
   protected lights: Record<'key' | 'rim' | 'window', Vec3> = { key: [0, 1, 0], rim: [0, 1, 0], window: [0, 1, 0] };
   private heading = 0;
   private grain: WebGLTexture | null = null;
+  /** The picture of each model that has one, on the unit of `MODEL_ATLAS_UNIT`. */
+  private readonly atlases = new Map<Model, WebGLTexture>();
   protected readonly meter: Meter;
   private readonly clock: WorkClock;
   /** Between the last two frames that were drawn one after the other, or 0. */
@@ -238,6 +242,7 @@ export class SceneRenderer {
     // Those of a lost context are gone with it.
     this.buffers.clear();
     this.moulds.clear();
+    this.atlases.clear();
     this.cast = [];
     for (const batch of this.scene.batches) this.sentOf(batch);
   }
@@ -265,6 +270,7 @@ export class SceneRenderer {
     // A model has its colours in its vertices, and what its group says goes to another place.
     for (let i = 0; i < 6; i++) if (!model || i !== 4) attribute(model && i === 5 ? 10 : i + 2, 4, gl.FLOAT, INSTANCE_FLOATS, i * 16, 1);
     gl.bindVertexArray(null);
+    if (model?.atlas && !this.atlases.has(model)) this.atlases.set(model, this.createAtlas(model.atlas));
     const sent = { vertexArray, instances, data: new Float32Array(0), late: false };
     this.buffers.set(batch, sent);
     return sent;
@@ -340,13 +346,20 @@ export class SceneRenderer {
   }
 
   protected free(batch: Batch) {
-    const { gl, buffers, moulds } = this;
+    const { gl, buffers, moulds, atlases } = this;
     const { vertexArray, instances } = buffers.get(batch)!;
     gl.deleteVertexArray(vertexArray);
     gl.deleteBuffer(instances);
     buffers.delete(batch);
     const own = batch.mesh ?? batch.model;
-    const mould = own && moulds.get(own);
+    if (!own) return;
+    for (const other of buffers.keys()) if ((other.mesh ?? other.model) === own) return;
+    const atlas = atlases.get(own);
+    if (atlas) {
+      gl.deleteTexture(atlas);
+      atlases.delete(own);
+    }
+    const mould = moulds.get(own);
     if (!mould) return;
     this.freeMould(mould);
     moulds.delete(own);
@@ -400,6 +413,21 @@ export class SceneRenderer {
     gl.activeTexture(gl.TEXTURE0);
   }
 
+  /** Uploads the picture of a model on the unit of `MODEL_ATLAS_UNIT`, and gives the unit back. */
+  private createAtlas(image: ImageBitmap): WebGLTexture {
+    const { gl } = this;
+    const texture = gl.createTexture()!;
+    gl.activeTexture(gl.TEXTURE0 + MODEL_ATLAS_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    for (const [name, value] of [
+      [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+      [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+    ]) gl.texParameteri(gl.TEXTURE_2D, name, value);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    gl.activeTexture(gl.TEXTURE0);
+    return texture;
+  }
+
   /** Takes the next frame, without any drawing. Returns false when it is the same as the last one that was drawn. */
   record(draw: (renderer: Renderer3D) => void, theme: SceneTheme, reducedMotion: boolean): boolean {
     const { scene } = this;
@@ -410,17 +438,18 @@ export class SceneRenderer {
     draw(scene);
 
     const { batches, look, camera } = scene;
-    for (const batch of scene.dropped.splice(0)) {
-      if (this.buffers.has(batch)) this.free(batch);
-      this.solids = [];
-      this.shown = null;
-    }
     const eyesMoved = this.eyesMoved(camera?.views ?? []);
     let changed = this.airChanged(look, scene.theme) || eyesMoved;
     for (let i = 0; i < batches.length; i++) {
       const sent = this.sentOf(batches[i]);
       if (keep(batches[i], sent)) sent.late = true;
       changed ||= sent.late;
+    }
+    // A replacement batch can use the same mould as the one it replaces.
+    for (const batch of scene.dropped.splice(0)) {
+      if (this.buffers.has(batch)) this.free(batch);
+      this.solids = [];
+      this.shown = null;
     }
     const { shown } = this;
     return changed || !shown || shown.look !== look || shown.theme !== theme || shown.camera !== (camera !== null);
@@ -591,6 +620,13 @@ export class SceneRenderer {
     const { gl } = this;
     const { first, count } = trianglesOf(batch);
     gl.bindVertexArray(this.sentOf(batch).vertexArray);
+    const atlas = batch.model && this.atlases.get(batch.model);
+    if (atlas) {
+      // The picture of the model while it is drawn; the 2D renderer counts on the unit 0.
+      gl.activeTexture(gl.TEXTURE0 + MODEL_ATLAS_UNIT);
+      gl.bindTexture(gl.TEXTURE_2D, atlas);
+      gl.activeTexture(gl.TEXTURE0);
+    }
     gl.drawElementsInstanced(gl.TRIANGLES, count, batch.model ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, first * 2, batch.count);
   }
 
@@ -617,6 +653,8 @@ export class SceneRenderer {
       else gl.uniform4f(program.at.box, left, height - bottom, right, height - top);
       gl.uniform1f(program.at.melt, 1 / passage);
     }
+    // The unit of the picture of a model, for a shader that declares one.
+    gl.uniform1i(this.solid.at.modelAtlas ?? null, MODEL_ATLAS_UNIT);
 
     let current: 'solid' | 'shadow' | 'glass' = 'solid';
     gl.disable(gl.BLEND);
