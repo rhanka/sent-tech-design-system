@@ -188,3 +188,18 @@ test("reads the V-12 record and group previews after opening the local source", 
   console.info(`V-12 local record and previews: ${elapsed.toFixed(2)} ms`);
   reader.close?.();
 });
+
+test("cursors accept reordered set filters", async () => {
+  const source = createLocalSource(cutGarden(createGarden(), "garden").data);
+  const first = await source.search({ text: "", types: ["valve", "reading"], states: ["written", "deduced"] }, { size: 1 });
+  assert.ok(first.next);
+  const next = await source.search({ text: "", types: ["reading", "valve"], states: ["deduced", "written"] }, { size: 1, after: first.next });
+  assert.notEqual(next.items[0]?.id, first.items[0]?.id);
+  const query = { type: "valve", columns: [], filters: [{ by: "state", in: ["written", "unknown"] }, { by: "description", in: ["Garden equipment", "Vanne du jardin"] }] };
+  const table = await source.table(query, { size: 1 });
+  assert.ok(table.next);
+  const second = await source.table({
+    ...query, filters: query.filters.toReversed().map(filter => ({ ...filter, in: filter.in.toReversed() })),
+  }, { size: 1, after: table.next });
+  assert.notEqual(second.items[0]?.head.id, table.items[0]?.head.id);
+});

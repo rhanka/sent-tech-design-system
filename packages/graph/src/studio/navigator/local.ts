@@ -83,6 +83,10 @@ function compare(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
+function setKey<T>(items: readonly T[]): string[] {
+  return [...new Set(items.map(item => JSON.stringify(item)))].sort(compare);
+}
+
 function folded(text: string): string {
   return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
@@ -326,7 +330,7 @@ export function createLocalSource(data: LocalStudioData): StudioDataSource {
       cells: Object.fromEntries(columns.map(column => [column, cells.get(column)?.[0] ?? missingCell()])),
     }));
     return page(JSON.stringify(["table", type, columns, sort?.by, sort?.down === true,
-      filters.map(filter => [filter.by, filter.in])]), rows, request);
+      setKey(filters.map(filter => [filter.by, setKey(filter.in)]))]), rows, request);
   }
 
   function search(query: SearchQuery, request?: PageRequest): Page<ObjectHead> {
@@ -340,7 +344,7 @@ export function createLocalSource(data: LocalStudioData): StudioDataSource {
       return [{ head, rank }];
     });
     matches.sort((left, right) => left.rank - right.rank);
-    return page(JSON.stringify(["search", text, query.types ?? [], query.states ?? []]),
+    return page(JSON.stringify(["search", text, setKey(query.types ?? []), setKey(query.states ?? [])]),
       matches.map(({ head }) => head), request);
   }
 
