@@ -2,9 +2,23 @@
 import { DIAGRAM_SCENE_SPACING as spacing } from "../../layout/spacing.generated.js";
 import type { Card, Graph, Guide, Layout, LayoutInput, LayoutPlan, Link, Rect, Side } from "../model.js";
 import { overlaps } from "../links.js";
-import { boxAt, centres, extent, hierarchy, labelGap, ranksOf, shift, tracks, union, type Hierarchy } from "./tools.js";
+import { boxAt, centres, extent, hierarchy, labelGap, ranksOf, shift, tracks, union, type Hierarchy, type Slot } from "./tools.js";
 
 type Seat = { readonly col: number; readonly row: number };
+type Span = { readonly first: Seat; readonly last: Seat };
+
+/** Reserve the full overhang of two frames whose descendant tracks are disjoint. */
+function reserveGap(tracks: ReadonlyMap<number, Slot>, gaps: Map<number, number>, axis: keyof Seat,
+  a: Span, b: Span, start: number, end: number, otherStart: number, otherEnd: number): boolean {
+  const from = a.last[axis];
+  if (from < b.first[axis] && tracks.has(from) && tracks.has(b.first[axis])) {
+    gaps.set(from, Math.max(gaps.get(from) ?? 0, end - otherStart + spacing.gapBase));
+    return true;
+  }
+  if (b.last[axis] < a.first[axis])
+    return reserveGap(tracks, gaps, axis, b, a, otherStart, otherEnd, start, end);
+  return false;
+}
 
 export interface GridOptions {
   /** Column and row of a card. Defaults: rank and order. */
@@ -117,14 +131,14 @@ export const grid = (options: GridOptions = {}): Layout => ({
     const cols = tracks([...cells].filter(([, c]) => !between(c.col))
       .map(([id, cell]) => ({ at: cell.col, extent: extent(input, id).x })));
     const rows = tracks([...cells].map(([id, cell]) => ({ at: cell.row, extent: extent(input, id).y })));
-    const x = centres(cols, (from, to) => {
+    const columnGap = (from: number, to: number) => {
       const borders = Number(edges.some(g => g.last === from)) + Number(edges.some(g => g.first === to));
       return Math.max(borders * pad + (borders ? spacing.gapBase : 0), labelGap(input, graph.links, link => {
         const { a, b } = at(link);
         return !!a && !!b && a.col !== b.col && Math.min(a.col, b.col) === from;
       }, options.columnGap ?? spacing.gapMin, Math.max(options.labelRoom ?? 0, room)));
-    });
-    const y = centres(rows, (from, to) => {
+    };
+    const rowGap = (from: number, to: number) => {
       const header = Math.max(0, ...edges.filter(g => g.top === to).map(g => g.header));
       const borders = Number(edges.some(g => g.bottom === from)) + Number(header > 0);
       // Where a label crosses a group edge, allow for the border as well
@@ -135,28 +149,51 @@ export const grid = (options: GridOptions = {}): Layout => ({
           const { a, b } = at(link);
           return link.label !== undefined && !!a && !!b && a.row !== b.row && Math.min(a.row, b.row) === from;
         }).map(link => input.labelSize(link).height + labelRoom));
-    });
-    const cx = (col: number) => x.at.get(col) ?? (x.at.get(Math.floor(col))! + x.at.get(Math.ceil(col))!) / 2;
-    let boxes = new Map<string, Rect>([...cells].map(([id, cell]) => [id, boxAt(input, id, cx(cell.col), y.at.get(cell.row)!)]));
+    };
     const headers = new Map<string, Side>();
-    const wrap = (group: Card): Rect => {
+    const spans = new Map<string, Span>([...cells].map(([id, cell]) => [id, { first: cell, last: cell }]));
+    const extraColumns = new Map<number, number>(), extraRows = new Map<number, number>();
+    const place = () => {
+      const x = centres(cols, (from, to) => columnGap(from, to) + (extraColumns.get(from) ?? 0));
+      const y = centres(rows, (from, to) => rowGap(from, to) + (extraRows.get(from) ?? 0));
+      const cx = (col: number) => x.at.get(col) ?? (x.at.get(Math.floor(col))! + x.at.get(Math.ceil(col))!) / 2;
+      const boxes = new Map<string, Rect>([...cells].map(([id, cell]) => [id, boxAt(input, id, cx(cell.col), y.at.get(cell.row)!)]));
+      groups.forEach(group => wrap(group, boxes));
+      return boxes;
+    };
+    const wrap = (group: Card, boxes: Map<string, Rect>): Rect => {
       const known = boxes.get(group.id);
       if (known) return known;
-      const inside = union(h.children(group.id).map((child) => (h.open(child) ? wrap(child) : boxes.get(child.id)!)));
+      const children = h.children(group.id);
+      const inside = union(children.map(child => h.open(child) ? wrap(child, boxes) : boxes.get(child.id)!));
+      const own = children.map(child => spans.get(child.id)!);
+      spans.set(group.id, {
+        first: { col: Math.min(...own.map(span => span.first.col)), row: Math.min(...own.map(span => span.first.row)) },
+        last: { col: Math.max(...own.map(span => span.last.col)), row: Math.max(...own.map(span => span.last.row)) },
+      });
       const frame = input.frame(group.id, "top");
       const width = Math.max(inside.width + 2 * pad, frame.least);
       const box = { x: inside.x - (width - inside.width) / 2, y: inside.y - pad - frame.top, width, height: inside.height + 2 * pad + frame.top };
       boxes.set(group.id, box); headers.set(group.id, "top");
       return box;
     };
-    groups.forEach(wrap);
-    // Keep the shared leaf tracks where they satisfy the hierarchy. Interleaved
-    // descendant cells and wide headers can make sibling frames overlap even
-    // when every leaf occupies a distinct cell.
-    if (options.zones && groups.some(group => {
+    let boxes = place();
+    const collisions = () => groups.flatMap(group => {
       const siblings = group.parent ? h.children(group.parent) : h.roots;
-      return siblings.some(sibling => sibling !== group && overlaps(boxes.get(group.id)!, boxes.get(sibling.id)!));
-    })) boxes = nestedGrid(input, h, options, cellOf, pad);
+      return siblings.filter(sibling => sibling !== group && overlaps(boxes.get(group.id)!, boxes.get(sibling.id)!))
+        .map(sibling => [group.id, sibling.id] as const);
+    });
+    if (options.zones) {
+      for (const [id, sibling] of collisions()) {
+        const a = boxes.get(id)!, b = boxes.get(sibling)!;
+        const own = spans.get(id)!, other = spans.get(sibling)!;
+        if (!reserveGap(cols, extraColumns, "col", own, other, a.x, a.x + a.width, b.x, b.x + b.width))
+          reserveGap(rows, extraRows, "row", own, other, a.y, a.y + a.height, b.y, b.y + b.height);
+      }
+      if (extraColumns.size || extraRows.size) boxes = place();
+      // Interleaved descendant cells can require independent sibling tracks.
+      if (collisions().length) boxes = nestedGrid(input, h, options, cellOf, pad);
+    }
     return { boxes, headers, guides: options.guides?.(input, boxes) ?? [], routes: options.routes?.(input, boxes), ...(options.zones ? { zones: true } : {}) };
   },
 });
