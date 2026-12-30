@@ -18,7 +18,7 @@ import { erd } from "./layouts/grid.js";
 import { workflow } from "./layouts/workflow.js";
 import { dataflow } from "./layouts/dataflow.js";
 import { lifecycle } from "./layouts/lifecycle.js";
-import { architecture, portraitArchitecture } from "./layouts/architecture.js";
+import { architecture } from "./layouts/architecture.js";
 import { createBpmn } from "./notations/bpmn.js";
 import { simple } from "./notations/simple.js";
 import { atlas, stackedAtlas } from "./notations/atlas.js";
@@ -136,8 +136,9 @@ function drawing(source: ViewSource, options: ViewOptions, selected?: string | n
   }
   const adapter = stack ? stackedAtlas(graph, stack) : notation === "bpmn" ? createBpmn(options.bpmn, labels.openCall)
     : notation === "archimate" ? archimate(labels) : notation === "simple" ? simple : atlas;
-  const plan = finish(adapter, options.portrait ? portraitArchitecture
-    : stack ? steps : id === "file" ? imported(file!.positions, opening) : id === "timeline" ? timeline(labels) : layouts[id], fit);
+  const layout = options.portraitLayout ??
+    (stack ? steps : id === "file" ? imported(file!.positions, opening) : id === "timeline" ? timeline(labels) : layouts[id]);
+  const plan = finish(adapter, layout, fit);
   // Give the live drawing a navigable group instead of an atomic image.
   // Attachment cards remain passive. The export keeps its original semantics.
   const names = new Map(graph.cards.filter(c => !c.attach && !c.junctionFor).map(c => [c.id, c.title || labels.gateway(c.type) || c.id]));

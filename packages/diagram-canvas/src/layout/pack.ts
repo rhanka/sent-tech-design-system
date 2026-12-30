@@ -227,7 +227,6 @@ export function seatShelves(
   orientation: PackOrientation,
   alongGap: (shelf: number, slot: number) => number,
   acrossGap: (shelf: number) => number,
-  centerAcross = false,
 ): SeatedShelves {
   const rows = orientation === "rows";
   const positions: { x: number; y: number }[] = new Array<{ x: number; y: number }>(boxes.length);
@@ -236,15 +235,14 @@ export function seatShelves(
   let cross = 0;
   shelves.forEach((shelf, shelfIndex) => {
     let alongCursor = 0;
-    const crossSize = (box: PackBox) => rows ? box.height : box.width;
-    const thickness = Math.max(0, ...shelf.map(index => crossSize(boxes[index]!)));
+    let thickness = 0;
     shelf.forEach((boxIndex, slot) => {
       const box = boxes[boxIndex]!;
-      const crossStart = crossCursor + (centerAcross ? (thickness - crossSize(box)) / 2 : 0);
-      positions[boxIndex] = rows ? { x: alongCursor, y: crossStart } : { x: crossStart, y: alongCursor };
+      positions[boxIndex] = rows ? { x: alongCursor, y: crossCursor } : { x: crossCursor, y: alongCursor };
       const length = rows ? box.width : box.height;
       main = Math.max(main, alongCursor + length);
       alongCursor += length + (slot + 1 < shelf.length ? alongGap(shelfIndex, slot) : 0);
+      thickness = Math.max(thickness, rows ? box.height : box.width);
     });
     cross = crossCursor + thickness;
     crossCursor += thickness + (shelfIndex + 1 < shelves.length ? acrossGap(shelfIndex) : 0);
@@ -252,7 +250,7 @@ export function seatShelves(
   return { positions, width: rows ? main : cross, height: rows ? cross : main };
 }
 
-/** Pair adjacent siblings when both fit. An infinite gap forces a row break. */
+/** Pair adjacent siblings when both fit at the readable scale. */
 export function narrowCardRows(
   boxes: readonly PackBox[],
   width: number,
@@ -261,8 +259,7 @@ export function narrowCardRows(
   const rows: number[][] = [];
   for (let index = 0; index < boxes.length; index += 1) {
     const next = boxes[index + 1];
-    const gap = next === undefined ? Infinity : gapOf(index);
-    if (next !== undefined && gap !== Infinity && boxes[index]!.width + gap + next.width <= width) {
+    if (next !== undefined && boxes[index]!.width + gapOf(index) + next.width <= width) {
       rows.push([index, index + 1]);
       index += 1;
     } else {

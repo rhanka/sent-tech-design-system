@@ -6,6 +6,7 @@ import { getProfilePainter } from '@sentropic/diagram-canvas/profile-painters'
 import { connectorPath, parseConnectorPath, sceneLabelOptions, DEFAULT_EDGE_CORNER_RADIUS } from "@sentropic/diagram-canvas/diagramSceneModel"
 import { ARCHIMATE_GAP } from "../../diagram-canvas/src/layout/archimateGeometry.ts"
 import { PHONE_MAX_WIDTH } from "../../diagram-canvas/src/layout/types.ts"
+import { portraitArchitecture } from "../../diagram-canvas/src/views/layouts/dossierPortrait.ts"
 import { drawingDiagnostics } from "./drawing-geometry.js"
 
 export function drawingVariant(visual, variant) {
@@ -29,7 +30,8 @@ export function drawingFrame(drawing, prefix, locale, { collapsed, selected } = 
   if (drawing.kind !== "diagram") {
     const { controls, plan, error, collapsed: folds } = new DiagramViewHost(() => {}).render({
       scene: drawing.scene, layout: drawing.layout, notation: drawing.notation,
-      title: drawing.title, prefix, locale, collapsed, selected, portrait: drawing.portrait,
+      title: drawing.title, prefix, locale, collapsed, selected,
+      portraitLayout: drawing.portrait ? portraitArchitecture : undefined,
     })
     if (!plan) throw new Error(error)
     // The surrounding stage supplies the accessible name for this SVG.

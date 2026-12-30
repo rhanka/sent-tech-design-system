@@ -45,7 +45,7 @@ export interface ViewOptions {
   /** CSS width of the containing stage, if measured. */
   readonly containerWidth?: number | undefined;
   /** Two-up portrait arrangement, fitted by scaling the complete drawing. */
-  readonly portrait?: boolean;
+  readonly portraitLayout?: import("./model.js").Layout;
   readonly title: string;
   readonly prefix: string;
   readonly collapsed?: readonly string[];
@@ -62,7 +62,7 @@ export async function planView(source: ViewSource, view: ViewOptions): Promise<V
     return finish(stackedAtlas(graph, stack), (await import("./layouts/steps.js")).steps);
   }
   const adapter = await notations[selected](labels, view);
-  const layout = view.portrait ? (await import("./layouts/architecture.js")).portraitArchitecture
-    : id === "file" ? (await import("./layouts/imported.js")).imported(file!.positions, opening) : await layouts[id](labels);
+  const layout = view.portraitLayout ?? (id === "file"
+    ? (await import("./layouts/imported.js")).imported(file!.positions, opening) : await layouts[id](labels));
   return finish(adapter, layout);
 }

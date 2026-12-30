@@ -67,27 +67,20 @@ export function sortNarrowStackByAdjacency(
 export function narrowRestackGridForPhone(
   grid: LayoutGrid,
   visibleOrder: readonly EntityRef[],
-  across: 1 | 2 = 1,
-  spansRow?: (entity: EntityRef) => boolean,
 ): LayoutGrid {
   const stageCols: readonly string[] | undefined = Array.isArray(grid.stage_columns)
     ? (grid.stage_columns as readonly string[])
     : undefined;
-  if (across === 1 && (stageCols === undefined || stageCols.length <= 1)) return grid;
+  if (stageCols === undefined || stageCols.length <= 1) return grid;
   if (visibleOrder.length === 0) return grid;
-  const columns = across === 1 ? [stageCols![0]!] : ["phone-left", "phone-right"];
-  const bands = [];
+  const singleCol = stageCols[0]!;
+  const bands = visibleOrder.map((entity, index) => ({
+    id: `n${index}`,
+    items: [entity],
+  }));
   const cells = {} as Record<EntityRef, LayoutCell>;
-  for (let index = 0; index < visibleOrder.length;) {
-    const first = visibleOrder[index]!;
-    const span = across > 1 && spansRow?.(first);
-    const next = visibleOrder[index + 1];
-    const items = !span && next !== undefined && across > 1 && !spansRow?.(next) ? [first, next] : [first];
-    index += items.length;
-    bands.push({ id: `n${bands.length}`, items });
-    items.forEach((entity, seat) => {
-      cells[entity] = { column: columns[seat]!, ...(span ? { to_column: columns.at(-1)! } : {}) };
-    });
+  for (const entity of visibleOrder) {
+    cells[entity] = { column: singleCol };
   }
   // Peripheral columns keep their items but restart at the top: `from_band`
   // refers to authored band ids that no longer exist after the restack.
@@ -97,10 +90,10 @@ export function narrowRestackGridForPhone(
     return rest as LayoutPeripheralColumn;
   });
   const next: LayoutGrid = {
-    stage_columns: columns,
+    stage_columns: [singleCol],
     transverse_bands: bands,
     ...(peripherals === undefined ? {} : { peripheral_columns: peripherals }),
-    ...(grid.cells === undefined && across === 1 ? {} : { cells }),
+    ...(grid.cells === undefined ? {} : { cells }),
   };
   return next;
 }
