@@ -623,7 +623,7 @@ function combBranches(route: LabelRoute, other: LabelRoute): Rect[] {
 export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence: string; readonly onRoute?: true }>(
   choices: readonly T[], route: LabelRoute, routes: readonly LabelRoute[], shapes: readonly Rect[],
   zoom: number, cornerRadius: number, minClearance: number,
-  headsAndPills: readonly Rect[], retained = false, leaderLimit = Infinity,
+  headsAndPills: readonly Rect[], retained = false, leaderLimit = Infinity, requireCalloutClearance = false,
 ): T | undefined {
   const neighbours = routes.filter(other => other !== route);
   const neighbourInk = neighbours.map(other => routeBounds(other.points, cornerRadius, other.extraMargin));
@@ -721,9 +721,10 @@ export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence:
     return best;
   };
   const paddedInk = [...relaxedBlockers, ...padBoxes(foreign, minClearance), ...own];
-  let clear = requireClearance ? undefined : beside([...relaxedBlockers, ...own]);
+  const requireClearCallout = requireClearance || requireCalloutClearance;
+  let clear = requireClearCallout ? undefined : beside([...relaxedBlockers, ...own]);
   // A short callout with full shaft clearance takes precedence.
-  if (requireClearance || (clear && polylineLength(clear.leader) * zoom <= 8)) {
+  if (requireClearCallout || (clear && polylineLength(clear.leader) * zoom <= 8)) {
     clear = beside(paddedInk, clear ? 8 : undefined) ?? clear;
   }
   if (clear || !retained) return clear;

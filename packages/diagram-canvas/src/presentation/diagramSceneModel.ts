@@ -1733,7 +1733,7 @@ export function resolveSceneAtZoom(
       extraMargin: edge.r7 ? connectorStrokeWidth(edge, strokeMetrics) / 2 : 0.75 / clearanceZoom,
       combCarrier: edge.combCarrier,
       // Enlarged overview pills can exhaust clearance on fixed routes even
-      // on wide cards. Use the same callout clearance as the initial overview.
+      // on wide cards. Keep the initial gap to the pill's own connector.
       leaderClearance: edge.r7 && !result.fit.narrowCards
         && (margin * clearanceZoom >= 1.25 || (liveMeasure && overviewEdgeLabelSize === undefined)) ? margin : undefined,
     }));
@@ -1775,7 +1775,10 @@ export function resolveSceneAtZoom(
         box: { ...label.box, width: layout.width * labelScale + 8, height: layout.height * labelScale + 6 },
       }));
       const tier = Math.min(...choices.map(rank));
-      return { route, split: split || tooWide, choices: choices.filter(choice => rank(choice) === tier)
+      // Rewrapping an oversized pill must preserve clearance even when
+      // the overview uses a smaller gap to the pill's own connector.
+      const requireCalloutClearance = tooWide && !result.fit.narrowCards && edgeByOcc.get(label.occurrence)?.r7 === true;
+      return { route, split: split || tooWide, requireCalloutClearance, choices: choices.filter(choice => rank(choice) === tier)
         .sort((a, b) => a.lines.length - b.lines.length) };
     });
     const footprint = (label: SceneLabelModel) => label.leader
@@ -1792,7 +1795,7 @@ export function resolveSceneAtZoom(
         const candidate = placeFixedRouteLabel<SceneLabelModel>(repair.choices, repair.route, routes,
           shapes.concat(occupied.flat()), clearanceZoom, cornerRadius, margin,
           heads.concat(occupied.flatMap(parts => parts.slice(0, 1))),
-          repair.split && retained, leaderLimit);
+          repair.split && retained, leaderLimit, repair.requireCalloutClearance);
         const placed = candidate ?? label;
         occupied[i] = footprint(placed);
         return placed;
