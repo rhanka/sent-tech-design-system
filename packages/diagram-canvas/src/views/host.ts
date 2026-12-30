@@ -555,7 +555,8 @@ export class DiagramViewHost {
     const plan = this.current?.plan;
     if (!plan?.width || !surface.clientWidth) return;
     const changed = this.containerWidth !== surface.clientWidth &&
-      (plan.legend?.typeKey || narrow(this.containerWidth) || narrow(surface.clientWidth));
+      (narrow(this.containerWidth) || narrow(surface.clientWidth) ||
+        (plan.legend?.typeKey && this.containerWidth === undefined));
     this.containerWidth = surface.clientWidth;
     if (changed && !this.current?.error) this.invalidate();
     const range = this.range(surface, plan);

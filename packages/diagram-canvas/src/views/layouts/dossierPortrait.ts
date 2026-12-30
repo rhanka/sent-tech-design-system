@@ -2,6 +2,7 @@
 import { DIAGRAM_SCENE_SPACING as spacing } from "../../layout/spacing.generated.js";
 import { portraitRows } from "../../layout/dossierPortrait.js";
 import type { Card, Layout, Rect, Side } from "../model.js";
+import { phoneCells, seated } from "./grid.js";
 import { architecture } from "./architecture.js";
 import { centres, extent, hierarchy, labelGap, shift, tracks } from "./tools.js";
 
@@ -9,9 +10,14 @@ const PAD = spacing.routeSpacing;
 const portrait = (phone = false): Layout => ({
   ...architecture,
   ...(phone && { phone: true }),
+  prepare(graph) {
+    return phone && graph.cards.some(card => card.pins?.cell === true)
+      ? seated(graph, {}, true) : architecture.prepare!(graph);
+  },
   place(input) {
     const { graph } = input;
-    if (graph.cards.some(card => card.authored || card.pins?.cell === true)) return architecture.place(input);
+    if (graph.cards.some(card => card.authored)) return architecture.place(input);
+    if (graph.cards.some(card => card.pins?.cell === true)) return phone ? phoneCells(input) : architecture.place(input);
     const h = hierarchy(graph);
     const headers = new Map<string, Side>();
     const mean = (card: Card): number => card.rank ?? 0;

@@ -25,7 +25,7 @@ it("uses one implicit Atlas card size even when the longest title is folded away
     return Object.fromEntries(plan.facts.boxes.map(({ id, rect: { width, height } }) => [id, { width, height }]));
   };
   const full = { width: 460, height: 200 };
-  const explicit = { width: 390, height: 170 };
+  const explicit = { width: 352, height: 198 };
   expect(await draw(longTitle)).toMatchObject({ long: full, store: full, archive: full, explicit });
   const folded = await draw(longTitle, ["group"]);
   expect(folded).toMatchObject({ store: full, archive: full, explicit });

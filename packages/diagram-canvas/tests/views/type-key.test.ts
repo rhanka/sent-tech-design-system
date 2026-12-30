@@ -36,7 +36,7 @@ it("deduplicates, localizes and filters folded types before exporting a single l
   expect(svg).toContain("Processus d’application");
   expect(plan.legend!.root.attrs["font-size"]).toBeGreaterThanOrEqual(12);
   const folded = await planView(graph, { ...options, notation: "atlas", typeKey: true, collapsed: ["garden"] });
-  expect(typesIn(folded.legend!.root)).toEqual(["application-process", "business-actor", "business-process"]);
+  expect(typesIn(folded.legend!.root)).toEqual(["application-process", "business-actor", "business-process", "facility"]);
   expect(typesIn((await planView({ ...graph, cards: [...graph.cards].reverse() }, {
     ...options, typeKey: true,
   })).legend!.root)).toEqual(typesIn(plan.legend!.root));
@@ -140,4 +140,30 @@ it("keeps hand-placed cards, phases and timelines in their own layouts on phones
     expect(phone.root.attrs["data-portrait"]).toBeUndefined();
     expect(phone.facts).toEqual((await planView(scene, { ...view, containerWidth: 600 })).facts);
   }
+});
+
+it("keeps a finite key with an empty swatch label at very narrow widths", async () => {
+  const graph = { ...gardenTypeKey("en"), legend: [{ label: "", tone: "neutral" }] };
+  const plan = await planView(graph, { ...options, typeKey: true, containerWidth: 30 });
+  expect(plan.legend?.root.attrs.width).toBe(30);
+  expect(Number.isFinite(plan.legend?.root.attrs.height)).toBe(true);
+  expect(serializeView(plan)).not.toMatch(/NaN|Infinity|undefined/);
+});
+
+it("invalidates a type key on entering phone width and keeps it cached during desktop resize", () => {
+  const invalidate = vi.fn(), host = new DiagramViewHost(invalidate);
+  const props = { ...options, scene: gardenTypeKey("en"), typeKey: true };
+  const stage = {
+    clientWidth: 800, clientHeight: 600, scrollLeft: 0, scrollTop: 0,
+    style: { setProperty() {} }, hasPointerCapture: () => false,
+    setPointerCapture() {}, releasePointerCapture() {},
+  };
+  host.commit(host.render(props), stage, vi.fn());
+  invalidate.mockClear();
+  stage.clientWidth = 1200;
+  host.resize(stage);
+  expect(invalidate).not.toHaveBeenCalled();
+  stage.clientWidth = 599;
+  host.resize(stage);
+  expect(invalidate).toHaveBeenCalledTimes(1);
 });

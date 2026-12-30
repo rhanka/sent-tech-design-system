@@ -191,6 +191,8 @@ export type Guide =
   | { readonly role: "text"; readonly at: Vec; readonly text: string; readonly size: number; readonly anchor: "start" | "middle" | "end"; readonly strong?: boolean | undefined; readonly muted?: boolean | undefined };
 
 export interface LayoutInput {
+  /** Cards whose authored dimensions were replaced by their measured footprint. */
+  readonly naturalCards?: ReadonlySet<string>;
   /** Folding already applied: a folded container is a leaf, its links point to it. */
   readonly graph: Graph;
   readonly size: (id: string) => CardSize;

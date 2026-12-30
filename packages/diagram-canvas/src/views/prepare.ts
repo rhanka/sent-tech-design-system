@@ -10,6 +10,7 @@ import type { Graph, Layout, LayoutInput, LayoutPlan, NotationAdapter, Shape } f
 import { textWidth } from "./text.js";
 import { fitEditableText } from "./editable-text.js";
 import type { ViewOptions, LayoutId, NotationId, BpmnFile } from "./index.js";
+import { retained as placeRetained } from "./layouts/retained.js";
 import { applyManualPositions, flatLayout, spaceLanes } from "./layouts/view-choice.js";
 
 export type ViewSource = Graph | DocumentSource | BpmnFile;
@@ -131,19 +132,26 @@ export function prepareView(source: ViewSource, view: ViewOptions, editing = fal
   }
   const phone = view.portraitLayout === undefined && narrow(view.containerWidth) && selected !== "bpmn" && !positioned
     && (id === "architecture" || id === "workflow") && !graph.phases?.length
-    && !graph.cards.some(card => card.authored || card.manual || card.pins?.cell)
+    && !graph.cards.some(card => card.authored || card.manual)
     && !graph.links.some(link => link.authored?.bends?.length);
   function finish(adapter: NotationAdapter, layout: Layout, fit = true): ViewPlan {
     const authored = choice?.layout === id;
     const base = editable && authored && (id === "lifecycle" || id === "sequence") ? flatLayout(layout, id === "sequence") : layout;
     const locks = "document" in source ? source.authored?.placement?.locks : undefined;
     const placeManual = (plan: LayoutPlan, input: LayoutInput) => applyManualPositions(plan, input, locks);
+    const positionedCards = id !== "architecture" && id !== "file" && selected !== "bpmn" && graph.cards.some(card => card.authored);
+    const withAuthoredCards = positionedCards ? { ...base, place(input: LayoutInput) {
+      const hasAuthoredCards = input.graph.cards.some(card => card.authored && input.naturalCards?.has(card.id));
+      if (!hasAuthoredCards) return base.place(input);
+      const partial = input.graph.cards.some(card => !card.authored && !card.junctionFor);
+      return placeRetained(input, partial ? base.place(input).boxes : undefined);
+    } } : base;
     const withFileAnchors = authored && id === "file"
       ? { ...base, place: (input: LayoutInput) => placeManual(base.place(input), input) }
-      : base;
+      : withAuthoredCards;
     const spaced = editable && authored && !layout.phone ? spaceLanes(withFileAnchors, adapter.gap) : withFileAnchors;
     const options = {
-      adapter, layout: spaced, labels, maxDisplayScale: view.maxDisplayScale, title: view.title, prefix: view.prefix,
+      adapter, layout: spaced, labels, locale: view.locale, maxDisplayScale: view.maxDisplayScale, title: view.title, prefix: view.prefix,
       ...(authored && id !== "architecture" && id !== "file" && { placeManual }),
       legendWidth: narrow(view.containerWidth) ? view.containerWidth : undefined,
       ...(view.typeKey && selected !== "bpmn" && { typeKey: {

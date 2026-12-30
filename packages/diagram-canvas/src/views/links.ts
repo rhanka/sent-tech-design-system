@@ -136,7 +136,11 @@ export function routeLinks(input: LinkInput): LinkOutput {
   const strips = nodes.filter((node) => node.strip), strip = (id: string) => at.get(id)!.strip;
   const leaves = nodes.filter((node) => !node.open && !node.strip), open = nodes.filter((node) => node.open);
   const solid = [...leaves.map((node) => ({ id: node.id, rect: node.rect })), ...titles.map((title) => ({ id: `${title.owner} `, rect: title.rect }))];
+  const frameEnd = (link: Link) => input.adapter.id !== "bpmn" && plan.zones && (at.get(link.from)!.open || at.get(link.to)!.open);
   const ask = (wanted: readonly Link[]) => {
+    // A frame remains a zone for the engine. Links ending on it use the
+    // local router so its children still have a valid parent.
+    wanted = wanted.filter(link => !frameEnd(link));
     if (wanted.length === 0) return;
     const ends = new Set(wanted.flatMap((link) => [link.from, link.to]));
     const gate = (link: Link, id: string) => (strip(id) ? `${id}|${link.id}` : id);
@@ -217,6 +221,16 @@ export function routeLinks(input: LinkInput): LinkOutput {
     const ax = parts(s).map((p) => a.x + a.width * p), ay = parts(s).map((p) => a.y + a.height * p), bx = parts(t).map((p) => b.x + b.width * p), by = parts(t).map((p) => b.y + b.height * p);
     const r = (q: Rect) => q.x + q.width, d = (q: Rect) => q.y + q.height;
     const between = (low: number, high: number) => { const list = [0.5, 0.35, 0.65].map((p) => low + (high - low) * p); for (const edge of [30, 46, 64, 84]) list.push(low + edge, high - edge); return list.filter((v) => v > low + 22 && v < high - 26); };
+    for (const [child, frame] of [[s, t], [t, s]] as const) {
+      if (!frameEnd(link) || !child.parents.includes(frame.id)) continue;
+      const y = child.rect.y + child.rect.height / 2;
+      out.push([{ x: child.rect.x, y }, { x: frame.rect.x, y }],
+        [{ x: r(child.rect), y }, { x: r(frame.rect), y }]);
+      const x = child.rect.x + child.rect.width / 2;
+      out.push([{ x, y: d(child.rect) }, { x, y: d(frame.rect) }],
+        [{ x, y: child.rect.y }, { x, y: frame.rect.y }]);
+      return child === s ? out : out.map(points => points.reverse());
+    }
     // side to side, straight or with one channel
     for (const y0 of ay) for (const y1 of by) {
       for (const [x0, x1] of [[r(a), b.x], [a.x, r(b)]] as const) { const ahead = x0 === r(a) ? x1 > x0 : x1 < x0; if (!ahead) continue; if (Math.abs(y0 - y1) < 1) out.push([{ x: x0, y: y0 }, { x: x1, y: y1 }]); for (const x of between(Math.min(x0, x1), Math.max(x0, x1))) out.push([{ x: x0, y: y0 }, { x, y: y0 }, { x, y: y1 }, { x: x1, y: y1 }]); }
@@ -231,6 +245,15 @@ export function routeLinks(input: LinkInput): LinkOutput {
     for (const x0 of ax) for (const y1 of by) for (const [y0, x1] of [[d(a), b.x], [d(a), r(b)], [a.y, b.x], [a.y, r(b)]] as const) if ((y0 === d(a) ? y1 > y0 + 24 : y1 < y0 - 24) && (x1 === b.x ? x1 > x0 + 26 : x1 < x0 - 26)) out.push([{ x: x0, y: y0 }, { x: x0, y: y1 }, { x: x1, y: y1 }]);
     return out;
   };
+  for (const link of links) {
+    if (!frameEnd(link) || routes.has(link.id)) continue;
+    let best: Vec[] | undefined, cost = Infinity;
+    for (const points of shapes(link)) {
+      const score = price(link, points);
+      if (score < cost) { best = points; cost = score; }
+    }
+    if (best) set(link, docked(link, tidy(best)));
+  }
   const repaired: string[] = [];
   for (let round = 0; round < 2; round += 1) for (const link of links) {
     const route = routes.get(link.id);

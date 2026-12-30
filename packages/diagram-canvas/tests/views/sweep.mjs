@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import { writeFileSync } from "node:fs";
 import { inspect } from "./inspect.mjs";
 const [folder, pattern = ".", reference] = process.argv.slice(2);
+const locale = process.env.DIAGRAM_LOCALE ?? "fr";
 const browser = await chromium.launch({ executablePath: process.env.CHROME });
 const open = async path => {
   const page = await browser.newPage();
@@ -64,7 +65,8 @@ try {
         for (const { value } of features) {
           const { facts, containers } = await gallery.show(value, "bpmn");
           const faults = INSPECT.drawing(stage, facts, containers);
-          if (faults.length) throw Error(value + " " + faults.join(", "));
+          for (const card of ignored) ignoredCards.add(card);
+        if (faults.length) throw Error(value + " " + faults.join(", "));
         }
         await gallery.show("feature-open-call", "bpmn");
         const call = stage.querySelector("[data-call]");
@@ -89,16 +91,19 @@ try {
       stage.set({ notation: id === "erd" && notation === "archimate" ? "atlas" : notation, layout: id === "order" || id.endsWith("-arranged") ? "workflow" : ["commande", "relance"].includes(id) ? "file" : id });
       return stage.markup();
     }, [id, mode]);
+    const ignoredCards = new Set();
     for (const width of [1440,390]) {
       await page.setViewportSize({ width, height: 900 });
       for (const theme of ["light","dark"]) {
         const key = [id, mode, width, theme].join("-");
-        const { faults, count } = await page.evaluate(async ([id, mode, theme]) => {
+        const { faults, count, ignoredCards: ignored } = await page.evaluate(async ([id, mode, theme, locale]) => {
           document.documentElement.dataset.colorMode = theme;
           const root = document.querySelector("main"), faults = [];
+          const ignoredCards = new Set();
           let count = 0;
           const run = async (folds, stress) => {
-            const { facts, markup, containers, closed } = await gallery.show(id.replace(/-arranged$/, ''), mode, folds, stress, id.endsWith('-arranged') ? 'workflow' : undefined);
+            const { facts, markup, containers, closed, diagnostics } = await gallery.show(id.replace(/-arranged$/, ''), mode, folds, stress, id.endsWith('-arranged') ? 'workflow' : undefined, locale);
+            for (const diagnostic of diagnostics ?? []) for (const card of diagnostic.cards) ignoredCards.add(card);
             count++;
             for (const fault of new Set([...INSPECT.geometry(facts, markup, mode), ...INSPECT.drawing(root, facts, containers), ...(!stress ? INSPECT.ink(root, facts) : [])]))
               faults.push([closed, stress, fault]);
@@ -117,8 +122,9 @@ try {
               for (const closed of [[], ["accounts","prepare"]]) for (const long of [true, false]) await run(closed, long);
             if ((await run()).markup !== initial.markup) faults.push("restore");
           }
-          return { faults, count };
-        }, [id,mode,theme]);
+          return { faults, count, ignoredCards: [...ignoredCards] };
+        }, [id,mode,theme,locale]);
+        for (const card of ignored) ignoredCards.add(card);
         if (faults.length) { process.exitCode = 1; console.error(key,JSON.stringify(faults).slice(0,1800)); }
         const shot = () => page.locator("main").screenshot({ timeout: 6000 });
         const actual = await shot();
@@ -136,6 +142,10 @@ try {
         }
         results.push({ key, count, faults, pixels });
       }
+    }
+    if (ignoredCards.size) {
+      const warning = /^fr(?:[-_]|$)/i.test(locale) ? "Dimensions de carte ignorées pour" : "Ignored card dimensions for";
+      console.warn(`${id}/${mode} — ${warning} ${[...ignoredCards].join(", ")}.`);
     }
     console.log(id,mode,results.slice(-4).map(r=>r.pixels),results.slice(-4).reduce((n,r)=>n+r.count,0),"checks");
     writeFileSync(resolve(folder,id+"-"+mode+".json"),JSON.stringify(results.slice(-4),null,2));

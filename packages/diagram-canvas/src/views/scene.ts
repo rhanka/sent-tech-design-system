@@ -3,6 +3,8 @@ import { cardDisplayScale, DEFAULT_EDGE_LABEL_SIZE, themedDisplayScale } from ".
 import type { Card, CardPlan, CardSize, Graph, Insets, Layout, LayoutInput, LayoutPlan, Link, Outside, Rect, Vec } from "./model.js";
 import type { NotationAdapter, Shape } from "./model.js";
 import { viewLabels } from "./labels.js";
+import { languageOf } from "../presentation/diagramSceneLabels.js";
+import { isTable } from "./notations/rows.js";
 import { marked } from "./notations/shared.js";
 import { group, textShape, cardShape, guideShape, labelShape } from "./shapes.js";
 import { crosses, headBounds, overlaps, routeLinks, sidePortHeight } from "./links.js";
@@ -16,6 +18,7 @@ export interface SceneOptions {
   /** Prefix of the gradient ids: two drawings never share one. */
   readonly prefix: string;
   readonly editable?: boolean;
+  readonly locale?: string | undefined;
   readonly placeManual?: (plan: LayoutPlan, input: LayoutInput) => LayoutPlan;
   readonly legendWidth?: number | undefined;
   readonly typeKey?: { readonly width: number; readonly viewportWidth: number | undefined; readonly locale: string | undefined };
@@ -45,6 +48,7 @@ export interface ViewPlan {
   readonly commands: readonly { readonly layout: "file" | "workflow"; readonly label: string }[];
   /** The type key and narrow colour legends use CSS pixels outside the scroll surface. */
   readonly legend?: { readonly title: string; readonly root: Shape; readonly typeKey?: true; readonly viewportWidth?: number | undefined };
+  readonly diagnostics?: readonly { readonly severity: "warning"; readonly code: "card-size-ignored"; readonly cards: readonly string[]; readonly message: string }[];
   readonly root: Shape; readonly width: number; readonly height: number; readonly containers: readonly string[]; readonly facts: SceneFacts }
 
 
@@ -122,12 +126,23 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
       if (!mine) return card;
       return adapter.hang ? { ...card, pins: { ...card.pins, hung: true } } : { ...card, footer: card.footer ?? mine.map((item) => item.title).join(", ") };
     });
+  const ignoresSize = (item: Card) => adapter.id !== "bpmn" && !item.attach &&
+    (!item.container || collapsed.has(item.id)) && !isTable(item) && !item.rows &&
+    item.type !== "junction" && !item.junctionFor && !BAND.has(item.type) &&
+    item.pins?.band !== true && item.pins?.row !== true;
+  const ignored = new Set(prepared.cards.filter(item =>
+    ignoresSize(item) && (item.authored || item.pins?.size !== undefined)).map(item => item.id));
   const sceneCards = adapter.sizeScene?.(prepareCards(prepared.cards, attachmentsOf(prepared.cards)));
   const attached = attachmentsOf(folded.cards);
-  const cards = prepareCards(folded.cards, attached).map(card => sceneCards?.get(card.id) ?? card);
+  const cards = prepareCards(folded.cards, attached).map(card => ignored.has(card.id)
+    ? { ...card, pins: { ...card.pins, size: undefined } }
+    : sceneCards?.get(card.id) ?? card);
   const card = new Map(cards.map((item) => [item.id, item]));
   const isOpen = (item: Card) => item.container === true && !tables.has(item.id) && containers.includes(item.id) && !collapsed.has(item.id);
-  const sizes = new Map<string, CardSize>(cards.filter((item) => !isOpen(item)).map((item) => [item.id, adapter.measure(item, collapsed.has(item.id), layout.phone)]));
+  const sizes = new Map<string, CardSize>(cards.filter(item => !isOpen(item)).map(item => {
+    const size = adapter.measure(item, collapsed.has(item.id), layout.phone);
+    return [item.id, ignored.has(item.id) ? { ...size, height: Math.max(size.height, size.width * 9 / 16) } : size];
+  }));
   if (adapter.id === "bpmn") {
     const incidents = new Map<string, number>();
     for (const { from, to } of folded.links) if (from !== to && sizes.get(from)?.elastic && sizes.get(to)?.elastic) {
@@ -141,7 +156,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   }
   if (layout.phone) {
     const ratio = 16 / 9;
-    const uniform = [...sizes].filter(([id, size]) => !card.get(id)!.junctionFor && size.width >= 60);
+    const uniform = [...sizes].filter(([id, size]) => ignoresSize(card.get(id)!) && size.width >= 60);
     const width = Math.ceil(Math.max(0, ...uniform.map(([, size]) => Math.max(size.width, size.height * ratio))));
     for (const [id] of uniform) sizes.set(id, { width, height: width / ratio });
   }
@@ -162,7 +177,17 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   for (const item of cards) { const mine = attached.get(item.id); if (mine && adapter.hang && isOpen(item)) margins.set(item.id, { ...ZERO, bottom: Math.max(...[...adapter.hang(item, { width: 600, height: 0 }, mine).values()].map((box) => box.y + box.height)) }); }
   const links = folded.links;
   const input = {
-    graph: { cards: cards.map((item) => (isOpen(item) ? item : { ...item, container: undefined })), links, phases: folded.phases, axis: folded.axis, legend: folded.legend },
+    naturalCards: ignored,
+    graph: { cards: cards.map(item => {
+      if (isOpen(item)) return item;
+      const box = item.authored, size = sizes.get(item.id)!;
+      const authored = box && ignored.has(item.id) ? {
+        // The stored rectangle supplies the anchor, even when it was too small.
+        x: box.x + (box.width - size.width) / 2, y: box.y + (box.height - size.height) / 2,
+        width: size.width, height: size.height,
+      } : box;
+      return { ...item, container: undefined, ...(authored && { authored }) };
+    }), links, phases: folded.phases, axis: folded.axis, legend: folded.legend },
     size: (id: string) => sizes.get(id) ?? { width: 0, height: 0 }, margin: (id: string) => margins.get(id) ?? ZERO, frame: (id: string, side: "top" | "left") => adapter.frame(card.get(id)!, side), gap: adapter.gap, labelSize: (link: Link) => (link.label ? labelSize(link.label, options.layoutLabel ?? text) : { width: 0, height: 0 }),
   };
   const placed = layout.place(input);
@@ -286,7 +311,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   // ---- paint
   const visibleTypes = options.typeKey && new Set<string>();
   const paintCard = (item: Card, cardPlan: CardPlan, rect: Rect, toggle?: ReturnType<typeof toggleFor>) => {
-    if (visibleTypes && !collapsed.has(item.id)) {
+    if (visibleTypes) {
       const type = cardPlan.glyph?.attrs["data-archimate-type"];
       if (typeof type === "string") visibleTypes.add(type);
     }
@@ -363,7 +388,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
     const { width, height } = plan.boxes.get(item.id)!;
     const leaf = !isOpen(item) && !stretched(item);
     const title = Math.max(0, ...plans.get(item.id)!.text.filter(t => t.slot === "title").map(t => t.size));
-    const fixedHeight = item.authored || item.pins?.size || (item.pins?.placed && item.pins.fileSize);
+    const fixedHeight = !ignored.has(item.id) && (item.authored || item.pins?.size || (item.pins?.placed && item.pins.fileSize));
     maxDisplayScale = Math.min(maxDisplayScale,
       cardDisplayScale(leaf ? width : 0, leaf && fixedHeight ? height : 0, title));
   }
@@ -374,6 +399,10 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   };
   return {
     root, width, height, maxDisplayScale, containers, commands: [], ...(legend && { legend }),
+    ...(ignored.size && { diagnostics: [{
+      code: "card-size-ignored", severity: "warning", cards: [...ignored],
+      message: (languageOf(options.locale) === "fr" ? "Dimensions de carte ignorées pour " : "Ignored card dimensions for ") + [...ignored].join(", ") + ".",
+    }] as const }),
     facts: {
       boxes: [
         ...drawn.map((item) => ({ id: item.id, type: item.type, rect: plan.boxes.get(item.id)!, outline: plans.get(item.id)!.outline, ...(isOpen(item) && { headerSide: headerSide(item.id) }), container: isOpen(item), folded: collapsed.has(item.id), toggle: plans.get(item.id)!.toggle !== undefined, strip: !isOpen(item) && stretched(item), parents: parentsOf(item.id) })),

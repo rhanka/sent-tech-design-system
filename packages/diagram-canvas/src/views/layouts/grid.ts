@@ -32,11 +32,24 @@ export interface GridOptions {
   readonly routes?: (input: LayoutInput, boxes: ReadonlyMap<string, Rect>) => ReadonlyMap<string, readonly { readonly x: number; readonly y: number }[]>;
 }
 /** A folded container takes the first column and the middle row of what it holds. */
-export const seated = (graph: Graph, options: GridOptions = {}): Graph => {
+export const seated = (graph: Graph, options: GridOptions = {}, phone = false): Graph => {
   const h = hierarchy(graph), rank = ranksOf(graph.cards.filter((card) => !h.open(card) && card.attach === undefined), graph.links);
   const cells = (card: Card): { readonly col: number; readonly row: number }[] => (h.open(card) ? h.children(card.id).flatMap(cells) : [options.cell?.(card, rank) ?? { col: rank.get(card.id) ?? 0, row: card.order ?? 0 }]);
-  return { ...graph, cards: graph.cards.map((card) => { if (!h.open(card)) return card; const own = cells(card), rows = own.map((cell) => cell.row); return { ...card, rank: Math.min(...own.map((cell) => cell.col)), order: Math.round(rows.reduce((sum, row) => sum + row, 0) / rows.length - 0.01) }; }) };
+  return { ...graph, cards: graph.cards.map(card => {
+    if (!h.open(card)) return card;
+    const own = cells(card);
+    if (phone) {
+      if (card.pins?.cell && card.rank !== undefined) return card;
+      const first = own.sort(readingOrder)[0]!;
+      return { ...card, rank: first.col, order: first.row };
+    }
+    const rows = own.map(cell => cell.row);
+    return { ...card, rank: Math.min(...own.map(cell => cell.col)),
+      order: Math.round(rows.reduce((sum, row) => sum + row, 0) / rows.length - 0.01) };
+  }) };
 };
+
+const readingOrder = (a: Seat, b: Seat) => a.row - b.row || a.col - b.col;
 
 function freeRows(cells: Map<string, Seat>) {
   const taken = new Set<string>();
@@ -49,9 +62,14 @@ function freeRows(cells: Map<string, Seat>) {
 }
 
 /** Each level reserves tracks for whole child frames before placing their parent. */
-function nestedGrid(input: LayoutInput, h: Hierarchy, options: GridOptions, cellOf: (card: Card) => Seat, pad: number) {
+function nestedGrid(input: LayoutInput, h: Hierarchy, options: GridOptions, cellOf: (card: Card) => Seat, pad: number, phone = false) {
   const block = (siblings: readonly Card[]): Map<string, Rect> => {
     const cells = new Map(siblings.map(card => [card.id, cellOf(card)]));
+    if (phone && new Set([...cells.values()].map(seat => seat.col)).size > 2) {
+      [...cells].sort(([, a], [, b]) => readingOrder(a, b)).forEach(([id], index) => {
+        cells.set(id, { col: index % 2, row: Math.floor(index / 2) });
+      });
+    }
     freeRows(cells);
     const descendants = new Map<string, Map<string, Rect>>();
     const bounds = new Map<string, Rect>();
@@ -96,6 +114,12 @@ function nestedGrid(input: LayoutInput, h: Hierarchy, options: GridOptions, cell
     return boxes;
   };
   return block(h.roots);
+}
+
+export function phoneCells(input: LayoutInput): LayoutPlan {
+  const boxes = nestedGrid(input, hierarchy(input.graph), { labelRoom: spacing.gapBase },
+    card => ({ col: card.rank ?? 0, row: card.order ?? 0 }), spacing.routeSpacing, true);
+  return { boxes, guides: [], zones: true };
 }
 
 export const grid = (options: GridOptions = {}): Layout => ({

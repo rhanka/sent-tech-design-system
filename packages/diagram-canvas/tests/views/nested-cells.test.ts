@@ -51,3 +51,39 @@ it("seats the open ArchiMate type above the title and keeps the full minus glyph
     }
   }
 });
+
+it.each(["simple", "atlas", "archimate"] as const)("seats %s phone cells by row then column, including frames", async notation => {
+  const pins = { cell: true };
+  const cards: Graph["cards"] = [
+    { id: "later", title: "Lower left", type: "node", rank: 0, order: 3, pins },
+    { id: "last", title: "Lower right", type: "node", rank: 3, order: 3, pins },
+    { id: "frame", title: "Frame", type: "grouping", rank: 2, order: 1, pins },
+    { id: "child-a", title: "Child A", type: "node", parent: "frame", rank: 0, order: 0, pins },
+    { id: "child-b", title: "Child B", type: "node", parent: "frame", rank: 1, order: 0, pins },
+    { id: "first", title: "First", type: "node", rank: 1, order: 1, pins },
+    { id: "next", title: "Next", type: "node", rank: 4, order: 1, pins },
+  ];
+  const draw = (width: number, collapsed: string[] = [], input = cards) =>
+    planView({ cards: input, links: [] }, { title: "Cells", prefix: "phone-cells-", notation, containerWidth: width, collapsed });
+  const desktop = await draw(600);
+  expect(desktop.root.attrs["data-portrait"]).toBeUndefined();
+  for (const collapsed of [[], ["frame"]]) {
+    const phone = await draw(599, collapsed);
+    expect(phone.root.attrs["data-portrait"]).toBe("");
+    const centre = (id: string) => {
+      const box = phone.facts.boxes.find(box => box.id === id)!.rect;
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    expect(centre("first").x).toBeLessThan(centre("frame").x);
+    expect(centre("frame").y).toBe(centre("first").y);
+    expect(centre("next").y).toBeGreaterThan(centre("first").y);
+    expect(centre("next").y).toBe(centre("later").y);
+    expect(centre("next").x).toBe(centre("first").x);
+    expect(centre("last").y).toBeGreaterThan(centre("later").y);
+  }
+  const fitting = await draw(599, [], cards.filter(card => ["later", "frame", "child-a", "child-b"].includes(card.id)));
+  const frame = fitting.facts.boxes.find(box => box.id === "frame")!;
+  const later = fitting.facts.boxes.find(box => box.id === "later")!;
+  expect(frame.rect.y + frame.rect.height).toBeLessThan(later.rect.y);
+  expect(frame.rect.x + frame.rect.width / 2).toBeGreaterThan(later.rect.x + later.rect.width / 2);
+});
