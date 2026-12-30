@@ -139,4 +139,15 @@
   .st-notification__close:hover {
     background: var(--st-component-control-hoverBackground, var(--st-semantic-surface-subtle));
   }
+
+  @media (width < 600px) {
+    .st-notification:has(.st-notification__close) .st-notification__content {
+      padding-inline: 2.75rem;
+    }
+
+    .st-notification__close {
+      width: 44px;
+      height: 44px;
+    }
+  }
 </style>

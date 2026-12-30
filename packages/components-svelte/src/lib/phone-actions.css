@@ -4,8 +4,11 @@
 
 @media (width < 600px) {
   :is(.st-empty-state__action, .st-alert__actions, .st-toast__actions, .st-notification__actions,
-    .st-modal__footer, .st-confirm-dialog__actions, .st-phone-actions):has(> :is(.st-button, .st-phone-action)):not(
-      :has(> :not(:is(.st-button, .st-phone-action)), > :nth-child(3 of :is(.st-button, .st-phone-action)))
+    .st-modal__footer, .st-confirm-dialog__actions, .st-phone-actions):has(
+      > :is(.st-button, .st-phone-action, :where(.st-chatRequest__actions) > button)
+    ):not(
+      :has(> :not(:is(.st-button, .st-phone-action, :where(.st-chatRequest__actions) > button)),
+        > :nth-child(3 of :is(.st-button, .st-phone-action, :where(.st-chatRequest__actions) > button)))
     ) {
     align-items: flex-start;
     display: flex;
@@ -20,7 +23,7 @@
       flex-direction: row-reverse;
     }
 
-    & > :is(.st-button, .st-phone-action) {
+    & > :is(.st-button, .st-phone-action, :where(.st-chatRequest__actions) > button) {
       flex: 1 0 44px;
       min-inline-size: min-content;
       align-items: center;
@@ -38,7 +41,7 @@
     }
 
     /* The scroll container clips an outline drawn outside the button. */
-    & > :is(.st-button, .st-phone-action):focus-visible {
+    & > :is(.st-button, .st-phone-action, :where(.st-chatRequest__actions) > button):focus-visible {
       outline-offset: calc(-1 * var(--st-focus-width, 2px));
     }
   }

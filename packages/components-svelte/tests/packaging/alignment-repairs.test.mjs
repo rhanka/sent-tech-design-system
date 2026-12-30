@@ -7,6 +7,33 @@ const ports = { react: "tsx", preact: "tsx", vue: "vue", angular: "ts" };
 const read = path => readFileSync(new URL(path, packages), "utf8");
 const svelte = name => read(`components-svelte/src/lib/${name}.svelte`);
 const styles = framework => read(`components-${framework}/src/styles.css`);
+const phoneMedia = css => Array.from(
+  css.matchAll(/^([ \t]*)@media \(width < 600px\) \{([\s\S]*?)^\1\}/gm),
+  match => match[2]
+).join("\n");
+
+for (const framework of ["svelte", ...Object.keys(ports)]) {
+  const phone = phoneMedia(framework === "svelte" ? svelte("Notification") : styles(framework));
+
+  test(`${framework} should reserve side padding when a phone notification has a close button`, () => {
+    assert.match(phone, /\.st-notification:has\(\.st-notification__close\) \.st-notification__content\s*\{\s*padding-inline: 2\.75rem;/);
+  });
+
+  test(`${framework} should give the phone notification close button a 44 by 44 pixel target`, () => {
+    assert.match(phone, /\.st-notification__close\s*\{\s*width: 44px;\s*height: 44px;/);
+  });
+}
+
+test("ChatRequestActions should size direct host buttons on a phone", () => {
+  const css = read("components-svelte/src/lib/phone-actions.css");
+  const phone = phoneMedia(css);
+  const hostButton = String.raw`:where\(\.st-chatRequest__actions\) > button`;
+
+  assert.match(phone, new RegExp(String.raw`\.st-phone-actions\):has\(\s*> :is\([^\n]*${hostButton}\)\s*\):not\(`));
+  assert.match(phone, new RegExp(String.raw`:has\(> :not\(:is\([^\n]*${hostButton}\)\)`));
+  assert.match(phone, new RegExp(String.raw`:nth-child\(3 of :is\([^\n]*${hostButton}\)\)`));
+  assert.match(phone, new RegExp(String.raw`& > :is\([^\n]*${hostButton}\)\s*\{[^}]*flex: 1 0 44px;[^}]*min-height: 48px;`));
+});
 
 for (const framework of ["svelte", ...Object.keys(ports)]) {
   test(`${framework} exposes the same brand badge tone and token pair`, () => {
