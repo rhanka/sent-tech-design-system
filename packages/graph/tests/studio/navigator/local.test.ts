@@ -199,7 +199,7 @@ test("cursors accept reordered set filters", async () => {
   const table = await source.table(query, { size: 1 });
   assert.ok(table.next);
   const second = await source.table({
-    ...query, filters: query.filters.toReversed().map(filter => ({ ...filter, in: filter.in.toReversed() })),
+    ...query, filters: [...query.filters].reverse().map(filter => ({ ...filter, in: [...filter.in].reverse() })),
   }, { size: 1, after: table.next });
   assert.notEqual(second.items[0]?.head.id, table.items[0]?.head.id);
 });

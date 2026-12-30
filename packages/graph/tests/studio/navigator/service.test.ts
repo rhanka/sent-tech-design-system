@@ -68,12 +68,15 @@ test("normalizes transport errors, code precedence, and bad shapes", async () =>
   await assert.rejects(source.open(), codeIs("unavailable"));
 });
 
-test("filters the complete table by name and pins a filter to its cursor", async () => {
+test("filters the complete table and review search, and pins a filter to its cursor", async () => {
   const source = createServiceSource({ base, fetch: gardenFetch(createGardenSession(garden, "garden")) });
   const query = { type: "valve", columns: [] };
   const unfiltered = await source.table(query, { size: 2 });
-  const filtered = await source.table({ ...query, text: "V-12" });
+  const named = { ...query, filters: [{ by: "name", in: ["V-12"] }] };
+  const filtered = await source.table(named);
   assert.deepEqual(filtered.total, { value: 1, exact: true });
   assert.equal(filtered.items[0]?.head.id, garden.hub);
-  await assert.rejects(source.table({ ...query, text: "V-12" }, { after: unfiltered.next }), codeIs("refused"));
+  await assert.rejects(source.table(named, { after: unfiltered.next }), codeIs("refused"));
+  const review = await source.search({ text: "", filters: [{ by: "review", in: [true] }], states: ["written"] });
+  assert.deepEqual(review.total, { value: expected.review, exact: true });
 });

@@ -82,7 +82,7 @@ export function cutGarden(
       group.links = group.links.flatMap((link): LocalLink[] => {
         if (deniedLinks.has(link.id)) return [];
         const allowed = cutAssertion(link, id => id === null || allowedObjects.has(id));
-        return allowed ? [allowed] : [];
+        return allowed ? [{ ...allowed, id: link.id }] : [];
       });
     }
     object.groups = object.groups.filter(group => group.links.length > 0);

@@ -19,8 +19,8 @@ for (const check of studioSourceConformance({
   source: () => fromDataset(dataset), nextVersion: () => fromDataset({ ...dataset, revision: "two" }),
   hub: "north", hubName: "North valve", hubQuery: "North valve", hubType: "valve", unknownObject: "absent",
   objectCount: 2, typeCount: 2, linkCount: 1, groupCount: 1, hiddenCount: 0,
-  included: "dataset-1", withheld: "", missingPlace: "", precision: "document",
-}).filter(check => !check.name.startsWith("keeps evidence order"))) test(`dataset: ${check.name}`, check.run);
+  precision: "document",
+})) test(`dataset: ${check.name}`, check.run);
 
 test("legacy values and references do not acquire assertion or grounding claims", async () => {
   const source = fromDataset(dataset);

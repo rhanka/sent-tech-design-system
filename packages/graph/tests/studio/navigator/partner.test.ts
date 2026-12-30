@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { createGarden } from "../../../fixtures/studio-garden/garden.js";
 import { cutGarden } from "../../../fixtures/studio-garden/cut.js";
+import { createGardenSession, gardenFetch } from "../../../fixtures/studio-garden/server.js";
 import expected from "../../../fixtures/studio-garden/expected.json";
-import { createLocalSource, StudioDataError } from "../../../src/studio/navigator/index.js";
+import { createLocalSource, createServiceSource, StudioDataError, type StudioDataSource } from "../../../src/studio/navigator/index.js";
 import { codeIs, collectPages, groupLines, studioSourceConformance } from "./conformance.js";
 
 const garden = createGarden();
@@ -65,8 +66,7 @@ test("the local export bytes contain only the partner data and settings", () => 
   assert.ok(reread.data.evidence.filter(item => item.excerpt === "withheld").every(item => !("citation" in item)));
 });
 
-test("search, tables, records, neighbour pages and evidence serialize only permitted data", async () => {
-  const source = fixture.source();
+async function assertPermittedResponses(source: StudioDataSource) {
   const start = inspect(await source.open());
   assert.deepEqual(start.types.sensor, { value: expected.partner.sensors, exact: true });
   const heads = await collectPages(async page => inspect(await source.search({ text: "" }, page)), head => head.id, 137);
@@ -104,7 +104,7 @@ test("search, tables, records, neighbour pages and evidence serialize only permi
 
   const passages = inspect(await source.evidence(partner.data.evidence.map(item => item.id)));
   for (const passage of passages) {
-    if (passage.excerpt === "included") inspect(await source.passage(passage.id));
+    if (passage.excerpt !== "withheld") inspect(await source.passage(passage.id));
     else await assert.rejects(source.passage(passage.id), codeIs("refused"));
   }
   const hub = inspect(await source.read(garden.hub));
@@ -121,7 +121,12 @@ test("search, tables, records, neighbour pages and evidence serialize only permi
     assert.equal(related?.others, undefined);
   }
   source.close?.();
-});
+}
+
+test("local search, tables, records, neighbour pages and evidence serialize only permitted data",
+  () => assertPermittedResponses(fixture.source()));
+test("service search, tables, records, neighbour pages and evidence serialize only permitted data",
+  () => assertPermittedResponses(createServiceSource({ base: "/garden", fetch: gardenFetch(createGardenSession(garden, "partner")) })));
 
 test("removed and unknown requests are indistinguishable and a garden cursor is refused", async () => {
   const source = fixture.source();
