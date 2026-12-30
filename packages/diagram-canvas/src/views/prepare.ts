@@ -87,22 +87,25 @@ export class BpmnLayoutError extends Error {
   }
 }
 
-export function prepareView(source: ViewSource, view: ViewOptions, editable = false) {
+export function prepareView(source: ViewSource, view: ViewOptions, editing = false) {
   const file = "positions" in source ? source : undefined;
   const choice = "document" in source ? source.authored?.choice : undefined;
   const labels = viewLabels(view.locale, view.labels);
-  const retained = "document" in source && source.authored?.summary ? source.view : undefined;
-  let graph: Graph = retained ? { cards: [{ id: "summary/" + retained.viewId, type: "node", title: view.title,
-    subtitle: labels.members(Object.keys(retained.entityOccurrences).length) + " · " + labels.links(Object.keys(retained.relationOccurrences).length) }],
-    links: [] } : "document" in source ? projectGraph(source) : "graph" in source ? source.graph : source;
-  validate(graph);
   const fallback = defaults("document" in source ? source.document.profileRefs : []);
   const selected = view.notation ?? choice?.notation ?? (file ? "bpmn" : fallback.notation);
   const positioned = file && file.positions.boxes.size > 0;
   const folded = new Set(view.collapsed ?? ("closed" in source ? source.closed : undefined));
   const opening = !!file && folded.size === file.closed.length && file.closed.every(id => folded.has(id));
-  const initial = file ? (positioned ? "file" : "workflow") : fallback.layout;
-  const id = view.layout ?? choice?.layout ?? initial;
+  const fileLayout = positioned && selected === "bpmn";
+  const initial = file ? (fileLayout ? "file" : "workflow") : fallback.layout;
+  const requested = view.layout ?? choice?.layout ?? initial;
+  const id = file && requested === "file" && !fileLayout ? "workflow" : requested;
+  const editable = editing || (choice?.editorRendering === true && choice.layout === id && choice.notation === selected);
+  const retained = "document" in source && source.authored?.summary ? source.view : undefined;
+  let graph: Graph = retained ? { cards: [{ id: "summary/" + retained.viewId, type: "node", title: view.title,
+    subtitle: labels.members(Object.keys(retained.entityOccurrences).length) + " · " + labels.links(Object.keys(retained.relationOccurrences).length) }],
+    links: [] } : "document" in source ? projectGraph(source, editable) : "graph" in source ? source.graph : source;
+  validate(graph);
   if (selected === "bpmn" && !choice && (!viewNotations(id).includes("bpmn") || !processSource(source, graph))) {
     throw new BpmnLayoutError(view.locale);
   }
@@ -123,9 +126,9 @@ export function prepareView(source: ViewSource, view: ViewOptions, editable = fa
   }
   function finish(adapter: NotationAdapter, layout: Layout, fit = true): ViewPlan {
     const authored = choice?.layout === id;
-    const base = authored && (id === "lifecycle" || id === "sequence") ? flatLayout(layout, id === "sequence") : layout;
+    const base = editable && authored && (id === "lifecycle" || id === "sequence") ? flatLayout(layout, id === "sequence") : layout;
     const arranged = authored && id !== "architecture" ? manualLayout(base) : base;
-    const spaced = authored || (id === "file" && selected !== "bpmn") ? spaceLanes(arranged, adapter.gap) : arranged;
+    const spaced = editable && authored ? spaceLanes(arranged, adapter.gap) : arranged;
     const options = {
       adapter, layout: spaced, labels, maxDisplayScale: view.maxDisplayScale, title: view.title, prefix: view.prefix,
       legendWidth: narrow(view.containerWidth) ? view.containerWidth : undefined,
@@ -157,5 +160,5 @@ export function prepareView(source: ViewSource, view: ViewOptions, editable = fa
     && !graph.phases?.length && graph.cards.length > 1
     && graph.cards.every(card => (STEP.has(card.type) || card.type === "group") && !card.attach && !card.pins?.cell)
     ? view.containerWidth : undefined;
-  return { graph, file, opening, selected, labels, id, finish, stack, choice };
+  return { graph, file, opening, selected, labels, id, finish, stack, choice, editable };
 }

@@ -25,6 +25,8 @@ export interface ViewSettings {
   readonly defaults: { readonly layout: LayoutId; readonly notation: NotationId };
   readonly inactive: Readonly<Partial<Record<LayoutId, LayoutSnapshot>>>;
   readonly summary?: boolean;
+  /** Use the editor's layout and notation rules when reading this saved choice. */
+  readonly editorRendering?: true;
   /** Explicit coordinates in a layout that otherwise computes placement. */
   readonly manual?: readonly string[];
 }
@@ -51,7 +53,8 @@ export function validateV2(project: EditorProjectV2) {
         ids.every(id => typeof id === "string" && Object.hasOwn(view.entityOccurrences, id)));
     if (!state || !record(state.inactive) || !Number.isSafeInteger(state.version) || state.version < 0 ||
         ![state, state.defaults].every(s => layouts.includes(s.layout) && notations.includes(s.notation)) ||
-        !validManual(state.manual) || (state.summary !== undefined && typeof state.summary !== "boolean")) throw Error("invalid-settings");
+        !validManual(state.manual) || (state.summary !== undefined && typeof state.summary !== "boolean") ||
+        (state.editorRendering !== undefined && state.editorRendering !== true)) throw Error("invalid-settings");
     for (const rel of Object.values(view.relationOccurrences)) {
       if (rel.waypoints && !rel.waypoints.every(point)) throw Error("invalid-route");
     }

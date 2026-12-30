@@ -24,6 +24,7 @@ export interface DocumentSource {
       readonly layout: LayoutId;
       readonly notation: NotationId;
       readonly manual?: readonly string[];
+      readonly editorRendering?: true;
     };
   };
   readonly closed?: readonly string[];
@@ -39,7 +40,9 @@ export function sourceForView(state: DiagramState & {
   if (!view || view.viewId !== id || view.semanticDocumentId !== state.document.documentId)
     throw Error("Unknown diagram view");
   const settings = state.settings?.[id];
-  const choice = settings && { layout: settings.layout, notation: settings.notation, ...(settings.manual && { manual: settings.manual }) };
+  const choice = settings && { layout: settings.layout, notation: settings.notation,
+    ...(settings.manual && { manual: settings.manual }),
+    ...(settings.editorRendering && { editorRendering: settings.editorRendering }) };
   return { document: state.document, view, authored: { placement: state.placements?.[id],
     presentation: state.presentations?.[id] ?? view.presentation.diagram, summary: settings?.summary ?? false,
     ...(choice && { choice }) },
@@ -47,8 +50,9 @@ export function sourceForView(state: DiagramState & {
 }
 
 /** Project the selected occurrences. Resolve endpoints by role even when stored in reverse order. */
-export function projectGraph({ document, view, authored }: DocumentSource): Graph {
+export function projectGraph({ document, view, authored }: DocumentSource, editable = false): Graph {
   const choice = authored?.choice;
+  const computed = choice && choice.layout !== "architecture" && (editable || choice.manual || choice.layout === "file");
   const manual = new Set(choice?.manual);
   const tablesWithRows = choice ? new Set(Object.values(document.ports).filter(port => port.type === "field").map(port => port.owner)) : undefined;
   const parents = new Map<string, string>(), links: Link[] = [];
@@ -128,8 +132,8 @@ export function projectGraph({ document, view, authored }: DocumentSource): Grap
       marker: number ? { kind: "number", value: number } : icon ? { kind: "icon", name: icon } : undefined,
       ...(choice && date?.kind === "date" && { start: Date.parse(date.value) }),
       ...(occurrence && {
-        ...((!choice || choice.layout === "architecture") && { authored: geometry! }),
-        ...(choice && (manual.has(id) || lock || choice.layout === "file" && !choice.manual) && { manual: geometry! }),
+        ...(!computed && { authored: geometry! }),
+        ...(computed && (manual.has(id) || lock || choice.layout === "file" && !choice.manual) && { manual: geometry! }),
         pins: entity.profile === "archimate@2" ? { document, entity: entity.id } :
           choice && entity.profile === "erd@1" ? { document, entity: entity.id, hasFieldRows: tablesWithRows?.has(entity.id) } :
           { align: presentation?.align ?? "center" },

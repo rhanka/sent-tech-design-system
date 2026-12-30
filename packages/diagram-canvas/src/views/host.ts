@@ -129,8 +129,8 @@ function importInfo(file: BpmnFile, labels: ReturnType<typeof viewLabels>) {
   return { file, ...(chooser && { chooser }), ...(text && { notes: { summary: labels.importNotes, text } }) };
 }
 
-export function drawing(source: ViewSource, options: ViewOptions, selected?: string | null, summary = false, fit = true, editable = false): ViewPlan {
-  const { graph, selected: notation, labels, file, opening, id, finish, stack, choice } = prepareView(source, options, editable);
+export function drawing(source: ViewSource, options: ViewOptions, selected?: string | null, summary = false, fit = true, editing = false): ViewPlan {
+  const { graph, selected: notation, labels, file, opening, id, finish, stack, choice, editable } = prepareView(source, options, editing);
   if (summary) {
     const subtitle = labels.members(graph.cards.filter(c => !c.junctionFor).length) + " · " + labels.links(graph.links.length);
     return drawing({ cards: [{ id: "summary", type: "node", title: options.title, subtitle }], links: [] },
@@ -140,7 +140,7 @@ export function drawing(source: ViewSource, options: ViewOptions, selected?: str
   const adapter = stack ? stackedAtlas(graph, stack) : notation === "bpmn" ? createBpmn(options.bpmn, labels.openCall, editable)
     : notation === "archimate" ? archimate(labels, editable) : notation === "simple" ? simple : atlas;
   const layout = id === "file" ? file ? imported(file.positions, opening) : retainedFile(!options.collapsed?.length) :
-    id === "timeline" ? timeline(labels, !!choice) : id === "tree" && choice ? retainedTree : layouts[id];
+    id === "timeline" ? timeline(labels, editable && !!choice) : id === "tree" && editable && choice ? retainedTree : layouts[id];
   const plan = finish(adapter, stack ? steps : layout, fit);
   // Give the live drawing a navigable group instead of an atomic image.
   // Attachment cards remain passive. The export keeps its original semantics.
@@ -312,7 +312,7 @@ export class DiagramViewHost {
       const summary = editor?.summary ?? (same && props.scene !== this.echo ? this.summary : !!retained && !!retained.summary);
       const drawingSource = retained && !!retained.summary !== summary
         ? { ...source, authored: { ...retained, summary } } : source;
-      let plan = drawing(drawingSource, options, selected, summary && !retained, this.scale === undefined, !!capability);
+      let plan = drawing(drawingSource, options, selected, summary && !retained, this.scale === undefined, !!editor);
       if (editor?.preview && this.current?.plan) {
         const { width, height, root } = this.current.plan;
         plan = { ...plan, width, height, root: { ...plan.root, attrs: root.attrs } };

@@ -12,7 +12,7 @@ import { createBpmn } from "../../src/views/notations/bpmn.js";
 import { simple } from "../../src/views/notations/simple.js";
 import type { RoutedLink } from "../../src/views/model.js";
 import { planScene } from "../../src/views/scene.js";
-import { drawing } from "../../src/views/host.js";
+import { DiagramViewHost, drawing, sourceForView } from "../../src/views/host.js";
 import { KEYBOARD_MOVE_STEP } from "../../src/editor/controller.js";
 
 const options = { title: "Publishing", prefix: "choice-" };
@@ -108,7 +108,11 @@ it.each(["drag", "nudge"])("starts the first %s at the displayed Workflow coordi
   expect(editor.perform({ kind: "connect", type: "link", ends: [output, input],
     label: "Publication and distribution of the manuscript" }).status).toBe("accepted");
   expect(editor.perform({ kind: "set-layout", layout: "workflow" }).status).toBe("accepted");
-  const rendered = (editable: boolean) => drawing(editor.scene, options, undefined, false, true, editable);
+  const rendered = (editable: boolean) => {
+    const scene = editor.scene;
+    const { editorRendering: _editorRendering, ...choice } = scene.authored.choice!;
+    return drawing({ ...scene, authored: { ...scene.authored, choice } }, options, undefined, false, true, editable);
+  };
   const reader = rendered(false), shown = rendered(true);
   const card = shown.facts.boxes.find(box => !box.container &&
     reader.facts.boxes.some(other => other.id === box.id && other.rect.x !== box.rect.x))!;
@@ -120,6 +124,41 @@ it.each(["drag", "nudge"])("starts the first %s at the displayed Workflow coordi
   const expected = { x: card.rect.x + KEYBOARD_MOVE_STEP, y: card.rect.y };
   expect(editor.snapshot().project.views[viewId]!.entityOccurrences[card.id]!.geometry).toMatchObject(expected);
   expect(rendered(true).facts.boxes.find(box => box.id === card.id)!.rect).toMatchObject(expected);
+});
+
+it("uses reader Tree rendering for a choice with no editable rendering history", async () => {
+  const { project, viewId, output, input } = atlasDrawing();
+  const editor = await setup(project).open();
+  expect(editor.perform({ kind: "connect", type: "link", ends: [output, input], label: "Publication" }).status).toBe("accepted");
+  const scene = sourceForView(editor.snapshot().project, viewId);
+  const { choice: _choice, ...authored } = scene.authored;
+  const plain = { ...scene, authored };
+  const chosen = { ...scene, authored: { ...authored, choice: { layout: "tree", notation: "atlas" } as const } };
+  expect(await planView(chosen, options)).toEqual(await planView(plain, { ...options, layout: "tree" }));
+  const host = new DiagramViewHost(() => {});
+  expect(host.render({ ...options, scene: chosen }).plan)
+    .toEqual(host.render({ ...options, layout: "tree", scene: plain }).plan);
+});
+
+it("replays the editable drawing of a saved choice in both read-only renderers", async () => {
+  const { project, viewId, output, input } = atlasDrawing();
+  const { open, storage } = setup(project);
+  const editor = await open();
+  expect(editor.perform({ kind: "connect", type: "link", ends: [output, input],
+    label: "Publication and distribution of the manuscript" }).status).toBe("accepted");
+  expect(editor.perform({ kind: "set-layout", layout: "workflow" }).status).toBe("accepted");
+  expect(editor.perform({ kind: "set-notation", notation: "archimate" }).status).toBe("accepted");
+  const shown = drawing(editor.scene, options, undefined, false, true, true);
+  expect((await editor.save()).status).toBe("saved");
+  const reopened = await setup(editor.snapshot().project, storage, { activeViewId: viewId }).open();
+  const host = new DiagramViewHost(() => {});
+  expect(host.render({ ...options, scene: reopened.scene }).plan).toEqual(shown);
+  const staticPlan = await planView(reopened.scene, options);
+  expect(staticPlan.facts).toEqual(shown.facts);
+  const savedArrow = shown.facts.links[0]!;
+  expect(savedArrow.label).toBeDefined();
+  expect(staticPlan.root.children!.filter(s => !s.attrs["data-card"]))
+    .toEqual(shown.root.children!.filter(s => !s.attrs["data-card"]));
 });
 
 it("refuses unavailable layouts with localized reasons and guards view permissions", async () => {

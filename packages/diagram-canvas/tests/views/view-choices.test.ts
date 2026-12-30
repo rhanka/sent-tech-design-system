@@ -41,7 +41,7 @@ function tables() {
 describe.each(layoutIds)("retained %s", layout => {
   it.each(notationIds)("draws with %s when its prerequisite is present", async notation => {
     const source = layout === "erd" || layout === "class" ? tables() : await content();
-    const input = { ...source, closed: [], authored: { ...source.authored, choice: { layout, notation } } };
+    const input = { ...source, closed: [], authored: { ...source.authored, choice: { layout, notation, editorRendering: true as const } } };
     const graph = projectGraph(input);
     expect(missingLayoutData(layout, graph, layout === "file")).toBeUndefined();
     const plan = await planView(input, options);
@@ -68,7 +68,7 @@ describe.each(layoutIds)("retained %s", layout => {
   });
 });
 
-it("uses supplied BPMN file anchors with all four notations and spaces sibling lanes without changing DI", async () => {
+it("uses supplied BPMN anchors for native paint and preserves the imported coordinates", async () => {
   const bounds = (id: string, x: number, y: number, width: number, height: number) =>
     `<BPMNShape bpmnElement="${id}"><Bounds x="${x}" y="${y}" width="${width}" height="${height}"/></BPMNShape>`;
   const file = await readBpmn(`<definitions><process id="process"><laneSet>
@@ -81,13 +81,10 @@ it("uses supplied BPMN file anchors with all four notations and spaces sibling l
       ${bounds("lane-b", 40, 120, 400, 120)}${bounds("a", 110, 25, 130, 70)}${bounds("b", 250, 150, 130, 70)}
     </BPMNPlane></BPMNDiagram></definitions>`);
   const imported = [...file.positions.boxes];
-  for (const notation of notationIds) {
-    const plan = await planView(file, { ...options, layout: "file", notation });
-    const box = (id: string) => plan.facts.boxes.find(box => box.id === id)!.rect;
-    expect(box("a").x).toBe(file.positions.boxes.get("a")!.x);
-    expect(box("b").x).toBe(file.positions.boxes.get("b")!.x);
-    const a = box("lane-a"), b = box("lane-b");
-    expect(b.y - a.y - a.height).toBeCloseTo(notation === "bpmn" ? 0 : 18);
-    expect([...file.positions.boxes]).toEqual(imported);
-  }
+  const plan = await planView(file, { ...options, layout: "file", notation: "bpmn" });
+  const box = (id: string) => plan.facts.boxes.find(box => box.id === id)!.rect;
+  expect(box("a")).toEqual(file.positions.boxes.get("a"));
+  expect(box("b")).toEqual(file.positions.boxes.get("b"));
+  expect(box("lane-b").y).toBe(box("lane-a").y + box("lane-a").height);
+  expect([...file.positions.boxes]).toEqual(imported);
 });

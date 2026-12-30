@@ -212,9 +212,12 @@ export class ViewController {
     let claimed: readonly string[] | undefined;
     try {
       this.guard(action);
-      const { project, affected } = run();
+      const { project: candidate, affected } = run();
+      if (editorDigest(candidate) === editorDigest(this.project)) refuse("unchanged");
+      const state = candidate.settings[this.viewId]!;
+      const project = action === "undo" || action === "redo" || state.editorRendering ? candidate
+        : { ...candidate, settings: { ...candidate.settings, [this.viewId]: { ...state, editorRendering: true as const } } };
       validate(project, this.viewId, this.input.pack);
-      if (editorDigest(project) === editorDigest(this.project)) refuse("unchanged");
       if (this.binding.coverage === "local-only") {
         const next = projectHead(project, this.head.sequence + 1, this.input.pack.version);
         const before = this.head;
