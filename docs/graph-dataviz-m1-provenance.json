@@ -29,7 +29,7 @@
       "gitBlob": "e2491261c069841e4eb8e8e55192f7bd8588a8a6",
       "sha256": "5fbf13fc479d075155b6e2bb6b0d18fabf89498a3323c4e81380b5a37aed5017",
       "status": "adapted-studio",
-      "destinationSha256": "be0ef64cdb6e74f8b581562697c59de70a52fd29240024bc122918ea7e189dcf",
+      "destinationSha256": "d7ee687ac61c2906ffed0a75039aaaccb28de5b4c6df98636218ab783c9850dc",
       "note": "Studio S1. Describe the scene projections, profile inputs and Studio source revision."
     },
     {
@@ -11089,6 +11089,26 @@
     {
       "destination": "packages/graph/src/studio/navigator/local.ts",
       "sha256": "ef150a012698814ff5df8e272f89b4bc158fb889e2b6c22b041b131dbb0899ac",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/fixtures/studio-garden/README.md",
+      "sha256": "272da6669917c8b5e512c06cade371cf49fd4dc9cb50d2bde17c469ab8b18aa5",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/fixtures/studio-garden/cut.ts",
+      "sha256": "bd582306d01f86bb4b20fac85fad8fc6624e5f64672e4e8a9880badee93fd8f1",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/fixtures/studio-garden/expected.json",
+      "sha256": "3f01360fe9d81c51f3e238c46d01d76e8cd730cd4f083a08e4bf2c7f68fe51ae",
+      "status": "local-monorepo-authored"
+    },
+    {
+      "destination": "packages/graph/fixtures/studio-garden/garden.ts",
+      "sha256": "021b174b84a9063b5902c8197c2db22518c380277fcd2d8115cd5c9aa01b94c3",
       "status": "local-monorepo-authored"
     }
   ]
