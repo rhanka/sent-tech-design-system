@@ -161,7 +161,8 @@ export function prepareView(source: ViewSource, view: ViewOptions, editing = fal
   }
   // Decide on the full graph. Folding a lane must never turn it into a
   // flat step or change the layout of the remaining cards.
-  const stack = !editable && selected === "atlas" && narrow(view.containerWidth) && (id === "workflow" || id === "architecture")
+  const stack = !editable && view.portraitLayout === undefined && selected === "atlas"
+    && narrow(view.containerWidth) && (id === "workflow" || id === "architecture")
     && !graph.phases?.length && graph.cards.length > 1
     && graph.cards.every(card => (STEP.has(card.type) || card.type === "group") && !card.attach && !card.pins?.cell)
     ? view.containerWidth : undefined;

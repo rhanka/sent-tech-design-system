@@ -23,8 +23,9 @@ const SHARP = 0.1;
 /** From this width and depth on, a box is a piece of ground: a cut would draw a line between two of them. */
 const GROUND = 9;
 
-/** Triangles with their own colours and materials, as `bake` of bake.ts writes them. */
-export type Model = Pick<Geometry, 'vertices' | 'indices'>;
+/** Triangles with their own colours and materials, as `bake` of bake.ts writes them. `atlas` is a picture that the renderer binds while the model is drawn, and frees with it. */
+export type Model = Pick<Geometry, 'vertices' | 'indices'> & { atlas?: ImageBitmap };
+/** A model may be shared by several stills. */
 export type Bake = (batches: readonly Batch[]) => Model;
 /**
  * One vertex of a model, 40 bytes: its position, as 3 floats; then, as 4 signed bytes each, its normal and the normal of its shape before
@@ -261,19 +262,19 @@ export class Scene implements Renderer3D {
     if (shadows.count > count) shadows.data[shadows.count * INSTANCE_FLOATS - 1] = flat ? 1 : 2;
   }
 
-  still(name: string, bake: Bake, draw: (renderer: Renderer3D) => void, state?: unknown) {
+  still(name: string, bake: Bake, draw: (renderer: Renderer3D) => void, state?: unknown, translucent = false) {
     const { batches, camera, look, stills, theme } = this;
     if (!camera) throw new Error('Call begin before drawing');
     let batch = stills.get(name);
-    if (!batch || batch.state !== state) {
+    if (!batch || batch.state !== state || batch.translucent !== translucent) {
       const scene = new Scene({ view: this, theme, reducedMotion: this.reducedMotion, level: this.level });
       scene.begin(camera, look);
       draw(scene);
       if (scene.batches.some(({ translucent, count }) => translucent && count > 0)) throw new Error(`still: ${name} has a translucent shape`);
       if (batch) this.dropped.push(...batches.splice(batches.indexOf(batch), 1));
-      batch = createBatch('still', false, { model: bake(scene.batches), state });
+      batch = createBatch('still', translucent, { model: bake(scene.batches), state });
       stills.set(name, batch);
-      batches.splice(batches.indexOf(this.shadows), 0, batch);
+      batches.splice(translucent ? batches.length : batches.indexOf(this.shadows), 0, batch);
     }
     batch.fixed = this.depth === 0 && batch.count === 0;
     this.write(batch, 0, 0, 0, 1, 1, 1, 0, OPAQUE);

@@ -5,8 +5,9 @@ import { setup } from "../editor/session-fixture.js";
 import { distanceToSegment } from "../../src/geometry.js";
 import { layoutNames, missingLayoutData, notationNames } from "../../src/views/choices.js";
 import { drawing } from "../../src/views/host.js";
-import { planView, projectGraph, readBpmn, sourceForView, type DocumentSource, type LayoutId, type NotationId } from "../../src/views/index.js";
+import { planView, projectGraph, readBpmn, sourceForView, type DocumentSource, type Graph, type LayoutId, type NotationId } from "../../src/views/index.js";
 import { erdDocument } from "../../src/views/fixtures/examples.js";
+import { portraitArchitecture } from "../../src/views/layouts/dossierPortrait.js";
 
 const layoutIds = Object.keys(layoutNames) as LayoutId[];
 const notationIds = Object.keys(notationNames) as NotationId[];
@@ -66,6 +67,23 @@ describe.each(layoutIds)("retained %s", layout => {
       expect(Math.min(...points.slice(1).map((point, i) => distanceToSegment(middle, points[i]!, point)))).toBeCloseTo(0);
     }
   });
+});
+
+it("uses the dossier's two-card portrait rows instead of stacking phone steps", async () => {
+  const graph: Graph = {
+    cards: [{ id: "review", type: "task", title: "Review" }, { id: "publish", type: "task", title: "Publish" }],
+    links: [{ id: "next", from: "review", to: "publish", type: "flow" }],
+  };
+  const phone = { ...options, layout: "architecture", notation: "atlas", containerWidth: 390 } as const;
+  const [first, second] = (await planView(graph, phone)).facts.boxes;
+  expect(first!.rect.y).not.toBe(second!.rect.y);
+
+  const portrait = { ...phone, portraitLayout: portraitArchitecture };
+  for (const plan of [await planView(graph, portrait), drawing(graph, portrait)]) {
+    const [left, right] = plan.facts.boxes;
+    expect(left!.rect.y).toBe(right!.rect.y);
+    expect(left!.rect.x + left!.rect.width).toBeLessThan(right!.rect.x);
+  }
 });
 
 it("uses supplied BPMN anchors for native paint and preserves the imported coordinates", async () => {

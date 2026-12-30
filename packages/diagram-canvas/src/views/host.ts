@@ -139,9 +139,10 @@ export function drawing(source: ViewSource, options: ViewOptions, selected?: str
   }
   const adapter = stack ? stackedAtlas(graph, stack) : notation === "bpmn" ? createBpmn(options.bpmn, labels.openCall, editable)
     : notation === "archimate" ? archimate(labels, editable) : notation === "simple" ? simple : atlas;
-  const layout = id === "file" ? file ? imported(file.positions, opening) : retainedFile(!options.collapsed?.length) :
-    id === "timeline" ? timeline(labels, editable && !!choice) : id === "tree" && editable && choice ? retainedTree : layouts[id];
-  const plan = finish(adapter, stack ? steps : layout, fit);
+  const layout = options.portraitLayout ??
+    (stack ? steps : id === "file" ? file ? imported(file.positions, opening) : retainedFile(!options.collapsed?.length)
+      : id === "timeline" ? timeline(labels, editable && !!choice) : id === "tree" && editable && choice ? retainedTree : layouts[id]);
+  const plan = finish(adapter, layout, fit);
   // Give the live drawing a navigable group instead of an atomic image.
   // Attachment cards remain passive. The export keeps its original semantics.
   const names = new Map(graph.cards.filter(c => !c.attach && !c.junctionFor).map(c => [c.id, c.title || labels.gateway(c.type) || c.id]));

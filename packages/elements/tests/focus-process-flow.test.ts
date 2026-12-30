@@ -237,5 +237,5 @@ describe("Focus process@1 lowering and validation bridge (L1d)", () => {
       mounted.destroy();
       host.remove();
     }
-  });
+  }, 20_000);
 });

@@ -72,6 +72,22 @@ The engine retains the supplied object. Applications can add named roles and nar
 
 Keep object definitions in pure TypeScript drawing functions that accept a `Renderer3D` and use named colour roles. Keep theme data in the caller. Pass the palette to `createSolid` when an object uses custom roles. Geometry can be cached outside the frame, and `./testing` can record shapes and triangle counts without WebGL.
 
+## Optional features
+
+Each feature below is optional: without it, every drawing is the same.
+
+A model may carry a picture. Give the baked model an `atlas` image (`Model` of `./scene`): the renderer uploads it to a texture of its own, binds it at `MODEL_ATLAS_UNIT` (`./renderer`) while the model is drawn, and frees the texture when the model is dropped. To sample the picture, declare `uniform sampler2D modelAtlas` in the shader — a subclass of `SceneRenderer` can override `link` to add the declaration — and read it where the model is shaded. The renderer sets that uniform to `MODEL_ATLAS_UNIT` at each frame.
+
+A model may be shared by several stills.
+
+`still` (`./scene`, and `Renderer3D` of `./types`) takes a fifth argument, `translucent`: the model is then drawn with the translucent shapes, after the shadows, instead of with the opaque ones. The shapes inside the model stay opaque. Without the argument, the model is drawn as before.
+
+`LAY_VERTEX` and `LAY_FRAGMENT`, the shaders that `FluidRenderer` (`./fluid`) links to lay a still picture and its depth on the canvas, are exported by `./lay`, with `BACK`, the depth that their fragment text interpolates. `./testing` re-exports the three for the tests that read these texts; `./fluid` does not export them, and `BACK` remains importable from `./fluid` as before.
+
+The `lay` entry is internal and may change.
+
+`ScaledRenderer` (`./scaled`) has a protected `nativePixels(cssWidth, cssHeight, device)`: it gives the pixels of the device, up to what the card refuses (`MAX_RENDERBUFFER_SIZE`), and draws the scene with all of them. A subclass may call it from its own `pixelRatioFor`. While nobody calls it, the pixels are those of the steps, as before.
+
 ## Package entry points
 
 Import individual modules through their ESM subpaths. Each subpath includes TypeScript declarations.

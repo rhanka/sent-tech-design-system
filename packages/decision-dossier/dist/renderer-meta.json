@@ -1,0 +1,14 @@
+{
+  "component": "DecisionDossier",
+  "moduleVersion": "2.0.0",
+  "dsVersions": {
+    "@sentropic/design-system-svelte": "0.77.0",
+    "@sentropic/design-system-themes": "0.23.3",
+    "@sentropic/diagram-canvas": "0.38.0",
+    "@sentropic/diagram-core": "0.24.0"
+  },
+  "scriptDigest": "b65ef366ff1ac382520ee0d5fefab5e9a4c14b97329ddd0add0edf098d5c54dc",
+  "styleDigest": "6671db7882b8810585b4a84bcfa383f557e51c304fd274dc8d0feca5b2b5db2e",
+  "interactionsDigest": "5e430becc19b496ba8b592345d41dde3c13609a5d0928f4fda0d1416fb9c48c1",
+  "interactionsSize": 1334137
+}

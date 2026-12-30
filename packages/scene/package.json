@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/scene",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "type": "module",
   "license": "Apache-2.0",
   "description": "A dependency-free WebGL2 engine for procedural 3D scenes and 2D overlays.",
@@ -53,6 +53,10 @@
     "./hazards": {
       "types": "./dist/hazards.d.ts",
       "import": "./dist/hazards.js"
+    },
+    "./lay": {
+      "types": "./dist/lay.d.ts",
+      "import": "./dist/lay.js"
     },
     "./loft": {
       "types": "./dist/loft.d.ts",
