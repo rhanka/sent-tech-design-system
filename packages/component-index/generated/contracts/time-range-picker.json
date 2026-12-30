@@ -1,7 +1,7 @@
 {
   "componentId": "time-range-picker",
   "contractSource": "derived",
-  "digest": "sha256:db6064e7d517062787f413cb1729ac5773baae84cb955b00554f5f7db81e4a30",
+  "digest": "sha256:af4ffd8b6272ef58182853f355ac2779e2e203dc844a99b049dba353cdbb4690",
   "entryDigest": "sha256:a2824ead59579d0902cc7f18495ec45dbed1c922383fa5f860382bcaa1442697",
   "format": "component-contract/v1",
   "frameworks": {
@@ -363,7 +363,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:3f9e0f546e1026af36f7dfa655241145bbf05a225ccfd5e32f9c2417c71062ad",
+        "declarationDigest": "sha256:b874e2f7f7ba89d27fee1e330fb2b8b32f53b553405cb5b7b6ae078ce98eb61e",
         "declarationPath": "packages/components-react/dist/TimeRangePicker.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TimeRangePickerProps",
@@ -754,7 +754,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:be0a3f823c67ceda9dce3e919b3af9307074752f201e4b150d09aeafdd44a52e",
+        "declarationDigest": "sha256:bf16cc13893a1fba2f9d0ef0fae968f03a10eb424cac13db361fb661e513a4e0",
         "declarationPath": "packages/components-vue/dist/TimeRangePicker.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TimeRangePickerProps",

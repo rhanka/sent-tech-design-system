@@ -1,7 +1,7 @@
 {
   "componentId": "timeline-chart",
   "contractSource": "derived",
-  "digest": "sha256:cdc95c4c87d13dfdf26ceb06316796d86e048c07714de34af05602c1bc93826b",
+  "digest": "sha256:263e128fc161ca5e93ce8da23a305ce522084e4e17d725d8dd1e4a796e31552b",
   "entryDigest": "sha256:28b12f6cf1949a9cb857ca066165e04fe251e9b1749e40bb03b7ff537c50befa",
   "format": "component-contract/v1",
   "frameworks": {
@@ -167,7 +167,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6fdecfae93faba94225c9e4cd755ca5622e5254fd6858e51f9cb4a5ced798768",
+        "declarationDigest": "sha256:a8dbc721ab0a2f0a0d7c287a5f9a309d5468325e29f4eb170819c8d69a8254c2",
         "declarationPath": "packages/components-react/dist/TimelineChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TimelineChartProps",
@@ -338,7 +338,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9afcc88828fa92f77b83fa4ac3715d6f44f219eae2addfeb29375399e6c59d50",
+        "declarationDigest": "sha256:0dde6d14b30f90a7156ef3214784b8d753e2b4f8f8e9c395ccec1474049dc323",
         "declarationPath": "packages/components-vue/dist/TimelineChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TimelineChartProps",
