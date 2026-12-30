@@ -1,7 +1,7 @@
 {
   "name": "@sentropic/design-system-theme-games",
   "version": "0.1.0",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "description": "Games theme values for house and teen in day and evening modes.",
   "type": "module",
   "publishConfig": {
