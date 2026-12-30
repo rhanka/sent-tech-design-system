@@ -310,6 +310,39 @@ describe('models', () => {
     expect(() => scene.still('ghost', bake, (r) => r.sphere(0, 0, 0, 1, GLASS))).toThrow('translucent');
   });
 
+  it('draws a model with the translucent shapes when asked, and with the opaque ones otherwise', () => {
+    const scene = new Scene(init);
+    scene.begin(camera);
+    scene.box(0, 0, 0, 1, 1, 1, RED);
+    scene.shadow(0, 0, 0, 1, 1);
+    scene.sphere(0, 1, 0, 1, GLASS);
+    scene.still('plain', bake, (r) => r.box(0, 0, 0, 1, 1, 1, RED));
+    scene.still('glass', bake, (r) => r.box(0, 0, 0, 1, 1, 1, RED), undefined, true);
+    const used = scene.batches.filter(({ count }) => count > 0).map(({ shape, translucent }) => [shape, translucent]);
+    expect(used).toEqual([
+      ['bevelBox', false], ['still', false], ['shadow', true], ['sphere', true], ['still', true],
+    ]);
+  });
+
+  it('makes the model again when the translucent flag changes, and not otherwise', () => {
+    const scene = new Scene(init);
+    let drawn = 0;
+    const draw = (r: Renderer3D) => {
+      drawn++;
+      r.box(0, 0, 0, 1, 1, 1, RED);
+    };
+    scene.begin(camera);
+    scene.still('cart', bake, draw);
+    scene.still('cart', bake, draw);
+    expect(drawn).toBe(1);
+    scene.still('cart', bake, draw, undefined, true);
+    expect(drawn).toBe(2);
+    expect(scene.dropped).toHaveLength(1); // the opaque model is dropped
+    scene.still('cart', bake, draw, undefined, true);
+    expect(drawn).toBe(2);
+    expect(scene.batches.find(({ model }) => model)!.translucent).toBe(true);
+  });
+
   it('shows a model where its group is, as many times as it is called, and draws it once', () => {
     const scene = new Scene(init);
     let drawn = 0;

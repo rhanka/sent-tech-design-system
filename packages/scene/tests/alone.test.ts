@@ -16,6 +16,13 @@ it('stands alone: no import from outside, no storage, no network, no style sheet
   }
 });
 
+it('no file of src outside testing.ts imports testing.js', () => {
+  for (const file of files) {
+    if (file === 'testing.ts') continue;
+    expect(importsOf(file), file).not.toContain('./testing.js');
+  }
+});
+
 /** All that comes with a file when it runs. */
 function behind(file: string, all = new Set<string>()): Set<string> {
   for (const name of importsOf(file, false)) {

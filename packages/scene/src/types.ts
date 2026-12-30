@@ -195,7 +195,8 @@ export interface Renderer3D {
   /**
    * A model that is drawn once by `draw`, with the calls of a frame on the renderer that it receives, then shown as one thing by one call.
    * `name` says which model, the same everywhere: call it in several groups to show it several times. Another `state` makes it again,
-   * which takes some milliseconds: for a thing that changes, not for one that moves. No translucent shape. `bake` is the function of bake.ts:
+   * which takes some milliseconds: for a thing that changes, not for one that moves. No translucent shape inside it. `translucent` draws
+   * the whole model with the translucent shapes, after the shadows. `bake` is the function of bake.ts:
    * the game brings it, so that the others do not pay for it.
    *
    * As soon as a frame has one of them, they are the only things that throw shadows, and the shadows are drawn once: they stay where they
@@ -203,7 +204,7 @@ export interface Renderer3D {
    * 100,000 triangles costs one call. What moves then needs `shadow`, which also draws where the real shadows are. The scenery is what is shown
    * outside any group: its own shadows are kept apart, and only those of the other models are drawn again.
    */
-  still(name: string, bake: Bake, draw: (renderer: Renderer3D) => void, state?: unknown): void;
+  still(name: string, bake: Bake, draw: (renderer: Renderer3D) => void, state?: unknown, translucent?: boolean): void;
   /**
    * What stays where it is without being a model outside any group: clouds, the light of the sun, a ground that has two states. A renderer that
    * keeps a still picture (fluid.ts) draws it there, once for each `state`, on another renderer; the others draw it at once, at each frame, on

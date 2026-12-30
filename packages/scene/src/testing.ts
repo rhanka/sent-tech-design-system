@@ -7,6 +7,8 @@ import type { Level } from './quality.js';
 import type { Mesh } from './shapes.js';
 import type { Renderer3D, Vec3 } from './types.js';
 
+export { BACK, LAY_FRAGMENT, LAY_VERTEX } from './lay.js';
+
 /** Greys: no colour of a site. */
 export const testTheme: SceneTheme = { dark: false, background: [0.95, 0.95, 0.95, 1], inverse: [0.15, 0.15, 0.15, 1], raised: [1, 1, 1, 1] };
 
