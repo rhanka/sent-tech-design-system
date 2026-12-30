@@ -1,3 +1,4 @@
+import { manhattanDistance, segmentDistance } from "../geometry.js";
 // Every link of a drawing that a layout did not route: the engine router first, then the rules a
 // router of the engine does not have yet. Boxes, borders and labels only: no type, no notation.
 //   1. a full-width strip (closed pool, folded lane) is met straight, in front of the other card;
@@ -189,7 +190,7 @@ export function routeLinks(input: LinkInput): LinkOutput {
       if (both > 12) sum += family ? 6 : 30;
       for (const [p, mine] of [[points[0]!, link.from], [points.at(-1)!, link.to]] as const) for (const [q, theirs] of [[route.points[0]!, other.from], [route.points.at(-1)!, other.to]] as const)
         if (mine === theirs) {
-          const distance = Math.hypot(p.x - q.x, p.y - q.y);
+          const distance = segmentDistance(p, q);
           // Crow's feet occupy distinct ports even for links from the same table.
           if (crowFeet && distance < 16) sum += 48;
           else if (!family && distance < 10) sum += 16;
@@ -197,13 +198,13 @@ export function routeLinks(input: LinkInput): LinkOutput {
       if (route.label && crosses(points, route.label.box, 1)) sum += 12;
     }
     const size = sizeOf(link);
-    if (size && !points.some((q, i) => { if (i === 0) return false; const p = points[i - 1]!; return Math.abs(p.x - q.x) + Math.abs(p.y - q.y) > (Math.abs(p.y - q.y) < 0.5 ? size.width : size.height) + 26; })) sum += 10;
+    if (size && !points.some((q, i) => { if (i === 0) return false; const p = points[i - 1]!; return manhattanDistance(p, q) > (Math.abs(p.y - q.y) < 0.5 ? size.width : size.height) + 26; })) sum += 10;
     // Plain shapes first: at most two turns, no tiny step.
     sum += Math.max(0, points.length - 4) * 5;
-    if (points.length > 2) points.forEach((q, i) => { if (i > 0 && Math.abs(q.x - points[i - 1]!.x) + Math.abs(q.y - points[i - 1]!.y) < 16) sum += 9; });
+    if (points.length > 2) points.forEach((q, i) => { if (i > 0 && manhattanDistance(q, points[i - 1]!) < 16) sum += 9; });
     // The middle of a side first.
     for (const [node, p] of [[a, points[0]!], [b, points.at(-1)!]] as const) { const { x, y, width, height } = node.rect, side = p.x <= x + 1 || p.x >= x + width - 1; sum += 3 * (side ? Math.abs(p.y - y - height / 2) / height : Math.abs(p.x - x - width / 2) / width); }
-    return sum + (points.length - 2) * 1.2 + points.reduce((length, q, i) => length + (i === 0 ? 0 : Math.abs(q.x - points[i - 1]!.x) + Math.abs(q.y - points[i - 1]!.y)), 0) / 2500;
+    return sum + (points.length - 2) * 1.2 + points.reduce((length, q, i) => length + (i === 0 ? 0 : manhattanDistance(q, points[i - 1]!)), 0) / 2500;
   };
   const shapes = (link: Link): Vec[][] => {
     const s = at.get(link.from)!, t = at.get(link.to)!, a = s.rect, b = t.rect, out: Vec[][] = [];
@@ -488,7 +489,7 @@ export function routeLinks(input: LinkInput): LinkOutput {
     let best = { cost: (size ? fault(id, box) : now) - 0.5, box };
     route.points.forEach((q, i) => {
       if (i === 0) return;
-      const p = route.points[i - 1]!, length = Math.hypot(q.x - p.x, q.y - p.y), upright = Math.abs(p.x - q.x) < 0.5, half = (upright ? box.height : box.width) / 2;
+      const p = route.points[i - 1]!, length = segmentDistance(q, p), upright = Math.abs(p.x - q.x) < 0.5, half = (upright ? box.height : box.width) / 2;
       let low = half + (i === 1 ? 12 : 6), high = length - half - (i === route.points.length - 1 ? 24 : 6);
       // Two end markers can leave a legal interval narrower than the search
       // step. Project their painted extents onto the segment before sampling.
@@ -518,7 +519,7 @@ export function routeLinks(input: LinkInput): LinkOutput {
     if (best.cost === Infinity || (input.contiguous && best.cost >= 10)) {
       route.points.forEach((q, i) => {
         if (!i) return;
-        const p = route.points[i - 1]!, count = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 4));
+        const p = route.points[i - 1]!, count = Math.max(1, Math.ceil(segmentDistance(q, p) / 4));
         for (const part of preferred(id, box, p, q, count)) {
           const seat = { ...box, x: p.x + (q.x - p.x) * part - box.width / 2, y: p.y + (q.y - p.y) * part - box.height / 2 };
           const cost = fault(id, seat) + Math.abs(part - 0.5);

@@ -1,4 +1,4 @@
-import { polylineIntersectsRect, rectsIntersect } from "../geometry.js";
+import { manhattanDistance, polylineIntersectsRect, rectsIntersect } from "../geometry.js";
 import type { LineMeasurer } from "../layout/measure.js";
 import type { LayoutOptions } from "../layout/types.js";
 import { placeArchitectureLabels } from "./architectureLabels.js";
@@ -50,7 +50,7 @@ export function archimateCaptions(
     const points = edges.find(edge => edge.occurrence === occurrence)!.points;
     const segments = points.slice(1).map((b, i) => {
       const a = points[i]!;
-      return { a, b, length: Math.abs(b.x - a.x) + Math.abs(b.y - a.y) };
+      return { a, b, length: manhattanDistance(b, a) };
     }).sort((a, b) => b.length - a.length);
     let box: Rect | undefined;
     // Slide along a segment before looking farther away from the line.

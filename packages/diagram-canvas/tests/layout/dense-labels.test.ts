@@ -247,7 +247,8 @@ function governanceInput(folded: boolean) {
     entities, relations, ports: {}, resources: {}, extensions: [] };
   return { document, registry: m3ProfileRegistry, bindings: shippedExecutorBindings,
     collapsed: folded ? governanceCards.map(card => occurrenceRef(`e.${card.id}`)) : [],
-    presentation: { contractPin: DIAGRAM_PRESENTATION_CONTRACT_PIN, categoryTokens: [], legends: {}, entities: forms },
+    presentation: { contractPin: DIAGRAM_PRESENTATION_CONTRACT_PIN, categoryTokens: [], legends: {}, entities: forms,
+      edgeLabelWrap: "legacy" as const },
     measureLines: cardLineMeasurer(sceneCardMeasure(defaultCardMeasure)) };
 }
 

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Atlas arrow labels</title>
+    <style>body { margin: 0; } @media (max-width: 480px) { main { margin-inline: 12px; } }</style>
+  </head>
+  <body data-st-theme="sent-tech">
+    <main></main>
+    <script type="module">
+      import { mount } from "svelte";
+      import { atlases } from "./atlas-label-fixtures.mjs";
+      import Host from "./atlas-label-host.svelte";
+      import "../../../themes/css/sent-tech.css";
+      import "../../../themes/css/base.css";
+
+      const { diagram } = atlases[new URLSearchParams(location.search).get("case")];
+      mount(Host, { target: document.querySelector("main"), props: { diagram } });
+    </script>
+  </body>
+</html>

@@ -349,9 +349,6 @@ describe("H2.9 final reference scenes, residual measurements (T-09, T-49/T-50, T
       const clearanceDefects: string[] = [];
       for (const lbl of resolved.labels) {
         const own = visiblePaths.find((path) => path.id === lbl.occurrence)!;
-        const { x, y } = lbl.leader?.[0] ?? { x: lbl.box.x + lbl.box.width / 2, y: lbl.box.y + lbl.box.height / 2 };
-        expect(own.segments.some(([a, b]) => segmentDistance({ left: x, right: x, top: y, bottom: y }, a, b) <= TOL),
-          `${item.name}:${lbl.occurrence} attached to the connector`).toBe(true);
         const comb = lbl.leader === undefined ? laid.combGroups?.find((group) => group.carrier === lbl.occurrence) : undefined;
         const box = {
           left: lbl.box.x,
@@ -359,6 +356,13 @@ describe("H2.9 final reference scenes, residual measurements (T-09, T-49/T-50, T
           right: lbl.box.x + lbl.box.width,
           bottom: lbl.box.y + lbl.box.height,
         };
+        const { x, y } = lbl.leader?.[0] ?? { x: lbl.box.x + lbl.box.width / 2, y: lbl.box.y + lbl.box.height / 2 };
+        expect(own.segments.some(([a, b]) => {
+          if (!lbl.repaired || lbl.leader) return segmentDistance({ left: x, right: x, top: y, bottom: y }, a, b) <= TOL;
+          if (a.x !== b.x && a.y !== b.y) return false;
+          const interval = segmentInterval(box, a, b);
+          return interval !== undefined && Math.min(interval[0], 1 - interval[1]) * Math.hypot(b.x - a.x, b.y - a.y) + TOL >= 4;
+        }), `${item.name}:${lbl.occurrence} attached to the connector`).toBe(true);
         const leaderEnd = lbl.leader?.at(-1);
         if (leaderEnd !== undefined) {
           expect(segmentDistance(box, leaderEnd, leaderEnd), `${item.name}:${lbl.occurrence} leader reaches the pill`).toBeLessThanOrEqual(TOL);

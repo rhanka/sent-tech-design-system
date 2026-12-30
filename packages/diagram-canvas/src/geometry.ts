@@ -26,6 +26,7 @@ import type { Rect, Vec2 } from "./transform.js";
 
 /** A rectangle with non-negative extents spanning the same area. */
 export function normaliseRect(rect: Rect): Rect {
+  if (rect.width >= 0 && rect.height >= 0) return rect;
   const x = rect.width < 0 ? rect.x + rect.width : rect.x;
   const y = rect.height < 0 ? rect.y + rect.height : rect.y;
   return { x, y, width: Math.abs(rect.width), height: Math.abs(rect.height) };
@@ -49,8 +50,10 @@ export function rectContainsPoint(rect: Rect, point: Vec2): boolean {
 
 /** Overlap of a positive area. Two rectangles that merely share an edge do NOT intersect. */
 export function rectsIntersect(left: Rect, right: Rect): boolean {
-  const a = normaliseRect(left);
-  const b = normaliseRect(right);
+  return normalizedOverlap(normaliseRect(left), normaliseRect(right));
+}
+
+export function normalizedOverlap(a: Rect, b: Rect): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }
 
@@ -92,12 +95,17 @@ export function rectFromPoints(points: readonly Vec2[]): Rect | undefined {
 
 /** Grown by `padding` on every side. A negative padding shrinks, possibly past zero extent. */
 export function expandRect(rect: Rect, padding: number): Rect {
-  const box = normaliseRect(rect);
+  return padRect(normaliseRect(rect), padding);
+}
+
+export function padRect(box: Rect, padding: number): Rect {
+  return { x: box.x - padding, y: box.y - padding, width: box.width + 2 * padding, height: box.height + 2 * padding };
+}
+
+export function clampToRect(point: Vec2, rect: Rect): Vec2 {
   return {
-    x: box.x - padding,
-    y: box.y - padding,
-    width: box.width + 2 * padding,
-    height: box.height + 2 * padding,
+    x: clamp(point.x, rect.x, rect.x + rect.width),
+    y: clamp(point.y, rect.y, rect.y + rect.height),
   };
 }
 
@@ -132,28 +140,54 @@ export function distanceToPolyline(point: Vec2, points: readonly Vec2[]): number
   return best;
 }
 
-/**
- * A polyline crosses a rectangle when any of its segments does. Endpoints inside
- * the rectangle count, which is why the vertex test comes first: a segment whose
- * both ends are inside crosses no edge and would otherwise be missed.
- */
-export function polylineIntersectsRect(points: readonly Vec2[], rect: Rect): boolean {
-  const box = normaliseRect(rect);
-  for (const point of points) if (rectContainsPoint(box, point)) return true;
-  for (let index = 1; index < points.length; index += 1) {
-    if (segmentIntersectsRect(points[index - 1]!, points[index]!, box)) return true;
-  }
-  return false;
+export function segmentBounds(a: Vec2, b: Vec2): Rect {
+  return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) };
 }
 
-function segmentIntersectsRect(from: Vec2, to: Vec2, box: Rect): boolean {
-  const corners: readonly [Vec2, Vec2][] = [
-    [{ x: box.x, y: box.y }, { x: box.x + box.width, y: box.y }],
-    [{ x: box.x + box.width, y: box.y }, { x: box.x + box.width, y: box.y + box.height }],
-    [{ x: box.x + box.width, y: box.y + box.height }, { x: box.x, y: box.y + box.height }],
-    [{ x: box.x, y: box.y + box.height }, { x: box.x, y: box.y }],
-  ];
-  for (const [edgeFrom, edgeTo] of corners) if (segmentsIntersect(from, to, edgeFrom, edgeTo)) return true;
+export function segmentDistance(a: Vec2, b: Vec2): number {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+export function manhattanDistance(a: Vec2, b: Vec2): number {
+  return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+}
+
+export function clamp(value: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(value, hi));
+}
+
+/** Length of the common interval, negative when the intervals are separate. */
+export function intervalOverlap(lo: number, hi: number, otherLo: number, otherHi: number): number {
+  return Math.min(hi, otherHi) - Math.max(lo, otherLo);
+}
+
+export function polylineLength(points: readonly Vec2[] = [], within?: Rect): number {
+  let length = 0;
+  for (let i = 1; i < points.length; i += 1) {
+    const a = points[i - 1]!, b = points[i]!;
+    const fraction = within === undefined ? 1 : Math.max(0, segmentRectFraction(a, b, within));
+    length += segmentDistance(a, b) * fraction;
+  }
+  return length;
+}
+
+/** Fraction of a segment in a normalized rectangle, or -1 if disjoint. */
+export function segmentRectFraction(a: Vec2, b: Vec2, box: Rect, padding = 0): number {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const left = box.x - a.x - padding, right = box.x + box.width + padding - a.x;
+  const top = box.y - a.y - padding, bottom = box.y + box.height + padding - a.y;
+  if ((!dx && (left > 0 || right < 0)) || (!dy && (top > 0 || bottom < 0))) return -1;
+  const low = Math.max(0, dx ? (dx > 0 ? left : right) / dx : 0, dy ? (dy > 0 ? top : bottom) / dy : 0);
+  const high = Math.min(1, dx ? (dx > 0 ? right : left) / dx : 1, dy ? (dy > 0 ? bottom : top) / dy : 1);
+  return high < low ? -1 : high - low;
+}
+
+export function polylineIntersectsRect(points: readonly Vec2[], rect: Rect, segmentPadding = 0): boolean {
+  const box = normaliseRect(rect);
+  if (points.length === 1) return rectContainsPoint(box, points[0]!);
+  for (let i = 1; i < points.length; i += 1) {
+    if (segmentRectFraction(points[i - 1]!, points[i]!, box, segmentPadding) >= 0) return true;
+  }
   return false;
 }
 
