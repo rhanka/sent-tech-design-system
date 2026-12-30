@@ -175,13 +175,18 @@ function open(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"]):
   }
   const kickerY = two && s.visual.shape === "box-3d" ? 29 : laid.icon ? laid.icon.y + g.icon / 2 + g.tabKicker * 0.35 : two ? 15 : 20;
   const typeLineCenter = kickerY - g.tabKicker * 0.35;
-  const titleY = (index: number) => (two ? (nested ? 45 : 37) : nested ? 60 : 45) + index * g.tabTitleLineHeight;
+  const preferredTitleY = two ? (nested ? 45 : 37) : nested ? 60 : 45;
+  // The icon follows the top face of a typed frame, which can lower the type
+  // baseline. Leave room for the type's descent and the title's ascent.
+  const titleY = laid.kicker
+    ? Math.max(preferredTitleY, kickerY + Math.ceil(g.tabKicker * 0.2 + g.tabTitle * 0.8))
+    : preferredTitleY;
   const at = laid.centered ? { x: w / 2, anchor: "middle" as const } : { x: laid.start + 12 };
   return {
     ...box, shapes, glyph: mark && icon(card, s.entity, s.visual.icon, mark.x, mark.y, g.icon, paint.icon), rules: [], outline: "rect", font: FONT,
     text: [
       { slot: "kicker", text: laid.kicker, ...at, y: kickerY, size: g.tabKicker, spacing: "0.5", fill: paint.icon },
-      ...laid.title.map((text: string, index: number): TextLine => ({ slot: "title", text, ...at, y: titleY(index), size: g.tabTitle, weight: 700, fill: paint.ink })),
+      ...laid.title.map((text: string, index: number): TextLine => ({ slot: "title", text, ...at, y: titleY + index * g.tabTitleLineHeight, size: g.tabTitle, weight: 700, fill: paint.ink })),
       ...extra,
     ],
     toggle: toggle && { ...foldToggleBox(w, 2 * typeLineCenter, archimateFoldSide(s.entity.type, input.foldSide)), kind: "button" },

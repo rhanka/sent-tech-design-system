@@ -33,3 +33,21 @@ it("keeps explicitly seated nested frames and their children apart when unfoldin
     }
   }
 });
+
+it("seats the open ArchiMate type above the title and keeps the full minus glyph", async () => {
+  for (const collapsed of [opening, unfolded]) {
+    const { root } = await planView(scene, { ...options, locale: "fr", title: "Nested cells", prefix: "cells-", collapsed });
+    const frames = root.children!.filter(shape => shape.attrs["data-container"] === "open");
+    expect(frames.length).toBeGreaterThan(0);
+    for (const frame of frames) {
+      const type = frame.children!.find(shape => shape.attrs["data-slot"] === "kicker")!;
+      const title = frame.children!.find(shape => shape.attrs["data-slot"] === "title")!;
+      expect(Number(title.attrs.y) - Number(title.attrs["font-size"]) * 0.8)
+        .toBeGreaterThanOrEqual(Number(type.attrs.y) + Number(type.attrs["font-size"]) * 0.2);
+      const button = frame.children!.find(shape => "data-fold-button" in shape.attrs)!;
+      const sign = button.children!.find(shape => shape.tag === "g")!;
+      expect(button.children!.find(shape => shape.tag === "rect")?.attrs.width).toBe(24);
+      expect(sign.children?.map(path => path.attrs.d)).toEqual(["M5 12h14"]);
+    }
+  }
+});
