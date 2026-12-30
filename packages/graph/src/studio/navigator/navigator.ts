@@ -279,15 +279,16 @@ export function createStudioNavigator<Capability>(initial: StudioNavigatorProps<
     const query = place.screen === "search" ? searchQuery(place) : tableQuery(place);
     const key = JSON.stringify([place.screen, query, after, pageSize]);
     const cached = pages.get(key) as Page<ObjectHead> | Page<Row> | undefined;
+    const pagePlace = place;
     function show(page: Page<ObjectHead> | Page<Row>) {
       pageIndex = index;
       const pagination = index ? { version, after: afters.slice(0, index) } : undefined;
       const prior = state.place;
-      const nextPlace = { ...place, pagination, scroll: prior.scroll };
+      const nextPlace = { ...pagePlace, pagination, scroll: prior.scroll };
       state = { ...state, place: nextPlace };
       if (nextPlace.screen === "search") accept({ screen: "search", place: nextPlace, page: page as Page<ObjectHead> });
       else accept({ screen: "table", place: nextPlace, page: page as Page<Row> });
-      if (place.pagination?.after.length !== pagination?.after.length) publishState();
+      if (pagePlace.pagination?.after.length !== pagination?.after.length) publishState();
     }
     if (cached) {
       requests.cancel(place.screen);

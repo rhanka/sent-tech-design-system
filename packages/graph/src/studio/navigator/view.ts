@@ -186,10 +186,11 @@ export function buildNavigatorView(model: ViewModel): NavigatorWidget[] {
   function searchResults(content: Extract<NavigatorContent, { screen: "search" }>): NavigatorWidget[] {
     const review = content.place.review === undefined ? undefined : config.toReview?.[content.place.review];
     const label = review ? text(review.label) : word("results");
-    return [title(label), ...path(label), ...(model.resultPending ? [] : [...resultCount(content.page), {
+    const results: NavigatorWidget[] = [...resultCount(content.page), {
       kind: "table", label, columns: [{ label: word("name") }, { label: word("type") }],
       rows: content.page.items.map(head => ({ cells: [[open(head)], identities(head)] })),
-    }, ...pages(content.page)])];
+    }, ...pages(content.page)];
+    return [title(label), ...path(label), ...(model.resultPending ? [] : results)];
   }
 
   function fieldValue(value: FieldValue | null): NavigatorWidget[] {
@@ -227,7 +228,7 @@ export function buildNavigatorView(model: ViewModel): NavigatorWidget[] {
             .map(id => ({ id, label: fieldLabel(id) }))],
       },
       ...(model.resultPending ? [] : [...resultCount(content.page), {
-        kind: "table", label, columns: [
+        kind: "table" as const, label, columns: [
           makeColumn("name", word("name")), ...columns.map(id => makeColumn(id, id === "state" ? word("state") : fieldLabel(id))),
         ],
         rows: content.page.items.map(row => ({

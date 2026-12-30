@@ -11173,7 +11173,7 @@
     },
     {
       "destination": "packages/graph/src/studio/navigator/navigator.ts",
-      "sha256": "94f92b479dbf4502d0435ca516772cda8cd77163ab6d378cfeed8ddd3dcd48b2",
+      "sha256": "92a7afacab7e22026a63e4d6d41825c7561e5e21f15179c398fc6f34e754b1f3",
       "status": "local-monorepo-authored"
     },
     {
@@ -11193,7 +11193,7 @@
     },
     {
       "destination": "packages/graph/src/studio/navigator/view.ts",
-      "sha256": "b7db099e662a061a0d3175d629defc12957585e08c3383bb48bfdef7fd44f82a",
+      "sha256": "ca4b65099f43137cf7ba2c47be7ebf2d2929c93decd38efd9010158e86e6302c",
       "status": "local-monorepo-authored"
     },
     {
