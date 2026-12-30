@@ -41669,7 +41669,7 @@ function EF(e, t) {
 		}, "svelte-132a8tl")}><span class="st-tooltip__trigger svelte-132a8tl">`), a?.(e), e.push("<!----></span> "), s ? e.push("<!--[-1-->") : (e.push("<!--[0-->"), e.push(`<span class="st-tooltip__content svelte-132a8tl" role="tooltip">${o(n)}</span>`)), e.push("<!--]--></span>");
 	});
 }
-var DF = JF, OF = (function(e) {
+var DF = qF, OF = (function(e) {
 	let t = e.length, n = 0, r = 0, i;
 	for (; r < t;) n++, i = e.charCodeAt(r++), i >= 55296 && i <= 56319 && r < t && (i = e.charCodeAt(r), (i & 64512) == 56320 && r++);
 	return n;
@@ -44373,62 +44373,8 @@ VF.evaluated = {
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-var HF = {
-	type: "object",
-	properties: {
-		id: { $ref: "#/$defs/id" },
-		kind: { const: "question" },
-		body: { $ref: "#/$defs/body" },
-		visuals: {
-			type: "array",
-			items: { $ref: "#/$defs/visual" },
-			minItems: 0,
-			maxItems: 8
-		},
-		question: {
-			type: "string",
-			minLength: 1,
-			pattern: "\\S",
-			"x-advice-maxLength": 240
-		},
-		shortTitle: {
-			type: "string",
-			minLength: 1,
-			pattern: "\\S",
-			"x-advice-maxLength": 100
-		},
-		proof: {
-			enum: ["claim-ok", "native-required"],
-			description: "Optional confirmation policy for a question."
-		},
-		options: {
-			type: "array",
-			items: { $ref: "#/$defs/option" },
-			minItems: 2,
-			maxItems: 4
-		},
-		recommendedOptionId: { $ref: "#/$defs/id" },
-		recommendation: {
-			type: "string",
-			minLength: 1,
-			pattern: "\\S",
-			description: "Explain the recommendation. The ID must identify an option in this question.",
-			"x-advice-maxLength": 1200
-		}
-	},
-	required: [
-		"id",
-		"kind",
-		"question",
-		"options",
-		"recommendedOptionId",
-		"recommendation"
-	],
-	unevaluatedProperties: !1,
-	description: "One decision."
-};
-function UF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = UF.evaluated;
+function HF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = HF.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.id === void 0) {
 			let e = {
@@ -44678,15 +44624,15 @@ function UF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return UF.errors = o, s === 0;
+	return HF.errors = o, s === 0;
 }
-UF.evaluated = {
+HF.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function WF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = WF.evaluated;
+function UF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = UF.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.id === void 0) {
 			let e = {
@@ -44936,32 +44882,19 @@ function WF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 				o === null ? o = [e] : o.push(e), s++;
 			}
 		}
-		if (e.proof !== void 0) {
-			let n = e.proof;
-			if (n !== "claim-ok" && n !== "native-required") {
-				let e = {
-					instancePath: t + "/proof",
-					schemaPath: "#/properties/proof/enum",
-					keyword: "enum",
-					params: { allowedValues: HF.properties.proof.enum },
-					message: "must be equal to one of the allowed values"
-				};
-				o === null ? o = [e] : o.push(e), s++;
-			}
+		if (e.askAgain !== void 0 && !0 !== e.askAgain) {
+			let e = {
+				instancePath: t + "/askAgain",
+				schemaPath: "#/properties/askAgain/const",
+				keyword: "const",
+				params: { allowedValue: !0 },
+				message: "must be equal to constant"
+			};
+			o === null ? o = [e] : o.push(e), s++;
 		}
 		if (e.options !== void 0) {
 			let n = e.options;
 			if (Array.isArray(n)) {
-				if (n.length > 4) {
-					let e = {
-						instancePath: t + "/options",
-						schemaPath: "#/properties/options/maxItems",
-						keyword: "maxItems",
-						params: { limit: 4 },
-						message: "must NOT have more than 4 items"
-					};
-					o === null ? o = [e] : o.push(e), s++;
-				}
 				if (n.length < 2) {
 					let e = {
 						instancePath: t + "/options",
@@ -44973,13 +44906,13 @@ function WF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					o === null ? o = [e] : o.push(e), s++;
 				}
 				let e = n.length;
-				for (let r = 0; r < e; r++) UF(n[r], {
+				for (let r = 0; r < e; r++) HF(n[r], {
 					instancePath: t + "/options/" + r,
 					parentData: n,
 					parentDataProperty: r,
 					rootData: i,
 					dynamicAnchors: a
-				}) || (o = o === null ? UF.errors : o.concat(UF.errors), s = o.length);
+				}) || (o = o === null ? HF.errors : o.concat(HF.errors), s = o.length);
 			} else {
 				let e = {
 					instancePath: t + "/options",
@@ -45059,7 +44992,7 @@ function WF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 				o === null ? o = [e] : o.push(e), s++;
 			}
 		}
-		for (let n in e) if (n !== "id" && n !== "kind" && n !== "body" && n !== "visuals" && n !== "question" && n !== "shortTitle" && n !== "proof" && n !== "options" && n !== "recommendedOptionId" && n !== "recommendation") {
+		for (let n in e) if (n !== "id" && n !== "kind" && n !== "body" && n !== "visuals" && n !== "question" && n !== "shortTitle" && n !== "askAgain" && n !== "options" && n !== "recommendedOptionId" && n !== "recommendation") {
 			let e = {
 				instancePath: t,
 				schemaPath: "#/unevaluatedProperties",
@@ -45079,15 +45012,15 @@ function WF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return WF.errors = o, s === 0;
+	return UF.errors = o, s === 0;
 }
-WF.evaluated = {
+UF.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function GF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = GF.evaluated;
+function WF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = WF.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.id === void 0) {
 			let e = {
@@ -45293,15 +45226,15 @@ function GF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return GF.errors = o, s === 0;
+	return WF.errors = o, s === 0;
 }
-GF.evaluated = {
+WF.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function KF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = KF.evaluated;
+function GF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = GF.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.ref === void 0) {
 			let e = {
@@ -45313,13 +45246,13 @@ function KF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 			};
 			o === null ? o = [e] : o.push(e), s++;
 		}
-		if (e.cursor === void 0) {
+		if (e.round === void 0) {
 			let e = {
 				instancePath: t,
 				schemaPath: "#/required",
 				keyword: "required",
-				params: { missingProperty: "cursor" },
-				message: "must have required property 'cursor'"
+				params: { missingProperty: "round" },
+				message: "must have required property 'round'"
 			};
 			o === null ? o = [e] : o.push(e), s++;
 		}
@@ -45387,12 +45320,12 @@ function KF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 				o === null ? o = [e] : o.push(e), s++;
 			}
 		}
-		if (e.cursor !== void 0) {
-			let n = e.cursor;
+		if (e.round !== void 0) {
+			let n = e.round;
 			if (typeof n == "string") {
 				if (OF(n) > 96) {
 					let e = {
-						instancePath: t + "/cursor",
+						instancePath: t + "/round",
 						schemaPath: "#/$defs/id/maxLength",
 						keyword: "maxLength",
 						params: { limit: 96 },
@@ -45402,7 +45335,7 @@ function KF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 				}
 				if (!kF.test(n)) {
 					let e = {
-						instancePath: t + "/cursor",
+						instancePath: t + "/round",
 						schemaPath: "#/$defs/id/pattern",
 						keyword: "pattern",
 						params: { pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]*$" },
@@ -45412,7 +45345,7 @@ function KF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 				}
 			} else {
 				let e = {
-					instancePath: t + "/cursor",
+					instancePath: t + "/round",
 					schemaPath: "#/$defs/id/type",
 					keyword: "type",
 					params: { type: "string" },
@@ -45519,13 +45452,13 @@ function KF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					o === null ? o = [e] : o.push(e), s++;
 				}
 				let e = n.length;
-				for (let r = 0; r < e; r++) WF(n[r], {
+				for (let r = 0; r < e; r++) UF(n[r], {
 					instancePath: t + "/questions/" + r,
 					parentData: n,
 					parentDataProperty: r,
 					rootData: i,
 					dynamicAnchors: a
-				}) || (o = o === null ? WF.errors : o.concat(WF.errors), s = o.length);
+				}) || (o = o === null ? UF.errors : o.concat(UF.errors), s = o.length);
 			} else {
 				let e = {
 					instancePath: t + "/questions",
@@ -45561,13 +45494,13 @@ function KF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					o === null ? o = [e] : o.push(e), s++;
 				}
 				let e = n.length;
-				for (let r = 0; r < e; r++) GF(n[r], {
+				for (let r = 0; r < e; r++) WF(n[r], {
 					instancePath: t + "/annexes/" + r,
 					parentData: n,
 					parentDataProperty: r,
 					rootData: i,
 					dynamicAnchors: a
-				}) || (o = o === null ? GF.errors : o.concat(GF.errors), s = o.length);
+				}) || (o = o === null ? WF.errors : o.concat(WF.errors), s = o.length);
 			} else {
 				let e = {
 					instancePath: t + "/annexes",
@@ -45579,7 +45512,7 @@ function KF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 				o === null ? o = [e] : o.push(e), s++;
 			}
 		}
-		for (let n in e) if (n !== "ref" && n !== "cursor" && n !== "title" && n !== "subject" && n !== "context" && n !== "questions" && n !== "annexes") {
+		for (let n in e) if (n !== "ref" && n !== "round" && n !== "title" && n !== "subject" && n !== "context" && n !== "questions" && n !== "annexes") {
 			let e = {
 				instancePath: t,
 				schemaPath: "#/unevaluatedProperties",
@@ -45599,15 +45532,15 @@ function KF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return KF.errors = o, s === 0;
+	return GF.errors = o, s === 0;
 }
-KF.evaluated = {
+GF.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function qF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = qF.evaluated;
+function KF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = KF.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.component === void 0) {
 			let e = {
@@ -45659,13 +45592,13 @@ function qF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 			};
 			o === null ? o = [e] : o.push(e), s++;
 		}
-		e.document !== void 0 && (KF(e.document, {
+		e.document !== void 0 && (GF(e.document, {
 			instancePath: t + "/document",
 			parentData: e,
 			parentDataProperty: "document",
 			rootData: i,
 			dynamicAnchors: a
-		}) || (o = o === null ? KF.errors : o.concat(KF.errors), s = o.length));
+		}) || (o = o === null ? GF.errors : o.concat(GF.errors), s = o.length));
 		for (let n in e) if (n !== "component" && n !== "id" && n !== "document") {
 			let e = {
 				instancePath: t,
@@ -45686,15 +45619,15 @@ function qF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return qF.errors = o, s === 0;
+	return KF.errors = o, s === 0;
 }
-qF.evaluated = {
+KF.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function JF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = JF.evaluated;
+function qF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = qF.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.contract === void 0) {
 			let e = {
@@ -45746,13 +45679,13 @@ function JF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 			};
 			o === null ? o = [e] : o.push(e), s++;
 		}
-		e.root !== void 0 && (qF(e.root, {
+		e.root !== void 0 && (KF(e.root, {
 			instancePath: t + "/root",
 			parentData: e,
 			parentDataProperty: "root",
 			rootData: i,
 			dynamicAnchors: a
-		}) || (o = o === null ? qF.errors : o.concat(qF.errors), s = o.length));
+		}) || (o = o === null ? KF.errors : o.concat(KF.errors), s = o.length));
 		for (let n in e) if (n !== "catalogId" && n !== "contract" && n !== "mode" && n !== "root") {
 			let e = {
 				instancePath: t,
@@ -45773,14 +45706,14 @@ function JF(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return JF.errors = o, s === 0;
+	return qF.errors = o, s === 0;
 }
-JF.evaluated = {
+qF.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 }, new TextEncoder();
-function YF(e, t = "en") {
+function JF(e, t = "en") {
 	function n(e, t) {
 		return Object.assign(/* @__PURE__ */ Error(`Supply the document from a checked contract 2.0 envelope (envelope.root.document). ${t}`), {
 			code: "invalid-dossier-document",
@@ -45823,17 +45756,17 @@ function YF(e, t = "en") {
 	for (let [t, n] of (e.annexes ?? []).entries()) o(n, n.title, s + "/annexes/" + t);
 	return r;
 }
-function XF(e, t) {
+function YF(e, t) {
 	e.component((e) => {
 		let { id: n, visual: r } = t, i = B("dossier-figures"), a = de(() => i()?.get(n ?? r.id) ?? " ");
 		e.push(`<div class="dossier-drawing-island">${re(a())}</div>`);
 	});
 }
-function ZF(e, t) {
+function XF(e, t) {
 	e.component((e) => {
 		let { dossier: n, locale: r, readOnly: i = !1, figures: a } = t, o = de(() => r === "fr");
 		V("dossier-figures", () => a);
-		let s = { DrawingIsland: XF }, c = { diagram: XF };
+		let s = { DrawingIsland: YF }, c = { diagram: YF };
 		function l(e) {
 			if (e.kind === "diagram") return e;
 			let { component: t, id: n, caption: r, data: i } = e;
@@ -45858,16 +45791,19 @@ function ZF(e, t) {
 				visuals: t?.map(l)
 			};
 		}
-		let d = de(() => ({
-			...n,
-			cursor: n.round,
-			context: u(n.context),
-			questions: n.questions.map((e) => ({
-				...u(e),
-				options: e.options.map(u)
-			})),
-			annexes: n.annexes?.map(u)
-		})), f = (e, t) => "dossier-block-" + (e === "context" ? n.context.id : t), m = de(() => new Map(YF(n, r).map((e) => ["dossier-block-" + e.id, e])));
+		let d = de(() => {
+			let { round: e, context: t, questions: r, annexes: i, ...a } = n;
+			return {
+				...a,
+				cursor: e,
+				context: u(t),
+				questions: r.map((e) => ({
+					...u(e),
+					options: e.options.map(u)
+				})),
+				annexes: i?.map(u)
+			};
+		}), f = (e, t) => "dossier-block-" + (e === "context" ? n.context.id : t), m = de(() => new Map(JF(n, r).map((e) => ["dossier-block-" + e.id, e])));
 		function h(e) {
 			let t = m().get(e);
 			return t && {
@@ -45931,7 +45867,7 @@ function ZF(e, t) {
 	});
 }
 eg(), lF(), pp(), sF(), zP(), Qj(), cM(), pM(), yM(), nM(), EM(), IM(), VM(), QM(), sN(), RN(), mP(), FP();
-var QF = {
+var ZF = {
 	sequence: Yj,
 	class: sM,
 	tree: fM,
@@ -45941,13 +45877,13 @@ var QF = {
 	architecture: ZM,
 	erd: tM
 };
-function $F({ scene: e, editing: t, layout: n, notation: r }) {
-	if (t?.enabled && tI(e, t.binding, n, r)) return t;
+function QF({ scene: e, editing: t, layout: n, notation: r }) {
+	if (t?.enabled && eI(e, t.binding, n, r)) return t;
 }
-function eI(e, t) {
+function $F(e, t) {
 	return t === "bpmn" || typeof e == "string" || "positions" in e || "document" in e && e.document.profileRefs.some((e) => e.startsWith("bpmn@"));
 }
-function tI(e, t, n, r) {
+function eI(e, t, n, r) {
 	if (typeof e == "string" || "positions" in e || !("document" in e) || !e.view || !e.authored) return !1;
 	let i = t.project, a = e.view, o = t.profile === "generic@2" ? "atlas" : t.profile === "archimate@2" ? "archimate" : void 0;
 	if (!o || r && r !== o || n && n !== "architecture" || i.profile !== t.profile || i.document.profileRefs.length !== 1 || i.document.profileRefs[0] !== t.profile || i.projectId !== t.projectId || t.documentId !== i.document.documentId || a.semanticDocumentId !== t.documentId || i.document !== e.document || t.activeViewId !== a.viewId || i.views[a.viewId] !== a || e.authored.placement !== i.placements[a.viewId] || e.authored.presentation !== (i.presentations[a.viewId] ?? a.presentation.diagram) || t.coverage !== "complete" && t.coverage !== "local-only" || !t.allowedActions.some((e) => [
@@ -45969,14 +45905,14 @@ function tI(e, t, n, r) {
 	for (let e of Object.values(a.relationOccurrences)) if (!i.document.relations[e.relation] || e.endpoints.some((e) => e.semanticTarget || !(a.entityOccurrences[e.occurrence] || a.portOccurrences[e.occurrence]))) return !1;
 	return !0;
 }
-var nI = /* @__PURE__ */ new Map([
+var tI = /* @__PURE__ */ new Map([
 	["+", "in"],
 	["=", "in"],
 	["-", "out"],
 	["0", "fit"],
 	["1", "actual"]
 ]);
-function rI(e, t) {
+function nI(e, t) {
 	let n = e.diagrams.length > 1 ? {
 		label: t.diagram,
 		index: e.diagramIndex,
@@ -46006,11 +45942,11 @@ function rI(e, t) {
 		} }
 	};
 }
-function iI(e, t, n, r = !1, i = !0) {
+function rI(e, t, n, r = !1, i = !0) {
 	let { graph: a, selected: o, labels: s, file: c, opening: l, id: u, finish: d, stack: f } = fj(e, t);
 	if (r) {
 		let e = s.members(a.cards.filter((e) => !e.junctionFor).length) + " · " + s.links(a.links.length);
-		return iI({
+		return rI({
 			cards: [{
 				id: "summary",
 				type: "node",
@@ -46025,7 +45961,7 @@ function iI(e, t, n, r = !1, i = !0) {
 			collapsed: []
 		});
 	}
-	let p = d(f ? ZN(a, f) : o === "bpmn" ? rN(t.bpmn, s.openCall) : o === "archimate" ? CP(s) : o === "simple" ? LN : pP, t.portraitLayout ?? (f ? cF : u === "file" ? LP(c.positions, l) : u === "timeline" ? hM(s) : QF[u]), i), m = new Map(a.cards.filter((e) => !e.attach && !e.junctionFor).map((e) => [e.id, e.title || s.gateway(e.type) || e.id])), h = p.root.children?.map((e) => {
+	let p = d(f ? ZN(a, f) : o === "bpmn" ? rN(t.bpmn, s.openCall) : o === "archimate" ? CP(s) : o === "simple" ? LN : pP, t.portraitLayout ?? (f ? cF : u === "file" ? LP(c.positions, l) : u === "timeline" ? hM(s) : ZF[u]), i), m = new Map(a.cards.filter((e) => !e.attach && !e.junctionFor).map((e) => [e.id, e.title || s.gateway(e.type) || e.id])), h = p.root.children?.map((e) => {
 		let t = e.attrs["data-card"];
 		return typeof t != "string" || !m.has(t) ? e : {
 			...e,
@@ -46050,7 +45986,7 @@ function iI(e, t, n, r = !1, i = !0) {
 		}
 	};
 }
-var aI = class {
+var iI = class {
 	invalidate;
 	current;
 	pageRoot;
@@ -46088,7 +46024,7 @@ var aI = class {
 			this.pending = void 0, this.invalidate();
 			return;
 		}
-		let n = this.current, r = n && $F(n.props);
+		let n = this.current, r = n && QF(n.props);
 		if (!n?.plan || n.error || !r) return;
 		this.pending = n, this.notice = void 0, this.invalidate();
 		let i = () => this.pending === n || !!a && this.tools === a, a, o;
@@ -46133,7 +46069,7 @@ var aI = class {
 	render(e) {
 		let t = { ...e };
 		t.locale === void 0 && this.pageLanguage !== void 0 && (t.locale = this.pageLanguage);
-		let n = tp(t.locale, t.labels), r = t.title ?? n.viewport, i = this.current?.props, a = $F(t), o = this.tools?.matches(t) ? this.tools : void 0, s = !!i && (i.scene === t.scene || t.scene === this.echo || !!o), c = s && i.layout === t.layout && i.notation === t.notation ? this.placement : void 0;
+		let n = tp(t.locale, t.labels), r = t.title ?? n.viewport, i = this.current?.props, a = QF(t), o = this.tools?.matches(t) ? this.tools : void 0, s = !!i && (i.scene === t.scene || t.scene === this.echo || !!o), c = s && i.layout === t.layout && i.notation === t.notation ? this.placement : void 0;
 		try {
 			let e = s ? this.current?.file : void 0, i = s ? this.diagramIndex : void 0, l = o?.scene ?? this.savedFor(t)?.scene ?? (e && (i === void 0 || i === e.diagramIndex) ? e : typeof t.scene == "string" ? nF(t.scene, i) : "positions" in t.scene && i !== void 0 ? nF(t.scene.xml, i) : t.scene), u = o?.collapsed ?? t.collapsed ?? (s && t.scene !== this.echo ? this.folds : void 0) ?? ("closed" in l ? l.closed : void 0) ?? [], d = {
 				...t,
@@ -46141,7 +46077,7 @@ var aI = class {
 				title: r,
 				collapsed: u,
 				...c && { layout: c }
-			}, f = o ? o.selection : t.selected === void 0 && s ? this.selected : t.selected, p = "document" in l && l.authored, m = o?.summary ?? (s && t.scene !== this.echo ? this.summary : !!p && !!p.summary), h = iI(p && !!p.summary !== m ? {
+			}, f = o ? o.selection : t.selected === void 0 && s ? this.selected : t.selected, p = "document" in l && l.authored, m = o?.summary ?? (s && t.scene !== this.echo ? this.summary : !!p && !!p.summary), h = rI(p && !!p.summary !== m ? {
 				...l,
 				authored: {
 					...p,
@@ -46184,7 +46120,7 @@ var aI = class {
 				controls: g,
 				collapsed: u,
 				summary: m,
-				..."positions" in l && rI(l, n)
+				..."positions" in l && nI(l, n)
 			}, b = t.locale?.toLowerCase().startsWith("fr");
 			if (a) {
 				let e = !!this.pending && this.pending.props.scene === t.scene;
@@ -46193,7 +46129,7 @@ var aI = class {
 					loading: e,
 					camera: _
 				}, o ? y.panel = o.panel(h) : e ? y.notice = b ? "Chargement de l’éditeur…" : "Loading editor…" : s && this.notice && (y.notice = this.notice);
-			} else t.editing && (y.notice = eI(t.scene, t.notation) || t.editing.binding.profile.startsWith("bpmn@") ? Qf(t.locale) : !t.editing.enabled || !t.editing.binding.allowedActions.length ? b ? "Lecture seule. Vous n’avez pas l’autorisation de modifier ce dessin." : "Read only. You do not have permission to edit this drawing." : b ? "Lecture seule. Ouvrez la vue et le projet correspondants." : "Read only. Open the matching project and view.");
+			} else t.editing && (y.notice = $F(t.scene, t.notation) || t.editing.binding.profile.startsWith("bpmn@") ? Qf(t.locale) : !t.editing.enabled || !t.editing.binding.allowedActions.length ? b ? "Lecture seule. Vous n’avez pas l’autorisation de modifier ce dessin." : "Read only. You do not have permission to edit this drawing." : b ? "Lecture seule. Ouvrez la vue et le projet correspondants." : "Read only. Open the matching project and view.");
 			return y;
 		} catch (e) {
 			if (e instanceof dj) return {
@@ -46288,7 +46224,7 @@ var aI = class {
 		if (!i?.plan || i.error || !r && this.moved) return;
 		if (this.tools?.activate(t, n, r)) return n.preventDefault();
 		if (r && r !== "Enter" && r !== " ") {
-			let t = nI.get(r);
+			let t = tI.get(r);
 			t ? (n.preventDefault(), this.command(e, t)) : [
 				"ArrowLeft",
 				"ArrowRight",
@@ -46339,7 +46275,7 @@ var aI = class {
 	}
 };
 vp(), QM(), Kj();
-var oI = _p.routeSpacing, sI = {
+var aI = _p.routeSpacing, oI = {
 	...ZM,
 	place(e) {
 		let { graph: t } = e;
@@ -46393,12 +46329,12 @@ var oI = _p.routeSpacing, sI = {
 		}, s = (t) => {
 			let i = o(n.children(t.id)), a = e.frame(t.id, "top");
 			r.set(t.id, "top");
-			let s = Math.max(i.width + 2 * oI + a.left, a.least), c = a.left + (s - a.left - i.width) / 2;
+			let s = Math.max(i.width + 2 * aI + a.left, a.least), c = a.left + (s - a.left - i.width) / 2;
 			return {
 				width: s,
-				height: a.top + i.height + 2 * oI + a.bottom,
+				height: a.top + i.height + 2 * aI + a.bottom,
 				spansRow: i.spansRow,
-				boxes: new Map([...i.boxes].map(([e, t]) => [e, Gj(t, c, a.top + oI)]))
+				boxes: new Map([...i.boxes].map(([e, t]) => [e, Gj(t, c, a.top + aI)]))
 			};
 		};
 		return {
@@ -46409,11 +46345,11 @@ var oI = _p.routeSpacing, sI = {
 	}
 };
 df();
-var cI = 24, lI = .5;
-function uI(e, t) {
-	return t.x >= e.x - lI && t.y >= e.y - lI && t.x + t.width <= e.x + e.width + lI && t.y + t.height <= e.y + e.height + lI;
+var sI = 24, cI = .5;
+function lI(e, t) {
+	return t.x >= e.x - cI && t.y >= e.y - cI && t.x + t.width <= e.x + e.width + cI && t.y + t.height <= e.y + e.height + cI;
 }
-function dI(e, t) {
+function uI(e, t) {
 	if (t.length < 2) return Infinity;
 	if (uf(t, e)) return 0;
 	let n = e.x + e.width, r = e.y + e.height, i = [
@@ -46436,35 +46372,35 @@ function dI(e, t) {
 	];
 	return Math.min(...i.map((e) => tf(e, t)), ...t.map(({ x: t, y: i }) => Math.hypot(Math.max(e.x - t, t - n, 0), Math.max(e.y - i, i - r, 0))));
 }
-function fI(e) {
+function dI(e) {
 	let t = [...new Set(e.flatMap((e) => [e.y, e.y + e.height]))].sort((e, t) => e - t), n = [...e].sort((e, t) => e.x + e.width - t.x - t.width), r = 0;
 	for (let e = 1; e < t.length; e++) {
 		let i = (t[e] + t[e - 1]) / 2, a = -Infinity, o = 0;
-		for (let e of n) i <= e.y + lI || i >= e.y + e.height - lI || e.x < a - lI || (a = e.x + e.width, o++);
+		for (let e of n) i <= e.y + cI || i >= e.y + e.height - cI || e.x < a - cI || (a = e.x + e.width, o++);
 		r = Math.max(r, o);
 	}
 	return r;
 }
-function pI(e, t, n, r, { inline: i = !1, portrait: a = !1 } = {}) {
+function fI(e, t, n, r, { inline: i = !1, portrait: a = !1 } = {}) {
 	let o = [], s = new Map(t.filter((e) => e.frame).map((e) => [e.id, e.box]));
 	for (let e of t) {
 		let t = s.get(e.parent);
-		t && !uI(t, e.box) && o.push(`${e.frame ? "zone" : "card"}-outside-zone: ${e.id} leaves ${e.parent}`);
+		t && !lI(t, e.box) && o.push(`${e.frame ? "zone" : "card"}-outside-zone: ${e.id} leaves ${e.parent}`);
 	}
 	if (a) {
-		let e = t.filter((e) => e.card).map((e) => e.box), n = fI(e);
+		let e = t.filter((e) => e.card).map((e) => e.box), n = dI(e);
 		e.length > 1 && n !== 2 && o.push(`portrait-columns: expected two cards across, found ${n}`);
 	}
 	let c = new Map(n.map((e) => [e.id, e.points]));
 	for (let { id: t, box: n, leader: a } of r) {
-		if (uI(e, n) || o.push(`label-outside-drawing: ${t}`), a?.length >= 2 && !i) continue;
-		let r = dI(n, c.get(t) ?? []);
-		r > (i ? lI : cI) && o.push(`label-detached: ${t} is ${r.toFixed(1)} units from its line`);
+		if (lI(e, n) || o.push(`label-outside-drawing: ${t}`), a?.length >= 2 && !i) continue;
+		let r = uI(n, c.get(t) ?? []);
+		r > (i ? cI : sI) && o.push(`label-detached: ${t} is ${r.toFixed(1)} units from its line`);
 	}
 	return o;
 }
 mg(), Ap();
-function mI(e, t) {
+function pI(e, t) {
 	let { phoneScene: n, ...r } = e.kind === "diagram" ? e : e.data;
 	return t === "wide" ? r : {
 		...r,
@@ -46473,10 +46409,10 @@ function mI(e, t) {
 		autoPortrait: !n
 	};
 }
-function hI(e, t, n) {
+function mI(e, t, n) {
 	return e.kind === "diagram" ? t.every((e) => n.includes(e)) : n.some((e) => t.includes(e));
 }
-function gI(e, t = 0) {
+function hI(e, t = 0) {
 	let [n, r, i, a] = /^<svg[^>]+viewBox="([^"]+)"/.exec(e)[1].split(/\s+/).map(Number);
 	return {
 		x: n - t,
@@ -46485,9 +46421,9 @@ function gI(e, t = 0) {
 		height: a
 	};
 }
-function _I(e, t, n, { collapsed: r, selected: i } = {}) {
+function gI(e, t, n, { collapsed: r, selected: i } = {}) {
 	if (e.kind !== "diagram") {
-		let { controls: a, plan: o, error: s, collapsed: c } = new aI(() => {}).render({
+		let { controls: a, plan: o, error: s, collapsed: c } = new iI(() => {}).render({
 			scene: e.scene,
 			layout: e.layout,
 			notation: e.notation,
@@ -46496,7 +46432,7 @@ function _I(e, t, n, { collapsed: r, selected: i } = {}) {
 			locale: n,
 			collapsed: r,
 			selected: i,
-			portraitLayout: e.portrait ? sI : void 0
+			portraitLayout: e.portrait ? oI : void 0
 		});
 		if (!o) throw Error(s);
 		let { "aria-label": l, ...u } = o.root.attrs, d = jj({ root: {
@@ -46514,7 +46450,7 @@ function _I(e, t, n, { collapsed: r, selected: i } = {}) {
 			svg: d,
 			legend: f,
 			controls: a,
-			problems: pI(gI(d), p.map((e) => ({
+			problems: fI(hI(d), p.map((e) => ({
 				id: e.id,
 				box: e.rect,
 				parent: e.parents[0],
@@ -46528,7 +46464,7 @@ function _I(e, t, n, { collapsed: r, selected: i } = {}) {
 			collapsed: c
 		};
 	}
-	let a = vI(e, t, n, r);
+	let a = _I(e, t, n, r);
 	if (!e.scene.profileRefs.includes("archimate@2") || !a.problems.length) return a;
 	for (let i of [
 		1.5,
@@ -46536,12 +46472,12 @@ function _I(e, t, n, { collapsed: r, selected: i } = {}) {
 		3,
 		4
 	]) try {
-		let a = vI(e, t, n, r, 72 * i);
+		let a = _I(e, t, n, r, 72 * i);
 		if (!a.problems.length) return a;
 	} catch {}
 	return a;
 }
-function vI(e, t, n, r, i) {
+function _I(e, t, n, r, i) {
 	let { containers: a, collapsed: o, ...s } = gF(e), c = r ?? o, l = e.portrait && (e.autoPortrait || s.hints?.composition === void 0), u = s.document.profileRefs.includes("archimate@2"), d = e.portrait && u, f = s.presentation.relations, p = d && f ? {
 		...s.presentation,
 		relations: Object.fromEntries(Object.entries(f).map(([e, t]) => [e, {
@@ -46569,7 +46505,7 @@ function vI(e, t, n, r, i) {
 	}, {
 		title: e.title,
 		onComponentLayout: (e, t) => m.set(e.occurrence, t.box)
-	}), v = new Map(g.nodes.map((e) => [e.occurrence, e.kind])), y = h.replace(/ role="img" aria-label="[^"]*"/, " role=\"group\"").replace(/^(<svg[^>]*>)<title>[^<]*<\/title>/, "$1").replace(/(data-toggle="true" data-collapsed="(true|false)"[^>]+) aria-hidden="true">/g, (e, t, n) => t + " role=\"button\" tabindex=\"0\" aria-expanded=\"" + (n === "false") + "\">").replace(/<g data-scene-occurrence="([^"]+)"/g, (e, t) => v.has(t) ? e + ` data-scene-kind="${v.get(t)}"` : e).replace(/\b(id="|url\(#)(scene-arrow[\w-]*|scene-connector-mask)(?=["\)])/g, (e, n, r) => n + t + "-" + r), b = (l ? 390 : s.targetWidth) <= 390 ? Math.max(0, -(g.bounds?.x ?? 0)) : 0, x = s.metrics?.edgeCornerRadius ?? 16, S = pI(gI(y, b), g.nodes.map((e) => {
+	}), v = new Map(g.nodes.map((e) => [e.occurrence, e.kind])), y = h.replace(/ role="img" aria-label="[^"]*"/, " role=\"group\"").replace(/^(<svg[^>]*>)<title>[^<]*<\/title>/, "$1").replace(/(data-toggle="true" data-collapsed="(true|false)"[^>]+) aria-hidden="true">/g, (e, t, n) => t + " role=\"button\" tabindex=\"0\" aria-expanded=\"" + (n === "false") + "\">").replace(/<g data-scene-occurrence="([^"]+)"/g, (e, t) => v.has(t) ? e + ` data-scene-kind="${v.get(t)}"` : e).replace(/\b(id="|url\(#)(scene-arrow[\w-]*|scene-connector-mask)(?=["\)])/g, (e, n, r) => n + t + "-" + r), b = (l ? 390 : s.targetWidth) <= 390 ? Math.max(0, -(g.bounds?.x ?? 0)) : 0, x = s.metrics?.edgeCornerRadius ?? 16, S = fI(hI(y, b), g.nodes.map((e) => {
 		let t = e.occurrence, n = _.view.entityOccurrences[t], r = _.view.groups[n?.group]?.occurrence, i = m.get(t);
 		return {
 			id: t,
@@ -46592,7 +46528,7 @@ function vI(e, t, n, r, i) {
 	})), {
 		inline: d,
 		portrait: e.portrait && r === void 0
-	}), C = n === "fr", w = hI(e, a, c), T = (e, t, n, r) => ({
+	}), C = n === "fr", w = mI(e, a, c), T = (e, t, n, r) => ({
 		action: e,
 		label: C ? n : t,
 		text: r ?? (C ? n : t)
@@ -46611,7 +46547,7 @@ function vI(e, t, n, r, i) {
 		]
 	};
 }
-function yI(e) {
+function vI(e) {
 	if (e.profileRefs.includes("erd@1")) return JE("erd").renderErdTable(e);
 	if (e.profileRefs.includes("process@1")) return JE("process").renderProcessTable(e);
 	if (e.profileRefs.includes("dataflow@1")) return JE("process").renderDataFlowTable(e);
@@ -46622,7 +46558,7 @@ function yI(e) {
 	}
 	return "";
 }
-function bI(e, t) {
+function yI(e, t) {
 	e.component((e) => {
 		let { visual: n, locale: r, variants: i } = t, a = de(() => r === "fr"), s = de(() => a() ? "Plein écran" : "Full screen"), c = {
 			out: "zoom-out",
@@ -46644,7 +46580,7 @@ function bI(e, t) {
 							variant: "secondary",
 							"data-drawing-action": n,
 							"aria-label": r,
-							"data-expand": n === "fold" && hI(i, d.containers, d.collapsed) ? "" : void 0,
+							"data-expand": n === "fold" && mI(i, d.containers, d.collapsed) ? "" : void 0,
 							children: (e) => {
 								n === "fold" ? (e.push("<!--[0-->"), lr(e, {
 									name: "fold-vertical",
@@ -46683,12 +46619,12 @@ function bI(e, t) {
 					e.push(`<!---->${o(a() ? "Explorer les étapes" : "Explore steps")}`);
 				},
 				$$slots: { default: !0 }
-			})) : e.push("<!--[-1-->"), e.push(`<!--]--> <div class="st-diagramView-stage" role="region" tabindex="0"${p("aria-label", n.kind === "diagram" || n.caption === i.title ? a() ? "Schéma interactif" : "Interactive diagram" : i.title)}>${re(d.svg)}</div> <p hidden="" role="status" data-drawing-error="">${o(a() ? "Ce pliage rend le schéma illisible." : "This fold would make the diagram unreadable.")}</p> `), d.legend ? (e.push("<!--[0-->"), e.push(`<details class="st-diagramView-legend" open=""><summary>${o(d.legend.title)}</summary> ${re(d.legend.svg)}</details>`)) : e.push("<!--[-1-->"), e.push("<!--]--> "), i.notation === "atlas" ? (e.push("<!--[0-->"), e.push(`<div data-drawing-neighbours=""${p("aria-label", a() ? "Navigation entre les lieux" : "Navigate between places")}><p aria-live="polite">${o(a() ? "Choisissez un lieu dans le dessin pour voir son voisin." : "Choose a place in the drawing to see its neighbours.")}</p> <div data-neighbour-buttons=""></div></div>`)) : e.push("<!--[-1-->"), e.push(`<!--]--> <details class="dossier-drawing-text"><summary>${o(a() ? "Lire le schéma en texte" : "Read the diagram as text")}</summary> <p>${o(i.textAlternative ?? i.alt)}</p> `), i.kind === "diagram" ? (e.push("<!--[0-->"), e.push(`<div class="dossier-profile-table">${re(yI(i.scene))}</div>`)) : e.push("<!--[-1-->"), e.push("<!--]--></details></div>");
+			})) : e.push("<!--[-1-->"), e.push(`<!--]--> <div class="st-diagramView-stage" role="region" tabindex="0"${p("aria-label", n.kind === "diagram" || n.caption === i.title ? a() ? "Schéma interactif" : "Interactive diagram" : i.title)}>${re(d.svg)}</div> <p hidden="" role="status" data-drawing-error="">${o(a() ? "Ce pliage rend le schéma illisible." : "This fold would make the diagram unreadable.")}</p> `), d.legend ? (e.push("<!--[0-->"), e.push(`<details class="st-diagramView-legend" open=""><summary>${o(d.legend.title)}</summary> ${re(d.legend.svg)}</details>`)) : e.push("<!--[-1-->"), e.push("<!--]--> "), i.notation === "atlas" ? (e.push("<!--[0-->"), e.push(`<div data-drawing-neighbours=""${p("aria-label", a() ? "Navigation entre les lieux" : "Navigate between places")}><p aria-live="polite">${o(a() ? "Choisissez un lieu dans le dessin pour voir son voisin." : "Choose a place in the drawing to see its neighbours.")}</p> <div data-neighbour-buttons=""></div></div>`)) : e.push("<!--[-1-->"), e.push(`<!--]--> <details class="dossier-drawing-text"><summary>${o(a() ? "Lire le schéma en texte" : "Read the diagram as text")}</summary> <p>${o(i.textAlternative ?? i.alt)}</p> `), i.kind === "diagram" ? (e.push("<!--[0-->"), e.push(`<div class="dossier-profile-table">${re(vI(i.scene))}</div>`)) : e.push("<!--[-1-->"), e.push("<!--]--></details></div>");
 		}
 		e.push("<!--]-->");
 	});
 }
-function xI(e, t) {
+function bI(e, t) {
 	let n = e.root.document, r = [
 		n.context,
 		...n.questions.flatMap((e) => [e, ...e.options]),
@@ -46697,16 +46633,16 @@ function xI(e, t) {
 	for (let e of r) for (let n of e.visuals ?? []) if (n.kind === "diagram" || n.component === "DiagramView") {
 		let e = [];
 		for (let r of ["wide", "phone"]) {
-			let i = mI(n, r), o = "dossier-drawing-" + n.id + "-" + r, s = (e) => a.push({
+			let i = pI(n, r), o = "dossier-drawing-" + n.id + "-" + r, s = (e) => a.push({
 				id: n.id,
 				variant: r,
 				message: e
 			});
 			try {
-				let n = _I(i, o, t.locale);
+				let n = gI(i, o, t.locale);
 				for (let e of n.problems) s(e);
 				if (n.containers.length) {
-					let e = _I(i, o, t.locale, { collapsed: n.containers });
+					let e = gI(i, o, t.locale, { collapsed: n.containers });
 					for (let t of e.problems) s("Folded drawing: " + t);
 				}
 				e.push({
@@ -46718,7 +46654,7 @@ function xI(e, t) {
 				s(e.message);
 			}
 		}
-		i.set(n.id, "<div>" + oe(bI, { props: {
+		i.set(n.id, "<div>" + oe(yI, { props: {
 			visual: n,
 			variants: e,
 			locale: t.locale
@@ -46726,11 +46662,11 @@ function xI(e, t) {
 	}
 	return {
 		problems: a,
-		markup: a.length ? "" : oe(ZF, { props: {
+		markup: a.length ? "" : oe(XF, { props: {
 			dossier: n,
 			...t,
 			figures: i
 		} }).body
 	};
 }
-export { xI as renderPage };
+export { bI as renderPage };
