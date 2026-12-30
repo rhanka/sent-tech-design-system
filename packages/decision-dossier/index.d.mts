@@ -40,9 +40,23 @@ export interface ImageData {
   width?: number;
   height?: number;
 }
-export type Visual = { id: string; kind: "component"; caption?: string } & (
-  { component: "DiagramView"; data: DrawingData } | { component: "Image"; data: ImageData }
-);
+export interface DiagramScene {
+  documentId: string;
+  schemaVersion: { major: number; minor: number };
+  revision: number;
+  profileRefs: readonly string[];
+  typeDefinitions: Readonly<Record<string, unknown>>;
+  entities: Readonly<Record<string, unknown>>;
+  relations: Readonly<Record<string, unknown>>;
+  ports: Readonly<Record<string, unknown>>;
+  resources: Readonly<Record<string, unknown>>;
+  extensions: readonly object[];
+}
+export type Visual =
+  | { id: string; kind: "diagram"; title: string; alt: string; scene: DiagramScene; caption?: string }
+  | ({ id: string; kind: "component"; caption?: string } & (
+      { component: "DiagramView"; data: DrawingData } | { component: "Image"; data: ImageData }
+    ));
 export interface DossierOption extends Block {
   kind: "option";
   label: string;

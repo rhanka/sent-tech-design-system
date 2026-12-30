@@ -1,5 +1,6 @@
 import schema from './DecisionDossier.v2.json' with { type: 'json' }
-import { parseDossierText, planView, validateStructure } from './dist/validation.mjs'
+import { layoutDossierScene, parseDossierText, planView } from './dist/validation.mjs'
+import validateStructure from './dist/structure.mjs'
 import { embedImage } from './images.mjs'
 
 export const envelopeLimit = schema['x-sentropic'].limitBytes
@@ -222,16 +223,32 @@ function drawingSizeAdvice(visual, path, warn) {
   }
 }
 
+function validateSceneVisual(visual, path, report) {
+  const field = path + '/scene'
+  try {
+    const layout = layoutDossierScene(visual)
+    if (layout.status === 'refused') {
+      const reasons = layout.refusals.map(({ code, message }) => `${code}: ${message}`)
+      report('diagram-scene-refused', field, `Correct the scene so the diagram engine can lay it out. ${reasons.join(' ')}`, 'diagram-core')
+    }
+  } catch {
+    report('invalid-diagram-scene', field, 'Provide a valid Diagram Core document and well-formed presentation and layout extensions.', 'diagram-core')
+  }
+}
+
 // This walk runs only after structural validation succeeds.
 function lengthAdvice(value, rule, path, warn) {
   if (rule.$ref) rule = schema.$defs[rule.$ref.split('/').at(-1)]
+  if (rule === schema.$defs.visual) {
+    rule = schema.$defs[value.kind === 'diagram' ? 'diagram' : 'componentVisual']
+  }
   if (typeof value === 'string') {
     const length = rule['x-advice-maxLength']
     const words = rule['x-advice-maxWords']
     if (length && [...value].length > length) warn('length-advice', path, 'Aim for at most ' + length + ' characters.')
     if (words && value.trim().split(/\s+/u).length > words) warn('word-count-advice', path, 'Aim for one to ' + words + ' words.')
   } else if (Array.isArray(value)) {
-    value.forEach((item, index) => lengthAdvice(item, rule.items, path + '/' + index, warn))
+    if (rule.items) value.forEach((item, index) => lengthAdvice(item, rule.items, path + '/' + index, warn))
   } else if (value && typeof value === 'object') {
     for (const [key, child] of Object.entries(rule.properties ?? {})) {
       // Visual data is described by the applicable component branch below.
@@ -281,8 +298,8 @@ export async function prepare(input, { imageBaseDir } = {}) {
   const document = envelope?.root?.document
   if (document && typeof document === 'object') {
     for (const [visual, path] of visuals(document)) {
-      if (typeof visual.component === 'string' && !['DiagramView', 'Image'].includes(visual.component)) {
-        report('component-unavailable', path + '/component', 'Use DiagramView or Image.')
+      if (visual.kind !== 'diagram' && typeof visual.component === 'string' && !['DiagramView', 'Image'].includes(visual.component)) {
+        report('component-unavailable', path + '/component', 'Use DiagramView, Image or a native diagram visual.')
       }
     }
   }
@@ -324,7 +341,9 @@ export async function prepare(input, { imageBaseDir } = {}) {
   for (const [visual, path] of visuals(document)) {
     register(visual.id, path)
     plainText(visual.caption, path + '/caption')
-    if (visual.component === 'DiagramView') {
+    if (visual.kind === 'diagram') {
+      validateSceneVisual(visual, path, report)
+    } else if (visual.component === 'DiagramView') {
       drawingSizeAdvice(visual, path, warn)
       await validateDrawing(visual, path, report)
     }

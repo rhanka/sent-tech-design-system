@@ -2,7 +2,7 @@
 
 Generated from the contract schema. See [the JSON Schema](DecisionDossier.v2.json) for machine validation.
 
-Envelope size limit is 1048576 UTF-8 bytes. Leaf cards fit within 285 × 124 CSS pixels at 100% and diagram titles use at most 20 CSS pixels.
+Envelope size limit is 1048576 UTF-8 bytes. In DiagramView, leaf cards fit within 285 × 124 CSS pixels at 100% and diagram titles use at most 20 CSS pixels.
 
 ## envelope
 Sentropic JSON render envelope with the native dossier document.
@@ -86,13 +86,49 @@ Supporting material.
 
 ## visual
 Visual evidence associated with a block.
+Visual evidence associated with a block.
+[`diagram`](#diagram) or [`componentVisual`](#componentvisual)
+
+## diagram
+Full Diagram Core visual. The drawing opens in overview with its authored presentation and layout.
+
+| Field | Required | Value |
+| --- | --- | --- |
+| `id` | Yes | [`id`](#id) |
+| `kind` | Yes | `diagram` |
+| `title` | Yes | string. aim for at most 120 characters |
+| `alt` | Yes | string. aim for at most 1600 characters |
+| `caption` | No | [`visualCaption`](#visualcaption) |
+| `scene` | Yes | [`diagramScene`](#diagramscene) |
+
+## diagramScene
+Diagram Core semantic document. The engine validates records and profiles. Keep authored presentation and layout hints in the scene extensions.
+
+| Field | Required | Value |
+| --- | --- | --- |
+| `documentId` | Yes | string |
+| `schemaVersion` | Yes | object |
+| `revision` | Yes | integer. 0–undefined |
+| `profileRefs` | Yes | array. string. at least 1 items |
+| `typeDefinitions` | Yes | object |
+| `entities` | Yes | object |
+| `relations` | Yes | object |
+| `ports` | Yes | object |
+| `resources` | Yes | object |
+| `extensions` | Yes | array. object |
+
+## visualCaption
+string. aim for at most 240 characters
+
+## componentVisual
+Visual evidence with component data.
 
 | Field | Required | Value |
 | --- | --- | --- |
 | `id` | Yes | [`id`](#id) |
 | `kind` | Yes | `component` |
 | `component` | Yes | string |
-| `caption` | No | string. aim for at most 240 characters |
+| `caption` | No | [`visualCaption`](#visualcaption) |
 | `data` | Yes | object |
 [`drawing`](#drawing) or [`image`](#image)
 

@@ -7,7 +7,10 @@ import { copyFile, mkdir, mkdtemp, rm, symlink, truncate, writeFile } from "node
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import Ajv2020 from "ajv/dist/2020.js";
 import example from "../example/greenhouse.json" with { type: "json" };
+import documentSchema from "../dossier.document.json" with { type: "json" };
+import nativeDiagram from "./fixtures/native-diagram.json" with { type: "json" };
 import { build, check, schema } from "../index.mjs";
 import { verify } from "../verify.mjs";
 
@@ -40,6 +43,21 @@ test("one envelope builds deterministically and round-trips through the light ve
   assert.equal(require("@sentropic/decision-dossier/verify").verify, verify);
 });
 
+test("native Diagram Core visuals build at each block level with their scene extensions intact", async () => {
+  const input = change(document => {
+    for (const block of [document.context, document.questions[0], document.questions[0].options[0], document.annexes[0]]) {
+      block.visuals = [{ ...nativeDiagram, id: block.id + "-network" }];
+    }
+  });
+  const validateDocument = new Ajv2020({ strict: false }).compile(documentSchema);
+  assert(validateDocument(input.root.document), JSON.stringify(validateDocument.errors));
+  assert.deepEqual(await check(input), { ok: true, refusals: [], warnings: [] });
+  const page = await build(input);
+  assert(verify(page).ok);
+  const serialized = page.match(/<script id="dossier-data" type="application\/json">([^<]*)<\/script>/u)[1];
+  assert.deepEqual(JSON.parse(serialized).envelope, input);
+});
+
 for (const [label, edit, code, path, id] of [
   ["legacy", (_d, e) => { e.contract = "1.0"; }, "unsupported-contract", "/contract", "root"],
   ["preview", (_d, e) => { e.mode = "preview"; }, "unsupported-mode", "/mode", "root"],
@@ -50,6 +68,16 @@ for (const [label, edit, code, path, id] of [
   ["missing consequence", d => { delete d.questions[0].options[0].consequence; }, "schema-violation", dossierPath + "/questions/0/options/0/consequence", "matin"],
   ["duplicate id", d => { d.questions[0].id = d.context.id; }, "semantic-invalid", dossierPath + "/questions/0/id", "contexte"],
   ["chart", d => { d.context.visuals[0].component = "BarChart"; }, "component-unavailable", dossierPath + "/context/visuals/0/component", "atlas"],
+  ["native diagram with missing alt", d => { d.context.visuals[0] = structuredClone(nativeDiagram); delete d.context.visuals[0].alt; },
+    "schema-violation", dossierPath + "/context/visuals/0/alt", nativeDiagram.id],
+  ["native diagram with invalid extension JSON", d => {
+    d.context.visuals[0] = structuredClone(nativeDiagram);
+    d.context.visuals[0].scene.extensions[0].source = "{";
+  }, "invalid-diagram-scene", dossierPath + "/context/visuals/0/scene", nativeDiagram.id],
+  ["native diagram refused by the engine", d => {
+    d.context.visuals[0] = structuredClone(nativeDiagram);
+    d.context.visuals[0].scene.relations["relation:reading"].endpoints[1].target = "entity:missing";
+  }, "diagram-scene-refused", dossierPath + "/context/visuals/0/scene", nativeDiagram.id],
   ["not foldable", d => { for (const card of d.context.visuals[0].data.scene.cards) { delete card.parent; delete card.container; } }, "semantic-invalid", dossierPath + "/context/visuals/0/data/scene/cards", "atlas"],
   ["foreign URL", d => { d.context.visuals[1].data.src = "https://example.org/image.png"; },
     "invalid-image", imagePath, "reserve-capture"],

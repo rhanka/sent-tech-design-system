@@ -11,10 +11,11 @@ import input from '../example/greenhouse.json' with { type: 'json' }
 const dossier = input.root.document
 const blocks = listBlocks(dossier)
 const imageBaseDir = fileURLToPath(new URL('../example/', import.meta.url))
-const [editable, locked, hostScript, relayScript] = await Promise.all([
+const [editable, locked, hostScript, relayScript, structureScript] = await Promise.all([
   build(input, { imageBaseDir }), build(input, { imageBaseDir, readOnly: true }),
   readFile(new URL('../host.mjs', import.meta.url), 'utf8'),
   readFile(new URL('../relay.mjs', import.meta.url), 'utf8'),
+  readFile(new URL('../dist/structure.mjs', import.meta.url), 'utf8'),
 ])
 async function server(handle) {
   const listener = createServer(handle)
@@ -36,6 +37,7 @@ async function assertDialogHasNoRails(dialog) {
 }
 const host = await server((request, response) => {
   if (request.url === '/host.mjs') return send(response, 'text/javascript', hostScript)
+  if (request.url === '/dist/structure.mjs') return send(response, 'text/javascript', structureScript)
   send(response, 'text/html', `<!doctype html><iframe title="Dossier" style="width:95%;height:80vh"></iframe>
 <script type="module">
   import { connectDecisionFrame } from '/host.mjs';
@@ -62,6 +64,7 @@ const host = await server((request, response) => {
 })
 const frameServer = await server((request, response) => {
   if (request.url === '/host.mjs') return send(response, 'text/javascript', hostScript)
+  if (request.url === '/dist/structure.mjs') return send(response, 'text/javascript', structureScript)
   if (request.url === '/relay.mjs') return send(response, 'text/javascript', relayScript)
   const origin = request.url === '/wrong-origin' ? frameServer.origin : host.origin
   send(response, 'text/html', (request.url === '/locked' ? locked : editable)
@@ -167,10 +170,13 @@ try {
         await page.getByText("Exemple : rien ici n'est réel et rien n'est envoyé", { exact: true }).waitFor()
         const buttonLabels = await page.getByRole('button').allTextContents()
         assert(buttonLabels.every(label => [...label.trim()].length <= 15))
-        await page.locator(`input[value="${first.options[0].id}"]`).check()
         await page.locator('[data-dossier-comment=""] textarea').fill('Vérifier le registre de la serre.')
         await page.getByRole('button', { name: 'Proposer', exact: true }).click()
+        await page.getByRole('alert').filter({ hasText: 'Choisissez au moins une option' }).waitFor()
         const review = page.getByRole('dialog', { name: 'Vérifier la réponse' })
+        assert.equal(await review.isVisible(), false)
+        await page.locator(`input[value="${first.options[0].id}"]`).check()
+        await page.getByRole('button', { name: 'Proposer', exact: true }).click()
         await review.getByText(first.options[0].label, { exact: true }).waitFor()
         await review.getByText('Question ouverte', { exact: true }).waitFor()
         await review.getByText('Vérifier le registre de la serre.', { exact: true }).waitFor()

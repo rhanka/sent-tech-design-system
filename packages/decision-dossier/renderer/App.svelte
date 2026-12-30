@@ -8,18 +8,20 @@
   const fr = $derived(locale === 'fr')
   const components = { Plan }
 
+  function nativeVisual(visual) {
+    if (visual.kind === 'diagram') return visual
+    const { component, id, caption, data } = visual
+    if (component === 'Image') return { kind: 'image', id, caption, ...data }
+    return {
+      kind: 'component', id, name: 'Plan', caption,
+      props: { drawing: { id, ...data }, locale },
+    }
+  }
+
   function nativeBlock(block) {
     if (!block) return undefined
     const { visuals, ...text } = block
-    return {
-      ...text,
-      visuals: visuals?.map(visual => visual.component === 'Image'
-        ? { kind: 'image', id: visual.id, caption: visual.caption, ...visual.data }
-        : {
-        kind: 'component', id: visual.id, name: 'Plan', caption: visual.caption,
-        props: { drawing: { id: visual.id, ...visual.data }, locale },
-      }),
-    }
+    return { ...text, visuals: visuals?.map(nativeVisual) }
   }
 
   const native = $derived({
@@ -60,13 +62,13 @@
   const root = document.documentElement
   let hosted = $state(root.hasAttribute('data-dossier-hosted'))
   let hostState = $state()
-  let tooLong = $state(false)
+  let proposalProblem = $state()
   $effect(() => {
     const observer = new MutationObserver(() => {
       hosted = root.hasAttribute('data-dossier-hosted')
       if (!hosted) {
         hostState = undefined
-        tooLong = false
+        proposalProblem = undefined
       }
     })
     observer.observe(root, { attributes: true, attributeFilter: ['data-dossier-hosted'] })
@@ -96,8 +98,14 @@
         ({ question: questionId, option: optionId, note: comment })),
       note: answer.generalComment,
     }
-    tooLong = byteLength(JSON.stringify({ type: 'propose', ...context })) > proposalLimit
-    if (!tooLong) intent('propose', 'root', context)
+    if (!context.answers.some(answer => answer.option !== null)) {
+      proposalProblem = 'choice-required'
+    } else if (byteLength(JSON.stringify({ type: 'propose', ...context })) > proposalLimit) {
+      proposalProblem = 'too-long'
+    } else {
+      proposalProblem = undefined
+      intent('propose', 'root', context)
+    }
   }
   const labels = $derived({
     ...(fr
@@ -137,7 +145,9 @@
 {/snippet}
 
 {#snippet answerStatus()}
-  {#if tooLong}
+  {#if proposalProblem === 'choice-required'}
+    <p role="alert">{fr ? 'Choisissez au moins une option pour proposer la réponse.' : 'Choose at least one option to propose the answer.'}</p>
+  {:else if proposalProblem === 'too-long'}
     <p role="alert">{fr ? 'Raccourcissez les notes pour proposer la réponse.' : 'Shorten your notes to propose the answer.'}</p>
   {/if}
   <div class="answer-status" role="status">

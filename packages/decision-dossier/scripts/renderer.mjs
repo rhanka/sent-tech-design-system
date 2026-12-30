@@ -65,6 +65,18 @@ const nativeRegistry = {
   },
 }
 
+const inlineSceneWorker = {
+  name: 'dossier-inline-scene-worker',
+  enforce: 'pre',
+  transform(source, id) {
+    if (!id.endsWith('/DiagramSceneFigure.svelte')) return
+    const worker = 'new Worker(new URL("./diagramLayout.worker.js", import.meta.url), { type: "module" })'
+    if (!source.includes(worker)) this.error('Check the scene layout worker constructor.')
+    return source.replace('<script>', '<script>import LayoutWorker from "./diagramLayout.worker.ts?worker&inline";')
+      .replace(worker, 'new LayoutWorker()')
+  },
+}
+
 async function bundle(entry, format, plugins, platform) {
   const result = await build({
     root, configFile: false, envDir: false, publicDir: false,
@@ -84,19 +96,13 @@ async function bundle(entry, format, plugins, platform) {
   return (Array.isArray(result) ? result : [result]).flatMap(output => output.output)
 }
 
-const browser = await bundle('main.js', 'iife', [workspaceSources(), nativeRegistry, svelte({ configFile: false, compilerOptions: { cssHash: ({ filename, css, hash }) => 'svelte-' + hash(basename(filename ?? '') + '\n' + css) } })], 'browser')
-const script = browser.find(file => file.type === 'chunk')
-const style = browser.find(file => file.type === 'asset' && file.fileName.endsWith('.css'))
-if (browser.length !== 2 || !script || script.imports.length || script.dynamicImports.some(file => file !== script.fileName) || typeof style?.source !== 'string') {
-  throw new Error('Expected one self-contained browser script and stylesheet.')
-}
 const ajv = new Ajv({ allErrors: true, strictSchema: false, strictTypes: false, code: { source: true, esm: true } })
 const validationCode = standalone(ajv, ajv.compile(schema))
   .replace('require("ajv/dist/runtime/ucs2length").default', '(' + ucs2length.default.toString() + ')')
 const compiledSchema = {
   name: 'dossier-compiled-schema',
   resolveId(id) {
-    if (id === 'dossier:validate-schema') return '\0' + id
+    if (id === './dist/structure.mjs') return '\0dossier:validate-schema'
   },
   load(id) {
     if (id === '\0dossier:validate-schema') {
@@ -104,7 +110,13 @@ const compiledSchema = {
     }
   },
 }
-const [validator, ...other] = await bundle('validation.js', 'es', [workspaceSources(), compiledSchema], 'node')
+const browser = await bundle('main.js', 'iife', [workspaceSources(), nativeRegistry, inlineSceneWorker, compiledSchema, svelte({ configFile: false, compilerOptions: { cssHash: ({ filename, css, hash }) => 'svelte-' + hash(basename(filename ?? '') + '\n' + css) } })], 'browser')
+const script = browser.find(file => file.type === 'chunk')
+const style = browser.find(file => file.type === 'asset' && file.fileName.endsWith('.css'))
+if (browser.length !== 2 || !script || script.imports.length || script.dynamicImports.some(file => file !== script.fileName) || typeof style?.source !== 'string') {
+  throw new Error('Expected one self-contained browser script and stylesheet.')
+}
+const [validator, ...other] = await bundle('validation.js', 'es', [workspaceSources()], 'node')
 if (other.length || validator.type !== 'chunk' || validator.imports.some(file => !file.startsWith('node:')) || validator.dynamicImports.some(file => file !== validator.fileName)) {
   throw new Error('Expected a self-contained dossier validator.')
 }
@@ -123,6 +135,7 @@ const metadata = {
 }
 const files = {
   'dist/renderer.json.gz': renderer,
+  'dist/structure.mjs': Buffer.from(validationCode),
   'dist/validation.mjs': Buffer.from(validator.code),
   'dist/renderer-meta.json': Buffer.from(JSON.stringify(metadata, null, 2) + '\n'),
   ...contractFiles(),

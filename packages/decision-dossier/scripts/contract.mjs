@@ -40,8 +40,8 @@ export const schema = {
   $defs: {
     ...semantic.$defs,
     component,
-    visual: {
-      ...semantic.$defs.visual,
+    componentVisual: {
+      ...semantic.$defs.componentVisual,
       if: { properties: { component: { const: 'DiagramView' } }, required: ['component'] },
       then: ref('drawing'), else: ref('image'),
     },
@@ -87,7 +87,7 @@ function describe(field) {
   return [
     type, field.items && describe(field.items), field.const !== undefined && '`' + field.const + '`',
     field.enum?.map(value => '`' + value + '`').join(', '),
-    field.minItems !== undefined && `${field.minItems}–${field.maxItems} items`,
+    field.minItems !== undefined && (field.maxItems === undefined ? `at least ${field.minItems} items` : `${field.minItems}–${field.maxItems} items`),
     field['x-advice-maxItems'] && `warns above ${field['x-advice-maxItems']} items`,
     field['x-sentropic']?.maxBytes && `up to ${field['x-sentropic'].maxBytes} image bytes`,
     field.maxLength !== undefined && `up to ${field.maxLength} characters`,
@@ -103,7 +103,7 @@ export function contractFiles() {
   const sections = [
     '# Decision dossier field reference',
     'Generated from the contract schema. See [the JSON Schema](DecisionDossier.v2.json) for machine validation.',
-    `Envelope size limit is ${limitBytes} UTF-8 bytes. Leaf cards fit within ${geometry.maxCardWidth} × ${geometry.maxCardHeight} CSS pixels at 100% and diagram titles use at most ${geometry.maxTitleSize} CSS pixels.`,
+    `Envelope size limit is ${limitBytes} UTF-8 bytes. In DiagramView, leaf cards fit within ${geometry.maxCardWidth} × ${geometry.maxCardHeight} CSS pixels at 100% and diagram titles use at most ${geometry.maxTitleSize} CSS pixels.`,
   ]
   for (const [name, definition] of [['envelope', schema], ...Object.entries(schema.$defs)]) {
     const rows = [`## ${name}`, definition.description].filter(Boolean)

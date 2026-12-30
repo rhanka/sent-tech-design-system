@@ -133,6 +133,51 @@
         ]
       }
     },
+    "componentVisual": {
+      "description": "Visual evidence with component data.",
+      "else": {
+        "$ref": "#/$defs/image"
+      },
+      "if": {
+        "properties": {
+          "component": {
+            "const": "DiagramView"
+          }
+        },
+        "required": [
+          "component"
+        ]
+      },
+      "properties": {
+        "caption": {
+          "$ref": "#/$defs/visualCaption"
+        },
+        "component": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "data": {
+          "type": "object"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "const": "component"
+        }
+      },
+      "required": [
+        "component",
+        "data",
+        "id",
+        "kind"
+      ],
+      "then": {
+        "$ref": "#/$defs/drawing"
+      },
+      "type": "object",
+      "unevaluatedProperties": false
+    },
     "context": {
       "description": "Opening context.",
       "properties": {
@@ -157,6 +202,115 @@
       "required": [
         "id",
         "kind"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "diagram": {
+      "description": "Full Diagram Core visual. The drawing opens in overview with its authored presentation and layout.",
+      "properties": {
+        "alt": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string",
+          "x-advice-maxLength": 1600
+        },
+        "caption": {
+          "$ref": "#/$defs/visualCaption"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "const": "diagram"
+        },
+        "scene": {
+          "$ref": "#/$defs/diagramScene"
+        },
+        "title": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string",
+          "x-advice-maxLength": 120
+        }
+      },
+      "required": [
+        "alt",
+        "id",
+        "kind",
+        "scene",
+        "title"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "diagramScene": {
+      "description": "Diagram Core semantic document. The engine validates records and profiles. Keep authored presentation and layout hints in the scene extensions.",
+      "properties": {
+        "documentId": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "entities": {
+          "type": "object"
+        },
+        "extensions": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "ports": {
+          "type": "object"
+        },
+        "profileRefs": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "relations": {
+          "type": "object"
+        },
+        "resources": {
+          "type": "object"
+        },
+        "revision": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "schemaVersion": {
+          "properties": {
+            "major": {
+              "type": "integer"
+            },
+            "minor": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "major",
+            "minor"
+          ],
+          "type": "object",
+          "unevaluatedProperties": false
+        },
+        "typeDefinitions": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "documentId",
+        "entities",
+        "extensions",
+        "ports",
+        "profileRefs",
+        "relations",
+        "resources",
+        "revision",
+        "schemaVersion",
+        "typeDefinitions"
       ],
       "type": "object",
       "unevaluatedProperties": false
@@ -506,50 +660,27 @@
     "visual": {
       "description": "Visual evidence associated with a block.",
       "else": {
-        "$ref": "#/$defs/image"
+        "$ref": "#/$defs/componentVisual"
       },
       "if": {
         "properties": {
-          "component": {
-            "const": "DiagramView"
+          "kind": {
+            "const": "diagram"
           }
         },
         "required": [
-          "component"
+          "kind"
         ]
       },
-      "properties": {
-        "caption": {
-          "minLength": 1,
-          "pattern": "\\S",
-          "type": "string",
-          "x-advice-maxLength": 240
-        },
-        "component": {
-          "minLength": 1,
-          "type": "string"
-        },
-        "data": {
-          "type": "object"
-        },
-        "id": {
-          "$ref": "#/$defs/id"
-        },
-        "kind": {
-          "const": "component"
-        }
-      },
-      "required": [
-        "component",
-        "data",
-        "id",
-        "kind"
-      ],
       "then": {
-        "$ref": "#/$defs/drawing"
-      },
-      "type": "object",
-      "unevaluatedProperties": false
+        "$ref": "#/$defs/diagram"
+      }
+    },
+    "visualCaption": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string",
+      "x-advice-maxLength": 240
     }
   },
   "$id": "https://design-system.sent-tech.ca/catalogs/elements/v2/components/DecisionDossier.json",

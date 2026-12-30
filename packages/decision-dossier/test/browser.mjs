@@ -5,9 +5,12 @@ import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
 import { build } from '../index.mjs'
-import input from '../example/greenhouse.json' with { type: 'json' }
+import greenhouse from '../example/greenhouse.json' with { type: 'json' }
+import nativeDiagram from './fixtures/native-diagram.json' with { type: 'json' }
 
+const input = structuredClone(greenhouse)
 const dossier = input.root.document
+dossier.context.visuals.push(nativeDiagram)
 const blocks = [dossier.context, ...dossier.questions.flatMap(question => [question, ...question.options]), ...dossier.annexes]
 const allVisuals = blocks.flatMap(block => block.visuals ?? [])
 const drawings = allVisuals.filter(visual => visual.component === 'DiagramView').map(visual => visual.data)
@@ -120,6 +123,16 @@ try {
       const { page, context, errors } = await openPage(width, theme)
       try {
         assert.equal(await page.locator('html').evaluate(e => getComputedStyle(e).colorScheme), theme)
+        const native = page.locator(`[data-anchor-id="${nativeDiagram.id}"]`)
+        const nativeFigure = native.locator('figure.st-diagramSceneFigure[data-view-all="true"]')
+        await nativeFigure.getByText('Float gauge', { exact: true }).waitFor()
+        assert.equal(await nativeFigure.evaluate(figure => figure.closest('details')), null)
+        const nativeZones = nativeFigure.locator('[data-scene-kind="zone"]')
+        assert.equal(await nativeZones.count(), 1)
+        await native.getByRole('button', { name: 'Tout replier', exact: true }).click()
+        await nativeFigure.getByText('Float gauge', { exact: true }).waitFor({ state: 'hidden' })
+        await native.getByRole('button', { name: 'Tout déplier', exact: true }).click()
+        await nativeFigure.getByText('Float gauge', { exact: true }).waitFor()
         const figures = page.locator('.st-diagramView')
         const figuresData = drawings
         for (const folded of [false, true]) {

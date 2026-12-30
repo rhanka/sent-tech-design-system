@@ -43,7 +43,6 @@ function showReview({ snapshot, questions }) {
     return item
   }))
   byId('note').textContent = snapshot.note
-  byId('send').disabled = !snapshot.answers.some(answer => answer.option !== null)
   reviewDialog.showModal()
 }
 

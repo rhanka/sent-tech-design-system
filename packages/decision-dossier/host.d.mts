@@ -28,6 +28,7 @@ export interface ReviewQuestion {
 export type ReviewMessage =
   | { type: "ready" }
   | { type: "comment"; block: BlockAnchor }
+  | { type: "refused"; code: "empty-proposal" | "choice-required" }
   | { type: "propose"; snapshot: ReviewedAnswer; questions: readonly ReviewQuestion[] };
 interface ReviewOptions {
   /** Consume one trusted, recent gesture observed by the host. */
