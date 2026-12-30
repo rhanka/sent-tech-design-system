@@ -1,6 +1,7 @@
 import type { DiagramPlacement, DiagramPresentation, DiagramState, Entity, Relation, SemanticDocument, ViewDocument } from "@sentropic/diagram-core";
 import { stateTransitionLabel } from "../presentation/lifecycle.js";
-import type { Card, Graph, Link } from "./model.js";
+import { archimateMarkerPath } from "./archimate-types.js";
+import type { Card, Graph, Link, Marker } from "./model.js";
 
 const attr = (item: Entity | Relation, key: string) => {
   const a = item.attributes[key];
@@ -14,6 +15,8 @@ const ownership = (value: string | undefined) => value === "composite" ? "diamon
 export interface DocumentSource {
   readonly document: SemanticDocument;
   readonly view?: ViewDocument;
+  /** Explicit markers keyed by occurrence ID, or entity ID when no view is supplied. */
+  readonly markers?: Readonly<Record<string, Marker>>;
   /** Explicit opt-in to retained coordinates. Other sources keep computed placement. */
   readonly authored?: {
     readonly placement?: DiagramPlacement | undefined;
@@ -38,7 +41,7 @@ export function sourceForView(state: DiagramState & {
 }
 
 /** Project the selected occurrences. Resolve endpoints by role even when stored in reverse order. */
-export function projectGraph({ document, view, authored }: DocumentSource): Graph {
+export function projectGraph({ document, view, authored, markers }: DocumentSource, typeKey = false): Graph {
   const parents = new Map<string, string>(), links: Link[] = [];
   const junctions: Card[] = [];
   if (view && authored) {
@@ -108,7 +111,10 @@ export function projectGraph({ document, view, authored }: DocumentSource): Grap
       ...(entity.profile === "erd@1" ? { rank: table % cols, order: Math.floor(table++ / cols) } : { order: order(entity, "order") }), tone: attr(entity, "tone"),
       pins: entity.profile === "erd@1" ? { document, entity: entity.id } : entity.profile === "state@1" ? { mark: attr(entity, "kind") }
         : entity.profile === "sequence@1" ? { participantKind: attr(entity, "kind") } : undefined,
-      marker: number ? { kind: "number", value: number } : icon ? { kind: "icon", name: icon } : undefined,
+      marker: (markers && Object.hasOwn(markers, id) ? markers[id] : undefined) ??
+        (typeKey && entity.profile === "archimate@2" && archimateMarkerPath(entity.type)
+          ? { kind: "archimate", name: entity.type }
+          : number ? { kind: "number", value: number } : icon ? { kind: "icon", name: icon } : undefined),
       ...(occurrence && {
         authored: lock ? { x: lock.x, y: lock.y, width: lock.w ?? occurrence.geometry.width,
           height: lock.h ?? occurrence.geometry.height } : occurrence.geometry,

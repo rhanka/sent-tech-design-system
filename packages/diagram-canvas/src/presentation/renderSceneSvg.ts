@@ -335,7 +335,10 @@ export function serializeView(plan: import("../views/scene.js").ViewPlan): strin
   };
   if (!plan.legend) return print(plan.root);
   const key = plan.legend.root;
-  const width = Number(key.attrs.width);
+  const keyWidth = Number(key.attrs.width);
+  const width = plan.legend.typeKey
+    ? Math.max(keyWidth, Math.min(plan.legend.viewportWidth || Infinity, plan.width * plan.maxDisplayScale))
+    : keyWidth;
   const scale = Math.min(width / plan.width, plan.maxDisplayScale);
   const drawing = { ...plan.root, attrs: { ...plan.root.attrs, width, height: plan.height * scale } };
   const height = plan.height * scale + Number(key.attrs.height);

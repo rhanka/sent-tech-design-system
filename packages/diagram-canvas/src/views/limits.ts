@@ -1,4 +1,5 @@
 import type { Card, Graph } from "./model.js";
+import { archimateMarkerNames, archimateMarkerPath } from "./archimate-types.js";
 
 /** Only the external XML reader applies these budgets. */
 const elements = 12000, bytes = 2 * 1024 * 1024;
@@ -28,6 +29,8 @@ export function validate(graph: Graph, external = false) {
   // before any layout prepares the graph or folds it.
   const depths = new Map<string, number>();
   for (const card of graph.cards) {
+    if (card.marker?.kind === "archimate" && !archimateMarkerPath(card.marker.name))
+      throw new Error(`Unknown ArchiMate marker "${card.marker.name}" on card "${card.id}". Accepted names: ${archimateMarkerNames.join(", ")}`);
     if (external) checkLimit("labelLength", card.title.length);
     const path = new Set<string>();
     let at: string | undefined = card.id;

@@ -7,6 +7,7 @@ import { marked } from "./notations/shared.js";
 import { group, textShape, cardShape, guideShape, labelShape } from "./shapes.js";
 import { crosses, headBounds, overlaps, routeLinks, sidePortHeight } from "./links.js";
 import { labelSize, textWidth, wrapText } from "./text.js";
+import { typeKeyLegend } from "./type-key.js";
 
 export interface SceneOptions {
   readonly adapter: NotationAdapter; readonly labels: ReturnType<typeof viewLabels>; readonly layout: Layout; readonly title: string;
@@ -15,6 +16,7 @@ export interface SceneOptions {
   readonly prefix: string;
   readonly compactSteps?: boolean;
   readonly legendWidth?: number | undefined;
+  readonly typeKey?: { readonly width: number; readonly viewportWidth: number | undefined; readonly locale: string | undefined };
   readonly maxDisplayScale?: number | undefined;
   readonly pad?: number | undefined;
   /** Requested label size in drawing units. Compact steps have their own phone typography. */
@@ -39,7 +41,7 @@ export interface ViewPlan {
   readonly maxDisplayScale: number;
   readonly commands: readonly { readonly layout: "file" | "workflow"; readonly label: string }[];
   /** Narrow frames keep the key in CSS pixels, outside the scroll surface. */
-  readonly legend?: { readonly title: string; readonly root: Shape };
+  readonly legend?: { readonly title: string; readonly root: Shape; readonly typeKey?: true; readonly viewportWidth?: number | undefined };
   readonly root: Shape; readonly width: number; readonly height: number; readonly containers: readonly string[]; readonly facts: SceneFacts }
 
 
@@ -256,16 +258,22 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   }
 
   // ---- paint
+  const visibleTypes = options.typeKey && new Set<string>();
+  const paintCard = (item: Card, cardPlan: CardPlan, rect: Rect, toggle?: ReturnType<typeof toggleFor>) => {
+    const type = cardPlan.glyph?.attrs["data-archimate-type"];
+    if (visibleTypes && !collapsed.has(item.id) && typeof type === "string") visibleTypes.add(type);
+    return cardShape(cardPlan, rect, item.id, options.prefix, toggle);
+  };
   const nested = (item: Card) => parentsOf(item.id).length;
   const shapesFor = (item: Card): Shape[] => {
     const rect = plan.boxes.get(item.id)!, boxes = hung.get(item.id);
     const base = plans.get(item.id)!;
     const final = adapter.finish?.(item, rect, base, drawn, plan.boxes) ?? base;
-    const body = cardShape(final, rect, item.id, options.prefix, toggleFor(item));
+    const body = paintCard(item, final, rect, toggleFor(item));
     if (!boxes) return [body];
     return [body, ...attached.get(item.id)!.map(part => {
       const at = boxes.get(part.id)!;
-      return cardShape(adapter.plan(part, at, { headerSide: "top" }), { ...at, x: rect.x + at.x, y: rect.y + at.y }, part.id, options.prefix);
+      return paintCard(part, adapter.plan(part, at, { headerSide: "top" }), { ...at, x: rect.x + at.x, y: rect.y + at.y });
     })];
   };
   const back = plan.guides.filter((guide) => guide.role === "band");
@@ -297,7 +305,10 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   const items = folded.legend === undefined ? [] : toned ? folded.legend : adapter.legend!(drawn.filter((item) => !isOpen(item)));
   const column = options.legendWidth;
   let legend: ViewPlan["legend"];
-  if (items.length && column) {
+  if (options.typeKey && visibleTypes && visibleTypes.size) {
+    legend = { title: labels.legend, typeKey: true, viewportWidth: options.typeKey.viewportWidth,
+      root: typeKeyLegend(visibleTypes, items, labels.legend, options.typeKey.width, options.typeKey.locale) };
+  } else if (items.length && column) {
     // Reuse the same swatches as the horizontal key. One row per meaning,
     // with room for translated labels to wrap at the actual frame width.
     const rows: Shape[] = [];

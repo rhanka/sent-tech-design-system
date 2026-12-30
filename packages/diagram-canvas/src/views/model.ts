@@ -5,9 +5,10 @@ export interface Size { readonly width: number; readonly height: number }
 export interface Rect extends Size { readonly x: number; readonly y: number }
 export type Side = "top" | "left";
 
-/** The marker slot of a card. An icon by default, an avatar or a number when the author asks. */
+/** The marker slot of a card. ArchiMate markers use canonical element type IDs. */
 export type Marker =
   | { readonly kind: "icon"; readonly name: string }
+  | { readonly kind: "archimate"; readonly name: string }
   | { readonly kind: "avatar"; readonly initials: string }
   | { readonly kind: "number"; readonly value: string };
 

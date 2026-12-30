@@ -1,6 +1,7 @@
 import { viewLabels, type ViewLabels } from "./labels.js";
 import { prepareView, type ViewSource } from "./prepare.js";
 export { viewLimits, ViewLimitError } from "./limits.js";
+export { archimateMarkerNames } from "./archimate-types.js";
 import { projectGraph, type DocumentSource } from "./project.js";
 import type { ViewPlan } from "./scene.js";
 export type { ViewSource };
@@ -49,6 +50,8 @@ export interface ViewOptions {
   readonly collapsed?: readonly string[];
   readonly label?: number;
   readonly locale?: string;
+  /** Show a key for the visible ArchiMate type glyphs below the drawing. */
+  readonly typeKey?: boolean | undefined;
   readonly labels?: ViewLabels;
 }
 

@@ -3,7 +3,7 @@ import { cardLineMeasurer } from "../../presentation/diagramCardModel.js";
 import { ERD_CARD_GEOMETRY, measureErdCard, renderErdCardSvg, type ErdCard } from "../../presentation/erd.js";
 import type { Card, CardPlan, PlanContext, Shape, Size, TextLine } from "../model.js";
 import { cardMeasure, wrapText } from "../text.js";
-import { parseShapes, rule } from "./shared.js";
+import { parseShapes, rule, typeGlyph } from "./shared.js";
 
 const G = { width: 300, line: 29, size: 21, pad: 14, title: 27, kicker: 18, head: 62, headKicker: 84, gap: 9 } as const;
 const label = (row: NonNullable<Card["rows"]>[number]) => (row.type ? `${row.name} : ${row.type}` : row.name);
@@ -38,7 +38,8 @@ export function rowsPlan(card: Card, box: Size, paint: RowPaint): CardPlan {
     rows.forEach((line, i) => text.push({ slot: "row", text: line, x: paint.inset + G.pad, y: y + G.gap + i * G.line + G.size, size: G.size, weight: 400, fill: paint.ink }));
     y += rows.length * G.line + 2 * G.gap;
   }
-  return { ...box, shapes: paint.shell(box), glyph: undefined, text, rules, outline: "rect", font: paint.font };
+  const glyph = card.marker?.kind === "archimate" ? typeGlyph(card.marker.name, box.width - 38, 10, 28, paint.ink) : undefined;
+  return { ...box, shapes: paint.shell(box), glyph, text, rules, outline: "rect", font: paint.font };
 }
 
 // Same line measurer as the live component of the engine.

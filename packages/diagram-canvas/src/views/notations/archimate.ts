@@ -9,7 +9,7 @@ import type { ArrowPlan, Card, CardPlan, Link, NotationAdapter, PlanContext, Sha
 import { cardMeasure, textWidth, tightest, wrapText } from "../text.js";
 import { isTable, measureTable, tablePlan, measureRows, rowsPlan } from "./rows.js";
 import { plainLabel, plainStyle } from "./links.js";
-import { drawArrows, parseShapes, path, rect, rule } from "./shared.js";
+import { drawArrows, parseShapes, path, rect, rule, typeGlyph } from "./shared.js";
 
 const FONT = "var(--st-component-diagramArchimate-fontFamily, var(--st-font-sans, system-ui, sans-serif))";
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -68,7 +68,8 @@ const inputOf = (card: Card, box: Size, { document, id }: Subject, collapsed: bo
   ...pins(card).input,
 });
 
-function icon(entity: { type: string }, name: string | undefined, x: number, y: number, size: number, ink: string): Shape | undefined {
+function icon(card: Card, entity: { type: string }, name: string | undefined, x: number, y: number, size: number, ink: string): Shape | undefined {
+  if (card.marker?.kind === "archimate") return typeGlyph(card.marker.name, r1(x), r1(y), size, ink);
   const glyph = archimateSparxIconPath(name ?? "");
   if (glyph === undefined) return undefined;
   return { tag: "g", attrs: { "data-icon": name, transform: `translate(${r1(x)} ${r1(y)}) scale(${size / 16})`, "aria-hidden": "true" }, children: [
@@ -133,7 +134,7 @@ function leaf(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"]):
   if (laid.desc.length > 0) y += 4;
   for (const value of laid.desc) { text.push(line("body", value, cx, y, geo.desc, { opacity: 0.85 })); y += geo.desc.lineHeight; }
   return {
-    ...box, shapes: parseShapes(sil.d), glyph: icon(s.entity, s.visual.icon, ix, iy, geo.icon, paint.icon), text, rules: [], outline: "rect", font: FONT,
+    ...box, shapes: parseShapes(sil.d), glyph: icon(card, s.entity, s.visual.icon, ix, iy, geo.icon, paint.icon), text, rules: [], outline: "rect", font: FONT,
     toggle: toggle && { ...foldToggleBox(box.width, undefined, side), kind: "button" },
   };
 }
@@ -144,7 +145,9 @@ function open(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"]):
   const paint = archimateLayerPaint(s.visual.layer);
   const nested = !s.visual.grouping;
   const band = input.bandLayer === undefined ? undefined : archimateLayerPaint(input.bandLayer as never);
-  const laid = layoutZoneText(input as never, s.entity, s.visual);
+  const typedGrouping = s.visual.grouping && card.marker?.kind === "archimate";
+  const laid = layoutZoneText((typedGrouping ? { ...input, width: w - g.icon - g.inset } : input) as never, s.entity, s.visual);
+  const mark = laid.icon ?? (typedGrouping ? { x: laid.tabWidth + 4, y: 6 } : undefined);
   const two = laid.title.length > 1;
   const sil = silhouette(two && s.visual.shape === "rect-split-band" ? { ...g, band: 28 } : g, s.visual, s.entity.type, w, h, paint.fill, paint.border);
   const fill = band ? band.fill : archimateToken("groupingFill", "#f8fafc");
@@ -173,7 +176,7 @@ function open(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"]):
   const titleY = (index: number) => (two ? (nested ? 45 : 37) : nested ? 60 : 45) + index * g.tabTitleLineHeight;
   const at = laid.centered ? { x: w / 2, anchor: "middle" as const } : { x: laid.start + 12 };
   return {
-    ...box, shapes, glyph: laid.icon && icon(s.entity, s.visual.icon, laid.icon.x, laid.icon.y, g.icon, paint.icon), rules: [], outline: "rect", font: FONT,
+    ...box, shapes, glyph: mark && icon(card, s.entity, s.visual.icon, mark.x, mark.y, g.icon, paint.icon), rules: [], outline: "rect", font: FONT,
     text: [
       { slot: "kicker", text: laid.kicker, ...at, y: kickerY, size: g.tabKicker, spacing: "0.5", fill: paint.icon },
       ...laid.title.map((text: string, index: number): TextLine => ({ slot: "title", text, ...at, y: titleY(index), size: g.tabTitle, weight: 700, fill: paint.ink })),
@@ -196,7 +199,7 @@ function side(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"]):
   const top = Math.max(LANE_TEXT, (box.height - titles.length * 30) / 2);
   const left = archimateFoldSide(s.entity.type) === "left";
   return {
-    ...box, shapes: sil, glyph: icon(s.entity, s.visual.icon, left ? LANE - g.inset - g.icon : g.inset, g.inset, g.icon, paint.icon), rules: [rule(LANE, 0, LANE, box.height, paint.border)], outline: "rect", font: FONT,
+    ...box, shapes: sil, glyph: icon(card, s.entity, s.visual.icon, left ? LANE - g.inset - g.icon : g.inset, g.inset, g.icon, paint.icon), rules: [rule(LANE, 0, LANE, box.height, paint.border)], outline: "rect", font: FONT,
     text: [
       { slot: "kicker", text: kicker, x: LANE / 2, y: top - 8, size: 18, spacing: "0.5", anchor: "middle", fill: paint.icon },
       ...titles.map((text, index): TextLine => ({ slot: "title", text, x: LANE / 2, y: top + 24 + index * 30, size: 26, weight: 700, anchor: "middle", fill: paint.ink })),
@@ -215,7 +218,7 @@ const specOf = (link: Link) => {
 };
 
 export function archimate(labels: ReturnType<typeof import("../labels.js").viewLabels>): NotationAdapter {
-  const named = (card: Card): Card => card.authored && !card.kicker && !isJunction(card)
+  const named = (card: Card): Card => card.marker?.kind === "archimate" ? card : card.authored && !card.kicker && !isJunction(card)
     ? { ...card, kicker: labels.element(card.type) ?? labels.archimateElementTypes?.[card.type] } : card.rows || card.pins?.document || card.pins?.dated ? card :
     { ...card, kicker: labels.element(ELEMENT[card.type] ?? card.type) ?? card.kicker };
   return {
@@ -239,7 +242,7 @@ export function archimate(labels: ReturnType<typeof import("../labels.js").viewL
     const card = source, s = subject(card);
     if (card.rows && !toggle) {
       const paint = archimateLayerPaint(s.visual.layer);
-      const glyph = icon(s.entity, s.visual.icon, box.width - g.inset - g.icon, g.inset, g.icon, paint.icon);
+      const glyph = icon(card, s.entity, s.visual.icon, box.width - g.inset - g.icon, g.inset, g.icon, paint.icon);
       // The class compartments own the separators. The data-object
       // silhouette would paint a second line at its unrelated type band.
       const shell = (size: Size) => [rect(0, 0, size.width, size.height, { fill: paint.fill, stroke: paint.border, "stroke-width": g.stroke })];

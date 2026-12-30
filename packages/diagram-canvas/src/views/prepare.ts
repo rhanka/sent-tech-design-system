@@ -1,4 +1,5 @@
 import { viewLabels } from "./labels.js";
+import { archimateMarkerLabel } from "./archimate-types.js";
 import { viewNotations } from "./notations.js";
 import { languageOf } from "../presentation/diagramSceneLabels.js";
 import { STEP } from "./stepTypes.js";
@@ -85,16 +86,19 @@ export class BpmnLayoutError extends Error {
   }
 }
 
-export function prepareView(source: ViewSource, view: ViewOptions) {
+export function prepareView(source: ViewSource, view: ViewOptions, initialKeyWidth = 560) {
   const file = "positions" in source ? source : undefined;
   const labels = viewLabels(view.locale, view.labels);
   const retained = "document" in source && source.authored?.summary ? source.view : undefined;
-  const graph: Graph = retained ? { cards: [{ id: "summary/" + retained.viewId, type: "node", title: view.title,
+  const input: Graph = retained ? { cards: [{ id: "summary/" + retained.viewId, type: "node", title: view.title,
     subtitle: labels.members(Object.keys(retained.entityOccurrences).length) + " · " + labels.links(Object.keys(retained.relationOccurrences).length) }],
-    links: [] } : "document" in source ? projectGraph(source) : "graph" in source ? source.graph : source;
-  validate(graph);
+    links: [] } : "document" in source ? projectGraph(source, view.typeKey && view.notation !== "bpmn") : "graph" in source ? source.graph : source;
+  validate(input);
   const fallback = defaults("document" in source ? source.document.profileRefs : []);
   const selected = view.notation ?? (file ? "bpmn" : fallback.notation);
+  const graph = selected !== "bpmn" && input.cards.some(card => card.marker?.kind === "archimate")
+    ? { ...input, cards: input.cards.map(card => card.marker?.kind === "archimate"
+      ? { ...card, kicker: archimateMarkerLabel(card.marker.name, view.locale) } : card) } : input;
   const positioned = file && file.positions.boxes.size > 0;
   const folded = new Set(view.collapsed ?? ("closed" in source ? source.closed : undefined));
   const opening = !!file && folded.size === file.closed.length && file.closed.every(id => folded.has(id));
@@ -108,6 +112,10 @@ export function prepareView(source: ViewSource, view: ViewOptions) {
     let plan = planScene(graph, {
       adapter, layout, labels, maxDisplayScale: view.maxDisplayScale, title: view.title, prefix: view.prefix,
       legendWidth: narrow(view.containerWidth) ? view.containerWidth : undefined,
+      ...(view.typeKey && selected !== "bpmn" && { typeKey: {
+        width: Math.max(1, Math.min(560, view.containerWidth || initialKeyWidth)),
+        viewportWidth: view.containerWidth, locale: view.locale,
+      } }),
       compactSteps: !!stack, pad: stack ? 0 : undefined, label: view.label ?? (stack ? 13 : undefined),
       collapsed: folded,
     });

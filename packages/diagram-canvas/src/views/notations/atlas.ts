@@ -8,7 +8,7 @@ import { resolveDirectDiagramTone, type DiagramTonePaint } from "../../presentat
 import type { Card, CardPlan, Graph, NotationAdapter, PlanContext, Shape, Size, TextLine } from "../model.js";
 import { cardMeasure, textWidth, tightest, wrapText } from "../text.js";
 import { isTable, measureRows, measureTable, rowsPlan, tablePlan, type RowPaint } from "./rows.js";
-import { avatarShape, drawArrows, glyphShape, rect, rule, titleOf, toneInk } from "./shared.js";
+import { avatarShape, drawArrows, glyphShape, rect, rule, titleOf, toneInk, typeGlyph } from "./shared.js";
 
 const token = (family: "Card" | "Zone", name: string, semantic: string) => `var(--st-component-diagram${family}-${name}, var(--st-semantic-${semantic}))`;
 const FONT = "var(--st-font-sans, system-ui, sans-serif)";
@@ -27,7 +27,7 @@ const participantIcon = new Map([
 /** The author's values of a card, as the engine reads them. */
 function text(card: Card) {
   const participantKind = pin<string>(card, "participantKind");
-  const icon = card.marker?.kind === "icon" ? card.marker.name
+  const icon = card.marker?.kind === "archimate" ? "base" : card.marker?.kind === "icon" ? card.marker.name
     : participantKind !== undefined && !card.marker ? participantIcon.get(participantKind) ?? "none"
       : card.authored && !card.marker ? "none" : undefined;
   return defined({
@@ -55,6 +55,10 @@ function zoneProps(card: Card, box: Size | undefined, collapsed: boolean, label:
 const toneOf = (props: { readonly tone?: string; readonly tonePaint?: unknown }) =>
   (props.tonePaint as DiagramTonePaint | undefined) ?? resolveDirectDiagramTone(props.tone);
 
+function atlasGlyph(marker: Card["marker"], fallback: string, x: number, y: number, size: number): Shape | undefined {
+  return marker?.kind === "archimate" ? typeGlyph(marker.name, x, y, size) : glyphShape(fallback, x, y, size);
+}
+
 /** A leaf, or a folded container: the same box, with a toggle in the second case only. */
 function cardPlan(props: DiagramCardProps, marker?: Card["marker"], tone1?: string): CardPlan {
   const layout = layoutCard(props, cardMeasure);
@@ -70,7 +74,8 @@ function cardPlan(props: DiagramCardProps, marker?: Card["marker"], tone1?: stri
       rect(1, 1, g.width - 2, g.height - 2, { fill: surface, stroke: tone?.border ?? token("Card", "border", "border-strong"), "stroke-width": g.borderWidth, "stroke-dasharray": props.proposed === true ? "var(--st-component-diagramCard-proposedDashArray, 4 5)" : undefined }),
       rect(0, 0, g.accentWidth, g.height, { fill: tone?.accent ?? token("Card", "border", "border-strong") }),
     ],
-    glyph: layout.iconBox && (marker?.kind === "avatar" ? avatarShape(marker.initials, layout.iconBox.x, layout.iconBox.y, layout.iconBox.size, toneInk(tone1)) : glyphShape(layout.icon.name, layout.iconBox.x, layout.iconBox.y, layout.iconBox.size)),
+    glyph: layout.iconBox && (marker?.kind === "avatar" ? avatarShape(marker.initials, layout.iconBox.x, layout.iconBox.y, layout.iconBox.size, toneInk(tone1))
+      : atlasGlyph(marker, layout.icon.name, layout.iconBox.x, layout.iconBox.y, layout.iconBox.size)),
     text: [
       ...lines("kicker", layout.kicker, muted), ...lines("title", layout.title, ink),
       ...lines("body", layout.body.filter((line) => !line.secondary), ink), ...lines("detail", layout.body.filter((line) => line.secondary), muted),
@@ -96,7 +101,7 @@ function openPlan(card: Card, box: Size, label: string | undefined): CardPlan {
   return {
     width, height,
     shapes: [rect(0, 0, width, height, { rx: g.radius, fill: tone?.zoneSurface ?? resting, stroke: tone?.zoneBorder ?? token("Zone", "border", "border-strong"), "stroke-width": g.borderWidth, "stroke-dasharray": props.proposed === true ? "var(--st-component-diagramZone-proposedDashArray, 4 5)" : undefined })],
-    glyph: header.iconBox && glyphShape(layout.icon.name, header.iconBox.x - x, header.iconBox.y - y, header.iconBox.size),
+    glyph: header.iconBox && atlasGlyph(card.marker, layout.icon.name, header.iconBox.x - x, header.iconBox.y - y, header.iconBox.size),
     text: [
       ...lines("kicker", header.kicker, muted, x, y), ...lines("title", header.title, ink, x, y), ...lines("subtitle", header.subtitle, ink, x, y),
       ...lines("body", header.description, ink, x, y), ...lines("footer", header.footer, ink, x, y),
@@ -119,7 +124,8 @@ function stepText(card: Card, w: number, folded: boolean) {
   const subs = subject ? wrapText(subject, "body", TASK.sub, wide) : [], lh = size + 6;
   const total = titles.length * lh + (subs.length ? 4 + subs.length * TASK.subLine : 0);
   // A first line that reaches the icon starts under it.
-  const top = card.marker?.kind === "icon" && textWidth(titles[0]!, "title", size) > w - left - 2 * (TASK.icon + 18) ? TASK.icon + 12 : head - 4;
+  const top = (card.marker?.kind === "icon" || card.marker?.kind === "archimate") &&
+    textWidth(titles[0]!, "title", size) > w - left - 2 * (TASK.icon + 18) ? TASK.icon + 12 : head - 4;
   return { left, foot, head, top, size, titles, subs, lh, total, height: Math.max(TASK.height, top + total + 14 + foot) };
 }
 function stepPlan(card: Card, box: Size, toggle: PlanContext["toggle"]): CardPlan {
@@ -128,10 +134,10 @@ function stepPlan(card: Card, box: Size, toggle: PlanContext["toggle"]): CardPla
   const ink = token("Card", "text", "text-primary"), muted = token("Card", "secondaryText", "text-secondary"), line = token("Card", "rule", "border-subtle");
   const border = tone?.border ?? token("Card", "border", "border-strong");
   const { width: w, height: h } = box, { left, foot, head, top, size, titles, subs, lh, total } = stepText(card, w, toggle !== undefined), cx = left + (w - left) / 2;
-  const icon = card.marker?.kind === "icon" ? card.marker.name : undefined;
+  const icon = card.marker?.kind === "icon" || card.marker?.kind === "archimate" ? card.marker.name : undefined;
   const out: TextLine[] = [];
   if (card.kicker) out.push({ slot: "kicker", text: card.kicker, x: left + (icon ? 56 : 12), y: 34, size: 18, weight: 400, fill: muted, spacing: "0.04em", upper: true });
-  if (card.marker && card.marker.kind !== "icon") out.push({ slot: "marker", text: card.marker.kind === "number" ? card.marker.value : card.marker.initials, x: left + 14, y: 36, size: 24, weight: 700, fill: muted });
+  if (card.marker?.kind === "number" || card.marker?.kind === "avatar") out.push({ slot: "marker", text: card.marker.kind === "number" ? card.marker.value : card.marker.initials, x: left + 14, y: 36, size: 24, weight: 700, fill: muted });
   let y = Math.max(top, head / 2 + (h - foot - total) / 2);
   titles.forEach((value, i) => out.push({ slot: "title", text: value, x: cx, y: y + i * lh + size * 0.88 + 2, size, weight: 700, anchor: "middle", fill: ink }));
   y += titles.length * lh + 4;
@@ -143,7 +149,7 @@ function stepPlan(card: Card, box: Size, toggle: PlanContext["toggle"]): CardPla
       rect(1, 1, w - 2, h - 2, { fill: tone?.zoneSurface ?? token("Card", "surface", "surface-raised"), stroke: border, "stroke-width": g.borderWidth, "stroke-dasharray": card.proposed === true ? "var(--st-component-diagramCard-proposedDashArray, 4 5)" : undefined }),
       rect(0, 0, left, h, { fill: tone?.accent ?? token("Card", "border", "border-strong") }),
     ],
-    glyph: icon === undefined ? undefined : glyphShape(icon, left + 10, 10, TASK.icon), text: out,
+    glyph: icon === undefined ? undefined : atlasGlyph(card.marker, icon, left + 10, 10, TASK.icon), text: out,
     rules: foot ? [rule(left + 12, h - foot, w - 12, h - foot, line)] : [],
     toggle: toggle && { x: w - 36, y: 6, size: 32, kind: "button" }, outline: "rect", font: FONT,
   };
@@ -182,7 +188,7 @@ function sidePlan(card: Card, box: Size, label: string | undefined): CardPlan {
   return {
     ...box,
     shapes: [rect(0, 0, box.width, box.height, { fill: token("Zone", "surface", "surface-raised"), stroke: token("Zone", "border", "border-strong"), "stroke-width": g.borderWidth })],
-    glyph: glyphShape(card.marker?.kind === "icon" ? card.marker.name : "cluster", g.headerInset, 10, g.iconSize),
+    glyph: atlasGlyph(card.marker, card.marker?.kind === "icon" ? card.marker.name : "cluster", g.headerInset, 10, g.iconSize),
     text: sideText(card).out,
     rules: [rule(LANE, g.ruleInsetEnd, LANE, box.height - g.ruleInsetEnd, token("Zone", "rule", "border-subtle"))],
     toggle: label === undefined ? undefined : { x: LANE - g.toggleInset - g.toggleBoxSize, y: g.toggleTopInset, size: g.toggleBoxSize, kind: "button" },
@@ -202,7 +208,7 @@ function stripPlan(card: Card, box: Size, label: string | undefined): CardPlan {
       rect(0, 0, box.width, box.height, { fill: token("Zone", "surface", "surface-raised"), stroke: token("Zone", "border", "border-strong"), "stroke-width": g.borderWidth }),
       rect(0.75, 0.75, STRIP - 0.75, box.height - 1.5, { fill: "var(--st-semantic-surface-subtle, #f8fafc)" }),
     ],
-    glyph: glyphShape(card.marker?.kind === "icon" ? card.marker.name : "cluster", STRIP / 2 - 19, 44, 38),
+    glyph: atlasGlyph(card.marker, card.marker?.kind === "icon" ? card.marker.name : "cluster", STRIP / 2 - 19, 44, 38),
     text: title.map((text, i): TextLine => ({ slot: "title", text, x: STRIP / 2 + 9 + (i - (title.length - 1) / 2) * 30, y: cy, size, weight: 700, anchor: "middle", fill: token("Zone", "text", "text-primary"), rotate: -90 })),
     rules: [rule(STRIP, 0, STRIP, box.height, token("Zone", "border", "border-strong"))],
     toggle: label === undefined ? undefined : { x: STRIP / 2 - 16, y: 6, size: 32, kind: "button" },
@@ -277,7 +283,8 @@ const atlasAdapter: NotationAdapter = {
       }
       return plan;
     }
-    if (toggle?.collapsed === true) return cardPlan(zoneCollapsedCardProps(zoneProps(whole, box, true, toggle.label)));
+    if (toggle?.collapsed === true) return cardPlan(zoneCollapsedCardProps(zoneProps(whole, box, true, toggle.label)),
+      card.marker?.kind === "archimate" ? card.marker : undefined);
     return headerSide === "left" ? (card.pins?.strip === true ? stripPlan : sidePlan)(whole, box, toggle?.label) : openPlan(whole, box, toggle?.label);
   },
   arrows: (links) => drawArrows(links, ({ link }) => plainStyle(link)),
@@ -325,6 +332,7 @@ function compactStep(card: Card, width: number) {
   const text = lines.map(line => ({ ...line, y: line.y + inset }));
   if (number) text.push({ slot: "marker", text: number, x: 14, y: inset + 15, size: 13, weight: 700, fill: muted });
   const glyph = marker?.kind === "icon" ? glyphShape(marker.name, 14, inset - 3, 22)
+    : marker?.kind === "archimate" ? typeGlyph(marker.name, 14, inset - 3, 22)
     : marker?.kind === "avatar" ? avatarShape(marker.initials, 14, inset - 3, 22, toneInk(card.tone)) : undefined;
   return { height, text, glyph };
 }

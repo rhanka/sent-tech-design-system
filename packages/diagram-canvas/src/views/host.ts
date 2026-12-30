@@ -23,6 +23,7 @@ import { createBpmn } from "./notations/bpmn.js";
 import { simple } from "./notations/simple.js";
 import { atlas, stackedAtlas } from "./notations/atlas.js";
 import { archimate } from "./notations/archimate.js";
+import { archimateMarkerLabel } from "./archimate-types.js";
 import type { LayoutId, Shape, ViewOptions, ViewPlan } from "./index.js";
 export type { Shape };
 export { jsxStyle } from "./jsxStyle.js";
@@ -127,7 +128,7 @@ function importInfo(file: BpmnFile, labels: ReturnType<typeof viewLabels>) {
 }
 
 function drawing(source: ViewSource, options: ViewOptions, selected?: string | null, summary = false, fit = true): ViewPlan {
-  const { graph, selected: notation, labels, file, opening, id, finish, stack } = prepareView(source, options);
+  const { graph, selected: notation, labels, file, opening, id, finish, stack } = prepareView(source, options, 288);
   if (summary) {
     const subtitle = labels.members(graph.cards.filter(c => !c.junctionFor).length) + " · " + labels.links(graph.links.length);
     return drawing({ cards: [{ id: "summary", type: "node", title: options.title, subtitle }], links: [] },
@@ -139,7 +140,11 @@ function drawing(source: ViewSource, options: ViewOptions, selected?: string | n
   const plan = finish(adapter, stack ? steps : id === "file" ? imported(file!.positions, opening) : id === "timeline" ? timeline(labels) : layouts[id], fit);
   // Give the live drawing a navigable group instead of an atomic image.
   // Attachment cards remain passive. The export keeps its original semantics.
-  const names = new Map(graph.cards.filter(c => !c.attach && !c.junctionFor).map(c => [c.id, c.title || labels.gateway(c.type) || c.id]));
+  const names = new Map(graph.cards.filter(c => !c.attach && !c.junctionFor).map(c => {
+    const title = c.title || labels.gateway(c.type) || c.id;
+    return [c.id, notation !== "bpmn" && c.marker?.kind === "archimate"
+      ? title + " · " + archimateMarkerLabel(c.marker.name, options.locale) : title];
+  }));
   const children = plan.root.children?.map(shape => {
     const key = shape.attrs["data-card"];
     if (typeof key !== "string" || !names.has(key)) return shape;
@@ -448,7 +453,7 @@ export class DiagramViewHost {
     const plan = this.current?.plan;
     if (!plan?.width || !surface.clientWidth) return;
     const changed = this.containerWidth !== surface.clientWidth &&
-      (narrow(this.containerWidth) || narrow(surface.clientWidth));
+      (plan.legend?.typeKey || narrow(this.containerWidth) || narrow(surface.clientWidth));
     this.containerWidth = surface.clientWidth;
     if (changed && !this.current?.error) this.invalidate();
     const range = this.range(surface, plan);

@@ -93,7 +93,9 @@ export function DiagramView(props: DiagramViewProps) {
           </button>
         ))}
       </div>
-      {frame.plan?.legend && <details className="st-diagramView-legend" open>
+      {frame.plan?.legend?.typeKey ? <div className="st-diagramView-legend">
+        {node(frame.plan.legend.root, 0)}
+      </div> : frame.plan?.legend && <details className="st-diagramView-legend" open>
         <summary>{frame.plan.legend.title}</summary>
         {node(frame.plan.legend.root, 0)}
       </details>}

@@ -5,7 +5,7 @@ import type { Card, CardPlan, Frame, NotationAdapter, PlanContext, Shape, Size, 
 import { textWidth, tightest, wrapText } from "../text.js";
 import { plainLabel, plainStyle } from "./links.js";
 import { isTable, measureRows, measureTable, rowsPlan, tablePlan } from "./rows.js";
-import { BORDER, drawArrows, glyphShape, RAISED, rect, rule, SUBTLE, TEXT, TEXT_MUTED, titleOf, toneInk } from "./shared.js";
+import { BORDER, drawArrows, glyphShape, RAISED, rect, rule, SUBTLE, TEXT, TEXT_MUTED, titleOf, toneInk, typeGlyph } from "./shared.js";
 
 const G = { width: 288, height: 162, radius: 14, stroke: 2.5, header: 42, marker: 28, inset: 12, title: 28, titleLine: 34, sub: 21, subLine: 27, lane: 220 } as const;
 const FONT = "var(--st-font-sans, system-ui, sans-serif)";
@@ -14,6 +14,7 @@ function markerShape(card: Card, x: number, y: number, size: number): { readonly
   const marker = card.marker;
   if (marker === undefined) return {};
   if (marker.kind === "icon") return { glyph: glyphShape(marker.name, x, y, size) };
+  if (marker.kind === "archimate") return { glyph: typeGlyph(marker.name, x, y, size) };
   const value = marker.kind === "avatar" ? marker.initials : marker.value;
   if (marker.kind === "number") return { text: { slot: "marker", text: value, x: x + 2, y: y + size * 0.8, size: 22, weight: 700, fill: toneInk(card.tone) ?? TEXT_MUTED } };
   return {
@@ -86,6 +87,10 @@ function open(card: Card, box: Size, side: PlanContext["headerSide"], toggle: Pl
     const marker = markerShape(card, G.inset, G.inset, 36);
     const { titles, subs, total } = sideText(card);
     let y = Math.max(56, (box.height - total) / 2);
+    if (card.marker?.kind === "archimate" && card.kicker) {
+      out.push({ slot: "kicker", text: card.kicker, x: 12, y: 67, size: 16, fill: TEXT_MUTED });
+      y = Math.max(y, 65);
+    }
     titles.forEach((line, index) => out.push({ slot: "title", text: line, x: w / 2, y: y + index * 32 + 24, size: 26, weight: 650, anchor: "middle", fill: TEXT }));
     y += titles.length * 32;
     subs.forEach((line, index) => out.push({ slot: "subtitle", text: line, x: w / 2, y: y + 22 + index * 25, size: 20, weight: 400, anchor: "middle", fill: TEXT_MUTED }));
