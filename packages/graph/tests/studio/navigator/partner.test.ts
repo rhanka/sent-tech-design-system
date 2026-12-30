@@ -163,3 +163,18 @@ test("removed and unknown requests are indistinguishable and a garden cursor is 
   source.close?.();
   gardenSource.close?.();
 });
+
+test("evidence referenced only by removed objects is indistinguishable from missing evidence", async () => {
+  const original = createGarden();
+  const removed = original.data.objects.find(object => forbiddenIds.has(object.head.id))!;
+  const orphan = { ...original.passages.located[0]!, id: "removed-passage" };
+  removed.evidence = [orphan.id];
+  original.data.evidence.push(orphan);
+  const exported = cutGarden(original, "partner");
+  assert.ok(!JSON.stringify(exported).includes(orphan.id));
+  const source = createLocalSource(exported.data);
+  for (const id of [orphan.id, "missing-passage"]) {
+    await assert.rejects(source.evidence([id]), codeIs("not-found"));
+    await assert.rejects(source.passage(id), codeIs("not-found"));
+  }
+});

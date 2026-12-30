@@ -11098,7 +11098,7 @@
     },
     {
       "destination": "packages/graph/fixtures/studio-garden/cut.ts",
-      "sha256": "bd582306d01f86bb4b20fac85fad8fc6624e5f64672e4e8a9880badee93fd8f1",
+      "sha256": "47091fd34e4798d3eb5b03439515b417bebc7ad5a6fc6fc86e00bdab93fef29e",
       "status": "local-monorepo-authored"
     },
     {
@@ -11128,7 +11128,7 @@
     },
     {
       "destination": "packages/graph/tests/studio/navigator/partner.test.ts",
-      "sha256": "1d6ba0fd1cd642551b328caa843b675917a57b3a9b61787ff77782576e7eb8f9",
+      "sha256": "5047c1fd244b4a8c26ebc22509b8b1ec608f72c7e05e79b128527f5ae92a47a0",
       "status": "local-monorepo-authored"
     }
   ]

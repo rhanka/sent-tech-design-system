@@ -74,6 +74,20 @@ export function cutGarden(
     object.groups = object.groups.filter(group => group.links.length > 0);
   }
 
+  const referenced = new Set<string>();
+  function recordEvidence(assertion: LocalAssertion<unknown>) {
+    for (const id of assertion.evidence) referenced.add(id);
+    assertion.others?.forEach(recordEvidence);
+  }
+  for (const object of data.objects) {
+    for (const id of object.evidence ?? []) referenced.add(id);
+    for (const field of Object.values(object.fields)) {
+      if (field.assertion) recordEvidence(field.assertion);
+    }
+    for (const group of object.groups) group.links.forEach(recordEvidence);
+  }
+  data.evidence = data.evidence.filter(item => referenced.has(item.id));
+
   const allowedTypes = new Set(data.objects.flatMap(object => object.head.types));
   const allowedKinds = new Set(data.objects.flatMap(object => object.groups.map(group => group.kind)));
   const allowedFields = new Set(data.objects.flatMap(object => Object.keys(object.fields)));
