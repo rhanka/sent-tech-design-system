@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Menu from "./lib/Menu.svelte";
 import type { MenuItem, MenuSubmenuSide } from "./lib/Menu.svelte";
 import OverflowMenu from "./lib/OverflowMenu.svelte";
+import MenuPopover from "./lib/MenuPopover.svelte";
 import MenuPopoverCascadeFixture from "./MenuPopoverCascadeFixture.svelte";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -1000,6 +1001,38 @@ describe("Menu cascade — hosts (AC-14, AC-33, AC-34, AC-35)", () => {
     expect(controls).toBeTruthy();
     const root = document.getElementById(controls);
     expect(root?.getAttribute("role")).toBe("menu");
+  });
+
+  it.each([
+    { edge: "2 px from the left edge", align: "start", triggerLeft: 2, expectedLeft: 8 },
+    { edge: "past the right edge", align: "start", triggerLeft: 280, expectedLeft: 192 },
+    { edge: "at the left edge", align: "end", triggerLeft: 2, expectedLeft: 128 },
+    { edge: "at the right edge", align: "center", triggerLeft: 280, expectedLeft: 252 }
+  ] as const)("MenuPopover clamps $align alignment $edge and keeps updating", async ({
+    align, triggerLeft, expectedLeft
+  }) => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 320 });
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("st-menuPopover") ? 120 : 0;
+    });
+    const trigger = document.createElement("button");
+    stubRect(trigger, {
+      left: triggerLeft,
+      right: triggerLeft + 40,
+      top: 24,
+      bottom: 48,
+      width: 40,
+      height: 24
+    });
+    const { rerender } = render(MenuPopover, { props: { trigger, align, label: "Options" } });
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    await rerender({ open: true });
+    const panel = screen.getByRole("dialog", { name: "Options" });
+    expect(panel.style.left).toBe(`${expectedLeft}px`);
+
+    await rerender({ label: "Updated options" });
+    expect(screen.getByRole("dialog", { name: "Updated options" })).toBe(panel);
   });
 
   it("AC-33: MenuPopover sets aria-controls on an external trigger while open", async () => {
