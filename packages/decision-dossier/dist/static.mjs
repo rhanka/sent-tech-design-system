@@ -45942,13 +45942,19 @@ function HL(e, t) {
 		}, "svelte-132a8tl")}><span class="st-tooltip__trigger svelte-132a8tl">`), a?.(e), e.push("<!----></span> "), s ? e.push("<!--[-1-->") : (e.push("<!--[0-->"), e.push(`<span class="st-tooltip__content svelte-132a8tl" role="tooltip">${o(n)}</span>`)), e.push("<!--]--></span>");
 	});
 }
-var UL = lR, WL = (function(e) {
+function UL() {
+	return {
+		load: (e) => window.localStorage.getItem(e),
+		save: (e, t) => window.localStorage.setItem(e, t)
+	};
+}
+var WL = uR, GL = (function(e) {
 	let t = e.length, n = 0, r = 0, i;
 	for (; r < t;) n++, i = e.charCodeAt(r++), i >= 55296 && i <= 56319 && r < t && (i = e.charCodeAt(r), (i & 64512) == 56320 && r++);
 	return n;
-}), GL = /* @__PURE__ */ RegExp("^[A-Za-z0-9][A-Za-z0-9._:-]*$", "u"), KL = /* @__PURE__ */ RegExp("\\S", "u");
-function qL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = qL.evaluated;
+}), KL = /* @__PURE__ */ RegExp("^[A-Za-z0-9][A-Za-z0-9._:-]*$", "u"), qL = /* @__PURE__ */ RegExp("\\S", "u");
+function JL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = JL.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.id === void 0) {
 			let e = {
@@ -46003,7 +46009,7 @@ function qL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.id !== void 0) {
 			let n = e.id;
 			if (typeof n == "string") {
-				if (WL(n) > 96) {
+				if (GL(n) > 96) {
 					let e = {
 						instancePath: t + "/id",
 						schemaPath: "#/$defs/id/maxLength",
@@ -46013,7 +46019,7 @@ function qL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!GL.test(n)) {
+				if (!KL.test(n)) {
 					let e = {
 						instancePath: t + "/id",
 						schemaPath: "#/$defs/id/pattern",
@@ -46047,7 +46053,7 @@ function qL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.title !== void 0) {
 			let n = e.title;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/title",
 						schemaPath: "#/properties/title/minLength",
@@ -46057,7 +46063,7 @@ function qL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/title",
 						schemaPath: "#/properties/title/pattern",
@@ -46081,7 +46087,7 @@ function qL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.alt !== void 0) {
 			let n = e.alt;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/alt",
 						schemaPath: "#/properties/alt/minLength",
@@ -46091,7 +46097,7 @@ function qL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/alt",
 						schemaPath: "#/properties/alt/pattern",
@@ -46115,7 +46121,7 @@ function qL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.caption !== void 0) {
 			let n = e.caption;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/caption",
 						schemaPath: "#/$defs/visualCaption/minLength",
@@ -46125,7 +46131,7 @@ function qL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/caption",
 						schemaPath: "#/$defs/visualCaption/pattern",
@@ -46252,7 +46258,7 @@ function qL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 				if (n.documentId !== void 0) {
 					let e = n.documentId;
 					if (typeof e == "string") {
-						if (WL(e) < 1) {
+						if (GL(e) < 1) {
 							let e = {
 								instancePath: t + "/scene/documentId",
 								schemaPath: "#/$defs/diagramScene/properties/documentId/minLength",
@@ -46624,7 +46630,7 @@ function qL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 				if (n.documentId !== void 0) {
 					let e = n.documentId;
 					if (typeof e == "string") {
-						if (WL(e) < 1) {
+						if (GL(e) < 1) {
 							let e = {
 								instancePath: t + "/phoneScene/documentId",
 								schemaPath: "#/$defs/diagramScene/properties/documentId/minLength",
@@ -46910,14 +46916,14 @@ function qL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return qL.errors = o, s === 0;
+	return JL.errors = o, s === 0;
 }
-qL.evaluated = {
+JL.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-var JL = {
+var YL = {
 	type: "object",
 	properties: {
 		notation: { enum: [
@@ -46953,8 +46959,8 @@ var JL = {
 	],
 	unevaluatedProperties: !1
 };
-function YL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = YL.evaluated;
+function XL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = XL.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.id === void 0) {
 			let e = {
@@ -46989,7 +46995,7 @@ function YL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.id !== void 0) {
 			let n = e.id;
 			if (typeof n == "string") {
-				if (WL(n) > 96) {
+				if (GL(n) > 96) {
 					let e = {
 						instancePath: t + "/id",
 						schemaPath: "#/$defs/id/maxLength",
@@ -46999,7 +47005,7 @@ function YL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!GL.test(n)) {
+				if (!KL.test(n)) {
 					let e = {
 						instancePath: t + "/id",
 						schemaPath: "#/$defs/id/pattern",
@@ -47023,7 +47029,7 @@ function YL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.type !== void 0) {
 			let n = e.type;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/type",
 						schemaPath: "#/properties/type/minLength",
@@ -47033,7 +47039,7 @@ function YL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/type",
 						schemaPath: "#/properties/type/pattern",
@@ -47057,7 +47063,7 @@ function YL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.title !== void 0) {
 			let n = e.title;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/title",
 						schemaPath: "#/properties/title/minLength",
@@ -47067,7 +47073,7 @@ function YL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/title",
 						schemaPath: "#/properties/title/pattern",
@@ -47091,7 +47097,7 @@ function YL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.kicker !== void 0) {
 			let n = e.kicker;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/kicker",
 						schemaPath: "#/properties/kicker/minLength",
@@ -47101,7 +47107,7 @@ function YL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/kicker",
 						schemaPath: "#/properties/kicker/pattern",
@@ -47125,7 +47131,7 @@ function YL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.subtitle !== void 0) {
 			let n = e.subtitle;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/subtitle",
 						schemaPath: "#/properties/subtitle/minLength",
@@ -47135,7 +47141,7 @@ function YL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/subtitle",
 						schemaPath: "#/properties/subtitle/pattern",
@@ -47159,7 +47165,7 @@ function YL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.body !== void 0) {
 			let n = e.body;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/body",
 						schemaPath: "#/properties/body/minLength",
@@ -47169,7 +47175,7 @@ function YL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/body",
 						schemaPath: "#/properties/body/pattern",
@@ -47193,7 +47199,7 @@ function YL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.detail !== void 0) {
 			let n = e.detail;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/detail",
 						schemaPath: "#/properties/detail/minLength",
@@ -47203,7 +47209,7 @@ function YL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/detail",
 						schemaPath: "#/properties/detail/pattern",
@@ -47227,7 +47233,7 @@ function YL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.footer !== void 0) {
 			let n = e.footer;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/footer",
 						schemaPath: "#/properties/footer/minLength",
@@ -47237,7 +47243,7 @@ function YL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/footer",
 						schemaPath: "#/properties/footer/pattern",
@@ -47271,7 +47277,7 @@ function YL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.parent !== void 0) {
 			let n = e.parent;
 			if (typeof n == "string") {
-				if (WL(n) > 96) {
+				if (GL(n) > 96) {
 					let e = {
 						instancePath: t + "/parent",
 						schemaPath: "#/$defs/id/maxLength",
@@ -47281,7 +47287,7 @@ function YL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!GL.test(n)) {
+				if (!KL.test(n)) {
 					let e = {
 						instancePath: t + "/parent",
 						schemaPath: "#/$defs/id/pattern",
@@ -47322,15 +47328,15 @@ function YL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return YL.errors = o, s === 0;
+	return XL.errors = o, s === 0;
 }
-YL.evaluated = {
+XL.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function XL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = XL.evaluated;
+function ZL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = ZL.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.id === void 0) {
 			let e = {
@@ -47385,7 +47391,7 @@ function XL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.id !== void 0) {
 			let n = e.id;
 			if (typeof n == "string") {
-				if (WL(n) > 96) {
+				if (GL(n) > 96) {
 					let e = {
 						instancePath: t + "/id",
 						schemaPath: "#/$defs/id/maxLength",
@@ -47395,7 +47401,7 @@ function XL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!GL.test(n)) {
+				if (!KL.test(n)) {
 					let e = {
 						instancePath: t + "/id",
 						schemaPath: "#/$defs/id/pattern",
@@ -47419,7 +47425,7 @@ function XL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.type !== void 0) {
 			let n = e.type;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/type",
 						schemaPath: "#/properties/type/minLength",
@@ -47429,7 +47435,7 @@ function XL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/type",
 						schemaPath: "#/properties/type/pattern",
@@ -47453,7 +47459,7 @@ function XL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.from !== void 0) {
 			let n = e.from;
 			if (typeof n == "string") {
-				if (WL(n) > 96) {
+				if (GL(n) > 96) {
 					let e = {
 						instancePath: t + "/from",
 						schemaPath: "#/$defs/id/maxLength",
@@ -47463,7 +47469,7 @@ function XL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!GL.test(n)) {
+				if (!KL.test(n)) {
 					let e = {
 						instancePath: t + "/from",
 						schemaPath: "#/$defs/id/pattern",
@@ -47487,7 +47493,7 @@ function XL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.to !== void 0) {
 			let n = e.to;
 			if (typeof n == "string") {
-				if (WL(n) > 96) {
+				if (GL(n) > 96) {
 					let e = {
 						instancePath: t + "/to",
 						schemaPath: "#/$defs/id/maxLength",
@@ -47497,7 +47503,7 @@ function XL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!GL.test(n)) {
+				if (!KL.test(n)) {
 					let e = {
 						instancePath: t + "/to",
 						schemaPath: "#/$defs/id/pattern",
@@ -47521,7 +47527,7 @@ function XL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.label !== void 0) {
 			let n = e.label;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/label",
 						schemaPath: "#/properties/label/minLength",
@@ -47531,7 +47537,7 @@ function XL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/label",
 						schemaPath: "#/properties/label/pattern",
@@ -47572,15 +47578,15 @@ function XL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return XL.errors = o, s === 0;
+	return ZL.errors = o, s === 0;
 }
-XL.evaluated = {
+ZL.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function ZL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = ZL.evaluated;
+function QL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = QL.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.cards === void 0) {
 			let e = {
@@ -47626,13 +47632,13 @@ function ZL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					o === null ? o = [e] : o.push(e), s++;
 				}
 				let e = n.length;
-				for (let r = 0; r < e; r++) YL(n[r], {
+				for (let r = 0; r < e; r++) XL(n[r], {
 					instancePath: t + "/cards/" + r,
 					parentData: n,
 					parentDataProperty: r,
 					rootData: i,
 					dynamicAnchors: a
-				}) || (o = o === null ? YL.errors : o.concat(YL.errors), s = o.length);
+				}) || (o = o === null ? XL.errors : o.concat(XL.errors), s = o.length);
 			} else {
 				let e = {
 					instancePath: t + "/cards",
@@ -47668,13 +47674,13 @@ function ZL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					o === null ? o = [e] : o.push(e), s++;
 				}
 				let e = n.length;
-				for (let r = 0; r < e; r++) XL(n[r], {
+				for (let r = 0; r < e; r++) ZL(n[r], {
 					instancePath: t + "/links/" + r,
 					parentData: n,
 					parentDataProperty: r,
 					rootData: i,
 					dynamicAnchors: a
-				}) || (o = o === null ? XL.errors : o.concat(XL.errors), s = o.length);
+				}) || (o = o === null ? ZL.errors : o.concat(ZL.errors), s = o.length);
 			} else {
 				let e = {
 					instancePath: t + "/links",
@@ -47706,15 +47712,15 @@ function ZL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return ZL.errors = o, s === 0;
+	return QL.errors = o, s === 0;
 }
-ZL.evaluated = {
+QL.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function QL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = QL.evaluated;
+function $L(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = $L.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.notation === void 0) {
 			let e = {
@@ -47773,7 +47779,7 @@ function QL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					instancePath: t + "/notation",
 					schemaPath: "#/properties/notation/enum",
 					keyword: "enum",
-					params: { allowedValues: JL.properties.notation.enum },
+					params: { allowedValues: YL.properties.notation.enum },
 					message: "must be equal to one of the allowed values"
 				};
 				o === null ? o = [e] : o.push(e), s++;
@@ -47786,28 +47792,28 @@ function QL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					instancePath: t + "/layout",
 					schemaPath: "#/properties/layout/enum",
 					keyword: "enum",
-					params: { allowedValues: JL.properties.layout.enum },
+					params: { allowedValues: YL.properties.layout.enum },
 					message: "must be equal to one of the allowed values"
 				};
 				o === null ? o = [e] : o.push(e), s++;
 			}
 		}
-		if (e.scene !== void 0 && (ZL(e.scene, {
+		if (e.scene !== void 0 && (QL(e.scene, {
 			instancePath: t + "/scene",
 			parentData: e,
 			parentDataProperty: "scene",
 			rootData: i,
 			dynamicAnchors: a
-		}) || (o = o === null ? ZL.errors : o.concat(ZL.errors), s = o.length)), e.phoneScene !== void 0 && (ZL(e.phoneScene, {
+		}) || (o = o === null ? QL.errors : o.concat(QL.errors), s = o.length)), e.phoneScene !== void 0 && (QL(e.phoneScene, {
 			instancePath: t + "/phoneScene",
 			parentData: e,
 			parentDataProperty: "phoneScene",
 			rootData: i,
 			dynamicAnchors: a
-		}) || (o = o === null ? ZL.errors : o.concat(ZL.errors), s = o.length)), e.title !== void 0) {
+		}) || (o = o === null ? QL.errors : o.concat(QL.errors), s = o.length)), e.title !== void 0) {
 			let n = e.title;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/title",
 						schemaPath: "#/properties/title/minLength",
@@ -47817,7 +47823,7 @@ function QL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/title",
 						schemaPath: "#/properties/title/pattern",
@@ -47841,7 +47847,7 @@ function QL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.textAlternative !== void 0) {
 			let n = e.textAlternative;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/textAlternative",
 						schemaPath: "#/properties/textAlternative/minLength",
@@ -47851,7 +47857,7 @@ function QL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/textAlternative",
 						schemaPath: "#/properties/textAlternative/pattern",
@@ -47892,15 +47898,15 @@ function QL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return QL.errors = o, s === 0;
+	return $L.errors = o, s === 0;
 }
-QL.evaluated = {
+$L.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function $L(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = $L.evaluated;
+function eR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = eR.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.component !== void 0 && e.component !== "DiagramView") {
 			let e = {
@@ -47912,17 +47918,17 @@ function $L(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 			};
 			o === null ? o = [e] : o.push(e), s++;
 		}
-		e.data !== void 0 && (QL(e.data, {
+		e.data !== void 0 && ($L(e.data, {
 			instancePath: t + "/data",
 			parentData: e,
 			parentDataProperty: "data",
 			rootData: i,
 			dynamicAnchors: a
-		}) || (o = o === null ? QL.errors : o.concat(QL.errors), s = o.length));
+		}) || (o = o === null ? $L.errors : o.concat($L.errors), s = o.length));
 	}
-	return $L.errors = o, s === 0;
+	return eR.errors = o, s === 0;
 }
-$L.evaluated = {
+eR.evaluated = {
 	props: {
 		component: !0,
 		data: !0
@@ -47930,8 +47936,8 @@ $L.evaluated = {
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function eR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = eR.evaluated;
+function tR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = tR.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.component !== void 0 && e.component !== "Image") {
 			let e = {
@@ -47969,7 +47975,7 @@ function eR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 				if (n.title !== void 0) {
 					let e = n.title;
 					if (typeof e == "string") {
-						if (WL(e) < 1) {
+						if (GL(e) < 1) {
 							let e = {
 								instancePath: t + "/data/title",
 								schemaPath: "#/$defs/imageData/properties/title/minLength",
@@ -47979,7 +47985,7 @@ function eR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 							};
 							o === null ? o = [e] : o.push(e), s++;
 						}
-						if (!KL.test(e)) {
+						if (!qL.test(e)) {
 							let e = {
 								instancePath: t + "/data/title",
 								schemaPath: "#/$defs/imageData/properties/title/pattern",
@@ -48003,7 +48009,7 @@ function eR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 				if (n.alt !== void 0) {
 					let e = n.alt;
 					if (typeof e == "string") {
-						if (WL(e) < 1) {
+						if (GL(e) < 1) {
 							let e = {
 								instancePath: t + "/data/alt",
 								schemaPath: "#/$defs/imageData/properties/alt/minLength",
@@ -48013,7 +48019,7 @@ function eR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 							};
 							o === null ? o = [e] : o.push(e), s++;
 						}
-						if (!KL.test(e)) {
+						if (!qL.test(e)) {
 							let e = {
 								instancePath: t + "/data/alt",
 								schemaPath: "#/$defs/imageData/properties/alt/pattern",
@@ -48037,7 +48043,7 @@ function eR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 				if (n.src !== void 0) {
 					let e = n.src;
 					if (typeof e == "string") {
-						if (WL(e) < 1) {
+						if (GL(e) < 1) {
 							let e = {
 								instancePath: t + "/data/src",
 								schemaPath: "#/$defs/imageData/properties/src/minLength",
@@ -48047,7 +48053,7 @@ function eR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 							};
 							o === null ? o = [e] : o.push(e), s++;
 						}
-						if (!KL.test(e)) {
+						if (!qL.test(e)) {
 							let e = {
 								instancePath: t + "/data/src",
 								schemaPath: "#/$defs/imageData/properties/src/pattern",
@@ -48172,9 +48178,9 @@ function eR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 			}
 		}
 	}
-	return eR.errors = o, s === 0;
+	return tR.errors = o, s === 0;
 }
-eR.evaluated = {
+tR.evaluated = {
 	props: {
 		component: !0,
 		data: !0
@@ -48182,8 +48188,8 @@ eR.evaluated = {
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function tR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = tR.evaluated;
+function nR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = nR.evaluated;
 	c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0);
 	let l = s, u = !0, d = s;
 	if (e && typeof e == "object" && !Array.isArray(e)) {
@@ -48200,13 +48206,13 @@ function tR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 	let p;
 	if (f) {
 		let c = s;
-		$L(e, {
+		eR(e, {
 			instancePath: t,
 			parentData: n,
 			parentDataProperty: r,
 			rootData: i,
 			dynamicAnchors: a
-		}) || (o = o === null ? $L.errors : o.concat($L.errors), s = o.length);
+		}) || (o = o === null ? eR.errors : o.concat(eR.errors), s = o.length);
 		var f = c === s;
 		if (u = f, u) {
 			var m = {};
@@ -48215,13 +48221,13 @@ function tR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		p = "then";
 	} else {
 		let c = s;
-		eR(e, {
+		tR(e, {
 			instancePath: t,
 			parentData: n,
 			parentDataProperty: r,
 			rootData: i,
 			dynamicAnchors: a
-		}) || (o = o === null ? eR.errors : o.concat(eR.errors), s = o.length);
+		}) || (o = o === null ? tR.errors : o.concat(tR.errors), s = o.length);
 		var f = c === s;
 		u = f, u && m !== !0 && (m ||= {}, m.component = !0, m.data = !0), p = "else";
 	}
@@ -48279,7 +48285,7 @@ function tR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (m !== !0 && (m ||= {}, m.id = !0, m.kind = !0, m.component = !0, m.caption = !0, m.data = !0), e.id !== void 0) {
 			let n = e.id;
 			if (typeof n == "string") {
-				if (WL(n) > 96) {
+				if (GL(n) > 96) {
 					let e = {
 						instancePath: t + "/id",
 						schemaPath: "#/$defs/id/maxLength",
@@ -48289,7 +48295,7 @@ function tR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!GL.test(n)) {
+				if (!KL.test(n)) {
 					let e = {
 						instancePath: t + "/id",
 						schemaPath: "#/$defs/id/pattern",
@@ -48323,7 +48329,7 @@ function tR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.component !== void 0) {
 			let n = e.component;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/component",
 						schemaPath: "#/properties/component/minLength",
@@ -48347,7 +48353,7 @@ function tR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.caption !== void 0) {
 			let n = e.caption;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/caption",
 						schemaPath: "#/$defs/visualCaption/minLength",
@@ -48357,7 +48363,7 @@ function tR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/caption",
 						schemaPath: "#/$defs/visualCaption/pattern",
@@ -48413,15 +48419,15 @@ function tR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return tR.errors = o, s === 0;
+	return nR.errors = o, s === 0;
 }
-tR.evaluated = {
+nR.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function nR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = nR.evaluated;
+function rR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = rR.evaluated;
 	c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0);
 	let l = s, u = !0, d = s;
 	if (e && typeof e == "object" && !Array.isArray(e)) {
@@ -48438,25 +48444,25 @@ function nR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 	let p;
 	if (f) {
 		let c = s;
-		qL(e, {
+		JL(e, {
 			instancePath: t,
 			parentData: n,
 			parentDataProperty: r,
 			rootData: i,
 			dynamicAnchors: a
-		}) || (o = o === null ? qL.errors : o.concat(qL.errors), s = o.length);
+		}) || (o = o === null ? JL.errors : o.concat(JL.errors), s = o.length);
 		var f = c === s;
 		if (u = f, u) var m = !0;
 		p = "then";
 	} else {
 		let c = s;
-		tR(e, {
+		nR(e, {
 			instancePath: t,
 			parentData: n,
 			parentDataProperty: r,
 			rootData: i,
 			dynamicAnchors: a
-		}) || (o = o === null ? tR.errors : o.concat(tR.errors), s = o.length);
+		}) || (o = o === null ? nR.errors : o.concat(nR.errors), s = o.length);
 		var f = c === s;
 		u = f, u && m !== !0 && (m = !0), p = "else";
 	}
@@ -48470,14 +48476,14 @@ function nR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return nR.errors = o, c.props = m, s === 0;
+	return rR.errors = o, c.props = m, s === 0;
 }
-nR.evaluated = {
+rR.evaluated = {
 	dynamicProps: !0,
 	dynamicItems: !1
 };
-function rR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = rR.evaluated;
+function iR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = iR.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.id === void 0) {
 			let e = {
@@ -48502,7 +48508,7 @@ function rR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.id !== void 0) {
 			let n = e.id;
 			if (typeof n == "string") {
-				if (WL(n) > 96) {
+				if (GL(n) > 96) {
 					let e = {
 						instancePath: t + "/id",
 						schemaPath: "#/$defs/id/maxLength",
@@ -48512,7 +48518,7 @@ function rR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!GL.test(n)) {
+				if (!KL.test(n)) {
 					let e = {
 						instancePath: t + "/id",
 						schemaPath: "#/$defs/id/pattern",
@@ -48546,7 +48552,7 @@ function rR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.body !== void 0) {
 			let n = e.body;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/body",
 						schemaPath: "#/$defs/body/minLength",
@@ -48556,7 +48562,7 @@ function rR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/body",
 						schemaPath: "#/$defs/body/pattern",
@@ -48601,13 +48607,13 @@ function rR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					o === null ? o = [e] : o.push(e), s++;
 				}
 				let e = n.length;
-				for (let r = 0; r < e; r++) nR(n[r], {
+				for (let r = 0; r < e; r++) rR(n[r], {
 					instancePath: t + "/visuals/" + r,
 					parentData: n,
 					parentDataProperty: r,
 					rootData: i,
 					dynamicAnchors: a
-				}) || (o = o === null ? nR.errors : o.concat(nR.errors), s = o.length);
+				}) || (o = o === null ? rR.errors : o.concat(rR.errors), s = o.length);
 			} else {
 				let e = {
 					instancePath: t + "/visuals",
@@ -48639,15 +48645,15 @@ function rR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return rR.errors = o, s === 0;
+	return iR.errors = o, s === 0;
 }
-rR.evaluated = {
+iR.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function iR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = iR.evaluated;
+function aR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = aR.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.id === void 0) {
 			let e = {
@@ -48692,7 +48698,7 @@ function iR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.id !== void 0) {
 			let n = e.id;
 			if (typeof n == "string") {
-				if (WL(n) > 96) {
+				if (GL(n) > 96) {
 					let e = {
 						instancePath: t + "/id",
 						schemaPath: "#/$defs/id/maxLength",
@@ -48702,7 +48708,7 @@ function iR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!GL.test(n)) {
+				if (!KL.test(n)) {
 					let e = {
 						instancePath: t + "/id",
 						schemaPath: "#/$defs/id/pattern",
@@ -48736,7 +48742,7 @@ function iR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.body !== void 0) {
 			let n = e.body;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/body",
 						schemaPath: "#/$defs/body/minLength",
@@ -48746,7 +48752,7 @@ function iR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/body",
 						schemaPath: "#/$defs/body/pattern",
@@ -48791,13 +48797,13 @@ function iR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					o === null ? o = [e] : o.push(e), s++;
 				}
 				let e = n.length;
-				for (let r = 0; r < e; r++) nR(n[r], {
+				for (let r = 0; r < e; r++) rR(n[r], {
 					instancePath: t + "/visuals/" + r,
 					parentData: n,
 					parentDataProperty: r,
 					rootData: i,
 					dynamicAnchors: a
-				}) || (o = o === null ? nR.errors : o.concat(nR.errors), s = o.length);
+				}) || (o = o === null ? rR.errors : o.concat(rR.errors), s = o.length);
 			} else {
 				let e = {
 					instancePath: t + "/visuals",
@@ -48812,7 +48818,7 @@ function iR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.label !== void 0) {
 			let n = e.label;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/label",
 						schemaPath: "#/properties/label/minLength",
@@ -48822,7 +48828,7 @@ function iR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/label",
 						schemaPath: "#/properties/label/pattern",
@@ -48846,7 +48852,7 @@ function iR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.consequence !== void 0) {
 			let n = e.consequence;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/consequence",
 						schemaPath: "#/properties/consequence/minLength",
@@ -48856,7 +48862,7 @@ function iR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/consequence",
 						schemaPath: "#/properties/consequence/pattern",
@@ -48897,15 +48903,15 @@ function iR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return iR.errors = o, s === 0;
+	return aR.errors = o, s === 0;
 }
-iR.evaluated = {
+aR.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function aR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = aR.evaluated;
+function oR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = oR.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.id === void 0) {
 			let e = {
@@ -48970,7 +48976,7 @@ function aR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.id !== void 0) {
 			let n = e.id;
 			if (typeof n == "string") {
-				if (WL(n) > 96) {
+				if (GL(n) > 96) {
 					let e = {
 						instancePath: t + "/id",
 						schemaPath: "#/$defs/id/maxLength",
@@ -48980,7 +48986,7 @@ function aR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!GL.test(n)) {
+				if (!KL.test(n)) {
 					let e = {
 						instancePath: t + "/id",
 						schemaPath: "#/$defs/id/pattern",
@@ -49014,7 +49020,7 @@ function aR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.body !== void 0) {
 			let n = e.body;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/body",
 						schemaPath: "#/$defs/body/minLength",
@@ -49024,7 +49030,7 @@ function aR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/body",
 						schemaPath: "#/$defs/body/pattern",
@@ -49069,13 +49075,13 @@ function aR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					o === null ? o = [e] : o.push(e), s++;
 				}
 				let e = n.length;
-				for (let r = 0; r < e; r++) nR(n[r], {
+				for (let r = 0; r < e; r++) rR(n[r], {
 					instancePath: t + "/visuals/" + r,
 					parentData: n,
 					parentDataProperty: r,
 					rootData: i,
 					dynamicAnchors: a
-				}) || (o = o === null ? nR.errors : o.concat(nR.errors), s = o.length);
+				}) || (o = o === null ? rR.errors : o.concat(rR.errors), s = o.length);
 			} else {
 				let e = {
 					instancePath: t + "/visuals",
@@ -49090,7 +49096,7 @@ function aR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.question !== void 0) {
 			let n = e.question;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/question",
 						schemaPath: "#/properties/question/minLength",
@@ -49100,7 +49106,7 @@ function aR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/question",
 						schemaPath: "#/properties/question/pattern",
@@ -49124,7 +49130,7 @@ function aR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.shortTitle !== void 0) {
 			let n = e.shortTitle;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/shortTitle",
 						schemaPath: "#/properties/shortTitle/minLength",
@@ -49134,7 +49140,7 @@ function aR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/shortTitle",
 						schemaPath: "#/properties/shortTitle/pattern",
@@ -49179,13 +49185,13 @@ function aR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					o === null ? o = [e] : o.push(e), s++;
 				}
 				let e = n.length;
-				for (let r = 0; r < e; r++) iR(n[r], {
+				for (let r = 0; r < e; r++) aR(n[r], {
 					instancePath: t + "/options/" + r,
 					parentData: n,
 					parentDataProperty: r,
 					rootData: i,
 					dynamicAnchors: a
-				}) || (o = o === null ? iR.errors : o.concat(iR.errors), s = o.length);
+				}) || (o = o === null ? aR.errors : o.concat(aR.errors), s = o.length);
 			} else {
 				let e = {
 					instancePath: t + "/options",
@@ -49200,7 +49206,7 @@ function aR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.recommendedOptionId !== void 0) {
 			let n = e.recommendedOptionId;
 			if (typeof n == "string") {
-				if (WL(n) > 96) {
+				if (GL(n) > 96) {
 					let e = {
 						instancePath: t + "/recommendedOptionId",
 						schemaPath: "#/$defs/id/maxLength",
@@ -49210,7 +49216,7 @@ function aR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!GL.test(n)) {
+				if (!KL.test(n)) {
 					let e = {
 						instancePath: t + "/recommendedOptionId",
 						schemaPath: "#/$defs/id/pattern",
@@ -49234,7 +49240,7 @@ function aR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.recommendation !== void 0) {
 			let n = e.recommendation;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/recommendation",
 						schemaPath: "#/properties/recommendation/minLength",
@@ -49244,7 +49250,7 @@ function aR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/recommendation",
 						schemaPath: "#/properties/recommendation/pattern",
@@ -49285,15 +49291,15 @@ function aR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return aR.errors = o, s === 0;
+	return oR.errors = o, s === 0;
 }
-aR.evaluated = {
+oR.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function oR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = oR.evaluated;
+function sR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = sR.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.id === void 0) {
 			let e = {
@@ -49328,7 +49334,7 @@ function oR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.id !== void 0) {
 			let n = e.id;
 			if (typeof n == "string") {
-				if (WL(n) > 96) {
+				if (GL(n) > 96) {
 					let e = {
 						instancePath: t + "/id",
 						schemaPath: "#/$defs/id/maxLength",
@@ -49338,7 +49344,7 @@ function oR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!GL.test(n)) {
+				if (!KL.test(n)) {
 					let e = {
 						instancePath: t + "/id",
 						schemaPath: "#/$defs/id/pattern",
@@ -49372,7 +49378,7 @@ function oR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.body !== void 0) {
 			let n = e.body;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/body",
 						schemaPath: "#/$defs/body/minLength",
@@ -49382,7 +49388,7 @@ function oR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/body",
 						schemaPath: "#/$defs/body/pattern",
@@ -49427,13 +49433,13 @@ function oR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					o === null ? o = [e] : o.push(e), s++;
 				}
 				let e = n.length;
-				for (let r = 0; r < e; r++) nR(n[r], {
+				for (let r = 0; r < e; r++) rR(n[r], {
 					instancePath: t + "/visuals/" + r,
 					parentData: n,
 					parentDataProperty: r,
 					rootData: i,
 					dynamicAnchors: a
-				}) || (o = o === null ? nR.errors : o.concat(nR.errors), s = o.length);
+				}) || (o = o === null ? rR.errors : o.concat(rR.errors), s = o.length);
 			} else {
 				let e = {
 					instancePath: t + "/visuals",
@@ -49448,7 +49454,7 @@ function oR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.title !== void 0) {
 			let n = e.title;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/title",
 						schemaPath: "#/properties/title/minLength",
@@ -49458,7 +49464,7 @@ function oR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/title",
 						schemaPath: "#/properties/title/pattern",
@@ -49499,15 +49505,15 @@ function oR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return oR.errors = o, s === 0;
+	return sR.errors = o, s === 0;
 }
-oR.evaluated = {
+sR.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function sR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = sR.evaluated;
+function cR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = cR.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.ref === void 0) {
 			let e = {
@@ -49562,7 +49568,7 @@ function sR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.ref !== void 0) {
 			let n = e.ref;
 			if (typeof n == "string") {
-				if (WL(n) > 96) {
+				if (GL(n) > 96) {
 					let e = {
 						instancePath: t + "/ref",
 						schemaPath: "#/$defs/id/maxLength",
@@ -49572,7 +49578,7 @@ function sR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!GL.test(n)) {
+				if (!KL.test(n)) {
 					let e = {
 						instancePath: t + "/ref",
 						schemaPath: "#/$defs/id/pattern",
@@ -49596,7 +49602,7 @@ function sR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.round !== void 0) {
 			let n = e.round;
 			if (typeof n == "string") {
-				if (WL(n) > 96) {
+				if (GL(n) > 96) {
 					let e = {
 						instancePath: t + "/round",
 						schemaPath: "#/$defs/id/maxLength",
@@ -49606,7 +49612,7 @@ function sR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!GL.test(n)) {
+				if (!KL.test(n)) {
 					let e = {
 						instancePath: t + "/round",
 						schemaPath: "#/$defs/id/pattern",
@@ -49630,7 +49636,7 @@ function sR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.title !== void 0) {
 			let n = e.title;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/title",
 						schemaPath: "#/properties/title/minLength",
@@ -49640,7 +49646,7 @@ function sR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/title",
 						schemaPath: "#/properties/title/pattern",
@@ -49664,7 +49670,7 @@ function sR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		if (e.subject !== void 0) {
 			let n = e.subject;
 			if (typeof n == "string") {
-				if (WL(n) < 1) {
+				if (GL(n) < 1) {
 					let e = {
 						instancePath: t + "/subject",
 						schemaPath: "#/properties/subject/minLength",
@@ -49674,7 +49680,7 @@ function sR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					};
 					o === null ? o = [e] : o.push(e), s++;
 				}
-				if (!KL.test(n)) {
+				if (!qL.test(n)) {
 					let e = {
 						instancePath: t + "/subject",
 						schemaPath: "#/properties/subject/pattern",
@@ -49695,13 +49701,13 @@ function sR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 				o === null ? o = [e] : o.push(e), s++;
 			}
 		}
-		if (e.context !== void 0 && (rR(e.context, {
+		if (e.context !== void 0 && (iR(e.context, {
 			instancePath: t + "/context",
 			parentData: e,
 			parentDataProperty: "context",
 			rootData: i,
 			dynamicAnchors: a
-		}) || (o = o === null ? rR.errors : o.concat(rR.errors), s = o.length)), e.questions !== void 0) {
+		}) || (o = o === null ? iR.errors : o.concat(iR.errors), s = o.length)), e.questions !== void 0) {
 			let n = e.questions;
 			if (Array.isArray(n)) {
 				if (n.length > 24) {
@@ -49725,13 +49731,13 @@ function sR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					o === null ? o = [e] : o.push(e), s++;
 				}
 				let e = n.length;
-				for (let r = 0; r < e; r++) aR(n[r], {
+				for (let r = 0; r < e; r++) oR(n[r], {
 					instancePath: t + "/questions/" + r,
 					parentData: n,
 					parentDataProperty: r,
 					rootData: i,
 					dynamicAnchors: a
-				}) || (o = o === null ? aR.errors : o.concat(aR.errors), s = o.length);
+				}) || (o = o === null ? oR.errors : o.concat(oR.errors), s = o.length);
 			} else {
 				let e = {
 					instancePath: t + "/questions",
@@ -49767,13 +49773,13 @@ function sR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					o === null ? o = [e] : o.push(e), s++;
 				}
 				let e = n.length;
-				for (let r = 0; r < e; r++) oR(n[r], {
+				for (let r = 0; r < e; r++) sR(n[r], {
 					instancePath: t + "/annexes/" + r,
 					parentData: n,
 					parentDataProperty: r,
 					rootData: i,
 					dynamicAnchors: a
-				}) || (o = o === null ? oR.errors : o.concat(oR.errors), s = o.length);
+				}) || (o = o === null ? sR.errors : o.concat(sR.errors), s = o.length);
 			} else {
 				let e = {
 					instancePath: t + "/annexes",
@@ -49805,15 +49811,15 @@ function sR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return sR.errors = o, s === 0;
+	return cR.errors = o, s === 0;
 }
-sR.evaluated = {
+cR.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function cR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = cR.evaluated;
+function lR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = lR.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.component === void 0) {
 			let e = {
@@ -49865,13 +49871,13 @@ function cR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 			};
 			o === null ? o = [e] : o.push(e), s++;
 		}
-		e.document !== void 0 && (sR(e.document, {
+		e.document !== void 0 && (cR(e.document, {
 			instancePath: t + "/document",
 			parentData: e,
 			parentDataProperty: "document",
 			rootData: i,
 			dynamicAnchors: a
-		}) || (o = o === null ? sR.errors : o.concat(sR.errors), s = o.length));
+		}) || (o = o === null ? cR.errors : o.concat(cR.errors), s = o.length));
 		for (let n in e) if (n !== "component" && n !== "id" && n !== "document") {
 			let e = {
 				instancePath: t,
@@ -49892,15 +49898,15 @@ function cR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return cR.errors = o, s === 0;
+	return lR.errors = o, s === 0;
 }
-cR.evaluated = {
+lR.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function lR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = lR.evaluated;
+function uR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = uR.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.contract === void 0) {
 			let e = {
@@ -49952,13 +49958,13 @@ function lR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 			};
 			o === null ? o = [e] : o.push(e), s++;
 		}
-		e.root !== void 0 && (cR(e.root, {
+		e.root !== void 0 && (lR(e.root, {
 			instancePath: t + "/root",
 			parentData: e,
 			parentDataProperty: "root",
 			rootData: i,
 			dynamicAnchors: a
-		}) || (o = o === null ? cR.errors : o.concat(cR.errors), s = o.length));
+		}) || (o = o === null ? lR.errors : o.concat(lR.errors), s = o.length));
 		for (let n in e) if (n !== "catalogId" && n !== "contract" && n !== "mode" && n !== "root") {
 			let e = {
 				instancePath: t,
@@ -49979,21 +49985,21 @@ function lR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return lR.errors = o, s === 0;
+	return uR.errors = o, s === 0;
 }
-lR.evaluated = {
+uR.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 }, new TextEncoder();
-function uR(e, t = "en") {
+function dR(e, t = "en") {
 	function n(e, t) {
 		return Object.assign(/* @__PURE__ */ Error(`Supply the document from a checked contract 2.0 envelope (envelope.root.document). ${t}`), {
 			code: "invalid-dossier-document",
 			path: e
 		});
 	}
-	if (!UL({
+	if (!WL({
 		contract: "2.0",
 		root: {
 			id: "root",
@@ -50001,7 +50007,7 @@ function uR(e, t = "en") {
 			document: e
 		}
 	})) {
-		let { instancePath: e, params: t } = UL.errors[0], r = t.missingProperty ?? t.unevaluatedProperty, i = e + (r ? "/" + r.replaceAll("~", "~0").replaceAll("/", "~1") : "");
+		let { instancePath: e, params: t } = WL.errors[0], r = t.missingProperty ?? t.unevaluatedProperty, i = e + (r ? "/" + r.replaceAll("~", "~0").replaceAll("/", "~1") : "");
 		throw n(i, `Correct the field at ${i || "/root/document"}.`);
 	}
 	let r = [], i = /* @__PURE__ */ new Set();
@@ -50029,18 +50035,131 @@ function uR(e, t = "en") {
 	for (let [t, n] of (e.annexes ?? []).entries()) o(n, n.title, s + "/annexes/" + t);
 	return r;
 }
-function dR(e, t) {
+function fR(e, t) {
 	e.component((e) => {
 		let { id: n, visual: r } = t, i = B("dossier-figures"), a = de(() => i()?.get(n ?? r.id) ?? " ");
 		e.push(`<div class="dossier-drawing-island">${re(a())}</div>`);
 	});
 }
-function fR(e, t) {
+nf();
+function pR(e, t) {
 	e.component((e) => {
 		let { dossier: n, locale: r, readOnly: i = !1, figures: a } = t, o = de(() => r === "fr");
 		V("dossier-figures", () => a);
-		let s = { DrawingIsland: dR }, c = { diagram: dR };
-		function l(e) {
+		let s = { DrawingIsland: fR }, c = { diagram: fR }, l = UL(), u = (e, t) => e && typeof e == "object" && Object.hasOwn(e, t) ? e[t] : void 0, d = de(() => Object.fromEntries(n.questions.map((e) => [e.id, si(JSON.stringify([
+			e.question,
+			e.shortTitle,
+			e.body,
+			e.recommendation,
+			e.recommendedOptionId,
+			e.options.map((e) => [
+				e.id,
+				e.label,
+				e.body,
+				e.consequence
+			])
+		]))])));
+		function f(e) {
+			if (e === null) return {
+				ok: !0,
+				locked: !1
+			};
+			if (typeof e != "string") return {
+				ok: !1,
+				locked: !1
+			};
+			try {
+				let t = JSON.parse(e);
+				if (t && typeof t == "object") return t.version === 1 ? {
+					ok: !0,
+					locked: !1,
+					data: t
+				} : {
+					ok: !1,
+					locked: typeof t.version == "number" && t.version > 1
+				};
+			} catch {}
+			return {
+				ok: !1,
+				locked: !1
+			};
+		}
+		function m(e, t) {
+			let r = {}, i = {};
+			for (let a of n.questions) {
+				let n = u(e?.choices, a.id), o = (!t || u(e?.digests, a.id) === d()[a.id]) && a.options.some((e) => e.id === n);
+				r[a.id] = o ? n : null;
+				let s = u(e?.comments, a.id);
+				i[a.id] = typeof s == "string" ? s : "";
+			}
+			let a = u(e, "generalComment");
+			return {
+				choices: r,
+				comments: i,
+				generalComment: typeof a == "string" ? a : ""
+			};
+		}
+		function h() {
+			let e = document.getElementById("dossier");
+			if (!e) return m(void 0, !1);
+			let t = Object.fromEntries(Array.from(e.querySelectorAll("[data-dossier-question]"), (e) => [e.dataset.dossierQuestion, e.querySelector("input[type=radio]:checked")?.value ?? null])), n = new Map(Array.from(e.querySelectorAll("[data-dossier-comment]"), (e) => [e.dataset.dossierComment, e.querySelector("textarea")?.value ?? ""]));
+			return m({
+				choices: t,
+				comments: Object.fromEntries(n),
+				generalComment: n.get("") ?? ""
+			}, !1);
+		}
+		function g(e, t, r) {
+			let i = {}, a = {};
+			for (let { id: o } of n.questions) {
+				let n = r.choices[o] === t.choices[o] ? e.choices[o] : r.choices[o];
+				n !== null && (i[o] = n), a[o] = r.comments[o] === t.comments[o] ? e.comments[o] : r.comments[o];
+			}
+			return {
+				choices: i,
+				comments: a,
+				generalComment: r.generalComment === t.generalComment ? e.generalComment : r.generalComment
+			};
+		}
+		let _, v, y = !1, b = !1, x = () => m(void 0, !1), S = (e) => JSON.stringify(e ?? _ ?? x()) !== JSON.stringify(_ ?? x());
+		function C(e) {
+			!i && y && S(b ? h() : v) && (e.preventDefault(), e.returnValue = "");
+		}
+		function w() {
+			typeof window < "u" && (!i && y && (b || S(v)) ? window.addEventListener("beforeunload", C) : window.removeEventListener("beforeunload", C));
+		}
+		let T = {
+			load(e) {
+				_ = v = x(), y = !0, b = !1;
+				try {
+					let t = l.load(e), n = f(t);
+					return _ = v = m(n.data, !0), y = !n.ok, b = n.locked, n.data ? JSON.stringify({
+						version: 1,
+						..._
+					}) : t;
+				} finally {
+					w();
+				}
+			},
+			save(e, t) {
+				if (!i) {
+					v = m(JSON.parse(t), !1), y = !0;
+					try {
+						let t = f(l.load(e));
+						if (t.locked) throw b = !0, Error("Locked draft");
+						let n = g(m(t.data, !0), _ ?? x(), v);
+						l.save(e, JSON.stringify({
+							version: 1,
+							...n,
+							digests: d()
+						})), _ = v, y = !1;
+					} finally {
+						w();
+					}
+				}
+			}
+		};
+		function E(e) {
 			if (e.kind === "diagram") return e;
 			let { component: t, id: n, caption: r, data: i } = e;
 			return t === "Image" ? {
@@ -50056,29 +50175,29 @@ function fR(e, t) {
 				props: { id: n }
 			};
 		}
-		function u(e) {
+		function D(e) {
 			if (!e) return;
 			let { visuals: t, askAgain: n, ...r } = e;
 			return {
 				...r,
-				visuals: t?.map(l)
+				visuals: t?.map(E)
 			};
 		}
-		let d = de(() => {
+		let O = de(() => {
 			let { round: e, context: t, questions: r, annexes: i, ...a } = n;
 			return {
 				...a,
 				cursor: e,
-				context: u(t),
+				context: D(t),
 				questions: r.map((e) => ({
-					...u(e),
-					options: e.options.map(u)
+					...D(e),
+					options: e.options.map(D)
 				})),
-				annexes: i?.map(u)
+				annexes: i?.map(D)
 			};
-		}), f = (e, t) => "dossier-block-" + (e === "context" ? n.context.id : t), m = de(() => new Map(uR(n, r).map((e) => ["dossier-block-" + e.id, e])));
-		function h(e) {
-			let t = m().get(e);
+		}), k = (e, t) => "dossier-block-" + (e === "context" ? n.context.id : t), A = de(() => new Map(dR(n, r).map((e) => ["dossier-block-" + e.id, e])));
+		function j(e) {
+			let t = A().get(e);
 			return t && {
 				"data-anchor-id": t.id,
 				"data-anchor-kind": t.kind,
@@ -50086,8 +50205,8 @@ function fR(e, t) {
 			};
 		}
 		de(() => []), de(() => void 0);
-		function g({ answer: e }) {}
-		let _ = de(() => ({ ...o() ? {
+		function M({ answer: e }) {}
+		let N = de(() => ({ ...o() ? {
 			copy: "Copier réponse",
 			reset: "Tout rétablir",
 			clearChoice: () => "Effacer choix"
@@ -50096,11 +50215,11 @@ function fR(e, t) {
 			reset: "Reset choices",
 			clearChoice: () => "Clear choice"
 		} }));
-		function v(e, t) {
+		function P(e, t) {
 			let n = document.documentElement, r = e.currentTarget.closest("nav");
 			n.dataset.colorMode = t, r.querySelector(".theme-" + t + " button").focus({ preventScroll: !0 });
 		}
-		function y(e, t, n, r, i) {
+		function F(e, t, n, r, i) {
 			HL(e, {
 				class: "theme-" + t,
 				content: r,
@@ -50109,7 +50228,7 @@ function fR(e, t) {
 					VL(e, {
 						variant: "secondary",
 						"aria-label": r,
-						onclick: (e) => v(e, n),
+						onclick: (e) => P(e, n),
 						children: (e) => {
 							lr(e, { glyph: i });
 						},
@@ -50119,28 +50238,29 @@ function fR(e, t) {
 				$$slots: { default: !0 }
 			});
 		}
-		function b(e, t) {
-			m().get(t), e.push("<!--[-1-->"), e.push("<!--]-->");
+		function I(e, t) {
+			A().get(t), e.push("<!--[-1-->"), e.push("<!--]-->");
 		}
-		e.push(`<main class="svelte-87tpn5"><nav${p("aria-label", o() ? "Apparence" : "Appearance")} class="svelte-87tpn5">`), y(e, "light", "dark", o() ? "Mode sombre" : "Dark mode", gn), e.push("<!----> "), y(e, "dark", "light", o() ? "Mode clair" : "Light mode", Wn), e.push("<!----></nav> "), BL(e, {
-			document: d(),
+		e.push(`<main class="svelte-87tpn5"><nav${p("aria-label", o() ? "Apparence" : "Appearance")} class="svelte-87tpn5">`), F(e, "light", "dark", o() ? "Mode sombre" : "Dark mode", gn), e.push("<!----> "), F(e, "dark", "light", o() ? "Mode clair" : "Light mode", Wn), e.push("<!----></nav> "), BL(e, {
+			document: O(),
 			locale: r,
-			labels: _(),
+			labels: N(),
+			storage: T,
 			initialChoice: "none",
 			components: s,
 			visuals: c,
-			anchorFor: f,
-			blockAttributes: h,
-			blockAction: b,
+			anchorFor: k,
+			blockAttributes: j,
+			blockAction: I,
 			readOnly: i,
-			onAnswer: g,
+			onAnswer: M,
 			proposeLabel: void 0,
 			answerStatus: void 0
 		}), e.push("<!----></main>");
 	});
 }
 K_(), JM(), Jp(), PP(), TF(), jF(), RF(), WF(), rP(), OP(), eI(), aI(), sP(), qP(), wI(), $I(), TL(), Ip();
-var pR = {
+var mR = {
 	sequence: SF,
 	class: AF,
 	tree: IF,
@@ -50150,17 +50270,17 @@ var pR = {
 	architecture: oP,
 	erd: nP
 };
-function mR({ scene: e, editing: t, layout: n, notation: r }) {
+function hR({ scene: e, editing: t, layout: n, notation: r }) {
 	if (t?.enabled && !("settings" in t.binding.project)) {
 		let e = t.binding.profile === "archimate@2" ? "archimate" : "atlas";
 		if (n && n !== "architecture" || r && r !== e) return;
 	}
-	if (t?.enabled && gR(e, t.binding)) return t;
-}
-function hR(e, t) {
-	return t === "bpmn" || typeof e == "string" || "positions" in e || "document" in e && e.document.profileRefs.some((e) => e.startsWith("bpmn@"));
+	if (t?.enabled && _R(e, t.binding)) return t;
 }
 function gR(e, t) {
+	return t === "bpmn" || typeof e == "string" || "positions" in e || "document" in e && e.document.profileRefs.some((e) => e.startsWith("bpmn@"));
+}
+function _R(e, t) {
 	if (typeof e == "string" || "positions" in e || !("document" in e) || !e.view || !e.authored) return !1;
 	let n = t.project, r = e.view, i = t.profile === "bpmn@3" && "bpmnViews" in n && !!n.bpmnViews?.[r.viewId] && !!e.bpmn;
 	if (!i && t.profile !== "generic@2" && t.profile !== "archimate@2" || n.profile !== t.profile || n.document.profileRefs.length !== 1 || n.document.profileRefs[0] !== t.profile || n.projectId !== t.projectId || t.documentId !== n.document.documentId || r.semanticDocumentId !== t.documentId || n.document !== e.document || t.activeViewId !== r.viewId || n.views[r.viewId] !== r || e.authored.placement !== n.placements[r.viewId] || e.authored.presentation !== (n.presentations[r.viewId] ?? r.presentation.diagram) || t.coverage !== "complete" && t.coverage !== "local-only" || !t.allowedActions.some((e) => [
@@ -50185,14 +50305,14 @@ function gR(e, t) {
 	for (let e of Object.values(r.relationOccurrences)) if (!n.document.relations[e.relation] || e.endpoints.some((e) => e.semanticTarget || !(r.entityOccurrences[e.occurrence] || r.portOccurrences[e.occurrence]))) return !1;
 	return !0;
 }
-var _R = /* @__PURE__ */ new Map([
+var vR = /* @__PURE__ */ new Map([
 	["+", "in"],
 	["=", "in"],
 	["-", "out"],
 	["0", "fit"],
 	["1", "actual"]
 ]);
-function vR(e, t) {
+function yR(e, t) {
 	let n = e.diagrams.length > 1 ? {
 		label: t.diagram,
 		index: e.diagramIndex,
@@ -50222,14 +50342,14 @@ function vR(e, t) {
 		} }
 	};
 }
-function yR(e) {
+function bR(e) {
 	return "xml" in e && "diagrams" in e;
 }
-function bR(e, t, n, r = !1, i = !0, a = !1, o) {
+function xR(e, t, n, r = !1, i = !0, a = !1, o) {
 	let { graph: s, selected: c, labels: l, file: u, opening: d, id: f, finish: p, phone: m, choice: h, editable: g } = bP(e, t, a, 288);
 	if (r) {
 		let e = l.members(s.cards.filter((e) => !e.junctionFor).length) + " · " + l.links(s.links.length);
-		return bR({
+		return xR({
 			cards: [{
 				id: "summary",
 				type: "node",
@@ -50246,7 +50366,7 @@ function bR(e, t, n, r = !1, i = !0, a = !1, o) {
 	}
 	let _ = c === "bpmn" ? WP(t.bpmn, l.openCall, g) : c === "archimate" ? uL(l, g) : c === "simple" ? CI : QI;
 	o && m && (o.needed = !0);
-	let v = p(_, t.portraitLayout ?? (m ? o?.layout : void 0) ?? (f === "file" ? u ? MP(u.positions, d) : kP(!t.collapsed?.length) : f === "timeline" ? BF(l, g && !!h) : f === "tree" && g && h ? LF : pR[f]), i), y = new Map(s.cards.filter((e) => !e.attach && !e.junctionFor).map((e) => {
+	let v = p(_, t.portraitLayout ?? (m ? o?.layout : void 0) ?? (f === "file" ? u ? MP(u.positions, d) : kP(!t.collapsed?.length) : f === "timeline" ? BF(l, g && !!h) : f === "tree" && g && h ? LF : mR[f]), i), y = new Map(s.cards.filter((e) => !e.attach && !e.junctionFor).map((e) => {
 		let n = e.title || l.gateway(e.type) || e.id;
 		return [e.id, c !== "bpmn" && e.marker?.kind === "archimate" ? n + " · " + Mp(e.marker.name, t.locale) : n];
 	})), b = v.root.children?.map((e) => {
@@ -50276,7 +50396,7 @@ function bR(e, t, n, r = !1, i = !0, a = !1, o) {
 		}
 	};
 }
-var xR = class {
+var SR = class {
 	invalidate;
 	current;
 	pageRoot;
@@ -50319,7 +50439,7 @@ var xR = class {
 			this.pending = void 0, this.invalidate();
 			return;
 		}
-		let r = this.current, i = r && mR(r.props);
+		let r = this.current, i = r && hR(r.props);
 		if (!r?.plan || r.error || !i) return;
 		this.pending = r, this.notice = void 0, this.invalidate();
 		let a = () => this.pending === r || !!o && this.tools === o, o, s;
@@ -50365,9 +50485,9 @@ var xR = class {
 	render(e) {
 		let t = { ...e };
 		t.locale === void 0 && this.pageLanguage !== void 0 && (t.locale = this.pageLanguage);
-		let n = xp(t.locale, t.labels), r = t.title ?? n.viewport, i = this.current?.props, a = mR(t), o = this.tools?.matches(t) ? this.tools : void 0, s = !!i && (i.scene === t.scene || t.scene === this.echo || !!o), c = s && i.layout === t.layout && i.notation === t.notation ? this.placement : void 0;
+		let n = xp(t.locale, t.labels), r = t.title ?? n.viewport, i = this.current?.props, a = hR(t), o = this.tools?.matches(t) ? this.tools : void 0, s = !!i && (i.scene === t.scene || t.scene === this.echo || !!o), c = s && i.layout === t.layout && i.notation === t.notation ? this.placement : void 0;
 		try {
-			let e = s ? this.current?.file : void 0, i = s ? this.diagramIndex : void 0, l = o?.scene ?? this.savedFor(t)?.scene ?? (e && (i === void 0 || i === e.diagramIndex) ? e : typeof t.scene == "string" ? JP(t.scene, i) : yR(t.scene) && i !== void 0 ? JP(t.scene.xml, i) : t.scene), u = o?.collapsed ?? t.collapsed ?? (s && t.scene !== this.echo ? this.folds : void 0) ?? ("closed" in l ? l.closed : void 0) ?? [], d = "document" in l && l.authored?.choice, f = {
+			let e = s ? this.current?.file : void 0, i = s ? this.diagramIndex : void 0, l = o?.scene ?? this.savedFor(t)?.scene ?? (e && (i === void 0 || i === e.diagramIndex) ? e : typeof t.scene == "string" ? JP(t.scene, i) : bR(t.scene) && i !== void 0 ? JP(t.scene.xml, i) : t.scene), u = o?.collapsed ?? t.collapsed ?? (s && t.scene !== this.echo ? this.folds : void 0) ?? ("closed" in l ? l.closed : void 0) ?? [], d = "document" in l && l.authored?.choice, f = {
 				...t,
 				containerWidth: this.containerWidth,
 				title: r,
@@ -50386,7 +50506,7 @@ var xR = class {
 			} : l, _ = {
 				layout: this.portraitLayout,
 				needed: !1
-			}, v = bR(g, f, p, h && !m, typeof this.scale != "number", !!(o || a), _);
+			}, v = xR(g, f, p, h && !m, typeof this.scale != "number", !!(o || a), _);
 			if (o?.preview && this.current?.plan) {
 				let { width: e, height: t, root: n } = this.current.plan;
 				v = {
@@ -50426,7 +50546,7 @@ var xR = class {
 				collapsed: u,
 				summary: h,
 				..._.needed && !_.layout && { loadPortrait: !0 },
-				...yR(l) && vR(l, n)
+				...bR(l) && yR(l, n)
 			}, w = t.locale?.toLowerCase().startsWith("fr");
 			if (a) {
 				let e = !!this.pending && this.pending.props.scene === t.scene;
@@ -50435,7 +50555,7 @@ var xR = class {
 					loading: e,
 					camera: x
 				}, y ? C.panel = y : e ? C.notice = w ? "Chargement de l’éditeur…" : "Loading editor…" : s && this.notice && (C.notice = this.notice);
-			} else t.editing && (C.notice = hR(t.scene, t.notation) || t.editing.binding.profile.startsWith("bpmn@") ? vp(t.locale) : !t.editing.enabled || !t.editing.binding.allowedActions.length ? w ? "Lecture seule. Vous n’avez pas l’autorisation de modifier ce dessin." : "Read only. You do not have permission to edit this drawing." : w ? "Lecture seule. Ouvrez la vue et le projet correspondants." : "Read only. Open the matching project and view.");
+			} else t.editing && (C.notice = gR(t.scene, t.notation) || t.editing.binding.profile.startsWith("bpmn@") ? vp(t.locale) : !t.editing.enabled || !t.editing.binding.allowedActions.length ? w ? "Lecture seule. Vous n’avez pas l’autorisation de modifier ce dessin." : "Read only. You do not have permission to edit this drawing." : w ? "Lecture seule. Ouvrez la vue et le projet correspondants." : "Read only. Open the matching project and view.");
 			return C;
 		} catch (e) {
 			if (e instanceof yP) return {
@@ -50558,7 +50678,7 @@ var xR = class {
 		if (!i?.plan || i.error || !r && this.moved) return;
 		if (this.tools?.activate(t, n, r ?? (n.detail === 2 ? "DoubleClick" : void 0))) return n.preventDefault();
 		if (r && r !== "Enter" && r !== " ") {
-			let t = _R.get(r);
+			let t = vR.get(r);
 			t ? (n.preventDefault(), this.command(e, t)) : [
 				"ArrowLeft",
 				"ArrowRight",
@@ -50634,11 +50754,11 @@ var xR = class {
 	}
 };
 pP(), Df();
-var SR = 24, CR = .5;
-function wR(e, t) {
-	return t.x >= e.x - CR && t.y >= e.y - CR && t.x + t.width <= e.x + e.width + CR && t.y + t.height <= e.y + e.height + CR;
-}
+var CR = 24, wR = .5;
 function TR(e, t) {
+	return t.x >= e.x - wR && t.y >= e.y - wR && t.x + t.width <= e.x + e.width + wR && t.y + t.height <= e.y + e.height + wR;
+}
+function ER(e, t) {
 	if (t.length < 2) return Infinity;
 	if (Ef(t, e)) return 0;
 	let n = e.x + e.width, r = e.y + e.height, i = [
@@ -50661,35 +50781,35 @@ function TR(e, t) {
 	];
 	return Math.min(...i.map((e) => vf(e, t)), ...t.map(({ x: t, y: i }) => Math.hypot(Math.max(e.x - t, t - n, 0), Math.max(e.y - i, i - r, 0))));
 }
-function ER(e) {
+function DR(e) {
 	let t = [...new Set(e.flatMap((e) => [e.y, e.y + e.height]))].sort((e, t) => e - t), n = [...e].sort((e, t) => e.x + e.width - t.x - t.width), r = 0;
 	for (let e = 1; e < t.length; e++) {
 		let i = (t[e] + t[e - 1]) / 2, a = -Infinity, o = 0;
-		for (let e of n) i <= e.y + CR || i >= e.y + e.height - CR || e.x < a - CR || (a = e.x + e.width, o++);
+		for (let e of n) i <= e.y + wR || i >= e.y + e.height - wR || e.x < a - wR || (a = e.x + e.width, o++);
 		r = Math.max(r, o);
 	}
 	return r;
 }
-function DR(e, t, n, r, { inline: i = !1, portrait: a = !1 } = {}) {
+function OR(e, t, n, r, { inline: i = !1, portrait: a = !1 } = {}) {
 	let o = [], s = new Map(t.filter((e) => e.frame).map((e) => [e.id, e.box]));
 	for (let e of t) {
 		let t = s.get(e.parent);
-		t && !wR(t, e.box) && o.push(`${e.frame ? "zone" : "card"}-outside-zone: ${e.id} leaves ${e.parent}`);
+		t && !TR(t, e.box) && o.push(`${e.frame ? "zone" : "card"}-outside-zone: ${e.id} leaves ${e.parent}`);
 	}
 	if (a) {
-		let e = t.filter((e) => e.card).map((e) => e.box), n = ER(e);
+		let e = t.filter((e) => e.card).map((e) => e.box), n = DR(e);
 		e.length > 1 && n !== 2 && o.push(`portrait-columns: expected two cards across, found ${n}`);
 	}
 	let c = new Map(n.map((e) => [e.id, e.points]));
 	for (let { id: t, box: n, leader: a } of r) {
-		if (wR(e, n) || o.push(`label-outside-drawing: ${t}`), a?.length >= 2 && !i) continue;
-		let r = TR(n, c.get(t) ?? []);
-		r > (i ? CR : SR) && o.push(`label-detached: ${t} is ${r.toFixed(1)} units from its line`);
+		if (TR(e, n) || o.push(`label-outside-drawing: ${t}`), a?.length >= 2 && !i) continue;
+		let r = ER(n, c.get(t) ?? []);
+		r > (i ? wR : CR) && o.push(`label-detached: ${t} is ${r.toFixed(1)} units from its line`);
 	}
 	return o;
 }
 DO(), JM(), ov(), fm();
-function OR(e, t) {
+function kR(e, t) {
 	let { phoneScene: n, ...r } = e.kind === "diagram" ? e : e.data;
 	return t === "wide" ? r : {
 		...r,
@@ -50698,10 +50818,10 @@ function OR(e, t) {
 		autoPortrait: !n
 	};
 }
-function kR(e, t, n) {
+function AR(e, t, n) {
 	return e.kind === "diagram" ? t.every((e) => n.includes(e)) : n.some((e) => t.includes(e));
 }
-function AR(e, t = 0) {
+function jR(e, t = 0) {
 	let [n, r, i, a] = /^<svg[^>]+viewBox="([^"]+)"/.exec(e)[1].split(/\s+/).map(Number);
 	return {
 		x: n - t,
@@ -50710,9 +50830,9 @@ function AR(e, t = 0) {
 		height: a
 	};
 }
-function jR(e, t, n, { collapsed: r, selected: i } = {}) {
+function MR(e, t, n, { collapsed: r, selected: i } = {}) {
 	if (e.kind !== "diagram") {
-		let { controls: a, plan: o, error: s, collapsed: c } = new xR(() => {}).render({
+		let { controls: a, plan: o, error: s, collapsed: c } = new SR(() => {}).render({
 			scene: e.scene,
 			layout: e.layout,
 			notation: e.notation,
@@ -50739,7 +50859,7 @@ function jR(e, t, n, { collapsed: r, selected: i } = {}) {
 			svg: d,
 			legend: f,
 			controls: a,
-			problems: DR(AR(d), p.map((e) => ({
+			problems: OR(jR(d), p.map((e) => ({
 				id: e.id,
 				box: e.rect,
 				parent: e.parents[0],
@@ -50753,7 +50873,7 @@ function jR(e, t, n, { collapsed: r, selected: i } = {}) {
 			collapsed: c
 		};
 	}
-	let a = MR(e, t, n, r);
+	let a = NR(e, t, n, r);
 	if (!e.scene.profileRefs.includes("archimate@2") || !a.problems.length) return a;
 	for (let i of [
 		1.5,
@@ -50761,12 +50881,12 @@ function jR(e, t, n, { collapsed: r, selected: i } = {}) {
 		3,
 		4
 	]) try {
-		let a = MR(e, t, n, r, 72 * i);
+		let a = NR(e, t, n, r, 72 * i);
 		if (!a.problems.length) return a;
 	} catch {}
 	return a;
 }
-function MR(e, t, n, r, i) {
+function NR(e, t, n, r, i) {
 	let { containers: a, collapsed: o, ...s } = ML(e), c = r ?? o, l = e.portrait && (e.autoPortrait || s.hints?.composition === void 0), u = s.document.profileRefs.includes("archimate@2"), d = e.portrait && u, f = s.presentation.relations, p = d && f ? {
 		...s.presentation,
 		relations: Object.fromEntries(Object.entries(f).map(([e, t]) => [e, {
@@ -50794,7 +50914,7 @@ function MR(e, t, n, r, i) {
 	}, {
 		title: e.title,
 		onComponentLayout: (e, t) => m.set(e.occurrence, t.box)
-	}), v = new Map(g.nodes.map((e) => [e.occurrence, e.kind])), y = h.replace(/ role="img" aria-label="[^"]*"/, " role=\"group\"").replace(/^(<svg[^>]*>)<title>[^<]*<\/title>/, "$1").replace(/(data-toggle="true" data-collapsed="(true|false)"[^>]+) aria-hidden="true">/g, (e, t, n) => t + " role=\"button\" tabindex=\"0\" aria-expanded=\"" + (n === "false") + "\">").replace(/<g data-scene-occurrence="([^"]+)"/g, (e, t) => v.has(t) ? e + ` data-scene-kind="${v.get(t)}"` : e).replace(/\b(id="|url\(#)(scene-arrow[\w-]*|scene-connector-mask)(?=["\)])/g, (e, n, r) => n + t + "-" + r), b = (l ? 390 : s.targetWidth) <= 390 ? Math.max(0, -(g.bounds?.x ?? 0)) : 0, x = s.metrics?.edgeCornerRadius ?? 16, S = DR(AR(y, b), g.nodes.map((e) => {
+	}), v = new Map(g.nodes.map((e) => [e.occurrence, e.kind])), y = h.replace(/ role="img" aria-label="[^"]*"/, " role=\"group\"").replace(/^(<svg[^>]*>)<title>[^<]*<\/title>/, "$1").replace(/(data-toggle="true" data-collapsed="(true|false)"[^>]+) aria-hidden="true">/g, (e, t, n) => t + " role=\"button\" tabindex=\"0\" aria-expanded=\"" + (n === "false") + "\">").replace(/<g data-scene-occurrence="([^"]+)"/g, (e, t) => v.has(t) ? e + ` data-scene-kind="${v.get(t)}"` : e).replace(/\b(id="|url\(#)(scene-arrow[\w-]*|scene-connector-mask)(?=["\)])/g, (e, n, r) => n + t + "-" + r), b = (l ? 390 : s.targetWidth) <= 390 ? Math.max(0, -(g.bounds?.x ?? 0)) : 0, x = s.metrics?.edgeCornerRadius ?? 16, S = OR(jR(y, b), g.nodes.map((e) => {
 		let t = e.occurrence, n = _.view.entityOccurrences[t], r = _.view.groups[n?.group]?.occurrence, i = m.get(t);
 		return {
 			id: t,
@@ -50817,7 +50937,7 @@ function MR(e, t, n, r, i) {
 	})), {
 		inline: d,
 		portrait: e.portrait && r === void 0
-	}), C = n === "fr", w = kR(e, a, c), T = (e, t, n, r) => ({
+	}), C = n === "fr", w = AR(e, a, c), T = (e, t, n, r) => ({
 		action: e,
 		label: C ? n : t,
 		text: r ?? (C ? n : t)
@@ -50836,7 +50956,7 @@ function MR(e, t, n, r, i) {
 		]
 	};
 }
-function NR(e) {
+function PR(e) {
 	if (e.profileRefs.includes("erd@1")) return TO("erd").renderErdTable(e);
 	if (e.profileRefs.includes("process@1")) return TO("process").renderProcessTable(e);
 	if (e.profileRefs.includes("dataflow@1")) return TO("process").renderDataFlowTable(e);
@@ -50847,7 +50967,7 @@ function NR(e) {
 	}
 	return "";
 }
-function PR(e, t) {
+function FR(e, t) {
 	e.component((e) => {
 		let { visual: n, locale: r, variants: i } = t, a = de(() => r === "fr"), s = de(() => a() ? "Plein écran" : "Full screen"), c = {
 			out: "zoom-out",
@@ -50869,7 +50989,7 @@ function PR(e, t) {
 							variant: "secondary",
 							"data-drawing-action": n,
 							"aria-label": r,
-							"data-expand": n === "fold" && kR(i, d.containers, d.collapsed) ? "" : void 0,
+							"data-expand": n === "fold" && AR(i, d.containers, d.collapsed) ? "" : void 0,
 							children: (e) => {
 								n === "fold" ? (e.push("<!--[0-->"), lr(e, {
 									name: "fold-vertical",
@@ -50908,12 +51028,12 @@ function PR(e, t) {
 					e.push(`<!---->${o(a() ? "Explorer les étapes" : "Explore steps")}`);
 				},
 				$$slots: { default: !0 }
-			})) : e.push("<!--[-1-->"), e.push(`<!--]--> <div class="st-diagramView-stage" role="region" tabindex="0"${p("aria-label", n.kind === "diagram" || n.caption === i.title ? a() ? "Schéma interactif" : "Interactive diagram" : i.title)}>${re(d.svg)}</div> <p hidden="" role="status" data-drawing-error="">${o(a() ? "Ce pliage rend le schéma illisible." : "This fold would make the diagram unreadable.")}</p> `), d.legend ? (e.push("<!--[0-->"), e.push(`<details class="st-diagramView-legend" open=""><summary>${o(d.legend.title)}</summary> ${re(d.legend.svg)}</details>`)) : e.push("<!--[-1-->"), e.push("<!--]--> "), i.notation === "atlas" ? (e.push("<!--[0-->"), e.push(`<div data-drawing-neighbours=""${p("aria-label", a() ? "Navigation entre les lieux" : "Navigate between places")}><p aria-live="polite">${o(a() ? "Choisissez un lieu dans le dessin pour voir son voisin." : "Choose a place in the drawing to see its neighbours.")}</p> <div data-neighbour-buttons=""></div></div>`)) : e.push("<!--[-1-->"), e.push(`<!--]--> <details class="dossier-drawing-text"><summary>${o(a() ? "Lire le schéma en texte" : "Read the diagram as text")}</summary> <p>${o(i.textAlternative ?? i.alt)}</p> `), i.kind === "diagram" ? (e.push("<!--[0-->"), e.push(`<div class="dossier-profile-table">${re(NR(i.scene))}</div>`)) : e.push("<!--[-1-->"), e.push("<!--]--></details></div>");
+			})) : e.push("<!--[-1-->"), e.push(`<!--]--> <div class="st-diagramView-stage" role="region" tabindex="0"${p("aria-label", n.kind === "diagram" || n.caption === i.title ? a() ? "Schéma interactif" : "Interactive diagram" : i.title)}>${re(d.svg)}</div> <p hidden="" role="status" data-drawing-error="">${o(a() ? "Ce pliage rend le schéma illisible." : "This fold would make the diagram unreadable.")}</p> `), d.legend ? (e.push("<!--[0-->"), e.push(`<details class="st-diagramView-legend" open=""><summary>${o(d.legend.title)}</summary> ${re(d.legend.svg)}</details>`)) : e.push("<!--[-1-->"), e.push("<!--]--> "), i.notation === "atlas" ? (e.push("<!--[0-->"), e.push(`<div data-drawing-neighbours=""${p("aria-label", a() ? "Navigation entre les lieux" : "Navigate between places")}><p aria-live="polite">${o(a() ? "Choisissez un lieu dans le dessin pour voir son voisin." : "Choose a place in the drawing to see its neighbours.")}</p> <div data-neighbour-buttons=""></div></div>`)) : e.push("<!--[-1-->"), e.push(`<!--]--> <details class="dossier-drawing-text"><summary>${o(a() ? "Lire le schéma en texte" : "Read the diagram as text")}</summary> <p>${o(i.textAlternative ?? i.alt)}</p> `), i.kind === "diagram" ? (e.push("<!--[0-->"), e.push(`<div class="dossier-profile-table">${re(PR(i.scene))}</div>`)) : e.push("<!--[-1-->"), e.push("<!--]--></details></div>");
 		}
 		e.push("<!--]-->");
 	});
 }
-function FR(e, t) {
+function IR(e, t) {
 	let n = e.root.document, r = [
 		n.context,
 		...n.questions.flatMap((e) => [e, ...e.options]),
@@ -50922,16 +51042,16 @@ function FR(e, t) {
 	for (let e of r) for (let n of e.visuals ?? []) if (n.kind === "diagram" || n.component === "DiagramView") {
 		let e = [];
 		for (let r of ["wide", "phone"]) {
-			let i = OR(n, r), o = "dossier-drawing-" + n.id + "-" + r, s = (e) => a.push({
+			let i = kR(n, r), o = "dossier-drawing-" + n.id + "-" + r, s = (e) => a.push({
 				id: n.id,
 				variant: r,
 				message: e
 			});
 			try {
-				let n = jR(i, o, t.locale);
+				let n = MR(i, o, t.locale);
 				for (let e of n.problems) s(e);
 				if (n.containers.length) {
-					let e = jR(i, o, t.locale, { collapsed: n.containers });
+					let e = MR(i, o, t.locale, { collapsed: n.containers });
 					for (let t of e.problems) s("Folded drawing: " + t);
 				}
 				e.push({
@@ -50943,7 +51063,7 @@ function FR(e, t) {
 				s(e.message);
 			}
 		}
-		i.set(n.id, "<div>" + ae(PR, { props: {
+		i.set(n.id, "<div>" + ae(FR, { props: {
 			visual: n,
 			variants: e,
 			locale: t.locale
@@ -50951,11 +51071,11 @@ function FR(e, t) {
 	}
 	return {
 		problems: a,
-		markup: a.length ? "" : ae(fR, { props: {
+		markup: a.length ? "" : ae(pR, { props: {
 			dossier: n,
 			...t,
 			figures: i
 		} }).body
 	};
 }
-export { FR as renderPage };
+export { IR as renderPage };
