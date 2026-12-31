@@ -450,8 +450,8 @@ export class EditorTools {
         : this.t("Delete this item?", "Supprimer cet élément ?"),
       group: this.bridge.frame().props.prefix + "-delete-contents",
       choices: preview.hasContents ? [
-        { value: "delete", label: this.t("Delete the contents", "Supprimer le contenu") },
-        { value: "keep", label: this.t("Keep cards in the parent", "Garder les cartes dans le parent") },
+        { value: "keep", label: this.t("Keep the content", "Garder le contenu") },
+        { value: "delete", label: this.t("Delete the content", "Supprimer le contenu") },
       ] : [],
       warnings: preview.status === "ready"
         ? [...new Set(preview.warnings.map(warning => this.t(warning.en, warning.fr)))]

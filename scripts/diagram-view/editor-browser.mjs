@@ -653,6 +653,8 @@ async function deleteSelection(page, _width, shot, notation, lang) {
   const dialog = page.getByRole("dialog");
   const accept = dialog.getByRole("button", { name: fr ? "Valider" : "Confirm", exact: true });
   const cancel = dialog.getByRole("button", { name: fr ? "Annuler" : "Cancel", exact: true });
+  const keepContent = fr ? "Garder le contenu" : "Keep the content";
+  const deleteContent = fr ? "Supprimer le contenu" : "Delete the content";
   const question = async () => {
     await dialog.waitFor({ timeout: 1600 });
     await idle(page);
@@ -672,7 +674,8 @@ async function deleteSelection(page, _width, shot, notation, lang) {
       "the documentation notice inherits the dialog body color");
   } else {
     assert.match(await dialog.innerText(), fr ? /Supprimer aussi le contenu \?/ : /Delete the contents too\?/);
-    assert(await dialog.getByRole("radio", { name: fr ? "Garder les cartes dans le parent" : "Keep cards in the parent" }).isChecked());
+    assert.deepEqual(await dialog.locator("fieldset label").allTextContents(), [keepContent, deleteContent]);
+    assert(await dialog.getByRole("radio", { name: keepContent, exact: true }).isChecked());
   }
   await shot("delete-question");
   await page.keyboard.press("Escape");
@@ -696,7 +699,7 @@ async function deleteSelection(page, _width, shot, notation, lang) {
   if (bpmn) return [before, kept];
   await item.press("Backspace");
   await question();
-  await dialog.getByRole("radio", { name: fr ? "Supprimer le contenu" : "Delete the contents" }).check();
+  await dialog.getByRole("radio", { name: deleteContent, exact: true }).check();
   await accept.click();
   const cascaded = await project();
   assert(!view(cascaded).entityOccurrences["occurrence:library"]);
