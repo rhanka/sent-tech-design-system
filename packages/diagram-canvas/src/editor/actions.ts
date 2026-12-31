@@ -362,9 +362,7 @@ function retainArchitecture(p: EditorProjectV2, view: ViewDocument, moved: Reado
   } } };
 }
 
-/** V.ExactBoxes, V.ExactRoutes, F.dc.Bounds.{x,y,width,height},
- * F.di.Edge.waypoint, F.dc.Point.{x,y}, F.bpmn.BoundaryEvent.attachedToRef. */
-function resize(p: EditorProjectV2, view: ViewDocument, a: Extract<ViewAction, { kind: "resize" }>,
+function resizeTarget(p: EditorProjectV2, view: ViewDocument, a: Extract<ViewAction, { kind: "resize" }>,
   drawn?: ViewPlan) {
   const boxes = drawn?.facts.boxes ?? [];
   const item = view.entityOccurrences[a.id];
@@ -405,6 +403,18 @@ function resize(p: EditorProjectV2, view: ViewDocument, a: Extract<ViewAction, {
   }
   const constrained = resizeGeometry(base, a.edge, a.delta, a.fixedRatio || box.outline === "ellipse",
     { width: minWidth, height: minHeight }, contents);
+  return { item, file, base, constrained, scale };
+}
+
+export function resizePreview(p: EditorProjectV2, viewId: ViewRef, a: Extract<ViewAction, { kind: "resize" }>,
+  drawn: ViewPlan) {
+  return resizeTarget(p, p.views[viewId]!, a, drawn).constrained;
+}
+
+/** V.ExactBoxes, V.ExactRoutes, F.dc.Bounds.{x,y,width,height},
+ * F.di.Edge.waypoint, F.dc.Point.{x,y}, F.bpmn.BoundaryEvent.attachedToRef. */
+function resize(p: EditorProjectV2, view: ViewDocument, a: Extract<ViewAction, { kind: "resize" }>, drawn?: ViewPlan) {
+  const { item, file, base, constrained, scale } = resizeTarget(p, view, a, drawn);
   if (editorDigest(constrained) === editorDigest(base)) refuse("unchanged");
   const original = item.geometry;
   const retained = p.settings[view.viewId]!.layout === "architecture";

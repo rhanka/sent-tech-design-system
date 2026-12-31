@@ -21,7 +21,7 @@ import { archimatePack } from "./packs/archimate/index.js";
 import { r7Pack } from "./packs/r7/index.js";
 import { bpmnGestures, bpmnNameField } from "./packs/bpmn/gestures.js";
 import { localizedName, reason, refuse, Refusal } from "./messages.js";
-import { context, execute, kinds, permission, reconnectTargets, targets, type ViewAction } from "./actions.js";
+import { context, execute, kinds, permission, reconnectTargets, resizePreview, targets, type ViewAction } from "./actions.js";
 import { openTools } from "./tools.js";
 import { choices } from "./view-choices.js";
 import { deletionHasContents, type DeleteContents } from "./delete-model.js";
@@ -306,6 +306,12 @@ export class ViewController {
   }
 
   canDelete() { return this.binding.coverage === "complete" && this.can("remove"); }
+
+  previewResize(action: Extract<ViewAction, { kind: "resize" }>, plan: ViewPlan) {
+    if (!this.can("move")) return;
+    try { return resizePreview(this.project, this.viewId, action, plan); }
+    catch (error) { if (!(error instanceof Refusal)) throw error; }
+  }
 
   private bpmnWarnings(project: EditorProjectV2) {
     if (!project.bpmnViews) return [];

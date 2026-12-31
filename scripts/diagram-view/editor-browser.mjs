@@ -588,17 +588,30 @@ async function resizeSelection(page, width, shot, notation) {
     return { x: box.x + 22 + Number.parseFloat(css.getPropertyValue("--st-link-handle-x") || "0"),
       y: box.y + 22 + Number.parseFloat(css.getPropertyValue("--st-link-handle-y") || "0") };
   });
+  const preview = async () => {
+    const outline = page.locator('[data-gesture-preview="resize"]');
+    await outline.waitFor();
+    if (notation === "bpmn") {
+      assert(Number(await outline.getAttribute("height")) >= 52, "the preview stops at the readable size");
+    } else {
+      const frame = await outline.boundingBox();
+      const child = await page.locator(card("occurrence:publisher")).boundingBox();
+      assert(frame.x + frame.width >= child.x + child.width - 1, "the preview still encloses Publisher");
+    }
+  };
   if (width < 600) {
     const cdp = await page.context().newCDPSession(page);
     try {
       await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [position] });
       await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: position.x - 90, y: position.y - 55 }] });
+      await preview();
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     } finally { await cdp.detach(); }
   } else {
     await page.mouse.move(position.x, position.y);
     await page.mouse.down();
     await page.mouse.move(position.x - 140, position.y - 80, { steps: 4 });
+    await preview();
     await page.mouse.up();
   }
   const smaller = await view();

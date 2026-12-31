@@ -13,7 +13,7 @@ import { bendAction, centre, handleRadius, linkHandles, nearestHandle, visibleHa
 import { BPMN_FILE_SCALE } from "../views/io/bpmn-coverage.js";
 import { bpmnNameField } from "./packs/bpmn/gestures.js";
 import { LABEL, textWidth } from "../views/text.js";
-import { resizeEdges, resizeGeometry, type ResizeEdge } from "./resize.js";
+import { resizeEdges, type ResizeEdge } from "./resize.js";
 import type { DeleteContents } from "./delete-model.js";
 
 function targetOutline(card: Shape): Shape | undefined {
@@ -172,7 +172,11 @@ const keyOf = (target: Target, name: string) => target.closest("[" + name + "]")
 const selector = (key: string, id: string) => '[' + key + '="' + id.replace(/["\\]/g, "\\$&") + '"]';
 type EndHandle = GestureHandle & { kind: "source" | "target" };
 const endpoint = (handle: GestureHandle): handle is EndHandle => handle.kind === "source" || handle.kind === "target";
-type HandleDrag = { handle: GestureHandle; pointer: number; start: Point; offset: Point; at?: Point; fixedRatio?: boolean };
+type HandleDrag = { handle: GestureHandle; pointer: number; start: Point; offset: Point; at?: Point; resize?: Rect | undefined };
+const resizePoint = (box: Rect, edge: ResizeEdge): Point => {
+  const side = resizeEdges[edge];
+  return { x: box.x + box.width * (1 + side.x) / 2, y: box.y + box.height * (1 + side.y) / 2 };
+};
 
 export class EditorTools {
   private snapshot: ViewSnapshot;
@@ -660,11 +664,10 @@ export class EditorTools {
     if (bounds) handles.push({ id: id + ":name", occurrence: id, kind: "name", at: centre(bounds), bounds });
     const box = plan.facts.boxes.find(b => b.id === id);
     if (box && !box.strip && !box.hung && (box.container || this.bpmn)) {
-      for (const [key, side] of Object.entries(resizeEdges)) {
+      for (const key of Object.keys(resizeEdges)) {
         const resizeEdge = key as ResizeEdge;
-        const { x, y, width, height } = box.rect;
         handles.push({ id: id + ":resize:" + resizeEdge, occurrence: id, kind: "resize", resizeEdge,
-          at: { x: x + width * (1 + side.x) / 2, y: y + height * (1 + side.y) / 2 } });
+          at: resizePoint(box.rect, resizeEdge) });
       }
     }
     return handles;
@@ -857,7 +860,10 @@ export class EditorTools {
     if (!drag.at) this.bridge.stage.setPointerCapture(e.pointerId);
     const here = worldPoint(measure(this.bridge.stage, this.plan) ?? this.viewport, at);
     drag.at = { x: here.x + drag.offset.x, y: here.y + drag.offset.y };
-    drag.fixedRatio = e.shiftKey === true;
+    if (drag.handle.resizeEdge) {
+      const action = this.actionFor(drag.handle, drag.at, false, undefined, e.shiftKey);
+      if (action.kind === "resize") drag.resize = this.editor.previewResize(action, this.plan);
+    }
     if (endpoint(drag.handle)) this.reconnecting = drag.handle;
     this.bridge.refresh();
     return true;
@@ -1242,7 +1248,9 @@ export class EditorTools {
     };
     if (this.handleDrag?.at && endpoint(this.handleDrag.handle)) return grips;
     for (const handle of geometryHandles) {
-      const moving = this.handleDrag?.handle.id === handle.id && this.handleDrag.at;
+      const drag = this.handleDrag;
+      const moving = drag?.resize && handle.resizeEdge ? resizePoint(drag.resize, handle.resizeEdge)
+        : drag?.handle.id === handle.id && drag.at;
       const point = screenPoint(v, moving || handle.at);
       if (point.x < 0 || point.y < 0 || point.x > v.width || point.y > v.height) continue;
       const x = Math.max(22, Math.min(v.width - 22, point.x));
@@ -1305,14 +1313,7 @@ export class EditorTools {
         "aria-label": relation.label?.text ?? this.t("Link", "Lien"),
         "data-chosen-link": relation.originals.includes(this.selected ?? "") ? "true" : undefined } };
     });
-    if (drag?.at && drag.handle.resizeEdge) {
-      const box = plan.facts.boxes.find(box => box.id === drag.handle.occurrence);
-      if (box) {
-        const delta = { x: drag.at.x - drag.handle.at.x, y: drag.at.y - drag.handle.at.y };
-        const rect = resizeGeometry(box.rect, drag.handle.resizeEdge, delta, !!drag.fixedRatio, { width: 1, height: 1 });
-        children.push({ tag: "rect", attrs: { ...rect, "data-gesture-preview": "resize" } });
-      }
-    }
+    if (drag?.resize) children.push({ tag: "rect", attrs: { ...drag.resize, "data-gesture-preview": "resize" } });
     if (end?.link) {
       const fixed = end.kind === "source" ? end.link.points.at(-1)! : end.link.points[0]!;
       const at = drag?.at ?? end.at;
