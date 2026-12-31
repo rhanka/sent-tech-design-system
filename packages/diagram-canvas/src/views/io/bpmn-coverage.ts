@@ -27,6 +27,8 @@ export interface BpmnOccurrence {
   readonly bounds: Rect | undefined;
   readonly waypoints: readonly Vec[];
   readonly label: Rect | undefined;
+  readonly orientation?: "horizontal" | "vertical";
+  readonly expanded?: boolean;
 }
 export interface BpmnDiagram {
   readonly diagram: string;
@@ -45,6 +47,13 @@ export interface BpmnDiagnostic {
 
 export const attr = (el: XmlNode, name: string) => el.attributes.get(name);
 export const kids = (el: XmlNode, name: string) => el.children.filter(child => child.localName === name && vocabulary(child));
+
+function booleanAttribute(el: XmlNode, name: string): boolean | undefined {
+  const value = attr(el, name)?.trim();
+  if (value === "true" || value === "1") return true;
+  if (value === "false" || value === "0") return false;
+  return undefined;
+}
 
 export function vocabulary(node: XmlNode) {
   // Compact unqualified inputs predate the XML reader.
@@ -102,7 +111,13 @@ export function inventory(nodes: XmlNode[]) {
       if (!shape && waypoints.length < 2) report(item, "short-route");
       if (seen.has(key)) report(item, "duplicate-occurrence");
       seen.add(key);
-      occurrences.push({ key, semantic, element: item.index, bounds: box, waypoints, label: bounds(kids(item, "BPMNLabel")[0], true) });
+      const horizontal = shape ? booleanAttribute(item, "isHorizontal") : undefined;
+      const expanded = shape ? booleanAttribute(item, "isExpanded") : undefined;
+      occurrences.push({
+        key, semantic, element: item.index, bounds: box, waypoints, label: bounds(kids(item, "BPMNLabel")[0], true),
+        ...(horizontal !== undefined && { orientation: horizontal ? "horizontal" : "vertical" }),
+        ...(expanded !== undefined && { expanded }),
+      });
     }
     const owner = plane?.parent;
     diagrams.push({ diagram: owner?.id ?? "", plane: plane?.id ?? "", name: owner && attr(owner, "name") || owner?.id || plane?.id || "",
