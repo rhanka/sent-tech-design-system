@@ -226,6 +226,7 @@ async function linkGestures(page, shot, width, lang, notation) {
     assert.equal((await preview.getAttribute("points")).trim().split(/\s+/).length, 2);
     assert.match(await preview.getAttribute("mask"), /^url\(#.+\)$/);
     assert.equal(await page.locator("[data-replaced-link]").count(), 1);
+    assert.equal(await page.locator(`[data-label="${drawingId}"]`).evaluate(el => getComputedStyle(el).visibility), "hidden");
     assert.equal(await allowed.evaluate(el => getComputedStyle(el).outlineStyle), "solid");
     assert.equal(await page.locator(stage).evaluate(el => getComputedStyle(el).outlineStyle), "none",
       "reconnecting with a pointer does not ring the drawing");

@@ -1074,7 +1074,7 @@ export class EditorTools {
     const nameLink = this.editingName && plan.facts.links.find(l => l.originals?.includes(this.editingName!))?.id;
     const children = (plan.root.children ?? []).map(shape => {
       const label = shape.attrs["data-label"], outside = shape.attrs["data-outside"];
-      if (replaced && (shape.attrs["data-link"] === replaced || shape.attrs["data-head"] === replaced)) {
+      if (replaced && (shape.attrs["data-link"] === replaced || shape.attrs["data-head"] === replaced || label === replaced)) {
         return { ...shape, attrs: { ...shape.attrs, "data-replaced-link": shape.attrs["data-link"] ? "" : undefined, visibility: "hidden" } };
       }
       if (label && label === nameLink || outside && outside === this.editingName)
@@ -1116,7 +1116,7 @@ export class EditorTools {
       const [x, y, width, height] = String(plan.root.attrs.viewBox).split(" ").map(Number);
       const bounds = [
         ...plan.facts.boxes.filter(box => !box.container || box.folded).map(box => box.rect),
-        ...this.editor.parts(plan).filter(part => part.kind === "label").map(part => part.bounds),
+        ...this.editor.parts(plan).filter(part => part.kind === "label" && part.occurrence !== end.occurrence).map(part => part.bounds),
         ...plan.facts.texts.map(text => text.box),
       ];
       const margin = 2 / (this.viewport?.transform.zoom ?? 1);
