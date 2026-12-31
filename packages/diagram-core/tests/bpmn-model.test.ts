@@ -199,11 +199,12 @@ describe("BPMN relation reference and ownership repairs", () => {
   });
 
   it.each(["Collaboration", "GlobalConversation", "Process", "Choreography", "SubProcess", "SubChoreography"])(
-    "%s owns all artifact kinds through Content only",
+    "%s owns all artifact kinds through a content relation",
     type => {
       const association = rel("association", profile, "Association", ends("entity:note", "entity:pool"));
       const ownership = ["entity:note", "entity:group", association.id].map((target, index) =>
-        rel(`owns-${index}`, profile, "Content", pair("parent", "entity:owner", "child", target)),
+        rel(`owns-${index}`, profile, ["Collaboration", "GlobalConversation"].includes(type) ? "ArtifactContent" : "Content",
+          pair("parent", "entity:owner", "child", target)),
       );
       const documentWith = (attributes = {}) => ({
         ...doc,
@@ -245,6 +246,64 @@ describe("BPMN relation reference and ownership repairs", () => {
     );
   });
 
+  it.each(["Collaboration", "GlobalConversation", "Choreography"])(
+    "%s allows flow content only for choreography",
+    type => {
+      for (const child of ["entity:task", "entity:gateway", flow.id]) {
+        const content = rel("owns", profile, "Content", pair("parent", "entity:owner", "child", child));
+        const errors = validateDocument({
+          ...doc,
+          entities: { ...doc.entities, "entity:owner": ent("owner", profile, type) },
+          relations: { ...doc.relations, [content.id]: content },
+        }, options);
+        expect(errors.length > 0).toBe(type !== "Choreography");
+        if (type !== "Choreography") {
+          const artifact = { ...content, type: "ArtifactContent" };
+          expect(validateDocument({
+            ...doc,
+            entities: { ...doc.entities, "entity:owner": ent("owner", profile, type) },
+            relations: { ...doc.relations, [artifact.id]: artifact },
+          }, options)).toEqual([expect.objectContaining({ code: "endpoint-target-not-allowed" })]);
+        }
+      }
+    },
+  );
+
+  it("allows Relationship ends to reference Import and Extension", () => {
+    const relationship = ent("relationship", profile, "Relationship", {
+      source: refs("entity:import", flow.id), target: refs("entity:extension"),
+    });
+    expect(validateDocument({
+      ...doc,
+      entities: {
+        ...doc.entities,
+        "entity:import": ent("import", profile, "Import"),
+        "entity:extension": ent("extension", profile, "Extension"),
+        [relationship.id]: relationship,
+      },
+    }, options)).toEqual([]);
+  });
+
+  it("refuses relation reference fields in structured types during profile qualification", () => {
+    const relationSlot = { kind: "reference", refKind: "relation", targetTypes: ["SequenceFlow"] } as const;
+    const invalid: Profile = {
+      ...bpmn3Profile,
+      entityTypes: [...bpmn3Profile.entityTypes,
+        { id: "Carrier", label: "Carrier", attributes: [{ name: "value", kind: "struct", targetTypes: ["Payload"] }] },
+        { id: "Payload", label: "Payload", abstract: true, attributes: [
+          { name: "flow", ...relationSlot },
+          { name: "flows", kind: "collection", maxItems: 2, item: relationSlot },
+        ] },
+      ],
+    };
+    expect(validateProfile(invalid, SCOPED_CONSTRAINTS_ADAPTER)).toEqual([
+      expect.objectContaining({
+        code: "type-definition-conflict",
+        message: expect.stringContaining("relation references in structured values are not supported"),
+      }),
+    ]);
+  });
+
   it("accounts for every descriptor field typed as a connector or connector ancestor", () => {
     const connectors = ["Association", "ConversationLink", "DataInputAssociation", "DataOutputAssociation", "MessageFlow", "SequenceFlow"];
     const catalogue = new Map(bpmn2Profile.entityTypes.map(type => [type.id, type]));
@@ -275,7 +334,7 @@ describe("BPMN relation reference and ownership repairs", () => {
       "CatchEvent.dataOutputAssociations": "DataOutputAssociation.owner",
       "CategoryValue.categorizedFlowElements": "SequenceFlow.categoryValueRef",
       "ChoreographyTask.messageFlowRef": "relation",
-      "Collaboration.artifacts": "Content.parent",
+      "Collaboration.artifacts": "ArtifactContent.parent",
       "Collaboration.conversationLinks": "relation",
       "Collaboration.messageFlows": "relation",
       "ComplexGateway.default": "DefaultFlow.owner",

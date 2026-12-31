@@ -558,6 +558,7 @@ function validateM3Declarations(
   });
 
   diagnostics.push(...validateSupertypes(profile, registry));
+  diagnostics.push(...validateStructuredReferences(profile, registry));
 
   profile.constraints.forEach((constraint, index) => {
     const constraintPath = `${path}.constraints[${index}]`;
@@ -720,6 +721,37 @@ function validateM3Declarations(
   });
 
   return diagnostics;
+}
+
+function validateStructuredReferences(profile: Profile, registry?: ProfileRegistry): readonly Diagnostic[] {
+  const declarations = [...profile.entityTypes, ...profile.portTypes, ...profile.relationTypes];
+  const slots = declarations.flatMap(type => (type.attributes ?? []).filter(schema => schema.kind === "struct"));
+  if (slots.length === 0) return [];
+  const owners = [profile, ...(registry?.list() ?? [])
+    .filter(id => id !== profile.id).flatMap(id => registry?.get(id) ?? [])];
+  const candidates = owners.flatMap(owner => owner.entityTypes.map(type =>
+    owner === profile ? type.id : `${owner.id}#${type.id}`));
+  for (const slot of slots) {
+    const allowed = slot.targetTypes.map(type => resolveEntityTypeRef(profile, type, registry)?.canonicalId ?? type);
+    for (const candidate of candidates) {
+      const ancestry = profileAncestry(profile, candidate, registry);
+      if (allowed.length && !ancestry.some(type => allowed.includes(type))) continue;
+      for (const ancestor of ancestry) {
+        const type = resolveEntityTypeRef(profile, ancestor, registry)?.decl;
+        const field = type?.attributes.find(schema => {
+          const scalar = schema.kind === "collection" ? schema.item : schema;
+          return scalar.kind === "reference" &&
+            (scalar.refKind === "relation" || scalar.refKind === "entity-or-relation");
+        });
+        if (field) return [diagnostic({
+          code: "type-definition-conflict",
+          path: `profiles.${profile.id}.entityTypes.${ancestor}.attributes.${field.name}`,
+          message: "relation references in structured values are not supported",
+        })];
+      }
+    }
+  }
+  return [];
 }
 
 function requireEntityType(

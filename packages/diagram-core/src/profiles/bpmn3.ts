@@ -62,9 +62,10 @@ export function createEditableBpmnProfile(catalogue: Profile): Profile {
     const relationTypes = [...new Set(originalTypes.flatMap(type => relationsByFamily.get(type) ?? []))];
     if (relationTypes.length === 0) return slot;
     const entityTypes = originalTypes.filter(type => !connectorEntities.has(type));
-    return entityTypes.length === 0
+    return !businessElements && entityTypes.length === 0
       ? { ...slot, refKind: "relation", targetTypes: relationTypes }
-      : { ...slot, refKind: "entity-or-relation", targetTypes: entityTypes, relationTargetTypes: relationTypes };
+      : { ...slot, refKind: "entity-or-relation",
+        ...(businessElements ? {} : { targetTypes: entityTypes }), relationTargetTypes: relationTypes };
   }
 
   function connectorReference(owner: string, schema: AttributeSchema): AttributeSchema {
@@ -114,8 +115,15 @@ export function createEditableBpmnProfile(catalogue: Profile): Profile {
       {
         id: "Content", label: "Content", direction: "directed",
         roles: [
-          entity("parent", ["FlowElementsContainer", "Collaboration"]),
+          entity("parent", ["FlowElementsContainer"]),
           either("child", ["FlowElement", "Artifact"], ["SequenceFlow", "Association"]),
+        ],
+      },
+      {
+        id: "ArtifactContent", label: "Artifact content", direction: "directed",
+        roles: [
+          entity("parent", ["Collaboration"]),
+          either("child", ["TextAnnotation", "Group"], ["Association"]),
         ],
       },
       {
