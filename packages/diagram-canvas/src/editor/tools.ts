@@ -15,6 +15,7 @@ import { bpmnNameField } from "./packs/bpmn/gestures.js";
 import { LABEL, textWidth } from "../views/text.js";
 import { resizeEdges, type ResizeEdge } from "./resize.js";
 import type { DeleteContents } from "./delete-model.js";
+import { overlaps } from "./geometry.js";
 
 function targetOutline(card: Shape): Shape | undefined {
   const body = card.children?.find(part => part.tag === "svg");
@@ -1216,30 +1217,40 @@ export class EditorTools {
         const box = parts.find(b => b.kind === "body" && b.occurrence === p.occurrence)!.css;
         if (box.x >= v.width || box.y >= v.height || box.x + box.width <= 0 || box.y + box.height <= 0) return [];
         const midX = box.x + box.width / 2, midY = box.y + box.height / 2;
-        const seats = [
+        const model = plan.facts.boxes.find(b => b.id === p.occurrence);
+        const frame = model?.container && !model.folded ? model : undefined;
+        // An open frame has usable space outside it and on its free border.
+        // Try several positions because its midpoint may be occupied by a resize dot.
+        const seats = frame ? [30, 46, 0].flatMap(offset => [.5, .25, .75].flatMap(fraction => {
+          const alongX = box.x + box.width * fraction, alongY = box.y + box.height * fraction;
+          return [
+            { x: alongX, y: box.y + box.height + offset }, { x: alongX, y: box.y - offset },
+            { x: box.x + box.width + offset, y: alongY }, { x: box.x - offset, y: alongY },
+          ];
+        })) : [
           { x: midX, y: box.y + box.height + 22 }, { x: midX, y: box.y - 22 },
           { x: box.x + box.width + 22, y: midY }, { x: box.x - 22, y: midY },
           { x: midX, y: Math.min(v.height - 22, box.y + box.height + 22) },
           { x: midX, y: Math.max(22, box.y - 22) },
           { x, y }, { x: box.x, y: midY }, { x: midX, y: box.y + box.height },
         ];
-        if (resizeDots.length) seats.unshift(
+        if (!frame && resizeDots.length) seats.unshift(
           { x: midX, y: box.y + box.height + 30 }, { x: midX, y: box.y - 30 },
           { x: midX, y: box.y + box.height - 32 }, { x: midX, y: box.y + 32 },
           { x: box.x + box.width - 32, y: midY }, { x: box.x + 32, y: midY });
+        const overlapsGrip = (s: Point, r: Rect) => overlaps({ x: s.x - 22, y: s.y - 22, width: 44, height: 44 }, r);
         const clear = seats.filter(s => s.x >= 22 && s.x <= v.width - 22 && s.y >= 22 && s.y <= v.height - 22 &&
           resizeDots.every(dot => Math.abs(dot.x - s.x) > 26 || Math.abs(dot.y - s.y) > 26) &&
-          parts.every(({ kind, css: r }) => {
+          parts.every(({ kind, occurrence, css: r }) => {
             if (kind === "toggle") return Math.abs(r.x + r.width / 2 - s.x) >= 44 || Math.abs(r.y + r.height / 2 - s.y) >= 44;
-            return kind !== "label" || r.x + r.width <= s.x - 22 || r.x >= s.x + 22 ||
-              r.y + r.height <= s.y - 22 || r.y >= s.y + 22;
+            const otherCard = frame && kind === "body" && occurrence !== p.occurrence && !frame.parents.includes(occurrence);
+            return (kind !== "label" && !otherCard) || !overlapsGrip(s, r);
           }));
         // Prefer free space over obscuring a short connector or its arrow.
         const seat = clear.find(s => parts.every(({ kind, css: r }) =>
-          (kind !== "head" && kind !== "shaft") || r.x + r.width <= s.x - 22 || r.x >= s.x + 22 ||
-          r.y + r.height <= s.y - 22 || r.y >= s.y + 22)) ?? clear[0];
+          (kind !== "head" && kind !== "shaft") || !overlapsGrip(s, r))) ?? clear[0];
         if (seat) ({ x, y } = seat);
-        else if (resizeDots.length) return [];
+        else if (frame || resizeDots.length) return [];
       }
       return [{ id: p.id, kind: p.kind, name: connecting ? this.portName(p) : this.t("Move ", "Déplacer ") + p.accessibleName,
         left: Math.max(0, Math.min(x - 22, v.width - 44)) + v.scrollLeft,

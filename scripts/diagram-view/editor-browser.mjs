@@ -568,6 +568,21 @@ async function resizeSelection(page, width, shot, notation) {
     }).map(handle => handle.dataset.handle);
   });
   assert.deepEqual(blocked, [], "the move grip leaves every resize dot reachable");
+  if (notation === "atlas" && width === 1440) {
+    const move = await page.locator('[data-handle][data-kind="handle"]').boundingBox();
+    const frame = await item.locator("rect").first().boundingBox();
+    const library = await page.locator(card("occurrence:library")).boundingBox();
+    const overlaps = (a, b) => a.x < b.x + b.width && a.x + a.width > b.x &&
+      a.y < b.y + b.height && a.y + a.height > b.y;
+    assert(move && frame && library, "the selected frame, move grip and Library are visible");
+    assert(!overlaps(move, library), "the frame move grip leaves Library uncovered");
+    const x = move.x + move.width / 2, y = move.y + move.height / 2;
+    assert(x <= frame.x + 1 || x >= frame.x + frame.width - 1 ||
+      y <= frame.y + 1 || y >= frame.y + frame.height - 1, "the grip sits outside or on the frame border");
+    const titles = await page.locator(stage + " [data-card] [data-slot=title]").evaluateAll(elements =>
+      elements.map(element => element.getBoundingClientRect().toJSON()));
+    assert(titles.every(title => !overlaps(move, title)), "the move grip leaves card titles uncovered");
+  }
   await page.locator(":focus").evaluate(el => el.blur());
   await shot("resize-selected");
   const before = await view();
