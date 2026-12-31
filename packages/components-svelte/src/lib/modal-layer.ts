@@ -196,7 +196,7 @@ export function trapDialogTab(event: KeyboardEvent, dialog: HTMLElement) {
 
 function focusDialog(dialog: HTMLElement) {
   const preferred = dialog.querySelector<HTMLElement>(
-    "button[data-st-modal-initial-focus]:not(:disabled), [data-st-modal-initial-focus] button:not(:disabled), [data-modal-initial-focus] button:not(:disabled)",
+    "button[data-st-modal-initial-focus]:not(:disabled), [data-st-modal-initial-focus] button:not(:disabled)",
   );
   (preferred ?? dialog.querySelector<HTMLElement>(".st-modal__close") ?? dialog).focus({ preventScroll: true });
 }
