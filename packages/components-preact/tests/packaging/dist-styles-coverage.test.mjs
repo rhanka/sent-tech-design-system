@@ -111,6 +111,7 @@ test("each exported component has a root rule in dist/styles.css, even when chil
   // field wrappers and the two baselines that style a more specific root.
   const roots = {
     Checkbox: [".st-choice"],
+    ConfirmDialog: [".st-modal.st-confirm-dialog"],
     DatePicker: [".st-datepicker"],
     EmptyState: [".st-empty-state"],
     ErrorSummary: [".st-error-summary"],
