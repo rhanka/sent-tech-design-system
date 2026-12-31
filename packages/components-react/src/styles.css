@@ -19464,6 +19464,19 @@ html[data-st-host-pending] .st-header:not(.st-header--preserve),
     justify-content: center;
   }
 
+.st-alert__actions > [slot="actions"]:not(st-button, button, a[href]),
+.st-toast__actions > [slot="actions"]:not(st-button, button, a[href]),
+.st-notification__actions > [slot="actions"]:not(st-button, button, a[href]),
+.st-modal__footer > [slot="footer"]:not(st-button, button, a[href]) {
+  display: flex;
+  gap: var(--st-spacing-2, 0.5rem);
+  justify-content: center;
+}
+
+.st-modal:not(.st-modal--center, .st-modal--start) .st-modal__footer > [slot="footer"]:not(st-button, button, a[href]) {
+  justify-content: flex-end;
+}
+
 @media (width < 600px) {
   .st-modal { box-sizing: border-box; }
 
@@ -19487,15 +19500,23 @@ html[data-st-host-pending] .st-header:not(.st-header--preserve),
   text-align: center;
 }
 
+.st-notification__actions:empty { display: none; }
+
+.st-modal--start .st-modal__footer > [slot="footer"]:not(st-button, button, a[href]) {
+  justify-content: flex-start;
+}
+
 .st-confirm-dialog__actions:dir(rtl),
 .st-confirm-dialog__actions[dir="rtl" i] {
   flex-direction: row-reverse;
 }
 
 @media (width < 600px) {
-  :is(.st-empty-state__action, .st-alert__actions, .st-toast__actions, .st-notification__actions,
-    .st-modal__footer, .st-confirm-dialog__actions, .st-phone-actions):has(> :is(.st-button, .st-phone-action)):not(
-      :has(> :not(:is(.st-button, .st-phone-action)), > :nth-child(3 of :is(.st-button, .st-phone-action)))
+  :is(.st-empty-state__action, .st-alert__actions, .st-toast__actions,
+    .st-notification__actions, .st-modal__footer, .st-confirm-dialog__actions, .st-phone-actions,
+    :is(.st-alert__actions, .st-toast__actions, .st-notification__actions, .st-modal__footer)
+      > [slot]:not(st-button, button, a[href])):has(> :is(.st-button, .st-phone-action, st-button)):not(
+      :has(> :not(:is(.st-button, .st-phone-action, st-button)), > :nth-child(3 of :is(.st-button, .st-phone-action, st-button)))
     ) {
     align-items: flex-start;
     display: flex;
@@ -19512,9 +19533,13 @@ html[data-st-host-pending] .st-header:not(.st-header--preserve),
       flex-direction: row-reverse;
     }
 
-    & > :is(.st-button, .st-phone-action) {
+    & > :is(.st-button, .st-phone-action, st-button) {
       flex: 1 0 44px;
       min-inline-size: min-content;
+    }
+
+    & > :is(.st-button, .st-phone-action):not(st-button),
+    & > st-button > button.st-button {
       align-items: center;
       box-sizing: border-box;
       display: inline-flex;
@@ -19529,9 +19554,13 @@ html[data-st-host-pending] .st-header:not(.st-header--preserve),
       hyphens: none;
     }
 
-    /* The scroll container clips an outline drawn outside the button. */
-    & > :is(.st-button, .st-phone-action):focus-visible {
+    & > :is(.st-button, .st-phone-action):not(st-button):focus-visible,
+    & > st-button > button.st-button:focus-visible {
       outline-offset: calc(-1 * var(--st-focus-width, 2px));
+    }
+
+    & > st-button > button.st-button {
+      width: 100%;
     }
   }
 }

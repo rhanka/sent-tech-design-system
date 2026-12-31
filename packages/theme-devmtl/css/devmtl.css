@@ -598,6 +598,16 @@
   --st-component-badge-letterSpacing: normal;
   --st-component-badge-textTransform: none;
   --st-component-badge-minHeight: 1.5rem;
+  --st-component-badge-neutralBackground: #f3f4fb;
+  --st-component-badge-neutralText: #444455;
+  --st-component-badge-successBackground: color-mix(in srgb, #15803d 14%, white);
+  --st-component-badge-successText: color-mix(in srgb, #15803d 37%, black);
+  --st-component-badge-warningBackground: color-mix(in srgb, #b45309 14%, white);
+  --st-component-badge-warningText: color-mix(in srgb, #b45309 37%, black);
+  --st-component-badge-errorBackground: color-mix(in srgb, #dc2626 14%, white);
+  --st-component-badge-errorText: color-mix(in srgb, #dc2626 37%, black);
+  --st-component-badge-brandBackground: #01055e;
+  --st-component-badge-brandText: #ffffff;
   --st-component-badge-infoBackground: #01055e;
   --st-component-badge-infoText: #ffffff;
   --st-component-card-background: #ffffff;
