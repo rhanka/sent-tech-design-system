@@ -527,6 +527,7 @@ async function resizeSelection(page, width, shot, notation) {
   const shapes = notation === "bpmn" ? [] : [page.locator(card("occurrence:library"))];
   for (const shape of shapes) {
     await shape.press("Enter");
+    await idle(page);
     assert.equal(await grips.count(), 0, "a component-sized card has no resize handles");
     if (notation === "atlas") {
       await page.locator(":focus").evaluate(el => el.blur());
@@ -537,11 +538,25 @@ async function resizeSelection(page, width, shot, notation) {
     ? stageCards.filter({ has: page.locator('[data-slot="title"]') }).first()
     : page.locator(card("occurrence:desk"));
   const id = await item.getAttribute("data-card");
+  await item.focus();
+  await idle(page);
   await item.press("Enter");
   await idle(page);
   assert.equal(await grips.count(), 8, "an editable shape or open frame has eight handles");
   assert.equal(await item.evaluate(el => getComputedStyle(el).outlineStyle), "none",
     "the resize dots mark the painted frame without a second outline");
+  const blocked = await page.locator("[data-handle]").evaluateAll(handles => {
+    const move = handles.find(handle => handle.dataset.kind === "handle")?.getBoundingClientRect();
+    if (!move) return [];
+    return handles.filter(handle => {
+      if (handle.dataset.kind !== "resize") return false;
+      const rect = handle.getBoundingClientRect(), css = getComputedStyle(handle);
+      const x = rect.x + 22 + (parseFloat(css.getPropertyValue("--st-link-handle-x")) || 0);
+      const y = rect.y + 22 + (parseFloat(css.getPropertyValue("--st-link-handle-y")) || 0);
+      return x >= move.left && x <= move.right && y >= move.top && y <= move.bottom;
+    }).map(handle => handle.dataset.handle);
+  });
+  assert.deepEqual(blocked, [], "the move grip leaves every resize dot reachable");
   await page.locator(":focus").evaluate(el => el.blur());
   await shot("resize-selected");
   const before = await view();

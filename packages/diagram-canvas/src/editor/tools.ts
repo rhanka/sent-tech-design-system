@@ -1183,6 +1183,8 @@ export class EditorTools {
     const connecting = this.mode === "connect" || !!this.reconnecting;
     const reconnectPorts = this.reconnecting && new Set(this.editor.reconnectTargets(this.reconnecting.occurrence,
       this.reconnecting.kind).filter(option => option.legal).map(option => option.occurrence));
+    const geometryHandles = this.visibleHandles(plan);
+    const resizeDots = geometryHandles.filter(handle => handle.resizeEdge).map(handle => screenPoint(v, handle.at));
     const grips: ToolPanel["handles"] = parts.flatMap(p => {
       if (connecting ? p.kind !== "port" :
         p.kind !== "handle" || p.occurrence !== this.selected || this.locked(p.occurrence) || !this.editor.can("move")) return [];
@@ -1203,7 +1205,12 @@ export class EditorTools {
           { x: midX, y: Math.max(22, box.y - 22) },
           { x, y }, { x: box.x, y: midY }, { x: midX, y: box.y + box.height },
         ];
+        if (resizeDots.length) seats.unshift(
+          { x: midX, y: box.y + box.height + 30 }, { x: midX, y: box.y - 30 },
+          { x: midX, y: box.y + box.height - 32 }, { x: midX, y: box.y + 32 },
+          { x: box.x + box.width - 32, y: midY }, { x: box.x + 32, y: midY });
         const clear = seats.filter(s => s.x >= 22 && s.x <= v.width - 22 && s.y >= 22 && s.y <= v.height - 22 &&
+          resizeDots.every(dot => Math.abs(dot.x - s.x) > 26 || Math.abs(dot.y - s.y) > 26) &&
           parts.every(({ kind, css: r }) => {
             if (kind === "toggle") return Math.abs(r.x + r.width / 2 - s.x) >= 44 || Math.abs(r.y + r.height / 2 - s.y) >= 44;
             return kind !== "label" || r.x + r.width <= s.x - 22 || r.x >= s.x + 22 ||
@@ -1214,6 +1221,7 @@ export class EditorTools {
           (kind !== "head" && kind !== "shaft") || r.x + r.width <= s.x - 22 || r.x >= s.x + 22 ||
           r.y + r.height <= s.y - 22 || r.y >= s.y + 22)) ?? clear[0];
         if (seat) ({ x, y } = seat);
+        else if (resizeDots.length) return [];
       }
       return [{ id: p.id, kind: p.kind, name: connecting ? this.portName(p) : this.t("Move ", "Déplacer ") + p.accessibleName,
         left: Math.max(0, Math.min(x - 22, v.width - 44)) + v.scrollLeft,
@@ -1233,7 +1241,7 @@ export class EditorTools {
       sw: this.t("bottom left", "en bas à gauche"), w: this.t("left", "à gauche"),
     };
     if (this.handleDrag?.at && endpoint(this.handleDrag.handle)) return grips;
-    for (const handle of this.visibleHandles(plan)) {
+    for (const handle of geometryHandles) {
       const moving = this.handleDrag?.handle.id === handle.id && this.handleDrag.at;
       const point = screenPoint(v, moving || handle.at);
       if (point.x < 0 || point.y < 0 || point.x > v.width || point.y > v.height) continue;
