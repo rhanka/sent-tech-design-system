@@ -34,7 +34,7 @@
 
 <Alert tone="error" title="Page refused" message="This page requires a password.">
   {#snippet actions()}
-    <Button>Review page settings</Button>
+    <Button>Page settings</Button>
     <Button variant="secondary">Go back</Button>
   {/snippet}
 </Alert>

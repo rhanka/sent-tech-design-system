@@ -1,8 +1,8 @@
 {
   "componentId": "empty-state",
   "contractSource": "derived",
-  "digest": "sha256:ad571aec73a08c49f6e49b14d883e8dd594253f6ae1bd6c2565b479f5041daea",
-  "entryDigest": "sha256:da0b16f070abf8fd47767588e5240f934b77617656eabea1fd87c23e3179bfd7",
+  "digest": "sha256:0d15c930a1d984a922bb35d7aee26b378de6a837d67d245fb8a74b569b1a40d0",
+  "entryDigest": "sha256:db985b41cc59562c8623d58547392a85116973d28aefb23bbce953b9ae02840e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -46,11 +46,14 @@
       ],
       "slots": [
         {
+          "name": ".st-empty-state__action"
+        },
+        {
           "name": "default"
         }
       ],
       "source": {
-        "declarationDigest": "sha256:0276c0866f1f7eb0cfad1e3d6793601603251d769705564f5bc8bde5498af6e2",
+        "declarationDigest": "sha256:bb515e4d94685a34ba96f099401d3a4fa378679e3662344057b1b27a254dda1d",
         "declarationPath": "packages/components-angular/dist/EmptyState.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "EmptyStateProps",
@@ -58,7 +61,9 @@
       },
       "status": "partial",
       "unresolved": [],
-      "warnings": []
+      "warnings": [
+        "ng-content selector recorded verbatim: .st-empty-state__action"
+      ]
     },
     "react": {
       "bindable": [],

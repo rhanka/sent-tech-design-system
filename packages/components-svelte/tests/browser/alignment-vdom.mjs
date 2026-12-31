@@ -16,7 +16,7 @@ export function alignmentTree({ h, component, ds, active, show, messages, update
     component(EmptyState, { title: "No pages yet", message: "Your published pages will appear here." },
       { action: button("Create a page") }),
     component(Alert, { tone: "error", title: "Page refused", message: "This page requires a password." },
-      { actions: [button("Review page settings"), button("Go back", { variant: "secondary" })] }),
+      { actions: [button("Page settings"), button("Go back", { variant: "secondary" })] }),
     h("div", {}, [
       button("Update session", { "data-case": "session-update", onClick: updateSession }),
       component(ChatThread, { label: "Conversation", messages, tabindex: 0, tabIndex: 0 }),

@@ -121,7 +121,7 @@ export async function checkAlignment(page, width, theme, framework, artifactDir)
   await page.waitForSelector(".st-empty-state");
   await assertTextAlign(page, ".st-empty-state h2, .st-empty-state p, .st-alert h2, .st-alert p", "center");
   await assertActions(page, ".st-empty-state__action", ["Create a page"], width);
-  await assertActions(page, ".st-alert__actions", ["Review page settings", "Go back"], width);
+  await assertActions(page, ".st-alert__actions", ["Page settings", "Go back"], width);
   await capture("empty-state", ".st-empty-state");
   await capture("refusal", ".st-alert");
 

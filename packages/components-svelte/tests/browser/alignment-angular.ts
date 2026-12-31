@@ -35,7 +35,7 @@ Component({
         <div class="st-empty-state__action"><st-button>Create a page</st-button></div>
       </st-empty-state>
       <st-alert tone="error" title="Page refused" message="This page requires a password." [actions]="true">
-        <st-button slot="actions">Review page settings</st-button>
+        <st-button slot="actions">Page settings</st-button>
         <st-button slot="actions" variant="secondary">Go back</st-button>
       </st-alert>
       <div>

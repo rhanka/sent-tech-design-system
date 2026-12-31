@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:8db7783e50fde8ee0df59b3770627a79f924b1fc8b195d68171f992889cc554c",
+      "digest": "sha256:f1401ba2f6f20c8b48155dcb62c2ce6934c73de0a42aadbafb1ad01ec31abc44",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/EmptyState.ts",
@@ -40,7 +40,7 @@
     "en": "Empty state with a primary action.",
     "fr": "État vide avec action principale."
   },
-  "digest": "sha256:da0b16f070abf8fd47767588e5240f934b77617656eabea1fd87c23e3179bfd7",
+  "digest": "sha256:db985b41cc59562c8623d58547392a85116973d28aefb23bbce953b9ae02840e",
   "displayName": "EmptyState",
   "format": "component-entry/v1",
   "frameworks": [
