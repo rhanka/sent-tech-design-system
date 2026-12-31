@@ -4,6 +4,7 @@
   import Icon from '@sentropic/design-system-svelte/Icon.svelte'
   import IconButton from '@sentropic/design-system-svelte/IconButton.svelte'
   import Tooltip from '@sentropic/design-system-svelte/Tooltip.svelte'
+  import { hashContent } from '@sentropic/diagram-core'
   import { Moon, Sun } from '../../components-svelte/src/lib/lucide/index.js'
   import { browserDossierStorage } from '../../components-svelte/src/lib/decision-dossier.ts'
   import Badge from '@sentropic/design-system-svelte/Badge.svelte'
@@ -18,110 +19,126 @@
   const components = { DrawingIsland }
   const visuals = { diagram: DrawingIsland }
   const browserStorage = browserDossierStorage()
-  const ownField = (record, key) => record && typeof record === 'object' && Object.hasOwn(record, key) ? record[key] : undefined
+  const own = (record, key) => record && typeof record === 'object' && Object.hasOwn(record, key) ? record[key] : undefined
+  const digests = $derived(Object.fromEntries(contractDocument.questions.map(q => [
+    q.id,
+    hashContent(JSON.stringify([
+      q.question, q.shortTitle, q.body, q.recommendation, q.recommendedOptionId,
+      q.options.map(o => [o.id, o.label, o.body, o.consequence]),
+    ])),
+  ])))
 
   function parseDraft(raw) {
-    if (typeof raw !== 'string') return { ok: raw === null, locked: false, data: undefined }
+    if (raw === null) return { ok: true, locked: false }
+    if (typeof raw !== 'string') return { ok: false, locked: false }
     try {
-      const parsed = JSON.parse(raw)
-      if (!parsed || typeof parsed !== 'object') return { ok: false, locked: false, data: undefined }
-      if (parsed.version === 1) return { ok: true, locked: false, data: parsed }
-      return { ok: false, locked: typeof parsed.version === 'number' && parsed.version > 1, data: undefined }
-    } catch {
-      return { ok: false, locked: false, data: undefined }
-    }
+      const data = JSON.parse(raw)
+      if (data && typeof data === 'object') {
+        if (data.version === 1) return { ok: true, locked: false, data }
+        return { ok: false, locked: typeof data.version === 'number' && data.version > 1 }
+      }
+    } catch {}
+    return { ok: false, locked: false }
   }
 
-  function draftSnapshot(data) {
+  function draftFields(data, checkDigest) {
     const choices = {}
     const comments = {}
     for (const question of contractDocument.questions) {
-      const choice = ownField(data?.choices, question.id)
-      choices[question.id] = question.options.some(option => option.id === choice) ? choice : null
-      const comment = ownField(data?.comments, question.id)
+      const choice = own(data?.choices, question.id)
+      const valid = (!checkDigest || own(data?.digests, question.id) === digests[question.id]) &&
+        question.options.some(option => option.id === choice)
+      choices[question.id] = valid ? choice : null
+      const comment = own(data?.comments, question.id)
       comments[question.id] = typeof comment === 'string' ? comment : ''
     }
-    const generalComment = ownField(data, 'generalComment')
-    return JSON.stringify({ choices, comments, generalComment: typeof generalComment === 'string' ? generalComment : '' })
+    const general = own(data, 'generalComment')
+    return { choices, comments, generalComment: typeof general === 'string' ? general : '' }
   }
 
-  function domSnapshot() {
+  function domFields() {
     const root = document.getElementById('dossier')
-    if (!root) return draftSnapshot(undefined)
+    if (!root) return draftFields(undefined, false)
+    const choices = Object.fromEntries(Array.from(root.querySelectorAll('[data-dossier-question]'), node => [
+      node.dataset.dossierQuestion,
+      node.querySelector('input[type=radio]:checked')?.value ?? null,
+    ]))
+    const notes = new Map(Array.from(root.querySelectorAll('[data-dossier-comment]'), node => [
+      node.dataset.dossierComment,
+      node.querySelector('textarea')?.value ?? '',
+    ]))
+    return draftFields({ choices, comments: Object.fromEntries(notes), generalComment: notes.get('') ?? '' }, false)
+  }
+
+  function mergeFields(stored, previous, next) {
     const choices = {}
     const comments = {}
-    for (const question of contractDocument.questions) {
-      const checked = root.querySelector(`[data-dossier-question="${CSS.escape(question.id)}"] input[type=radio]:checked`)
-      choices[question.id] = checked && question.options.some(option => option.id === checked.value) ? checked.value : null
-      const field = root.querySelector(`[data-dossier-comment="${CSS.escape(question.id)}"] textarea`)
-      comments[question.id] = field?.value ?? ''
+    for (const { id } of contractDocument.questions) {
+      const choice = next.choices[id] !== previous.choices[id] ? next.choices[id] : stored.choices[id]
+      if (choice !== null) choices[id] = choice
+      comments[id] = next.comments[id] !== previous.comments[id] ? next.comments[id] : stored.comments[id]
     }
-    const generalComment = root.querySelector('[data-dossier-comment=""] textarea')?.value ?? ''
-    return JSON.stringify({ choices, comments, generalComment })
+    const generalComment = next.generalComment !== previous.generalComment ? next.generalComment : stored.generalComment
+    return { choices, comments, generalComment }
   }
 
-  let savedSnapshot
-  let currentSnapshot
+  let base
+  let current
   let storageFailed = false
   let storageLocked = false
+  const emptyFields = () => draftFields(undefined, false)
+  const dirty = fields => JSON.stringify(fields ?? base ?? emptyFields()) !== JSON.stringify(base ?? emptyFields())
 
   function preventUnload(event) {
-    if (readOnly || !storageFailed) return
-    const baseline = savedSnapshot ?? draftSnapshot(undefined)
-    const active = storageLocked ? domSnapshot() : (currentSnapshot ?? baseline)
-    if (active === baseline) return
+    if (readOnly || !storageFailed || !dirty(storageLocked ? domFields() : current)) return
     event.preventDefault()
     event.returnValue = ''
   }
 
   function syncBeforeUnload() {
     if (typeof window === 'undefined') return
-    const baseline = savedSnapshot ?? draftSnapshot(undefined)
-    const watch = !readOnly && storageFailed && (storageLocked || (currentSnapshot ?? baseline) !== baseline)
+    const watch = !readOnly && storageFailed && (storageLocked || dirty(current))
     if (watch) window.addEventListener('beforeunload', preventUnload)
     else window.removeEventListener('beforeunload', preventUnload)
   }
 
   const storage = {
     load(key) {
+      base = current = emptyFields()
+      storageFailed = true
+      storageLocked = false
       try {
         const raw = browserStorage.load(key)
         const parsed = parseDraft(raw)
-        savedSnapshot = draftSnapshot(parsed.data)
-        currentSnapshot = savedSnapshot
+        base = current = draftFields(parsed.data, true)
         storageFailed = !parsed.ok
         storageLocked = parsed.locked
+        return parsed.data ? JSON.stringify({ version: 1, ...base }) : raw
+      } finally {
         syncBeforeUnload()
-        return raw
-      } catch (error) {
-        savedSnapshot = draftSnapshot(undefined)
-        currentSnapshot = savedSnapshot
-        storageFailed = true
-        storageLocked = false
-        syncBeforeUnload()
-        throw error
       }
     },
     save(key, value) {
       if (readOnly) return
-      currentSnapshot = draftSnapshot(parseDraft(value).data)
+      current = draftFields(JSON.parse(value), false)
+      storageFailed = true
       try {
-        browserStorage.save(key, value)
-        savedSnapshot = currentSnapshot
+        const existing = parseDraft(browserStorage.load(key))
+        if (existing.locked) {
+          storageLocked = true
+          throw new Error('Locked draft')
+        }
+        const merged = mergeFields(draftFields(existing.data, true), base ?? emptyFields(), current)
+        browserStorage.save(key, JSON.stringify({ version: 1, ...merged, digests }))
+        base = current
         storageFailed = false
+      } finally {
         syncBeforeUnload()
-      } catch (error) {
-        storageFailed = true
-        syncBeforeUnload()
-        throw error
       }
     },
   }
 
-  $effect(() => {
-    syncBeforeUnload()
-    return () => window.removeEventListener('beforeunload', preventUnload)
-  })
+  $effect(() => () => window.removeEventListener('beforeunload', preventUnload))
 
   function nativeVisual(visual) {
     if (visual.kind === 'diagram') return visual
