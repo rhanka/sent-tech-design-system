@@ -28,7 +28,7 @@ const localName = (element: BpmnElement) => element.name.slice(element.name.last
 
 function openingTag(xml: string, element: BpmnElement) {
   const attribute = /\s+([\w:.-]+)\s*=\s*(?:"([^"<]*)"|'([^'<]*)')/uy;
-  const values = new Map<string, { start: number; end: number }>();
+  const values = new Map<string, { start: number; end: number; attributeStart: number }>();
   let end = element.start + element.name.length + 1;
   for (;;) {
     attribute.lastIndex = end;
@@ -36,7 +36,7 @@ function openingTag(xml: string, element: BpmnElement) {
     if (!match) break;
     const value = match[2] ?? match[3]!;
     end = attribute.lastIndex;
-    values.set(match[1]!, { start: end - value.length - 1, end: end - 1 });
+    values.set(match[1]!, { start: end - value.length - 1, end: end - 1, attributeStart: match.index });
   }
   const closing = /\s*(\/?)>/uy;
   closing.lastIndex = end;
@@ -51,7 +51,7 @@ function replaceAttribute(
   const text = escapeText(value);
   const span = tag.values.get(name);
   if (!span) return { start: tag.end, end: tag.end, text: ' ' + name + '="' + text + '"', item };
-  if (!keepPadding) return { ...span, text, item };
+  if (!keepPadding) return { start: span.start, end: span.end, text, item };
   const original = xml.slice(span.start, span.end);
   const start = span.start + original.length - original.trimStart().length;
   const end = span.start + original.trimEnd().length;
@@ -110,6 +110,17 @@ function replaceBody(file: BpmnFile, element: BpmnElement, value: string, item: 
 
 type Refuse = (item: string, cause?: unknown) => never;
 
+function appendChild(xml: string, parent: BpmnElement, child: string, item: string): Replacement {
+  const tag = openingTag(xml, parent);
+  if (tag.selfClosing) return { start: tag.after - 2, end: tag.after,
+    text: ">" + child + "</" + parent.name + ">", item, changesElements: true };
+  const start = xml.lastIndexOf("</", parent.end - 1);
+  return { start, end: start, text: child, item, changesElements: true };
+}
+
+const withLocalName = (element: BpmnElement, name: string) =>
+  element.name.slice(0, element.name.lastIndexOf(":") + 1) + name;
+
 function positionEdits(file: BpmnFile, baseline: BpmnProject, project: BpmnProject, refuse: Refuse): Replacement[] {
   const edits: Replacement[] = [];
 
@@ -134,6 +145,28 @@ function positionEdits(file: BpmnFile, baseline: BpmnProject, project: BpmnProje
     const bounds = childrenNamed(file, node, "Bounds")[0];
     if (bounds && before && after)
       coordinates(bounds, before, after, ["x", "y", "width", "height"], path, localName(node!) === "BPMNLabel");
+  }
+
+  function label(node: BpmnElement, before: Rect | undefined, after: Rect | undefined, path: string) {
+    const labelNode = childrenNamed(file, node, "BPMNLabel")[0];
+    if (before || !after) {
+      box(labelNode, before, after, path);
+      return;
+    }
+    for (const field of ["x", "y", "width", "height"] as const) check(field, after[field], path + "." + field, true);
+    const geometry = "http://www.omg.org/spec/DD/20100524/DC";
+    const bindings = new Map<string, string>();
+    for (let at: BpmnElement | undefined = labelNode ?? node; at; at = at.parent === undefined ? undefined : file.elements[at.parent]) {
+      for (const [name, uri] of Object.entries(at.attributes))
+        if ((name === "xmlns" || name.startsWith("xmlns:")) && !bindings.has(name)) bindings.set(name, uri);
+    }
+    const binding = [...bindings].find(([, uri]) => uri === geometry)?.[0];
+    const boundsName = binding && binding !== "xmlns" ? binding.slice(6) + ":Bounds" : "Bounds";
+    const declaration = !binding && node.namespace ? ' xmlns="' + geometry + '"' : "";
+    const bounds = "<" + boundsName + declaration + ' x="' + after.x + '" y="' + after.y +
+      '" width="' + after.width + '" height="' + after.height + '"/>';
+    const labelName = withLocalName(node, "BPMNLabel");
+    edits.push(appendChild(file.xml, labelNode ?? node, labelNode ? bounds : "<" + labelName + ">" + bounds + "</" + labelName + ">", path));
   }
 
   function flag(node: BpmnElement, name: string, before: boolean | undefined, after: boolean | undefined, item: string) {
@@ -181,15 +214,15 @@ function positionEdits(file: BpmnFile, baseline: BpmnProject, project: BpmnProje
       if (original && entity) {
         const path = "views." + originalView.viewId + ".entityOccurrences." + id;
         box(node, original.geometry, entity.geometry, path + ".geometry");
-        box(childrenNamed(file, node, "BPMNLabel")[0], original.labelBounds, entity.labelBounds, path + ".labelBounds");
+        label(node, original.labelBounds, entity.labelBounds, path + ".labelBounds");
         const horizontal = (orientation: typeof entity.orientation) => orientation === undefined ? undefined : orientation === "horizontal";
         flag(node, "isHorizontal", horizontal(original.orientation), horizontal(entity.orientation), path + ".orientation");
         flag(node, "isExpanded", original.expanded, entity.expanded, path + ".expanded");
       } else if (originalEdge && edge) {
         const path = "views." + originalView.viewId + ".relationOccurrences." + id;
-        box(childrenNamed(file, node, "BPMNLabel")[0], originalEdge.labelBounds, edge.labelBounds, path + ".labelBounds");
         if (originalEdge.waypoints && edge.waypoints && mismatch(edge.waypoints, originalEdge.waypoints, path))
           route(node, originalEdge.waypoints, edge.waypoints, path + ".waypoints");
+        label(node, originalEdge.labelBounds, edge.labelBounds, path + ".labelBounds");
       }
     }
   }
@@ -268,19 +301,37 @@ export function writeBpmn(project: BpmnProject, options: BpmnSourceOptions = {})
     const end = declaration[0].length - 1;
     edits.push({ start: end - encodingChanged.from.length, end, text: encodingChanged.to, item: "encoding" });
   }
+  const expectedDocument = { ...project.document };
   for (const collection of ["entities", "relations"] as const) {
+    const expectedItems = { ...project.document[collection] };
     for (const [id, original] of Object.entries(baseline.document[collection])) {
       const wanted = project.document[collection][id], element = elements.get(id);
       if (!wanted || !element || wanted.type !== original.type) continue;
       const field = original.type === "TextAnnotation" ? "text" : "name";
       const value = wanted.attributes[field];
-      if (value?.kind !== "text" || !mismatch(value, original.attributes[field], field)) continue;
+      if (!mismatch(value, original.attributes[field], field)) continue;
       const item = id + "." + field;
       const body = field === "text" && !Object.hasOwn(element.attributes, field) && childrenNamed(file, element, "text")[0];
-      if (body) edits.push(...replaceBody(file, body, value.value, item));
+      if (value === undefined || value.kind === "text" && value.value === "") {
+        const span = openingTag(source, element).values.get(field);
+        if (span) edits.push({ start: span.attributeStart, end: span.end + 1, text: "", item });
+        if (body) {
+          if (body.content.some(part => typeof part === "number") || /<!--|<\?/u.test(source.slice(body.start, body.end))) refuse(item);
+          edits.push({ start: body.start, end: body.end, text: "", item, changesElements: true });
+        }
+        const attributes = { ...wanted.attributes };
+        delete attributes[field];
+        expectedItems[id] = { ...wanted, attributes };
+      } else if (value.kind !== "text") refuse(item);
+      else if (body) edits.push(...replaceBody(file, body, value.value, item));
       else if (field === "name" || Object.hasOwn(element.attributes, field))
         edits.push(replaceAttribute(source, element, field, value.value, item));
+      else {
+        const name = withLocalName(element, "text");
+        edits.push(appendChild(source, element, "<" + name + ">" + escapeText(value.value) + "</" + name + ">", item));
+      }
     }
+    Object.assign(expectedDocument, { [collection]: expectedItems });
   }
   edits.push(...positionEdits(file, baseline, project, refuse));
 
@@ -299,7 +350,7 @@ export function writeBpmn(project: BpmnProject, options: BpmnSourceOptions = {})
     const identity = edits.some(edit => edit.changesElements) ? elementIdentities(file, reread, edits) : undefined;
     actual = createBpmnProject(reread, undefined, identity);
   }
-  const difference = mismatch(content(project), content(actual), "");
+  const difference = mismatch(content({ ...project, document: expectedDocument }), content(actual), "");
   if (difference) refuse(difference);
   return { xml, ...(encodingChanged && { encodingChanged }) };
 }

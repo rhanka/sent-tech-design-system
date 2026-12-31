@@ -146,3 +146,25 @@ it.skipIf(!kit)("preserves every readable kit file and independently verifies on
     console.info(`${directory}: ${checked} unchanged projects and independent rename checks, ${converted} encoding conversions`);
   }
 }, 500_000);
+
+it("writes an annotation's first text and clears both annotation text and the task name", async () => {
+  const xml = '<definitions><process id="p"><task id="t" name="Review"/><textAnnotation id="a"/></process></definitions>';
+  const original = await createBpmnProject(await readBpmn(xml));
+  const annotation = original.document.entities["entity:a"]!;
+  const withText = { ...original, document: { ...original.document, entities: {
+    ...original.document.entities, [annotation.id]: { ...annotation, attributes: { text: { kind: "text" as const, value: "Check & confirm" } } },
+  } } };
+  const result = await writeBpmn(withText);
+  expect(result.xml).toBe(xml.replace('<textAnnotation id="a"/>', '<textAnnotation id="a"><text>Check &amp; confirm</text></textAnnotation>'));
+  const reopened = await createBpmnProject(await readBpmn(result.xml));
+  const renamed = { ...reopened, document: { ...reopened.document, entities: {
+    ...reopened.document.entities, "entity:a": { ...reopened.document.entities["entity:a"]!, attributes: {} },
+    "entity:t": { ...reopened.document.entities["entity:t"]!, attributes: { name: { kind: "text" as const, value: "" } } },
+  } } };
+  expect((await writeBpmn(renamed)).xml).toBe(
+    '<definitions><process id="p"><task id="t"/><textAnnotation id="a"></textAnnotation></process></definitions>');
+});
+
+it("refuses the source at reading when attributes lack a separator", async () => {
+  await expect(readBpmn('<definitions><process id="p"name="Review"/></definitions>')).rejects.toThrow("Invalid XML attributes");
+});

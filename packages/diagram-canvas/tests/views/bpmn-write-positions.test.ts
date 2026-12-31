@@ -207,3 +207,36 @@ it("removes a bend with its own namespace declaration", async () => {
   } });
   expect((await writeBpmn(edited)).xml).toBe(source);
 });
+
+it.each(["shape", "edge"] as const)("adds the first bounds for a %s label", async kind => {
+  const original = source.replace(/<BPMNLabel>[\s\S]*?<\/BPMNLabel>/gu, "");
+  const project = await imported(original);
+  const view = Object.values(project.views)[0]!;
+  const labelBounds = { x: 4.5, y: 5.5, width: 30, height: 12 };
+  const edited = kind === "shape"
+    ? withView(project, { ...view, entityOccurrences: {
+      ...view.entityOccurrences, [Object.values(view.entityOccurrences)[0]!.id]: {
+        ...Object.values(view.entityOccurrences)[0]!, labelBounds,
+      },
+    } })
+    : withView(project, { ...view, relationOccurrences: {
+      ...view.relationOccurrences, [Object.values(view.relationOccurrences)[0]!.id]: {
+        ...Object.values(view.relationOccurrences)[0]!, labelBounds,
+      },
+    } });
+  const { xml } = await writeBpmn(edited);
+  const label = '<BPMNLabel><Bounds x="4.5" y="5.5" width="30" height="12"/></BPMNLabel>';
+  expect(xml).toBe(kind === "shape" ? original.replace("</BPMNShape>", label + "</BPMNShape>") :
+    original.replace("</BPMNEdge>", label + "</BPMNEdge>"));
+});
+
+it("adds bounds inside an existing empty label", async () => {
+  const original = source.replace(/<BPMNLabel>[\s\S]*?<\/BPMNLabel>/u, "<BPMNLabel/>");
+  const project = await imported(original), view = Object.values(project.views)[0]!;
+  const sub = Object.values(view.entityOccurrences)[0]!;
+  const edited = withView(project, { ...view, entityOccurrences: {
+    ...view.entityOccurrences, [sub.id]: { ...sub, labelBounds: { x: 1, y: 2, width: 3, height: 4 } },
+  } });
+  expect((await writeBpmn(edited)).xml).toBe(original.replace("<BPMNLabel/>",
+    '<BPMNLabel><Bounds x="1" y="2" width="3" height="4"/></BPMNLabel>'));
+});
