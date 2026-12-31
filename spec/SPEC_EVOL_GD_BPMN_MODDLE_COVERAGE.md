@@ -1,6 +1,6 @@
 # SPEC EVOL — GD-BPMN-MODDLE: exhaustive bpmn-moddle coverage in `diagram-core` (A′)
 
-**Status**: specification and traceability only — no implementation in this PR.
+**Status**: October 2026 specification, amended by BPMN migration lot 2a. The editable profile and its occurrence fields are specified in §5, K9 and K10.
 **Date**: 2026-10-15. **Owner decision rendered**: 2026-10-04.
 **Base measured**: `origin/main` = `85a69e89`; rebased on `4a5e80a7` (#166, #167, #168). Between `85a69e89` and `4a5e80a7` the cited files are unchanged except
 `spec/graph-dataviz-decisions.json` (D2 and D4 marked rendered by #168); the check
@@ -247,8 +247,8 @@ descriptors plus a small hand-written binding file (§8.4).
 | moddle construct | `DiagramState` target |
 |---|---|
 | `bpmn:Definitions` | the `SemanticDocument`; its own properties on one root entity of type `bpmn:Definitions` |
-| instance of a concrete type whose effective descriptor has an `isId` property (114 of the 120 concrete `bpmn` types; `sem:Info` has none) | **Entity** of the generated profile of its package; the element key is its `id` (K3) or a synthesized key when the instance has no id |
-| containment property whose item type has an id | **composition slot**: the child entity records `owner = { parent, slot, index }` (K4, K5) |
+| instance of a concrete type whose effective descriptor has an `isId` property (114 of the 120 concrete `bpmn` types; `sem:Info` has none) | **Entity**, except for the connectors mapped to relations below. The key is the authored `id` (K3) or a synthesized key when the instance has no id |
+| containment property whose item type has an id | Flow element and artifact content in `bpmn@3` uses `Content` relations. Other ordered composition slots follow K4 and K5 |
 | containment property whose item type has no id (`bpmn:Import`, `bpmn:ExtensionElements`, `dc:Bounds`, …) | **structured value** attribute (K6) |
 | `Element`-typed property (`bpmn:ExtensionElements.values`, `di:Extension.values`) | open collection of structured values of any **registered** type (e.g. `sem:Info`); a registered value that carries an id stays a struct there, its id being an ordinary field, not an entity key; unregistered content → `PreservedExtension` (K11) anchored at its index |
 | primitive or enumeration attribute; `isBody`; element-serialised primitive | scalar attribute (K7, K12) |
@@ -257,23 +257,29 @@ descriptors plus a small hand-written binding file (§8.4).
 | `replaces` / `redefines` | the supplanting property is the persisted one (K1) |
 | `bpmndi:BPMNDiagram` | one `ViewDocument` per diagram, keyed by the diagram id |
 | `bpmndi:BPMNPlane` | the view **root** (K9) |
-| `bpmndi:BPMNShape` | entity occurrence, form `shape` (K9) |
-| `bpmndi:BPMNEdge` | entity occurrence, form `edge`, with the DI waypoints verbatim (K9) |
+| `bpmndi:BPMNShape` | entity occurrence with shape geometry (K9) |
+| `bpmndi:BPMNEdge` | relation occurrence for a semantic connector, carrying its DI waypoints (K9). A DI-only stroke stays in the drawing layer |
 | `bpmndi:BPMNLabel`, `bpmndi:BPMNLabelStyle`, `dc:Font` | occurrence label and view styles (K9) |
 | `bioc:*`, `color:*` traits | **overlay** attributes on occurrences (K8) |
 | `sem:Info` (superClass `Element`, inside `extensionElements`) | structured value of type `sem@1#Info` in the open collection (K8) |
 
-**Why every connector is an entity, not a `Relation`** [JUDGMENT]. Making `SequenceFlow`, `MessageFlow`,
-`Association`, `DataInputAssociation`, … diagram-core relations fails on three measured facts:
-(1) a data association may have **zero** `sourceRef` (`NM:bpmn-moddle/resources/bpmn/xsd/Semantic.xsd:442`,
-`minOccurs="0"`), which a relation cannot express (`DC:src/document.ts:44-55`, two endpoints minimum);
-(2) an `Association` targets any `BaseElement`, including a sequence flow (descriptor: `Association.sourceRef` and
-`targetRef` have `type: "BaseElement"`, `isReference: true` in `NM:bpmn-moddle/resources/bpmn/json/bpmn.json`; XSD:
-`Semantic.xsd:70-71`, `xsd:QName`), and a relation
-endpoint cannot target a relation (`DC:src/document.ts:37-42`);
-(3) a sequence flow is itself contained (`Process.flowElements`) and owns children (`conditionExpression`), which
-relations cannot. Entities with typed references keep the generator purely descriptor-driven. Exposing connectors as
-graph edges to `diagram-canvas` or processing is a projection, out of scope here (§16 U9).
+### Editable BPMN relations (lot 2a)
+
+The generator uses the pinned descriptor for the entity catalogue and the connector attributes. A profile declaration supplies the editable roles. The kernel checks both the kind and declared type of each end, including relation ends. An entity type in this table admits its subtypes. Roles have exactly one end unless the table gives a range.
+
+| Relation | Roles and allowed types | Coverage rows |
+|---|---|---|
+| `SequenceFlow` | `source`, `target`: `FlowNode` entities. The optional `conditionExpression` on the flow references an `Expression` entity | `F.bpmn.SequenceFlow.sourceRef`, `F.bpmn.SequenceFlow.targetRef`, `F.bpmn.SequenceFlow.conditionExpression` |
+| `MessageFlow` | `source`, `target`: `InteractionNode` entities | `F.bpmn.MessageFlow.sourceRef`, `F.bpmn.MessageFlow.targetRef` |
+| `Association` | `source`, `target`: `BaseElement` entities or any of the five connector relation types in this table. The relation retains the optional `associationDirection` attribute | `F.bpmn.Association.sourceRef`, `F.bpmn.Association.targetRef`, `F.bpmn.Association.associationDirection` |
+| `DataInputAssociation` | `owner`: `Activity` or `ThrowEvent`. `source`: 0 to 12,000 `ItemAwareElement` entities. `target`: one `ItemAwareElement` entity | `F.bpmn.DataAssociation.sourceRef`, `F.bpmn.DataAssociation.targetRef`, `F.bpmn.DataAssociation.assignment`, `F.bpmn.DataAssociation.transformation`, `F.bpmn.Activity.dataInputAssociation`, `F.bpmn.ThrowEvent.dataInputAssociation` |
+| `DataOutputAssociation` | `owner`: `Activity` or `CatchEvent`. `source`: 0 to 12,000 `ItemAwareElement` entities. `target`: one `ItemAwareElement` entity | The four `F.bpmn.DataAssociation` rows above, `F.bpmn.Activity.dataOutputAssociation`, `F.bpmn.CatchEvent.dataOutputAssociation` |
+| `Content` | `parent`: a `FlowElementsContainer` entity. `child`: a `FlowElement` or `Artifact` entity, or a `SequenceFlow` or `Association` relation | `T.bpmn.FlowElementsContainer`, `T.bpmn.Process`, `T.bpmn.SubProcess`, `T.bpmn.SubChoreography` |
+| `LaneMember` | `lane`: a `Lane` entity. `member`: a `FlowNode` entity | `F.bpmn.Lane.flowNodeRef` |
+| `BorderAttachment` | `event`: a `BoundaryEvent` entity. `activity`: an `Activity` entity | `F.bpmn.BoundaryEvent.attachedToRef` |
+| `DefaultFlow` | `owner`: an `Activity`, `ComplexGateway`, `ExclusiveGateway` or `InclusiveGateway` entity. `flow`: a `SequenceFlow` relation | `F.bpmn.Activity.default`, `F.bpmn.ComplexGateway.default`, `F.bpmn.ExclusiveGateway.default`, `F.bpmn.InclusiveGateway.default` |
+
+Data mappings retain their owner and target even when they have no source. An association can attach to a connector by its relation ID. Content and lane membership are separate relations so a task can belong to a process and appear in a lane. Cross-scope connection policy and the XML-to-project adapter follow in their assigned migration lots.
 
 ## 6. Kernel mechanisms
 
@@ -332,6 +338,7 @@ appears in kernel code; BPMN appears only in generated profile data). Persisted-
 
 ### K4 — Multiplicity per parent (composition slots)
 
+- **Lot 2a**: a sequence flow has one optional typed `conditionExpression` attribute. Content and lane membership use the separate relations in §5. The composition-slot proposal below describes general ordered XML ownership.
 - **Need**: "`SequenceFlow`: 0..1 `conditionExpression`", "`BPMNShape`: 0..1 `label`" are not expressible: a role
   cardinality counts the endpoints of one relation (`DC:src/profile.ts:44-47`); no constraint counts children
   (`:81-84`). The `bpmn@1` containment tree also refuses a task contained in a process and listed in a lane (dossier
@@ -398,7 +405,8 @@ appears in kernel code; BPMN appears only in generated profile data). Persisted-
 
 ### K9 — Complete DI
 
-- **Need**: no label, no label style, no plane root, no typed occurrence attribute, a frozen view field list
+- **Lot 2a contract**: an entity occurrence can carry `labelBounds` (a view-coordinate box), `orientation` (`horizontal` or `vertical`), and `expanded` (a boolean). A relation occurrence can carry `labelBounds`. Each field is optional. An absent field uses the existing drawing rules. The XML reader interprets both `true` and `1` as true, and both `false` and `0` as false. It exposes those facts in the DI inventory, while the current renderer continues to use the existing projection. Coverage: `V.Label`, `F.bpmndi.BPMNShape.BPMNLabel`, `F.bpmndi.BPMNEdge.BPMNLabel`, `F.bpmndi.BPMNShape.isHorizontal`, `F.bpmndi.BPMNShape.isExpanded`.
+- **Remaining DI needs**: label styles, plane roots, additional typed occurrence attributes, and routing for authored anchors
   (`DC:src/view.ts:35-43`, `:126-150`); DI waypoints already include the anchor points on the outline, while
   `diagram-canvas` builds a route as first endpoint centre, waypoints, other endpoint centres
   (`packages/diagram-canvas/src/scene.ts:266`, `:296`).
@@ -407,24 +415,16 @@ appears in kernel code; BPMN appears only in generated profile data). Persisted-
      sub-process or a collaboration gets its own plane), `attributes` typed by the view schema of the profile
      (`name`, `documentation`, `resolution`), and `styles: Record<string, { attributes }>` for `BPMNLabelStyle`
      (with `dc:Font` as a struct).
-  2. `EntityOccurrence` becomes a union on `form`: `shape` (current fields: `geometry` = `dc:Bounds`) or `edge`
-     (`waypoints` ≥ 2, verbatim DI points; optional `source` / `target` occurrence refs for `sourceElement` /
-     `targetElement`). Both carry `attributes` typed by the profile's view schemas (`isHorizontal`, `isExpanded`,
-     `isMarkerVisible`, `isMessageVisible`, `participantBandKind`, `choreographyActivityShape`,
-     `messageVisibleKind`) plus overlays (K8), and an optional `label = { id?: OccurrenceRef, geometry?, style?: styleKey,
-     attributes }`.
+  2. Shape DI uses `EntityOccurrence`. Connector DI uses `RelationOccurrence`. Keep the profile-specific fields `isMarkerVisible`, `isMessageVisible`, `participantBandKind`, `choreographyActivityShape` and `messageVisibleKind`, overlays (K8), and label IDs and style references in the complete DI mapping.
   3. Profiles gain `viewSchemas` (diagram, plane, shape, edge, label, labelStyle), generated from `bpmndi`, `di`,
      `dc`.
   4. Extension scopes gain `occurrence` and `view` (unknown attributes on DI elements).
-  5. `diagram-canvas` paints `edge` occurrences from their waypoints verbatim, without adding shape centres. This
-     applies only to the new `edge` form of `EntityOccurrence`; `RelationOccurrence` and its route
-     (`packages/diagram-canvas/src/scene.ts:266`, `:296`) are unchanged, so no existing `generic@1` scene changes and
-     no relation-occurrence migration is needed.
+  5. The BPMN drawing uses the DI route as authored, including its anchor points. Other notations use their existing relation routing.
 - **Diagnostics**: `view-root-unknown`, `occurrence-form-invalid`, `label-style-unknown`.
 - **Test**: the multi-view fixture (§10.4) — two `BPMNDiagram` over one process, one collapsed sub-process plane,
   labels with styles, `bioc`/`color` overlays — round-trips under T1/T2.
 
-### K10 — `bpmn@1` → `bpmn@2`: no migration; `bpmn@1` removed in L1
+### K10 — Saved profile compatibility
 
 - **Decision** [JUDGMENT]: no automatic migration. Reasons, each checkable:
   1. `bpmn@1` is `completeness: "skeleton"` (`DC:src/profiles/skeletons.ts:50`); no document uses it outside the
@@ -433,11 +433,7 @@ appears in kernel code; BPMN appears only in generated profile data). Persisted-
      `IntermediateThrowEvent` (`DC:src/profiles/skeletons.ts:63`, one enum value for both); a migration would have to guess.
   3. `flowPort` has no BPMN counterpart (`DC:src/profiles/skeletons.ts:75`).
   4. `ProfileId` carries the major version (`DC:src/profile.ts:22`), so `bpmn@1` and `bpmn@2` coexist.
-- **Contract** (conductor arbitration 2026-10-15: private package, no consumer): `bpmn@1` is **removed in L1** — its
-  declaration in `DC:src/profiles/skeletons.ts`, its registration, `DC:fixtures/valid/bpmn-skeleton-document.json` and
-  its tests. A document naming `bpmn@1` is then refused like any unregistered profile. The two prose mentions outside
-  the package (`docs/graph-dataviz-migration-plan.md:115`, `spec/SPEC_EVOL_GD_M2_MODEL.md:71`) are historical records
-  and stay.
+- **Lot 2a contract**: keep the shipped `bpmn@1` skeleton and the `bpmn@2` descriptor catalogue readable under their existing profile identities. The relation model has its own identity, `bpmn@3`. Existing documents retain their keys, attributes and views when opened. The native `DiagramState` persists the optional occurrence fields as authored. Previously pinned view schemas keep their original field sets and digests.
 - **Future breaking descriptor changes**: a profile-migration registry with the same contract as the schema
   migration (registered function, report `from/to/operations/unmigrated`, original retained — `DC:src/migrate.ts`)
   is specified now and first used by the first breaking bpmn-moddle change (§11.4).
@@ -710,7 +706,7 @@ turned into a reference or the reverse, an enumeration literal removed, a defaul
 | lot | content | depends on | exit gate |
 |---|---|---|---|
 | **L0** — spec and traceability | this PR: spec, plan amendment, Track decision and items, `graph-dataviz-decisions.json` alignment | — | **G0**: PR reviewed; F1-A1…A7 (§4.4) relayed over h2a to the bpmn-canvas / d2d conductors, status recorded in §4.4 and in Track (§17) |
-| **L1** — kernel 2.0 | K1–K13 in `diagram-core`, migration 1.1 → 2.0, `diagram-canvas` edge form, **removal of `bpmn@1`** (K10); state fixtures first, including the multi-view case in state form | L0 | **G1**: AC-L1 green; no `bpmn@2` document persisted outside fixtures |
+| **L1** — kernel 2.0 | K1–K13 in `diagram-core`, migration 1.1 → 2.0; state fixtures first, including the multi-view case in state form. Lot 2a amends the connector mapping and compatibility in §5, K9 and K10 | L0 | **G1**: AC-L1 green |
 | **L2** — generator and profiles | package skeleton with exact-pinned bpmn-moddle devDependency, descriptor snapshot, generator, generated profiles, `coverage.json`, synthetic fixtures, freshness guard, well-formedness catalogue v0 | L1 | **G2**: AC-L2 green (100 % mapped at the pinned version) |
 | **L3** — codec and bijection | `toDiagramState` / `toModdleJson`, report, corpus with notices, T1–T5 | L2; **external**: the F1 lot of bpmn-canvas / d2d, published | **G3** (the D1 condition, BPMN scope only — §1.3): T1/T2 exact on the multi-view fixture, which needs the published F1 lot ⇒ schema 2.0 declared frozen, in a short report to the owner |
 | **L4** — CI latest | workflow with the `report` job, version assertion, fault-injection test, bump procedure in the package README | L3 | **G4**: one green scheduled run on `main`, one demonstrated red run under fault injection, and the issue it opened |
@@ -725,10 +721,8 @@ L3 can be developed against `84c93dc` and the F1 lot's drafts; only G3 waits for
    `DC:tests/no-dom-no-deps.test.ts` unchanged and green.
 2. Each of K1–K13 has at least one named positive test and one rejected case asserting the diagnostic code of §6.
 3. Every remaining fixture under `DC:fixtures/` migrates 1.1 → 2.0 with an asserted report.
-4. An `edge` occurrence yields a path through its waypoints verbatim in `diagram-canvas`; the existing
-   `RelationOccurrence` scene tests pass unchanged.
-5. `git grep -n "bpmn@1\|BPMN_SKELETON" -- packages/` returns nothing; a document naming `bpmn@1` is refused as an
-   unregistered profile.
+4. A connector occurrence retains its DI waypoints and optional label box. The existing drawing tests pass with their existing expectations.
+5. Saved `bpmn@1` and `bpmn@2` documents still open. The editable profile covers the accepted and refused endpoints in §5.
 6. `scripts/verify-publishable-licensing.test.mjs` still asserts 18.
 
 **L2**
@@ -782,8 +776,8 @@ scripts/run-script-guards.mjs` and `npm run licensing:check` exit 0.
 - **U1** the owner's real BPMN corpus; **U2** dialects beyond `sem:` (camunda, zeebe…); **U3** F1 encoding of
   external (QName) references, hence the codec mapping of `external-reference`; **U4** document sizes and
   performance; **U5** exact well-formedness rule set; **U6** how moddle resolves references to
-  `ExtensionDefinition`; **U7** folding into `@sentropic/diagram-codecs`; **U9** projection of connector entities as
-  graph edges for canvas or processing; **U11** external consumers of bpmn-canvas; **U12** cost in calendar time (the
+  `ExtensionDefinition`; **U7** folding into `@sentropic/diagram-codecs`; **U9** projection of the saved BPMN relation
+  model into the canvas and processing; **U11** external consumers of bpmn-canvas; **U12** cost in calendar time (the
   dossier's lot counts are judgments); **U13** publication vehicle and version of F1 (F1-A7); **U14** virtual
   properties with no inverse in the descriptors (e.g. `CategoryValue.categorizedFlowElements`); **U15** exact JSON
   encoding of preserved content in the F1 lot.
