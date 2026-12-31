@@ -5,11 +5,11 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:0339733732b3e75b16228694e78548710a1ba0ba8373c35c2e3479573686a11f",
+      "digest": "sha256:bdf7dff04ef0d43ec8e9895e2c5592fd76893b821ef4842e274905024265f7dc",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/EmptyState.svelte",
-      "version": "0.77.0"
+      "version": "0.78.0"
     },
     {
       "channel": "source",
@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:8db7783e50fde8ee0df59b3770627a79f924b1fc8b195d68171f992889cc554c",
+      "digest": "sha256:f1401ba2f6f20c8b48155dcb62c2ce6934c73de0a42aadbafb1ad01ec31abc44",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/EmptyState.ts",
@@ -40,7 +40,7 @@
     "en": "Empty state with a primary action.",
     "fr": "État vide avec action principale."
   },
-  "digest": "sha256:548b687df4908db2bc559738987498baf06f8c7619755880b960d6ef6d1aa604",
+  "digest": "sha256:534a48de0f38c425604a2db6cb37acce86eaad98817d84f707eaf146cf921686",
   "displayName": "EmptyState",
   "format": "component-entry/v1",
   "frameworks": [

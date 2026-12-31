@@ -1,8 +1,8 @@
 {
   "componentId": "chat-question",
   "contractSource": "derived",
-  "digest": "sha256:f0e58865f4e468b74dd887db23beb507db635140ca9b034933a58eb2ff5725d5",
-  "entryDigest": "sha256:6752ce24974a55d5051640ad01a20218f671022a141ccf507d63840270a0d0fd",
+  "digest": "sha256:a4fe9308b5dba20ccc6c1241135ca17ef95f60da83971b6db8945d3c7df9f72c",
+  "entryDigest": "sha256:bd9d97b4491e917593439609e74bd6ff17b87e3c831809485e9c77faaea1726e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -16,7 +16,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:626617cdd85a19a77cf14190624664d7a467dd6f0f40f5f65353573909b5cc97",
+        "declarationDigest": "sha256:66e9c05f7267e6a20c3f047afa9d471f4ad2bc10a021417ffe036ec8c158dcac",
         "declarationPath": "packages/components-angular/dist/ChatQuestion.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ChatQuestionProps",
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:46f3c2eb39b56f373b1d3b28c5ae656aa90cac11a6dcd5b4ed1a3b37697fb176",
+        "declarationDigest": "sha256:bdd2d5bc4868d9e67e04063d0bd1364b34747ddf8ab3ba44b1e1d87dbbdc89d4",
         "declarationPath": "packages/components-react/dist/ChatQuestion.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ChatQuestionProps",
@@ -512,7 +512,7 @@
         "declarationPath": "packages/components-svelte/dist/ChatQuestion.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatQuestionProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -529,7 +529,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:2bff3c01547f34fa37680c3ed6e0954a53c5d21e28d2c63202613324062a5187",
+        "declarationDigest": "sha256:7dbc17279ceea5119d99261e9fd47752a7aa8c2bbd9912eeb4b384fb0b2ffb3a",
         "declarationPath": "packages/components-vue/dist/ChatQuestion.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatQuestionProps",

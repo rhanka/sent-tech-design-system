@@ -1,8 +1,8 @@
 {
   "componentId": "area-range-chart",
   "contractSource": "derived",
-  "digest": "sha256:2d1d00984cfb82a1091251b2e1c8ba2d86544d14708612f0b9cf7024340dd6ba",
-  "entryDigest": "sha256:0c4451291f070ef61523077bcca38fb18207060f0e4f23c0658b5f6ce6d6abfb",
+  "digest": "sha256:363178dfd5ce77a82c772bc4487deded62e897256f7912a46cc2579fae6c98b3",
+  "entryDigest": "sha256:0c11ad21d606fa30c202211d050f9537e76f863857afcf3c94346c72eb18a3db",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -277,7 +277,7 @@
         "declarationPath": "packages/components-svelte/dist/AreaRangeChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AreaRangeChartProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

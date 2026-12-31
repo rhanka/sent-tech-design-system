@@ -1,8 +1,8 @@
 {
   "componentId": "grid",
   "contractSource": "derived",
-  "digest": "sha256:a7a238e98eb3745f3e12fb3080fe6e3bd2ce25f985305162bd5f88fbe21a464a",
-  "entryDigest": "sha256:7d5c3de69bb505517b8c3ce850c29155a3a66ca1dafe5d383239820701e4d364",
+  "digest": "sha256:364867aa0fd9219ff86ee2c42ddb5a7bc4075bd33c4ed63bebeb344035c129bc",
+  "entryDigest": "sha256:7121135d920af8d899efcc661890343b8d926e63d19da7855c22596cc289c6e2",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -148,7 +148,7 @@
         "declarationPath": "packages/components-svelte/dist/Grid.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "GridProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

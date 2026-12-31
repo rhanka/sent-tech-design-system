@@ -1,8 +1,8 @@
 {
   "componentId": "breadcrumb",
   "contractSource": "derived",
-  "digest": "sha256:48cbbb0c8db60d819aac7e69203388a839fca5646369e982d8a269cf93e91f96",
-  "entryDigest": "sha256:38646893a8a9ce63c48f214ccf85aa32080283f0e3b28018d92f2dee43b6ad42",
+  "digest": "sha256:2a4edacff96f77a67d5d46d8fab60816f9cb7eb579da77965405e77c5a65f73f",
+  "entryDigest": "sha256:61215d825fba8d962f197697c83c8c8c196ded7c7c6929dda5e987b94da7598b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -125,7 +125,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:4e95e371cd552a6effdcb23595c7f4f7a1f4c4296b89c4775811e9331ea788ca",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "BreadcrumbProps",
@@ -196,7 +196,7 @@
         "declarationPath": "packages/components-svelte/dist/Breadcrumb.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "BreadcrumbProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "menu",
   "contractSource": "derived",
-  "digest": "sha256:4c57a243c167999b97095407b3f8bfb2ea821f1ee6d1409181bccc5613c66780",
-  "entryDigest": "sha256:738fff2e5672fac8b684fbcc694998fa18b03d5660f61c80caca5cc26d199d63",
+  "digest": "sha256:1071854e635227dc44c3d0bf14515f5a2ebc40275a4ba8bb526f3b23e8b0056a",
+  "entryDigest": "sha256:e887ebb5bfb7caeec150e7fec17b58b33ac52fa9c934ecf9d58d8e8e35ac9a40",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -390,7 +390,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:4e95e371cd552a6effdcb23595c7f4f7a1f4c4296b89c4775811e9331ea788ca",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "MenuProps",
@@ -587,7 +587,7 @@
         "declarationPath": "packages/components-svelte/dist/Menu.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "MenuProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "partial",
       "unresolved": [],

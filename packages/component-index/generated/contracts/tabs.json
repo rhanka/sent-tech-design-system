@@ -1,8 +1,8 @@
 {
   "componentId": "tabs",
   "contractSource": "derived",
-  "digest": "sha256:0d610451ebe0a02ae8476dbce0854684191c4c3069bbaaf86456191c75a5741e",
-  "entryDigest": "sha256:78204ab0cee0055eba67ef7c6f819d63334787a3e48dd442bea094586d900412",
+  "digest": "sha256:6f59d0316a3385300e595788fc45863a3e20bd42fa07d86c7152b274901b54dc",
+  "entryDigest": "sha256:089055da988fb4b83323568375e8ef9a7e3e3d10de8a76d15c7a7cf1dd5aa314",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -183,7 +183,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:4e95e371cd552a6effdcb23595c7f4f7a1f4c4296b89c4775811e9331ea788ca",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TabsProps",
@@ -277,7 +277,7 @@
         "declarationPath": "packages/components-svelte/dist/Tabs.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TabsProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "partial",
       "unresolved": [],

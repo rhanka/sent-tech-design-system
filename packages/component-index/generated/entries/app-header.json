@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/AppHeader.svelte",
-      "version": "0.77.0"
+      "version": "0.78.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Compact application header with menu trigger, navigation, and actions.",
     "fr": "En-tête applicatif compact avec burger, navigation et zone d’actions."
   },
-  "digest": "sha256:5e9a29a5d94ae14c3fd8ebf03da06a2607888f5123775efcfd27c27bac1370cc",
+  "digest": "sha256:57406570836364b5831cb7cb5523686f4a4bf33c0d5895a29c54ef479bbe2530",
   "displayName": "AppHeader",
   "format": "component-entry/v1",
   "frameworks": [

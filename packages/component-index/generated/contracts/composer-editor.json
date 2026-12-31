@@ -1,8 +1,8 @@
 {
   "componentId": "composer-editor",
   "contractSource": "derived",
-  "digest": "sha256:6fe6e852609cf70a8728a5ee73d7810334f3a8284cae4a625e8e5f3933f1eb38",
-  "entryDigest": "sha256:9f10647176f5f16e88db426f553d5c584e650b834d3c744dd513a955f220b77e",
+  "digest": "sha256:98ffadb8dde6f0d3cf5808d53072935a0be5bcfd8203a6029ef3c88498f155ed",
+  "entryDigest": "sha256:0f2c9beb051a27355c9f32cf367c9702a40a95a7114fcc91500c1b8688d0277a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -16,7 +16,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:626617cdd85a19a77cf14190624664d7a467dd6f0f40f5f65353573909b5cc97",
+        "declarationDigest": "sha256:66e9c05f7267e6a20c3f047afa9d471f4ad2bc10a021417ffe036ec8c158dcac",
         "declarationPath": "packages/components-angular/dist/ComposerEditor.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ComposerEditorProps",
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:46f3c2eb39b56f373b1d3b28c5ae656aa90cac11a6dcd5b4ed1a3b37697fb176",
+        "declarationDigest": "sha256:bdd2d5bc4868d9e67e04063d0bd1364b34747ddf8ab3ba44b1e1d87dbbdc89d4",
         "declarationPath": "packages/components-react/dist/ComposerEditor.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ComposerEditorProps",
@@ -270,7 +270,7 @@
         "declarationPath": "packages/components-svelte/dist/rich-text-editor/ComposerEditor.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ComposerEditorProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "partial",
       "unresolved": [],

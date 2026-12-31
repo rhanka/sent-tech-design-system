@@ -5,11 +5,11 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:34bbe983a80047c9b672f920d8860ec30b46133eebe7de719ca3cc562c537249",
+      "digest": "sha256:83683544cc5f6fa58bd4a92628c252c4dd21acbf2669fffcc3560e9e39c524bc",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Modal.svelte",
-      "version": "0.77.0"
+      "version": "0.78.0"
     },
     {
       "channel": "source",
@@ -21,7 +21,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:8728bdbb95718839bff75a0c457e6fa5bdd5990c749da6acf43adda38fedf8e8",
+      "digest": "sha256:80183a624f5a9b5b70720ab6a227b15f3a91884222df9356f61efe8c527b1d38",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Modal.vue",
@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:7a39314a77eeec94f845afaeb24b8f85d9532cc2288f6aea167571166b25b3ed",
+      "digest": "sha256:751e49ab54914aa1bbf0db8692a43b05aaa4ca172318e477b18f9f2e79734279",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/Modal.ts",
@@ -40,7 +40,7 @@
     "en": "Centered modal dialog.",
     "fr": "Dialogue modal recentré."
   },
-  "digest": "sha256:58faa53b414998492a3bc9adce80feb013759832e238f0c4ec0bbfddf5d95c29",
+  "digest": "sha256:aa032c9ae5255a00b7bd9129d66e9134ddd59843a13ff34f46254c46df94b087",
   "displayName": "Modal",
   "format": "component-entry/v1",
   "frameworks": [

@@ -49,7 +49,7 @@ export function Tools({ panel }: { panel: ToolPanel }) {
           <span role="status">{panel.status}</span>
           {!panel.confirm && action(panel.disclosure)}
         </div>
-        {panel.refusal && <div role="alert">{panel.refusal}</div>}
+        {panel.refusal && <div style={{ textAlign: "center" }} role="alert">{panel.refusal}</div>}
         <div className="st-diagramView-fields" data-empty={panel.empty}>
           {panel.fields.map(f => <div key={f.id} data-field={f.id}>
             {f.options

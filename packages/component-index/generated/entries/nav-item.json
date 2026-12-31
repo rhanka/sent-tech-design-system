@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/NavItem.svelte",
-      "version": "0.77.0"
+      "version": "0.78.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Canonical navigation row: leading (color swatch or tone), title, muted caption, count bubble, typographic depth, and semantic status.",
     "fr": "Rangée de navigation canonique : tête (pastille couleur ou ton), titre, caption muette, bulle de compte, profondeur typographique et statut sémantique."
   },
-  "digest": "sha256:ab422265ea884d5c06fbfef6bdab77e735c78059d0c87f450d60deeedfb71bc8",
+  "digest": "sha256:01e6e6471d56d927f24068437c80e8e64820e6111dce0b6176814fb704ff6087",
   "displayName": "NavItem",
   "format": "component-entry/v1",
   "frameworks": [

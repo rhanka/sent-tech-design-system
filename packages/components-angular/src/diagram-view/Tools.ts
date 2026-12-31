@@ -69,7 +69,7 @@ import { Modal } from "../Modal.js";
             <ng-container *ngTemplateOutlet="action; context: { $implicit: panel.disclosure }" />
           }
         </div>
-        @if (panel.refusal) { <div role="alert">{{panel.refusal}}</div> }
+        @if (panel.refusal) { <div class="st-diagramTools__refusal" role="alert">{{panel.refusal}}</div> }
         <div class="st-diagramView-fields" [attr.data-empty]="panel.empty">
           @for (f of panel.fields; track f.id) {
             <div [attr.data-field]="f.id">

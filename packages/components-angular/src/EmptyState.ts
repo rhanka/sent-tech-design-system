@@ -18,8 +18,9 @@ export type EmptyStateProps = {
         <h2 class="st-empty-state__title st-emptyState__title">{{ title }}</h2>
         @if (message) { <p class="st-empty-state__message st-emptyState__message">{{ message }}</p> }
         <ng-content></ng-content>
-        @if (action) { <div class="st-empty-state__action">{{ action }}</div> }
       </div>
+      <ng-content select=".st-empty-state__action"></ng-content>
+      @if (action) { <div class="st-empty-state__action">{{ action }}</div> }
     </section>
   `,
 })

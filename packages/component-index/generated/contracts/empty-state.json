@@ -1,8 +1,8 @@
 {
   "componentId": "empty-state",
   "contractSource": "derived",
-  "digest": "sha256:43672de4fbf9e37aba88951194bad2f40853aab79653b05cc81a5a84ededcdf1",
-  "entryDigest": "sha256:548b687df4908db2bc559738987498baf06f8c7619755880b960d6ef6d1aa604",
+  "digest": "sha256:aa4ce1ebc1740eff7a0214743125afa3883a591f8d01604b4ddae9630a4b805a",
+  "entryDigest": "sha256:534a48de0f38c425604a2db6cb37acce86eaad98817d84f707eaf146cf921686",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -46,11 +46,14 @@
       ],
       "slots": [
         {
+          "name": ".st-empty-state__action"
+        },
+        {
           "name": "default"
         }
       ],
       "source": {
-        "declarationDigest": "sha256:0276c0866f1f7eb0cfad1e3d6793601603251d769705564f5bc8bde5498af6e2",
+        "declarationDigest": "sha256:bb515e4d94685a34ba96f099401d3a4fa378679e3662344057b1b27a254dda1d",
         "declarationPath": "packages/components-angular/dist/EmptyState.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "EmptyStateProps",
@@ -58,7 +61,9 @@
       },
       "status": "partial",
       "unresolved": [],
-      "warnings": []
+      "warnings": [
+        "ng-content selector recorded verbatim: .st-empty-state__action"
+      ]
     },
     "react": {
       "bindable": [],
@@ -98,7 +103,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:4e95e371cd552a6effdcb23595c7f4f7a1f4c4296b89c4775811e9331ea788ca",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "EmptyStateProps",
@@ -149,11 +154,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:e048d3810e3f759b353e91739ff02a2c943108d6e771c5b97e9bf39fbbba0bd5",
+        "declarationDigest": "sha256:59763e89304c31aa6f96df1af4623dd2cc82e1a5137dcd9fa881c81699f1e5ca",
         "declarationPath": "packages/components-svelte/dist/EmptyState.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "EmptyStateProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

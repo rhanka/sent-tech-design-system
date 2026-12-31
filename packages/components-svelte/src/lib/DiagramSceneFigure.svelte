@@ -2105,6 +2105,10 @@
     min-width: var(--st-component-diagramScene-readoutMinWidth);
     text-align: center;
   }
+  .st-diagramSceneFigure-refused {
+    text-align: center;
+  }
+
   .st-diagramSceneFigure-frame {
     grid-column: 1 / -1;
     min-width: 0;

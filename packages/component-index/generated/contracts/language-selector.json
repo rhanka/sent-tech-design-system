@@ -1,8 +1,8 @@
 {
   "componentId": "language-selector",
   "contractSource": "derived",
-  "digest": "sha256:d61cecced5c91bab4f37bd378620cbb3327fccb27978fabde84e24925f3ccf54",
-  "entryDigest": "sha256:ef2cab1802a07d49c27f044daa5ee0aadea757c854ecb21ad0c2c31a6025547c",
+  "digest": "sha256:78556cc48d4a8cb3dd929a897528e67be9e9b290990acfdefa025bf9148be6df",
+  "entryDigest": "sha256:7b6907e189050b9327fdd1079ad84fa4f20572f9a79467e8eafd5d99469a4094",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -148,7 +148,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:4e95e371cd552a6effdcb23595c7f4f7a1f4c4296b89c4775811e9331ea788ca",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "LanguageSelectorProps",
@@ -228,7 +228,7 @@
         "declarationPath": "packages/components-svelte/dist/LanguageSelector.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LanguageSelectorProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

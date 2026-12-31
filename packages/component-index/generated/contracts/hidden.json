@@ -1,8 +1,8 @@
 {
   "componentId": "hidden",
   "contractSource": "derived",
-  "digest": "sha256:2a30b60ecc78d554b0b45496fde87b0d57678444e9ed2afd9055bf1a8bd489e3",
-  "entryDigest": "sha256:54c38189086a8438ed045546afd35af7bbfa90c982dfa52c58bfdf729cb68a8a",
+  "digest": "sha256:949e026639e06b9a58e53fbe7ae6ab7508f3f0802408b1e1582de2c18b11f197",
+  "entryDigest": "sha256:50907697171398e978a124e0f931ecc18b614c81192ebc9ebd1cf300ec383448",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -167,7 +167,7 @@
         "declarationPath": "packages/components-svelte/dist/Hidden.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "HiddenProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

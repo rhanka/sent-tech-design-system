@@ -69,10 +69,10 @@
                 ]
               },
               "themes": {
-                "const": "0.23.3"
+                "const": "0.23.4"
               },
               "tokens": {
-                "const": "0.23.3"
+                "const": "0.23.4"
               }
             },
             "required": [

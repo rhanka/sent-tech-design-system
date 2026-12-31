@@ -1,8 +1,8 @@
 {
   "componentId": "step-line-chart",
   "contractSource": "derived",
-  "digest": "sha256:678a516bf5402c65618a82ed79f610f942b4a565710b5de460dbf205e8612982",
-  "entryDigest": "sha256:6131ccd88fb8a2491aa56a9666479d38b4c8e84165e91c2d0a4e5aab6c758a59",
+  "digest": "sha256:d0b77c579b4e9d5eeed731aaf3a4f66fd68f179307927d920a92737eddd908ce",
+  "entryDigest": "sha256:2e50e52a1ba868d8969fe587c1d818556fc379f4b6b8e2a2e7a3ecb7ac69a038",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -256,7 +256,7 @@
         "declarationPath": "packages/components-svelte/dist/StepLineChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StepLineChartProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

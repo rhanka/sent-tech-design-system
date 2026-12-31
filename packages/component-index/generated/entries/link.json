@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Link.svelte",
-      "version": "0.77.0"
+      "version": "0.78.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Styled link consistent with the DS, disabled/external support.",
     "fr": "Lien stylé cohérent avec le DS, support disabled/external."
   },
-  "digest": "sha256:3f7823f9e312e09a3a76be4426fe9c45574d6dc807350f1f9f38846ea53b5dc6",
+  "digest": "sha256:e14a9401ef1196a90633e2f9836b71e3967b792a1639c2b7afd531bc1297b1b7",
   "displayName": "Link",
   "format": "component-entry/v1",
   "frameworks": [

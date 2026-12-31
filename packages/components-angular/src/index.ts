@@ -122,6 +122,7 @@ export type { ChatMessageRole, ChatMessageStatus, ChatMessageProps } from "./Cha
 export { ChatComposer } from "./ChatComposer.js";
 export type { ChatComposerProps } from "./ChatComposer.js";
 export { ChatThread } from "./ChatThread.js";
+export { focusChatThread } from "./chat-thread-focus.js";
 export type { ChatThreadProps } from "./ChatThread.js";
 export { MessageActions } from "./MessageActions.js";
 export type { MessageActionVariant, MessageAction, MessageActionsProps } from "./MessageActions.js";
@@ -301,6 +302,8 @@ export type { MenuPopoverPlacement, MenuPopoverAlign, MenuPopoverProps } from ".
 export { MenuTriggerButton } from "./MenuTriggerButton.js";
 export type { MenuTriggerButtonSize, MenuTriggerButtonVariant, MenuTriggerButtonProps } from "./MenuTriggerButton.js";
 export { Modal } from "./Modal.js";
+export { ConfirmDialog } from "./ConfirmDialog.js";
+export type { ConfirmDialogProps } from "./ConfirmDialog.js";
 export type { ModalProps } from "./Modal.js";
 export { Notification } from "./Notification.js";
 export type { NotificationTone, NotificationProps } from "./Notification.js";

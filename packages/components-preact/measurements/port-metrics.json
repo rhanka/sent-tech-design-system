@@ -51,12 +51,12 @@
         "lot": "P3",
         "reactSource": "catalog.tsx (declarations re-exported by Modal.tsx)",
         "reactLines": 47,
-        "preactLines": 85,
+        "preactLines": 89,
         "total": 408,
         "touched": 63,
         "emissionRewrites": 3,
-        "tests": 6,
-        "testLines": 98
+        "tests": 7,
+        "testLines": 103
       },
       {
         "module": "Tabs",
@@ -126,17 +126,17 @@
     ],
     "totals": {
       "reactLines": 631,
-      "preactLines": 1008,
+      "preactLines": 1012,
       "total": 3521,
       "touched": 285,
       "emissionRewrites": 17,
-      "tests": 73,
-      "testLines": 1634
+      "tests": 74,
+      "testLines": 1639
     },
     "shared": {
       "src/internal.ts": 174,
       "src/classNames.ts": 22,
-      "src/index.ts": 631,
+      "src/index.ts": 634,
       "preactAdapters": 334,
       "reactTwins": 115,
       "scripts/emit-react.mjs": 174,

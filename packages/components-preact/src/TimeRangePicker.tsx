@@ -578,11 +578,11 @@ export function TimeRangePicker({
                 ) : null}
 
                 <div className="st-timeRangePicker__actions">
-                  <Button type="button" variant="ghost" size={size} onClick={onCancel}>
-                    {cancelLabel}
-                  </Button>
                   <Button type="button" variant="primary" size={size} disabled={!draftValid} onClick={onApply}>
                     {applyLabel}
+                  </Button>
+                  <Button type="button" variant="ghost" size={size} onClick={onCancel}>
+                    {cancelLabel}
                   </Button>
                 </div>
               </div>

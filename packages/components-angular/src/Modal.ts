@@ -9,11 +9,14 @@ export type ModalProps = {
   open?: boolean;
   title?: string;
   description?: string;
+  /** Set the alignment of the dialog text and footer actions. */
+  alignment?: "start" | "center";
   size?: ModalSize;
   class?: string;
   closeLabel?: string;
   closeOnOutsideClick?: boolean;
   preventDismiss?: boolean;
+  keepCloseFocusable?: boolean;
   lockScroll?: boolean;
   dismissible?: boolean;
   zIndex?: number;
@@ -47,9 +50,9 @@ export type ModalProps = {
                 <p class="st-modal__description">{{ description }}</p>
               }
             </div>
-            @if (!preventDismiss) {
+            @if (!preventDismiss || keepCloseFocusable) {
               <button type="button" class="st-modal__close" [attr.aria-label]="closeLabel || 'Close'"
-                (click)="requestClose()">
+                [attr.aria-disabled]="preventDismiss || null" (click)="requestClose()">
                 <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true">
                   <path d="M18 6 6 18M6 6l12 12" />
                 </svg>
@@ -74,10 +77,12 @@ export class Modal {
   @NgInput() open?: boolean;
   @NgInput() title?: string;
   @NgInput() description?: string;
+  @NgInput() alignment?: ModalProps["alignment"];
   @NgInput() size?: ModalSize;
   @NgInput() closeLabel?: string;
   @NgInput() closeOnOutsideClick = false;
   @NgInput() preventDismiss = false;
+  @NgInput() keepCloseFocusable = false;
   @NgInput() lockScroll = true;
   @NgInput() dismissible = true;
   @NgInput() zIndex?: number;
@@ -88,6 +93,7 @@ export class Modal {
   get hostClass(): string {
     return classNames(
       "st-modal",
+      this.alignment && `st-modal--${this.alignment}`,
       this.size && `st-modal--${this.size}`,
       this.classInput,
     );

@@ -5,11 +5,11 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:3ed71bdf3e2e614b8ea724a9c7537daf7d6b719e4f381dcf2b70d689581fd035",
+      "digest": "sha256:6166babfc3edf33a89aad56c3928173f4470fcaa6448d8968841d24886e416de",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Toast.svelte",
-      "version": "0.77.0"
+      "version": "0.78.0"
     },
     {
       "channel": "source",
@@ -21,7 +21,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:4a41746680c3ec2066b16a51473ff236df559008c990b231b78d3d7e806d39bf",
+      "digest": "sha256:f41db4be4174a8148df14ab92222aadc7505cf471317856be5b3b12c2f75b686",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Toast.vue",
@@ -40,7 +40,7 @@
     "en": "Ephemeral success/error notification.",
     "fr": "Notification éphémère success/error."
   },
-  "digest": "sha256:fbbcee202562a346e6694d03e75cb9338c911b8491f843d5a759526418a44fe9",
+  "digest": "sha256:802242126d1ab4985b92f5f12754128dcc5b42a1544eda6119c76357181af7e2",
   "displayName": "Toast",
   "format": "component-entry/v1",
   "frameworks": [

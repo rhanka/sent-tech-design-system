@@ -526,8 +526,8 @@
           {/if}
 
           <div class="st-timeRangePicker__actions">
-            <Button type="button" variant="ghost" {size} onclick={onCancel}>{cancelLabel}</Button>
             <Button type="button" variant="primary" {size} disabled={!draftValid} onclick={onApply}>{applyLabel}</Button>
+            <Button type="button" variant="ghost" {size} onclick={onCancel}>{cancelLabel}</Button>
           </div>
         </div>
       {/if}

@@ -71,7 +71,7 @@
     <h2>Modal</h2>
     <div class="docs-example docs-example--stack">
       <Button onclick={() => (open = true)}>Open modal</Button>
-      <Modal open={open} title="Confirm action" description="Modal surfaces use overlay tokens." onclose={() => (open = false)}>
+      <Modal open={open} alignment="center" title="Confirm action" description="Modal surfaces use overlay tokens." onclose={() => (open = false)}>
         <p>Modal content remains product-neutral and is supplied by the host application.</p>
       </Modal>
     </div>

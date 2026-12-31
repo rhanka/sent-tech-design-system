@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-view",
   "contractSource": "derived",
-  "digest": "sha256:b95fa96db799ef9c339f283b9676c7d504f3bfac2349777a51a5341da5d1b003",
-  "entryDigest": "sha256:e8ffc57a953a2771a7bbaa4d64f2509f60817e8bb9f80d443733c33950f2cff0",
+  "digest": "sha256:bc10d93e712f2de5a036bcacc63d824fd9542c179aa86b92a828e828fce43488",
+  "entryDigest": "sha256:5baee71c2868dfd5e9a7eba03fe634dcfff590f98a69b5aed777adb16ff28a9f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -19,12 +19,6 @@
           "name": "EditorStorage.load",
           "reason": "function surface has no JSON Schema form",
           "sourceType": "() => Promise<string | null>"
-        },
-        {
-          "kind": "other",
-          "name": "Vec.[authoredBend]",
-          "reason": "symbol-keyed member has no JSON property name",
-          "sourceType": "number | undefined"
         },
         {
           "kind": "function",
@@ -235,10 +229,10 @@
               },
               "code": {
                 "enum": [
-                  "unresolved",
                   "preserved",
                   "extension",
                   "projection",
+                  "unresolved",
                   "missing-bounds",
                   "short-route",
                   "duplicate-occurrence"
@@ -280,14 +274,8 @@
               "plane": {
                 "type": "string"
               },
-              "planeElement": {
-                "type": "number"
-              },
               "subject": {
                 "type": "string"
-              },
-              "subjectElement": {
-                "type": "number"
               }
             },
             "required": [
@@ -295,29 +283,6 @@
               "name",
               "occurrences",
               "plane"
-            ],
-            "type": "object"
-          },
-          "BpmnDrawing": {
-            "additionalProperties": false,
-            "properties": {
-              "closed": {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              "graph": {
-                "$ref": "#/$defs/Graph"
-              },
-              "positions": {
-                "$ref": "#/$defs/FilePositions"
-              }
-            },
-            "required": [
-              "closed",
-              "graph",
-              "positions"
             ],
             "type": "object"
           },
@@ -406,7 +371,8 @@
                 "type": "array"
               },
               "graph": {
-                "$ref": "#/$defs/Graph"
+                "$ref": "#/$defs/Graph",
+                "description": "The graph is the projection of the selected diagram only."
               },
               "positions": {
                 "$ref": "#/$defs/FilePositions"
@@ -441,20 +407,11 @@
               "element": {
                 "type": "number"
               },
-              "expanded": {
-                "type": "boolean"
-              },
               "key": {
                 "type": "string"
               },
               "label": {
                 "$ref": "#/$defs/Rect"
-              },
-              "orientation": {
-                "enum": [
-                  "horizontal",
-                  "vertical"
-                ]
               },
               "semantic": {
                 "type": "string"
@@ -470,89 +427,6 @@
               "element",
               "key",
               "waypoints"
-            ],
-            "type": "object"
-          },
-          "BpmnSavedView": {
-            "additionalProperties": false,
-            "properties": {
-              "bare": {
-                "items": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "bounds": {
-                      "$ref": "#/$defs/Rect"
-                    },
-                    "expanded": {
-                      "type": "boolean"
-                    },
-                    "key": {
-                      "type": "string"
-                    },
-                    "label": {
-                      "$ref": "#/$defs/Rect"
-                    },
-                    "orientation": {
-                      "enum": [
-                        "horizontal",
-                        "vertical"
-                      ]
-                    },
-                    "waypoints": {
-                      "items": {
-                        "$ref": "#/$defs/Vec"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "required": [
-                    "key"
-                  ],
-                  "type": "object"
-                },
-                "type": "array"
-              },
-              "closed": {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              "drawingLinks": {
-                "items": {
-                  "$ref": "#/$defs/Link"
-                },
-                "type": "array"
-              },
-              "graph": {
-                "$ref": "#/$defs/Graph"
-              },
-              "name": {
-                "type": "string"
-              },
-              "placements": {
-                "items": {
-                  "items": false,
-                  "prefixItems": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "string"
-                    }
-                  ],
-                  "type": "array"
-                },
-                "type": "array"
-              }
-            },
-            "required": [
-              "bare",
-              "closed",
-              "drawingLinks",
-              "graph",
-              "name",
-              "placements"
             ],
             "type": "object"
           },
@@ -592,14 +466,6 @@
               },
               "kicker": {
                 "type": "string"
-              },
-              "lockReason": {
-                "enum": [
-                  "unsupported",
-                  "unresolved",
-                  "drawing-only",
-                  "incomplete"
-                ]
               },
               "manual": {
                 "$ref": "#/$defs/Rect",
@@ -1023,9 +889,6 @@
                 },
                 "type": "object"
               },
-              "bpmn": {
-                "$ref": "#/$defs/BpmnDrawing"
-              },
               "closed": {
                 "items": {
                   "type": "string"
@@ -1147,21 +1010,6 @@
           "EditorProjectV2": {
             "additionalProperties": false,
             "properties": {
-              "bpmnRenderViews": {
-                "additionalProperties": {
-                  "$ref": "#/$defs/BpmnSavedView"
-                },
-                "description": "Updated projections for views edited structurally. The source cache stays byte-comparable for export.",
-                "properties": {},
-                "type": "object"
-              },
-              "bpmnViews": {
-                "additionalProperties": {
-                  "$ref": "#/$defs/BpmnSavedView"
-                },
-                "properties": {},
-                "type": "object"
-              },
               "constraints": {
                 "additionalProperties": {},
                 "properties": {},
@@ -1573,10 +1421,6 @@
               "entity": {
                 "type": "string"
               },
-              "expanded": {
-                "description": "Explicitly open (true) or closed (false). Absent uses the notation default.",
-                "type": "boolean"
-              },
               "geometry": {
                 "$ref": "#/$defs/Geometry"
               },
@@ -1586,17 +1430,6 @@
               },
               "id": {
                 "type": "string"
-              },
-              "labelBounds": {
-                "$ref": "#/$defs/Geometry",
-                "description": "Authored label box in view coordinates. Absent uses the current placement."
-              },
-              "orientation": {
-                "description": "Orientation of the drawing, when specified by the notation.",
-                "enum": [
-                  "horizontal",
-                  "vertical"
-                ]
               },
               "z": {
                 "description": "Explicit paint order. A field, never an array position.",
@@ -1798,9 +1631,6 @@
                   "fromPort": {
                     "$ref": "#/$defs/PortOccurrence"
                   },
-                  "labelBounds": {
-                    "$ref": "#/$defs/Rect"
-                  },
                   "member": {
                     "type": "number"
                   },
@@ -1928,14 +1758,6 @@
               },
               "label": {
                 "type": "string"
-              },
-              "lockReason": {
-                "enum": [
-                  "unsupported",
-                  "unresolved",
-                  "drawing-only",
-                  "incomplete"
-                ]
               },
               "messageOrder": {
                 "type": "number"
@@ -2299,6 +2121,41 @@
             ],
             "type": "object"
           },
+          "ReferenceSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "allowExternal": {
+                "description": "K3: when true, an `external-reference` QName value is also accepted here.",
+                "type": "boolean"
+              },
+              "kind": {
+                "const": "reference"
+              },
+              "refKind": {
+                "enum": [
+                  "document",
+                  "view",
+                  "entity",
+                  "relation",
+                  "port",
+                  "resource",
+                  "occurrence"
+                ]
+              },
+              "targetTypes": {
+                "description": "K2 target types: the referenced entity's resolved chain must contain one.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "kind",
+              "refKind"
+            ],
+            "type": "object"
+          },
           "Relation": {
             "additionalProperties": false,
             "properties": {
@@ -2574,7 +2431,7 @@
                 "type": "object"
               },
               "endpoints": {
-                "description": "Typed endpoints according to the declared roles. A hyperrelation (`generic@1`'s `association`,\n2..8 members) keeps ONE business id: a projection may turn it into a\njunction node, and the id survives that projection (study invariant 4).",
+                "description": "Two or more typed endpoints. A hyperrelation (`generic@1`'s `association`,\n2..8 members) keeps ONE business id: a projection may turn it into a\njunction node, and the id survives that projection (study invariant 4).",
                 "items": {
                   "$ref": "#/$defs/RelationEndpoint"
                 },
@@ -2656,10 +2513,6 @@
               "label": {
                 "description": "A display label for this drawing of the relation.",
                 "type": "string"
-              },
-              "labelBounds": {
-                "$ref": "#/$defs/Geometry",
-                "description": "Authored label box in view coordinates."
               },
               "relation": {
                 "type": "string"
@@ -3740,7 +3593,7 @@
                           "type": "string"
                         },
                         "targetTypes": {
-                          "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
+                          "description": "K2 target types: the referenced entity's resolved chain must contain one.",
                           "items": {
                             "type": "string"
                           },
@@ -3751,50 +3604,6 @@
                         "kind",
                         "name",
                         "refKind"
-                      ],
-                      "type": "object"
-                    },
-                    {
-                      "additionalProperties": false,
-                      "properties": {
-                        "allowExternal": {
-                          "description": "K3: when true, an `external-reference` QName value is also accepted here.",
-                          "type": "boolean"
-                        },
-                        "kind": {
-                          "const": "reference"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "refKind": {
-                          "const": "entity-or-relation"
-                        },
-                        "relationTargetTypes": {
-                          "items": {
-                            "type": "string"
-                          },
-                          "type": "array"
-                        },
-                        "required": {
-                          "type": "boolean"
-                        },
-                        "supplants": {
-                          "type": "string"
-                        },
-                        "targetTypes": {
-                          "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
-                          "items": {
-                            "type": "string"
-                          },
-                          "type": "array"
-                        }
-                      },
-                      "required": [
-                        "kind",
-                        "name",
-                        "refKind",
-                        "relationTargetTypes"
                       ],
                       "type": "object"
                     },
@@ -3875,73 +3684,7 @@
                               "type": "object"
                             },
                             {
-                              "additionalProperties": false,
-                              "properties": {
-                                "allowExternal": {
-                                  "description": "K3: when true, an `external-reference` QName value is also accepted here.",
-                                  "type": "boolean"
-                                },
-                                "kind": {
-                                  "const": "reference"
-                                },
-                                "refKind": {
-                                  "enum": [
-                                    "document",
-                                    "view",
-                                    "entity",
-                                    "relation",
-                                    "port",
-                                    "resource",
-                                    "occurrence"
-                                  ]
-                                },
-                                "targetTypes": {
-                                  "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
-                                  "items": {
-                                    "type": "string"
-                                  },
-                                  "type": "array"
-                                }
-                              },
-                              "required": [
-                                "kind",
-                                "refKind"
-                              ],
-                              "type": "object"
-                            },
-                            {
-                              "additionalProperties": false,
-                              "properties": {
-                                "allowExternal": {
-                                  "description": "K3: when true, an `external-reference` QName value is also accepted here.",
-                                  "type": "boolean"
-                                },
-                                "kind": {
-                                  "const": "reference"
-                                },
-                                "refKind": {
-                                  "const": "entity-or-relation"
-                                },
-                                "relationTargetTypes": {
-                                  "items": {
-                                    "type": "string"
-                                  },
-                                  "type": "array"
-                                },
-                                "targetTypes": {
-                                  "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
-                                  "items": {
-                                    "type": "string"
-                                  },
-                                  "type": "array"
-                                }
-                              },
-                              "required": [
-                                "kind",
-                                "refKind",
-                                "relationTargetTypes"
-                              ],
-                              "type": "object"
+                              "$ref": "#/$defs/ReferenceSchema"
                             },
                             {
                               "$ref": "#/$defs/ExternalReferenceSchema"
@@ -4651,9 +4394,6 @@
                 "$ref": "#/$defs/DocumentSource"
               },
               {
-                "$ref": "#/$defs/BpmnDrawing"
-              },
-              {
                 "$ref": "#/$defs/BpmnFile"
               }
             ]
@@ -4752,18 +4492,6 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"$ref\":\"#/$defs/ViewDocument\"}",
           "sourceType": "Readonly<Record<string, ViewDocument>>"
-        },
-        {
-          "name": "EditorProjectV2.bpmnRenderViews",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/BpmnSavedView\"}",
-          "sourceType": "Readonly<Record<string, BpmnSavedView>>"
-        },
-        {
-          "name": "EditorProjectV2.bpmnViews",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/BpmnSavedView\"}",
-          "sourceType": "Readonly<Record<string, BpmnSavedView>>"
         },
         {
           "name": "EditorProjectV2.constraints",
@@ -4985,7 +4713,7 @@
           "name": "ViewLabels.importReasons",
           "reason": "library type not expanded",
           "replacement": "{}",
-          "sourceType": "Partial<Record<\"unresolved\" | \"preserved\" | \"extension\" | \"projection\" | \"missing-bounds\" | \"short-route\" | \"duplicate-occurrence\", string>>"
+          "sourceType": "Partial<Record<\"preserved\" | \"extension\" | \"projection\" | \"unresolved\" | \"missing-bounds\" | \"short-route\" | \"duplicate-occurrence\", string>>"
         },
         {
           "name": "ViewLabels.layerNames",
@@ -5256,10 +4984,10 @@
               },
               "code": {
                 "enum": [
-                  "unresolved",
                   "preserved",
                   "extension",
                   "projection",
+                  "unresolved",
                   "missing-bounds",
                   "short-route",
                   "duplicate-occurrence"
@@ -5301,14 +5029,8 @@
               "plane": {
                 "type": "string"
               },
-              "planeElement": {
-                "type": "number"
-              },
               "subject": {
                 "type": "string"
-              },
-              "subjectElement": {
-                "type": "number"
               }
             },
             "required": [
@@ -5316,29 +5038,6 @@
               "name",
               "occurrences",
               "plane"
-            ],
-            "type": "object"
-          },
-          "BpmnDrawing": {
-            "additionalProperties": false,
-            "properties": {
-              "closed": {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              "graph": {
-                "$ref": "#/$defs/Graph"
-              },
-              "positions": {
-                "$ref": "#/$defs/FilePositions"
-              }
-            },
-            "required": [
-              "closed",
-              "graph",
-              "positions"
             ],
             "type": "object"
           },
@@ -5427,7 +5126,8 @@
                 "type": "array"
               },
               "graph": {
-                "$ref": "#/$defs/Graph"
+                "$ref": "#/$defs/Graph",
+                "description": "The graph is the projection of the selected diagram only."
               },
               "positions": {
                 "$ref": "#/$defs/FilePositions"
@@ -5462,20 +5162,11 @@
               "element": {
                 "type": "number"
               },
-              "expanded": {
-                "type": "boolean"
-              },
               "key": {
                 "type": "string"
               },
               "label": {
                 "$ref": "#/$defs/Rect"
-              },
-              "orientation": {
-                "enum": [
-                  "horizontal",
-                  "vertical"
-                ]
               },
               "semantic": {
                 "type": "string"
@@ -5491,89 +5182,6 @@
               "element",
               "key",
               "waypoints"
-            ],
-            "type": "object"
-          },
-          "BpmnSavedView": {
-            "additionalProperties": false,
-            "properties": {
-              "bare": {
-                "items": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "bounds": {
-                      "$ref": "#/$defs/Rect"
-                    },
-                    "expanded": {
-                      "type": "boolean"
-                    },
-                    "key": {
-                      "type": "string"
-                    },
-                    "label": {
-                      "$ref": "#/$defs/Rect"
-                    },
-                    "orientation": {
-                      "enum": [
-                        "horizontal",
-                        "vertical"
-                      ]
-                    },
-                    "waypoints": {
-                      "items": {
-                        "$ref": "#/$defs/Vec"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "required": [
-                    "key"
-                  ],
-                  "type": "object"
-                },
-                "type": "array"
-              },
-              "closed": {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              "drawingLinks": {
-                "items": {
-                  "$ref": "#/$defs/Link"
-                },
-                "type": "array"
-              },
-              "graph": {
-                "$ref": "#/$defs/Graph"
-              },
-              "name": {
-                "type": "string"
-              },
-              "placements": {
-                "items": {
-                  "items": false,
-                  "prefixItems": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "string"
-                    }
-                  ],
-                  "type": "array"
-                },
-                "type": "array"
-              }
-            },
-            "required": [
-              "bare",
-              "closed",
-              "drawingLinks",
-              "graph",
-              "name",
-              "placements"
             ],
             "type": "object"
           },
@@ -5613,14 +5221,6 @@
               },
               "kicker": {
                 "type": "string"
-              },
-              "lockReason": {
-                "enum": [
-                  "unsupported",
-                  "unresolved",
-                  "drawing-only",
-                  "incomplete"
-                ]
               },
               "manual": {
                 "$ref": "#/$defs/Rect",
@@ -6044,9 +5644,6 @@
                 },
                 "type": "object"
               },
-              "bpmn": {
-                "$ref": "#/$defs/BpmnDrawing"
-              },
               "closed": {
                 "items": {
                   "type": "string"
@@ -6168,21 +5765,6 @@
           "EditorProjectV2": {
             "additionalProperties": false,
             "properties": {
-              "bpmnRenderViews": {
-                "additionalProperties": {
-                  "$ref": "#/$defs/BpmnSavedView"
-                },
-                "description": "Updated projections for views edited structurally. The source cache stays byte-comparable for export.",
-                "properties": {},
-                "type": "object"
-              },
-              "bpmnViews": {
-                "additionalProperties": {
-                  "$ref": "#/$defs/BpmnSavedView"
-                },
-                "properties": {},
-                "type": "object"
-              },
               "constraints": {
                 "additionalProperties": {},
                 "properties": {},
@@ -6594,10 +6176,6 @@
               "entity": {
                 "type": "string"
               },
-              "expanded": {
-                "description": "Explicitly open (true) or closed (false). Absent uses the notation default.",
-                "type": "boolean"
-              },
               "geometry": {
                 "$ref": "#/$defs/Geometry"
               },
@@ -6607,17 +6185,6 @@
               },
               "id": {
                 "type": "string"
-              },
-              "labelBounds": {
-                "$ref": "#/$defs/Geometry",
-                "description": "Authored label box in view coordinates. Absent uses the current placement."
-              },
-              "orientation": {
-                "description": "Orientation of the drawing, when specified by the notation.",
-                "enum": [
-                  "horizontal",
-                  "vertical"
-                ]
               },
               "z": {
                 "description": "Explicit paint order. A field, never an array position.",
@@ -6824,9 +6391,6 @@
                   "fromPort": {
                     "$ref": "#/$defs/PortOccurrence"
                   },
-                  "labelBounds": {
-                    "$ref": "#/$defs/Rect"
-                  },
                   "member": {
                     "type": "number"
                   },
@@ -6954,14 +6518,6 @@
               },
               "label": {
                 "type": "string"
-              },
-              "lockReason": {
-                "enum": [
-                  "unsupported",
-                  "unresolved",
-                  "drawing-only",
-                  "incomplete"
-                ]
               },
               "messageOrder": {
                 "type": "number"
@@ -7325,6 +6881,41 @@
             ],
             "type": "object"
           },
+          "ReferenceSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "allowExternal": {
+                "description": "K3: when true, an `external-reference` QName value is also accepted here.",
+                "type": "boolean"
+              },
+              "kind": {
+                "const": "reference"
+              },
+              "refKind": {
+                "enum": [
+                  "resource",
+                  "document",
+                  "view",
+                  "occurrence",
+                  "entity",
+                  "relation",
+                  "port"
+                ]
+              },
+              "targetTypes": {
+                "description": "K2 target types: the referenced entity's resolved chain must contain one.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "kind",
+              "refKind"
+            ],
+            "type": "object"
+          },
           "Relation": {
             "additionalProperties": false,
             "properties": {
@@ -7600,7 +7191,7 @@
                 "type": "object"
               },
               "endpoints": {
-                "description": "Typed endpoints according to the declared roles. A hyperrelation (`generic@1`'s `association`,\n2..8 members) keeps ONE business id: a projection may turn it into a\njunction node, and the id survives that projection (study invariant 4).",
+                "description": "Two or more typed endpoints. A hyperrelation (`generic@1`'s `association`,\n2..8 members) keeps ONE business id: a projection may turn it into a\njunction node, and the id survives that projection (study invariant 4).",
                 "items": {
                   "$ref": "#/$defs/RelationEndpoint"
                 },
@@ -7682,10 +7273,6 @@
               "label": {
                 "description": "A display label for this drawing of the relation.",
                 "type": "string"
-              },
-              "labelBounds": {
-                "$ref": "#/$defs/Geometry",
-                "description": "Authored label box in view coordinates."
               },
               "relation": {
                 "type": "string"
@@ -8766,7 +8353,7 @@
                           "type": "string"
                         },
                         "targetTypes": {
-                          "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
+                          "description": "K2 target types: the referenced entity's resolved chain must contain one.",
                           "items": {
                             "type": "string"
                           },
@@ -8777,50 +8364,6 @@
                         "kind",
                         "name",
                         "refKind"
-                      ],
-                      "type": "object"
-                    },
-                    {
-                      "additionalProperties": false,
-                      "properties": {
-                        "allowExternal": {
-                          "description": "K3: when true, an `external-reference` QName value is also accepted here.",
-                          "type": "boolean"
-                        },
-                        "kind": {
-                          "const": "reference"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "refKind": {
-                          "const": "entity-or-relation"
-                        },
-                        "relationTargetTypes": {
-                          "items": {
-                            "type": "string"
-                          },
-                          "type": "array"
-                        },
-                        "required": {
-                          "type": "boolean"
-                        },
-                        "supplants": {
-                          "type": "string"
-                        },
-                        "targetTypes": {
-                          "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
-                          "items": {
-                            "type": "string"
-                          },
-                          "type": "array"
-                        }
-                      },
-                      "required": [
-                        "kind",
-                        "name",
-                        "refKind",
-                        "relationTargetTypes"
                       ],
                       "type": "object"
                     },
@@ -8901,73 +8444,7 @@
                               "type": "object"
                             },
                             {
-                              "additionalProperties": false,
-                              "properties": {
-                                "allowExternal": {
-                                  "description": "K3: when true, an `external-reference` QName value is also accepted here.",
-                                  "type": "boolean"
-                                },
-                                "kind": {
-                                  "const": "reference"
-                                },
-                                "refKind": {
-                                  "enum": [
-                                    "resource",
-                                    "document",
-                                    "view",
-                                    "occurrence",
-                                    "entity",
-                                    "relation",
-                                    "port"
-                                  ]
-                                },
-                                "targetTypes": {
-                                  "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
-                                  "items": {
-                                    "type": "string"
-                                  },
-                                  "type": "array"
-                                }
-                              },
-                              "required": [
-                                "kind",
-                                "refKind"
-                              ],
-                              "type": "object"
-                            },
-                            {
-                              "additionalProperties": false,
-                              "properties": {
-                                "allowExternal": {
-                                  "description": "K3: when true, an `external-reference` QName value is also accepted here.",
-                                  "type": "boolean"
-                                },
-                                "kind": {
-                                  "const": "reference"
-                                },
-                                "refKind": {
-                                  "const": "entity-or-relation"
-                                },
-                                "relationTargetTypes": {
-                                  "items": {
-                                    "type": "string"
-                                  },
-                                  "type": "array"
-                                },
-                                "targetTypes": {
-                                  "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
-                                  "items": {
-                                    "type": "string"
-                                  },
-                                  "type": "array"
-                                }
-                              },
-                              "required": [
-                                "kind",
-                                "refKind",
-                                "relationTargetTypes"
-                              ],
-                              "type": "object"
+                              "$ref": "#/$defs/ReferenceSchema"
                             },
                             {
                               "$ref": "#/$defs/ExternalReferenceSchema"
@@ -9681,9 +9158,6 @@
                 "$ref": "#/$defs/DocumentSource"
               },
               {
-                "$ref": "#/$defs/BpmnDrawing"
-              },
-              {
                 "$ref": "#/$defs/BpmnFile"
               }
             ]
@@ -9710,6 +9184,12 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"string\"}",
           "sourceType": "Readonly<Record<string, string>>"
+        },
+        {
+          "name": "Card.pins",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{}",
+          "sourceType": "Readonly<Record<string, unknown>>"
         },
         {
           "name": "EditorHead.viewHeads",
@@ -9746,18 +9226,6 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"$ref\":\"#/$defs/ViewDocument\"}",
           "sourceType": "Readonly<Record<string, ViewDocument>>"
-        },
-        {
-          "name": "EditorProjectV2.bpmnRenderViews",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/BpmnSavedView\"}",
-          "sourceType": "Readonly<Record<string, BpmnSavedView>>"
-        },
-        {
-          "name": "EditorProjectV2.bpmnViews",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/BpmnSavedView\"}",
-          "sourceType": "Readonly<Record<string, BpmnSavedView>>"
         },
         {
           "name": "EditorProjectV2.constraints",
@@ -9883,7 +9351,7 @@
           "name": "ViewLabels.importReasons",
           "reason": "library type not expanded",
           "replacement": "{}",
-          "sourceType": "Partial<Record<\"unresolved\" | \"preserved\" | \"extension\" | \"projection\" | \"missing-bounds\" | \"short-route\" | \"duplicate-occurrence\", string>>"
+          "sourceType": "Partial<Record<\"preserved\" | \"extension\" | \"projection\" | \"unresolved\" | \"missing-bounds\" | \"short-route\" | \"duplicate-occurrence\", string>>"
         },
         {
           "name": "ViewLabels.layerNames",
@@ -9942,7 +9410,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:e264e759ee147a324ae11a6e830e00b418a633acd243758c5ed631fdb1eab974",
+        "declarationDigest": "sha256:4bcea43c3339f57e160341e061e32e9ac46e57191df7d0c9ebff354333c9ffe0",
         "declarationPath": "packages/diagram-canvas/dist/views/host.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DiagramViewProps",
@@ -10152,10 +9620,10 @@
               },
               "code": {
                 "enum": [
-                  "unresolved",
                   "preserved",
                   "extension",
                   "projection",
+                  "unresolved",
                   "missing-bounds",
                   "short-route",
                   "duplicate-occurrence"
@@ -10197,14 +9665,8 @@
               "plane": {
                 "type": "string"
               },
-              "planeElement": {
-                "type": "number"
-              },
               "subject": {
                 "type": "string"
-              },
-              "subjectElement": {
-                "type": "number"
               }
             },
             "required": [
@@ -10212,29 +9674,6 @@
               "name",
               "occurrences",
               "plane"
-            ],
-            "type": "object"
-          },
-          "BpmnDrawing": {
-            "additionalProperties": false,
-            "properties": {
-              "closed": {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              "graph": {
-                "$ref": "#/$defs/Graph"
-              },
-              "positions": {
-                "$ref": "#/$defs/FilePositions"
-              }
-            },
-            "required": [
-              "closed",
-              "graph",
-              "positions"
             ],
             "type": "object"
           },
@@ -10323,7 +9762,8 @@
                 "type": "array"
               },
               "graph": {
-                "$ref": "#/$defs/Graph"
+                "$ref": "#/$defs/Graph",
+                "description": "The graph is the projection of the selected diagram only."
               },
               "positions": {
                 "$ref": "#/$defs/FilePositions"
@@ -10358,20 +9798,11 @@
               "element": {
                 "type": "number"
               },
-              "expanded": {
-                "type": "boolean"
-              },
               "key": {
                 "type": "string"
               },
               "label": {
                 "$ref": "#/$defs/Rect"
-              },
-              "orientation": {
-                "enum": [
-                  "horizontal",
-                  "vertical"
-                ]
               },
               "semantic": {
                 "type": "string"
@@ -10387,89 +9818,6 @@
               "element",
               "key",
               "waypoints"
-            ],
-            "type": "object"
-          },
-          "BpmnSavedView": {
-            "additionalProperties": false,
-            "properties": {
-              "bare": {
-                "items": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "bounds": {
-                      "$ref": "#/$defs/Rect"
-                    },
-                    "expanded": {
-                      "type": "boolean"
-                    },
-                    "key": {
-                      "type": "string"
-                    },
-                    "label": {
-                      "$ref": "#/$defs/Rect"
-                    },
-                    "orientation": {
-                      "enum": [
-                        "horizontal",
-                        "vertical"
-                      ]
-                    },
-                    "waypoints": {
-                      "items": {
-                        "$ref": "#/$defs/Vec"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "required": [
-                    "key"
-                  ],
-                  "type": "object"
-                },
-                "type": "array"
-              },
-              "closed": {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              "drawingLinks": {
-                "items": {
-                  "$ref": "#/$defs/Link"
-                },
-                "type": "array"
-              },
-              "graph": {
-                "$ref": "#/$defs/Graph"
-              },
-              "name": {
-                "type": "string"
-              },
-              "placements": {
-                "items": {
-                  "items": false,
-                  "prefixItems": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "string"
-                    }
-                  ],
-                  "type": "array"
-                },
-                "type": "array"
-              }
-            },
-            "required": [
-              "bare",
-              "closed",
-              "drawingLinks",
-              "graph",
-              "name",
-              "placements"
             ],
             "type": "object"
           },
@@ -10509,14 +9857,6 @@
               },
               "kicker": {
                 "type": "string"
-              },
-              "lockReason": {
-                "enum": [
-                  "unsupported",
-                  "unresolved",
-                  "drawing-only",
-                  "incomplete"
-                ]
               },
               "manual": {
                 "$ref": "#/$defs/Rect",
@@ -10940,9 +10280,6 @@
                 },
                 "type": "object"
               },
-              "bpmn": {
-                "$ref": "#/$defs/BpmnDrawing"
-              },
               "closed": {
                 "items": {
                   "type": "string"
@@ -11064,21 +10401,6 @@
           "EditorProjectV2": {
             "additionalProperties": false,
             "properties": {
-              "bpmnRenderViews": {
-                "additionalProperties": {
-                  "$ref": "#/$defs/BpmnSavedView"
-                },
-                "description": "Updated projections for views edited structurally. The source cache stays byte-comparable for export.",
-                "properties": {},
-                "type": "object"
-              },
-              "bpmnViews": {
-                "additionalProperties": {
-                  "$ref": "#/$defs/BpmnSavedView"
-                },
-                "properties": {},
-                "type": "object"
-              },
               "constraints": {
                 "additionalProperties": {},
                 "properties": {},
@@ -11490,10 +10812,6 @@
               "entity": {
                 "type": "string"
               },
-              "expanded": {
-                "description": "Explicitly open (true) or closed (false). Absent uses the notation default.",
-                "type": "boolean"
-              },
               "geometry": {
                 "$ref": "#/$defs/Geometry"
               },
@@ -11503,17 +10821,6 @@
               },
               "id": {
                 "type": "string"
-              },
-              "labelBounds": {
-                "$ref": "#/$defs/Geometry",
-                "description": "Authored label box in view coordinates. Absent uses the current placement."
-              },
-              "orientation": {
-                "description": "Orientation of the drawing, when specified by the notation.",
-                "enum": [
-                  "horizontal",
-                  "vertical"
-                ]
               },
               "z": {
                 "description": "Explicit paint order. A field, never an array position.",
@@ -11720,9 +11027,6 @@
                   "fromPort": {
                     "$ref": "#/$defs/PortOccurrence"
                   },
-                  "labelBounds": {
-                    "$ref": "#/$defs/Rect"
-                  },
                   "member": {
                     "type": "number"
                   },
@@ -11850,14 +11154,6 @@
               },
               "label": {
                 "type": "string"
-              },
-              "lockReason": {
-                "enum": [
-                  "unsupported",
-                  "unresolved",
-                  "drawing-only",
-                  "incomplete"
-                ]
               },
               "messageOrder": {
                 "type": "number"
@@ -12221,6 +11517,41 @@
             ],
             "type": "object"
           },
+          "ReferenceSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "allowExternal": {
+                "description": "K3: when true, an `external-reference` QName value is also accepted here.",
+                "type": "boolean"
+              },
+              "kind": {
+                "const": "reference"
+              },
+              "refKind": {
+                "enum": [
+                  "resource",
+                  "document",
+                  "occurrence",
+                  "entity",
+                  "relation",
+                  "port",
+                  "view"
+                ]
+              },
+              "targetTypes": {
+                "description": "K2 target types: the referenced entity's resolved chain must contain one.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "kind",
+              "refKind"
+            ],
+            "type": "object"
+          },
           "Relation": {
             "additionalProperties": false,
             "properties": {
@@ -12496,7 +11827,7 @@
                 "type": "object"
               },
               "endpoints": {
-                "description": "Typed endpoints according to the declared roles. A hyperrelation (`generic@1`'s `association`,\n2..8 members) keeps ONE business id: a projection may turn it into a\njunction node, and the id survives that projection (study invariant 4).",
+                "description": "Two or more typed endpoints. A hyperrelation (`generic@1`'s `association`,\n2..8 members) keeps ONE business id: a projection may turn it into a\njunction node, and the id survives that projection (study invariant 4).",
                 "items": {
                   "$ref": "#/$defs/RelationEndpoint"
                 },
@@ -12578,10 +11909,6 @@
               "label": {
                 "description": "A display label for this drawing of the relation.",
                 "type": "string"
-              },
-              "labelBounds": {
-                "$ref": "#/$defs/Geometry",
-                "description": "Authored label box in view coordinates."
               },
               "relation": {
                 "type": "string"
@@ -13662,7 +12989,7 @@
                           "type": "string"
                         },
                         "targetTypes": {
-                          "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
+                          "description": "K2 target types: the referenced entity's resolved chain must contain one.",
                           "items": {
                             "type": "string"
                           },
@@ -13673,50 +13000,6 @@
                         "kind",
                         "name",
                         "refKind"
-                      ],
-                      "type": "object"
-                    },
-                    {
-                      "additionalProperties": false,
-                      "properties": {
-                        "allowExternal": {
-                          "description": "K3: when true, an `external-reference` QName value is also accepted here.",
-                          "type": "boolean"
-                        },
-                        "kind": {
-                          "const": "reference"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "refKind": {
-                          "const": "entity-or-relation"
-                        },
-                        "relationTargetTypes": {
-                          "items": {
-                            "type": "string"
-                          },
-                          "type": "array"
-                        },
-                        "required": {
-                          "type": "boolean"
-                        },
-                        "supplants": {
-                          "type": "string"
-                        },
-                        "targetTypes": {
-                          "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
-                          "items": {
-                            "type": "string"
-                          },
-                          "type": "array"
-                        }
-                      },
-                      "required": [
-                        "kind",
-                        "name",
-                        "refKind",
-                        "relationTargetTypes"
                       ],
                       "type": "object"
                     },
@@ -13797,73 +13080,7 @@
                               "type": "object"
                             },
                             {
-                              "additionalProperties": false,
-                              "properties": {
-                                "allowExternal": {
-                                  "description": "K3: when true, an `external-reference` QName value is also accepted here.",
-                                  "type": "boolean"
-                                },
-                                "kind": {
-                                  "const": "reference"
-                                },
-                                "refKind": {
-                                  "enum": [
-                                    "resource",
-                                    "document",
-                                    "occurrence",
-                                    "entity",
-                                    "relation",
-                                    "port",
-                                    "view"
-                                  ]
-                                },
-                                "targetTypes": {
-                                  "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
-                                  "items": {
-                                    "type": "string"
-                                  },
-                                  "type": "array"
-                                }
-                              },
-                              "required": [
-                                "kind",
-                                "refKind"
-                              ],
-                              "type": "object"
-                            },
-                            {
-                              "additionalProperties": false,
-                              "properties": {
-                                "allowExternal": {
-                                  "description": "K3: when true, an `external-reference` QName value is also accepted here.",
-                                  "type": "boolean"
-                                },
-                                "kind": {
-                                  "const": "reference"
-                                },
-                                "refKind": {
-                                  "const": "entity-or-relation"
-                                },
-                                "relationTargetTypes": {
-                                  "items": {
-                                    "type": "string"
-                                  },
-                                  "type": "array"
-                                },
-                                "targetTypes": {
-                                  "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
-                                  "items": {
-                                    "type": "string"
-                                  },
-                                  "type": "array"
-                                }
-                              },
-                              "required": [
-                                "kind",
-                                "refKind",
-                                "relationTargetTypes"
-                              ],
-                              "type": "object"
+                              "$ref": "#/$defs/ReferenceSchema"
                             },
                             {
                               "$ref": "#/$defs/ExternalReferenceSchema"
@@ -14577,9 +13794,6 @@
                 "$ref": "#/$defs/DocumentSource"
               },
               {
-                "$ref": "#/$defs/BpmnDrawing"
-              },
-              {
                 "$ref": "#/$defs/BpmnFile"
               }
             ]
@@ -14606,6 +13820,12 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"string\"}",
           "sourceType": "Readonly<Record<string, string>>"
+        },
+        {
+          "name": "Card.pins",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{}",
+          "sourceType": "Readonly<Record<string, unknown>>"
         },
         {
           "name": "EditorHead.viewHeads",
@@ -14642,18 +13862,6 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"$ref\":\"#/$defs/ViewDocument\"}",
           "sourceType": "Readonly<Record<string, ViewDocument>>"
-        },
-        {
-          "name": "EditorProjectV2.bpmnRenderViews",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/BpmnSavedView\"}",
-          "sourceType": "Readonly<Record<string, BpmnSavedView>>"
-        },
-        {
-          "name": "EditorProjectV2.bpmnViews",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/BpmnSavedView\"}",
-          "sourceType": "Readonly<Record<string, BpmnSavedView>>"
         },
         {
           "name": "EditorProjectV2.constraints",
@@ -14779,7 +13987,7 @@
           "name": "ViewLabels.importReasons",
           "reason": "library type not expanded",
           "replacement": "{}",
-          "sourceType": "Partial<Record<\"unresolved\" | \"preserved\" | \"extension\" | \"projection\" | \"missing-bounds\" | \"short-route\" | \"duplicate-occurrence\", string>>"
+          "sourceType": "Partial<Record<\"preserved\" | \"extension\" | \"projection\" | \"unresolved\" | \"missing-bounds\" | \"short-route\" | \"duplicate-occurrence\", string>>"
         },
         {
           "name": "ViewLabels.layerNames",
@@ -14842,7 +14050,7 @@
         "declarationPath": "packages/components-svelte/dist/diagram-view/DiagramView.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramViewProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -15087,10 +14295,10 @@
               },
               "code": {
                 "enum": [
-                  "unresolved",
                   "preserved",
                   "extension",
                   "projection",
+                  "unresolved",
                   "missing-bounds",
                   "short-route",
                   "duplicate-occurrence"
@@ -15132,14 +14340,8 @@
               "plane": {
                 "type": "string"
               },
-              "planeElement": {
-                "type": "number"
-              },
               "subject": {
                 "type": "string"
-              },
-              "subjectElement": {
-                "type": "number"
               }
             },
             "required": [
@@ -15147,29 +14349,6 @@
               "name",
               "occurrences",
               "plane"
-            ],
-            "type": "object"
-          },
-          "BpmnDrawing": {
-            "additionalProperties": false,
-            "properties": {
-              "closed": {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              "graph": {
-                "$ref": "#/$defs/Graph"
-              },
-              "positions": {
-                "$ref": "#/$defs/FilePositions"
-              }
-            },
-            "required": [
-              "closed",
-              "graph",
-              "positions"
             ],
             "type": "object"
           },
@@ -15258,7 +14437,8 @@
                 "type": "array"
               },
               "graph": {
-                "$ref": "#/$defs/Graph"
+                "$ref": "#/$defs/Graph",
+                "description": "The graph is the projection of the selected diagram only."
               },
               "positions": {
                 "$ref": "#/$defs/FilePositions"
@@ -15293,20 +14473,11 @@
               "element": {
                 "type": "number"
               },
-              "expanded": {
-                "type": "boolean"
-              },
               "key": {
                 "type": "string"
               },
               "label": {
                 "$ref": "#/$defs/Rect"
-              },
-              "orientation": {
-                "enum": [
-                  "horizontal",
-                  "vertical"
-                ]
               },
               "semantic": {
                 "type": "string"
@@ -15322,89 +14493,6 @@
               "element",
               "key",
               "waypoints"
-            ],
-            "type": "object"
-          },
-          "BpmnSavedView": {
-            "additionalProperties": false,
-            "properties": {
-              "bare": {
-                "items": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "bounds": {
-                      "$ref": "#/$defs/Rect"
-                    },
-                    "expanded": {
-                      "type": "boolean"
-                    },
-                    "key": {
-                      "type": "string"
-                    },
-                    "label": {
-                      "$ref": "#/$defs/Rect"
-                    },
-                    "orientation": {
-                      "enum": [
-                        "horizontal",
-                        "vertical"
-                      ]
-                    },
-                    "waypoints": {
-                      "items": {
-                        "$ref": "#/$defs/Vec"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "required": [
-                    "key"
-                  ],
-                  "type": "object"
-                },
-                "type": "array"
-              },
-              "closed": {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              "drawingLinks": {
-                "items": {
-                  "$ref": "#/$defs/Link"
-                },
-                "type": "array"
-              },
-              "graph": {
-                "$ref": "#/$defs/Graph"
-              },
-              "name": {
-                "type": "string"
-              },
-              "placements": {
-                "items": {
-                  "items": false,
-                  "prefixItems": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "string"
-                    }
-                  ],
-                  "type": "array"
-                },
-                "type": "array"
-              }
-            },
-            "required": [
-              "bare",
-              "closed",
-              "drawingLinks",
-              "graph",
-              "name",
-              "placements"
             ],
             "type": "object"
           },
@@ -15444,14 +14532,6 @@
               },
               "kicker": {
                 "type": "string"
-              },
-              "lockReason": {
-                "enum": [
-                  "unsupported",
-                  "unresolved",
-                  "drawing-only",
-                  "incomplete"
-                ]
               },
               "manual": {
                 "$ref": "#/$defs/Rect",
@@ -15875,9 +14955,6 @@
                 },
                 "type": "object"
               },
-              "bpmn": {
-                "$ref": "#/$defs/BpmnDrawing"
-              },
               "closed": {
                 "items": {
                   "type": "string"
@@ -15999,21 +15076,6 @@
           "EditorProjectV2": {
             "additionalProperties": false,
             "properties": {
-              "bpmnRenderViews": {
-                "additionalProperties": {
-                  "$ref": "#/$defs/BpmnSavedView"
-                },
-                "description": "Updated projections for views edited structurally. The source cache stays byte-comparable for export.",
-                "properties": {},
-                "type": "object"
-              },
-              "bpmnViews": {
-                "additionalProperties": {
-                  "$ref": "#/$defs/BpmnSavedView"
-                },
-                "properties": {},
-                "type": "object"
-              },
               "constraints": {
                 "additionalProperties": {},
                 "properties": {},
@@ -16425,10 +15487,6 @@
               "entity": {
                 "type": "string"
               },
-              "expanded": {
-                "description": "Explicitly open (true) or closed (false). Absent uses the notation default.",
-                "type": "boolean"
-              },
               "geometry": {
                 "$ref": "#/$defs/Geometry"
               },
@@ -16438,17 +15496,6 @@
               },
               "id": {
                 "type": "string"
-              },
-              "labelBounds": {
-                "$ref": "#/$defs/Geometry",
-                "description": "Authored label box in view coordinates. Absent uses the current placement."
-              },
-              "orientation": {
-                "description": "Orientation of the drawing, when specified by the notation.",
-                "enum": [
-                  "horizontal",
-                  "vertical"
-                ]
               },
               "z": {
                 "description": "Explicit paint order. A field, never an array position.",
@@ -16655,9 +15702,6 @@
                   "fromPort": {
                     "$ref": "#/$defs/PortOccurrence"
                   },
-                  "labelBounds": {
-                    "$ref": "#/$defs/Rect"
-                  },
                   "member": {
                     "type": "number"
                   },
@@ -16785,14 +15829,6 @@
               },
               "label": {
                 "type": "string"
-              },
-              "lockReason": {
-                "enum": [
-                  "unsupported",
-                  "unresolved",
-                  "drawing-only",
-                  "incomplete"
-                ]
               },
               "messageOrder": {
                 "type": "number"
@@ -17156,6 +16192,41 @@
             ],
             "type": "object"
           },
+          "ReferenceSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "allowExternal": {
+                "description": "K3: when true, an `external-reference` QName value is also accepted here.",
+                "type": "boolean"
+              },
+              "kind": {
+                "const": "reference"
+              },
+              "refKind": {
+                "enum": [
+                  "document",
+                  "occurrence",
+                  "entity",
+                  "relation",
+                  "port",
+                  "resource",
+                  "view"
+                ]
+              },
+              "targetTypes": {
+                "description": "K2 target types: the referenced entity's resolved chain must contain one.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "kind",
+              "refKind"
+            ],
+            "type": "object"
+          },
           "Relation": {
             "additionalProperties": false,
             "properties": {
@@ -17431,7 +16502,7 @@
                 "type": "object"
               },
               "endpoints": {
-                "description": "Typed endpoints according to the declared roles. A hyperrelation (`generic@1`'s `association`,\n2..8 members) keeps ONE business id: a projection may turn it into a\njunction node, and the id survives that projection (study invariant 4).",
+                "description": "Two or more typed endpoints. A hyperrelation (`generic@1`'s `association`,\n2..8 members) keeps ONE business id: a projection may turn it into a\njunction node, and the id survives that projection (study invariant 4).",
                 "items": {
                   "$ref": "#/$defs/RelationEndpoint"
                 },
@@ -17513,10 +16584,6 @@
               "label": {
                 "description": "A display label for this drawing of the relation.",
                 "type": "string"
-              },
-              "labelBounds": {
-                "$ref": "#/$defs/Geometry",
-                "description": "Authored label box in view coordinates."
               },
               "relation": {
                 "type": "string"
@@ -18597,7 +17664,7 @@
                           "type": "string"
                         },
                         "targetTypes": {
-                          "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
+                          "description": "K2 target types: the referenced entity's resolved chain must contain one.",
                           "items": {
                             "type": "string"
                           },
@@ -18608,50 +17675,6 @@
                         "kind",
                         "name",
                         "refKind"
-                      ],
-                      "type": "object"
-                    },
-                    {
-                      "additionalProperties": false,
-                      "properties": {
-                        "allowExternal": {
-                          "description": "K3: when true, an `external-reference` QName value is also accepted here.",
-                          "type": "boolean"
-                        },
-                        "kind": {
-                          "const": "reference"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "refKind": {
-                          "const": "entity-or-relation"
-                        },
-                        "relationTargetTypes": {
-                          "items": {
-                            "type": "string"
-                          },
-                          "type": "array"
-                        },
-                        "required": {
-                          "type": "boolean"
-                        },
-                        "supplants": {
-                          "type": "string"
-                        },
-                        "targetTypes": {
-                          "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
-                          "items": {
-                            "type": "string"
-                          },
-                          "type": "array"
-                        }
-                      },
-                      "required": [
-                        "kind",
-                        "name",
-                        "refKind",
-                        "relationTargetTypes"
                       ],
                       "type": "object"
                     },
@@ -18732,73 +17755,7 @@
                               "type": "object"
                             },
                             {
-                              "additionalProperties": false,
-                              "properties": {
-                                "allowExternal": {
-                                  "description": "K3: when true, an `external-reference` QName value is also accepted here.",
-                                  "type": "boolean"
-                                },
-                                "kind": {
-                                  "const": "reference"
-                                },
-                                "refKind": {
-                                  "enum": [
-                                    "document",
-                                    "occurrence",
-                                    "entity",
-                                    "relation",
-                                    "port",
-                                    "resource",
-                                    "view"
-                                  ]
-                                },
-                                "targetTypes": {
-                                  "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
-                                  "items": {
-                                    "type": "string"
-                                  },
-                                  "type": "array"
-                                }
-                              },
-                              "required": [
-                                "kind",
-                                "refKind"
-                              ],
-                              "type": "object"
-                            },
-                            {
-                              "additionalProperties": false,
-                              "properties": {
-                                "allowExternal": {
-                                  "description": "K3: when true, an `external-reference` QName value is also accepted here.",
-                                  "type": "boolean"
-                                },
-                                "kind": {
-                                  "const": "reference"
-                                },
-                                "refKind": {
-                                  "const": "entity-or-relation"
-                                },
-                                "relationTargetTypes": {
-                                  "items": {
-                                    "type": "string"
-                                  },
-                                  "type": "array"
-                                },
-                                "targetTypes": {
-                                  "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
-                                  "items": {
-                                    "type": "string"
-                                  },
-                                  "type": "array"
-                                }
-                              },
-                              "required": [
-                                "kind",
-                                "refKind",
-                                "relationTargetTypes"
-                              ],
-                              "type": "object"
+                              "$ref": "#/$defs/ReferenceSchema"
                             },
                             {
                               "$ref": "#/$defs/ExternalReferenceSchema"
@@ -19512,9 +18469,6 @@
                 "$ref": "#/$defs/DocumentSource"
               },
               {
-                "$ref": "#/$defs/BpmnDrawing"
-              },
-              {
                 "$ref": "#/$defs/BpmnFile"
               }
             ]
@@ -19541,6 +18495,12 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"string\"}",
           "sourceType": "Readonly<Record<string, string>>"
+        },
+        {
+          "name": "Card.pins",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{}",
+          "sourceType": "Readonly<Record<string, unknown>>"
         },
         {
           "name": "EditorHead.viewHeads",
@@ -19577,18 +18537,6 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"$ref\":\"#/$defs/ViewDocument\"}",
           "sourceType": "Readonly<Record<string, ViewDocument>>"
-        },
-        {
-          "name": "EditorProjectV2.bpmnRenderViews",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/BpmnSavedView\"}",
-          "sourceType": "Readonly<Record<string, BpmnSavedView>>"
-        },
-        {
-          "name": "EditorProjectV2.bpmnViews",
-          "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"$ref\":\"#/$defs/BpmnSavedView\"}",
-          "sourceType": "Readonly<Record<string, BpmnSavedView>>"
         },
         {
           "name": "EditorProjectV2.constraints",
@@ -19714,7 +18662,7 @@
           "name": "ViewLabels.importReasons",
           "reason": "library type not expanded",
           "replacement": "{}",
-          "sourceType": "Partial<Record<\"unresolved\" | \"preserved\" | \"extension\" | \"projection\" | \"missing-bounds\" | \"short-route\" | \"duplicate-occurrence\", string>>"
+          "sourceType": "Partial<Record<\"preserved\" | \"extension\" | \"projection\" | \"unresolved\" | \"missing-bounds\" | \"short-route\" | \"duplicate-occurrence\", string>>"
         },
         {
           "name": "ViewLabels.layerNames",

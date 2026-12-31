@@ -1,8 +1,8 @@
 {
   "componentId": "nav-item",
   "contractSource": "derived",
-  "digest": "sha256:714fa3ffa67f0050836a19f0ce88706223bf2da47fe544c15543ebfec00b1a2c",
-  "entryDigest": "sha256:ab422265ea884d5c06fbfef6bdab77e735c78059d0c87f450d60deeedfb71bc8",
+  "digest": "sha256:fd963dc1f5e51c965163f4fe72dcd23ebf6970b94fc42bce7766da9f99752c5e",
+  "entryDigest": "sha256:01e6e6471d56d927f24068437c80e8e64820e6111dce0b6176814fb704ff6087",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -368,7 +368,7 @@
         "declarationPath": "packages/components-svelte/dist/NavItem.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "NavItemProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

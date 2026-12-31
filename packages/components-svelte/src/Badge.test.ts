@@ -78,12 +78,12 @@ describe("Badge — icon chip (additive tone brand, shape square, size lg)", () 
     expect(el.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("the chip reads the brand gradient token and lets a nested Icon follow its colour", async () => {
+  it("the chip reads the brand color pair and lets a nested Icon follow its color", async () => {
     const { readFileSync } = await import("node:fs");
     const { resolve } = await import("node:path");
     const source = readFileSync(resolve("src/lib/Badge.svelte"), "utf8");
     expect(source).toContain("--st-component-badge-brandBackground,");
-    expect(source).toContain("var(--st-semantic-gradient-accent, var(--st-semantic-action-primary))");
+    expect(source).toContain("var(--st-component-badge-brandText, var(--st-semantic-action-primaryText, #ffffff))");
     expect(source).toContain("--st-component-icon-color: currentColor;");
     expect(source).toContain("--st-component-badge-lg-size, 3rem");
   });

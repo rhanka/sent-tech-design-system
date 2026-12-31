@@ -387,14 +387,14 @@ describe("DS-3: CommentComposer", () => {
       });
 
       const textarea = screen.getByRole("textbox");
-      const submitBtn = screen.getByRole("button", { name: "Comment" });
+      const lastBtn = screen.getByRole("button", { name: "Cancel" });
 
-      // Shift+Tab from first focusable wraps to last
+      // Shift+Tab from first focusable wraps to last (Comment on the left, Cancel on the right)
       await fireEvent.keyDown(textarea, { key: "Tab", shiftKey: true });
-      expect(document.activeElement).toBe(submitBtn);
+      expect(document.activeElement).toBe(lastBtn);
 
       // Tab from last focusable wraps back to textarea
-      await fireEvent.keyDown(submitBtn, { key: "Tab" });
+      await fireEvent.keyDown(lastBtn, { key: "Tab" });
       expect(document.activeElement).toBe(textarea);
 
       // Escape cancels and does NOT bubble to outer wrapper when onCancel is bound

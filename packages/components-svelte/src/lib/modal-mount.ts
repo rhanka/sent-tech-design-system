@@ -5,6 +5,7 @@ export interface ModalOptions {
   title: string;
   open?: boolean;
   description?: string;
+  alignment?: "start" | "center";
   closeLabel?: string;
   dismissible?: boolean;
   closeOnOutsideClick?: boolean;

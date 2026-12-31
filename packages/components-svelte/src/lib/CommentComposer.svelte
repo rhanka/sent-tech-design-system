@@ -265,6 +265,15 @@
       {onCancel ? copy.composerHintCancel : copy.composerHint}
     </span>
     <div class="st-review-composer__actions">
+      <Button
+        type="submit"
+        variant="primary"
+        size="sm"
+        disabled={disabled || isBusy}
+      >
+        {#if layout === "floating"}<Icon glyph={sendGlyph} />{/if}
+        {submitText}
+      </Button>
       {#if onCancel && layout === "floating"}
         <CommentAction
           label={cancelText}
@@ -283,15 +292,6 @@
           {cancelText}
         </Button>
       {/if}
-      <Button
-        type="submit"
-        variant="primary"
-        size="sm"
-        disabled={disabled || isBusy}
-      >
-        {#if layout === "floating"}<Icon glyph={sendGlyph} />{/if}
-        {submitText}
-      </Button>
     </div>
   </div>
   {/if}

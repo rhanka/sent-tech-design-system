@@ -1,4 +1,5 @@
 <script lang="ts">
+  import "./phone-actions.css";
   import { X } from "./lucide/index.js";
   import { enterModal } from "./modal-layer.js";
   import type { Snippet } from "svelte";
@@ -8,6 +9,8 @@
     open?: boolean;
     title: string;
     description?: string;
+    /** Set the alignment of the dialog text and footer actions. */
+    alignment?: "start" | "center";
     closeLabel?: string;
     class?: string;
     /** Ferme sur clic du fond + Échap (défaut true). `false` = modale « statique »
@@ -15,6 +18,7 @@
     dismissible?: boolean;
     closeOnOutsideClick?: boolean;
     preventDismiss?: boolean;
+    keepCloseFocusable?: boolean;
     lockScroll?: boolean;
     /** Override d'empilement (z-index du fond) — pour superposer une modale au-dessus
      *  d'un tiroir/une autre modale. Défaut = token `--st-component-overlay-zIndex`. */
@@ -28,11 +32,13 @@
     open = false,
     title,
     description,
+    alignment,
     closeLabel = "Close",
     class: className,
     dismissible = true,
     closeOnOutsideClick = true,
     preventDismiss = false,
+    keepCloseFocusable = false,
     lockScroll = false,
     zIndex,
     children,
@@ -41,7 +47,7 @@
     ...rest
   }: ModalProps = $props();
 
-  const classes = () => ["st-modal", className].filter(Boolean).join(" ");
+  const classes = () => ["st-modal", alignment && `st-modal--${alignment}`, className].filter(Boolean).join(" ");
 
   let current: ReturnType<typeof enterModal> | undefined;
 
@@ -84,11 +90,12 @@
           <h2 class="st-modal__title">{title}</h2>
           {#if description}<p class="st-modal__description">{description}</p>{/if}
         </div>
-        {#if !preventDismiss}
+        {#if !preventDismiss || keepCloseFocusable}
           <button
             class="st-modal__close"
             type="button"
             aria-label={closeLabel}
+            aria-disabled={preventDismiss || undefined}
             onclick={requestClose}
           >
             <X size={18} strokeWidth={2.25} aria-hidden="true" />
@@ -174,5 +181,42 @@
     display: flex;
     gap: var(--st-spacing-2, 0.5rem);
     justify-content: flex-end;
+  }
+
+  .st-modal--start {
+    text-align: start;
+  }
+
+  .st-modal--start .st-modal__footer {
+    justify-content: flex-start;
+  }
+
+  .st-modal--center {
+    box-sizing: border-box;
+    text-align: center;
+  }
+
+  .st-modal--center .st-modal__header {
+    justify-content: center;
+    position: relative;
+  }
+
+  .st-modal--center .st-modal__header:has(.st-modal__close) {
+    min-height: 2rem;
+    padding-inline: 2.5rem;
+  }
+
+  .st-modal--center .st-modal__close {
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    position: absolute;
+  }
+
+  .st-modal--center .st-modal__footer {
+    justify-content: center;
+  }
+
+  @media (width < 600px) {
+    .st-modal { box-sizing: border-box; }
   }
 </style>

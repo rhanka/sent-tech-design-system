@@ -9,14 +9,14 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/LoginScreen.svelte",
-      "version": "0.77.0"
+      "version": "0.78.0"
     }
   ],
   "description": {
     "en": "Passkey sign-in, recovery, registration and identity providers.",
     "fr": "Connexion par passkey, récupération, inscription et fournisseurs d’identité."
   },
-  "digest": "sha256:3bed01bc7ba96cf43b2342ab443c027c87a6c1e4938d5fed0a4dc8e70d292e9c",
+  "digest": "sha256:050b3f44ce99ddb78be322ef0929d6a15073d59c6fc29569ba258d3bc2044592",
   "displayName": "LoginScreen",
   "format": "component-entry/v1",
   "frameworks": [

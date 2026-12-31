@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { classNames } from './classNames.js';
 
-export type BadgeTone = 'neutral' | 'success' | 'warning' | 'error' | 'info';
+export type BadgeTone = 'neutral' | 'success' | 'warning' | 'error' | 'info' | 'brand';
 export type BadgeShape = 'pill' | 'circle';
 export type BadgeSize = 'sm' | 'md';
 export type BadgeProps = {

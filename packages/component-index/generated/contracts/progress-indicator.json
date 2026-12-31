@@ -1,8 +1,8 @@
 {
   "componentId": "progress-indicator",
   "contractSource": "derived",
-  "digest": "sha256:9f941991c2eae6baba4941e0fd4eb9255a5ed12246b914dc7c20a00ff69e1313",
-  "entryDigest": "sha256:19a277608f8a76385562b9251eaf9340bfd457d182d03f431daca4a3a93c4283",
+  "digest": "sha256:2b55f341a76fa6a17dc30f71a567ad73f4c37ebbb2e4f239bf898266e6799eb5",
+  "entryDigest": "sha256:f0d49df4c65631c44ce1b18587d0cf8cf0ab6a3085bdabd49590f0d4611e03a9",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -26,10 +26,10 @@
                 "enum": [
                   "disabled",
                   "invalid",
-                  "incomplete",
                   "complete",
                   "current",
-                  "upcoming"
+                  "upcoming",
+                  "incomplete"
                 ]
               },
               "value": {
@@ -131,10 +131,10 @@
                 "enum": [
                   "disabled",
                   "complete",
-                  "incomplete",
                   "current",
                   "upcoming",
-                  "invalid"
+                  "invalid",
+                  "incomplete"
                 ]
               },
               "value": {
@@ -176,7 +176,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:4e95e371cd552a6effdcb23595c7f4f7a1f4c4296b89c4775811e9331ea788ca",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ProgressIndicatorProps",
@@ -268,7 +268,7 @@
         "declarationPath": "packages/components-svelte/dist/ProgressIndicator.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ProgressIndicatorProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -314,9 +314,9 @@
                   "disabled",
                   "invalid",
                   "complete",
-                  "incomplete",
                   "current",
-                  "upcoming"
+                  "upcoming",
+                  "incomplete"
                 ]
               },
               "value": {

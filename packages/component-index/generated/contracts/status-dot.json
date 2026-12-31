@@ -1,8 +1,8 @@
 {
   "componentId": "status-dot",
   "contractSource": "derived",
-  "digest": "sha256:512fa4dbea5bfa3791b1988e1d4a033feb46aec248ac461cbc1c36078edb80d1",
-  "entryDigest": "sha256:faaf683c0407c935036b9b635713837fa57a388884a0095cf53d896a6101a9c0",
+  "digest": "sha256:5f3d97abb2316377b332c3752af3a83f6313b8e2038b9cdae083b0739df96168",
+  "entryDigest": "sha256:b0f5e2852fad1af3067a97ba9f04414e0fef573876ef083e9741e7d9aa068308",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -173,7 +173,7 @@
         "declarationPath": "packages/components-svelte/dist/StatusDot.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StatusDotProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

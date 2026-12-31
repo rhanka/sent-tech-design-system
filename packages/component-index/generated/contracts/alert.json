@@ -1,8 +1,8 @@
 {
   "componentId": "alert",
   "contractSource": "derived",
-  "digest": "sha256:5f2cc85272d8555abf069f284085b2368a130b532a27de8354db6a1aa6589464",
-  "entryDigest": "sha256:ba5417dae63a9a527e6e34d3315e30e8ce54638c655f1663eeb2ac2738c3da06",
+  "digest": "sha256:49749904a0be195ecfb6d2d0c1d2e301d31d03ac878f7f1b10efe341ce74d83b",
+  "entryDigest": "sha256:1eb77d3b8968b4c7fdc4b5be178ce51247440b21aedf4919cfbe3f3661cff045",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -118,7 +118,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:4e95e371cd552a6effdcb23595c7f4f7a1f4c4296b89c4775811e9331ea788ca",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "AlertProps",
@@ -177,11 +177,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:6be7be6c680c95560ef5c3846a3fbfd4af00450d2e4e7d85433e8cca5d60f049",
+        "declarationDigest": "sha256:d4175fc5106877a7e65d6c4684ea972c0824bd823a30e96172710b7654dfbe97",
         "declarationPath": "packages/components-svelte/dist/Alert.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AlertProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],
