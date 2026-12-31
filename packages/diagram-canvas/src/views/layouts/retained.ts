@@ -29,7 +29,7 @@ function facing(box: Rect, other: Vec, opposite?: PortOccurrence, owner?: Rect):
 
 /** A manual bend is an interior point. Port stubs give the arrow its final
  * direction even if the other end crosses over to the opposite side. */
-function authoredRoute(a: Rect, b: Rect, { fromPort, toPort, bends }: NonNullable<Link["authored"]>) {
+export function authoredRoute(a: Rect, b: Rect, { fromPort, toPort, bends }: NonNullable<Link["authored"]>) {
   const start = fromPort ?? facing(a, bends?.[0] ?? centre(b), bends?.length ? undefined : toPort, b);
   const end = toPort ?? facing(b, bends?.at(-1) ?? centre(a), bends?.length ? undefined : fromPort, a);
   const from = portPoint(a, start), to = portPoint(b, end);

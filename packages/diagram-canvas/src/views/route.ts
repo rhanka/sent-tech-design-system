@@ -97,8 +97,8 @@ export function dock(points: readonly Vec[], rect: Rect, outline: "rect" | "elli
 }
 
 /** Middle of the longest segment that can hold a pill, for the routes a layout draws itself. */
-export function seatLabel(points: readonly Vec[], size: { readonly width: number; readonly height: number }): Rect {
-  let best = { score: -1, x: points[0]!.x, y: points[0]!.y };
+export function seatLabel(points: readonly Vec[], size: { readonly width: number; readonly height: number }, onConnector = false): Rect {
+  let best = { score: onConnector ? -Infinity : -1, x: points[0]!.x, y: points[0]!.y };
   for (let i = 1; i < points.length; i += 1) {
     const p = points[i - 1]!, q = points[i]!;
     const length = segmentDistance(q, p);

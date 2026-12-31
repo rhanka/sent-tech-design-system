@@ -46,6 +46,7 @@ function subject(card: Card): Subject {
   const id = own.entity ?? `entity:${card.id}`;
   const type = ELEMENT[card.type] ?? card.type;
   const document = own.document ?? {
+    typeDefinitions: {},
     entities: { [id]: { id, profile: "archimate@2", type, attributes: {
       name: { kind: "text", value: card.title }, ...(card.type === "choice" ? { operator: { kind: "enum", value: "or" } } : {}), ...(own.layer ? { layer: { kind: "enum", value: own.layer } } : {}),
     } } }, relations: {},
@@ -138,7 +139,7 @@ function leaf(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"]):
   };
 }
 
-function open(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"]): CardPlan {
+function open(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"], editable = false): CardPlan {
   const input = inputOf(card, box, s, false) as ReturnType<typeof inputOf> & { bandLayer?: string; columnCount?: number; columnRise?: number; layerLegend?: boolean; phoneInset?: boolean; foldSide?: "left" | "right" };
   const { width: w, height: h } = box;
   const paint = archimateLayerPaint(s.visual.layer);
@@ -150,7 +151,7 @@ function open(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"]):
   const fill = band ? band.fill : archimateToken("groupingFill", "#f8fafc");
   const shapes: Shape[] = nested ? parseShapes(sil.d) : [
     { tag: "rect", attrs: { width: w, height: h, fill, "fill-opacity": band ? 0.5 : 1, stroke: paint.border, "stroke-width": 1.5, "stroke-dasharray": "7 5" } },
-    { tag: "rect", attrs: { x: input.phoneInset ? laid.start : undefined, width: laid.tabWidth, height: laid.tabHeight, fill: band ? band.fill : archimateToken("groupingTabFill", "#e2e8f0"), stroke: paint.border, "stroke-width": 1.5 } },
+    { tag: "rect", attrs: { ...(editable && { "data-grouping-tab": "" }), x: input.phoneInset ? laid.start : undefined, width: laid.tabWidth, height: laid.tabHeight, fill: band ? band.fill : archimateToken("groupingTabFill", "#e2e8f0"), stroke: paint.border, "stroke-width": 1.5 } },
   ];
   const count = input.columnCount ?? 1;
   for (let i = 1; i < count; i += 1) shapes.push(path(`M${w * i / count} ${-(input.columnRise ?? 0)}V${h}`, { stroke: paint.border }));
@@ -205,16 +206,20 @@ function side(card: Card, box: Size, s: Subject, toggle: PlanContext["toggle"]):
   };
 }
 
-const specOf = (link: Link) => {
+const specOf = (link: Link, editable: boolean) => {
   if (link.authored?.relation?.profile === "archimate@2") return archimateRelationOf(link.authored.relation)!;
   const own = (link as Link & { spec?: unknown }).spec;
   if (own !== undefined) return own as NonNullable<ReturnType<typeof archimateRelationOf>>;
-  const type = RELATION[link.type] ?? link.type;
-  const attributes = type === "access" ? { accessMode: { kind: "enum", value: "write" } } : link.type === "creates" ? { directed: { kind: "boolean", value: true } } : {};
+  // A generic link has typed source and target roles. Its closest ArchiMate
+  // equivalent is a directed association. A real association keeps its spec.
+  const genericLink = editable && link.type === "link" && link.authored?.relation?.profile === "generic@2";
+  const type = genericLink ? "association" : RELATION[link.type] ?? link.type;
+  const attributes = type === "access" ? { accessMode: { kind: "enum", value: "write" } }
+    : genericLink || link.type === "creates" ? { directed: { kind: "boolean", value: true } } : {};
   return archimateRelationOf({ id: link.id, profile: "archimate@2", type, endpoints: [], attributes } as never) ?? archimateRelationOf({ id: link.id, profile: "archimate@2", type: "association", endpoints: [], attributes: {} } as never)!;
 };
 
-export function archimate(labels: ReturnType<typeof import("../labels.js").viewLabels>): NotationAdapter {
+export function archimate(labels: ReturnType<typeof import("../labels.js").viewLabels>, editable = false): NotationAdapter {
   const named = (card: Card): Card => card.authored && !card.kicker && !isJunction(card)
     ? { ...card, kicker: labels.element(card.type) ?? labels.archimateElementTypes?.[card.type] } : card.rows || card.pins?.document || card.pins?.dated ? card :
     { ...card, kicker: labels.element(ELEMENT[card.type] ?? card.type) ?? card.kicker };
@@ -249,7 +254,7 @@ export function archimate(labels: ReturnType<typeof import("../labels.js").viewL
     // A grouping without children is still a frame. It has no toggle.
     if (card.container !== true) return s.visual.grouping ? open(card, box, s, undefined) : leaf(card, box, s, undefined);
     if (toggle?.collapsed === true) return leaf(card, box, s, toggle);
-    return headerSide === "left" ? side(card, box, s, toggle) : open(card, box, s, toggle);
+    return headerSide === "left" ? side(card, box, s, toggle) : open(card, box, s, toggle, editable);
   },
   arrows(links) {
     const standard = links.filter(({ link }) => link.ends || link.classRelation);
@@ -258,7 +263,7 @@ export function archimate(labels: ReturnType<typeof import("../labels.js").viewL
       ? { ...plainStyle(link), width: 2, head: 3.5, radius: 9 } : plainStyle(link));
     if (!archimate.length) return standardPlans;
     if (!standard.length && archimate.every(({ heads }) => heads === "none")) return drawArrows(archimate, () => ({ stroke: LINK_STROKE, width: 2, radius: 9 }));
-    const edges = archimate.map(({ link, points }) => ({ occurrence: link.id, points, spec: specOf(link), radius: 9, ink: LINK_STROKE }));
+    const edges = archimate.map(({ link, points }) => ({ occurrence: link.id, points, spec: specOf(link, editable), radius: 9, ink: LINK_STROKE }));
     const shafts = renderArchimateShaftsByOccurrence(edges as never, undefined);
     const plans = new Map<string, ArrowPlan>(links.map(({ link }) => [link.id,
       standardPlans.get(link.id) ?? { shaft: parseShapes(shafts.get(link.id) ?? ""), heads: [] }]));

@@ -1,7 +1,7 @@
 // Tree. Containment drawn as levels: the parent sits above the middle of its children, one trunk per
 // family. Nothing contains anything here, so no card has a toggle.
 import { DIAGRAM_SCENE_SPACING as spacing } from "../../layout/spacing.generated.js";
-import type { Card, Layout, Link, Rect, Vec } from "../model.js";
+import type { Card, Graph, Layout, Link, Rect, Vec } from "../model.js";
 import { extent } from "./tools.js";
 
 const LEVEL = spacing.gapMinBlock, SIBLING = 2 * spacing.containerPadding, COUSIN = spacing.gapBase;
@@ -45,5 +45,31 @@ export const tree: Layout = {
       routes.set(link.id, Math.abs(x0 - x1) < 1 ? [{ x: x0, y: a.y + a.height }, { x: x1, y: b.y }] : [{ x: x0, y: a.y + a.height }, { x: x0, y: bus }, { x: x1, y: bus }, { x: x1, y: b.y }]);
     }
     return { boxes, guides: [], routes, plain: new Set(graph.links.map((link) => link.id)) };
+  },
+};
+
+/** Use containment first, then a spanning forest of the remaining graph.
+ * Cross-links keep their identity and are routed alongside the branches. */
+function branches(graph: Graph): Link[] {
+  const parents = new Map<string, string>();
+  return graph.links.filter(link => {
+    if (parents.has(link.to)) return false;
+    for (let at: string | undefined = link.from; at !== undefined; at = parents.get(at)) {
+      if (at === link.to) return false;
+    }
+    parents.set(link.to, link.from);
+    return true;
+  });
+}
+
+export const retainedTree: Layout = {
+  prepare(graph) {
+    const flat = tree.prepare!(graph);
+    const existing = new Set(graph.links.map(link => JSON.stringify([link.from, link.to])));
+    const containment = flat.links.filter(link => !existing.has(JSON.stringify([link.from, link.to])));
+    return { ...flat, links: [...containment, ...graph.links] };
+  },
+  place(input) {
+    return tree.place({ ...input, graph: { ...input.graph, links: branches(input.graph) } });
   },
 };

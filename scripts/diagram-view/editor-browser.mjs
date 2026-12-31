@@ -129,6 +129,21 @@ async function replay(page, ctx, lang, theme, width, expected) {
         await page.waitForSelector(panel);
         assert(chunks.editor.every(f => requests.includes(f)), "missing lazy chunks");
         break;
+      case "disabled-layout": {
+        const option = page.locator(field("layout") + ' option[value="' + step.layout + '"]');
+        assert(await option.evaluate(el => el.disabled), "unavailable layout is disabled");
+        assert.match(await option.textContent(), lang === "fr" ? /Dates requises/ : /Dates required/);
+        break;
+      }
+      case "notation":
+        await page.selectOption(field("notation"), step.action.notation);
+        break;
+      case "layout":
+        await page.selectOption(field("layout"), step.action.layout);
+        break;
+      case "nudge":
+        await page.press(card(step.id), "Shift+" + step.key);
+        break;
       case "add":
         await click(action("add"));
         await page.fill(field("search"), lang === "fr" ? "carte" : "card");
@@ -195,6 +210,7 @@ async function replay(page, ctx, lang, theme, width, expected) {
     assert.deepEqual(frame.names, ref.names, key + " names");
     assert.deepEqual(frame.ids.slice().sort(), ref.visible.slice().sort(), key + " visible");
     if (step.step === "connect") assert.equal(frame.focus, step.to, key + " target focus");
+    if (step.step === "layout" || step.step === "notation") assert.equal(frame.focus, step.step, key + " selector focus");
     if (step.step !== "reopen") assert.equal(frame.writes, ref.writes, key + " writes");
     if (step.step === "edit" || step.step === "reopen") {
       const previous = frames.at(-1);
@@ -212,9 +228,11 @@ async function replay(page, ctx, lang, theme, width, expected) {
     frames.push(frame);
     await reachable(page);
     if (["open", "edit", "fold", "undo", "reopen"].includes(step.step)) await shot(page, "trace", step.step);
+    if (step.step === "disabled-layout") await shot(page, "trace", "disabled-" + step.layout);
+    if (step.step === "notation") await shot(page, "trace", step.action.notation);
   }
   writeFileSync(resolve(out, name, [width, lang, theme, "frames.json"].join("-")), JSON.stringify(frames));
-  console.log(name, lang, theme, width, "12 states, journal, drawing, camera and focus");
+  console.log(name, lang, theme, width, frames.length, "states, journal, drawing, camera and focus");
 }
 
 export async function editorBrowser(name, out, filter = "") {
@@ -226,7 +244,7 @@ export async function editorBrowser(name, out, filter = "") {
   mkdirSync(captures, { recursive: true });
   try {
     const widths = process.env.EDITOR_WIDTH ? [Number(process.env.EDITOR_WIDTH)] : [1440, 1024, 390, 320];
-    const cases = filter === "smoke" ? [[1440, "en", "light"]] : widths.flatMap(width =>
+    const cases = filter === "editor-smoke" ? [[1440, "en", "light"]] : widths.flatMap(width =>
       ["en", "fr"].flatMap(lang => ["light", "dark"].map(theme => [width, lang, theme])));
     for (const [width, lang, theme] of cases) {
       const page = await browser.newPage({ hasTouch: width < 600, viewport: { width, height: width === 1440 ? 900 : 844 } });
@@ -237,6 +255,7 @@ export async function editorBrowser(name, out, filter = "") {
         errors.push(m.text()); console.error(m.text().slice(0, 500)); } });
       page.on("request", r => requests.push(new URL(r.url()).pathname.split("/").at(-1)));
       const shot = async (page, example, step) => {
+        if (process.env.EDITOR_NO_SCREENSHOTS) return;
         await page.mouse.move(0, 0);
         await idle(page);
         await page.screenshot({ path: resolve(captures, [name, width, lang, theme, example, step].join("-") + ".png"),
@@ -245,9 +264,11 @@ export async function editorBrowser(name, out, filter = "") {
       const context = { name, out, chunks, trace, url, requests, shot };
       try {
         await replay(page, context, lang, theme, width, frames[lang]);
-        await examples(page, context, lang, theme, width);
-        if (width === 1440 && theme === "light") await lifecycle(page, context, lang);
-        if (width === 390 && theme === "dark") await touch(page, context, lang);
+        if (filter !== "editor-trace") {
+          await examples(page, context, lang, theme, width);
+          if (width === 1440 && theme === "light") await lifecycle(page, context, lang);
+          if (width === 390 && theme === "dark") await touch(page, context, lang);
+        }
         assert.deepEqual(errors, []);
       } catch (error) {
         console.error(name, width, lang, await page.locator("body").innerText().then(t => t.slice(0, 420)));

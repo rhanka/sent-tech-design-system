@@ -9,10 +9,10 @@ import type { EditorExitReason, ViewEditingCapability, ViewSnapshot } from "../e
 import type { EditorTools, ToolPanel, EditorSurface } from "../editor/tools.js";
 import { ViewLimitError, viewLimits } from "./limits.js";
 import { readBpmn, type BpmnFile } from "./io/bpmn.js";
-import { imported } from "./layouts/imported.js";
+import { imported, retainedFile } from "./layouts/imported.js";
 import { sequence } from "./layouts/sequence.js";
 import { classes } from "./layouts/classes.js";
-import { tree } from "./layouts/tree.js";
+import { retainedTree, tree } from "./layouts/tree.js";
 import { timeline } from "./layouts/timeline.js";
 import { erd } from "./layouts/grid.js";
 import { workflow } from "./layouts/workflow.js";
@@ -47,7 +47,11 @@ export interface DiagramViewProps extends Omit<ViewOptions, "title" | "container
 /** Cheap eligibility check before a host offers Edit or calls its loader.
  * Only retained, occurrence-bound sources can be handed off. No editor import. */
 export function editingFor({ scene, editing, layout, notation }: DiagramViewProps) {
-  if (editing?.enabled && matchesView(scene, editing.binding, layout, notation)) return editing;
+  if (editing?.enabled && !("settings" in editing.binding.project)) {
+    const initial = editing.binding.profile === "archimate@2" ? "archimate" : "atlas";
+    if (layout && layout !== "architecture" || notation && notation !== initial) return;
+  }
+  if (editing?.enabled && matchesView(scene, editing.binding)) return editing;
 }
 
 export function isBpmnView(scene: DiagramViewProps["scene"], notation?: ViewOptions["notation"]) {
@@ -55,23 +59,22 @@ export function isBpmnView(scene: DiagramViewProps["scene"], notation?: ViewOpti
     ("document" in scene && scene.document.profileRefs.some(profile => profile.startsWith("bpmn@")));
 }
 
-export function matchesView(scene: DiagramViewProps["scene"], b: import("../editor/controller.js").ViewBinding,
-  layout?: LayoutId, notation?: ViewOptions["notation"]) {
+export function matchesView(scene: DiagramViewProps["scene"], b: import("../editor/controller.js").ViewBinding) {
   if (typeof scene === "string" || "positions" in scene || !("document" in scene) || !scene.view || !scene.authored) return false;
   const p = b.project, v = scene.view;
-  const expected = b.profile === "generic@2" ? "atlas" : b.profile === "archimate@2" ? "archimate" : undefined;
-  if (!expected || (notation && notation !== expected) || (layout && layout !== "architecture") ||
+  if ((b.profile !== "generic@2" && b.profile !== "archimate@2") ||
       p.profile !== b.profile || p.document.profileRefs.length !== 1 || p.document.profileRefs[0] !== b.profile ||
       p.projectId !== b.projectId || b.documentId !== p.document.documentId || v.semanticDocumentId !== b.documentId ||
       p.document !== scene.document || b.activeViewId !== v.viewId || p.views[v.viewId] !== v ||
       scene.authored.placement !== p.placements[v.viewId] ||
       scene.authored.presentation !== (p.presentations[v.viewId] ?? v.presentation.diagram) ||
       (b.coverage !== "complete" && b.coverage !== "local-only") ||
-      !b.allowedActions.some(a => ["move", "fold", "remove", "undo", "redo"].includes(a) ||
+      !b.allowedActions.some(a => ["move", "fold", "remove", "undo", "redo", "set-layout", "set-notation"].includes(a) ||
         (b.coverage === "complete" && ["add", "connect", "edit-label", "retype"].includes(a)))) return false;
   if ("settings" in p) {
     const settings = p.settings[v.viewId];
-    if (settings?.layout !== "architecture" || settings.notation !== expected) return false;
+    const choice = scene.authored.choice;
+    if (!settings || (choice && (choice.layout !== settings.layout || choice.notation !== settings.notation))) return false;
   }
   for (const link of Object.values(v.relationOccurrences)) {
     if (!p.document.relations[link.relation] || link.endpoints.some(end => end.semanticTarget ||
@@ -126,18 +129,19 @@ function importInfo(file: BpmnFile, labels: ReturnType<typeof viewLabels>) {
   return { file, ...(chooser && { chooser }), ...(text && { notes: { summary: labels.importNotes, text } }) };
 }
 
-function drawing(source: ViewSource, options: ViewOptions, selected?: string | null, summary = false, fit = true): ViewPlan {
-  const { graph, selected: notation, labels, file, opening, id, finish, stack } = prepareView(source, options);
+export function drawing(source: ViewSource, options: ViewOptions, selected?: string | null, summary = false, fit = true, editing = false): ViewPlan {
+  const { graph, selected: notation, labels, file, opening, id, finish, stack, choice, editable } = prepareView(source, options, editing);
   if (summary) {
     const subtitle = labels.members(graph.cards.filter(c => !c.junctionFor).length) + " · " + labels.links(graph.links.length);
     return drawing({ cards: [{ id: "summary", type: "node", title: options.title, subtitle }], links: [] },
       // A folded summary is a count, so it has no BPMN task symbol.
       { ...options, layout: "architecture", notation: notation === "bpmn" ? "simple" : notation, collapsed: [] });
   }
-  const adapter = stack ? stackedAtlas(graph, stack) : notation === "bpmn" ? createBpmn(options.bpmn, labels.openCall)
-    : notation === "archimate" ? archimate(labels) : notation === "simple" ? simple : atlas;
+  const adapter = stack ? stackedAtlas(graph, stack) : notation === "bpmn" ? createBpmn(options.bpmn, labels.openCall, editable)
+    : notation === "archimate" ? archimate(labels, editable) : notation === "simple" ? simple : atlas;
   const layout = options.portraitLayout ??
-    (stack ? steps : id === "file" ? imported(file!.positions, opening) : id === "timeline" ? timeline(labels) : layouts[id]);
+    (stack ? steps : id === "file" ? file ? imported(file.positions, opening) : retainedFile(!options.collapsed?.length)
+      : id === "timeline" ? timeline(labels, editable && !!choice) : id === "tree" && editable && choice ? retainedTree : layouts[id]);
   const plan = finish(adapter, layout, fit);
   // Give the live drawing a navigable group instead of an atomic image.
   // Attachment cards remain passive. The export keeps its original semantics.
@@ -300,13 +304,16 @@ export class DiagramViewHost {
         : "positions" in props.scene && index !== undefined ? readBpmn(props.scene.xml, index) : props.scene);
       const collapsed = editor?.collapsed ?? props.collapsed ?? (same && props.scene !== this.echo ? this.folds : undefined)
         ?? ("closed" in source ? source.closed : undefined) ?? [];
-      const options = { ...props, containerWidth: this.containerWidth, title, collapsed, ...(placement && { layout: placement }) };
+      const choice = "document" in source && source.authored?.choice;
+      const options = { ...props, containerWidth: this.containerWidth, title, collapsed,
+        ...(placement && { layout: placement }),
+        ...((editor || capability || this.savedFor(props)) && choice && { layout: choice.layout, notation: choice.notation }) };
       const selected = editor ? editor.selection : props.selected === undefined && same ? this.selected : props.selected;
       const retained = "document" in source && source.authored;
       const summary = editor?.summary ?? (same && props.scene !== this.echo ? this.summary : !!retained && !!retained.summary);
       const drawingSource = retained && !!retained.summary !== summary
         ? { ...source, authored: { ...retained, summary } } : source;
-      let plan = drawing(drawingSource, options, selected, summary && !retained, this.scale === undefined);
+      let plan = drawing(drawingSource, options, selected, summary && !retained, this.scale === undefined, !!(editor || capability));
       if (editor?.preview && this.current?.plan) {
         const { width, height, root } = this.current.plan;
         plan = { ...plan, width, height, root: { ...plan.root, attrs: root.attrs } };

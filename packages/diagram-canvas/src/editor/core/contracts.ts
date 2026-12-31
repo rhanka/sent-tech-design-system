@@ -52,6 +52,8 @@ export const EDITOR_ACTIONS = [
   "connect",
   "move",
   "fold",
+  "set-layout",
+  "set-notation",
   "edit-label",
   "retype",
   "remove",

@@ -3,7 +3,7 @@ import type { OccurrenceRef, Point, ProfileId, ViewRef } from "@sentropic/diagra
 import type { ViewPlan } from "../views/index.js";
 import { viewParts, visibleFocus, worldPoint } from "./scene/view-parts.js";
 export { viewportFor, type SurfaceMetrics, type ViewPart } from "./scene/view-parts.js";
-import { isBpmnView, matchesView, sourceForView, type DiagramViewProps } from "../views/host.js";
+import { drawing, isBpmnView, matchesView, sourceForView, type DiagramViewProps } from "../views/host.js";
 import { bpmnReadOnly } from "../views/labels.js";
 import {
   EDITOR_ACTIONS, checkPackProfile, type EditorAction, type EditorAttachInput, type EditorDecision,
@@ -20,6 +20,7 @@ import { r7Pack } from "./packs/r7/index.js";
 import { localizedName, reason, refuse, Refusal } from "./messages.js";
 import { context, execute, kinds, permission, targets, type ViewAction } from "./actions.js";
 import { openTools } from "./tools.js";
+import { choices } from "./view-choices.js";
 export type { ToolPanel } from "./tools.js";
 export type { EditorExitReason };
 export type { ViewAction };
@@ -89,12 +90,13 @@ export class ViewController {
   private binding: ViewBinding;
   private boundDigest: string;
   private viewport: EditorViewportState;
+  private visibleBoxes: ViewPlan["facts"]["boxes"] | undefined;
   private locale: string | undefined;
   private transient: readonly OccurrenceRef[] | undefined;
   private transientSummary: boolean | undefined;
   private readonly viewId: ViewRef;
   private connection: { type: string; from: OccurrenceRef; pointerId?: number | undefined } | undefined;
-  private moving: { ids: readonly OccurrenceRef[]; start: Point; pointerId: number } | undefined;
+  private moving: { ids: readonly OccurrenceRef[]; start: Point; pointerId: number; boxes: ReturnType<ViewController["computedBoxes"]> } | undefined;
 
   private constructor(private readonly input: ViewAttachInput, private raw: string | null, private journal: JournalV2) {
     this.binding = input.binding;
@@ -211,9 +213,12 @@ export class ViewController {
     let claimed: readonly string[] | undefined;
     try {
       this.guard(action);
-      const { project, affected } = run();
+      const { project: candidate, affected } = run();
+      if (editorDigest(candidate) === editorDigest(this.project)) refuse("unchanged");
+      const state = candidate.settings[this.viewId]!;
+      const project = action === "undo" || action === "redo" || state.editorRendering ? candidate
+        : { ...candidate, settings: { ...candidate.settings, [this.viewId]: { ...state, editorRendering: true as const } } };
       validate(project, this.viewId, this.input.pack);
-      if (editorDigest(project) === editorDigest(this.project)) refuse("unchanged");
       if (this.binding.coverage === "local-only") {
         const next = projectHead(project, this.head.sequence + 1, this.input.pack.version);
         const before = this.head;
@@ -233,6 +238,7 @@ export class ViewController {
         this.transient = this.transientSummary = undefined;
       }
       const receipt = this.journal.audit.at(-1)!.receipt;
+      this.visibleBoxes = undefined;
       this.cancelGesture();
       this.notify();
       return { status: "accepted", receipt: { ...receipt } };
@@ -276,8 +282,32 @@ export class ViewController {
   }
 
   perform(action: ViewAction): EditorDecision {
-    return this.commit(permission(action), action, () => execute(this.project, this.viewId, this.input.pack,
-      this.binding.actor, this.head.sequence + 1, action));
+    return this.commit(permission(action), action, () => {
+      const result = execute(this.project, this.viewId, this.input.pack, this.binding.actor, this.head.sequence + 1, action,
+        action.kind === "move" ? this.moving?.boxes ?? this.computedBoxes() : undefined);
+      if (action.kind === "set-layout" || action.kind === "set-notation") this.drawProject(result.project);
+      return result;
+    });
+  }
+
+  viewChoices() { return choices(this.project, this.viewId, this.locale); }
+
+  private drawProject(project: EditorProjectV2, expanded = false) {
+    const source = sourceForView(project, this.viewId);
+    return drawing({ ...source, authored: { ...source.authored, summary: !expanded && this.summary } },
+      { title: "", prefix: "placement-", collapsed: expanded ? [] : this.collapsed,
+        containerWidth: this.viewport.width || undefined, ...(this.locale && { locale: this.locale }) },
+      undefined, false, true, true);
+  }
+
+  updateDrawing(plan: ViewPlan) { this.visibleBoxes = plan.facts.boxes; }
+
+  private computedBoxes() {
+    if (this.project.settings[this.viewId]!.layout === "architecture") return;
+    const visible = this.visibleBoxes ?? this.drawProject(this.project).facts.boxes;
+    // Use the expanded plan only for descendants missing from the live drawing.
+    const hidden = this.collapsed.length || this.summary ? this.drawProject(this.project, true).facts.boxes : [];
+    return new Map([...hidden, ...visible].map(box => [box.id, box.rect]));
   }
 
   nudge(id: OccurrenceRef, key: "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown") {
@@ -343,7 +373,7 @@ export class ViewController {
       this.guard("move");
       if (this.moving || this.connection) refuse("busy-gesture");
       if (!ids.length || ids.some(id => !this.project.views[this.viewId]!.entityOccurrences[id])) refuse("missing");
-      this.moving = { ids: [...ids], pointerId, start: this.toWorld(point) };
+      this.moving = { ids: [...ids], pointerId, start: this.toWorld(point), boxes: this.computedBoxes() };
       return { status: "started" } as const;
     } catch (error) { return this.failure(error); }
   }
@@ -363,7 +393,8 @@ export class ViewController {
     try {
       this.guard("move");
       const action = this.moveRequest(pointerId, point);
-      const { project } = execute(this.project, this.viewId, this.input.pack, this.binding.actor, this.head.sequence + 1, action);
+      const { project } = execute(this.project, this.viewId, this.input.pack, this.binding.actor, this.head.sequence + 1,
+        action, this.moving?.boxes);
       // execute checks each translated coordinate. The full retained-state
       // and pack checks run on release, never on every pointer sample.
       return { status: "preview" as const, scene: { ...sourceForView(cloneEditorValue(project), this.viewId), closed: this.collapsed } };

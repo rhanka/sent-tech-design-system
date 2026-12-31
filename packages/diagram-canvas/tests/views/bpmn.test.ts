@@ -2,6 +2,7 @@ import { DIAGRAM_SCENE_SPACING } from "../../src/layout/spacing.generated.js";
 import { expect, it } from "vitest";
 import { planView, readBpmn, serializeView, type Graph, type Shape } from "../../src/views/index.js";
 import { bpmnFixtures, files, viewFixtures } from "../../src/views/fixtures/index.js";
+import { DiagramViewHost } from "../../src/views/host.js";
 
 const flat = (s: Shape): Shape[] => [s, ...(s.children ?? []).flatMap(flat)];
 const base = { title: "Diagram", prefix: "a-", notation: "bpmn", layout: "workflow" } as const;
@@ -253,6 +254,20 @@ it("can arrange a process with no DI without offering unavailable file positions
   const plan = await planView(file, { title: "Test", prefix: "one-" });
   expect(plan.facts.boxes.map(b => b.id)).toEqual(["one"]);
   expect(plan.commands).toEqual([]);
+});
+
+it.each([
+  ["atlas", true], ["atlas", false], ["bpmn", false],
+] as const)("falls back to Workflow for a file viewed in %s with DI=%s", async (notation, positioned) => {
+  const xml = positioned ? files.commande : '<definitions><task id="one" name="First"/></definitions>';
+  const scene = await readBpmn(xml);
+  const requested = { ...base, notation, layout: "file" } as const;
+  const workflow = { ...base, notation };
+  expect(await planView(scene, requested)).toEqual(await planView(scene, workflow));
+  const host = new DiagramViewHost(() => {});
+  expect(host.render({ ...requested, scene }).plan).toEqual(host.render({ ...workflow, scene }).plan);
+  expect(host.render({ title: base.title, prefix: base.prefix, scene, notation }).plan)
+    .toEqual(host.render({ ...workflow, scene }).plan);
 });
 
 it("keeps workflow labels clear of shared edges, including links between folded rows", async () => {
