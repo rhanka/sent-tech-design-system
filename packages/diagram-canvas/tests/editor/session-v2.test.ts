@@ -31,7 +31,7 @@ describe("DiagramView session", () => {
     expect(storage.reads).toBe(0);
   });
 
-  it("explains why BPMN is read-only before opening a session or accessing storage", async () => {
+  it("refuses to open a BPMN drawing without its matching project and view", async () => {
     const { project } = twoViews();
     const { scene, binding, open, storage } = setup(project);
     const editing = { enabled: true, binding, load: vi.fn() };
@@ -42,8 +42,9 @@ describe("DiagramView session", () => {
       expect(frame.edit).toBeUndefined();
       expect(frame.notice).toMatch(/BPMN.*lecture seule/);
       const onError = vi.fn();
-      await expect(open({ scene: input, locale: "fr", onError })).rejects.toMatchObject({ code: "bpmn", message: frame.notice });
-      expect(onError).toHaveBeenCalledWith(expect.objectContaining({ code: "bpmn", message: frame.notice }));
+      const refusal = { code: "source", message: "Ouvrez le projet et la vue correspondants pour modifier ce dessin." };
+      await expect(open({ scene: input, locale: "fr", onError })).rejects.toMatchObject(refusal);
+      expect(onError).toHaveBeenCalledExactlyOnceWith(expect.objectContaining(refusal));
     }
     expect(host.render({ prefix: "test", scene, notation: "bpmn", editing }).notice).toMatch(/BPMN.*read-only/);
     expect(() => bundle("bpmn@1")).toThrow(/BPMN.*read-only/);

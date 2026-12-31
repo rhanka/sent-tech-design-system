@@ -97,7 +97,7 @@ it("resizes an activity with its boundary event and both authored links", async 
   const project = bpmnEditorProject(await createBpmnProject(await readBpmn(xml)));
   const session = await setup(project).open();
   expect((await writeBpmn(session.snapshot().project)).xml).toBe(xml);
-  const drawing = Object.values(project.bpmnViews)[0]!;
+  const drawing = Object.values(project.bpmnViews!)[0]!;
   const id = new Map(drawing.placements).get("a")!;
   expect(session.perform({ kind: "resize", id, edge: "se", delta: { x: 40 * BPMN_FILE_SCALE, y: 20 * BPMN_FILE_SCALE },
     fixedRatio: false })).toMatchObject({ status: "accepted" });
