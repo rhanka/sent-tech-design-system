@@ -64,6 +64,8 @@ export interface RelationRoleDeclaration {
   readonly targets: readonly EndpointTargetKind[];
   /** When present, the only entity types this role accepts. Absent = any declared type. */
   readonly entityTypes?: readonly string[];
+  /** When present, the only relation types this role accepts. */
+  readonly relationTypes?: readonly string[];
 }
 
 /**
@@ -429,6 +431,15 @@ export function validateProfile(
               message: `role accepts entity type ${entityType}, which the profile does not declare`,
             }),
           );
+        }
+      }
+      for (const relationType of role.relationTypes ?? []) {
+        if (relationTypeOf(profile, relationType) === undefined) {
+          diagnostics.push(diagnostic({
+            code: "unknown-relation-type",
+            path: `${path}.relationTypes.${type.id}.roles.${role.role}.relationTypes`,
+            message: `role accepts relation type ${relationType}, which the profile does not declare`,
+          }));
         }
       }
     }

@@ -50,7 +50,7 @@ export interface Relation {
   readonly profile: ProfileId;
   readonly type: string;
   /**
-   * Two or more typed endpoints. A hyperrelation (`generic@1`'s `association`,
+   * Typed endpoints according to the declared roles. A hyperrelation (`generic@1`'s `association`,
    * 2..8 members) keeps ONE business id: a projection may turn it into a
    * junction node, and the id survives that projection (study invariant 4).
    */

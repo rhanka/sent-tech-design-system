@@ -45,6 +45,12 @@ export interface EntityOccurrence {
   readonly id: OccurrenceRef;
   readonly entity: EntityRef;
   readonly geometry: Geometry;
+  /** Authored label box in view coordinates. Absent uses the current placement. */
+  readonly labelBounds?: Geometry;
+  /** Orientation of the drawing, when specified by the notation. */
+  readonly orientation?: "horizontal" | "vertical";
+  /** Explicitly open (true) or closed (false). Absent uses the notation default. */
+  readonly expanded?: boolean;
   /** A visual group id, when this drawing sits in one. Visual grouping is NOT containment. */
   readonly group?: string;
   /** Explicit paint order. A field, never an array position. */
@@ -90,6 +96,8 @@ export interface RelationOccurrence {
   readonly endpoints: readonly RelationOccurrenceEndpoint[];
   /** A display label for this drawing of the relation. */
   readonly label?: string;
+  /** Authored label box in view coordinates. */
+  readonly labelBounds?: Geometry;
   /** Persisted route hints. An empty/absent list means "the renderer routes it". */
   readonly waypoints?: readonly Point[];
   /** Explicit stroke weight override. */

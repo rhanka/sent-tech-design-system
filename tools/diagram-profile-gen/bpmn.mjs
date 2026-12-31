@@ -1,4 +1,4 @@
-// Generate the read-only semantic profile from an unpacked bpmn-moddle 10.3.1.
+// Generate the semantic catalogue and build the editable profile from bpmn-moddle 10.3.1.
 // Usage: node tools/diagram-profile-gen/bpmn.mjs path/to/bpmn-moddle [--check]
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -48,6 +48,8 @@ const content = `/**
 ${readFileSync(join(root,"LICENSE"),"utf8").trim().split("\n").map(line => (" * " + line).trimEnd()).join("\n")}
  */
 import type { Profile } from "../../profile.js";
+import { createEditableBpmnProfile } from "../bpmn3.js";
+export { BPMN3_PROFILE_ID } from "../bpmn3.js";
 
 export const BPMN2_PROFILE_ID = "bpmn@2" as const;
 export const bpmn2Profile: Profile = {
@@ -58,6 +60,8 @@ ${types.map(t => "    " + JSON.stringify(declaration(t)) + ",").join("\n")}
   portTypes: [], relationTypes: [], constraints: [], limits: {},
   notes: ["Read-only semantic catalogue. DI, ownership, lexical values and extensions stay in the import document. No execution or migration."],
 };
+
+export const bpmn3Profile: Profile = /* @__PURE__ */ createEditableBpmnProfile(bpmn2Profile);
 `;
 const output = new URL("../../packages/diagram-core/src/profiles/generated/bpmn.ts", import.meta.url);
 if (process.argv.includes("--check")) {

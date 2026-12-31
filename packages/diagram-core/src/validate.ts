@@ -102,7 +102,7 @@ import {
   representativeOf,
 } from "./fold.js";
 import type { DiagramState } from "./state.js";
-import type { SummaryDefinition, ViewDocument } from "./view.js";
+import type { Geometry, SummaryDefinition, ViewDocument } from "./view.js";
 
 export interface ValidationOptions {
   readonly registry: ProfileRegistry;
@@ -683,6 +683,20 @@ function validateRelation(
           }),
         );
         return;
+      }
+    }
+
+    if (seenKind === "relation" && role.relationTypes !== undefined) {
+      const target = document.relations[endpoint.target] as Relation;
+      const targetType = relationBaseType(document, profile.profile, target);
+      if (!role.relationTypes.includes(targetType)) {
+        diagnostics.push(diagnostic({
+          code: "endpoint-target-not-allowed",
+          path: `${endpointPath}.target`,
+          message: `role ${endpoint.role} accepts relation types ${role.relationTypes.join(", ")}; ${target.id} is ${target.type}`,
+          refs: [target.id],
+          details: { seenType: target.type, allowed: role.relationTypes.join(",") },
+        }));
       }
     }
 
@@ -2053,6 +2067,17 @@ function validateDocumentCore(
   return diagnostics;
 }
 
+function validateLabelBounds(value: Geometry | undefined, path: string): readonly Diagnostic[] {
+  if (value === undefined) return [];
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return [diagnostic({ code: "attribute-type-mismatch", path, message: "Expected a label box" })];
+  }
+  return finiteNumbers(
+    [["x", value.x], ["y", value.y], ["width", value.width], ["height", value.height]],
+    path,
+  );
+}
+
 function finiteNumbers(
   values: readonly (readonly [string, number])[],
   path: string,
@@ -2268,6 +2293,17 @@ export function validateView(
         `${path}.geometry`,
       ),
     );
+    diagnostics.push(...validateLabelBounds(occurrence.labelBounds, `${path}.labelBounds`));
+    if (occurrence.orientation !== undefined && occurrence.orientation !== "horizontal" && occurrence.orientation !== "vertical") {
+      diagnostics.push(diagnostic({
+        code: "enum-value-not-allowed", path: `${path}.orientation`, message: "Expected horizontal or vertical",
+      }));
+    }
+    if (occurrence.expanded !== undefined && typeof occurrence.expanded !== "boolean") {
+      diagnostics.push(diagnostic({
+        code: "attribute-type-mismatch", path: `${path}.expanded`, message: "Expected a boolean",
+      }));
+    }
     if (occurrence.group !== undefined && view.groups[occurrence.group] === undefined) {
       diagnostics.push(
         diagnostic({
@@ -2330,6 +2366,7 @@ export function validateView(
     const path = `relationOccurrences.${key}`;
     diagnostics.push(...keyMatchesId(key, occurrence.id, "occurrence", path));
     noteOccurrence(occurrence.id, path);
+    diagnostics.push(...validateLabelBounds(occurrence.labelBounds, `${path}.labelBounds`));
     const relationResolution = resolveReference(document, occurrence.relation, "relation", `${path}.relation`);
     diagnostics.push(...relationResolution);
     const relation = relationResolution.length === 0 ? (document.relations[occurrence.relation] as Relation) : undefined;

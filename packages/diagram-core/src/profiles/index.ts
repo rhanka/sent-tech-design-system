@@ -13,7 +13,7 @@ import { erdProfile } from "./erd.js";
 import { lineageProfile } from "./lineage.js";
 import { genericProfile } from "./generic.js";
 import { generic2Profile } from "./generic2.js";
-import { bpmn2Profile } from "./generated/bpmn.js";
+import { bpmn2Profile, bpmn3Profile } from "./generated/bpmn.js";
 import { processProfile } from "./process.js";
 import { stateProfile } from "./state.js";
 import { dataflowProfile } from "./dataflow.js";
@@ -73,6 +73,7 @@ export const m3ProfileRegistry: ProfileRegistry = /* @__PURE__ */ workerDefault(
   ...skeletonProfiles,
   generic2Profile,
   bpmn2Profile,
+  bpmn3Profile,
   archimate2Profile,
   uml2Profile,
   erdProfile,
@@ -89,6 +90,7 @@ export const allProfilesRegistry: ProfileRegistry = /* @__PURE__ */ createProfil
   ...skeletonProfiles,
   generic2Profile,
   bpmn2Profile,
+  bpmn3Profile,
   archimate2Profile,
   uml2Profile,
   erdProfile,
@@ -124,6 +126,7 @@ export const shippedExecutorBindings: ExecutorProfileBindings = /* @__PURE__ */ 
   ...skeletonProfiles,
   generic2Profile,
   bpmn2Profile,
+  bpmn3Profile,
   archimate2Profile,
   uml2Profile,
   erdProfile,
