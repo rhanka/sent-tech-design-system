@@ -24,7 +24,7 @@ export interface BpmnProject extends DiagramState {
   readonly bpmnViews: Readonly<Record<string, BpmnSavedView>>;
 }
 
-function bpmnAttachment(project: BpmnProject) {
+export function bpmnAttachment(project: BpmnProject) {
   return project.document.extensions.find(extension =>
     extension.namespace === BPMN_SOURCE_NAMESPACE && extension.schemaVersion === "1" && extension.scope.kind === "document");
 }

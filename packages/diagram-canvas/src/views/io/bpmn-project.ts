@@ -5,7 +5,7 @@ import {
   type AttributeSchema, type AttributeValue, type Entity, type Relation, type RelationEndpoint,
   type ScalarAttributeValue, type ScalarSchema, type EntityOccurrence, type RelationOccurrence,
 } from "@sentropic/diagram-core";
-import { BPMN_SOURCE_NAMESPACE, detachBpmnSource, type BpmnProject, type BpmnSavedView } from "../project.js";
+import { BPMN_SOURCE_NAMESPACE, bpmnAttachment, detachBpmnSource, type BpmnProject, type BpmnSavedView } from "../project.js";
 import { isBpmnModelElement, isBpmnModelNamespace, type BpmnElement } from "./bpmn-coverage.js";
 import { bpmnDrawingReader, readBpmn, type BpmnFile } from "./bpmn.js";
 
@@ -260,11 +260,14 @@ function semanticModel(file: BpmnFile) {
   for (const { id, type, endpoints, item } of pending.values()) documentRelations[id] = {
     id, profile: BPMN3_PROFILE_ID, type, endpoints, attributes: item ? attributes(item) : {},
   };
-  return { entities: documentEntities, relations: documentRelations, byKey };
+  return { entities: documentEntities, relations: documentRelations, byKey, items };
 }
 
-export function createBpmnProject(file: BpmnFile): BpmnProject {
+export function createBpmnProject(file: BpmnFile, sourceElements?: Map<string, BpmnElement>): BpmnProject {
   const semantic = semanticModel(file);
+  if (sourceElements) {
+    for (const item of semantic.items.values()) sourceElements.set(item.id, item.xml);
+  }
   const contentHash = hashContent(file.xml);
   const document = {
     ...createDocument({ documentId: documentRef("bpmn-" + contentHash.split(":")[1]), profileRefs: [BPMN3_PROFILE_ID] }),
@@ -325,12 +328,14 @@ export function createBpmnProject(file: BpmnFile): BpmnProject {
   return { ...createState(document, views), bpmnViews };
 }
 
-/** Return the untouched source, checking embedded and host-provided payloads alike. */
-export function saveBpmnSource(project: BpmnProject, options: { readonly source?: string; readonly locale?: string } = {}): string {
-  const { project: detached, source: embedded } = detachBpmnSource(project);
-  const attachment = detached.document.extensions.find(extension =>
-    extension.namespace === BPMN_SOURCE_NAMESPACE && extension.schemaVersion === "1" && extension.scope.kind === "document");
-  const source = options.source ?? embedded;
+export interface BpmnSourceOptions {
+  readonly source?: string;
+  readonly locale?: string;
+}
+
+export function checkedBpmnSource(project: BpmnProject, options: BpmnSourceOptions): string {
+  const attachment = bpmnAttachment(project);
+  const source = options.source ?? attachment?.source;
   const fr = languageOf(options.locale) === "fr";
   if (!attachment || source === undefined) throw new Error(fr
     ? "Le fichier BPMN original est manquant."
@@ -338,6 +343,14 @@ export function saveBpmnSource(project: BpmnProject, options: { readonly source?
   if (hashContent(source) !== attachment.contentHash) throw new Error(fr
     ? "La somme de contrôle du fichier BPMN original ne correspond pas."
     : "The original BPMN attachment checksum does not match.");
+  return source;
+}
+
+/** Return the untouched source, checking embedded and host-provided payloads alike. */
+export function saveBpmnSource(project: BpmnProject, options: BpmnSourceOptions = {}): string {
+  const source = checkedBpmnSource(project, options);
+  const detached = detachBpmnSource(project).project;
+  const fr = languageOf(options.locale) === "fr";
   if (serialiseState(detached) !== serialiseState(detachBpmnSource(createBpmnProject(readBpmn(source))).project)) throw new Error(fr
     ? "L’export BPMN prend en charge les projets intacts."
     : "BPMN export supports untouched projects.");

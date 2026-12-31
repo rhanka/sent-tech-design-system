@@ -38,3 +38,11 @@ export {
 export { assignment, batch, type Gesture, type ProposalOp, type Batch } from "./commands.js";
 export { palette, miniature, type Concept } from "./palette.js";
 export * from "./session.js";
+
+export type { BpmnWriteResult } from "../views/io/bpmn-write.js";
+export async function writeBpmn(
+  project: import("../views/project.js").BpmnProject,
+  options?: import("../views/io/bpmn-project.js").BpmnSourceOptions,
+) {
+  return (await import("../views/io/bpmn-write.js")).writeBpmn(project, options);
+}
