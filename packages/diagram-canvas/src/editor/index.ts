@@ -39,10 +39,13 @@ export { assignment, batch, type Gesture, type ProposalOp, type Batch } from "./
 export { palette, miniature, type Concept } from "./palette.js";
 export * from "./session.js";
 
-export type { BpmnWriteResult, BpmnWriteWarning } from "../views/io/bpmn-write.js";
+export type { BpmnWriteOptions, BpmnWriteResult, BpmnWriteWarning } from "../views/io/bpmn-write.js";
+export async function newBpmnProject() {
+  return (await import("../views/io/bpmn-write.js")).newBpmnProject();
+}
 export async function writeBpmn(
   project: import("../views/project.js").BpmnProject,
-  options?: import("../views/io/bpmn-project.js").BpmnSourceOptions,
+  options?: import("../views/io/bpmn-write.js").BpmnWriteOptions,
 ) {
   return (await import("../views/io/bpmn-write.js")).writeBpmn(project, options);
 }

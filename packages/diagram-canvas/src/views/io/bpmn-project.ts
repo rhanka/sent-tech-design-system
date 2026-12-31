@@ -268,8 +268,18 @@ function semanticModel(file: BpmnFile, elementIdentity: (index: number) => numbe
   return { entities: documentEntities, relations: documentRelations, byKey, items };
 }
 
-export function createBpmnProject(
+export function createBpmnProject(file: BpmnFile): BpmnProject {
+  return projectBpmn(file, {
+    namespace: BPMN_SOURCE_NAMESPACE, schemaVersion: "1", scope: { kind: "document" },
+    validation: "preserved-unvalidated", contentHash: hashContent(file.xml), source: file.xml,
+  });
+}
+
+/** A writer's comparison model keeps the verified attachment and document
+ * identity of the original, even when the staged XML has changed. */
+export function projectBpmn(
   file: BpmnFile,
+  attachment: NonNullable<ReturnType<typeof bpmnAttachment>>,
   sourceElements?: Map<string, BpmnElement>,
   elementIdentity: (index: number) => number = index => index,
   placementIdentity = (index: number) => occurrenceRef("di-" + elementIdentity(index)),
@@ -278,14 +288,10 @@ export function createBpmnProject(
   if (sourceElements) {
     for (const item of semantic.items.values()) sourceElements.set(item.id, item.xml);
   }
-  const contentHash = hashContent(file.xml);
   const document = {
-    ...createDocument({ documentId: documentRef("bpmn-" + contentHash.split(":")[1]), profileRefs: [BPMN3_PROFILE_ID] }),
+    ...createDocument({ documentId: documentRef("bpmn-" + attachment.contentHash.split(":")[1]), profileRefs: [BPMN3_PROFILE_ID] }),
     entities: semantic.entities, relations: semantic.relations,
-    extensions: [{
-      namespace: BPMN_SOURCE_NAMESPACE, schemaVersion: "1", scope: { kind: "document" as const },
-      validation: "preserved-unvalidated" as const, contentHash, source: file.xml,
-    }],
+    extensions: [attachment],
   };
   const bpmnViews: Record<string, BpmnSavedView> = {};
   const drawingAt = bpmnDrawingReader(file);

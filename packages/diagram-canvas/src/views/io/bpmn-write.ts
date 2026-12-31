@@ -5,9 +5,20 @@ import {
 import { languageOf } from "../../presentation/diagramSceneLabels.js";
 import type { Rect, Vec } from "../model.js";
 import { bpmnAttachment, type BpmnProject } from "../project.js";
-import { checkBpmnMetric, isBpmnModelElement, vocabulary, type BpmnElement } from "./bpmn-coverage.js";
-import { checkedBpmnSource, createBpmnProject, type BpmnSourceOptions } from "./bpmn-project.js";
-import { readBpmn, type BpmnFile } from "./bpmn.js";
+import { BPMN_FILE_SCALE, checkBpmnMetric, isBpmnModelElement, vocabulary, type BpmnElement, type BpmnOccurrence } from "./bpmn-coverage.js";
+import { checkedBpmnSource, createBpmnProject, projectBpmn, type BpmnSourceOptions } from "./bpmn-project.js";
+import { bpmnDrawingReader, readBpmn, type BpmnFile } from "./bpmn.js";
+import { drawing } from "../host.js";
+import { checkLimit } from "../limits.js";
+
+export interface BpmnWriteOptions extends BpmnSourceOptions {
+  /**
+   * Use "on-change" for a host's Save and "always" for an explicit
+   * Save Positions command. With "preserve" (the default), only
+   * positions supplied in the edited project are written.
+   */
+  readonly missingPositions?: "preserve" | "on-change" | "always";
+}
 
 export interface BpmnWriteResult {
   readonly xml: string;
@@ -278,6 +289,15 @@ const diNamespace = "http://www.omg.org/spec/BPMN/20100524/DI";
 const dcNamespace = "http://www.omg.org/spec/DD/20100524/DC";
 const pathNamespace = "http://www.omg.org/spec/DD/20100524/DI";
 
+function scopeAt(file: BpmnFile, node: BpmnElement | undefined) {
+  const namespaces = new Map<string, string>();
+  for (let at = node; at; at = at.parent === undefined ? undefined : file.elements[at.parent]) {
+    for (const [name, value] of Object.entries(at.attributes))
+      if (namespaceAttribute(name) && !namespaces.has(name)) namespaces.set(name, value);
+  }
+  return namespaces;
+}
+
 function bpmTypeIs(type: string, base: string): boolean {
   return type === base || !!catalogue.get(type)?.supertypes?.some(parent => bpmTypeIs(parent, base));
 }
@@ -419,14 +439,7 @@ function structureEdits(
     }
   }
 
-  function scope(node: BpmnElement | undefined) {
-    const namespaces = new Map<string, string>();
-    for (let at = node; at; at = parentOf(at)) {
-      for (const [name, value] of Object.entries(at.attributes))
-        if (namespaceAttribute(name) && !namespaces.has(name)) namespaces.set(name, value);
-    }
-    return namespaces;
-  }
+  const scope = (node: BpmnElement | undefined) => scopeAt(file, node);
 
   const targetNamespace = file.elements[0]?.attributes.targetNamespace;
   function localReference(value: string, node: BpmnElement) {
@@ -1428,6 +1441,252 @@ function hasStructuralChanges(before: BpmnProject, after: BpmnProject) {
     });
 }
 
+const modelNamespace = "http://www.omg.org/spec/BPMN/20100524/MODEL";
+
+/**
+ * I.Export, I.Prefix, I.RoundTrip, F.bpmn.Definitions.id, F.bpmn.Definitions.targetNamespace,
+ * F.bpmn.Definitions.exporter, F.bpmn.Definitions.rootElement, F.bpmn.Definitions.BPMNDiagram,
+ * F.bpmn.BaseElement.id, F.di.Diagram.id, F.di.DiagramElement.id,
+ * F.bpmndi.BPMNDiagram.BPMNPlane, F.bpmndi.BPMNPlane.bpmnElement.
+ */
+export function newBpmnProject(): BpmnProject {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="${modelNamespace}"
+  xmlns:bpmndi="${diNamespace}"
+  xmlns:dc="${dcNamespace}"
+  xmlns:di="${pathNamespace}"
+  id="Definitions_1" targetNamespace="urn:sentropic:design-system:bpmn" exporter="Sentropic Design System">
+  <bpmn:process id="Process_1"/>
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1"/>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
+`;
+  return createBpmnProject(readBpmn(xml));
+}
+
+function insertDrawingChildren(file: BpmnFile, parent: BpmnElement, item: string,
+  render: (indent: string, newline: string) => string, before?: BpmnElement): Replacement {
+  const { xml } = file;
+  const newline = xml.match(/\r\n|\n|\r/u)?.[0] ?? "\n";
+  const lineStart = (offset: number) => Math.max(xml.lastIndexOf("\n", offset - 1), xml.lastIndexOf("\r", offset - 1)) + 1;
+  const indentOf = (offset: number) => {
+    const lead = xml.slice(lineStart(offset), offset);
+    return /^[\t ]*$/u.test(lead) ? lead : undefined;
+  };
+  const tag = openingTag(xml, parent), outer = indentOf(parent.start);
+  const offset = before?.start ?? (tag.selfClosing ? tag.after - 2 : xml.lastIndexOf("</", parent.end - 1));
+  const leading = tag.selfClosing ? outer : indentOf(offset);
+  const indent = leading === undefined ? "" : before ? leading : (outer ?? leading) + "  ";
+  const children = render(indent, newline);
+  if (tag.selfClosing) return {
+    start: offset, end: tag.after, item, changesElements: true,
+    text: ">" + (indent ? newline + indent + children + newline + outer : children) + "</" + parent.name + ">",
+  };
+  return leading === undefined
+    ? { start: offset, end: offset, text: children, item, changesElements: true }
+    : { start: lineStart(offset), end: lineStart(offset),
+      text: indent + children + newline, item, changesElements: true };
+}
+
+/**
+ * Materialize just the missing DI. Layout comes from the opening view,
+ * including its automatic routing, before the camera applies a scale.
+ * I.RoundTrip, I.Prefix, V.ExactBoxes, V.ExactRoutes, V.PlaneCollision,
+ * F.bpmn.BaseElement.id, F.di.Diagram.id, F.di.DiagramElement.id,
+ * F.bpmn.Definitions.BPMNDiagram, F.bpmndi.BPMNDiagram.BPMNPlane, F.bpmndi.BPMNPlane.bpmnElement,
+ * F.bpmndi.BPMNShape.bpmnElement, F.bpmndi.BPMNShape.isExpanded, F.bpmndi.BPMNShape.isHorizontal,
+ * F.dc.Bounds.x, F.dc.Bounds.y, F.dc.Bounds.width, F.dc.Bounds.height,
+ * F.bpmndi.BPMNEdge.bpmnElement, F.di.Edge.waypoint, F.dc.Point.x, F.dc.Point.y.
+ */
+function addMissingDrawings(file: BpmnFile, options: BpmnWriteOptions, refuse: Refuse,
+  mode: { readonly planesOnly?: true; readonly opening?: BpmnFile } = {}) {
+  type Geometry = Pick<BpmnOccurrence, "bounds" | "waypoints"> & {
+    readonly orientation?: BpmnOccurrence["orientation"];
+    readonly expanded?: BpmnOccurrence["expanded"];
+  };
+  const edits: Replacement[] = [];
+  const root = file.elements[0]!;
+  const byKey = new Map<string, BpmnElement>();
+  const used = new Set<string>();
+  const assigned = new Map<BpmnElement, string>();
+  for (const element of file.elements) {
+    if (element.attributes.id && !byKey.has(element.attributes.id)) byKey.set(element.attributes.id, element);
+    for (const [name, value] of Object.entries(element.attributes)) {
+      if (stem(name).toLowerCase() === "id") used.add(value);
+    }
+  }
+  for (const [index, element] of file.elements.entries()) {
+    if (element.attributes.id || !isBpmnModelElement(element)) continue;
+    let key = "_anon_" + index;
+    while (byKey.has(key)) key += "_";
+    byKey.set(key, element);
+  }
+  const unique = (base: string) => {
+    let id = base;
+    for (let n = 2; used.has(id); n++) id = base + "_" + n;
+    used.add(id);
+    return id;
+  };
+  const identify = (element: BpmnElement, key: string) => {
+    const known = element.attributes.id || assigned.get(element);
+    if (known) return known;
+    const id = unique(key);
+    assigned.set(element, id);
+    edits.push(replaceAttribute(file.xml, element, "id", id, id));
+    return id;
+  };
+  function renderTag(context: ReadonlyMap<string, string>, name: string, namespace: string, values: Record<string, string>, body = "") {
+    const binding = [...context].find(([key, uri]) => key !== "xmlns" && uri === namespace)?.[0];
+    const base = namespace === diNamespace ? "bpmndi" : namespace === dcNamespace ? "dc" : "di";
+    let prefix = binding?.slice(6) ?? base;
+    if (!binding) for (let n = 2; context.has("xmlns:" + prefix); n++) prefix = base + "_" + n;
+    const qualified = prefix + ":" + name;
+    return "<" + qualified + attrs(binding ? values : { ["xmlns:" + prefix]: namespace, ...values }) +
+      (body ? ">" + body + "</" + qualified + ">" : "/>");
+  }
+  const diagBodies: ((indent: string, newline: string) => string)[] = [];
+  const replacements = new Map<number, Map<number, Geometry>>();
+  const additions = new Map<number, { semantic: string; geometry: Geometry }[]>();
+  const viewAt = bpmnDrawingReader(file);
+  const openingAt = mode.opening && mode.opening !== file ? bpmnDrawingReader(mode.opening) : viewAt;
+  let addedElements = 0;
+  for (const [index, diagram] of file.diagrams.entries()) {
+    const plane = diagram.planeElement === undefined ? undefined : file.elements[diagram.planeElement];
+    const subjectIndex = diagram.subjectElement;
+    if ((!plane && subjectIndex === undefined) || (plane && mode.planesOnly)) continue;
+    if (!plane && root.namespace && !root.attributes.targetNamespace)
+      refuse("definitions.targetNamespace", undefined, missingTargetNamespace);
+    const bindings = scopeAt(file, plane ?? root);
+    const render = (context: ReadonlyMap<string, string>, geometry: Geometry) => {
+      const positions = (coordinates: Record<string, number>) => Object.fromEntries(Object.entries(coordinates).map(([name, value]) => {
+        try { checkBpmnMetric(name, value); }
+        catch (error) { refuse("layout." + name, error); }
+        return [name, String(value)];
+      }));
+      return geometry.bounds ? [renderTag(context, "Bounds", dcNamespace, positions({ ...geometry.bounds }))] :
+        geometry.waypoints.map(point => renderTag(context, "waypoint", pathNamespace, positions({ ...point })));
+    };
+    const entries: ((indent: string, newline: string) => string)[] = [];
+    const changes = new Map<number, Geometry>();
+    const newPlaces: { semantic: string; geometry: Geometry }[] = [];
+    if (!mode.planesOnly) {
+      const view = viewAt(index);
+      const occurrence = new Map(diagram.occurrences.map(item => [item.key, item]));
+      const cards = view.graph.cards.filter(card => !view.positions.boxes.has(card.id) && (occurrence.has(card.id) || byKey.has(card.id)));
+      const links = [...view.graph.links, ...view.positions.drawingLinks]
+        .filter(link => !view.positions.routes.has(link.id) && (occurrence.has(link.id) || byKey.has(link.id)));
+      if (cards.length || links.length) {
+        const viewOptions = { title: "", prefix: "bpmn-save-", ...(options.locale && { locale: options.locale }) };
+        const opening = openingAt(index);
+        const layout = (opening.graph.cards.length === view.graph.cards.length && opening.graph.links.length === view.graph.links.length &&
+          opening.graph.cards.every((card, i) => card.id === view.graph.cards[i]?.id) &&
+          opening.graph.links.every((link, i) => link.id === view.graph.links[i]?.id)) ? opening : view;
+        const opened = drawing(layout, viewOptions).facts;
+        const boxes = new Map(opened.boxes.map(box => [box.id, box]));
+        const routes = new Map(opened.links.map(link => [link.id, link]));
+        // The opening view folds authored closed sub-processes. Only use the
+        // expanded view for missing children and links hidden by those folds.
+        if (view.closed.length && (cards.some(card => !boxes.has(card.id)) ||
+            links.some(link => routes.get(link.id)?.from !== link.from || routes.get(link.id)?.to !== link.to))) {
+          const unfolded = drawing(layout, { ...viewOptions, collapsed: [] }).facts;
+          for (const box of unfolded.boxes) if (!boxes.has(box.id)) boxes.set(box.id, box);
+          const ends = new Map(links.map(link => [link.id, link]));
+          for (const link of unfolded.links) {
+            const original = ends.get(link.id), kept = routes.get(link.id);
+            if (original && (kept?.from !== original.from || kept?.to !== original.to)) routes.set(link.id, link);
+          }
+        }
+        const closed = new Set(view.closed);
+        const toFile = (point: Vec) => ({ x: point.x / BPMN_FILE_SCALE, y: point.y / BPMN_FILE_SCALE });
+        function place(key: string, geometry: Geometry) {
+          const prior = occurrence.get(key);
+          if (prior) {
+            const node = file.elements[prior.element]!;
+            const label = childrenNamed(file, node, "BPMNLabel")[0];
+            const context = scopeAt(file, node);
+            const places = { ...geometry, waypoints: geometry.waypoints.slice(prior.waypoints.length) };
+            const children = render(context, places);
+            changes.set(prior.element, { ...geometry, orientation: prior.orientation, expanded: prior.expanded,
+              waypoints: [...prior.waypoints, ...places.waypoints] });
+            edits.push(insertDrawingChildren(file, node, key, (indent, newline) => children.join(indent ? newline + indent : ""), label));
+            addedElements += children.length;
+            return;
+          }
+          const semantic = identify(byKey.get(key)!, key);
+          const values = { id: unique(semantic + "_di"), bpmnElement: semantic,
+            ...(geometry.expanded !== undefined && { isExpanded: String(geometry.expanded) }),
+            ...(geometry.orientation && { isHorizontal: String(geometry.orientation === "horizontal") }) };
+          const name = geometry.bounds ? "BPMNShape" : "BPMNEdge";
+          entries.push((indent, newline) => {
+            const inner = indent ? newline + indent + "  " : "";
+            const body = inner + render(bindings, geometry).join(inner) + (indent ? newline + indent : "");
+            return renderTag(bindings, name, diNamespace, values, body);
+          });
+          newPlaces.push({ semantic, geometry });
+          addedElements += geometry.bounds ? 2 : 1 + geometry.waypoints.length;
+        }
+        for (const card of cards) {
+          const box = boxes.get(card.id)?.rect;
+          if (!box) continue;
+          const orientation = ["pool", "lane"].includes(card.type) ? "horizontal" : undefined;
+          const expanded = ["subprocess", "event-subprocess", "transaction"].includes(card.type) ? !closed.has(card.id) : undefined;
+          place(card.id, { bounds: { ...toFile(box), width: box.width / BPMN_FILE_SCALE, height: box.height / BPMN_FILE_SCALE },
+            waypoints: [], orientation, expanded });
+        }
+        for (const link of links) {
+          const route = routes.get(link.id);
+          if (route?.from === link.from && route.to === link.to && route.points.length >= 2)
+            place(link.id, { bounds: undefined, waypoints: route.points.map(toFile) });
+        }
+      }
+    }
+    replacements.set(index, changes);
+    additions.set(index, newPlaces);
+    const body = (indent: string, newline: string) => entries.map(entry => entry(indent, newline)).join(indent ? newline + indent : "");
+    if (plane) {
+      if (entries.length) edits.push(insertDrawingChildren(file, plane, "BPMNPlane", body));
+    } else {
+      const subject = file.elements[subjectIndex!]!;
+      const values = { id: unique("Plane_" + (index + 1)), bpmnElement: identify(subject, "_anon_" + subjectIndex) };
+      const id = unique("Diagram_" + (index + 1));
+      diagBodies.push((indent, newline) => {
+        const planeIndent = indent + "  ", childIndent = planeIndent + "  ";
+        const children = entries.length ? newline + childIndent + body(childIndent, newline) + newline + planeIndent : "";
+        const plane = renderTag(bindings, "BPMNPlane", diNamespace, values, children);
+        return renderTag(bindings, "BPMNDiagram", diNamespace, { id }, newline + planeIndent + plane + newline + indent);
+      });
+      addedElements += 2;
+    }
+  }
+  if (diagBodies.length) {
+    const relationship = childrenNamed(file, root, "relationship")[0];
+    edits.push(insertDrawingChildren(file, root, "definitions.BPMNDiagram", (indent, newline) =>
+      diagBodies.map(body => body(indent, newline)).join(newline + indent), relationship));
+  }
+  if (!edits.length) return file;
+  let reopened: BpmnFile;
+  try {
+    checkLimit("elements", file.elements.length + addedElements);
+    reopened = readBpmn(spliceSource(file.xml, edits, refuse));
+  } catch (error) {
+    return refuse("BPMNDiagram", error);
+  }
+  const geometry = ({ bounds, waypoints, orientation, expanded }: Geometry): Geometry => ({ bounds, waypoints, orientation, expanded });
+  for (const [index, before] of file.diagrams.entries()) {
+    const after = reopened.diagrams[index], added = additions.get(index) ?? [];
+    const changes = replacements.get(index);
+    const expected = [
+      ...before.occurrences.map(item => ({ semantic: item.semantic, label: item.label, ...geometry(changes?.get(item.element) ?? item) })),
+      ...added.map(item => ({ semantic: item.semantic, label: undefined, ...geometry(item.geometry) })),
+    ];
+    const actual = after?.occurrences.map(item => ({ semantic: item.semantic, label: item.label, ...geometry(item) }));
+    const difference = mismatch(expected, actual, "BPMNDiagram." + index + ".occurrences");
+    if (difference) refuse(difference);
+  }
+  return reopened;
+}
+
 /**
  * I.Export, I.RoundTrip, I.Prefix, F.bpmn.*.name, F.bpmn.TextAnnotation.text.
  * V.ExactBoxes, V.ExactRoutes, V.Label, F.dc.Bounds.x, F.dc.Bounds.y,
@@ -1453,8 +1712,9 @@ function hasStructuralChanges(before: BpmnProject, after: BpmnProject) {
  * F.bpmndi.BPMNShape.bpmnElement, F.bpmndi.BPMNEdge.bpmnElement,
  * F.bpmndi.BPMNEdge.sourceElement, F.bpmndi.BPMNEdge.targetElement.
  */
-export function writeBpmn(project: BpmnProject, options: BpmnSourceOptions = {}): BpmnWriteResult {
+export function writeBpmn(project: BpmnProject, options: BpmnWriteOptions = {}): BpmnWriteResult {
   let source = checkedBpmnSource(project, options);
+  const attachment = bpmnAttachment(project)!;
   const fr = languageOf(options.locale) === "fr";
   const refuse: Refuse = (item, cause, reason) => {
     const message = fr
@@ -1468,20 +1728,34 @@ export function writeBpmn(project: BpmnProject, options: BpmnSourceOptions = {})
   };
   const elements = new Map<string, BpmnElement>();
   let file = read(source, "XML");
-  let baseline = createBpmnProject(file, elements);
+  const opening = file;
+  let baseline = projectBpmn(file, attachment, elements);
   if (project.document.documentId !== baseline.document.documentId) refuse("document.documentId");
   const drawingDifference = mismatch(project.bpmnViews, baseline.bpmnViews, "bpmnViews");
   if (drawingDifference) refuse(drawingDifference);
 
   const structural = hasStructuralChanges(baseline, project);
+  const arrange = options.missingPositions === "on-change" || options.missingPositions === "always";
+  if (arrange && structural && file.diagrams.some(diagram => diagram.subjectElement !== undefined) &&
+      Object.values(baseline.views).some(view => {
+        const wanted = project.views[view.viewId];
+        return wanted && (Object.keys(wanted.entityOccurrences).length || Object.keys(wanted.relationOccurrences).length);
+      })) {
+    file = addMissingDrawings(file, options, refuse, { planesOnly: true });
+    source = file.xml;
+    elements.clear();
+    baseline = projectBpmn(file, attachment, elements);
+  }
   let warnings: readonly BpmnWriteWarning[] = [];
   let identity = (index: number) => index;
   let placementIdentity = (index: number) => occurrenceRef("di-" + identity(index));
+  let changed = false;
   if (structural) {
     const plan = structureEdits(file, baseline, project, elements, refuse);
     warnings = plan.warnings;
     project = plan.wanted;
     if (plan.edits.length) {
+      changed = true;
       source = spliceSource(source, plan.edits, refuse);
       file = read(source, "XML");
       plan.edits.sort((a, b) => a.start - b.start || a.end - b.end);
@@ -1489,7 +1763,7 @@ export function writeBpmn(project: BpmnProject, options: BpmnSourceOptions = {})
       const staged = file;
       placementIdentity = index => plan.placementIds.get(staged.elements[index]!.attributes.id ?? "") ?? occurrenceRef("di-" + identity(index));
       elements.clear();
-      baseline = createBpmnProject(file, elements, identity, placementIdentity);
+      baseline = projectBpmn(file, attachment, elements, identity, placementIdentity);
     }
   }
 
@@ -1533,16 +1807,23 @@ export function writeBpmn(project: BpmnProject, options: BpmnSourceOptions = {})
     }
     Object.assign(expectedDocument, { [collection]: expectedItems });
   }
-  edits.push(...positionEdits(file, baseline, project, refuse, placementIdentity));
-  const xml = spliceSource(source, edits, refuse);
+  const positions = positionEdits(file, baseline, project, refuse, placementIdentity);
+  edits.push(...positions);
+  let xml = spliceSource(source, edits, refuse);
   let actual = baseline;
   if (xml !== source) {
     const reread = read(xml, edits.at(-1)?.item ?? "XML");
     edits.sort((a, b) => a.start - b.start || a.end - b.end);
     const remap = edits.some(edit => edit.changesElements) ? elementIdentities(file, reread, edits) : (index: number) => index;
-    actual = createBpmnProject(reread, undefined, index => identity(remap(index)), index => placementIdentity(remap(index)));
+    actual = projectBpmn(reread, attachment, undefined, index => identity(remap(index)), index => placementIdentity(remap(index)));
+    file = reread;
   }
   const difference = mismatch(content({ ...project, document: expectedDocument }, structural), content(actual, structural), "");
   if (difference) refuse(difference);
+  changed ||= edits.some(edit => edit.item !== "encoding");
+  if (options.missingPositions === "always" || options.missingPositions === "on-change" && changed) {
+    const layout = structural || positions.length ? file : opening;
+    xml = addMissingDrawings(file, options, refuse, { opening: layout }).xml;
+  }
   return { xml, ...(encodingChanged && { encodingChanged }), ...(warnings.length && { warnings }) };
 }

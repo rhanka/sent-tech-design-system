@@ -45,6 +45,8 @@ export interface BpmnDiagram {
   readonly plane: string;
   readonly name: string;
   readonly subject: string | undefined;
+  readonly planeElement?: number;
+  readonly subjectElement?: number;
   readonly occurrences: readonly BpmnOccurrence[];
 }
 export interface BpmnDiagnostic {
@@ -57,6 +59,19 @@ export interface BpmnDiagnostic {
 
 export const attr = (el: XmlNode, name: string) => el.attributes.get(name);
 export const kids = (el: XmlNode, name: string) => el.children.filter(child => child.localName === name && vocabulary(child));
+
+export function drawingReference(value: string | undefined, node: XmlNode, targetNamespace: string | undefined) {
+  const key = value?.trim();
+  if (!key || !targetNamespace) return key;
+  const colon = key.indexOf(":");
+  if (colon < 0) return key;
+  const declaration = "xmlns:" + key.slice(0, colon);
+  for (let at: XmlNode | undefined = node; at; at = at.parent) {
+    const namespace = attr(at, declaration);
+    if (namespace !== undefined) return namespace === targetNamespace ? key.slice(colon + 1) : key;
+  }
+  return key;
+}
 
 function booleanAttribute(el: XmlNode, name: string): boolean | undefined {
   const value = attr(el, name)?.trim();
@@ -97,6 +112,7 @@ export function bpmnDiagnostic(node: XmlNode, code: BpmnDiagnostic["code"], attr
 }
 
 export function inventory(nodes: XmlNode[]) {
+  const targetNamespace = nodes[0]?.attributes.get("targetNamespace");
   const diagnostics: BpmnDiagnostic[] = [];
   const report = (node: XmlNode, code: BpmnDiagnostic["code"], attributes?: string[]) => {
     diagnostics.push(bpmnDiagnostic(node, code, attributes));
@@ -120,7 +136,7 @@ export function inventory(nodes: XmlNode[]) {
     for (const item of children) {
       const shape = item.localName === "BPMNShape";
       if (opaque.has(item) || (!shape && item.localName !== "BPMNEdge")) continue;
-      const semantic = attr(item, "bpmnElement");
+      const semantic = drawingReference(attr(item, "bpmnElement"), item, targetNamespace);
       const primary = semantic || item.id || "di:" + item.index;
       const repeated = seen.has(primary);
       const key = repeated ? "di:" + item.index : primary;
@@ -141,7 +157,8 @@ export function inventory(nodes: XmlNode[]) {
     }
     const owner = plane?.parent;
     diagrams.push({ diagram: owner?.id ?? "", plane: plane?.id ?? "", name: owner && attr(owner, "name") || owner?.id || plane?.id || "",
-      subject: plane && attr(plane, "bpmnElement"), occurrences });
+      subject: plane && drawingReference(attr(plane, "bpmnElement"), plane, targetNamespace),
+      ...(plane && { planeElement: plane.index }), occurrences });
   }
   if (planes.length) for (const plane of planes) diagram(plane, plane.children);
   else diagram(undefined, all);
