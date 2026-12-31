@@ -3,34 +3,63 @@ import { createBpmnProject } from "../../packages/diagram-canvas/src/views/io/bp
 import { readBpmn } from "../../packages/diagram-canvas/src/views/io/bpmn.ts";
 import { bpmnEditorProject } from "../../packages/diagram-canvas/src/views/project.ts";
 
-function workflowProject(fr) {
+function workflowProject(fr, kind) {
+  const review = kind === "bpmn-short" ? 172 : 250;
+  const close = kind === "bpmn-close";
+  const name = kind === "bpmn-short" ? fr ? "Envoi" : "Send" : fr ? "Demande" : "Request";
   const cards = [
     ["prepare", fr ? "Préparer" : "Prepare", 20, 90],
-    ["review", fr ? "Vérifier" : "Review", 250, 90],
-    ["record", fr ? "Consigner" : "Record", 250, 250],
+    ["review", fr ? "Vérifier" : "Review", review, 90],
+    ["record", fr ? "Consigner" : "Record", review, 250],
   ];
   const xml = `<m:definitions xmlns:m="http://www.omg.org/spec/BPMN/20100524/MODEL"
     xmlns:d="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:c="http://www.omg.org/spec/DD/20100524/DC"
     xmlns:i="http://www.omg.org/spec/DD/20100524/DI" targetNamespace="urn:example:review">
     <m:process id="work">
       ${cards.map(([id, name]) => `<m:task id="${id}" name="${name}"/>`).join("")}
-      <m:sequenceFlow id="next" name="${fr ? "Demande" : "Request"}" sourceRef="prepare" targetRef="review"/>
+      <m:sequenceFlow id="next" name="${name}" sourceRef="prepare" targetRef="review"/>
+      ${close ? '<m:sequenceFlow id="copy" name="Copy" sourceRef="prepare" targetRef="review"/>' : ""}
     </m:process>
     <d:BPMNDiagram id="drawing"><d:BPMNPlane id="plane" bpmnElement="work">
       ${cards.map(([id, , x, y]) => `<d:BPMNShape id="shape-${id}" bpmnElement="${id}">
         <c:Bounds x="${x}" y="${y}" width="110" height="64"/>
       </d:BPMNShape>`).join("")}
       <d:BPMNEdge id="edge-next" bpmnElement="next">
-        <i:waypoint x="130" y="122"/><i:waypoint x="250" y="122"/>
+        <i:waypoint x="130" y="122"/><i:waypoint x="${review}" y="122"/>
       </d:BPMNEdge>
+      ${close ? `<d:BPMNEdge id="edge-copy" bpmnElement="copy">
+        <i:waypoint x="130" y="143"/><i:waypoint x="250" y="143"/>
+        <d:BPMNLabel><c:Bounds x="185" y="152" width="42" height="21"/></d:BPMNLabel>
+      </d:BPMNEdge>` : ""}
     </d:BPMNPlane></d:BPMNDiagram>
   </m:definitions>`;
   return bpmnEditorProject(createBpmnProject(readBpmn(xml)));
 }
 
 export function input(kind, lang, fixture, storage) {
-  const bpmn = kind === "bpmn";
-  const project = fixture?.project ?? (bpmn ? workflowProject(lang === "fr") : libraryProject(kind.startsWith("archimate"), lang === "fr", kind === "tall"));
+  const bpmn = kind.startsWith("bpmn");
+  const project = fixture?.project ?? (bpmn ? workflowProject(lang === "fr", kind) : libraryProject(kind.startsWith("archimate"), lang === "fr", kind === "tall"));
+  if (kind === "atlas-short" || kind === "atlas-close") {
+    const view = project.views["view:publishing"];
+    if (kind === "atlas-short") {
+      for (const id of ["publisher", "archive"]) view.entityOccurrences["occurrence:" + id].geometry.x -= 125;
+      view.entityOccurrences["occurrence:desk"].geometry.width -= 125;
+      project.document.relations["relation:library-publisher"].attributes.label.value = "Loan";
+      const edge = view.relationOccurrences["occurrence:library-publisher"];
+      edge.waypoints = [{ x: 435.5, y: 209 }];
+      edge.labelBounds = { x: 488, y: 177, width: 72, height: 64 };
+    } else {
+      const relation = project.document.relations["relation:library-publisher"];
+      const edge = view.relationOccurrences["occurrence:library-publisher"];
+      const id = "relation:catalogue";
+      edge.waypoints = [{ x: 530, y: 209 }];
+      edge.labelBounds = { x: 533, y: -108, width: 72, height: 48 };
+      project.document.relations[id] = { ...relation, id, attributes: { label: { kind: "text", value: "Copy" } } };
+      view.relationOccurrences["occurrence:catalogue"] = { ...edge, id: "occurrence:catalogue", relation: id,
+        waypoints: [{ x: 444, y: 242 }, { x: 550, y: 242 }],
+        labelBounds: { x: 533, y: 265, width: 72, height: 48 } };
+    }
+  }
   if (kind === "archimate-links") {
     const view = project.views["view:publishing"];
     const library = view.entityOccurrences["occurrence:library"];

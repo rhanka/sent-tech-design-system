@@ -74,10 +74,16 @@
     {/if}
     {#each frame.panel?.handles ?? [] as h (h.id)}
       <button type="button" class="st-diagramView-handle" aria-label={h.name} data-handle={h.id} data-kind={h.kind}
-        title={h.name} style:left={h.left + "px"} style:top={h.top + "px"}>
+        title={h.name} style:left={h.left + "px"} style:top={h.top + "px"}
+        style:--st-link-handle-x={h.dx ? h.dx + "px" : undefined} style:--st-link-handle-y={h.dy ? h.dy + "px" : undefined}>
         {#if h.kind === "handle"}<Icon name="move" />{/if}
       </button>
     {/each}
+    {#if frame.panel}
+      <div class="st-diagramView-reconnectNotice" role="alert"
+        style:left={frame.panel.reconnectNotice && frame.panel.reconnectNotice.left + "px"}
+        style:top={frame.panel.reconnectNotice && frame.panel.reconnectNotice.top + "px"}>{frame.panel.reconnectNotice?.message}</div>
+    {/if}
   </div>
   {#if frame.plan?.legend}
     <details class="st-diagramView-legend" open>

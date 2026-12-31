@@ -1,6 +1,8 @@
 // The shared model. Plain data only: a host can serialise it, a worker can build it.
 
-export interface Vec { readonly x: number; readonly y: number }
+/** Identifies an authored waypoint while its route is laid out for painting. */
+export const authoredBend = Symbol("authoredBend");
+export interface Vec { readonly x: number; readonly y: number; readonly [authoredBend]?: number }
 export interface Size { readonly width: number; readonly height: number }
 export interface Rect extends Size { readonly x: number; readonly y: number }
 export type Side = "top" | "left";
@@ -106,7 +108,7 @@ export interface Outside extends Size { readonly lines: readonly string[]; reado
 // ---- what a notation returns ---------------------------------------------------------------
 
 export type Attrs = Readonly<Record<string, string | number | undefined>>;
-export interface Shape { readonly tag: "svg" | "title" | "defs" | "linearGradient" | "stop" | "rect" | "path" | "circle" | "ellipse" | "polygon" | "polyline" | "line" | "g" | "text"; readonly attrs: Attrs; readonly children?: readonly Shape[]; readonly content?: string }
+export interface Shape { readonly tag: "svg" | "title" | "defs" | "mask" | "linearGradient" | "stop" | "rect" | "path" | "circle" | "ellipse" | "polygon" | "polyline" | "line" | "g" | "text"; readonly attrs: Attrs; readonly children?: readonly Shape[]; readonly content?: string }
 export interface TextLine {
   readonly slot: "kicker" | "title" | "subtitle" | "body" | "detail" | "footer" | "row" | "marker";
   readonly text: string; readonly x: number; readonly y: number; readonly size: number; readonly fill: string;

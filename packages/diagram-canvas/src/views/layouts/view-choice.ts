@@ -101,7 +101,7 @@ function laneSpacing(plan: LayoutPlan, input: LayoutInput, gap: number): LayoutP
     const first = route[0]!.y, span = route.at(-1)!.y - first;
     routes.set(id, route.map((point, i) => {
       const progress = span ? Math.min(1, Math.max(0, (point.y - first) / span)) : i / Math.max(1, route.length - 1);
-      return { x: point.x, y: point.y + start + (end - start) * progress };
+      return { ...point, y: point.y + start + (end - start) * progress };
     }));
   }
   const fixedLabels = plan.fixedLabels && new Map([...plan.fixedLabels].map(([id, label]) =>

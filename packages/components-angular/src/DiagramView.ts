@@ -64,9 +64,14 @@ export type DiagramViewProps = SharedViewProps;
         }
         @for (h of frame.panel?.handles; track h.id) {
           <button type="button" class="st-diagramView-handle" [attr.aria-label]="h.name"
-            [title]="h.name" [attr.data-handle]="h.id" [attr.data-kind]="h.kind" [style.left.px]="h.left" [style.top.px]="h.top">
+            [title]="h.name" [attr.data-handle]="h.id" [attr.data-kind]="h.kind" [style.left.px]="h.left" [style.top.px]="h.top"
+            [style.--st-link-handle-x]="h.dx ? h.dx + 'px' : null" [style.--st-link-handle-y]="h.dy ? h.dy + 'px' : null">
             @if (h.kind === "handle") { <st-icon name="move" /> }
           </button>
+        }
+        @if (frame.panel) {
+          <div class="st-diagramView-reconnectNotice" role="alert"
+            [style.left.px]="frame.panel.reconnectNotice?.left" [style.top.px]="frame.panel.reconnectNotice?.top">{{frame.panel.reconnectNotice?.message}}</div>
         }
       </div>
       @if (frame.plan?.legend; as legend) {
@@ -85,6 +90,7 @@ export type DiagramViewProps = SharedViewProps;
           @case ("svg") { <svg [stViewAttrs]="s.attrs"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: s.children }" /></svg> }
           @case ("g") { <svg:g [stViewAttrs]="s.attrs"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: s.children }" /></svg:g> }
           @case ("defs") { <svg:defs [stViewAttrs]="s.attrs"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: s.children }" /></svg:defs> }
+          @case ("mask") { <svg:mask [stViewAttrs]="s.attrs"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: s.children }" /></svg:mask> }
           @case ("linearGradient") { <svg:linearGradient [stViewAttrs]="s.attrs"><ng-container *ngTemplateOutlet="nodes; context: { $implicit: s.children }" /></svg:linearGradient> }
           @case ("title") { <svg:title [stViewAttrs]="s.attrs">{{s.content}}</svg:title> }
           @case ("text") { <svg:text [stViewAttrs]="s.attrs">{{s.content}}</svg:text> }

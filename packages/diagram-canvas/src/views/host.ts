@@ -327,7 +327,7 @@ export class DiagramViewHost {
         plan = { ...plan, width, height, root: { ...plan.root, attrs: root.attrs } };
       }
       const panel = editor?.panel(plan);
-      if (editor && panel) plan = editor.decorate(plan, panel.handles);
+      if (editor && panel) plan = editor.decorate(plan);
       const controls: Control[] = [];
       const camera: CameraControl[] = [];
       const add = (action: CameraControl["action"], label: string, icon: CameraControl["icon"], text = label) => {
@@ -565,6 +565,9 @@ export class DiagramViewHost {
 
   down(surface: Surface, event: PointerSample & { button: number; pointerType: string }) {
     this.moved = false;
+    const stage = surface as Surface & { matches?(selector: string): boolean; blur?(): void };
+    // A touch on the SVG can leave the stage's earlier keyboard focus intact.
+    if (stage.matches?.(":focus-visible")) stage.blur?.();
     if (this.tools?.down(event)) return;
     // Touch uses native scrolling, including momentum.
     if (event.button !== 0 || event.pointerType === "touch") return;

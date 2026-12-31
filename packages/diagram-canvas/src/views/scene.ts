@@ -2,6 +2,7 @@
 import { cardDisplayScale, DEFAULT_EDGE_LABEL_SIZE, themedDisplayScale } from "../displayScale.js";
 import type { Card, CardPlan, CardSize, Graph, Insets, Layout, LayoutInput, LayoutPlan, Link, Outside, Rect, Vec } from "./model.js";
 import type { NotationAdapter, Shape } from "./model.js";
+import { authoredBend } from "./model.js";
 import { viewLabels } from "./labels.js";
 import { marked } from "./notations/shared.js";
 import { group, textShape, cardShape, guideShape, labelShape } from "./shapes.js";
@@ -30,6 +31,7 @@ export interface SceneFacts {
   readonly boxes: readonly { readonly id: string; readonly type: string; readonly rect: Rect; readonly outline: string; readonly headerSide?: "top" | "left"; readonly container: boolean; readonly folded: boolean; readonly toggle: boolean; /** Folded lane or closed pool, drawn over the whole width. */ readonly strip?: boolean; readonly parents: readonly string[]; readonly hung?: string | undefined }[];
   readonly links: readonly { readonly id: string; readonly from: string; readonly to: string; readonly points: readonly Vec[];
     readonly originals?: readonly string[]; readonly member?: number; readonly headBoxes?: readonly Rect[];
+    readonly bendIndices?: readonly number[];
     readonly joined?: boolean; readonly label?: { readonly fallback?: true; readonly box: Rect; readonly lines: readonly string[]; readonly text: string } | undefined }[];
   readonly texts: readonly { readonly id: string; readonly box: Rect; readonly side: string }[];
   /** Horizontal text of the open containers. */
@@ -388,7 +390,11 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
       ],
       links: visible.filter((link) => routed.has(link.id)).map((link) => {
         const route = routed.get(link.id)!;
-        return { id: link.id, from: link.from, to: link.to, points: route.points,
+        const markedBends = route.points.some(point => point[authoredBend] !== undefined);
+        const bendIndices = options.editable && markedBends ? route.points.map(point => point[authoredBend] ?? -1) : undefined;
+        const points = markedBends ? route.points.map(({ x, y }) => ({ x, y })) : route.points;
+        return { id: link.id, from: link.from, to: link.to, points,
+          ...(bendIndices && { bendIndices }),
           ...(link.authored && { originals: link.authored.originals,
             headBoxes: arrows.get(link.id)?.heads.flatMap(shape => headBounds(shape)) ?? [],
             ...(link.authored.member !== undefined && { member: link.authored.member }) }),

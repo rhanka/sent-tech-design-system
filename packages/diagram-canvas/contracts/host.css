@@ -53,10 +53,11 @@ st-diagram-view { display: block; min-width: 0 }
 .st-diagramView-stage :is([data-card][tabindex], [data-toggle], [data-call]) { cursor: pointer }
 .st-diagramView-stage:focus-visible,
 .st-diagramView-stage [tabindex]:focus-visible,
-.st-diagramView-stage [aria-current="true"] {
+.st-diagramView-stage :is([aria-current="true"], [data-reconnect-target="allowed"]) {
   outline: 3px solid var(--st-semantic-feedback-info, currentColor);
   outline-offset: -3px;
 }
+.st-diagramView-stage:focus-visible { outline-offset: 2px }
 .st-diagramView-stage :is([data-toggle], [data-call]) > rect.hit {
   fill: transparent;
   stroke: none;

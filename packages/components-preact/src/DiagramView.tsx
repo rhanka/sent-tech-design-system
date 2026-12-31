@@ -89,10 +89,16 @@ export function DiagramView(props: DiagramViewProps) {
         {frame.plan && node(frame.plan.root, 0)}
         {frame.panel?.handles.map(h => (
           <button type="button" key={h.id} className="st-diagramView-handle" aria-label={h.name}
-            title={h.name} data-handle={h.id} data-kind={h.kind} style={{ left: h.left, top: h.top }}>
+            title={h.name} data-handle={h.id} data-kind={h.kind} style={{ left: h.left, top: h.top,
+              ["--st-link-handle-x" as string]: h.dx ? h.dx + "px" : undefined,
+              ["--st-link-handle-y" as string]: h.dy ? h.dy + "px" : undefined }}>
             {h.kind === "handle" && <Icon name="move" />}
           </button>
         ))}
+        {frame.panel && <div className="st-diagramView-reconnectNotice" role="alert"
+          style={{ left: frame.panel.reconnectNotice?.left, top: frame.panel.reconnectNotice?.top }}>
+          {frame.panel.reconnectNotice?.message}
+        </div>}
       </div>
       {frame.plan?.legend && <details className="st-diagramView-legend" open>
         <summary>{frame.plan.legend.title}</summary>

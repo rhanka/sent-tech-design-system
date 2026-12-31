@@ -148,10 +148,49 @@ async function linkGestures(page, shot, width, lang, notation) {
   const link = page.locator(`${stage} [data-link][tabindex]`).first();
   const drawingId = await link.getAttribute("data-link");
   await link.press("Enter");
-  const segment = handles("segment").first();
-  const grip = await segment.boundingBox();
-  assert(grip.width === 44 && grip.height === 44, "44-pixel segment target");
-  await screenDrag(page, segment, a => ({ ...a, y: a.y + 24 }), width < 600);
+  assert.equal(await page.locator("[data-handle-guide]").count(), 0, "handles have no guide lines");
+  const end = await handles("source").evaluate(el => {
+    const dot = getComputedStyle(el, "::before");
+    return [dot.width, dot.height, dot.borderRadius];
+  });
+  assert.equal(end[0], end[1]);
+  assert.equal(end[2], "50%");
+  const endBox = await handles("source").boundingBox();
+  assert.equal(endBox.width, 44);
+  assert.equal(endBox.height, 44);
+  const shaft = link.locator("[data-link-hit]");
+  await shaft.scrollIntoViewIfNeeded();
+  const [onShaft, bendAt] = await shaft.evaluate(el => {
+    const svg = el.ownerSVGElement, matrix = svg.getScreenCTM();
+    const points = [...Array(el.points.numberOfItems)].map((_, i) => el.points.getItem(i));
+    const center = point => new DOMPoint(point.x, point.y).matrixTransform(matrix);
+    const controls = Array.from(svg.parentElement.querySelectorAll("[data-handle]"), button => {
+      const b = button.getBoundingClientRect(), style = getComputedStyle(button);
+      return { x: b.x + 22 + (parseFloat(style.getPropertyValue("--st-link-handle-x")) || 0),
+        y: b.y + 22 + (parseFloat(style.getPropertyValue("--st-link-handle-y")) || 0), kind: button.dataset.kind };
+    });
+    const candidates = points.slice(1).flatMap((b, i) => {
+      const a = points[i];
+      const midpoint = center({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+      return [.5, .4, .6, .3, .7, .26, .74, .22, .78, .15, .85].map(t => ({
+        point: { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, midpoint,
+      }));
+    });
+    const at = candidates.find(({ point, midpoint }) => {
+      const p = center(point);
+      const midDistance = Math.abs(midpoint.x - p.x) <= 22 && Math.abs(midpoint.y - p.y) <= 22
+        ? Math.hypot(midpoint.x - p.x, midpoint.y - p.y) : Infinity;
+      return document.elementFromPoint(p.x, p.y)?.closest("[data-link]") === el.parentElement &&
+        controls.every(c => c.kind === "segment" || Math.abs(c.x - p.x) > 22 || Math.abs(c.y - p.y) > 22 ||
+          Math.hypot(c.x - p.x, c.y - p.y) > midDistance);
+    })?.point;
+    if (!at) throw Error("fixture has no exposed shaft to drag");
+    return [at, { x: at.x, y: at.y + 24 / matrix.a }];
+  });
+  await worldDrag(page, onShaft, bendAt, width < 600);
+  await idle(page);
+  assert.equal(await page.locator(stage).evaluate(el => getComputedStyle(el).outlineStyle), "none",
+    "a pointer drag does not ring the drawing");
   assert.equal(await sequence(), initial + 1, "insert bend is one edit");
   await capture("bend");
   await handles("bend").first().press("ArrowRight");
@@ -173,6 +212,14 @@ async function linkGestures(page, shot, width, lang, notation) {
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   }, width < 600, async () => {
     await allowed.and(page.locator('[data-reconnect-target="allowed"]')).waitFor();
+    const preview = page.locator("[data-gesture-preview]");
+    assert.equal(await preview.count(), 1);
+    assert.equal((await preview.getAttribute("points")).trim().split(/\s+/).length, 2);
+    assert.match(await preview.getAttribute("mask"), /^url\(#.+\)$/);
+    assert.equal(await page.locator("[data-replaced-link]").count(), 1);
+    assert.equal(await allowed.evaluate(el => getComputedStyle(el).outlineStyle), "solid");
+    assert.equal(await page.locator(stage).evaluate(el => getComputedStyle(el).outlineStyle), "none",
+      "reconnecting with a pointer does not ring the drawing");
     await capture("reconnect-allowed");
   });
   assert.equal(await sequence(), initial + 4, "reconnection is one edit");
@@ -185,16 +232,33 @@ async function linkGestures(page, shot, width, lang, notation) {
   { drawingId, role, refusedId });
   await refused.press("Enter");
   assert.deepEqual(await snapshot(), beforeRefusal, "refusing an end leaves the journal unchanged");
-  const refusal = await page.locator(".st-diagramView-panel [role=alert]").innerText();
+  const notice = page.locator(stage + " [role=alert]");
+  await notice.filter({ hasText: expectedRefusal }).waitFor({ timeout: 3000 });
+  const refusal = await notice.innerText();
+  assert.equal(await page.locator(".st-diagramView-panel [role=alert]").count(), 0);
   assert.equal(refusal, expectedRefusal);
   assert.match(refusal, /^[^.!?]{1,120}[.!?]$/u);
   await capture("reconnect-refused");
+  if (process.env.EDITOR_CHECK_NOTICE) {
+    await page.waitForTimeout(3000);
+    assert.equal(await notice.innerText(), expectedRefusal);
+    await page.waitForFunction(() => document.querySelector(".st-diagramView-reconnectNotice").textContent === "",
+      undefined, { timeout: 1800 });
+  }
 
   if (width < 600) await screenDrag(page, handles("name"), a => ({ ...a, y: a.y + 16 }), true);
   else await handles("name").press("ArrowDown");
   await capture("name-moved");
   const name = page.locator(`${stage} textarea`);
+  const pill = page.locator(`${stage} [data-label="${drawingId}"] > rect`);
+  const drawn = await pill.boundingBox();
   await handles("name").press("F2");
+  const editorBox = await name.boundingBox();
+  for (const side of ["x", "y", "width", "height"]) {
+    assert(Math.abs(editorBox[side] - drawn[side]) < 1, "the field starts at the painted pill " + side + " " + JSON.stringify({ drawn, editorBox }));
+  }
+  await name.fill("A much longer drawing name");
+  assert((await name.boundingBox()).width > editorBox.width, "growing the text grows the pill");
   await name.fill("Discard this");
   await name.press("Escape");
   await idle(page);
@@ -241,7 +305,104 @@ async function linkGestures(page, shot, width, lang, notation) {
     assert.equal(await sequence(), initial + 11, "moving the task name is one edit");
   }
   await reachable(page);
+  if (width === 390 && notation === "atlas") await atlasCardsFit(page);
   return frames;
+}
+
+async function atlasCardsFit(page) {
+  const geometry = await page.locator(stage).evaluate(el => {
+    const frame = el.getBoundingClientRect();
+    const right = Math.max(...Array.from(el.querySelectorAll("[data-card]"), c => c.getBoundingClientRect().right));
+    return { left: frame.left, right: frame.right, cardRight: right, scroll: el.scrollLeft };
+  });
+  assert(geometry.cardRight <= geometry.right + 1 && geometry.scroll === 0,
+    "the Atlas cards fit the drawing at 390 px " + JSON.stringify(geometry));
+}
+
+async function captureLinkShapes(page, base, width, shot, notation) {
+  const open = async suffix => {
+    await page.goto(base.replace("-en.html", suffix + "-en.html"));
+    await page.waitForSelector("main[data-ready]");
+    if (width < 600) await page.tap(edit);
+    else await page.click(edit);
+    await page.waitForSelector(panel);
+    const link = page.locator(stage + " [data-link][tabindex]").first();
+    await link.press("Enter");
+    await link.evaluate(el => el.blur());
+    await idle(page);
+    return link;
+  };
+  await open("-short");
+  assert.equal(await page.locator('[data-handle][data-kind="name"]').count(), 1);
+  assert.equal(await page.locator('[data-handle][data-kind="segment"]').count(), 0, "the short named link has no midpoint dot");
+  await shot("short-named-selected");
+
+  await open("-close");
+  const selected = page.locator(stage + ' [data-link][data-chosen-link="true"]');
+  const others = page.locator(stage + ' [data-link][tabindex]:not([data-chosen-link="true"])');
+  const otherId = (await others.evaluateAll(links => links.map(link => link.dataset.link)))
+    .find(id => notation === "bpmn" || id !== "occurrence:publisher-archive");
+  await shot("close-links-selected");
+  const otherName = page.locator(stage + ' [data-label="' + otherId + '"]');
+  if (width < 600) await otherName.tap();
+  else await otherName.click();
+  assert.equal(await selected.getAttribute("data-link"), otherId, "pressing the neighboring name selects its link");
+
+  const link = await open("");
+  const id = await link.getAttribute("data-link");
+  const [first, last] = await link.locator("[data-link-hit]").evaluate(el => {
+    const point = p => ({ x: p.x, y: p.y });
+    return [point(el.points.getItem(0)), point(el.points.getItem(el.points.numberOfItems - 1))];
+  });
+  const decision = await page.evaluate(({ id, first, last, notation }) => {
+    const controller = editorTest.state.controller;
+    const viewId = editorTest.props.editing.binding.activeViewId;
+    const route = controller.snapshot().project.views[viewId].relationOccurrences[id].waypoints;
+    const file = notation === "bpmn";
+    const span = Math.abs(last.x - first.x);
+    const bends = [.19, .5, .81].map((t, i) => ({
+      x: first.x + (last.x - first.x) * t,
+      y: first.y + (last.y - first.y) * t + span * (i === 1 ? .65 : .4),
+    }));
+    return controller.perform({ kind: "route", id, points: file
+      ? [route[0], ...bends.map(p => ({ x: p.x * (route.at(-1).x - route[0].x) / (last.x - first.x),
+        y: p.y * (route.at(-1).x - route[0].x) / (last.x - first.x) })), route.at(-1)] : bends }).status;
+  }, { id, first, last, notation });
+  assert.equal(decision, "accepted");
+  await page.locator(stage).press("Escape");
+  await idle(page);
+  await page.locator(stage).evaluate(el => el.blur());
+  const handles = page.locator("[data-handle]");
+  const bends = handles.and(page.locator('[data-kind="bend"]'));
+  assert.equal(await bends.count(), 3);
+  const aligned = await bends.evaluateAll(buttons => {
+    const shaft = buttons[0].parentElement.querySelector('[data-chosen-link="true"] [data-link-hit]');
+    const matrix = shaft.getScreenCTM();
+    const vertices = Array.from({ length: shaft.points.numberOfItems }, (_, index) => {
+      const { x, y } = shaft.points.getItem(index);
+      return new DOMPoint(x, y).matrixTransform(matrix);
+    });
+    return buttons.every(button => {
+      const bounds = button.getBoundingClientRect(), style = getComputedStyle(button);
+      const x = bounds.x + 22 + (parseFloat(style.getPropertyValue("--st-link-handle-x")) || 0);
+      const y = bounds.y + 22 + (parseFloat(style.getPropertyValue("--st-link-handle-y")) || 0);
+      return vertices.slice(1, -1).some(p => Math.hypot(p.x - x, p.y - y) < 1);
+    });
+  });
+  assert(aligned, "all three bend dots sit on the displayed vertices");
+  if (notation === "atlas" && width === 390) await atlasCardsFit(page);
+  await shot("three-bends-selected");
+  const order = await handles.evaluateAll(buttons => buttons.map(button => button.dataset.handle));
+  await handles.first().focus();
+  for (const next of order.slice(1)) {
+    await page.keyboard.press("Tab");
+    assert.equal(await page.locator(":focus").getAttribute("data-handle"), next, "Tab follows the route");
+    if (next === await bends.first().getAttribute("data-handle")) {
+      assert.equal(await page.locator(":focus").evaluate(el => el.matches(":focus-visible")), true);
+      assert.equal(await page.locator(":focus").evaluate(el => getComputedStyle(el, "::before").outlineStyle), "solid");
+      await shot("keyboard-bend-focus");
+    }
+  }
 }
 
 export async function editorGestureParity(hosts, out, widths = [1440, 390]) {
@@ -249,7 +410,7 @@ export async function editorGestureParity(hosts, out, widths = [1440, 390]) {
   const captures = process.env.EDITOR_CAPTURES;
   const languages = process.env.EDITOR_LOCALE ? [process.env.EDITOR_LOCALE] : ["en", "fr"];
   const themes = process.env.EDITOR_THEME ? [process.env.EDITOR_THEME] : ["light", "dark"];
-  const notations = process.env.EDITOR_NOTATION ? [process.env.EDITOR_NOTATION] : ["atlas", "simple", "archimate", "bpmn"];
+  const notations = process.env.EDITOR_NOTATION ? process.env.EDITOR_NOTATION.split(",") : ["atlas", "simple", "archimate", "bpmn"];
   if (captures) mkdirSync(captures, { recursive: true });
   let browser;
   try {
@@ -268,22 +429,27 @@ export async function editorGestureParity(hosts, out, widths = [1440, 390]) {
           const errors = [];
           page.on("pageerror", error => errors.push(error.message));
           try {
-            await page.goto(`${url}/${host}/${kind}-${lang}.html?theme=${theme}&gestures`);
+            const address = `${url}/${host}/${kind}-${lang}.html?theme=${theme}&gestures`;
+            await page.goto(address);
             await page.waitForSelector("main[data-ready]");
             assert.equal(await page.locator("[data-handle]").count(), 0);
             if (width < 600) await page.tap(edit);
             else await page.click(edit);
             await page.waitForSelector(panel);
+            assert.equal(await page.locator(stage).evaluate(el => getComputedStyle(el).outlineStyle), "none",
+              "a pointer opening the editor does not ring the drawing");
             if (notation === "simple") await page.selectOption(field("notation"), notation);
             await idle(page);
+            const takeCaptures = captures && host === hosts[0] && lang === "en" && (notation === "atlas" || notation === "bpmn");
             const shot = async step => {
-              if (captures && host === hosts[0] && lang === "en" && (notation === "atlas" || notation === "bpmn"))
+              if (takeCaptures && step !== "bend" && step !== "name-moved")
                 await page.screenshot({ path: resolve(captures, [notation, width, theme, step].join("-") + ".png"),
                   animations: "disabled", fullPage: true });
             };
             const frames = await linkGestures(page, shot, width, lang, notation);
             if (reference) assert.deepEqual(frames, reference, [host, notation, lang, theme, width].join(" "));
             else reference = frames;
+            if (takeCaptures) await captureLinkShapes(page, address, width, shot, notation);
             assert.deepEqual(errors, []);
             console.log(host, notation, width, lang, theme, frames.length, "gesture states");
           } catch (error) {

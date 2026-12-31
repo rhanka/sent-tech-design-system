@@ -1,7 +1,7 @@
 /** Lazy, framework-independent interaction state for one retained reader.
  * The adapters render fields and report input. No browser globals or listeners. */
 import type { OccurrenceRef, Point } from "@sentropic/diagram-core";
-import type { ViewPlan, ViewSource } from "../views/index.js";
+import type { Rect, ViewPlan, ViewSource } from "../views/index.js";
 import type { DiagramViewProps, PointerSample, Surface, Target, ViewFrame } from "../views/host.js";
 import { editingFor, sourceForView } from "../views/host.js";
 import type { EditorAction, EditorDecision, EditorExitReason, EditorPack, EditorReason, EditorViewportState } from "./core/contracts.js";
@@ -9,9 +9,10 @@ import type { ViewAction, ViewBinding, ViewController, ViewEditingCapability, Vi
 import { reason } from "./messages.js";
 import { screenPoint, viewportFor, worldPoint, type ViewPart } from "./scene/view-parts.js";
 import { PointerInput } from "./pointer.js";
-import { bendAction, centre, linkHandles, type GestureHandle } from "./link-gestures.js";
+import { bendAction, centre, handleRadius, linkHandles, nearestHandle, visibleHandles, type GestureHandle } from "./link-gestures.js";
 import { BPMN_FILE_SCALE } from "../views/io/bpmn-coverage.js";
 import { bpmnNameField } from "./packs/bpmn/gestures.js";
+import { textWidth } from "../views/text.js";
 
 // Structural surface, in CSS pixels. Only requested on explicit activation.
 interface Bounds { left: number; top: number; width: number; height: number }
@@ -36,10 +37,16 @@ interface InlineNameField {
     stopPropagation(): void; preventDefault(): void }) => void): void;
 }
 interface NameSurface extends EditorSurface {
-  ownerDocument: { createElement(tag: "textarea"): InlineNameField; defaultView: {
-    devicePixelRatio: number;
-    getComputedStyle(target: NameTextTarget): { fontFamily: string; fontSize: string; fontWeight: string };
-  } | null };
+  ownerDocument: {
+    createElement(tag: "textarea"): InlineNameField;
+    createElement(tag: "canvas"): { getContext(kind: "2d"): { font: string; measureText(text: string): { width: number } } | null };
+    defaultView: {
+      devicePixelRatio: number;
+      getComputedStyle(target: NameTextTarget): {
+        fontFamily: string; fontSize: string; fontWeight: string; rx: string; fill: string; stroke: string; strokeWidth: string;
+      };
+    } | null;
+  };
   querySelector(selector: string): NameTextTarget | null;
   append(field: InlineNameField): void;
 }
@@ -85,7 +92,8 @@ export interface ToolPanel {
   confirm: boolean;
   fields: Field[];
   actions: Button[];
-  handles: { id: string; kind: string; name: string; left: number; top: number }[];
+  handles: { id: string; kind: string; name: string; left: number; top: number; dx?: number; dy?: number }[];
+  reconnectNotice?: { message: string; left: number; top: number };
   status: string;
   refusal: string;
   hint: string;
@@ -159,6 +167,9 @@ export class EditorTools {
   private saving = false;
   private message = "";
   private refusal: EditorReason | undefined;
+  private reconnectNotice: { reason: EditorReason; at: Point } | undefined;
+  private noticeTimer: ReturnType<typeof setTimeout> | undefined;
+  private editingName: OccurrenceRef | undefined;
   private handleDrag: { handle: GestureHandle; pointer: number; start: Point; at?: Point } | undefined;
   private reconnecting: EndHandle | undefined;
   private nameField: InlineNameField | undefined;
@@ -220,6 +231,7 @@ export class EditorTools {
       this.editor.updateLocale(this.locale);
       if (this.message) this.message = this.t("Saved", "Enregistré");
       if (this.refusal) this.refusal = reason(this.locale, this.refusal.code);
+      if (this.reconnectNotice) this.reconnectNotice.reason = reason(this.locale, this.reconnectNotice.reason.code);
       this.bridge.refresh();
     }
     const next = frame.props.editing!.binding;
@@ -267,6 +279,7 @@ export class EditorTools {
     this.pointers.reset();
     this.closeName(false);
     this.resetHandles();
+    this.clearFeedback();
     this.editor.dispose(reason);
   }
 
@@ -410,6 +423,8 @@ export class EditorTools {
   }
 
   private clearFeedback() {
+    clearTimeout(this.noticeTimer);
+    this.reconnectNotice = undefined;
     this.refusal = undefined;
     this.message = "";
   }
@@ -420,7 +435,7 @@ export class EditorTools {
     this.bridge.refresh();
   }
 
-  private result(result: EditorDecision | { status: "started" }) {
+  private result(result: EditorDecision | { status: "started" }, restoreFocus = true) {
     if (result.status === "refused" || result.status === "conflict") return this.fail(result.reason);
     this.clearFeedback();
     if (result.status === "accepted") {
@@ -431,8 +446,7 @@ export class EditorTools {
       this.select(visible);
       if (change?.action === "fold" || change?.action === "undo" || change?.action === "redo")
         this.bridge.frame().props.onCollapsedChange?.(this.collapsed);
-      if (visible && this.view.entityOccurrences[visible]) this.focus = this.cardFocus(visible);
-      else this.focus = ".st-diagramView-stage";
+      if (restoreFocus) this.focus = visible && this.view.entityOccurrences[visible] ? this.cardFocus(visible) : ".st-diagramView-stage";
       if (added && visible) this.bridge.frame().props.onSelect?.(visible);
     }
     this.bridge.refresh();
@@ -569,8 +583,8 @@ export class EditorTools {
     return action;
   }
 
-  private commitHandle(action: ViewAction, focus?: string) {
-    this.result(this.editor.perform(action));
+  private commitHandle(action: ViewAction, focus?: string, restoreFocus = true) {
+    this.result(this.editor.perform(action), restoreFocus);
     if (focus) this.focus = selector("data-handle", focus);
   }
 
@@ -590,8 +604,58 @@ export class EditorTools {
 
   private finishEnd(handle: EndHandle, to?: OccurrenceRef, at?: Point) {
     this.resetHandles();
-    if (to) this.commitHandle({ kind: "reconnect", id: handle.occurrence, role: handle.kind, to, ...(at && { point: at }) }, handle.id);
-    else this.fail(reason(this.locale, "end-required"));
+    const point = at && this.bpmn ? { x: at.x / BPMN_FILE_SCALE, y: at.y / BPMN_FILE_SCALE } : undefined;
+    const result = to && this.editor.perform({ kind: "reconnect", id: handle.occurrence, role: handle.kind, to, ...(point && { point }) });
+    if (result && result.status !== "refused" && result.status !== "conflict") this.result(result, !at);
+    else {
+      this.clearFeedback();
+      this.reconnectNotice = { reason: result ? result.reason : reason(this.locale, "end-required"), at: at ?? handle.at };
+      this.noticeTimer = setTimeout(() => {
+        this.reconnectNotice = undefined;
+        if (this.bridge.isCurrent()) this.bridge.refresh();
+      }, 4000);
+    }
+    this.focus = at ? undefined : selector("data-handle", handle.id);
+    this.bridge.refresh();
+  }
+
+  private visibleHandles(plan: ViewPlan, handles = this.editableHandles(plan)) {
+    const v = this.viewport;
+    if (!v) return [];
+    const screenBox = ({ x, y, width, height }: Rect) => ({
+      ...screenPoint(v, { x, y }), width: width * v.transform.zoom, height: height * v.transform.zoom,
+    });
+    const own = handles.find(handle => handle.link)?.link;
+    return visibleHandles(handles, p => screenPoint(v, p),
+      [...plan.facts.links.flatMap(l => l !== own && l.label ? [l.label.box] : []), ...plan.facts.texts.map(t => t.box)].map(screenBox),
+      v.width < 600, plan.facts.boxes.filter(box => !box.container || box.folded).map(box => screenBox(box.rect)),
+      own?.label && screenBox(own.label.box));
+  }
+
+  private hitHandle(target: Target, at: Point) {
+    const v = this.viewport!;
+    const handles = this.editableHandles(), visible = this.visibleHandles(this.plan, handles);
+    const screen = (point: Point) => screenPoint(v, point);
+    const label = keyOf(target, "data-label"), outside = keyOf(target, "data-outside");
+    const card = keyOf(target, "data-card");
+    const drawing = keyOf(target, "data-link") ?? keyOf(target, "data-head");
+    const directName = visible.find(h => h.kind === "name" &&
+      (h.link ? h.link.id === label : h.occurrence === outside ||
+        h.occurrence === card && target.closest('[data-slot="title"]')));
+    if (target.closest("[data-toggle], [data-call], button, [data-inline-name]")) return;
+    if (!directName && (card || outside || label || drawing && !handles.some(h => h.link?.id === drawing))) {
+      // Another item underneath the invisible padding remains selectable.
+      return nearestHandle(visible.filter(h => h.kind !== "name" &&
+        Math.hypot(screen(h.at).x - at.x, screen(h.at).y - at.y) <= handleRadius[h.kind]), at, screen);
+    }
+    const segments = handles.filter(h => h.kind === "segment");
+    const candidates = drawing ? [...visible, ...segments.filter(h => !visible.includes(h))] : visible;
+    const nearest = nearestHandle(candidates, at, screen);
+    if (directName) return nearest && nearest.kind !== "name" &&
+      Math.hypot(screen(nearest.at).x - at.x, screen(nearest.at).y - at.y) <= handleRadius[nearest.kind] ? nearest : directName;
+    // The selected shaft remains draggable through the gaps between controls,
+    // including a segment whose midpoint is hidden by a name.
+    return nearest ?? nearestHandle(segments, at, screen, true);
   }
 
   down(e: PointerSample & { button: number; preventDefault?(): void }) {
@@ -608,16 +672,12 @@ export class EditorTools {
     this.ignoreClick = false;
     const target = e.target as Target;
     if (this.reconnecting && keyOf(target, "data-card")) return true;
-    const id = keyOf(target, "data-handle");
-    const label = keyOf(target, "data-label");
-    const cardTitle = this.bpmn && (keyOf(target, "data-outside") ??
-      (target.closest('[data-slot="title"]') && keyOf(target, "data-card")));
-    const handle = (id || label || cardTitle) && this.editableHandles().find(h => id ? h.id === id :
-      h.kind === "name" && (h.link?.id === label || h.occurrence === cardTitle));
-    if (!handle || e.button !== 0 || !this.viewport) return this.pointers.down(e);
+    const at = this.pointer(e);
+    const handle = e.button === 0 && this.viewport && this.hitHandle(target, at);
+    if (!handle) return this.pointers.down(e);
     this.pointers.reset();
     this.clearFeedback();
-    this.handleDrag = { handle, pointer: e.pointerId, start: this.pointer(e) };
+    this.handleDrag = { handle, pointer: e.pointerId, start: at };
     return true;
   }
 
@@ -628,7 +688,8 @@ export class EditorTools {
     if (!drag.at && Math.hypot(at.x - drag.start.x, at.y - drag.start.y) < 4) return true;
     if (!drag.at) this.bridge.stage.setPointerCapture(e.pointerId);
     const start = worldPoint(this.viewport, drag.start), here = worldPoint(this.viewport, at);
-    drag.at = drag.handle.kind === "name" ? { x: drag.handle.at.x + here.x - start.x, y: drag.handle.at.y + here.y - start.y } : here;
+    drag.at = (drag.handle.kind === "name" || drag.handle.kind === "bend")
+      ? { x: drag.handle.at.x + here.x - start.x, y: drag.handle.at.y + here.y - start.y } : here;
     if (endpoint(drag.handle)) this.reconnecting = drag.handle;
     this.bridge.refresh();
     return true;
@@ -639,6 +700,12 @@ export class EditorTools {
     if (!drag || drag.pointer !== e.pointerId || !this.viewport) return this.pointers.up(e);
     this.resetHandles();
     if (!drag.at) {
+      if (endpoint(drag.handle)) {
+        this.reconnecting = drag.handle;
+        this.ignoreClick = true;
+        this.bridge.refresh();
+        return;
+      }
       if (e.pointerType === "touch" && e.target) {
         this.tap(e.target as Target);
         this.ignoreClick = true;
@@ -647,11 +714,11 @@ export class EditorTools {
     }
     const at = this.pointer(e), world = worldPoint(this.viewport, at), start = worldPoint(this.viewport, drag.start);
     this.ignoreClick = true;
-    if (endpoint(drag.handle)) this.finishEnd(drag.handle, this.drop(at), this.bpmn
-      ? { x: world.x / BPMN_FILE_SCALE, y: world.y / BPMN_FILE_SCALE } : undefined);
+    if (endpoint(drag.handle)) this.finishEnd(drag.handle, this.drop(at), world);
     else {
-      const point = drag.handle.kind === "name" ? { x: drag.handle.at.x + world.x - start.x, y: drag.handle.at.y + world.y - start.y } : world;
-      this.commitHandle(this.actionFor(drag.handle, point, false, 7 / this.viewport.transform.zoom));
+      const point = drag.handle.kind === "name" || drag.handle.kind === "bend"
+        ? { x: drag.handle.at.x + world.x - start.x, y: drag.handle.at.y + world.y - start.y } : world;
+      this.commitHandle(this.actionFor(drag.handle, point, false, 7 / this.viewport.transform.zoom), undefined, false);
     }
     this.bridge.refresh();
   }
@@ -771,7 +838,7 @@ export class EditorTools {
       return true;
     }
     if (!id || (!key && !part && !card)) {
-      if (this.mode === "inspect") this.choose();
+      if (this.mode === "inspect") this.choose(undefined, !!key);
       return true;
     }
     if (target.closest("[data-toggle]") || (key === " " && this.plan.containers.includes(id))) {
@@ -807,46 +874,62 @@ export class EditorTools {
     const field = stage.ownerDocument.createElement("textarea");
     const rects = lines.map(line => line.getBoundingClientRect());
     const frame = stage.getBoundingClientRect();
-    const style = stage.ownerDocument.defaultView!.getComputedStyle(lines[0] ?? stage.querySelector("svg")!);
+    const window = stage.ownerDocument.defaultView!;
+    const style = window.getComputedStyle(lines[0] ?? stage.querySelector("svg")!);
     const zoom = this.viewport?.transform.zoom ?? 1;
     const font = lines.length ? parseFloat(style.fontSize) * zoom : Math.max(13, 18 * zoom);
-    const gap = rects.length > 1 ? Math.abs(rects[1]!.top - rects[0]!.top) : font * 1.22;
     const rotate = lines[0]?.getAttribute("transform")?.startsWith("rotate(-90 ") === true;
+    const gap = rects.length > 1 ? Math.abs(rotate ? rects[1]!.left - rects[0]!.left : rects[1]!.top - rects[0]!.top) :
+      link ? Math.round(22 * parseFloat(style.fontSize) / 18) * zoom : font * 1.22;
+    const pill = link && scope ? Array.from(scope.querySelectorAll("rect"))[0] : undefined;
+    const background = pill && window.getComputedStyle(pill);
     const room = rotate ? stage.clientHeight : stage.clientWidth;
-    const width = Math.min(room, Math.max(font * 4, 44,
-      ...(rects.length ? rects.map(r => rotate ? r.height : r.width) : [fallback.width])));
-    const center = rects.length ? (Math.min(...rects.map(r => r.left)) + Math.max(...rects.map(r => r.right))) / 2 :
-      fallback.left + fallback.width / 2;
     const cross = rotate ? stage.clientWidth : stage.clientHeight;
-    const height = Math.min(cross, Math.max(stage.clientWidth < 600 ? 44 : gap,
-      gap * Math.max(lines.length, original.split("\n").length)));
-    const top = Math.min(...rects.map(r => r.top), rects.length ? Infinity : fallback.top + fallback.height / 2 - height / 2);
-    const bottom = Math.max(...rects.map(r => r.top + r.height), top + height);
-    const position = (height: number) => {
+    const painted = pill?.getBoundingClientRect();
+    const rim = background && background.stroke !== "none" ? parseFloat(background.strokeWidth) * zoom / 2 : 0;
+    const left = painted ? painted.left - rim : rects.length ? Math.min(...rects.map(r => r.left)) : fallback.left;
+    const right = painted ? painted.right + rim : rects.length ? Math.max(...rects.map(r => r.right)) : fallback.left + fallback.width;
+    const top = painted ? painted.top - rim : rects.length ? Math.min(...rects.map(r => r.top)) : fallback.top;
+    const bottom = painted ? painted.top + painted.height + rim
+      : rects.length ? Math.max(...rects.map(r => r.top + r.height)) : fallback.top + fallback.height;
+    const centreX = (left + right) / 2, centreY = (top + bottom) / 2;
+    const baseWidth = Math.min(room, Math.max(12, rotate ? bottom - top : right - left));
+    const baseHeight = Math.min(cross, Math.max(gap, rotate ? right - left : bottom - top));
+    const textWidth = Math.max(0, ...rects.map(r => rotate ? r.height : r.width));
+    const padding = painted ? Math.max(2 * zoom, (baseWidth - textWidth) / 2) : 2 * zoom;
+    const verticalPadding = Math.max(0, (baseHeight - gap * Math.max(1, lines.length)) / 2);
+    const canvas = stage.ownerDocument.createElement("canvas").getContext("2d");
+    if (canvas) canvas.font = style.fontWeight + " " + font + "px " + style.fontFamily;
+    const anchor = lines[0]?.getAttribute("text-anchor") ?? scope?.getAttribute("text-anchor");
+    const position = () => {
+      const text = field.value.split("\n");
+      const desired = field.value === original || !canvas ? baseWidth :
+        Math.max(...text.map(line => canvas.measureText(line || " ").width)) + 2 * padding + 1;
+      const width = Math.min(room, Math.max(baseWidth, desired));
+      field.style.width = width + "px";
+      field.style.height = "0px";
+      const height = field.value === original ? baseHeight : Math.min(cross, Math.max(baseHeight, field.scrollHeight + 1));
       const w = rotate ? height : width, h = rotate ? width : height;
-      const x = Math.max(0, Math.min(stage.clientWidth - w, center - frame.left - w / 2));
-      const y = Math.max(0, Math.min(stage.clientHeight - h, rotate ? (top + bottom) / 2 - frame.top - h / 2 : top - frame.top));
-      field.style.left = x + stage.scrollLeft + (w - width) / 2 + "px";
-      field.style.top = y + stage.scrollTop + (h - height) / 2 + "px";
+      const x = anchor === "start" ? left : anchor === "end" ? right - w : centreX - w / 2;
+      field.style.left = Math.max(0, Math.min(stage.clientWidth - w, x - frame.left)) + stage.scrollLeft + (w - width) / 2 + "px";
+      field.style.top = Math.max(0, Math.min(stage.clientHeight - h, centreY - frame.top - h / 2)) + stage.scrollTop + (h - height) / 2 + "px";
       field.style.height = height + "px";
     };
     field.className = "st-diagramView-inlineName";
     field.dataset.inlineName = "";
     field.setAttribute("aria-label", this.t("Name", "Nom"));
     field.value = original;
-    field.style.width = width + "px";
     field.style.fontFamily = style.fontFamily;
     field.style.fontSize = font + "px";
     field.style.fontWeight = style.fontWeight;
     field.style.lineHeight = gap + "px";
+    field.style.padding = verticalPadding + "px " + padding + "px";
+    if (background && background.fill !== "none") field.style.background = background.fill;
+    if (style.fill && style.fill !== "none") field.style.color = style.fill;
+    if (background && parseFloat(background.rx) > 0) field.style.borderRadius = parseFloat(background.rx) * zoom + rim + "px";
     if (rotate) field.dataset.vertical = "";
-    const anchor = lines[0]?.getAttribute("text-anchor") ?? scope?.getAttribute("text-anchor");
     if (anchor === "start" || anchor === "end") field.style.textAlign = anchor;
-    position(height);
-    field.addEventListener("input", () => {
-      field.style.height = height + "px";
-      position(Math.min(cross, Math.max(height, field.scrollHeight)));
-    });
+    field.addEventListener("input", position);
     field.addEventListener("keydown", event => {
       event.stopPropagation();
       if (event.isComposing || event.key !== "Escape" && (event.key !== "Enter" || event.shiftKey)) return;
@@ -855,7 +938,10 @@ export class EditorTools {
     });
     field.addEventListener("blur", () => this.closeName(true, id, original));
     this.nameField = field;
+    this.editingName = id;
     stage.append(field);
+    position();
+    this.bridge.refresh();
     field.focus({ preventScroll: true });
     field.select();
     return true;
@@ -865,14 +951,15 @@ export class EditorTools {
     const field = this.nameField;
     if (!field) return;
     this.nameField = undefined;
+    this.editingName = undefined;
     field.remove();
     if (commit && id && field.value !== original) {
-      this.result(this.applyEdit({ kind: "rename", id, name: field.value }));
+      this.result(this.applyEdit({ kind: "rename", id, name: field.value }), !!restoreFocus);
       this.focus = restoreFocus;
     } else if (restoreFocus) {
       this.focus = restoreFocus;
-      this.bridge.refresh();
     }
+    this.bridge.refresh();
   }
 
   /** Place a new item in a free row in an existing column, then extend the
@@ -910,11 +997,14 @@ export class EditorTools {
     const v = this.viewport;
     if (!v || this.preview || this.confirming) return [];
     const connecting = this.mode === "connect" || !!this.reconnecting;
+    const reconnectPorts = this.reconnecting && new Set(this.editor.reconnectTargets(this.reconnecting.occurrence,
+      this.reconnecting.kind).filter(option => option.legal).map(option => option.occurrence));
     const grips: ToolPanel["handles"] = parts.flatMap(p => {
       if (connecting ? p.kind !== "port" :
         p.kind !== "handle" || p.occurrence !== this.selected || this.locked(p.occurrence) || !this.editor.can("move")) return [];
       let x = p.css.x + p.css.width / 2, y = p.css.y + p.css.height / 2;
       if (connecting) {
+        if (this.reconnecting && !reconnectPorts?.has(p.occurrence)) return [];
         if (x < 0 || y < 0 || x > v.width || y > v.height) return [];
       } else {
         // A card can be wider than the phone at actual size. Keep the grip
@@ -952,28 +1042,20 @@ export class EditorTools {
       bend: this.t("Move bend", "Déplacer le coude"),
       name: this.t("Move name", "Déplacer le nom"),
     };
-    const seats = grips.map(grip => ({ x: grip.left - v.scrollLeft + 22, y: grip.top - v.scrollTop + 22 }));
-    for (const handle of this.editableHandles(plan)) {
-      const point = screenPoint(v, handle.at);
+    if (this.handleDrag?.at && endpoint(this.handleDrag.handle)) return grips;
+    for (const handle of this.visibleHandles(plan)) {
+      const moving = this.handleDrag?.handle.id === handle.id && this.handleDrag.at;
+      const point = screenPoint(v, moving || handle.at);
       if (point.x < 0 || point.y < 0 || point.x > v.width || point.y > v.height) continue;
-      const fit = (p: Point) => ({ x: Math.max(22, Math.min(v.width - 22, p.x)), y: Math.max(22, Math.min(v.height - 22, p.y)) });
-      const clear = (p: Point) => seats.every(s => Math.abs(s.x - p.x) >= 44 || Math.abs(s.y - p.y) >= 44);
-      const direction = handle.kind === "name" ? [-44, 44, 0] : [0, -44, 44];
-      const label = handle.link?.label?.box ?? handle.bounds;
-      const at = label && screenPoint(v, label);
-      const missesLabel = (p: Point) => !at || !label || p.x + 22 <= at.x || p.y + 22 <= at.y ||
-        p.x - 22 >= at.x + label.width * v.transform.zoom || p.y - 22 >= at.y + label.height * v.transform.zoom;
-      const candidates = [0, -44, 44, -88, 88].flatMap(dx =>
-        [...direction, -88, 88].map(dy => fit({ x: point.x + dx, y: point.y + dy })));
-      const seat = candidates.find(p => clear(p) && missesLabel(p)) ?? candidates.find(missesLabel) ?? candidates.find(clear) ?? candidates[0]!;
-      seats.push(seat);
+      const x = Math.max(22, Math.min(v.width - 22, point.x));
+      const y = Math.max(22, Math.min(v.height - 22, point.y));
       grips.push({ id: handle.id, kind: handle.kind, name: names[handle.kind],
-        left: seat.x - 22 + v.scrollLeft, top: seat.y - 22 + v.scrollTop });
+        left: x - 22 + v.scrollLeft, top: y - 22 + v.scrollTop, dx: point.x - x, dy: point.y - y });
     }
     return grips;
   }
 
-  decorate(plan: ViewPlan, handles: ToolPanel["handles"]): ViewPlan {
+  decorate(plan: ViewPlan): ViewPlan {
     const end = this.reconnecting;
     const options = end && new Map(this.editor.reconnectTargets(end.occurrence, end.kind).map(o => [o.occurrence, o.legal]));
     const drag = this.handleDrag;
@@ -982,7 +1064,18 @@ export class EditorTools {
       const offset = movingName && `translate(${movingName.at!.x - movingName.handle.at.x} ${movingName.at!.y - movingName.handle.at.y})`;
       return { ...shape, attrs: { ...shape.attrs, transform: offset + " " + (shape.attrs.transform ?? "") } };
     };
+    const named = this.editableHandles(plan).find(h => h.kind === "name");
+    const replaced = end?.link?.id;
+    const nameLink = this.editingName && plan.facts.links.find(l => l.originals?.includes(this.editingName!))?.id;
     const children = (plan.root.children ?? []).map(shape => {
+      const label = shape.attrs["data-label"], outside = shape.attrs["data-outside"];
+      if (replaced && (shape.attrs["data-link"] === replaced || shape.attrs["data-head"] === replaced)) {
+        return { ...shape, attrs: { ...shape.attrs, "data-replaced-link": shape.attrs["data-link"] ? "" : undefined, visibility: "hidden" } };
+      }
+      if (label && label === nameLink || outside && outside === this.editingName)
+        return { ...shape, attrs: { ...shape.attrs, visibility: "hidden" } };
+      if (named && (label && label === named.link?.id || outside && outside === named.occurrence))
+        shape = { ...shape, attrs: { ...shape.attrs, "data-name-focus": "" } };
       const card = shape.attrs["data-card"], link = shape.attrs["data-link"];
       if (movingName && (shape.attrs["data-label"] === movingName.handle.link?.id && movingName.handle.link ||
           shape.attrs["data-outside"] === movingName.handle.occurrence)) return moveName(shape);
@@ -991,6 +1084,13 @@ export class EditorTools {
           part.tag === "svg" ? { ...part, children: part.children?.map(paintTitle) ?? [] } : part;
         return { ...shape, children: shape.children?.map(paintTitle) ?? [] };
       }
+      if (card && card === this.editingName) {
+        const hideTitle = (part: ViewPlan["root"]): ViewPlan["root"] => part.attrs["data-slot"] === "title"
+          ? { ...part, attrs: { ...part.attrs, visibility: "hidden" } }
+          : part.tag === "svg" ? { ...part, children: part.children?.map(hideTitle) ?? [] } : part;
+        shape = { ...shape, children: shape.children?.map(hideTitle) ?? [] };
+      }
+      if (card && named?.occurrence === card && !named.link) shape = { ...shape, attrs: { ...shape.attrs, "data-name-card": "" } };
       if (typeof card === "string" && options) return { ...shape, attrs: { ...shape.attrs,
         "data-reconnect-target": options.get(card as OccurrenceRef) ? "allowed" : "refused" } };
       if (typeof link !== "string" || shape.attrs["data-locked"]) return shape;
@@ -1002,37 +1102,37 @@ export class EditorTools {
         "aria-label": relation.label?.text ?? this.t("Link", "Lien"),
         "data-chosen-link": relation.originals.includes(this.selected ?? "") ? "true" : undefined } };
     });
-    if (this.viewport) {
-      const viewport = this.viewport;
-      const seats = new Map(handles.map(handle => [handle.id, handle]));
-      const guides = this.editableHandles(plan).flatMap(handle => {
-        const seat = seats.get(handle.id);
-        if (!seat || handle.kind === "name") return [];
-        const offset = { x: seat.left + 22 - viewport.scrollLeft, y: seat.top + 22 - viewport.scrollTop };
-        const anchor = screenPoint(viewport, handle.at);
-        if (Math.hypot(anchor.x - offset.x, anchor.y - offset.y) < 14) return [];
-        const end = worldPoint(viewport, offset);
-        return [{ tag: "line" as const, attrs: { "data-handle-guide": "", x1: handle.at.x, y1: handle.at.y, x2: end.x, y2: end.y } }];
-      });
-      if (guides.length) {
-        const before = children.findIndex(shape => shape.attrs["data-link"] !== undefined);
-        children.splice(before < 0 ? children.length : before, 0, ...guides);
-      }
-    }
-    if (drag?.at && drag.handle.link) {
+    if (end?.link) {
+      const fixed = end.kind === "source" ? end.link.points.at(-1)! : end.link.points[0]!;
+      const at = drag?.at ?? end.at;
+      // Some cards have transparent backgrounds. Mask their bounds and the
+      // titles of open groups so the preview can never cross their text.
+      const mask = this.bridge.frame().props.prefix + "-reconnect";
+      const [x, y, width, height] = String(plan.root.attrs.viewBox).split(" ").map(Number);
+      const bounds = [
+        ...plan.facts.boxes.filter(box => !box.container || box.folded).map(box => box.rect),
+        ...this.editor.parts(plan).filter(part => part.kind === "label").map(part => part.bounds),
+        ...plan.facts.texts.map(text => text.box),
+      ];
+      const margin = 2 / (this.viewport?.transform.zoom ?? 1);
+      children.push({ tag: "defs", attrs: {}, children: [{
+        tag: "mask", attrs: { id: mask, maskUnits: "userSpaceOnUse", x, y, width, height },
+        children: [
+          { tag: "rect", attrs: { x, y, width, height, fill: "white" } },
+          ...bounds.map(box => ({ tag: "rect" as const, attrs: { x: box.x - margin, y: box.y - margin,
+            width: box.width + 2 * margin, height: box.height + 2 * margin, fill: "black" } })),
+        ],
+      }] }, { tag: "polyline", attrs: {
+        "data-gesture-preview": "reconnect", mask: "url(#" + mask + ")", points: [fixed, at].map(p => p.x + "," + p.y).join(" "),
+      } });
+    } else if (drag?.at && drag.handle.link && drag.handle.pathIndex !== undefined) {
       const { handle, at } = drag;
       const points = [...handle.link!.points];
-      const action = endpoint(handle) || handle.kind === "name" ? undefined : bendAction(handle, at, false, undefined, this.bpmn);
-      if (endpoint(handle)) points[handle.kind === "source" ? 0 : points.length - 1] = at;
-      else if (action?.kind === "route") points.splice(1, points.length - 2, ...(this.bpmn ? action.points.slice(1, -1) : action.points));
-      if (handle.kind !== "name") children.push({ tag: "polyline", attrs: {
-        "data-gesture-preview": "", points: points.map(p => p.x + "," + p.y).join(" "),
+      points.splice(drag.handle.pathIndex, handle.kind === "bend" ? 1 : 0, at);
+      const before = children.findIndex(shape => shape.attrs["data-link"] === handle.link!.id);
+      children.splice(Math.max(0, before), 0, { tag: "polyline", attrs: {
+        "data-gesture-preview": "bend", points: points.map(p => p.x + "," + p.y).join(" "),
       } });
-    }
-    if (options) for (const part of this.parts) {
-      if (part.kind !== "port" || !options.get(part.occurrence)) continue;
-      const at = centre(part.bounds);
-      children.push({ tag: "circle", attrs: { "data-reconnect-port": "", cx: at.x, cy: at.y, r: 8 } });
     }
     return { ...plan, root: { ...plan.root, children } };
   }
@@ -1042,6 +1142,35 @@ export class EditorTools {
     const label = port.direction === "out" ? this.t("Output", "Sortie") : port.direction === "in" ?
       this.t("Input", "Entrée") : this.t("Port", "Port");
     return this.label(part.ownerOccurrence!) + " · " + label + (port.name && !["input", "output"].includes(port.name) ? " " + port.name : "");
+  }
+
+  private noticePosition(parts: readonly ViewPart[], plan: ViewPlan): ToolPanel["reconnectNotice"] {
+    const notice = this.reconnectNotice, v = this.viewport;
+    if (!notice || !v) return;
+    const at = screenPoint(v, notice.at);
+    const message = notice.reason.message, measured = textWidth(message, "body", 13) + 24;
+    const limit = v.width < 600 ? 208 : 240;
+    const width = Math.min(measured, limit, v.width);
+    const height = 15 + Math.ceil(measured / width) * 19;
+    const boxes = [
+      ...parts.filter(part => part.kind === "label").map(part => part.css),
+      ...plan.facts.headings.map(({ rect }) => ({
+        ...screenPoint(v, rect), width: rect.width * v.transform.zoom, height: rect.height * v.transform.zoom,
+      })),
+    ];
+    const positions = [
+      { x: at.x + 10, y: at.y + 8 },
+      { x: at.x - width - 10, y: at.y + 8 },
+      { x: at.x - width / 2, y: at.y + 24 },
+      { x: at.x + 10, y: at.y - height - 8 },
+      { x: at.x - width - 10, y: at.y - height - 8 },
+      { x: at.x - width / 2, y: at.y - height - 24 },
+    ].map(({ x, y }) => ({ x: Math.max(0, Math.min(v.width - width, x)), y: Math.max(0, Math.min(v.height - height, y)) }));
+    const overlap = ({ x, y }: Point) => boxes.reduce((sum, box) => sum +
+      Math.max(0, Math.min(x + width, box.x + box.width) - Math.max(x, box.x)) *
+      Math.max(0, Math.min(y + height, box.y + box.height) - Math.max(y, box.y)), 0);
+    const position = positions.reduce((best, next) => overlap(next) < overlap(best) ? next : best);
+    return { message, left: position.x + v.scrollLeft, top: position.y + v.scrollTop };
   }
 
   panel(plan: ViewPlan): ToolPanel {
@@ -1205,7 +1334,8 @@ export class EditorTools {
     const status = this.saving ? t("Saving…", "Enregistrement…")
       : confirm ? t("Save changes before closing?", "Enregistrer avant de fermer ?") : this.message ||
       (dirty ? t("Not saved", "Non enregistré") : t("Editing", "En modification"));
-    return { modes, history, save, disclosure, empty: !id && mode === "inspect", confirm,
+    const reconnectNotice = this.noticePosition(parts, plan);
+    return { modes, history, save, disclosure, ...(reconnectNotice && { reconnectNotice }), empty: !id && mode === "inspect", confirm,
       actions, fields, handles: this.handles(parts, plan), status, hint, refusal: this.refusal?.message ?? "",
       label: t("Editing tools", "Outils de modification"), key: e => {
         const target = e.target as Target;

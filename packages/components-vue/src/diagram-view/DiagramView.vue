@@ -69,9 +69,14 @@ onBeforeUnmount(() => { observer.disconnect(); host.dispose(); });
       </svg>
       <button v-for="handle in frame.panel?.handles" :key="handle.id" type="button" class="st-diagramView-handle"
         :aria-label="handle.name" :title="handle.name" :data-handle="handle.id" :data-kind="handle.kind"
-        :style="{ left: handle.left + 'px', top: handle.top + 'px' }">
+        :style="{ left: handle.left + 'px', top: handle.top + 'px',
+          '--st-link-handle-x': handle.dx ? handle.dx + 'px' : undefined,
+          '--st-link-handle-y': handle.dy ? handle.dy + 'px' : undefined }">
         <Icon v-if="handle.kind === 'handle'" name="move" />
       </button>
+      <div v-if="frame.panel" class="st-diagramView-reconnectNotice" role="alert"
+        :style="{ left: frame.panel.reconnectNotice && frame.panel.reconnectNotice.left + 'px',
+          top: frame.panel.reconnectNotice && frame.panel.reconnectNotice.top + 'px' }">{{ frame.panel.reconnectNotice?.message }}</div>
     </div>
     <details v-if="frame.plan?.legend" class="st-diagramView-legend" open>
       <summary>{{ frame.plan.legend.title }}</summary>

@@ -79,13 +79,14 @@ export async function buildEditor(name, out, options) {
   writeFileSync(resolve(out, "reader.css"), [text("packages/themes/css/sent-tech.css"), css,
     text("packages/diagram-canvas/contracts/host.css").replace('@import "./bpmn.css";', text("packages/diagram-canvas/contracts/bpmn.css")),
     text(resolve(dir, "editor-page.css"))].join("\n"));
-  for (const kind of ["atlas", "archimate", "archimate-links", "bpmn", "tall", "trace"]) for (const lang of ["fr", "en"]) {
+  for (const kind of ["atlas", "archimate", "archimate-links", "bpmn", "tall", "trace",
+    "atlas-short", "atlas-close", "bpmn-short", "bpmn-close"]) for (const lang of ["fr", "en"]) {
     const fixture = kind === "trace" ? JSON.parse(text("packages/diagram-canvas/tests/editor/trace-input.json")) : null;
     const html = await ssr(input(kind, lang, fixture, null), kind);
     assert(html.includes("data-card") && html.includes(lang === "fr" ? "Modifier" : "Edit") && !html.includes("st-diagramView-panel"));
     writeFileSync(resolve(out, kind + "-" + lang + ".html"), page(html, kind, name, lang, fixture));
   }
-  console.log(name, "SSR × 12, reader", gz, "gzip bytes, editor", editorChunks.length, "lazy files");
+  console.log(name, "SSR × 20, reader", gz, "gzip bytes, editor", editorChunks.length, "lazy files");
 }
 
 function page(html, kind, name, lang, fixture) {

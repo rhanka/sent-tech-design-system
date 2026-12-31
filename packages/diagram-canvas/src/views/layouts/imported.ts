@@ -1,6 +1,7 @@
 // The positions of a BPMN file. The drawing is the one of the file; opening or folding a container
 // stretches the plane at that place, so everything after it is pushed and every route keeps its shape.
 import type { Card, Layout, LayoutInput, LayoutPlan, Link, Rect, Side, Vec } from "../model.js";
+import { authoredBend } from "../model.js";
 import { hierarchy, PAD, ranksOf, shift } from "./tools.js";
 import { workflow } from "./workflow.js";
 
@@ -12,6 +13,8 @@ export interface FilePositions {
   readonly drawingLinks: readonly Link[];
 }
 const centre = (box: Rect): Vec => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+const waypoints = (points: readonly Vec[]): Vec[] =>
+  points.map((p, i) => i > 0 && i < points.length - 1 ? { ...p, [authoredBend]: i - 1 } : p);
 export const imported = (file: FilePositions, opening = true): Layout => ({
   /** Titles under events keep the width BPMN tools give them. */
   prepare: (graph) => ({ ...graph, cards: graph.cards.map((card) => ({ ...card, pins: { ...card.pins, placed: true } })) }),
@@ -65,7 +68,7 @@ export const imported = (file: FilePositions, opening = true): Layout => ({
       const ends = file.ends.get(link.id);
       return boxes.has(link.from) && boxes.has(link.to) && ends && ends[0] === link.from && ends[1] === link.to && (file.routes.get(link.id)?.length ?? 0) >= 2;
     });
-    let routes = new Map<string, Vec[]>(kept.map((link) => [link.id, [...file.routes.get(link.id)!]]));
+    let routes = new Map<string, Vec[]>(kept.map((link) => [link.id, waypoints(file.routes.get(link.id)!)]));
 
     const stretch = (id: string, width: number, height: number, append = false) => {
       const old = boxes.get(id)!, dw = width - old.width, dh = height - old.height;
@@ -87,7 +90,7 @@ export const imported = (file: FilePositions, opening = true): Layout => ({
       };
       routes = new Map(kept.map((link) => {
         const from = routes.get(link.id)!, last = from.length - 1;
-        const to = from.map((point, i) => (i === 0 ? seat(link, 0, point) : i === last ? seat(link, 1, point) : { x: fx(point.x), y: fy(point.y) }));
+        const to = from.map((point, i) => (i === 0 ? seat(link, 0, point) : i === last ? seat(link, 1, point) : { ...point, x: fx(point.x), y: fy(point.y) }));
         for (const [end, next] of [[0, 1], [last, last - 1]] as const) {
           if (last < 2) continue;
           if (Math.abs(from[end]!.x - from[next]!.x) < 0.5) to[next] = { ...to[next]!, x: to[end]!.x }; else if (Math.abs(from[end]!.y - from[next]!.y) < 0.5) to[next] = { ...to[next]!, y: to[end]!.y };
@@ -192,7 +195,7 @@ export const imported = (file: FilePositions, opening = true): Layout => ({
         const points = file.routes.get(link.id), ends = file.ends.get(link.id);
         if (!points || (ends && (!file.boxes.has(link.from) || !file.boxes.has(link.to)
           || ends[0] !== link.from || ends[1] !== link.to))) continue;
-        routes.set(link.id, [...points]);
+        routes.set(link.id, waypoints(points));
         fixedRoutes.add(link.id);
       }
       return { boxes, headers, guides: [], routes, fixedRoutes, fixedLabels: file.labels, drawingLinks: file.drawingLinks };
