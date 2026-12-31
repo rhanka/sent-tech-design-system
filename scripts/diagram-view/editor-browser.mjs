@@ -751,6 +751,8 @@ async function clickReconnect(page, width) {
 async function dragWhileCameraChanges(page) {
   const link = page.locator(`${stage} [data-link][tabindex]`).first();
   await link.press("Enter");
+  await page.locator('[data-handle][data-kind="name"]').waitFor();
+  await idle(page);
   const id = await link.getAttribute("data-link");
   const pill = page.locator(`[data-label="${id}"] > rect`);
   const { x, y, width, height } = await pill.boundingBox();
@@ -761,6 +763,7 @@ async function dragWhileCameraChanges(page) {
   await page.mouse.move(end.x, end.y);
   await page.getByRole("button", { name: "Zoom in", exact: true }).evaluate(button => button.click());
   await page.locator(stage).evaluate(surface => { surface.scrollLeft += 23; });
+  await idle(page);
   const expected = await page.locator(`${stage} > svg`).evaluate((svg, point) => {
     const { x, y } = new DOMPoint(point.x, point.y).matrixTransform(svg.getScreenCTM().inverse());
     return { x, y };
