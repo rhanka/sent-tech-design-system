@@ -130,19 +130,28 @@
 }
 .st-diagramView-inlineName[data-vertical] { transform: rotate(-90deg) }
 .st-diagramView-deleteChoices {
+  box-sizing: border-box;
   display: grid;
   width: fit-content;
   max-width: 100%;
+  min-inline-size: 0;
   padding: 0;
   margin: 0 auto;
   border: 0;
   text-align: start;
+}
+.st-diagramView-deleteChoices + [role="note"] {
+  margin-block-start: var(--st-spacing-3, 12px);
 }
 .st-diagramView-deleteChoices label {
   display: flex;
   align-items: center;
   gap: var(--st-spacing-2, 8px);
   min-height: 44px;
+}
+.st-diagramView-deleteChoices input {
+  margin: 0;
+  flex-shrink: 0;
 }
 .st-diagramView-panel {
   display: contents;
@@ -197,7 +206,7 @@
   justify-content: space-between;
   color: var(--st-semantic-text-secondary);
 }
-.st-diagramView-panel [role="alert"] {
+.st-diagramView-inspector [role="alert"] {
   color: var(--st-semantic-feedback-error, currentColor);
   margin-block-start: var(--view-gap);
 }

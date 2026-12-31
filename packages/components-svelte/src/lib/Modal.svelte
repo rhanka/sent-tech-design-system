@@ -118,7 +118,9 @@
   .st-modal__backdrop {
     align-items: center;
     background: var(--st-component-overlay-backdrop, var(--st-semantic-surface-overlay));
+    box-sizing: border-box;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     inset: 0;
     justify-items: center;
     padding: var(--st-spacing-4, 1rem);
@@ -131,6 +133,7 @@
     border: 1px solid var(--st-component-overlay-border, var(--st-semantic-border-subtle));
     border-radius: var(--st-component-overlay-radius, 0.5rem);
     box-shadow: var(--st-component-overlay-shadow, 0 18px 45px rgb(15 23 42 / 0.18));
+    box-sizing: border-box;
     color: var(--st-semantic-text-primary);
     display: grid;
     gap: var(--st-spacing-4, 1rem);

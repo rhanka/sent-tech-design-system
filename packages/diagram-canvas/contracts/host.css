@@ -16,7 +16,7 @@ st-diagram-view { display: block; min-width: 0 }
   align-items: center;
   margin-block-end: var(--st-spacing-3, 12px);
 }
-.st-diagramView .st-diagramView-controls button.st-button {
+.st-diagramView .st-diagramView-controls button.st-button:not(.st-modal *) {
   min-width: 44px;
   min-height: 44px;
   max-width: 100%;
