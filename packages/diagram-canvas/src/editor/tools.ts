@@ -12,7 +12,7 @@ import { PointerInput } from "./pointer.js";
 import { bendAction, centre, handleRadius, linkHandles, nearestHandle, visibleHandles, type GestureHandle } from "./link-gestures.js";
 import { BPMN_FILE_SCALE } from "../views/io/bpmn-coverage.js";
 import { bpmnNameField } from "./packs/bpmn/gestures.js";
-import { textWidth } from "../views/text.js";
+import { LABEL, textWidth } from "../views/text.js";
 
 function targetOutline(card: Shape): Shape | undefined {
   const body = card.children?.find(part => part.tag === "svg");
@@ -26,6 +26,7 @@ function targetOutline(card: Shape): Shape | undefined {
 // Structural surface, in CSS pixels. Only requested on explicit activation.
 interface Bounds { left: number; top: number; width: number; height: number }
 interface NameTextTarget {
+  readonly textContent?: string | null;
   getBoundingClientRect(): Bounds & { right: number };
   getAttribute(key: string): string | null;
   hasAttribute(key: string): boolean;
@@ -934,12 +935,16 @@ export class EditorTools {
     const anchor = lines[0]?.getAttribute("text-anchor") ?? scope?.getAttribute("text-anchor");
     const position = () => {
       const text = field.value.split("\n");
-      const desired = field.value === original || !canvas ? baseWidth :
-        Math.max(...text.map(line => canvas.measureText(line || " ").width)) + 2 * padding + 1;
-      const width = Math.min(room, Math.max(baseWidth, desired));
+      const displayLines = field.value === original && rects.length > 1
+        ? lines.map(line => line.textContent ?? "") : text;
+      const desired = canvas
+        ? Math.ceil(Math.max(...displayLines.map(line => canvas.measureText(line || " ").width)) + 2 * padding) + 2
+        : baseWidth;
+      const maximum = link ? Math.max(baseWidth, LABEL.maxWidth * font / LABEL.size + 2 * padding + 2) : room;
+      const width = Math.min(room, maximum, Math.max(baseWidth, desired));
       field.style.width = width + "px";
       field.style.height = "0px";
-      const height = field.value === original ? baseHeight : Math.min(cross, Math.max(baseHeight, field.scrollHeight + 1));
+      const height = Math.min(cross, Math.max(baseHeight, field.scrollHeight + 1));
       const w = rotate ? height : width, h = rotate ? width : height;
       const x = anchor === "start" ? left : anchor === "end" ? right - w : centreX - w / 2;
       field.style.left = Math.max(0, Math.min(stage.clientWidth - w, x - frame.left)) + stage.scrollLeft + (w - width) / 2 + "px";

@@ -443,6 +443,32 @@ async function inlineNameBeforeLeaving(page) {
   assert.deepEqual((await snapshot()).project, beforeRefresh.project);
 }
 
+async function inlineLinkWidth(page, _width, shot) {
+  await page.locator(stage + " [data-link][tabindex]").first().press("Enter");
+  await page.locator('[data-handle][data-kind="name"]').press("F2");
+  const field = page.locator("[data-inline-name]");
+  const initial = await field.boundingBox();
+  await field.fill("Review 1");
+  const lines = await field.evaluate(el => {
+    const height = el.style.height;
+    el.style.height = "0px";
+    const style = getComputedStyle(el);
+    const lines = (el.scrollHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)) /
+      parseFloat(style.lineHeight);
+    el.style.height = height;
+    return Math.round(lines);
+  });
+  assert.equal(lines, 1, "Review 1 fits on one line");
+  await shot("inline-link-width");
+  await field.fill("Review the completed application before sending the record to the publisher");
+  assert((await field.boundingBox()).width > initial.width);
+  assert(await field.evaluate(el => {
+    const style = getComputedStyle(el);
+    return el.clientWidth < 16 * parseFloat(style.fontSize) &&
+      el.scrollHeight > 1.5 * parseFloat(style.lineHeight);
+  }), "long names wrap within the drawing's maximum label width");
+}
+
 async function clickReconnect(page, width) {
   const link = page.locator(`${stage} [data-link][tabindex]`).first();
   await link.press("Enter");
@@ -677,14 +703,15 @@ export async function editorGestureParity(hosts, out, widths = [1440, 390]) {
                   animations: "disabled", fullPage: true });
             };
             const review = { "two-fingers": twoFingersOnLink, "inline-name": inlineNameBeforeLeaving,
-              "click-reconnect": clickReconnect, "drag-camera": dragWhileCameraChanges };
+              "click-reconnect": clickReconnect, "drag-camera": dragWhileCameraChanges,
+              "inline-link-width": inlineLinkWidth };
             const check = review[process.env.EDITOR_GESTURE_CASE];
             let frames = [];
-            if (check) await check(page, width);
+            if (check) await check(page, width, shot);
             else frames = await linkGestures(page, shot, width, lang, notation);
             if (reference) assert.deepEqual(frames, reference, [host, notation, lang, theme, width].join(" "));
             else reference = frames;
-            if (takeCaptures) await captureLinkShapes(page, address, width, shot, notation);
+            if (takeCaptures && !check) await captureLinkShapes(page, address, width, shot, notation);
             assert.deepEqual(errors, []);
             console.log(host, notation, width, lang, theme, frames.length, "gesture states");
           } catch (error) {
