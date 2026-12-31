@@ -75,12 +75,20 @@ export type DiagramViewProps = SharedViewProps;
         }
       </div>
       @if (frame.plan?.legend; as legend) {
-        <details class="st-diagramView-legend" open>
-          <summary>{{legend.title}}</summary>
-          <svg [stViewAttrs]="legend.root.attrs">
-            <ng-container *ngTemplateOutlet="nodes; context: { $implicit: legend.root.children }" />
-          </svg>
-        </details>
+        @if (legend.typeKey) {
+          <div class="st-diagramView-legend">
+            <svg [stViewAttrs]="legend.root.attrs">
+              <ng-container *ngTemplateOutlet="nodes; context: { $implicit: legend.root.children }" />
+            </svg>
+          </div>
+        } @else {
+          <details class="st-diagramView-legend" open>
+            <summary>{{legend.title}}</summary>
+            <svg [stViewAttrs]="legend.root.attrs">
+              <ng-container *ngTemplateOutlet="nodes; context: { $implicit: legend.root.children }" />
+            </svg>
+          </details>
+        }
       }
       @if (frame.notice) { <p role="status">{{frame.notice}}</p> }
     </figure>
@@ -117,6 +125,7 @@ export class DiagramView implements DiagramViewProps {
   @Input() label?: number;
   @Input() locale?: string;
   @Input() labels?: DiagramViewProps["labels"];
+  @Input() typeKey?: boolean;
   @Input() bpmn?: DiagramViewProps["bpmn"];
   @Input() collapsed?: readonly string[];
   @Input() selected?: string | null;
@@ -169,9 +178,9 @@ export class DiagramView implements DiagramViewProps {
   ngOnDestroy() { this.host.dispose(); }
 
   private update() {
-    const { scene, prefix, title, notation, layout, label, locale, labels, bpmn, collapsed, selected,
+    const { scene, prefix, title, notation, layout, label, locale, labels, bpmn, collapsed, selected, typeKey,
       onSelect, onNavigate, onCollapsedChange } = this;
-    this.frame = this.host.render({ scene, prefix, title, notation, layout, label, locale, labels, bpmn,
+    this.frame = this.host.render({ scene, prefix, title, notation, layout, label, locale, labels, bpmn, typeKey,
       collapsed, selected, editing: this.editing,
       onSnapshot: snapshot => { this.onSnapshot?.(snapshot); this.snapshots.emit(snapshot); },
       onDone: reason => { this.onDone?.(reason); this.exits.emit(reason); },

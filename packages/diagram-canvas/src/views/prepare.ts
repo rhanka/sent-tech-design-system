@@ -1,4 +1,5 @@
 import { viewLabels } from "./labels.js";
+import { archimateMarkerLabel } from "./archimate-types.js";
 import { viewNotations } from "./notations.js";
 import { languageOf } from "../presentation/diagramSceneLabels.js";
 import { STEP } from "./stepTypes.js";
@@ -10,6 +11,7 @@ import { textWidth } from "./text.js";
 import { fitEditableText } from "./editable-text.js";
 import type { ViewOptions, LayoutId, NotationId } from "./index.js";
 import type { BpmnDrawing, BpmnFile } from "./io/bpmn.js";
+import { retained as placeRetained } from "./layouts/retained.js";
 import { applyManualPositions, flatLayout, spaceLanes } from "./layouts/view-choice.js";
 
 export type ViewSource = Graph | DocumentSource | BpmnDrawing | BpmnFile;
@@ -88,7 +90,7 @@ export class BpmnLayoutError extends Error {
   }
 }
 
-export function prepareView(source: ViewSource, view: ViewOptions, editing = false) {
+export function prepareView(source: ViewSource, view: ViewOptions, editing = false, initialKeyWidth = 560) {
   const file = "positions" in source ? source : "document" in source ? source.bpmn : undefined;
   const choice = "document" in source ? source.authored?.choice : undefined;
   const labels = viewLabels(view.locale, view.labels);
@@ -105,8 +107,12 @@ export function prepareView(source: ViewSource, view: ViewOptions, editing = fal
   const retained = "document" in source && source.authored?.summary ? source.view : undefined;
   let graph: Graph = retained ? { cards: [{ id: "summary/" + retained.viewId, type: "node", title: view.title,
     subtitle: labels.members(Object.keys(retained.entityOccurrences).length) + " · " + labels.links(Object.keys(retained.relationOccurrences).length) }],
-    links: [] } : file?.graph ?? ("document" in source ? projectGraph(source, editable) : source as Graph);
+    links: [] } : file?.graph ?? ("document" in source ? projectGraph(source, editable, view.typeKey && selected !== "bpmn") : "graph" in source ? source.graph : source);
   validate(graph);
+  if (selected !== "bpmn" && graph.cards.some(card => card.marker?.kind === "archimate")) {
+    graph = { ...graph, cards: graph.cards.map(card => card.marker?.kind === "archimate"
+      ? { ...card, kicker: archimateMarkerLabel(card.marker.name, view.locale) } : card) };
+  }
   if (selected === "bpmn" && !choice && (!viewNotations(id).includes("bpmn") || !processSource(source, graph))) {
     throw new BpmnLayoutError(view.locale);
   }
@@ -125,24 +131,39 @@ export function prepareView(source: ViewSource, view: ViewOptions, editing = fal
       (other.box.y >= box.y + box.height || box.y >= other.box.y + other.box.height))).map(({ card }) => card.id));
     graph = { ...graph, cards: graph.cards.map(card => lanes.has(card.id) ? { ...card, type: "lane" } : card) };
   }
+  const phone = view.portraitLayout === undefined && narrow(view.containerWidth) && selected !== "bpmn" && !positioned
+    && (id === "architecture" || id === "workflow") && !graph.phases?.length
+    && !graph.cards.some(card => card.authored || card.manual)
+    && !graph.links.some(link => link.authored?.bends?.length);
   function finish(adapter: NotationAdapter, layout: Layout, fit = true): ViewPlan {
     const authored = choice?.layout === id;
     const base = editable && authored && (id === "lifecycle" || id === "sequence") ? flatLayout(layout, id === "sequence") : layout;
     const locks = "document" in source ? source.authored?.placement?.locks : undefined;
     const placeManual = (plan: LayoutPlan, input: LayoutInput) => applyManualPositions(plan, input, locks);
+    const positionedCards = id !== "architecture" && id !== "file" && selected !== "bpmn" && graph.cards.some(card => card.authored);
+    const withAuthoredCards = positionedCards ? { ...base, place(input: LayoutInput) {
+      const hasAuthoredCards = input.graph.cards.some(card => card.authored && input.naturalCards?.has(card.id));
+      if (!hasAuthoredCards) return base.place(input);
+      const partial = input.graph.cards.some(card => !card.authored && !card.junctionFor);
+      return placeRetained(input, partial ? base.place(input).boxes : undefined);
+    } } : base;
     const withFileAnchors = authored && id === "file"
       ? { ...base, place: (input: LayoutInput) => placeManual(base.place(input), input) }
-      : base;
-    const spaced = editable && authored ? spaceLanes(withFileAnchors, adapter.gap) : withFileAnchors;
+      : withAuthoredCards;
+    const spaced = editable && authored && !layout.phone ? spaceLanes(withFileAnchors, adapter.gap) : withFileAnchors;
     const options = {
-      adapter, layout: spaced, labels, maxDisplayScale: view.maxDisplayScale, title: view.title, prefix: view.prefix,
+      adapter, layout: spaced, labels, locale: view.locale, maxDisplayScale: view.maxDisplayScale, title: view.title, prefix: view.prefix,
       ...(authored && id !== "architecture" && id !== "file" && { placeManual }),
       legendWidth: narrow(view.containerWidth) ? view.containerWidth : undefined,
-      compactSteps: !!stack, pad: stack ? 0 : undefined, label: view.label ?? (stack ? 13 : undefined),
+      ...(view.typeKey && selected !== "bpmn" && { typeKey: {
+        width: Math.max(1, Math.min(560, view.containerWidth || initialKeyWidth)),
+        viewportWidth: view.containerWidth, locale: view.locale,
+      } }),
+      label: view.label,
       collapsed: folded, editable, layoutLabel: editable ? view.label ?? 18 : undefined,
     };
     let plan = planScene(graph, options);
-    if (editable) {
+    if (editable && !layout.phone) {
       const width = view.containerWidth || Infinity;
       for (let attempt = 0; attempt < 5; attempt++) {
         const zoom = Math.min(width / plan.width, plan.maxDisplayScale);
@@ -153,19 +174,16 @@ export function prepareView(source: ViewSource, view: ViewOptions, editing = fal
       }
       if (narrow(width)) plan = fitEditableText(plan, width, adapter.id);
     }
-    if (!editable && fit && id === "architecture" && (selected === "atlas" || selected === "archimate") &&
+    if (!editable && !layout.phone && fit && id === "architecture" && (selected === "atlas" || selected === "archimate") &&
         "document" in source && source.authored && narrow(view.containerWidth)) {
       plan = fitRetainedTitles(plan, view.containerWidth!);
     }
     if (!positioned || selected !== "bpmn") return plan;
     return { ...plan, commands: [id === "file" ? { layout: "workflow", label: labels.arrange } : { layout: "file", label: labels.restorePositions }] };
   }
-  // Decide on the full graph. Folding a lane must never turn it into a
-  // flat step or change the layout of the remaining cards.
-  const stack = !editable && view.portraitLayout === undefined && selected === "atlas"
-    && narrow(view.containerWidth) && (id === "workflow" || id === "architecture")
-    && !graph.phases?.length && graph.cards.length > 1
-    && graph.cards.every(card => (STEP.has(card.type) || card.type === "group") && !card.attach && !card.pins?.cell)
-    ? view.containerWidth : undefined;
-  return { graph, file, opening, selected, labels, id, finish, stack, choice, editable };
+  return { graph, file, opening, selected, labels, id, finish, phone, choice, editable };
+}
+
+export async function loadPhoneLayout() {
+  return (await import("./layouts/dossierPortrait.js")).phonePortrait;
 }

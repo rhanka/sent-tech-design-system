@@ -1,0 +1,694 @@
+{
+ "scene": {
+  "cards": [
+   {
+    "id": "c1",
+    "type": "business-actor",
+    "rank": 0,
+    "order": 0,
+    "pins": {
+     "cell": true
+    },
+    "kicker": "Acteur métier",
+    "title": "Loremi",
+    "body": "Do ametel se Tem ma"
+   },
+   {
+    "id": "c2",
+    "type": "assessment",
+    "near": true,
+    "rank": 0,
+    "order": 1,
+    "pins": {
+     "cell": true
+    },
+    "kicker": "≈ Évaluation",
+    "title": "Aliqua",
+    "body": "Enimmi · Ven quisno ullamcol"
+   },
+   {
+    "id": "c3",
+    "type": "product",
+    "near": true,
+    "rank": 1,
+    "order": 0,
+    "pins": {
+     "cell": true
+    },
+    "kicker": "≈ Produit",
+    "title": "Nisiali",
+    "body": "Com · Consequ loremipsu doloram El"
+   },
+   {
+    "id": "c4",
+    "type": "application-service",
+    "rank": 1,
+    "order": 1,
+    "pins": {
+     "cell": true
+    },
+    "kicker": "Service applicatif",
+    "title": "Sedtemp",
+    "body": "Mag · Aliquaen minimven"
+   },
+   {
+    "id": "c5",
+    "type": "technology-interface",
+    "near": true,
+    "rank": 1,
+    "order": 2,
+    "pins": {
+     "cell": true
+    },
+    "kicker": "≈ Interface technologique",
+    "title": "Quisnost ul labor",
+    "body": "Nisial c consequ · Loremi dolora elitsedt Ma"
+   },
+   {
+    "id": "c6",
+    "type": "application-component",
+    "rank": 1,
+    "order": 3,
+    "pins": {
+     "cell": true
+    },
+    "kicker": "Composant applicatif",
+    "title": "Aliquaen minimve",
+    "body": "Quis · Nos ul laboris"
+   },
+   {
+    "id": "c7",
+    "type": "business-object",
+    "rank": 1,
+    "order": 4,
+    "pins": {
+     "cell": true
+    },
+    "kicker": "Objet métier",
+    "title": "Nisiali",
+    "body": "Comm · Consequa lo ipsumd"
+   },
+   {
+    "id": "c8",
+    "type": "application-component",
+    "rank": 2,
+    "order": 1,
+    "pins": {
+     "cell": true
+    },
+    "kicker": "Composant applicatif",
+    "title": "Ametelit se temporma",
+    "body": "Aliq · Eni mi ve quis nos ullam"
+   },
+   {
+    "id": "c9",
+    "type": "system-software",
+    "rank": 2,
+    "order": 2,
+    "pins": {
+     "cell": true
+    },
+    "kicker": "Logiciel système",
+    "title": "Laborisnis ali commo",
+    "body": "Con · Lore Ipsumdo Ameteli"
+   },
+   {
+    "id": "c10",
+    "type": "system-software",
+    "rank": 2,
+    "order": 0,
+    "pins": {
+     "cell": true
+    },
+    "kicker": "Logiciel système",
+    "title": "Sedtemp ma aliquae",
+    "body": "Mini v · quis"
+   },
+   {
+    "id": "c11",
+    "type": "location",
+    "container": true,
+    "pins": {
+     "cell": true
+    },
+    "kicker": "Localisation",
+    "title": "n · Ullamc",
+    "subtitle": "La ni aliqui co Con"
+   },
+   {
+    "id": "c12",
+    "type": "location",
+    "near": true,
+    "container": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c11",
+    "kicker": "≈ Localisation",
+    "title": "l · Ipsum",
+    "subtitle": "Do ametel se temp magna"
+   },
+   {
+    "id": "c13",
+    "type": "location",
+    "container": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c12",
+    "kicker": "Localisation",
+    "title": "a · Enim",
+    "subtitle": "Mi veniamq"
+   },
+   {
+    "id": "c14",
+    "type": "grouping",
+    "container": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c17",
+    "kicker": "Regroupement",
+    "title": "Nostru ull laboris",
+    "subtitle": "Nisia commodocons loremips doloram"
+   },
+   {
+    "id": "c15",
+    "type": "equipment",
+    "rank": 3,
+    "order": 8,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c14",
+    "kicker": "Équipement",
+    "title": "Elits tempormagn",
+    "body": "al en mini ve qu"
+   },
+   {
+    "id": "c16",
+    "type": "facility",
+    "rank": 4,
+    "order": 8,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c14",
+    "kicker": "Établissement",
+    "title": "Nostrudu laboris",
+    "body": "Nisial co consequa"
+   },
+   {
+    "id": "c17",
+    "type": "facility",
+    "container": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c13",
+    "kicker": "Établissement",
+    "title": "l · Ipsumd",
+    "subtitle": "Amet elitsed"
+   },
+   {
+    "id": "c18",
+    "type": "location",
+    "near": true,
+    "container": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c17",
+    "kicker": "≈ Localisation",
+    "title": "t · Magnaa",
+    "subtitle": "En mini ven qu nost ullam"
+   },
+   {
+    "id": "c19",
+    "type": "facility",
+    "near": true,
+    "container": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c18",
+    "kicker": "≈ Établissement",
+    "title": "l · Nisia",
+    "subtitle": "c con lo"
+   },
+   {
+    "id": "c20",
+    "type": "technology-interface",
+    "near": true,
+    "rank": 3,
+    "order": 3,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c19",
+    "kicker": "≈ Interface technologique",
+    "title": "Ipsumdol ametelits",
+    "body": "Temp m al enimmin"
+   },
+   {
+    "id": "c21",
+    "type": "grouping",
+    "container": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c19",
+    "kicker": "Regroupement",
+    "title": "Veniamq",
+    "subtitle": "Nostrudullamcola nisialiqui commodo"
+   },
+   {
+    "id": "c22",
+    "type": "equipment",
+    "rank": 3,
+    "order": 4,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c21",
+    "kicker": "Équipement",
+    "title": "Consequatloremi",
+    "body": "do am elit sed T"
+   },
+   {
+    "id": "c23",
+    "type": "equipment",
+    "rank": 4,
+    "order": 4,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c21",
+    "kicker": "Équipement",
+    "title": "Magnaaliq",
+    "body": "Enim min veniamqui"
+   },
+   {
+    "id": "c24",
+    "type": "equipment",
+    "rank": 5,
+    "order": 4,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c21",
+    "kicker": "Équipement",
+    "title": "Nostrudul",
+    "body": "Laborisnisi"
+   },
+   {
+    "id": "c25",
+    "type": "equipment",
+    "rank": 3,
+    "order": 5,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c21",
+    "kicker": "Équipement",
+    "title": "Aliquip commodoconse",
+    "body": "Lor ips dolor"
+   },
+   {
+    "id": "c26",
+    "type": "equipment",
+    "rank": 4,
+    "order": 5,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c21",
+    "kicker": "Équipement",
+    "title": "Ametelitsedt mag aliqu",
+    "body": "Enim minimv Q no U"
+   },
+   {
+    "id": "c27",
+    "type": "grouping",
+    "container": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c19",
+    "kicker": "Regroupement",
+    "title": "Labor",
+    "subtitle": "Nisial commod consequatloremip"
+   },
+   {
+    "id": "c28",
+    "type": "equipment",
+    "rank": 3,
+    "order": 6,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c27",
+    "kicker": "Équipement",
+    "title": "Dolora elits tempo",
+    "body": "Mag ali enimm"
+   },
+   {
+    "id": "c29",
+    "type": "equipment",
+    "rank": 4,
+    "order": 6,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c27",
+    "kicker": "Équipement",
+    "title": "Veniamquisnostru",
+    "body": "Ulla labori"
+   },
+   {
+    "id": "c30",
+    "type": "grouping",
+    "container": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c19",
+    "kicker": "Regroupement",
+    "title": "Nisial",
+    "subtitle": "Commodo consequatlor"
+   },
+   {
+    "id": "c31",
+    "type": "location",
+    "near": true,
+    "rank": 3,
+    "order": 7,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c30",
+    "kicker": "≈ Localisation",
+    "title": "Ipsumdo ame elitse",
+    "body": "Temp magnaal enimmini"
+   },
+   {
+    "id": "c32",
+    "type": "device",
+    "rank": 4,
+    "order": 7,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c30",
+    "kicker": "Appareil",
+    "title": "Veniamquisno",
+    "body": "Ull · Laborisnis"
+   },
+   {
+    "id": "c33",
+    "type": "grouping",
+    "container": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c19",
+    "kicker": "Regroupement",
+    "title": "Aliquipc",
+    "subtitle": "Consequa lo ipsumd"
+   },
+   {
+    "id": "c34",
+    "type": "device",
+    "rank": 5,
+    "order": 6,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c33",
+    "kicker": "Appareil",
+    "title": "Amete se temporma",
+    "body": "Aliq e · Minimve q nostrudu"
+   },
+   {
+    "id": "c35",
+    "type": "location",
+    "near": true,
+    "container": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c19",
+    "kicker": "≈ Localisation",
+    "title": "l · Nisiali",
+    "subtitle": "Commo Con"
+   },
+   {
+    "id": "c36",
+    "type": "location",
+    "near": true,
+    "container": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c35",
+    "kicker": "≈ Localisation",
+    "title": "l · Ips",
+    "subtitle": "Dolo amete"
+   },
+   {
+    "id": "c37",
+    "type": "grouping",
+    "near": true,
+    "container": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c36",
+    "kicker": "≈ Regroupement",
+    "title": "s · Tempor",
+    "subtitle": "Mag ali Eni"
+   },
+   {
+    "id": "c38",
+    "type": "device",
+    "near": true,
+    "container": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c37",
+    "kicker": "≈ Appareil",
+    "title": "mi · Veni",
+    "subtitle": "Qui · Nostr Ullam"
+   },
+   {
+    "id": "c39",
+    "type": "device",
+    "rank": 3,
+    "order": 1,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c38",
+    "kicker": "Appareil",
+    "title": "Laborisnisia Commod",
+    "body": "Con · Loremip dol am Eli"
+   },
+   {
+    "id": "c40",
+    "type": "device",
+    "container": true,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c38",
+    "kicker": "Appareil",
+    "title": "se · Tempor",
+    "subtitle": "Mag · Al enimmini veniamqu nos ulla"
+   },
+   {
+    "id": "c41",
+    "type": "device",
+    "rank": 4,
+    "order": 1,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c40",
+    "kicker": "Appareil",
+    "title": "la · Nis",
+    "body": "Ali · co con lore"
+   },
+   {
+    "id": "c42",
+    "type": "device",
+    "rank": 5,
+    "order": 1,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c40",
+    "kicker": "Appareil",
+    "title": "Ipsumdolora Elits",
+    "body": "Tem · ma ali enim"
+   },
+   {
+    "id": "c43",
+    "type": "device",
+    "rank": 4,
+    "order": 2,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c40",
+    "kicker": "Appareil",
+    "title": "Minimve qu nostrud",
+    "body": "Ull · Labo nisial commodo"
+   },
+   {
+    "id": "c44",
+    "type": "device",
+    "rank": 5,
+    "order": 2,
+    "pins": {
+     "cell": true
+    },
+    "parent": "c40",
+    "kicker": "Appareil",
+    "title": "Conseq loremi",
+    "body": "Dol · Ametelitsed"
+   }
+  ],
+  "links": [
+   {
+    "id": "l1",
+    "from": "c1",
+    "to": "c2",
+    "type": "association",
+    "label": "temporm"
+   },
+   {
+    "id": "l2",
+    "from": "c2",
+    "to": "c4",
+    "type": "flow",
+    "label": "aliqu"
+   },
+   {
+    "id": "l3",
+    "from": "c3",
+    "to": "c4",
+    "type": "aggregation",
+    "label": "enimmini"
+   },
+   {
+    "id": "l4",
+    "from": "c4",
+    "to": "c8",
+    "type": "serving",
+    "label": "veniamq"
+   },
+   {
+    "id": "l5",
+    "from": "c8",
+    "to": "c9",
+    "type": "triggering",
+    "label": "nostrudu"
+   },
+   {
+    "id": "l6",
+    "from": "c9",
+    "to": "c41",
+    "type": "triggering",
+    "label": "laboris"
+   },
+   {
+    "id": "l7",
+    "from": "c4",
+    "to": "c10",
+    "type": "triggering",
+    "label": "nisiali"
+   },
+   {
+    "id": "l8",
+    "from": "c10",
+    "to": "c41",
+    "type": "assignment",
+    "label": "commod con"
+   },
+   {
+    "id": "l9",
+    "from": "c20",
+    "to": "c6",
+    "type": "flow",
+    "label": "loremi"
+   },
+   {
+    "id": "l10",
+    "from": "c6",
+    "to": "c7",
+    "type": "flow",
+    "label": "dolorame"
+   },
+   {
+    "id": "l11",
+    "from": "c5",
+    "to": "c6",
+    "type": "flow",
+    "label": "e sedtemp"
+   }
+  ]
+ },
+ "options": {
+  "notation": "archimate",
+  "layout": "architecture",
+  "label": 18
+ },
+ "opening": [
+  "c35",
+  "c14",
+  "c21",
+  "c27",
+  "c30",
+  "c33"
+ ],
+ "failing": [
+  "c14",
+  "c21",
+  "c27",
+  "c30",
+  "c33"
+ ],
+ "unfolded": [],
+ "measured": {
+  "opening": {
+   "width": 2075,
+   "height": 2360,
+   "overlaps": []
+  },
+  "failing": {
+   "width": 2567,
+   "height": 2899,
+   "overlaps": [
+    "c8×c11 (33×146)",
+    "c8×c12 (9×146)",
+    "c9×c11 (33×146)",
+    "c9×c12 (9×146)",
+    "c10×c11 (33×146)",
+    "c10×c12 (9×146)"
+   ]
+  },
+  "unfolded": {
+   "width": 2583,
+   "height": 3470,
+   "overlaps": [
+    "c8×c11 (33×146)",
+    "c8×c12 (9×146)",
+    "c9×c11 (33×146)",
+    "c9×c12 (9×146)",
+    "c10×c11 (33×146)",
+    "c10×c12 (9×146)"
+   ]
+  }
+ }
+}

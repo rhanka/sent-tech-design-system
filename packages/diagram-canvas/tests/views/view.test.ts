@@ -25,7 +25,7 @@ it("uses one implicit Atlas card size even when the longest title is folded away
     return Object.fromEntries(plan.facts.boxes.map(({ id, rect: { width, height } }) => [id, { width, height }]));
   };
   const full = { width: 460, height: 200 };
-  const explicit = { width: 390, height: 170 };
+  const explicit = { width: 352, height: 198 };
   expect(await draw(longTitle)).toMatchObject({ long: full, store: full, archive: full, explicit });
   const folded = await draw(longTitle, ["group"]);
   expect(folded).toMatchObject({ store: full, archive: full, explicit });
@@ -81,11 +81,12 @@ it("preserves visible long-body text and a shared height, even after folding its
     });
     const open = await drawAtlas([]);
     const atlasSize = open.facts.boxes.find(box => box.id === "long")!.rect;
-    expect(atlasSize.width).toBe(460);
+    if (width >= 600) expect(atlasSize.width).toBe(460);
+    else expect(atlasSize.width / atlasSize.height).toBeCloseTo(16 / 9);
     expect(atlasSize.height).toBeGreaterThan(200);
     expect(flat(open.root).filter(node => node.attrs["data-slot"] === "body").map(node => node.content).join("\n")).toBe(body);
     for (const plan of [open, await drawAtlas(["group"])]) {
-      for (const id of ["store", "archive"]) expect(plan.facts.boxes.find(box => box.id === id)!.rect).toMatchObject({ width: 460, height: atlasSize.height });
+      for (const id of ["store", "archive"]) expect(plan.facts.boxes.find(box => box.id === id)!.rect).toMatchObject({ width: atlasSize.width, height: atlasSize.height });
     }
 
     const drawMeasured = (collapsed: ReturnType<typeof occurrenceRef>[]) => renderSceneSvg({
@@ -125,10 +126,10 @@ it.each(["measured", "atlas"] as const)("keeps four complete body lines inside p
         { id: "store", type: "node", title: "Store" },
       ] }, { ...options, layout: "architecture", notation: "atlas", containerWidth: 390, collapsed: folded ? ["group"] : [] });
       const box = (id: string) => plan.facts.boxes.find(card => card.id === id)!.rect;
-      expect(box("desk").width).toBe(460);
+      expect(box("desk").width / box("desk").height).toBeCloseTo(16 / 9);
       height = box("desk").height;
       for (const id of folded ? ["store"] : ["store", "trigger"]) {
-        expect(box(id)).toMatchObject({ width: 460, height });
+        expect(box(id)).toMatchObject({ width: box("desk").width, height });
       }
       const desk = flat(plan.root).find(node => node.attrs["data-card"] === "desk")!;
       lines = flat(desk).filter(node => node.attrs["data-slot"] === "body").map(node => ({
@@ -179,6 +180,42 @@ it("clears the committed drawing when the next scene fails to render", () => {
   expect(invalid.plan).toBeUndefined();
   host.commit(invalid, surface, () => {});
   expect(host.render({ scene, ...options }).plan?.facts.boxes.map(box => box.id)).toEqual(["book"]);
+});
+
+it("opens at width fit and lets all zoom inputs fit a tall drawing", () => {
+  const host = new DiagramViewHost(() => {});
+  const frame = host.render({ ...options, scene: { cards: [{ id: "x", type: "node", title: "X" }], links: [] } });
+  const style = new Map<string, string>();
+  const surface = { clientWidth: 1670, clientHeight: 760, scrollLeft: 0, scrollTop: 0,
+    setPointerCapture() {}, hasPointerCapture: () => false, releasePointerCapture() {},
+    style: { setProperty: (key: string, value: string) => style.set(key, value) } };
+  const zoom = () => Number(style.get("--st-diagram-zoom"));
+  const whole = 760 / 1297;
+  host.commit({ ...frame, plan: { ...frame.plan!, width: 1150, height: 1297, maxDisplayScale: 1.5 } }, surface, () => {});
+  expect(zoom()).toBe(1670 / 1150);
+  host.command(surface, "fit");
+  expect(zoom()).toBe(whole);
+  expect(surface.scrollTop).toBe(0);
+
+  const event = { preventDefault() {} };
+  const touch = (pointerId: number, clientX: number) =>
+    ({ pointerId, pointerType: "touch", clientX, clientY: 0, button: 0, buttons: 1 });
+  for (const zoomOut of [
+    () => { for (let i = 0; i < 10; i++) host.command(surface, "out"); },
+    () => { for (let i = 0; i < 10; i++) host.activate(surface, { closest: () => null }, event, "-"); },
+    () => host.wheel(surface, { ...event, ctrlKey: true, deltaY: 10000 }),
+    () => {
+      host.down(surface, touch(1, 0));
+      host.down(surface, touch(2, 100));
+      host.move(surface, touch(2, 10));
+      host.up(touch(2, 10));
+      host.up(touch(1, 0));
+    },
+  ]) {
+    host.command(surface, "actual");
+    zoomOut();
+    expect(zoom()).toBe(whole);
+  }
 });
 
 for (const notation of viewNotations("class")) {

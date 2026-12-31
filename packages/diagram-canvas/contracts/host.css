@@ -36,9 +36,11 @@ st-diagram-view { display: block; min-width: 0 }
   max-height: 80vh;
   overscroll-behavior: contain;
   user-select: none;
+  touch-action: pan-x pan-y;
 }
 .st-diagramView-stage > svg {
   display: block;
+  visibility: var(--st-view-drawing-visibility, visible);
   /* Fit preserves the intrinsic SVG width, including before hydration.
      Explicit zoom pins both bounds to the requested pixel width. */
   min-width: var(--st-view-width, 0);
@@ -65,6 +67,29 @@ st-diagram-view { display: block; min-width: 0 }
   height: max(44px, 44px / var(--st-diagram-zoom, 1));
   transform-box: fill-box;
   transform: translate(-50%, -50%);
+}
+.st-diagramView-stage [data-fold-button] {
+  --st-fold-target: 32px;
+}
+.st-diagramView-stage [data-fold-button] > rect.hit {
+  width: max(var(--st-fold-target), var(--st-fold-target) / var(--st-diagram-zoom, 1));
+  height: max(var(--st-fold-target), var(--st-fold-target) / var(--st-diagram-zoom, 1));
+}
+.st-diagramView-stage [data-fold-button]:hover > rect:first-of-type {
+  fill: var(--st-component-control-hoverBackground, var(--st-semantic-surface-subtle));
+}
+.st-diagramView-stage [data-fold-button]:focus-visible { outline: none }
+.st-diagramView-stage [data-fold-button]:focus-visible > rect:first-of-type {
+  stroke: var(--st-component-iconButton-focusRing, var(--st-semantic-feedback-info, currentColor));
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+/* The target can grow over spare space. Text painted above it keeps its own clicks. */
+.st-diagramView-stage [data-fold-button] ~ text[data-slot] {
+  pointer-events: bounding-box;
+}
+@media (pointer: coarse), (max-width: 600px) {
+  .st-diagramView-stage [data-fold-button] { --st-fold-target: 44px }
 }
 /* Only the reader's diagram chooser is native. Nested editor selects
    use the design system's field styles in every framework. */
@@ -115,11 +140,14 @@ st-diagram-view { display: block; min-width: 0 }
   grid-column: 1 / -1;
   min-width: 0;
 }
+.st-diagramView:has(.st-diagramView-edit) > .st-diagramView-legend:has(> [data-type-key]) {
+  grid-column: 1;
+  min-width: 0;
+}
 .st-diagramView:has(.st-diagramView-edit) > .st-diagramView-stage {
   grid-row: 3;
-  --st-view-zoom-height: 48vh;
-  /* Fit uses the page for vertical scrolling. Only a magnified view needs
-     an inner viewport for panning. */
+  /* The opening uses the page for vertical scrolling. Explicit zoom can
+     pan within the available viewport. */
   max-height: var(--st-view-limit, none);
   overscroll-behavior: auto;
   overflow-anchor: none;
@@ -179,7 +207,6 @@ st-diagram-view { display: block; min-width: 0 }
   }
   .st-diagramView:has(.st-diagramView-edit) > .st-diagramView-stage {
     grid-area: 2 / 1;
-    --st-view-zoom-height: 80vh;
   }
   .st-diagramView-controls:has(.st-diagramView-edit) {
     grid-area: 1 / 1;
@@ -212,4 +239,9 @@ st-diagram-view { display: block; min-width: 0 }
     border: 1px solid var(--st-semantic-border-subtle);
     background: var(--st-semantic-surface-raised, var(--st-semantic-surface-default));
   }
+}
+.st-diagramView-stage:fullscreen,
+.st-diagramView:fullscreen > .st-diagramView-stage,
+.st-diagramView:fullscreen:has(.st-diagramView-edit) > .st-diagramView-stage {
+  max-height: none;
 }

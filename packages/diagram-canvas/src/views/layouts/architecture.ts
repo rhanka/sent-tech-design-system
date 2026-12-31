@@ -11,7 +11,12 @@ const authored = grid({ zones: true, pad: PAD, labelRoom: spacing.gapBase });
 export const architecture: Layout = {
   prepare: (graph) => (graph.cards.some((card) => card.pins?.cell === true) ? seated(graph) : frozen(graph)),
   place(input) {
-    if (input.graph.cards.some(card => card.authored)) return retained(input);
+    if (input.graph.cards.some(card => card.authored)) {
+      const partial = input.naturalCards?.size && input.graph.cards.some(card => !card.authored && !card.junctionFor);
+      if (!partial) return retained(input);
+      const graph = { ...input.graph, cards: input.graph.cards.map(({ authored: _, ...card }) => card) };
+      return retained(input, architecture.place({ ...input, graph }).boxes);
+    }
     const { graph } = input, h = hierarchy(graph);
     if (graph.cards.some((card) => card.pins?.cell === true)) return authored.place(input);
     const headers = new Map<string, Side>();

@@ -3,7 +3,7 @@
 .st-diagramView-stage[data-editing] {
   position: relative;
   min-height: 44px;
-  touch-action: var(--st-view-touch, pan-y pinch-zoom);
+  touch-action: var(--st-view-touch, pan-y);
 }
 .st-diagramView:has([data-action="connect"] [aria-pressed="true"]) .st-diagramView-stage { touch-action: none }
 .st-diagramView-stage .st-diagramView-handle {

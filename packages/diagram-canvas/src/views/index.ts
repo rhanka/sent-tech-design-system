@@ -1,6 +1,7 @@
 import { viewLabels, type ViewLabels } from "./labels.js";
-import { prepareView, type ViewSource } from "./prepare.js";
+import { loadPhoneLayout, prepareView, type ViewSource } from "./prepare.js";
 export { viewLimits, ViewLimitError } from "./limits.js";
+export { archimateMarkerNames } from "./archimate-types.js";
 import { projectGraph, type DocumentSource } from "./project.js";
 import type { ViewPlan } from "./scene.js";
 export type { ViewSource };
@@ -57,19 +58,18 @@ export interface ViewOptions {
   readonly collapsed?: readonly string[];
   readonly label?: number;
   readonly locale?: string;
+  /** Show a key for the visible ArchiMate type glyphs below the drawing. */
+  readonly typeKey?: boolean | undefined;
   readonly labels?: ViewLabels;
 }
 
 /** The opt-in view boundary. Load just the requested layout and notation. */
 export async function planView(source: ViewSource, view: ViewOptions): Promise<ViewPlan> {
-  const { graph, selected, labels, id, file, opening, finish, stack, choice, editable } = prepareView(source, view);
-  if (stack) {
-    const { stackedAtlas } = await import("./notations/atlas.js");
-    return finish(stackedAtlas(graph, stack), (await import("./layouts/steps.js")).steps);
-  }
+  const { selected, labels, id, file, opening, finish, phone, choice, editable } = prepareView(source, view);
   const adapter = await notations[selected](labels, view, editable);
   // An absent portrait override leaves layout selection to the view.
   if (view.portraitLayout !== undefined) return finish(adapter, view.portraitLayout);
+  if (phone) return finish(adapter, await loadPhoneLayout());
   const layout = id === "file" ? await import("./layouts/imported.js").then(({ imported, retainedFile }) =>
     file ? imported(file.positions, opening) : retainedFile(!view.collapsed?.length)) :
     id === "tree" && editable && choice ? (await import("./layouts/tree.js")).retainedTree :

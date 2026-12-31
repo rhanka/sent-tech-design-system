@@ -27,6 +27,7 @@ const diagramCanvasEntry = realpathSync(fileURLToPath(import.meta.resolve("@sent
 const diagramCanvasDistDir = normalizePath(dirname(diagramCanvasEntry));
 const authoredSupportFile = normalizePath(join(diagramCanvasDistDir, "layout", "authoredSupport.js"));
 const defaultProfilePaintersFile = normalizePath(join(diagramCanvasDistDir, "presentation", "defaultProfilePainters.js"));
+const diagramTypeKeyFile = normalizePath(join(diagramCanvasDistDir, "views", "type-key.js"));
 
 const dossierConfig = {
   configFile: false,
@@ -166,6 +167,13 @@ async function buildDossier(input, outDir, entryFileNames, { lazyPainters = fals
                 if (iconsBarrelPattern.test(normalizedId)) {
                   iconsStubbed = true;
                   return ICONS_STUB;
+                }
+              },
+              generateBundle(_, output) {
+                for (const chunk of Object.values(output)) {
+                  if (chunk.type === "chunk" && Object.keys(chunk.modules).some(id => normalizePath(id) === diagramTypeKeyFile)) {
+                    throw new Error("The Focus kit base includes the DiagramView type key");
+                  }
                 }
               },
             },

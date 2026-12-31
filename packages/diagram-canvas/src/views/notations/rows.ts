@@ -3,7 +3,7 @@ import { cardLineMeasurer } from "../../presentation/diagramCardModel.js";
 import { ERD_CARD_GEOMETRY, measureErdCard, renderErdCardSvg, type ErdCard } from "../../presentation/erd.js";
 import type { Card, CardPlan, PlanContext, Shape, Size, TextLine } from "../model.js";
 import { cardMeasure, wrapText } from "../text.js";
-import { parseShapes, rule } from "./shared.js";
+import { parseShapes, rule, typeGlyph } from "./shared.js";
 
 const G = { width: 300, line: 29, size: 21, pad: 14, title: 27, kicker: 18, head: 62, headKicker: 84, gap: 9 } as const;
 const label = (row: NonNullable<Card["rows"]>[number]) => (row.type ? `${row.name} : ${row.type}` : row.name);
@@ -38,13 +38,14 @@ export function rowsPlan(card: Card, box: Size, paint: RowPaint): CardPlan {
     rows.forEach((line, i) => text.push({ slot: "row", text: line, x: paint.inset + G.pad, y: y + G.gap + i * G.line + G.size, size: G.size, weight: 400, fill: paint.ink }));
     y += rows.length * G.line + 2 * G.gap;
   }
-  return { ...box, shapes: paint.shell(box), glyph: undefined, text, rules, outline: "rect", font: paint.font };
+  const glyph = card.marker?.kind === "archimate" ? typeGlyph(card.marker.name, box.width - 38, 10, 28, paint.ink) : undefined;
+  return { ...box, shapes: paint.shell(box), glyph, text, rules, outline: "rect", font: paint.font };
 }
 
 // Same line measurer as the live component of the engine.
 const lines = cardLineMeasurer(cardMeasure);
-function erd(card: Card, folded: boolean): ErdCard {
-  const table = measureErdCard(card.pins!.document as never, card.pins!.entity as never, folded, lines, undefined, { sourceOrder: true });
+function erd(card: Card, folded: boolean, width?: number): ErdCard {
+  const table = measureErdCard(card.pins!.document as never, card.pins!.entity as never, folded, lines, width, { sourceOrder: true });
   // In a view the rows determine the height. The scene grid's unused
   // 16:9 capacity would otherwise leave a blank band under short tables.
   const { rowHeight, bottomInset } = ERD_CARD_GEOMETRY;
@@ -53,8 +54,8 @@ function erd(card: Card, folded: boolean): ErdCard {
 export const isTable = (card: Card) => card.type === "entity" && card.pins?.document !== undefined;
 export const measureTable = (card: Card, folded: boolean): Size => { const { width, height } = erd(card, folded); return { width, height }; };
 /** erd@1, unchanged: the engine paints the table, the plan only carries its shapes. */
-export function tablePlan(card: Card, toggle: PlanContext["toggle"]): CardPlan {
-  const drawn = erd(card, toggle?.collapsed === true);
+export function tablePlan(card: Card, toggle: PlanContext["toggle"], size?: Size): CardPlan {
+  const drawn = { ...erd(card, toggle?.collapsed === true, size?.width), ...size };
   const format = card.pins?.fieldCount as ((count: number) => string) | undefined;
   const localize = (s: Shape): Shape => {
     if (s.attrs["data-erd-field-count"] !== undefined && format) return { ...s, content: format(drawn.fieldCount) };

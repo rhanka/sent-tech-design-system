@@ -6,6 +6,7 @@ import { DIAGRAM_GLYPH_BASE, getDiagramGlyph } from "../../presentation/registry
 import { LINK_STROKE } from "../../presentation/connectorStyle.js";
 import { renderErdMarkerSvg } from "../../presentation/erd.js";
 import type { ArrowPlan, Attrs, Card, HeadKind, LinkStyle, RoutedLink, Shape, Vec } from "../model.js";
+import { archimateMarkerPath } from "../archimate-types.js";
 
 export const TEXT = "var(--st-semantic-text-primary, #0f172a)";
 export const TEXT_MUTED = "var(--st-semantic-text-secondary, #475569)";
@@ -19,6 +20,14 @@ export const rect = (x: number, y: number, width: number, height: number, attrs:
 export const path = (d: string, attrs: Attrs = {}): Shape => ({ tag: "path", attrs: { d, ...attrs } });
 export const rule = (x1: number, y1: number, x2: number, y2: number, stroke = HAIRLINE): Shape =>
   ({ tag: "line", attrs: { x1, x2, y1, y2, stroke, "stroke-width": 1, "vector-effect": "non-scaling-stroke" } });
+
+export function typeGlyph(name: string, x: number, y: number, size: number, ink = TEXT): Shape | undefined {
+  const d = archimateMarkerPath(name);
+  if (!d) return undefined;
+  return { tag: "g", attrs: {
+    "data-archimate-type": name, transform: `translate(${x} ${y}) scale(${size / 16})`, "aria-hidden": "true",
+  }, children: [path(d, { fill: "none", stroke: ink, "stroke-width": 1.25, "stroke-linecap": "round", "stroke-linejoin": "round" })] };
+}
 
 /** The design-system pictogram, in a box of any size. */
 export function glyphShape(name: string, x: number, y: number, size: number): Shape | undefined {

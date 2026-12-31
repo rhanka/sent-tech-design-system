@@ -7,9 +7,10 @@ export interface Size { readonly width: number; readonly height: number }
 export interface Rect extends Size { readonly x: number; readonly y: number }
 export type Side = "top" | "left";
 
-/** The marker slot of a card. An icon by default, an avatar or a number when the author asks. */
+/** The marker slot of a card. ArchiMate markers use canonical element type IDs. */
 export type Marker =
   | { readonly kind: "icon"; readonly name: string }
+  | { readonly kind: "archimate"; readonly name: string }
   | { readonly kind: "avatar"; readonly initials: string }
   | { readonly kind: "number"; readonly value: string };
 
@@ -139,6 +140,7 @@ export interface PlanContext {
   /** Side the layout gave to the header of open containers. */
   readonly headerSide: Side;
   readonly toggle?: Toggle | undefined;
+  readonly phone?: true | undefined;
 }
 
 export type HeadKind = `erd:${string}` | "arrow" | "arrow-notched" | "arrow-open" | "arrow-hollow" | "circle-hollow" | "diamond-hollow" | "diamond-filled" | "slash" | "none";
@@ -169,7 +171,7 @@ export interface NotationAdapter {
   /** Room between two open containers of the same row or column. */
   readonly gap: number;
   /** Size of a leaf or of a folded container, asked before the layout runs. */
-  measure(card: Card, folded: boolean): CardSize;
+  measure(card: Card, folded: boolean, phone?: true): CardSize;
   /** Room an open container keeps for its header, on the side the layout chose, and around its children. */
   frame(card: Card, side: Side): Frame;
   /** Title drawn next to the shape. Absent: the title is inside the card. */
@@ -196,6 +198,8 @@ export type Guide =
   | { readonly role: "text"; readonly at: Vec; readonly text: string; readonly size: number; readonly anchor: "start" | "middle" | "end"; readonly strong?: boolean | undefined; readonly muted?: boolean | undefined };
 
 export interface LayoutInput {
+  /** Cards whose authored dimensions were replaced by their measured footprint. */
+  readonly naturalCards?: ReadonlySet<string>;
   /** Folding already applied: a folded container is a leaf, its links point to it. */
   readonly graph: Graph;
   readonly size: (id: string) => CardSize;
@@ -233,6 +237,8 @@ export interface LayoutPlan {
   readonly zones?: boolean | undefined;
 }
 export interface Layout {
+  /** A two-up drawing with one 16:9 card size and labels seated on the connectors. */
+  readonly phone?: true;
   /** Cards and links this layout draws: a tree draws containment, a timeline draws dates. Absent: all of them. */
   prepare?(graph: Graph): Graph;
   place(input: LayoutInput): LayoutPlan;

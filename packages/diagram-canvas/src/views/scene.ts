@@ -1,15 +1,18 @@
 // Content, notation, layout: the three choices meet here, and nowhere else.
 import { cardDisplayScale, DEFAULT_EDGE_LABEL_SIZE, themedDisplayScale } from "../displayScale.js";
-import type { Card, CardPlan, CardSize, Graph, Insets, Layout, LayoutInput, LayoutPlan, Link, Outside, Rect, Vec } from "./model.js";
+import type { Card, CardPlan, CardSize, Graph, Insets, Layout, LayoutInput, LayoutPlan, Link, Outside, Rect, Size, Vec } from "./model.js";
 import type { NotationAdapter, Shape } from "./model.js";
 import { authoredBend } from "./model.js";
 import { viewLabels } from "./labels.js";
+import { languageOf } from "../presentation/diagramSceneLabels.js";
+import { isTable } from "./notations/rows.js";
 import { marked } from "./notations/shared.js";
 import { group, textShape, cardShape, guideShape, labelShape } from "./shapes.js";
 import { crosses, headBounds, overlaps, routeLinks, sidePortHeight } from "./links.js";
 import { spaceEditableLinks } from "./layouts/editable-spacing.js";
 import { labelSize, textWidth, wrapText } from "./text.js";
 import { nearestFree } from "./fileLabel.js";
+import { typeKeyLegend } from "./type-key.js";
 
 export interface SceneOptions {
   readonly adapter: NotationAdapter; readonly labels: ReturnType<typeof viewLabels>; readonly layout: Layout; readonly title: string;
@@ -17,9 +20,10 @@ export interface SceneOptions {
   /** Prefix of the gradient ids: two drawings never share one. */
   readonly prefix: string;
   readonly editable?: boolean;
+  readonly locale?: string | undefined;
   readonly placeManual?: (plan: LayoutPlan, input: LayoutInput) => LayoutPlan;
-  readonly compactSteps?: boolean;
   readonly legendWidth?: number | undefined;
+  readonly typeKey?: { readonly width: number; readonly viewportWidth: number | undefined; readonly locale: string | undefined };
   readonly maxDisplayScale?: number | undefined;
   readonly pad?: number | undefined;
   /** Requested label size in drawing units. Compact steps have their own phone typography. */
@@ -45,8 +49,9 @@ export interface ViewPlan {
   /** Scale of the world at 100%. Width and height below remain in world units. */
   readonly maxDisplayScale: number;
   readonly commands: readonly { readonly layout: "file" | "workflow"; readonly label: string }[];
-  /** Narrow frames keep the key in CSS pixels, outside the scroll surface. */
-  readonly legend?: { readonly title: string; readonly root: Shape };
+  /** The type key and narrow colour legends use CSS pixels outside the scroll surface. */
+  readonly legend?: { readonly title: string; readonly root: Shape; readonly typeKey?: true; readonly viewportWidth?: number | undefined };
+  readonly diagnostics?: readonly { readonly severity: "warning"; readonly code: "card-size-ignored"; readonly cards: readonly string[]; readonly message: string }[];
   readonly root: Shape; readonly width: number; readonly height: number; readonly containers: readonly string[]; readonly facts: SceneFacts }
 
 
@@ -94,9 +99,12 @@ export function foldGraph(graph: Graph, collapsed: ReadonlySet<string>, labels: 
 
 const BAND = new Set(["lane", "pool"]);
 const ZERO: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+const sizeDiffers = (stored: Size | undefined, drawn: Size) => !!stored &&
+  ((stored.width > 0 && stored.width !== drawn.width) || (stored.height > 0 && stored.height !== drawn.height));
+
 export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   const { adapter, labels, layout, label = DEFAULT_EDGE_LABEL_SIZE } = options;
-  const text = options.compactSteps ? label : Math.max(DEFAULT_EDGE_LABEL_SIZE, label);
+  const text = Math.max(DEFAULT_EDGE_LABEL_SIZE, label);
   const parentIds = new Set(source.cards.map(card => card.parent));
   const normalized = { ...source, cards: source.cards.map(card => ({ ...card, container: parentIds.has(card.id) })) };
   const raw = layout.prepare?.(normalized) ?? normalized;
@@ -124,12 +132,26 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
       if (!mine) return card;
       return adapter.hang ? { ...card, pins: { ...card.pins, hung: true } } : { ...card, footer: card.footer ?? mine.map((item) => item.title).join(", ") };
     });
+  const ignoresSize = (item: Card) => adapter.id !== "bpmn" && !item.attach &&
+    (!item.container || collapsed.has(item.id)) && !isTable(item) && !item.rows &&
+    item.type !== "junction" && !item.junctionFor && !BAND.has(item.type) &&
+    item.pins?.band !== true && item.pins?.row !== true;
+  const storedSizes = new Map(folded.cards.filter(item =>
+    ignoresSize(item) && (item.authored || item.pins?.size !== undefined))
+    .map(item => [item.id, { authored: item.authored, pinned: item.pins?.size as Size | undefined }]));
+  const naturalCards = new Set(storedSizes.keys());
   const sceneCards = adapter.sizeScene?.(prepareCards(prepared.cards, attachmentsOf(prepared.cards)));
   const attached = attachmentsOf(folded.cards);
-  const cards = prepareCards(folded.cards, attached).map(card => sceneCards?.get(card.id) ?? card);
+  const cards = prepareCards(folded.cards, attached).map(card => {
+    const base = sceneCards?.get(card.id) ?? card;
+    return naturalCards.has(card.id) ? { ...base, pins: { ...base.pins, size: undefined } } : base;
+  });
   const card = new Map(cards.map((item) => [item.id, item]));
   const isOpen = (item: Card) => item.container === true && !tables.has(item.id) && containers.includes(item.id) && !collapsed.has(item.id);
-  const sizes = new Map<string, CardSize>(cards.filter((item) => !isOpen(item)).map((item) => [item.id, adapter.measure(item, collapsed.has(item.id))]));
+  const sizes = new Map<string, CardSize>(cards.filter(item => !isOpen(item)).map(item => {
+    const size = adapter.measure(item, collapsed.has(item.id), layout.phone);
+    return [item.id, naturalCards.has(item.id) ? { ...size, height: Math.max(size.height, size.width * 9 / 16) } : size];
+  }));
   if (adapter.id === "bpmn") {
     const incidents = new Map<string, number>();
     for (const { from, to } of folded.links) if (from !== to && sizes.get(from)?.elastic && sizes.get(to)?.elastic) {
@@ -140,6 +162,12 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
       const size = sizes.get(id)!;
       if (sidePortHeight(count) > size.height) sizes.set(id, { ...size, height: sidePortHeight(count) });
     }
+  }
+  if (layout.phone) {
+    const ratio = 16 / 9;
+    const uniform = [...sizes].filter(([id, size]) => ignoresSize(card.get(id)!) && size.width >= 60);
+    const width = Math.ceil(Math.max(0, ...uniform.map(([, size]) => Math.max(size.width, size.height * ratio))));
+    for (const [id] of uniform) sizes.set(id, { width, height: width / ratio });
   }
   const hung = new Map<string, ReadonlyMap<string, Rect>>();
   const outside = new Map<string, Outside>();
@@ -158,7 +186,17 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   for (const item of cards) { const mine = attached.get(item.id); if (mine && adapter.hang && isOpen(item)) margins.set(item.id, { ...ZERO, bottom: Math.max(...[...adapter.hang(item, { width: 600, height: 0 }, mine).values()].map((box) => box.y + box.height)) }); }
   const links = folded.links;
   const input = {
-    graph: { cards: cards.map((item) => (isOpen(item) ? item : { ...item, container: undefined })), links, phases: folded.phases, axis: folded.axis, legend: folded.legend },
+    naturalCards,
+    graph: { cards: cards.map(item => {
+      if (isOpen(item)) return item;
+      const box = item.authored, size = sizes.get(item.id)!;
+      const authored = box && naturalCards.has(item.id) ? {
+        // The stored rectangle supplies the anchor, even when it was too small.
+        x: box.x + (box.width - size.width) / 2, y: box.y + (box.height - size.height) / 2,
+        width: size.width, height: size.height,
+      } : box;
+      return { ...item, container: undefined, ...(authored && { authored }) };
+    }), links, phases: folded.phases, axis: folded.axis, legend: folded.legend },
     size: (id: string) => sizes.get(id) ?? { width: 0, height: 0 }, margin: (id: string) => margins.get(id) ?? ZERO, frame: (id: string, side: "top" | "left") => adapter.frame(card.get(id)!, side), gap: adapter.gap, labelSize: (link: Link) => (link.label ? labelSize(link.label, options.layoutLabel ?? text) : { width: 0, height: 0 }),
   };
   const placed = layout.place(input);
@@ -179,7 +217,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   } : undefined;
   const planOf = (item: Card): CardPlan => {
     const rect = plan.boxes.get(item.id)!;
-    const base = adapter.plan(item, rect, { headerSide: headerSide(item.id), toggle: toggleFor(item) });
+    const base = adapter.plan(item, rect, { headerSide: headerSide(item.id), toggle: toggleFor(item), phone: layout.phone });
     const label = plan.fixedLabels?.get(item.id);
     if (!label) return base;
     const lines = base.text.filter(line => line.slot === "title");
@@ -219,7 +257,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
     });
   });
   const { routes, repaired, arrows } = routeLinks({
-    adapter, plan, links: visible, text, headers, onConnector: options.editable === true, contiguous: adapter.gap === 0,
+    adapter, plan, links: visible, text, headers, onConnector: layout.phone || options.editable === true, contiguous: adapter.gap === 0,
     nodes: drawn.map((item) => { const rect = plan.boxes.get(item.id)!, { outline } = plans.get(item.id)!; return { id: item.id, rect, outline, open: isOpen(item), parents: parentsOf(item.id), parent: item.parent, strip: !isOpen(item) && stretched(item), band: BAND.has(item.type), halo: outline !== "rect" && rect.width < 60 ? 24 : 0 }; }),
     titles,
     captions: [...outside].flatMap(([id, title]) => {
@@ -298,6 +336,14 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   }
 
   // ---- paint
+  const visibleTypes = options.typeKey && new Set<string>();
+  const paintCard = (item: Card, cardPlan: CardPlan, rect: Rect, toggle?: ReturnType<typeof toggleFor>) => {
+    if (visibleTypes) {
+      const type = cardPlan.glyph?.attrs["data-archimate-type"];
+      if (typeof type === "string") visibleTypes.add(type);
+    }
+    return cardShape(cardPlan, rect, item.id, options.prefix, toggle);
+  };
   const nested = (item: Card) => parentsOf(item.id).length;
   const locked = (shape: Shape, reason: Card["lockReason"]): Shape => reason ? {
     ...shape,
@@ -309,11 +355,11 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
     const rect = plan.boxes.get(item.id)!, boxes = hung.get(item.id);
     const base = plans.get(item.id)!;
     const final = adapter.finish?.(item, rect, base, drawn, plan.boxes) ?? base;
-    const body = locked(cardShape(final, rect, item.id, options.prefix, toggleFor(item)), item.lockReason);
+    const body = locked(paintCard(item, final, rect, toggleFor(item)), item.lockReason);
     if (!boxes) return [body];
     return [body, ...attached.get(item.id)!.map(part => {
       const at = boxes.get(part.id)!;
-      return locked(cardShape(adapter.plan(part, at, { headerSide: "top" }), { ...at, x: rect.x + at.x, y: rect.y + at.y }, part.id, options.prefix), part.lockReason);
+      return locked(paintCard(part, adapter.plan(part, at, { headerSide: "top" }), { ...at, x: rect.x + at.x, y: rect.y + at.y }), part.lockReason);
     })];
   };
   const back = plan.guides.filter((guide) => guide.role === "band");
@@ -345,7 +391,10 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   const items = folded.legend === undefined ? [] : toned ? folded.legend : adapter.legend!(drawn.filter((item) => !isOpen(item)));
   const column = options.legendWidth;
   let legend: ViewPlan["legend"];
-  if (items.length && column) {
+  if (options.typeKey && visibleTypes && visibleTypes.size) {
+    legend = { title: labels.legend, typeKey: true, viewportWidth: options.typeKey.viewportWidth,
+      root: typeKeyLegend(visibleTypes, items, labels.legend, options.typeKey.width, options.typeKey.locale) };
+  } else if (items.length && column) {
     // Reuse the same swatches as the horizontal key. One row per meaning,
     // with room for translated labels to wrap at the actual frame width.
     const rows: Shape[] = [];
@@ -368,21 +417,30 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
   // Retained rectangles and class/table painters can have a different
   // footprint from the notation. Count extra lines vertically only.
   let maxDisplayScale = adapter.maxDisplayScale;
-  if (!options.compactSteps) for (const item of drawn) {
+  for (const item of drawn) {
     const { width, height } = plan.boxes.get(item.id)!;
     const leaf = !isOpen(item) && !stretched(item);
     const title = Math.max(0, ...plans.get(item.id)!.text.filter(t => t.slot === "title").map(t => t.size));
-    const fixedHeight = item.authored || item.pins?.size || (item.pins?.placed && item.pins.fileSize);
+    const fixedHeight = !naturalCards.has(item.id) && (item.authored || item.pins?.size || (item.pins?.placed && item.pins.fileSize));
     maxDisplayScale = Math.min(maxDisplayScale,
       cardDisplayScale(leaf ? width : 0, leaf && fixedHeight ? height : 0, title));
   }
   maxDisplayScale = themedDisplayScale(maxDisplayScale, options.maxDisplayScale);
   const root: Shape = {
-    tag: "svg", attrs: { xmlns: "http://www.w3.org/2000/svg", viewBox: [x, y, width, height].join(" "), width: width * maxDisplayScale, height: height * maxDisplayScale, role: "img", "aria-label": options.title, "font-family": "var(--st-font-sans, system-ui, sans-serif)", "text-rendering": "geometricPrecision" },
+    tag: "svg", attrs: { xmlns: "http://www.w3.org/2000/svg", viewBox: [x, y, width, height].join(" "), width: width * maxDisplayScale, height: height * maxDisplayScale, role: "img", "aria-label": options.title, ...(layout.phone && { "data-portrait": "" }), "font-family": "var(--st-font-sans, system-ui, sans-serif)", "text-rendering": "geometricPrecision" },
     children: [{ tag: "title", attrs: {}, content: options.title }, ...body],
   };
+  const ignored = drawn.filter(({ id }) => {
+    const stored = storedSizes.get(id);
+    const rect = plan.boxes.get(id)!;
+    return stored && (sizeDiffers(stored.authored, rect) || sizeDiffers(stored.pinned, rect));
+  }).map(({ id }) => id);
   return {
     root, width, height, maxDisplayScale, containers, commands: [], ...(legend && { legend }),
+    ...(ignored.length && { diagnostics: [{
+      code: "card-size-ignored", severity: "warning", cards: ignored,
+      message: (languageOf(options.locale) === "fr" ? "Dimensions de carte ignorées pour " : "Ignored card dimensions for ") + ignored.join(", ") + ".",
+    }] as const }),
     facts: {
       boxes: [
         ...drawn.map((item) => ({ id: item.id, type: item.type, rect: plan.boxes.get(item.id)!, outline: plans.get(item.id)!.outline, ...(isOpen(item) && { headerSide: headerSide(item.id) }), container: isOpen(item), folded: collapsed.has(item.id), toggle: plans.get(item.id)!.toggle !== undefined, strip: !isOpen(item) && stretched(item), parents: parentsOf(item.id) })),

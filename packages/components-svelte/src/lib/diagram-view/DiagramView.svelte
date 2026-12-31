@@ -88,7 +88,9 @@
         style:top={frame.panel.reconnectNotice && frame.panel.reconnectNotice.top + "px"}>{frame.panel.reconnectNotice?.message}</div>
     {/if}
   </div>
-  {#if frame.plan?.legend}
+  {#if frame.plan?.legend?.typeKey}
+    <div class="st-diagramView-legend"><Drawing root={frame.plan.legend.root} /></div>
+  {:else if frame.plan?.legend}
     <details class="st-diagramView-legend" open>
       <summary>{frame.plan.legend.title}</summary>
       <Drawing root={frame.plan.legend.root} />

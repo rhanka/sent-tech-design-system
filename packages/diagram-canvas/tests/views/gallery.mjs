@@ -49,7 +49,7 @@ function updateZoom() {
   if (scale > 0) stage.style.setProperty("--st-diagram-zoom", String(scale));
 }
 const resize = new ResizeObserver(updateZoom);
-async function show(id = example.value, mode = notation.value, folds, stress, requested) {
+async function show(id = example.value, mode = notation.value, folds, stress, requested, locale = "fr") {
   const n = ++serial;
   example.value = id;
   const available = modes(id);
@@ -64,7 +64,7 @@ async function show(id = example.value, mode = notation.value, folds, stress, re
   const layout = requested ?? fixture?.layout ?? (feature ? "workflow" : undefined);
   folds ??= feature?.collapsed ?? file?.closed ?? [];
   const plan = await planView(stress === undefined ? graph : stressGraph(stress), {
-    title, notation: mode, layout, bpmn: feature?.bpmn, label: stress === undefined ? label : 22, prefix: "demo-", locale: "fr", collapsed: folds,
+    title, notation: mode, layout, bpmn: feature?.bpmn, label: stress === undefined ? label : 22, prefix: "demo-", locale, collapsed: folds,
   });
   if (n !== serial) return;
   placement = requested;
@@ -80,7 +80,7 @@ async function show(id = example.value, mode = notation.value, folds, stress, re
   updateZoom();
   document.querySelector("#fold").hidden = !plan.containers.length;
   document.querySelector("#fold").textContent = folds.length ? "Tout déplier" : "Tout replier";
-  return { closed, facts: plan.facts, containers: plan.containers, markup: serializeView(plan) };
+  return { closed, facts: plan.facts, containers: plan.containers, diagnostics: plan.diagnostics, markup: serializeView(plan) };
 }
 example.onchange = () => show(example.value,
   imported.includes(example.value) || example.value.startsWith("feature-") ? "bpmn" : notation.value);
