@@ -40,7 +40,8 @@ export const bpmnGestures: EditorPack = {
       else if (rule.entityTypes?.length && !rule.entityTypes.some(type => families.includes(type))) why = "unsupported-target";
       else if (relationType === "SequenceFlow") {
         if (parents.get(target) !== parents.get(other.target as EntityRef)) why = "bpmn-link-scope";
-        else if (role === "source" && families.includes("EndEvent") || role === "target" && families.includes("StartEvent")) why = "bpmn-link-direction";
+        else if (role === "source" && families.includes("EndEvent") ||
+          role === "target" && (families.includes("StartEvent") || families.includes("BoundaryEvent"))) why = "bpmn-link-direction";
       }
       return { occurrence: occurrence.id, target, role, legal: !why, reasons: why ? [reason("en", why)] : [] };
     });

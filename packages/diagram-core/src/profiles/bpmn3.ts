@@ -104,7 +104,10 @@ export function createEditableBpmnProfile(catalogue: Profile): Profile {
         .map(schema => connectorReference(type.id, schema)),
     })),
     relationTypes: [
-      connector("SequenceFlow", [entity("source", ["FlowNode"]), entity("target", ["FlowNode"])]),
+      {
+        ...connector("SequenceFlow", [entity("source", ["FlowNode"]), entity("target", ["FlowNode"])]),
+        sameParent: { hierarchyId: "flowContent", roles: ["source", "target"] },
+      },
       connector("MessageFlow", [entity("source", ["InteractionNode"]), entity("target", ["InteractionNode"])]),
       connector("ConversationLink", [entity("source", ["InteractionNode"]), entity("target", ["InteractionNode"])]),
       connector("Association", [
@@ -118,6 +121,7 @@ export function createEditableBpmnProfile(catalogue: Profile): Profile {
           entity("parent", ["FlowElementsContainer"]),
           either("child", ["FlowElement", "Artifact"], ["SequenceFlow", "Association"]),
         ],
+        hierarchy: { id: "flowContent", shape: "tree", parentRole: "parent", childRole: "child" },
       },
       {
         id: "ArtifactContent", label: "Artifact content", direction: "directed",
@@ -137,6 +141,7 @@ export function createEditableBpmnProfile(catalogue: Profile): Profile {
       {
         id: "DefaultFlow", label: "Default flow", direction: "directed",
         roles: [entity("owner", ["Activity", "ComplexGateway", "ExclusiveGateway", "InclusiveGateway"]), link("flow", ["SequenceFlow"])],
+        matchEndpoint: { role: "owner", relationRole: "flow", targetRole: "source" },
       },
     ],
     limits: { maxEndpointsPerRelation: DATA_SOURCE_LIMIT + 2 },

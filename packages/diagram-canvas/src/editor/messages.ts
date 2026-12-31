@@ -36,7 +36,7 @@ const messages: Record<string, readonly [string, string]> = {
   "end-required": ["Drop the link end on an item.", "Déposez l’extrémité du lien sur un élément."],
   "reconnect-other-view": ["The new end needs one matching item in each affected view.", "La nouvelle extrémité exige un élément correspondant dans chaque vue concernée."],
   "bpmn-link-scope": ["Keep both ends in the same process or subprocess.", "Gardez les deux extrémités dans le même processus ou sous-processus."],
-  "bpmn-link-direction": ["A flow cannot leave an end event or enter a start event.", "Un flux ne peut ni quitter un événement de fin ni entrer dans un événement de début."],
+  "bpmn-link-direction": ["A flow cannot leave an end event or enter a start or boundary event.", "Un flux ne peut ni quitter un événement de fin ni entrer dans un événement de début ou de bordure."],
   "bpmn-default-source": ["A default flow must keep its source.", "Un flux par défaut doit garder sa source."],
   "bpmn-write": ["This edit cannot be saved in the BPMN file.", "Cette modification ne peut pas être enregistrée dans le fichier BPMN."],
   "bpmn-move-child": ["A child has no editable position in this drawing.", "Un élément enfant n’a pas de position modifiable dans ce dessin."],

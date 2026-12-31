@@ -200,8 +200,27 @@ function semanticModel(file: BpmnFile, elementIdentity: (index: number) => numbe
 
   // Remove dependent ownership/connectors when their target could not be
   // represented. The original element and any drawing are still retained.
+  const contentParents = new Map<string, string>();
+  for (const relation of pending.values()) {
+    if (relation.type !== "Content") continue;
+    const parent = relation.endpoints.find(end => end.role === "parent")?.target;
+    const child = relation.endpoints.find(end => end.role === "child")?.target;
+    if (parent && child) contentParents.set(child, parent);
+  }
   const dependents = new Map<string, Relation["id"][]>();
   for (const relation of pending.values()) {
+    if (relation.type === "SequenceFlow") {
+      const source = relation.endpoints.find(end => end.role === "source")?.target;
+      const target = relation.endpoints.find(end => end.role === "target")?.target;
+      const fromParent = source && contentParents.get(source);
+      const toParent = target && contentParents.get(target);
+      if (fromParent && toParent && fromParent !== toParent) invalid.add(relation.id);
+    } else if (relation.type === "DefaultFlow") {
+      const owner = relation.endpoints.find(end => end.role === "owner")?.target;
+      const flowId = relation.endpoints.find(end => end.role === "flow")?.target;
+      const flow = flowId ? pending.get(flowId) : undefined;
+      if (flow && flow.endpoints.find(end => end.role === "source")?.target !== owner) invalid.add(relation.id);
+    }
     for (const end of relation.endpoints) {
       if (!end.target.startsWith("relation:")) continue;
       const uses = dependents.get(end.target) ?? [];

@@ -576,7 +576,7 @@ export class DiagramViewHost {
     const editing = Boolean(this.tools || this.current?.panel);
     surface.style.setProperty("--st-view-width", pinned ? zoom * plan.width + "px" : "");
     surface.style.setProperty("--st-view-limit", this.scale === undefined ? "" : "100dvh");
-    surface.style.setProperty("--st-view-touch", editing && typeof this.scale === "number" ? "none" : "");
+    surface.style.setProperty("--st-view-touch", editing && this.scale !== undefined ? "none" : "");
     surface.style.setProperty("--st-diagram-zoom", String(zoom));
     this.scroll();
   }

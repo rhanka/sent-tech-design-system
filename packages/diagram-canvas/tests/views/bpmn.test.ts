@@ -183,7 +183,7 @@ for (const [name, xml] of Object.entries(files)) {
 }
 it("rejects invalid DI numbers and unsupported XML declarations", async () => {
   await expect(readBpmn('<definitions><BPMNShape bpmnElement="x"><Bounds x="NaN"/></BPMNShape></definitions>')).rejects.toThrow();
-  await expect(readBpmn('<!DOCTYPE definitions><definitions/>')).rejects.toThrow(/DOCTYPE/);
+  await expect(readBpmn('<!DOCTYPE definitions><definitions/>')).rejects.toThrow(/DOCTYPE.*DTD/i);
 });
 
 it("wraps unbroken names vertically and keeps narrow DI with an external caption on opening", async () => {

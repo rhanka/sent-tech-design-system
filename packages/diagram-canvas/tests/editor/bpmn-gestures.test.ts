@@ -111,6 +111,30 @@ it("resizes an activity with its boundary event and both authored links", async 
   expect((await writeBpmn(session.snapshot().project)).xml).toBe(xml);
 });
 
+it("refuses reconnecting a sequence flow onto a boundary event as target while allowing it as source", async () => {
+  const xml = `<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="urn:example"
+    xmlns:d="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:c="http://www.omg.org/spec/DD/20100524/DC"
+    xmlns:i="http://www.omg.org/spec/DD/20100524/DI">
+    <process id="p"><task id="a"/><task id="b"/>
+      <boundaryEvent id="timeout" attachedToRef="a"><timerEventDefinition/></boundaryEvent>
+      <sequenceFlow id="normal" sourceRef="a" targetRef="b"/></process>
+    <d:BPMNDiagram><d:BPMNPlane bpmnElement="p">
+      <d:BPMNShape bpmnElement="a"><c:Bounds x="0" y="0" width="100" height="60"/></d:BPMNShape>
+      <d:BPMNShape bpmnElement="b"><c:Bounds x="220" y="0" width="100" height="60"/></d:BPMNShape>
+      <d:BPMNShape bpmnElement="timeout"><c:Bounds x="38" y="48" width="24" height="24"/></d:BPMNShape>
+      <d:BPMNEdge bpmnElement="normal"><i:waypoint x="100" y="30"/><i:waypoint x="220" y="30"/></d:BPMNEdge>
+    </d:BPMNPlane></d:BPMNDiagram></definitions>`;
+  const project = bpmnEditorProject(await createBpmnProject(await readBpmn(xml)));
+  const session = await setup(project).open({ locale: "en" });
+  const placements = new Map(Object.values(project.bpmnViews!)[0]!.placements);
+  const normal = placements.get("normal")!, timeout = placements.get("timeout")!;
+  expect(session.reconnectTargets(normal, "target").find(o => o.occurrence === timeout))
+    .toMatchObject({ legal: false, reasons: [{ code: "bpmn-link-direction", message: expect.stringContaining("boundary event") }] });
+  expect(session.perform({ kind: "reconnect", id: normal, role: "target", to: timeout }))
+    .toMatchObject({ status: "refused", reason: { code: "bpmn-link-direction" } });
+  expect(session.reconnectTargets(normal, "source").find(o => o.occurrence === timeout)?.legal).toBe(true);
+});
+
 it.skipIf(!fixtures).each(paths)("saves each edit on %s and verifies the changed fields on reopen", async name => {
   const file = await readBpmn(readFileSync(join(fixtures!, name), "latin1").replace("encoding=\"ISO-8859-1\"", "encoding=\"UTF-8\""));
   const input = await createBpmnProject(file);

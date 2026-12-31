@@ -85,6 +85,17 @@ export interface HierarchyDeclaration {
   readonly childRole: string;
 }
 
+export interface RelationParentScopeDeclaration {
+  readonly hierarchyId: string;
+  readonly roles: readonly [string, string];
+}
+
+export interface RelationEndpointMatchDeclaration {
+  readonly role: string;
+  readonly relationRole: string;
+  readonly targetRole: string;
+}
+
 export interface RelationTypeDeclaration {
   readonly id: string;
   readonly label: string;
@@ -92,6 +103,8 @@ export interface RelationTypeDeclaration {
   readonly roles: readonly RelationRoleDeclaration[];
   readonly attributes?: readonly AttributeSchema[];
   readonly hierarchy?: HierarchyDeclaration;
+  readonly sameParent?: RelationParentScopeDeclaration;
+  readonly matchEndpoint?: RelationEndpointMatchDeclaration;
 }
 
 /**
@@ -457,6 +470,53 @@ export function validateProfile(
               message: `hierarchy ${hierarchy.id} names role ${role}, which the relation type does not declare`,
             }),
           );
+        }
+      }
+    }
+    if (typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) {
+      if (type.sameParent !== undefined) {
+        const scopePath = `${path}.relationTypes.${type.id}.sameParent`;
+        diagnostics.push(...requireHierarchy(profile, type.sameParent.hierarchyId, scopePath));
+        for (const role of type.sameParent.roles) {
+          if (!roles.has(role)) {
+            diagnostics.push(
+              diagnostic({
+                code: "endpoint-role-unknown",
+                path: scopePath,
+                message: `sameParent names role ${role}, which the relation type does not declare`,
+              }),
+            );
+          }
+        }
+      }
+      if (type.matchEndpoint !== undefined) {
+        const matchPath = `${path}.relationTypes.${type.id}.matchEndpoint`;
+        for (const role of [type.matchEndpoint.role, type.matchEndpoint.relationRole]) {
+          if (!roles.has(role)) {
+            diagnostics.push(
+              diagnostic({
+                code: "endpoint-role-unknown",
+                path: matchPath,
+                message: `matchEndpoint names role ${role}, which the relation type does not declare`,
+              }),
+            );
+          }
+        }
+        const relationSlot = type.roles.find((candidate) => candidate.role === type.matchEndpoint!.relationRole);
+        for (const relationType of relationSlot?.relationTypes ?? []) {
+          const targetDeclaration = relationTypeOf(profile, relationType);
+          if (
+            targetDeclaration !== undefined &&
+            !targetDeclaration.roles.some((candidate) => candidate.role === type.matchEndpoint!.targetRole)
+          ) {
+            diagnostics.push(
+              diagnostic({
+                code: "endpoint-role-unknown",
+                path: matchPath,
+                message: `matchEndpoint names target role ${type.matchEndpoint.targetRole}, which relation type ${relationType} does not declare`,
+              }),
+            );
+          }
         }
       }
     }

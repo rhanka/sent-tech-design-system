@@ -244,3 +244,35 @@ it("keeps a pending creation through a failed close, language change and retry",
   expect(storage.writes).toBe(2);
   expect(render(props).plan!.facts.boxes).toHaveLength(before + 1);
 });
+
+it("disables native touch panning while editing at fit scale and restores it outside editing", async () => {
+  const { scene, binding } = setup(atlasDrawing().project);
+  const props = { prefix: "fit-touch-", scene,
+    editing: { enabled: true, binding, load: async () => bundle(binding.profile) } };
+  const { host, stage, render, edit } = reader();
+  stage.clientHeight = 200;
+  const prop = (name: string) => [...stage.style.setProperty.mock.calls].reverse().find(([key]) => key === name)?.[1];
+  render(props);
+  host.command(stage, "fit");
+  expect(prop("--st-view-touch")).toBe("");
+  const fitZoom = Number(prop("--st-diagram-zoom"));
+  await edit();
+  render(props);
+  expect(prop("--st-view-touch")).toBe("none");
+  const target = { closest: () => null };
+  const touch = (pointerId: number, clientX: number, clientY: number) =>
+    ({ pointerId, pointerType: "touch", clientX, clientY, button: 0, buttons: 1, target });
+  stage.scrollTop = 50;
+  host.down(stage, touch(1, 200, 100));
+  host.down(stage, touch(2, 200, 200));
+  host.move(stage, touch(1, 200, 80));
+  expect(Number(prop("--st-diagram-zoom"))).toBeCloseTo(fitZoom * 1.2);
+  expect(stage.scrollTop).toBeCloseTo(90);
+  host.up(touch(2, 200, 200));
+  host.up(touch(1, 200, 80));
+  host.command(stage, "fit");
+  expect(prop("--st-view-touch")).toBe("none");
+  await edit();
+  render(props);
+  expect(prop("--st-view-touch")).toBe("");
+});

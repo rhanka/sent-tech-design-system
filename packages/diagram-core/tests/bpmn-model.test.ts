@@ -127,6 +127,46 @@ describe("BPMN editable relation declarations", () => {
     if (undone.status !== "applied") throw new Error(JSON.stringify(undone.diagnostics));
     expect(undone.state.document.relations).toEqual(state.document.relations);
   });
+
+  it("refuses a sequence flow across different containers and a default flow owned by another source", () => {
+    const sub = ent("sub", profile, "SubProcess");
+    const inProcess = rel("in-process", profile, "Content", pair("parent", "entity:process", "child", "entity:gateway"));
+    const inSub = rel("in-sub", profile, "Content", pair("parent", sub.id, "child", "entity:task"));
+    const sameProcess = rel("same-process", profile, "Content", pair("parent", "entity:process", "child", "entity:task"));
+    expect(distinctErrorCodes(validateDocument({
+      ...doc,
+      entities: { ...doc.entities, [sub.id]: sub },
+      relations: { ...doc.relations, [inProcess.id]: inProcess, [inSub.id]: inSub },
+    }, options))).toEqual(["endpoint-target-not-allowed"]);
+    expect(validateDocument({
+      ...doc,
+      relations: { ...doc.relations, [inProcess.id]: inProcess, [sameProcess.id]: sameProcess },
+    }, options)).toEqual([]);
+
+    const wrongOwner = rel("default", profile, "DefaultFlow", pair("owner", "entity:task", "flow", flow.id));
+    expect(distinctErrorCodes(validateDocument({
+      ...doc,
+      relations: { ...doc.relations, [wrongOwner.id]: wrongOwner },
+    }, options))).toEqual(["endpoint-target-not-allowed"]);
+
+    const validDefault = rel("default", profile, "DefaultFlow", pair("owner", "entity:gateway", "flow", flow.id));
+    const withDefault: DiagramState = {
+      document: { ...doc, relations: { ...doc.relations, [validDefault.id]: validDefault } },
+      views: {},
+    };
+    expect(validateState(withDefault, options)).toEqual([]);
+    const movedSource = applyTransaction(withDefault, {
+      commandId: "break-default-source",
+      baseRevision: withDefault.document.revision,
+      author: "test",
+      commands: [{
+        kind: "update-relation",
+        relation: flow.id,
+        endpoints: ends("entity:start", "entity:task"),
+      }],
+    }, options);
+    expect(movedSource.status).toBe("rejected");
+  });
 });
 
 const ref = (value: string) => ({ kind: "reference", value }) as const;
@@ -443,6 +483,35 @@ describe("BPMN drawing facts", () => {
     const diagnostics = validateState(state, options);
     for (const field of ["labelBounds.y", "orientation", "expanded"])
       expect(diagnostics.some(d => d.path.endsWith(field))).toBe(true);
+  });
+
+  it("refuses negative label bounds while still allowing zero-sized label boxes", () => {
+    expect(validateState(stateWith({ ...item, labelBounds: { x: 0, y: 0, width: 0, height: 0 } }), options)).toEqual([]);
+    const negativeEntity = validateState(stateWith({ ...item, labelBounds: { x: 0, y: 0, width: -4, height: 12 } }), options);
+    expect(negativeEntity).toEqual([
+      expect.objectContaining({ code: "limit-exceeded", path: "views.view:main.entityOccurrences.occurrence:task.labelBounds.width" }),
+    ]);
+    const gateway = { ...item, id: occurrenceRef("gateway"), entity: entityRef("gateway") };
+    const negativeEdge = validateState({
+      document: doc,
+      views: {
+        [view.viewId]: {
+          ...view,
+          entityOccurrences: { [item.id]: item, [gateway.id]: gateway },
+          relationOccurrences: {
+            "occurrence:flow": {
+              id: occurrenceRef("flow"),
+              relation: flow.id,
+              endpoints: [{ role: "source", occurrence: gateway.id }, { role: "target", occurrence: item.id }],
+              labelBounds: { x: 10, y: 10, width: 20, height: -2 },
+            },
+          },
+        },
+      },
+    }, options);
+    expect(negativeEdge).toEqual([
+      expect.objectContaining({ code: "limit-exceeded", path: "views.view:main.relationOccurrences.occurrence:flow.labelBounds.height" }),
+    ]);
   });
 
   it("still opens saved descriptor entities including a sequence flow", () => {

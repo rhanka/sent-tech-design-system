@@ -487,7 +487,15 @@ function remove(p: EditorProjectV2, view: ViewDocument, id: OccurrenceRef) {
   if (collectSubtreeOccurrences(view, id).length > 1) refuse("populated");
   const ids = new Set([id]), key = view.viewId;
   for (const port of Object.values(view.portOccurrences)) if (port.ownerOccurrence === id) ids.add(port.id);
-  for (const r of Object.values(view.relationOccurrences)) if (r.endpoints.some(e => ids.has(e.occurrence))) ids.add(r.id);
+  for (let grown = true; grown;) {
+    grown = false;
+    for (const r of Object.values(view.relationOccurrences)) {
+      if (!ids.has(r.id) && r.endpoints.some(e => ids.has(e.occurrence) || (e.sourceOccurrence !== undefined && ids.has(e.sourceOccurrence)))) {
+        ids.add(r.id);
+        grown = true;
+      }
+    }
+  }
   const keep = <T>(map: Readonly<Record<string, T>>) =>
     Object.fromEntries(Object.entries(map).filter(([k]) => !ids.has(k as OccurrenceRef)));
   const groups = Object.fromEntries(Object.entries(view.groups).filter(([, g]) => g.occurrence !== id));

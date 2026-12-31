@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { entityRef, occurrenceRef, pinOccurrence, relationRef, text } from "@sentropic/diagram-core";
-import { readJournal } from "../../src/editor/core/index.js";
-import { context, kinds } from "../../src/editor/actions.js";
+import { migrateProject, readJournal, validateV2 } from "../../src/editor/core/index.js";
+import { context, execute, kinds } from "../../src/editor/actions.js";
+import { archimatePack } from "../../src/editor/packs/archimate/index.js";
 import { bendAction, linkHandles } from "../../src/editor/link-gestures.js";
 import { setup } from "./session-fixture.js";
 import { archimateDrawing, atlasDrawing } from "./action-fixture.js";
@@ -280,5 +281,58 @@ describe("DiagramView pack actions", () => {
     expect(next.head.viewHeads[viewId]).not.toBe(before.head.viewHeads[viewId]);
     expect(next.head.viewHeads[second]).toBe(before.head.viewHeads[second]);
     expect(storage.writes).toBe(0);
+  });
+
+  it("removes an association listed before the relation occurrence it attaches to", () => {
+    const base = archimateDrawing();
+    const { profile } = base;
+    const view = Object.values(base.views)[0]!;
+    const actorEntity = entityRef("actor"), roleEntity = entityRef("role"), noteEntity = entityRef("note");
+    const actor = occurrenceRef("actor"), role = occurrenceRef("role"), note = occurrenceRef("note");
+    const flowRel = relationRef("z-flow"), assocRel = relationRef("a-assoc");
+    const flowOcc = occurrenceRef("z-flow"), assocOcc = occurrenceRef("a-assoc");
+    const businessActive = {
+      layer: { kind: "enum", value: "business" },
+      aspect: { kind: "enum", value: "active" },
+    } as const;
+    const project = migrateProject({
+      ...base,
+      document: {
+        ...base.document,
+        entities: {
+          [actorEntity]: { id: actorEntity, profile, type: "business-actor", attributes: { ...businessActive, name: text("Actor") } },
+          [roleEntity]: { id: roleEntity, profile, type: "business-role", attributes: { ...businessActive, name: text("Role") } },
+          [noteEntity]: { id: noteEntity, profile, type: "business-object", attributes: { layer: { kind: "enum", value: "business" }, aspect: { kind: "enum", value: "passive" }, name: text("Note") } },
+        },
+        relations: {
+          [assocRel]: { id: assocRel, profile, type: "association", attributes: {},
+            endpoints: [{ role: "source", target: noteEntity }, { role: "target", target: flowRel }] },
+          [flowRel]: { id: flowRel, profile, type: "assignment", attributes: {},
+            endpoints: [{ role: "source", target: actorEntity }, { role: "target", target: roleEntity }] },
+        },
+      },
+      views: {
+        [view.viewId]: {
+          ...view,
+          entityOccurrences: {
+            [actor]: { id: actor, entity: actorEntity, geometry: { x: 20, y: 60, width: 160, height: 96 } },
+            [role]: { id: role, entity: roleEntity, geometry: { x: 320, y: 60, width: 160, height: 96 } },
+            [note]: { id: note, entity: noteEntity, geometry: { x: 170, y: 220, width: 160, height: 96 } },
+          },
+          relationOccurrences: {
+            [assocOcc]: { id: assocOcc, relation: assocRel,
+              endpoints: [{ role: "source", occurrence: note }, { role: "target", occurrence: flowOcc }] },
+            [flowOcc]: { id: flowOcc, relation: flowRel,
+              endpoints: [{ role: "source", occurrence: actor }, { role: "target", occurrence: role }] },
+          },
+        },
+      },
+    });
+    const removed = execute(project, view.viewId, archimatePack, "editor", 1, { kind: "remove", id: actor });
+    validateV2(removed.project);
+    expect(removed.affected).toEqual(expect.arrayContaining([actor, flowOcc, assocOcc]));
+    expect(removed.project.views[view.viewId]!.relationOccurrences).toEqual({});
+    expect(removed.project.document.relations[assocRel]).toBeDefined();
+    expect(removed.project.document.relations[flowRel]).toBeDefined();
   });
 });

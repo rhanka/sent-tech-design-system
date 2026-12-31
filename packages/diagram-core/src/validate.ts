@@ -758,6 +758,50 @@ function validateRelation(
     }
   }
 
+  if ((typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) && diagnostics.length === 0) {
+    if (declared.sameParent !== undefined) {
+      const [firstRole, secondRole] = declared.sameParent.roles;
+      const first = relation.endpoints.find((endpoint) => endpoint.role === firstRole)?.target;
+      const second = relation.endpoints.find((endpoint) => endpoint.role === secondRole)?.target;
+      if (first !== undefined && second !== undefined) {
+        const index = indexHierarchy(document, profile.profile, declared.sameParent.hierarchyId);
+        const firstParents = (index?.childToParents.get(first) ?? []).filter((parent) => document.entities[parent] !== undefined);
+        const secondParents = (index?.childToParents.get(second) ?? []).filter((parent) => document.entities[parent] !== undefined);
+        if (firstParents.length > 0 && secondParents.length > 0 && !firstParents.some((parent) => secondParents.includes(parent))) {
+          const firstParent = firstParents[0] as string;
+          const secondParent = secondParents[0] as string;
+          diagnostics.push(
+            diagnostic({
+              code: "endpoint-target-not-allowed",
+              path: `${path}.endpoints`,
+              message: `relation ${relation.id} connects ${first} in ${firstParent} to ${second} in ${secondParent}; roles ${firstRole} and ${secondRole} must share one ${declared.sameParent.hierarchyId} parent`,
+              refs: [relation.id, first, second],
+              details: { hierarchy: declared.sameParent.hierarchyId, firstParent, secondParent },
+            }),
+          );
+        }
+      }
+    }
+    if (declared.matchEndpoint !== undefined) {
+      const { role, relationRole, targetRole } = declared.matchEndpoint;
+      const expected = relation.endpoints.find((endpoint) => endpoint.role === role)?.target;
+      const linkRef = relation.endpoints.find((endpoint) => endpoint.role === relationRole)?.target;
+      const targetRelation = linkRef !== undefined ? document.relations[linkRef] : undefined;
+      const actual = targetRelation?.endpoints.find((endpoint) => endpoint.role === targetRole)?.target;
+      if (expected !== undefined && targetRelation !== undefined && actual !== undefined && actual !== expected) {
+        diagnostics.push(
+          diagnostic({
+            code: "endpoint-target-not-allowed",
+            path: `${path}.endpoints`,
+            message: `role ${role} (${expected}) does not match ${targetRelation.id} ${targetRole} (${actual})`,
+            refs: [relation.id, expected, targetRelation.id],
+            details: { role, expected, actual, targetRole },
+          }),
+        );
+      }
+    }
+  }
+
   const context: AttributeContext | undefined =
     adapter !== LEGACY_CONSTRAINTS_ADAPTER && resolver !== undefined
       ? { owner: profile.profile, registry: options.registry, resolver }
@@ -2094,10 +2138,25 @@ function validateLabelBounds(value: Geometry | undefined, path: string): readonl
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
     return [diagnostic({ code: "attribute-type-mismatch", path, message: "Expected a label box" })];
   }
-  return finiteNumbers(
-    [["x", value.x], ["y", value.y], ["width", value.width], ["height", value.height]],
-    path,
-  );
+  const diagnostics: Diagnostic[] = [
+    ...finiteNumbers(
+      [["x", value.x], ["y", value.y], ["width", value.width], ["height", value.height]],
+      path,
+    ),
+  ];
+  for (const [name, extent] of [["width", value.width], ["height", value.height]] as const) {
+    if (Number.isFinite(extent) && extent < 0) {
+      diagnostics.push(
+        diagnostic({
+          code: "limit-exceeded",
+          path: `${path}.${name}`,
+          message: `${name} ${extent} must be non-negative`,
+          details: { [name]: extent, min: 0 },
+        }),
+      );
+    }
+  }
+  return diagnostics;
 }
 
 function finiteNumbers(

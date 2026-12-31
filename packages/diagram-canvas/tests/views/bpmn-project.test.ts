@@ -201,3 +201,15 @@ it("reconstructs the authored fold of an editable subprocess", async () => {
   expect(drawing.graph.cards.find(card => card.id === "sub")?.container).toBe(true);
   expect(sourceForBpmnView(project, view.viewId).closed).not.toContain("sub");
 });
+
+it("keeps an imported BPMN file loadable when it contains a cross-container flow or mismatched default", async () => {
+  const project = await createBpmnProject(await readBpmn(`<definitions>
+    <process id="p"><exclusiveGateway id="g" default="inner"/><task id="a"/>
+      <subProcess id="sub"><task id="b"/><task id="c"/><sequenceFlow id="inner" sourceRef="b" targetRef="c"/></subProcess>
+      <sequenceFlow id="cross" sourceRef="a" targetRef="b"/>
+    </process></definitions>`));
+  expect(validateState(project, options)).toEqual([]);
+  expect(project.document.relations["relation:cross"]).toBeUndefined();
+  expect(Object.values(project.document.relations).some(relation => relation.type === "DefaultFlow")).toBe(false);
+  expect(project.document.relations["relation:inner"]).toBeDefined();
+});
