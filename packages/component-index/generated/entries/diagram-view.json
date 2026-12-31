@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:0b9cb8979b0da6ae3faff9caa16764a90d1f439c210e5ab04b52b56f9a8fbde1",
+      "digest": "sha256:60f1fc52e9876a51a1587b4d47b623c2dfecd7829f7365017dae0514160bf5db",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/diagram-view/DiagramView.svelte",
@@ -13,7 +13,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:505d4a462f0aebb17a91aa9abfe524ff04a2845afedd34dfabef47c1d5d91daf",
+      "digest": "sha256:973704cc7d1680bcc25a16aa8996d716e0f20ae02a34ce79323664b92fcb86b2",
       "framework": "react",
       "package": "@sentropic/design-system-react",
       "path": "packages/components-react/src/DiagramView.tsx",
@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:4b37e6a68ea03d3395d999dfc1966c0ebebdc87c61ae7e5b03f7fca953b89b8c",
+      "digest": "sha256:9396df09e69b52a7c9bbb24f19125bc45a7bfb0d9b23c9e8db54835a40dd8fd8",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/DiagramView.ts",
@@ -40,7 +40,7 @@
     "en": "Explore Atlas, ArchiMate, Simple and BPMN diagrams. With editing access, add, move and connect elements in Atlas and ArchiMate views.",
     "fr": "Explorez un diagramme Atlas, ArchiMate, Simple ou BPMN. Avec les droits de modification, ajoutez, déplacez et reliez des éléments dans les vues Atlas et ArchiMate."
   },
-  "digest": "sha256:a4bb70c84ed49272df06596ba0c78c4d6989a6a78e3876edf36514bca0bdd051",
+  "digest": "sha256:e8ffc57a953a2771a7bbaa4d64f2509f60817e8bb9f80d443733c33950f2cff0",
   "displayName": "DiagramView",
   "format": "component-entry/v1",
   "frameworks": [

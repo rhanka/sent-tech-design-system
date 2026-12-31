@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:075d2757b73fddade692f97d359c73912114d1fdd24e9531e03048a6f928d626",
+  "digest": "sha256:30824aa630edc9fdb5ee6596420c72b020a306f7d72c4a21192e81ad26b146ba",
   "entryDigest": "sha256:fce9cbd566eabffaaaa0be75535ad547ddf074fc4cc0eb811425bb2c450b91ce",
   "format": "component-contract/v1",
   "frameworks": {
@@ -567,6 +567,10 @@
               "entity": {
                 "type": "string"
               },
+              "expanded": {
+                "description": "Explicitly open (true) or closed (false). Absent uses the notation default.",
+                "type": "boolean"
+              },
               "geometry": {
                 "$ref": "#/$defs/Geometry"
               },
@@ -576,6 +580,17 @@
               },
               "id": {
                 "type": "string"
+              },
+              "labelBounds": {
+                "$ref": "#/$defs/Geometry",
+                "description": "Authored label box in view coordinates. Absent uses the current placement."
+              },
+              "orientation": {
+                "description": "Orientation of the drawing, when specified by the notation.",
+                "enum": [
+                  "horizontal",
+                  "vertical"
+                ]
               },
               "z": {
                 "description": "Explicit paint order. A field, never an array position.",
@@ -1268,41 +1283,6 @@
             ],
             "type": "object"
           },
-          "ReferenceSchema": {
-            "additionalProperties": false,
-            "properties": {
-              "allowExternal": {
-                "description": "K3: when true, an `external-reference` QName value is also accepted here.",
-                "type": "boolean"
-              },
-              "kind": {
-                "const": "reference"
-              },
-              "refKind": {
-                "enum": [
-                  "document",
-                  "view",
-                  "entity",
-                  "relation",
-                  "port",
-                  "resource",
-                  "occurrence"
-                ]
-              },
-              "targetTypes": {
-                "description": "K2 target types: the referenced entity's resolved chain must contain one.",
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              }
-            },
-            "required": [
-              "kind",
-              "refKind"
-            ],
-            "type": "object"
-          },
           "Relation": {
             "additionalProperties": false,
             "properties": {
@@ -1578,7 +1558,7 @@
                 "type": "object"
               },
               "endpoints": {
-                "description": "Two or more typed endpoints. A hyperrelation (`generic@1`'s `association`,\n2..8 members) keeps ONE business id: a projection may turn it into a\njunction node, and the id survives that projection (study invariant 4).",
+                "description": "Typed endpoints according to the declared roles. A hyperrelation (`generic@1`'s `association`,\n2..8 members) keeps ONE business id: a projection may turn it into a\njunction node, and the id survives that projection (study invariant 4).",
                 "items": {
                   "$ref": "#/$defs/RelationEndpoint"
                 },
@@ -1660,6 +1640,10 @@
               "label": {
                 "description": "A display label for this drawing of the relation.",
                 "type": "string"
+              },
+              "labelBounds": {
+                "$ref": "#/$defs/Geometry",
+                "description": "Authored label box in view coordinates."
               },
               "relation": {
                 "type": "string"
@@ -2740,7 +2724,7 @@
                           "type": "string"
                         },
                         "targetTypes": {
-                          "description": "K2 target types: the referenced entity's resolved chain must contain one.",
+                          "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
                           "items": {
                             "type": "string"
                           },
@@ -2751,6 +2735,50 @@
                         "kind",
                         "name",
                         "refKind"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "allowExternal": {
+                          "description": "K3: when true, an `external-reference` QName value is also accepted here.",
+                          "type": "boolean"
+                        },
+                        "kind": {
+                          "const": "reference"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "refKind": {
+                          "const": "entity-or-relation"
+                        },
+                        "relationTargetTypes": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "required": {
+                          "type": "boolean"
+                        },
+                        "supplants": {
+                          "type": "string"
+                        },
+                        "targetTypes": {
+                          "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name",
+                        "refKind",
+                        "relationTargetTypes"
                       ],
                       "type": "object"
                     },
@@ -2831,7 +2859,73 @@
                               "type": "object"
                             },
                             {
-                              "$ref": "#/$defs/ReferenceSchema"
+                              "additionalProperties": false,
+                              "properties": {
+                                "allowExternal": {
+                                  "description": "K3: when true, an `external-reference` QName value is also accepted here.",
+                                  "type": "boolean"
+                                },
+                                "kind": {
+                                  "const": "reference"
+                                },
+                                "refKind": {
+                                  "enum": [
+                                    "document",
+                                    "view",
+                                    "entity",
+                                    "relation",
+                                    "port",
+                                    "resource",
+                                    "occurrence"
+                                  ]
+                                },
+                                "targetTypes": {
+                                  "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "refKind"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "allowExternal": {
+                                  "description": "K3: when true, an `external-reference` QName value is also accepted here.",
+                                  "type": "boolean"
+                                },
+                                "kind": {
+                                  "const": "reference"
+                                },
+                                "refKind": {
+                                  "const": "entity-or-relation"
+                                },
+                                "relationTargetTypes": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "targetTypes": {
+                                  "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "refKind",
+                                "relationTargetTypes"
+                              ],
+                              "type": "object"
                             },
                             {
                               "$ref": "#/$defs/ExternalReferenceSchema"
@@ -4957,6 +5051,10 @@
               "entity": {
                 "type": "string"
               },
+              "expanded": {
+                "description": "Explicitly open (true) or closed (false). Absent uses the notation default.",
+                "type": "boolean"
+              },
               "geometry": {
                 "$ref": "#/$defs/Geometry"
               },
@@ -4966,6 +5064,17 @@
               },
               "id": {
                 "type": "string"
+              },
+              "labelBounds": {
+                "$ref": "#/$defs/Geometry",
+                "description": "Authored label box in view coordinates. Absent uses the current placement."
+              },
+              "orientation": {
+                "description": "Orientation of the drawing, when specified by the notation.",
+                "enum": [
+                  "horizontal",
+                  "vertical"
+                ]
               },
               "z": {
                 "description": "Explicit paint order. A field, never an array position.",
@@ -6415,41 +6524,6 @@
             ],
             "type": "object"
           },
-          "ReferenceSchema": {
-            "additionalProperties": false,
-            "properties": {
-              "allowExternal": {
-                "description": "K3: when true, an `external-reference` QName value is also accepted here.",
-                "type": "boolean"
-              },
-              "kind": {
-                "const": "reference"
-              },
-              "refKind": {
-                "enum": [
-                  "resource",
-                  "document",
-                  "view",
-                  "occurrence",
-                  "entity",
-                  "relation",
-                  "port"
-                ]
-              },
-              "targetTypes": {
-                "description": "K2 target types: the referenced entity's resolved chain must contain one.",
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              }
-            },
-            "required": [
-              "kind",
-              "refKind"
-            ],
-            "type": "object"
-          },
           "Relation": {
             "additionalProperties": false,
             "properties": {
@@ -6725,7 +6799,7 @@
                 "type": "object"
               },
               "endpoints": {
-                "description": "Two or more typed endpoints. A hyperrelation (`generic@1`'s `association`,\n2..8 members) keeps ONE business id: a projection may turn it into a\njunction node, and the id survives that projection (study invariant 4).",
+                "description": "Typed endpoints according to the declared roles. A hyperrelation (`generic@1`'s `association`,\n2..8 members) keeps ONE business id: a projection may turn it into a\njunction node, and the id survives that projection (study invariant 4).",
                 "items": {
                   "$ref": "#/$defs/RelationEndpoint"
                 },
@@ -6807,6 +6881,10 @@
               "label": {
                 "description": "A display label for this drawing of the relation.",
                 "type": "string"
+              },
+              "labelBounds": {
+                "$ref": "#/$defs/Geometry",
+                "description": "Authored label box in view coordinates."
               },
               "relation": {
                 "type": "string"
@@ -8078,7 +8156,7 @@
                           "type": "string"
                         },
                         "targetTypes": {
-                          "description": "K2 target types: the referenced entity's resolved chain must contain one.",
+                          "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
                           "items": {
                             "type": "string"
                           },
@@ -8089,6 +8167,50 @@
                         "kind",
                         "name",
                         "refKind"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "allowExternal": {
+                          "description": "K3: when true, an `external-reference` QName value is also accepted here.",
+                          "type": "boolean"
+                        },
+                        "kind": {
+                          "const": "reference"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "refKind": {
+                          "const": "entity-or-relation"
+                        },
+                        "relationTargetTypes": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "required": {
+                          "type": "boolean"
+                        },
+                        "supplants": {
+                          "type": "string"
+                        },
+                        "targetTypes": {
+                          "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name",
+                        "refKind",
+                        "relationTargetTypes"
                       ],
                       "type": "object"
                     },
@@ -8169,7 +8291,73 @@
                               "type": "object"
                             },
                             {
-                              "$ref": "#/$defs/ReferenceSchema"
+                              "additionalProperties": false,
+                              "properties": {
+                                "allowExternal": {
+                                  "description": "K3: when true, an `external-reference` QName value is also accepted here.",
+                                  "type": "boolean"
+                                },
+                                "kind": {
+                                  "const": "reference"
+                                },
+                                "refKind": {
+                                  "enum": [
+                                    "resource",
+                                    "document",
+                                    "view",
+                                    "occurrence",
+                                    "entity",
+                                    "relation",
+                                    "port"
+                                  ]
+                                },
+                                "targetTypes": {
+                                  "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "refKind"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "allowExternal": {
+                                  "description": "K3: when true, an `external-reference` QName value is also accepted here.",
+                                  "type": "boolean"
+                                },
+                                "kind": {
+                                  "const": "reference"
+                                },
+                                "refKind": {
+                                  "const": "entity-or-relation"
+                                },
+                                "relationTargetTypes": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "targetTypes": {
+                                  "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "refKind",
+                                "relationTargetTypes"
+                              ],
+                              "type": "object"
                             },
                             {
                               "$ref": "#/$defs/ExternalReferenceSchema"
@@ -10612,6 +10800,10 @@
               "entity": {
                 "type": "string"
               },
+              "expanded": {
+                "description": "Explicitly open (true) or closed (false). Absent uses the notation default.",
+                "type": "boolean"
+              },
               "geometry": {
                 "$ref": "#/$defs/Geometry"
               },
@@ -10621,6 +10813,17 @@
               },
               "id": {
                 "type": "string"
+              },
+              "labelBounds": {
+                "$ref": "#/$defs/Geometry",
+                "description": "Authored label box in view coordinates. Absent uses the current placement."
+              },
+              "orientation": {
+                "description": "Orientation of the drawing, when specified by the notation.",
+                "enum": [
+                  "horizontal",
+                  "vertical"
+                ]
               },
               "z": {
                 "description": "Explicit paint order. A field, never an array position.",
@@ -12070,41 +12273,6 @@
             ],
             "type": "object"
           },
-          "ReferenceSchema": {
-            "additionalProperties": false,
-            "properties": {
-              "allowExternal": {
-                "description": "K3: when true, an `external-reference` QName value is also accepted here.",
-                "type": "boolean"
-              },
-              "kind": {
-                "const": "reference"
-              },
-              "refKind": {
-                "enum": [
-                  "resource",
-                  "document",
-                  "occurrence",
-                  "entity",
-                  "relation",
-                  "port",
-                  "view"
-                ]
-              },
-              "targetTypes": {
-                "description": "K2 target types: the referenced entity's resolved chain must contain one.",
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              }
-            },
-            "required": [
-              "kind",
-              "refKind"
-            ],
-            "type": "object"
-          },
           "Relation": {
             "additionalProperties": false,
             "properties": {
@@ -12380,7 +12548,7 @@
                 "type": "object"
               },
               "endpoints": {
-                "description": "Two or more typed endpoints. A hyperrelation (`generic@1`'s `association`,\n2..8 members) keeps ONE business id: a projection may turn it into a\njunction node, and the id survives that projection (study invariant 4).",
+                "description": "Typed endpoints according to the declared roles. A hyperrelation (`generic@1`'s `association`,\n2..8 members) keeps ONE business id: a projection may turn it into a\njunction node, and the id survives that projection (study invariant 4).",
                 "items": {
                   "$ref": "#/$defs/RelationEndpoint"
                 },
@@ -12462,6 +12630,10 @@
               "label": {
                 "description": "A display label for this drawing of the relation.",
                 "type": "string"
+              },
+              "labelBounds": {
+                "$ref": "#/$defs/Geometry",
+                "description": "Authored label box in view coordinates."
               },
               "relation": {
                 "type": "string"
@@ -13809,7 +13981,7 @@
                           "type": "string"
                         },
                         "targetTypes": {
-                          "description": "K2 target types: the referenced entity's resolved chain must contain one.",
+                          "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
                           "items": {
                             "type": "string"
                           },
@@ -13820,6 +13992,50 @@
                         "kind",
                         "name",
                         "refKind"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "allowExternal": {
+                          "description": "K3: when true, an `external-reference` QName value is also accepted here.",
+                          "type": "boolean"
+                        },
+                        "kind": {
+                          "const": "reference"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "refKind": {
+                          "const": "entity-or-relation"
+                        },
+                        "relationTargetTypes": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "required": {
+                          "type": "boolean"
+                        },
+                        "supplants": {
+                          "type": "string"
+                        },
+                        "targetTypes": {
+                          "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name",
+                        "refKind",
+                        "relationTargetTypes"
                       ],
                       "type": "object"
                     },
@@ -13900,7 +14116,73 @@
                               "type": "object"
                             },
                             {
-                              "$ref": "#/$defs/ReferenceSchema"
+                              "additionalProperties": false,
+                              "properties": {
+                                "allowExternal": {
+                                  "description": "K3: when true, an `external-reference` QName value is also accepted here.",
+                                  "type": "boolean"
+                                },
+                                "kind": {
+                                  "const": "reference"
+                                },
+                                "refKind": {
+                                  "enum": [
+                                    "resource",
+                                    "document",
+                                    "occurrence",
+                                    "entity",
+                                    "relation",
+                                    "port",
+                                    "view"
+                                  ]
+                                },
+                                "targetTypes": {
+                                  "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "refKind"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "allowExternal": {
+                                  "description": "K3: when true, an `external-reference` QName value is also accepted here.",
+                                  "type": "boolean"
+                                },
+                                "kind": {
+                                  "const": "reference"
+                                },
+                                "refKind": {
+                                  "const": "entity-or-relation"
+                                },
+                                "relationTargetTypes": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "targetTypes": {
+                                  "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "refKind",
+                                "relationTargetTypes"
+                              ],
+                              "type": "object"
                             },
                             {
                               "$ref": "#/$defs/ExternalReferenceSchema"
@@ -16974,6 +17256,10 @@
               "entity": {
                 "type": "string"
               },
+              "expanded": {
+                "description": "Explicitly open (true) or closed (false). Absent uses the notation default.",
+                "type": "boolean"
+              },
               "geometry": {
                 "$ref": "#/$defs/Geometry"
               },
@@ -16983,6 +17269,17 @@
               },
               "id": {
                 "type": "string"
+              },
+              "labelBounds": {
+                "$ref": "#/$defs/Geometry",
+                "description": "Authored label box in view coordinates. Absent uses the current placement."
+              },
+              "orientation": {
+                "description": "Orientation of the drawing, when specified by the notation.",
+                "enum": [
+                  "horizontal",
+                  "vertical"
+                ]
               },
               "z": {
                 "description": "Explicit paint order. A field, never an array position.",
@@ -18432,41 +18729,6 @@
             ],
             "type": "object"
           },
-          "ReferenceSchema": {
-            "additionalProperties": false,
-            "properties": {
-              "allowExternal": {
-                "description": "K3: when true, an `external-reference` QName value is also accepted here.",
-                "type": "boolean"
-              },
-              "kind": {
-                "const": "reference"
-              },
-              "refKind": {
-                "enum": [
-                  "document",
-                  "occurrence",
-                  "entity",
-                  "relation",
-                  "port",
-                  "resource",
-                  "view"
-                ]
-              },
-              "targetTypes": {
-                "description": "K2 target types: the referenced entity's resolved chain must contain one.",
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              }
-            },
-            "required": [
-              "kind",
-              "refKind"
-            ],
-            "type": "object"
-          },
           "Relation": {
             "additionalProperties": false,
             "properties": {
@@ -18742,7 +19004,7 @@
                 "type": "object"
               },
               "endpoints": {
-                "description": "Two or more typed endpoints. A hyperrelation (`generic@1`'s `association`,\n2..8 members) keeps ONE business id: a projection may turn it into a\njunction node, and the id survives that projection (study invariant 4).",
+                "description": "Typed endpoints according to the declared roles. A hyperrelation (`generic@1`'s `association`,\n2..8 members) keeps ONE business id: a projection may turn it into a\njunction node, and the id survives that projection (study invariant 4).",
                 "items": {
                   "$ref": "#/$defs/RelationEndpoint"
                 },
@@ -18824,6 +19086,10 @@
               "label": {
                 "description": "A display label for this drawing of the relation.",
                 "type": "string"
+              },
+              "labelBounds": {
+                "$ref": "#/$defs/Geometry",
+                "description": "Authored label box in view coordinates."
               },
               "relation": {
                 "type": "string"
@@ -20184,7 +20450,7 @@
                           "type": "string"
                         },
                         "targetTypes": {
-                          "description": "K2 target types: the referenced entity's resolved chain must contain one.",
+                          "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
                           "items": {
                             "type": "string"
                           },
@@ -20195,6 +20461,50 @@
                         "kind",
                         "name",
                         "refKind"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "allowExternal": {
+                          "description": "K3: when true, an `external-reference` QName value is also accepted here.",
+                          "type": "boolean"
+                        },
+                        "kind": {
+                          "const": "reference"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "refKind": {
+                          "const": "entity-or-relation"
+                        },
+                        "relationTargetTypes": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "required": {
+                          "type": "boolean"
+                        },
+                        "supplants": {
+                          "type": "string"
+                        },
+                        "targetTypes": {
+                          "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name",
+                        "refKind",
+                        "relationTargetTypes"
                       ],
                       "type": "object"
                     },
@@ -20275,7 +20585,73 @@
                               "type": "object"
                             },
                             {
-                              "$ref": "#/$defs/ReferenceSchema"
+                              "additionalProperties": false,
+                              "properties": {
+                                "allowExternal": {
+                                  "description": "K3: when true, an `external-reference` QName value is also accepted here.",
+                                  "type": "boolean"
+                                },
+                                "kind": {
+                                  "const": "reference"
+                                },
+                                "refKind": {
+                                  "enum": [
+                                    "document",
+                                    "occurrence",
+                                    "entity",
+                                    "relation",
+                                    "port",
+                                    "resource",
+                                    "view"
+                                  ]
+                                },
+                                "targetTypes": {
+                                  "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "refKind"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "allowExternal": {
+                                  "description": "K3: when true, an `external-reference` QName value is also accepted here.",
+                                  "type": "boolean"
+                                },
+                                "kind": {
+                                  "const": "reference"
+                                },
+                                "refKind": {
+                                  "const": "entity-or-relation"
+                                },
+                                "relationTargetTypes": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "targetTypes": {
+                                  "description": "Allowed entity families, or allowed relation types for a relation-only slot.",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "refKind",
+                                "relationTargetTypes"
+                              ],
+                              "type": "object"
                             },
                             {
                               "$ref": "#/$defs/ExternalReferenceSchema"
