@@ -1,8 +1,8 @@
 {
   "componentId": "code-snippet",
   "contractSource": "derived",
-  "digest": "sha256:e489c936c0e9412fbc714edd4d26ce5d3373b1d8c71d1cb3b62fb33aa3450ceb",
-  "entryDigest": "sha256:f87244cce116239c36cdf36017c1f4b15fd596546df51e3ce92ec7ed6e9d4940",
+  "digest": "sha256:065823366b5bda1aa2a0c8c1eeaae1a686ad396af15b4cdeb7e1bdaae21fea60",
+  "entryDigest": "sha256:eaec7cadfad301f04903401db774b1493382c48ac04d376b94cc8964fad50b6b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -160,7 +160,7 @@
         "declarationPath": "packages/components-svelte/dist/CodeSnippet.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "CodeSnippetProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/StatusDot.svelte",
-      "version": "0.77.0"
+      "version": "0.78.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Status dot colored by tone (or arbitrary color), optional “live” halo and optional label.",
     "fr": "Pastille de statut colorée par tonalité (ou couleur arbitraire), halo « live » optionnel et libellé optionnel."
   },
-  "digest": "sha256:faaf683c0407c935036b9b635713837fa57a388884a0095cf53d896a6101a9c0",
+  "digest": "sha256:b0f5e2852fad1af3067a97ba9f04414e0fef573876ef083e9741e7d9aa068308",
   "displayName": "StatusDot",
   "format": "component-entry/v1",
   "frameworks": [

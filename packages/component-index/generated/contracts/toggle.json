@@ -1,8 +1,8 @@
 {
   "componentId": "toggle",
   "contractSource": "derived",
-  "digest": "sha256:cfe5cd7af65265b63817252ff88677d751bbf14ebf26ce1b10628c6c23b0773d",
-  "entryDigest": "sha256:49c8a29f95c2449ec7cbadd825504d9e7b8636238cc23a955e27c010fd9e23f1",
+  "digest": "sha256:eea197983a26f0b1fbb46e13a4dc05582d30e062f4e97d8202fb5fd6efa3f4c5",
+  "entryDigest": "sha256:72fa90c43f68c0f7e82ab4f45f7926586209eb016cb1d35bc6e13d79103e217d",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -205,7 +205,7 @@
         "declarationPath": "packages/components-svelte/dist/Toggle.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ToggleProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "contour-chart",
   "contractSource": "derived",
-  "digest": "sha256:a29a0abb995229472715a5d4823ccfa3a08e8ca6c920d21b3d9485fba2acbe11",
-  "entryDigest": "sha256:b4685e6c50fe8acd9abb1283c314ce66320c4ae98faa1b8de762de4c9c90b2ca",
+  "digest": "sha256:bd1a0bc4374e0fba5f3408576ffebd87f33ed29a9ef36756dfe3e12cd6012f99",
+  "entryDigest": "sha256:1afe7d66fc1e8b2dcd9ab48a26f31c80fd8af7194bf7d3ce502b2d665362d6f0",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -247,7 +247,7 @@
         "declarationPath": "packages/components-svelte/dist/ContourChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ContourChartProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

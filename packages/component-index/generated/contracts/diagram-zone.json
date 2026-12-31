@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-zone",
   "contractSource": "derived",
-  "digest": "sha256:145bba21649f09670e6278c69839a90859ac6e284b6b013ee2b2f6f8cfe57ff0",
-  "entryDigest": "sha256:20c8f8e308190970cdeea4c72e3389ad9a28a4d68ccf691a58e1c6efff32aab2",
+  "digest": "sha256:c3a4461d6e461d0326d293ecd8475a5824783026045cc14af9d949e9c85782d6",
+  "entryDigest": "sha256:592566411b946d33232c36fdc29046b88361fd80a5cbb1b3299e01f4a4d19eb0",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -418,7 +418,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramZone.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramZoneProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "partial",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "chat-terminal-output",
   "contractSource": "derived",
-  "digest": "sha256:f08e376bca94060097a7a22629a024afc06261a778c298695b3d25c333ef1faf",
-  "entryDigest": "sha256:ee3d4b5f72b07240cb40caaace12cfb7d02decd97ea1f7f2adb4b925e68293de",
+  "digest": "sha256:d7d5b03e6ef9363065956ac0e7d02d8572690693600820b0a40ceda3876368a8",
+  "entryDigest": "sha256:a0ac4210d2f2a760124deda045a322174160487054ed66c547ebf2b9102e61d9",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -147,7 +147,7 @@
         "declarationPath": "packages/components-svelte/dist/ChatTerminalOutput.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatTerminalOutputProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "aspect-ratio",
   "contractSource": "derived",
-  "digest": "sha256:df4956be6ccea5ed636583cb8c610f1b859c231a4b82c9d6ff46aa67e0591d79",
-  "entryDigest": "sha256:f2cf202ebe67e56710db80d73fc9b43edd74519b749a8f0ef81827a8c05ca82a",
+  "digest": "sha256:32eb82dfe2c6b9fa0d749f4d6c508924853a6b02d68c55cfd951864fe31670b5",
+  "entryDigest": "sha256:0c2495fcffd7d87dee57ca2c8c18a4fd2f443c7cf621221c9d7da76b4798889e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -124,7 +124,7 @@
         "declarationPath": "packages/components-svelte/dist/AspectRatio.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AspectRatioProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

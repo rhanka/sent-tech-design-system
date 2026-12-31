@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:e65a22866b656de5432bf0334908d72dd73c3c48d6003998546fc522fb0bcdee",
-  "entryDigest": "sha256:96bc34c639da01766623e8aacd49586e5ffc18cb3dd5724b2787162f16fce0b6",
+  "digest": "sha256:45f79540b7ed4ace942b50583a326d7194780921a8b43f1da9e085393848f206",
+  "entryDigest": "sha256:30ccb520d5658fe523fbb766afddf4637f948e9a0e3bef7d0a78108ec029fccc",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -14928,7 +14928,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramSceneFigure.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "partial",
       "unresolved": [

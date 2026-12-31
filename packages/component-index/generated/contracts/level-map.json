@@ -1,8 +1,8 @@
 {
   "componentId": "level-map",
   "contractSource": "derived",
-  "digest": "sha256:135c1436f311b9cee2c4af292f7f9243f714ca2b2cb2b8281f344fafff8e618c",
-  "entryDigest": "sha256:d23f12380581dd58e5660a6500679d3f2b61ea806abdd7ab2c556213037381a7",
+  "digest": "sha256:63344d4619472149c6dffb815c0e75da6b7cf16a6fb90640660ed75e32ec5974",
+  "entryDigest": "sha256:fac3b3559063dfffa853b4111c5438f8c414e9a5b21c07357e2e8c7f209d75cc",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -424,7 +424,7 @@
         "declarationPath": "packages/components-svelte/dist/LevelMap.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LevelMapProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "partial",
       "unresolved": [],

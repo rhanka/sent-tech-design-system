@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/DataTable.svelte",
-      "version": "0.77.0"
+      "version": "0.78.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Advanced table: sorting, multi-row selection.",
     "fr": "Table avancée: tri, sélection multi-lignes."
   },
-  "digest": "sha256:3b95dd8b3b0bc82663e740c9c00638b10d5cea6d72b541459f9857f13f3486d0",
+  "digest": "sha256:455dde9a074ef9f7cd1927b49619d5497ab719c3e29fb0843bc48c6411585cd6",
   "displayName": "DataTable",
   "format": "component-entry/v1",
   "frameworks": [

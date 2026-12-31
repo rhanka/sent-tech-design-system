@@ -1,8 +1,8 @@
 {
   "componentId": "login-screen",
   "contractSource": "derived",
-  "digest": "sha256:844e288892b57c933e09576625070d47167c72ca3ece69b5976dcc0098af0605",
-  "entryDigest": "sha256:3bed01bc7ba96cf43b2342ab443c027c87a6c1e4938d5fed0a4dc8e70d292e9c",
+  "digest": "sha256:c73aa97dac7d2eb0f90d3bc4c96e5de46dac38fcd480d162ef9b002474e19919",
+  "entryDigest": "sha256:050b3f44ce99ddb78be322ef0929d6a15073d59c6fc29569ba258d3bc2044592",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -154,7 +154,7 @@
         "declarationPath": "packages/components-svelte/dist/LoginScreen.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LoginScreenProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "partial",
       "unresolved": [],

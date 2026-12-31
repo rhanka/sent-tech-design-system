@@ -1,8 +1,8 @@
 {
   "componentId": "swimlane-timeline",
   "contractSource": "derived",
-  "digest": "sha256:c247042eb7d20ea3318993d99c5ad766470ca38a225f0e6c4504ba7b34cdd483",
-  "entryDigest": "sha256:f11846961780547da96a57d3b45b7b64b0b7d76026f995b818f2ab4a3190d32a",
+  "digest": "sha256:49433fc415e9ca20f84ec92860f8b06341ba3a114adcf2ba47854243d68e99fc",
+  "entryDigest": "sha256:16be05f3db5da73292facb41f432a0ff1241ee4e9044ea6350d6eb01072f9b6d",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -257,7 +257,7 @@
         "declarationPath": "packages/components-svelte/dist/timelineStatus.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SwimlaneTimelineProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

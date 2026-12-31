@@ -1,8 +1,8 @@
 {
   "componentId": "switch",
   "contractSource": "derived",
-  "digest": "sha256:89faf9aee3193d01d2d7f1499c05709028bd975a5ea495dbd78f329d0dd84c50",
-  "entryDigest": "sha256:2e79216936e420ebf0b795bca1cd15a792c7d483f4bc26c5071dbb61f3c98d10",
+  "digest": "sha256:9cc5eb9761b21cfa0640d16cc54c39225c9e6277d889ab1108139c6c2b44317c",
+  "entryDigest": "sha256:e00a6778c4edb738d9d30af89ddc3bb15176103ebfcd7c6b96e1a5fd1ffa8fbf",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -148,7 +148,7 @@
         "declarationPath": "packages/components-svelte/dist/Switch.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SwitchProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

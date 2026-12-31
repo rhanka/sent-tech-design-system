@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Alert.svelte",
-      "version": "0.77.0"
+      "version": "0.78.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Info/success/warning/error banner.",
     "fr": "Bandeau d’information info/success/warning/error."
   },
-  "digest": "sha256:c0c7d81e82b956eddcde7d498808569a13e3b4f2b48046d1363cadac337f4cc4",
+  "digest": "sha256:1eb77d3b8968b4c7fdc4b5be178ce51247440b21aedf4919cfbe3f3661cff045",
   "displayName": "Alert",
   "format": "component-entry/v1",
   "frameworks": [

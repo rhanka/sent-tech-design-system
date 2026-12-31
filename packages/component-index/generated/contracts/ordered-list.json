@@ -1,8 +1,8 @@
 {
   "componentId": "ordered-list",
   "contractSource": "derived",
-  "digest": "sha256:a330126c623f92214623a19759fee736944818db62cc3b97cc5b85e100090316",
-  "entryDigest": "sha256:a4701b6e8cd6cb543f4056482fbff2cc7286baac9b0fb224531ecc6b9df62554",
+  "digest": "sha256:a57eef4d42615ad525a365d93425b4063e25f2ecdad6783045f4bfa5fed26ec0",
+  "entryDigest": "sha256:f75375133000682c078b6282e05031d4d78b4287a052720b6f7585b81e815328",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -204,7 +204,7 @@
         "declarationPath": "packages/components-svelte/dist/OrderedList.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "OrderedListProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "partial",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "chat-tool-call",
   "contractSource": "derived",
-  "digest": "sha256:e91d8e036a851122f5f15f475c0802d0d9e80abfc59aa592fecbfa91a2bca93c",
-  "entryDigest": "sha256:ad2a5af5ae101324439787919df771d0e4474c20b7e4f0d3fe01132453abd72d",
+  "digest": "sha256:a5dfc12cb0a82e274cd6e32931c523b89532f6d3b04efb5b886a53cb92f2ee90",
+  "entryDigest": "sha256:45a927da2785557b7936178951c8f42a0251cbe15fd3c3184ab92327bff29686",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -183,7 +183,7 @@
         "declarationPath": "packages/components-svelte/dist/ChatToolCall.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatToolCallProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "partial",
       "unresolved": [],

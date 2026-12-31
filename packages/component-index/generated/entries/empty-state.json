@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/EmptyState.svelte",
-      "version": "0.77.0"
+      "version": "0.78.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Empty state with a primary action.",
     "fr": "État vide avec action principale."
   },
-  "digest": "sha256:db985b41cc59562c8623d58547392a85116973d28aefb23bbce953b9ae02840e",
+  "digest": "sha256:534a48de0f38c425604a2db6cb37acce86eaad98817d84f707eaf146cf921686",
   "displayName": "EmptyState",
   "format": "component-entry/v1",
   "frameworks": [

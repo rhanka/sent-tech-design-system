@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/HollowCandlestickChart.svelte",
-      "version": "0.77.0"
+      "version": "0.78.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Hollow candlesticks: colour by close vs previous close, hollow body when bullish and filled when bearish.",
     "fr": "Chandeliers creux : couleur selon la clôture vs la précédente, corps creux si haussier et plein si baissier."
   },
-  "digest": "sha256:ff2faf9564e5e1b1c1b9d7e3d60e29a4d96619f6ee2fbb112c7fbd07474e4751",
+  "digest": "sha256:ae81e36fdec8592aea0b534c8fa90042dfa58299422cded824315493e351db00",
   "displayName": "HollowCandlestickChart",
   "format": "component-entry/v1",
   "frameworks": [

@@ -1,8 +1,8 @@
 {
   "componentId": "chat-code",
   "contractSource": "derived",
-  "digest": "sha256:6607eba01b1c0186cf045181b21d85247ed5cbe4d22a53a98c46e9c1f647b765",
-  "entryDigest": "sha256:a48b5d3b29d5c21c6e439d87657d16c9f7732c98d6228f1f2cc10f78fc901739",
+  "digest": "sha256:b9cff19cfdbdc3893116ba88a2b25c58c87086039e17c2b2e86755885a12c7fb",
+  "entryDigest": "sha256:ce6abbb5d5d97ca4ffdf39fb0b2eb256fc75f53358fd6dad2761ae1a2ec9e8a6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -530,7 +530,7 @@
         "declarationPath": "packages/components-svelte/dist/ChatCodeWorkspace.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatCodeWorkspaceProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "partial",
       "unresolved": [

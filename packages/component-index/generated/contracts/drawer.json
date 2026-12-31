@@ -1,8 +1,8 @@
 {
   "componentId": "drawer",
   "contractSource": "derived",
-  "digest": "sha256:af1f1418c0f7e2a7ff658671a4d0e4fcfa811345f370b7131deee37c46c8b47e",
-  "entryDigest": "sha256:7e791f0c2d1b8be0e70a77c2e4a278a940300cbf6dc057c9fd0c4806d8fe4fd1",
+  "digest": "sha256:5a5287eb18fdedb714595727c395170d26c29b58105794bd875177eac5d044d3",
+  "entryDigest": "sha256:01e78661ecad6eb9a62b147f667b04e4b690867c746534808c76a8af7befa958",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -225,7 +225,7 @@
         "declarationPath": "packages/components-svelte/dist/Drawer.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DrawerProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

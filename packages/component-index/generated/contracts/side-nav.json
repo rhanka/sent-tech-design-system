@@ -1,8 +1,8 @@
 {
   "componentId": "side-nav",
   "contractSource": "derived",
-  "digest": "sha256:2ef26c5af7c60ae5dd9232d08656b1f602609000b3b8cd64faadc60d905ec2e6",
-  "entryDigest": "sha256:259f1c6aac347a4b92de351a75947e89165727112c6921b516f48c79977c2d62",
+  "digest": "sha256:2e345840603e6cf2e05d20b34ebf574ca669a702f8636a03fab1743308673c63",
+  "entryDigest": "sha256:f0f1d2f73c6c9ffa72dc3e1d48083b13b87aea1d62a494add3c7170c92556e05",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -209,7 +209,7 @@
         "declarationPath": "packages/components-svelte/dist/SideNav.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SideNavProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

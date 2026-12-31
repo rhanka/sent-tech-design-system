@@ -1,8 +1,8 @@
 {
   "componentId": "number-input",
   "contractSource": "derived",
-  "digest": "sha256:f0ee4b7f4917ae5cea211f83120a3c4d0779c463f940b00c9c2111f1861fbc52",
-  "entryDigest": "sha256:4590626d45c9ed957a98a5bf4302a30059f8e0bea0c0684a03addd9193535865",
+  "digest": "sha256:5964590abbd96db95551bbf6007c72742273b108bff26b669cf1b8bacd6560ce",
+  "entryDigest": "sha256:01dc2462f2feaa51b4badf3cd07cc522c7bb5a41c3a9658597cc7193e1ff98ca",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -310,7 +310,7 @@
         "declarationPath": "packages/components-svelte/dist/NumberInput.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "NumberInputProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

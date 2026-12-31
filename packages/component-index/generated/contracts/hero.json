@@ -1,8 +1,8 @@
 {
   "componentId": "hero",
   "contractSource": "derived",
-  "digest": "sha256:bb8693e1bb09a35f38574a4e8c69a3d60d9e07ceecd65093e5589eeea4c3226d",
-  "entryDigest": "sha256:7b18bab29de9ef6848443b918d75d4e43a95c842347ac3b88d42a724f972c86e",
+  "digest": "sha256:49b43bad2d21241f19b9f18972dc32a476b7d9de4747b07e319eae32f146ca20",
+  "entryDigest": "sha256:10d151c6d9bce5dfa1f9420acd6d009083963eacdce1cf8fe1ea3fa767c78ff4",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -162,7 +162,7 @@
         "declarationPath": "packages/components-svelte/dist/Hero.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "HeroProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

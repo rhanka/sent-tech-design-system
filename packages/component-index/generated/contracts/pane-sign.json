@@ -1,8 +1,8 @@
 {
   "componentId": "pane-sign",
   "contractSource": "derived",
-  "digest": "sha256:86273f6c9b8a7aa4836aa28914f4e63c2e99552063e3fb2666c3977cebbcc160",
-  "entryDigest": "sha256:b4bfe233a2d4372e7565ec150c90fe9c22c3a52157f4bcc48862f967aa14a32f",
+  "digest": "sha256:b40c0668989428b53c4342e01d22383b0c30d7565ce6a1a2431fcc0884dd41a9",
+  "entryDigest": "sha256:c076903beb6e8e0649b8bc2b24af7871f1964e83caeb0c7f38a2a21ee50b05f7",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -140,7 +140,7 @@
         "declarationPath": "packages/components-svelte/dist/PaneSign.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "$$ComponentProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

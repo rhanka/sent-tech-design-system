@@ -7,49 +7,49 @@
       "digest": "sha256:6528544449048222a8e3459271b20fb1787e86fccc276ad4e6b8bd7c534dceec",
       "package": "@sentropic/design-system-tokens",
       "path": "packages/tokens/src/foundation.ts",
-      "version": "0.23.3"
+      "version": "0.23.4"
     },
     {
       "channel": "tokens",
       "digest": "sha256:0885b6e16c0ad293cf3bc6f18f264a50e5182fb6c9e0108f4ff5601c1ad679de",
       "package": "@sentropic/design-system-tokens",
       "path": "packages/tokens/src/semantic.ts",
-      "version": "0.23.3"
+      "version": "0.23.4"
     },
     {
       "channel": "tokens",
       "digest": "sha256:2bff43644f2469138d95b4bd56e54bd8474da3a38b0d978c5a4c6d601f8f6ddb",
       "package": "@sentropic/design-system-tokens",
       "path": "packages/tokens/src/component.ts",
-      "version": "0.23.3"
+      "version": "0.23.4"
     },
     {
       "channel": "tokens",
       "digest": "sha256:0743d926a2e81687465f0e7ff1b4d1ad3c01dd127d827f0671a5422f5340f168",
       "package": "@sentropic/design-system-themes",
       "path": "packages/themes/css/sent-tech.css",
-      "version": "0.23.3"
+      "version": "0.23.4"
     },
     {
       "channel": "tokens",
       "digest": "sha256:b880a83723cf2e3c5d8ccb5ec52398b808c6df96ed3571a384c9d800b843dda2",
       "package": "@sentropic/design-system-themes",
       "path": "packages/themes/css/forge.css",
-      "version": "0.23.3"
+      "version": "0.23.4"
     },
     {
       "channel": "tokens",
       "digest": "sha256:69e07d66bb9112e915fb13f1f7d47bd7e29b2db53c21dc1227250434da709d81",
       "package": "@sentropic/design-system-themes",
       "path": "packages/themes/css/entropic.css",
-      "version": "0.23.3"
+      "version": "0.23.4"
     }
   ],
   "description": {
     "en": "The design system publishes foundation, semantic, and component tokens. Components never consume raw colors: they read semantic variables and component tokens.",
     "fr": "Le design system publie des tokens foundation, semantic et component. Les composants ne consomment pas les couleurs brutes : ils lisent les variables sémantiques et les component tokens."
   },
-  "digest": "sha256:993664f4dfbf4bf1468a69003cea0c0a2725aefde9434a4fde78a92a6fc4a9ca",
+  "digest": "sha256:f217405fb32155834fa598f87b2197221d0287ebe2511dce79454713c9e67831",
   "displayName": "DesignTokens",
   "format": "component-entry/v1",
   "frameworks": [],

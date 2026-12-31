@@ -1,8 +1,8 @@
 {
   "componentId": "media-content",
   "contractSource": "derived",
-  "digest": "sha256:67359e2e08476e411e13afe5536121ce3039dd0bf8f91d43d2da49410e59edb8",
-  "entryDigest": "sha256:86de20274573c6a8e7cbe730030e6c58a614bdbdb60f9ba62d1eb55e013e8834",
+  "digest": "sha256:22060d27938084256b15aa48499e704976a784481e723333a859b71a18c07f54",
+  "entryDigest": "sha256:eda8cc90b9fad6f528bda4db0b28e157544cb1cd917d6f521909577cccfecc7e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -220,7 +220,7 @@
         "declarationPath": "packages/components-svelte/dist/MediaContent.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "MediaContentProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],
