@@ -30,7 +30,7 @@
 <section class="st-diagramView-panel" aria-label={panel.label} onkeydown={panel.key}>
   {#if panel.deletion}
     {@const dialog = panel.deletion}
-    <Modal open title={dialog.title} size="sm" preventDismiss>
+    <Modal open title={dialog.title} preventDismiss>
       {#if dialog.choices.length}
         <fieldset class="st-diagramView-deleteChoices" aria-label={dialog.title}>
           {#each dialog.choices as choice (choice.value)}
@@ -40,9 +40,9 @@
         </fieldset>
       {/if}
       {#if dialog.warnings.length}
-        <ul role="alert" class="st-diagramView-deleteWarnings">
-          {#each dialog.warnings as warning (warning)}<li>{warning}</li>{/each}
-        </ul>
+        <div role="note" aria-live="polite">
+          {#each dialog.warnings as warning (warning)}<p>{warning}</p>{/each}
+        </div>
       {/if}
       {#snippet footer()}
         <span data-action="validate-delete"><Button variant="danger" disabled={dialog.disabled} onclick={dialog.apply}>{dialog.accept}</Button></span>

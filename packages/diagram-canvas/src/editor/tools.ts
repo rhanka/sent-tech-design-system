@@ -453,7 +453,9 @@ export class EditorTools {
         { value: "delete", label: this.t("Delete the contents", "Supprimer le contenu") },
         { value: "keep", label: this.t("Keep cards in the parent", "Garder les cartes dans le parent") },
       ] : [],
-      warnings: preview.status === "ready" ? preview.warnings.map(warning => this.t(warning.en, warning.fr)) : [preview.reason.message],
+      warnings: preview.status === "ready"
+        ? [...new Set(preview.warnings.map(warning => this.t(warning.en, warning.fr)))]
+        : [preview.reason.message],
       value: contents,
       accept: this.t("Confirm", "Valider"),
       cancel: this.t("Cancel", "Annuler"),

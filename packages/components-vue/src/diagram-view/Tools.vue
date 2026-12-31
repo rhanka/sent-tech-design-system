@@ -18,9 +18,9 @@ defineProps<{ panel: ToolPanel }>();
             @change="panel.deletion?.pick(choice.value)" />{{ choice.label }}
         </label>
       </fieldset>
-      <ul v-if="panel.deletion.warnings.length" role="alert" class="st-diagramView-deleteWarnings">
-        <li v-for="warning in panel.deletion.warnings" :key="warning">{{ warning }}</li>
-      </ul>
+      <div v-if="panel.deletion.warnings.length" role="note" aria-live="polite">
+        <p v-for="warning in panel.deletion.warnings" :key="warning">{{ warning }}</p>
+      </div>
       <template #footer>
         <span data-action="validate-delete"><Button variant="danger" :disabled="panel.deletion.disabled" @click="panel.deletion.apply">{{ panel.deletion.accept }}</Button></span>
         <span data-action="cancel-delete" data-modal-initial-focus><Button variant="secondary" @click="panel.deletion.dismiss">{{ panel.deletion.cancel }}</Button></span>

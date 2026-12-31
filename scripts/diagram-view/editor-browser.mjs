@@ -663,8 +663,14 @@ async function deleteSelection(page, _width, shot, notation, lang) {
   await shot("delete-before");
   await item.press("Delete");
   await question();
-  if (bpmn) assert.match(await dialog.innerText(), /documentation/);
-  else {
+  if (bpmn) {
+    const notice = dialog.getByRole("note").locator("p");
+    assert.equal(await notice.innerText(), fr ? "Sa documentation sera supprimée aussi." : "Its documentation will be deleted too.");
+    assert.equal(await dialog.locator("li").count(), 0);
+    assert.doesNotMatch(await dialog.innerText(), /\bprepare\b/);
+    assert(await notice.evaluate(el => getComputedStyle(el).color === getComputedStyle(el.parentElement.parentElement).color),
+      "the documentation notice inherits the dialog body color");
+  } else {
     assert.match(await dialog.innerText(), fr ? /Supprimer aussi le contenu \?/ : /Delete the contents too\?/);
     assert(await dialog.getByRole("radio", { name: fr ? "Garder les cartes dans le parent" : "Keep cards in the parent" }).isChecked());
   }

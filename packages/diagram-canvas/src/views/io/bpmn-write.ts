@@ -610,12 +610,12 @@ function structureEdits(
     const seen = new Set<string>();
     const stack = [node];
     const fields: Record<string, readonly [string, string]> = {
-      documentation: ["documentation", "la documentation"],
-      extensionElements: ["extension elements", "les éléments d’extension"],
-      extensionAttributes: ["extension attributes", "les attributs d’extension"],
-      conditionExpression: ["the condition expression", "l’expression de condition"],
-      transformation: ["the data transformation", "la transformation des données"],
-      assignment: ["a data assignment", "une affectation de données"],
+      documentation: ["Its documentation will be deleted too.", "Sa documentation sera supprimée aussi."],
+      extensionElements: ["Extension elements will be deleted too.", "Des éléments d’extension seront supprimés aussi."],
+      extensionAttributes: ["Extension attributes will be deleted too.", "Des attributs d’extension seront supprimés aussi."],
+      conditionExpression: ["The condition expression will be deleted too.", "L’expression de condition sera supprimée aussi."],
+      transformation: ["The data transformation will be deleted too.", "La transformation des données sera supprimée aussi."],
+      assignment: ["A data assignment will be deleted too.", "Une affectation de données sera supprimée aussi."],
     };
     const structural = new Set(["incoming", "outgoing", "flowNodeRef", "sourceRef", "targetRef", "text",
       "BPMNShape", "BPMNEdge", "BPMNLabel", "Bounds", "waypoint"]);
@@ -623,8 +623,7 @@ function structureEdits(
       if (seen.has(field)) return;
       seen.add(field);
       const [en, fr] = detail;
-      warnings.push({ item, field, en: "Deleting " + item + " also removes " + en + ".",
-        fr: "La suppression de " + item + " retire aussi " + fr + "." });
+      warnings.push({ item, field, en, fr });
     }
     while (stack.length) {
       const child = stack.pop()!;
@@ -639,7 +638,7 @@ function structureEdits(
         continue;
       }
       if (child !== node && !structural.has(field) && !canAddNode(title(field)) && !connectors.has(title(field))) {
-        report(field, ['hidden BPMN content "' + field + '"', "le contenu BPMN masqué « " + field + " »"]);
+        report(field, ["Hidden BPMN content will be deleted too.", "Du contenu BPMN masqué sera supprimé aussi."]);
         continue;
       }
       stack.push(...children(child));

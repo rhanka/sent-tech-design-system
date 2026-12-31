@@ -199,9 +199,10 @@ it("clears defaults when the source changes and reports discarded XML in both la
   expect(reconnected).not.toContain('default="f"');
   expect(reconnected).toContain('<m:documentation>Note</m:documentation>');
   const result = await writeBpmn(dropLink(original, "f"));
+  expect(result.warnings).toHaveLength(2);
   expect(result.warnings).toEqual(expect.arrayContaining([
-    expect.objectContaining({ item: "f", field: "documentation", en: expect.any(String), fr: expect.any(String) }),
-    expect.objectContaining({ item: "f", field: "extensionElements", en: expect.any(String), fr: expect.any(String) }),
+    { item: "f", field: "documentation", en: "Its documentation will be deleted too.", fr: "Sa documentation sera supprimée aussi." },
+    { item: "f", field: "extensionElements", en: "Extension elements will be deleted too.", fr: "Des éléments d’extension seront supprimés aussi." },
   ]));
   checkSchema(source, reconnected, result.xml);
 });

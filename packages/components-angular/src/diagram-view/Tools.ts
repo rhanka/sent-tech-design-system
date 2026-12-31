@@ -41,9 +41,9 @@ import { Modal } from "../Modal.js";
             </fieldset>
           }
           @if (dialog.warnings.length) {
-            <ul role="alert" class="st-diagramView-deleteWarnings">
-              @for (warning of dialog.warnings; track warning) { <li>{{warning}}</li> }
-            </ul>
+            <div role="note" aria-live="polite">
+              @for (warning of dialog.warnings; track warning) { <p>{{warning}}</p> }
+            </div>
           }
           <span slot="footer" data-action="validate-delete"><st-button variant="danger" [disabled]="dialog.disabled" (click)="dialog.apply()">{{dialog.accept}}</st-button></span>
           <span slot="footer" data-action="cancel-delete" data-modal-initial-focus><st-button variant="secondary" (click)="dialog.dismiss()">{{dialog.cancel}}</st-button></span>

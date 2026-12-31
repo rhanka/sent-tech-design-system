@@ -35,9 +35,9 @@ export function Tools({ panel }: { panel: ToolPanel }) {
             {choice.label}
           </label>)}
         </fieldset>}
-        {dialog.warnings.length > 0 && <ul role="alert" className="st-diagramView-deleteWarnings">
-          {dialog.warnings.map(warning => <li key={warning}>{warning}</li>)}
-        </ul>}
+        {dialog.warnings.length > 0 && <div role="note" aria-live="polite">
+          {dialog.warnings.map(warning => <p key={warning}>{warning}</p>)}
+        </div>}
       </Modal>}
       {action(panel.save)}
       <div className="st-diagramView-tools">

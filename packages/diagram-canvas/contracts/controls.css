@@ -141,10 +141,6 @@
   gap: var(--st-spacing-2, 8px);
   min-height: 44px;
 }
-.st-diagramView-deleteWarnings {
-  padding-inline-start: 1.25em;
-  color: var(--st-semantic-feedback-warning, currentColor);
-}
 .st-diagramView-panel {
   display: contents;
   font: .875rem/1.45 var(--st-font-sans, system-ui, sans-serif);
