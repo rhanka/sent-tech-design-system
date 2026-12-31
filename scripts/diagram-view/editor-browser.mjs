@@ -251,7 +251,12 @@ async function linkGestures(page, shot, width, lang, notation) {
   const edge = afterReconnect.project.views[activeViewId].relationOccurrences[drawingId];
   if (notation === "atlas") assert.equal(edge.waypoints?.length ?? 0, 0, "reconnection preserves automatic routing");
   await handles(role).press("Enter");
-  const refused = page.locator(`${stage} [data-reconnect-target="refused"]`).first();
+  await page.locator(card(replacement)).press("Enter");
+  assert.deepEqual(await snapshot(), afterReconnect);
+  assert.equal(await page.locator(stage + " [role=alert]").innerText(), "");
+  await handles(role).press("Enter");
+  const noOp = card(replacement);
+  const refused = page.locator(`${stage} [data-reconnect-target="refused"]:not(${noOp})`).first();
   const beforeRefusal = await snapshot();
   const refusedId = await refused.getAttribute("data-card");
   const expectedRefusal = await page.evaluate(({ drawingId, role, refusedId }) =>

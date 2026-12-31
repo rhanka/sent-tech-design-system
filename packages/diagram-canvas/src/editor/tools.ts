@@ -201,7 +201,7 @@ export class EditorTools {
       tap: target => this.tap(target),
       zoom: bridge.zoom, parts: () => this.parts, connect: () => this.mode === "connect" && !this.ends.length ? this.type : "",
       preview: scene => { this.preview = scene; bridge.refresh(); },
-      result: result => this.result(result),
+      result: result => this.gestureResult(result),
     });
     const id = props.selected ?? plan?.root.children?.find(c => c.attrs["aria-current"] === "true")?.attrs["data-card"];
     this.select(typeof id === "string" ? this.view.entityOccurrences[id]?.id : undefined);
@@ -464,6 +464,11 @@ export class EditorTools {
     this.bridge.refresh();
   }
 
+  private gestureResult(result: EditorDecision, restoreFocus = true) {
+    if (result.status === "refused" && result.reason.code === "unchanged") return;
+    this.result(result, restoreFocus);
+  }
+
   private async save() {
     if (this.saving) return;
     const close = this.confirming;
@@ -596,7 +601,7 @@ export class EditorTools {
   }
 
   private commitHandle(action: ViewAction, focus?: string, restoreFocus = true) {
-    this.result(this.editor.perform(action), restoreFocus);
+    this.gestureResult(this.editor.perform(action), restoreFocus);
     if (focus) this.focus = selector("data-handle", focus);
   }
 
@@ -619,7 +624,7 @@ export class EditorTools {
     const point = at && this.bpmn ? { x: at.x / BPMN_FILE_SCALE, y: at.y / BPMN_FILE_SCALE } : undefined;
     const result = to && this.editor.perform({ kind: "reconnect", id: handle.occurrence, role: handle.kind, to, ...(point && { point }) });
     if (result && result.status !== "refused" && result.status !== "conflict") this.result(result, !at);
-    else {
+    else if (!result || result.reason.code !== "unchanged") {
       this.clearFeedback();
       this.reconnectNotice = { reason: result ? result.reason : reason(this.locale, "end-required"), at: at ?? handle.at };
       this.cancelNotice = this.bridge.schedule?.(() => {
@@ -823,7 +828,7 @@ export class EditorTools {
       if (directions.includes(key as Direction)) {
         if (mods.shiftKey && id) {
           this.select(id);
-          this.result(this.editor.nudge(id, key as Direction));
+          this.gestureResult(this.editor.nudge(id, key as Direction));
         } else {
           const cards = this.parts.filter(p => p.kind === "body");
           const index = cards.findIndex(p => p.occurrence === id);
