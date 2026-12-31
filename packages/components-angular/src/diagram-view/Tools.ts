@@ -8,11 +8,11 @@ import { Button } from "../Button.js";
 import { Icon } from "../Icon.js";
 import { IconButton } from "../IconButton.js";
 import { Tooltip } from "../Tooltip.js";
-import { Modal } from "../Modal.js";
+import { ConfirmDialog } from "../ConfirmDialog.js";
 
 @Component({
   standalone: true,
-  imports: [NgTemplateOutlet, TextInput, Select, Button, Icon, IconButton, Tooltip, Modal],
+  imports: [NgTemplateOutlet, TextInput, Select, Button, Icon, IconButton, Tooltip, ConfirmDialog],
   styles: [":host { display: contents; }"],
   template: `
     <ng-template #action let-b>
@@ -31,7 +31,8 @@ import { Modal } from "../Modal.js";
     </ng-template>
     <section class="st-diagramView-panel" [attr.aria-label]="panel.label" (keydown)="panel.key($event)">
       @if (panel.deletion; as dialog) {
-        <st-modal [open]="true" [title]="dialog.title" [preventDismiss]="true" size="sm">
+        <st-confirm-dialog [open]="true" [title]="dialog.title" tone="danger" [locale]="dialog.locale"
+          [error]="dialog.error" (confirm)="dialog.apply()" (cancel)="dialog.dismiss()">
           @if (dialog.choices.length) {
             <fieldset class="st-diagramView-deleteChoices" [attr.aria-label]="dialog.title">
               @for (choice of dialog.choices; track choice.value) {
@@ -45,9 +46,7 @@ import { Modal } from "../Modal.js";
               @for (warning of dialog.warnings; track warning) { <p>{{warning}}</p> }
             </div>
           }
-          <span slot="footer" data-action="validate-delete"><st-button variant="danger" [disabled]="dialog.disabled" (click)="dialog.apply()">{{dialog.accept}}</st-button></span>
-          <span slot="footer" data-action="cancel-delete" data-modal-initial-focus><st-button variant="secondary" (click)="dialog.dismiss()">{{dialog.cancel}}</st-button></span>
-        </st-modal>
+        </st-confirm-dialog>
       }
       <ng-container *ngTemplateOutlet="action; context: { $implicit: panel.save }" />
       <div class="st-diagramView-tools">

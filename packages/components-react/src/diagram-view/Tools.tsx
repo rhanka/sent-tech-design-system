@@ -6,7 +6,7 @@ import { Button } from "../Button.js";
 import { IconButton } from "../IconButton.js";
 import { Icon } from "../Icon.js";
 import { Tooltip } from "../Tooltip.js";
-import { Modal } from "../Modal.js";
+import { ConfirmDialog } from "../ConfirmDialog.js";
 
 function action(b: ToolPanel["save"]) {
   return <span key={b.expanded === undefined ? b.id : "disclosure"} data-action={b.id} data-variant={b.variant}>
@@ -25,10 +25,8 @@ export function Tools({ panel }: { panel: ToolPanel }) {
   const dialog = panel.deletion;
   return (
     <section className="st-diagramView-panel" aria-label={panel.label} onKeyDown={panel.key}>
-      {dialog && <Modal open title={dialog.title} preventDismiss footer={<>
-        <span data-action="validate-delete"><Button variant="danger" disabled={dialog.disabled} onClick={dialog.apply}>{dialog.accept}</Button></span>
-        <span data-action="cancel-delete" data-modal-initial-focus><Button variant="secondary" onClick={dialog.dismiss}>{dialog.cancel}</Button></span>
-      </>}>
+      {dialog && <ConfirmDialog open title={dialog.title} tone="danger" locale={dialog.locale} error={dialog.error}
+        onConfirm={dialog.apply} onCancel={dialog.dismiss}>
         {dialog.choices.length > 0 && <fieldset className="st-diagramView-deleteChoices" aria-label={dialog.title}>
           {dialog.choices.map(choice => <label key={choice.value}>
             <input type="radio" name={dialog.group} checked={dialog.value === choice.value} onChange={() => dialog.pick(choice.value)} />
@@ -38,7 +36,7 @@ export function Tools({ panel }: { panel: ToolPanel }) {
         {dialog.warnings.length > 0 && <div role="note" aria-live="polite">
           {dialog.warnings.map(warning => <p key={warning}>{warning}</p>)}
         </div>}
-      </Modal>}
+      </ConfirmDialog>}
       {action(panel.save)}
       <div className="st-diagramView-tools">
         <div>{panel.modes.map(action)}</div>

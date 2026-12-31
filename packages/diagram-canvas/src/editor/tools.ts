@@ -103,13 +103,12 @@ type Field = {
 };
 interface DeleteDialog {
   title: string;
+  locale: string;
   group: string;
   choices: { value: DeleteContents; label: string }[];
   value: DeleteContents;
   warnings: string[];
-  accept: string;
-  cancel: string;
-  disabled: boolean;
+  error?: string;
   pick(value: DeleteContents): void;
   apply(): void;
   dismiss(): void;
@@ -446,9 +445,11 @@ export class EditorTools {
     const pending = this.deletion;
     if (!pending) return;
     const { id, contents, preview } = pending;
+    const error = preview.status === "ready" ? undefined : preview.reason.message;
     return {
       title: preview.hasContents ? this.t("Delete the contents too?", "Supprimer aussi le contenu ?")
         : this.t("Delete this item?", "Supprimer cet élément ?"),
+      locale: this.locale || "en",
       group: this.bridge.frame().props.prefix + "-delete-contents",
       choices: preview.hasContents ? [
         { value: "keep", label: this.t("Keep the content", "Garder le contenu") },
@@ -456,11 +457,9 @@ export class EditorTools {
       ] : [],
       warnings: preview.status === "ready"
         ? [...new Set(preview.warnings.map(warning => this.t(warning.en, warning.fr)))]
-        : [preview.reason.message],
+        : [],
+      ...(error && { error }),
       value: contents,
-      accept: this.t("Confirm", "Valider"),
-      cancel: this.t("Cancel", "Annuler"),
-      disabled: preview.status !== "ready" || pending.sequence !== this.snapshot.sequence,
       pick: value => {
         this.deletion = { ...pending, contents: value, preview: this.editor.previewDeletion(id, value) };
         this.bridge.refresh();

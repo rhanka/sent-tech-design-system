@@ -7,7 +7,7 @@
   import Icon from "../Icon.svelte";
   import IconButton from "../IconButton.svelte";
   import Tooltip from "../Tooltip.svelte";
-  import Modal from "../Modal.svelte";
+  import ConfirmDialog from "../ConfirmDialog.svelte";
   let { panel }: { panel: ToolPanel } = $props();
 </script>
 
@@ -30,7 +30,8 @@
 <section class="st-diagramView-panel" aria-label={panel.label} onkeydown={panel.key}>
   {#if panel.deletion}
     {@const dialog = panel.deletion}
-    <Modal open title={dialog.title} preventDismiss>
+    <ConfirmDialog open title={dialog.title} tone="danger" locale={dialog.locale} error={dialog.error}
+      onConfirm={dialog.apply} onCancel={dialog.dismiss}>
       {#if dialog.choices.length}
         <fieldset class="st-diagramView-deleteChoices" aria-label={dialog.title}>
           {#each dialog.choices as choice (choice.value)}
@@ -44,11 +45,7 @@
           {#each dialog.warnings as warning (warning)}<p>{warning}</p>{/each}
         </div>
       {/if}
-      {#snippet footer()}
-        <span data-action="validate-delete"><Button variant="danger" disabled={dialog.disabled} onclick={dialog.apply}>{dialog.accept}</Button></span>
-        <span data-action="cancel-delete" data-modal-initial-focus><Button variant="secondary" onclick={dialog.dismiss}>{dialog.cancel}</Button></span>
-      {/snippet}
-    </Modal>
+    </ConfirmDialog>
   {/if}
   {@render action(panel.save)}
   <div class="st-diagramView-tools">
