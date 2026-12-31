@@ -265,21 +265,26 @@ descriptors plus a small hand-written binding file (§8.4).
 
 ### Editable BPMN relations (lot 2a)
 
-The generator uses the pinned descriptor for the entity catalogue and the connector attributes. A profile declaration supplies the editable roles. The kernel checks both the kind and declared type of each end, including relation ends. An entity type in this table admits its subtypes. Roles have exactly one end unless the table gives a range.
+The generator uses the pinned descriptor for the entity catalogue and the connector attributes. A profile declaration supplies the editable roles. The kernel checks the kind and declared type of each end, including relation ends. An entity type in this table admits its subtypes. Roles have exactly one end unless the table gives a range.
 
 | Relation | Roles and allowed types | Coverage rows |
 |---|---|---|
 | `SequenceFlow` | `source`, `target`: `FlowNode` entities. The optional `conditionExpression` on the flow references an `Expression` entity | `F.bpmn.SequenceFlow.sourceRef`, `F.bpmn.SequenceFlow.targetRef`, `F.bpmn.SequenceFlow.conditionExpression` |
 | `MessageFlow` | `source`, `target`: `InteractionNode` entities | `F.bpmn.MessageFlow.sourceRef`, `F.bpmn.MessageFlow.targetRef` |
-| `Association` | `source`, `target`: `BaseElement` entities or any of the five connector relation types in this table. The relation retains the optional `associationDirection` attribute | `F.bpmn.Association.sourceRef`, `F.bpmn.Association.targetRef`, `F.bpmn.Association.associationDirection` |
+| `ConversationLink` | `source`, `target`: `InteractionNode` entities. The optional `name` is an attribute of the relation | `F.bpmn.ConversationLink.sourceRef`, `F.bpmn.ConversationLink.targetRef`, `F.bpmn.ConversationLink.name` |
+| `Association` | `source`, `target`: `BaseElement` entities or any of the six connector relation types in this table. The relation retains the optional `associationDirection` attribute | `F.bpmn.Association.sourceRef`, `F.bpmn.Association.targetRef`, `F.bpmn.Association.associationDirection` |
 | `DataInputAssociation` | `owner`: `Activity` or `ThrowEvent`. `source`: 0 to 12,000 `ItemAwareElement` entities. `target`: one `ItemAwareElement` entity | `F.bpmn.DataAssociation.sourceRef`, `F.bpmn.DataAssociation.targetRef`, `F.bpmn.DataAssociation.assignment`, `F.bpmn.DataAssociation.transformation`, `F.bpmn.Activity.dataInputAssociation`, `F.bpmn.ThrowEvent.dataInputAssociation` |
 | `DataOutputAssociation` | `owner`: `Activity` or `CatchEvent`. `source`: 0 to 12,000 `ItemAwareElement` entities. `target`: one `ItemAwareElement` entity | The four `F.bpmn.DataAssociation` rows above, `F.bpmn.Activity.dataOutputAssociation`, `F.bpmn.CatchEvent.dataOutputAssociation` |
-| `Content` | `parent`: a `FlowElementsContainer` entity. `child`: a `FlowElement` or `Artifact` entity, or a `SequenceFlow` or `Association` relation | `T.bpmn.FlowElementsContainer`, `T.bpmn.Process`, `T.bpmn.SubProcess`, `T.bpmn.SubChoreography` |
+| `Content` | `parent`: a `FlowElementsContainer` or `Collaboration` entity. `child`: a `FlowElement` or `Artifact` entity, or a `SequenceFlow` or `Association` relation | `T.bpmn.FlowElementsContainer`, `T.bpmn.Process`, `T.bpmn.SubProcess`, `T.bpmn.SubChoreography`, `F.bpmn.Collaboration.artifacts` |
 | `LaneMember` | `lane`: a `Lane` entity. `member`: a `FlowNode` entity | `F.bpmn.Lane.flowNodeRef` |
 | `BorderAttachment` | `event`: a `BoundaryEvent` entity. `activity`: an `Activity` entity | `F.bpmn.BoundaryEvent.attachedToRef` |
 | `DefaultFlow` | `owner`: an `Activity`, `ComplexGateway`, `ExclusiveGateway` or `InclusiveGateway` entity. `flow`: a `SequenceFlow` relation | `F.bpmn.Activity.default`, `F.bpmn.ComplexGateway.default`, `F.bpmn.ExclusiveGateway.default`, `F.bpmn.InclusiveGateway.default` |
 
-Data mappings retain their owner and target even when they have no source. An association can attach to a connector by its relation ID. Content and lane membership are separate relations so a task can belong to a process and appear in a lane. Cross-scope connection policy and the XML-to-project adapter follow in their assigned migration lots.
+Data mappings retain their owner and target even when they have no source. An association can attach to a connector by its relation ID. Content and lane membership are separate relations so a task can belong to a process and appear in a lane. A collaboration, global conversation or flow-elements container owns its text annotations, groups and associations through `Content`. A choreography uses the same `Content` ownership for its artifacts and flow elements. The editable profile removes the descriptor artifact attributes from those owners.
+
+`Collaboration.conversationLinks` holds `ConversationLink` relation references. The incoming and outgoing lists on an interaction node are derived from the link's target and source roles. Collaboration, conversation and choreography message-flow references hold only `MessageFlow` relation IDs. `Lane.partitionElement`, `Lane.partitionElementRef`, `Relationship.source` and `Relationship.target` accept `BaseElement` entity IDs and the six connector relation types. Any reference that admits external QNames retains that option.
+
+The connector-field audit derives the relevant declared fields from the pinned descriptor by walking connector ancestry and includes virtual fields. Cross-scope connection policy and the XML-to-project adapter follow in their assigned migration lots.
 
 ## 6. Kernel mechanisms
 
@@ -307,10 +312,15 @@ appears in kernel code; BPMN appears only in generated profile data). Persisted-
 
 - **Need**: 113 reference properties in `bpmn` (43 many), e.g. `Activity.default → SequenceFlow`; the kernel only
   constrains the namespace (`DC:src/attributes.ts:44`).
-- **Contract**: the `reference` scalar schema gains `targetTypes?: readonly TypeRef[]`; resolution checks the target
-  exists **and** its type is subsumed by one of `targetTypes`. Many-valued references are ordered collections (K5).
-- **Diagnostics**: `reference-target-type` (wrong type), existing dangling-reference diagnostic kept.
-- **Test**: a reference from `Activity.default` to a `Task` is refused with `reference-target-type`.
+- **Contract**: a typed entity reference resolves to an entity whose ancestry includes one of the declared `targetTypes`.
+  A relation reference resolves within the schema owner's profile. Its declared relation type, including the base type
+  of a document-local refinement, must match a declared `targetTypes` entry when that list is supplied.
+  A slot with `refKind: "entity-or-relation"` uses `targetTypes` for entity families and `relationTargetTypes` for
+  allowed relation types. Each value retains its own ID namespace. Many-valued references are ordered collections (K5).
+- **Diagnostics**: a profile naming an undeclared relation type receives `unknown-relation-type`. A reference with a
+  wrong type or foreign relation profile receives `reference-target-type`. A missing target receives `dangling-reference`.
+- **Test**: `bpmn-kernel-k1-k3.test.ts` checks descriptor entity references. `bpmn-model.test.ts` checks scalar,
+  collection and mixed references, including a foreign relation that declares the same type name.
 
 ### K3 — Identifiers, QName and `import`
 

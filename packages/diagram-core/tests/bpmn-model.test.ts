@@ -19,9 +19,11 @@ import {
   viewRef,
   type DiagramState,
   type EntityOccurrence,
+  type Profile,
 } from "../src/index.js";
 import { distinctErrorCodes } from "./fixtures.js";
-import { baseDocument, ent, rel } from "./m3-helpers.js";
+import { bpmn2Profile, bpmnDescriptorVirtualProperties } from "../src/profiles/generated/bpmn.js";
+import { baseDocument, ent, rel, scopedOptions } from "./m3-helpers.js";
 
 const profile = BPMN3_PROFILE_ID;
 const options = { registry: m3ProfileRegistry, bindings: shippedExecutorBindings };
@@ -54,8 +56,8 @@ describe("BPMN editable relation declarations", () => {
   it("ships a valid profile whose connectors are relation types", () => {
     expect(m3ProfileRegistry.get(profile)).toBe(bpmn3Profile);
     expect(validateProfile(bpmn3Profile, SCOPED_CONSTRAINTS_ADAPTER, m3ProfileRegistry)).toEqual([]);
-    for (const name of ["SequenceFlow", "MessageFlow", "Association", "DataAssociation",
-      "DataInputAssociation", "DataOutputAssociation"]) {
+    for (const name of ["SequenceFlow", "MessageFlow", "ConversationLink", "Association",
+      "DataAssociation", "DataInputAssociation", "DataOutputAssociation"]) {
       expect(bpmn3Profile.entityTypes.some(type => type.id === name)).toBe(false);
     }
   });
@@ -124,6 +126,202 @@ describe("BPMN editable relation declarations", () => {
     const undone = applyInverse(reopened, changed.inverse, { commandId: "undo-reconnect-flow" }, options);
     if (undone.status !== "applied") throw new Error(JSON.stringify(undone.diagnostics));
     expect(undone.state.document.relations).toEqual(state.document.relations);
+  });
+});
+
+const ref = (value: string) => ({ kind: "reference", value }) as const;
+const refs = (...values: string[]) => ({ kind: "collection", items: values.map(ref) }) as const;
+
+describe("BPMN relation reference and ownership repairs", () => {
+  it("checks relation references against the declared type and profile", () => {
+    const foreign: Profile = {
+      ...bpmn3Profile, id: "foreign@3",
+      entityTypes: [], relationTypes: [{ id: "MessageFlow", label: "Foreign flow", direction: "directed", roles: [] }],
+    };
+    const message = rel("message", profile, "MessageFlow", ends("entity:task", "entity:pool"));
+    const foreignMessage = rel("foreign", foreign.id, "MessageFlow", []);
+    const documentWith = (target: string) => ({
+      ...doc,
+      profileRefs: [profile, foreign.id],
+      entities: { ...doc.entities, "entity:collab": ent("collab", profile, "Collaboration", {
+        messageFlows: refs(target),
+      }) },
+      relations: { ...doc.relations, [message.id]: message, [foreignMessage.id]: foreignMessage },
+    });
+    const registryOptions = scopedOptions([bpmn3Profile, foreign]);
+    expect(validateDocument(documentWith(message.id), registryOptions)).toEqual([]);
+    for (const target of [flow.id, foreignMessage.id]) {
+      expect(validateDocument(documentWith(target), registryOptions)).toEqual([
+        expect.objectContaining({ code: "reference-target-type", path: "entities.entity:collab.attributes.messageFlows[0]" }),
+      ]);
+    }
+    const association = ent("association", profile, "MessageFlowAssociation", { innerMessageFlowRef: ref(flow.id) });
+    expect(validateDocument({ ...doc, entities: { ...doc.entities, [association.id]: association } }, options)).toEqual([
+      expect.objectContaining({ code: "reference-target-type", path: "entities.entity:association.attributes.innerMessageFlowRef" }),
+    ]);
+  });
+
+  it("refuses profile declarations that reference an undeclared relation type", () => {
+    const undeclared = { kind: "reference", refKind: "relation", targetTypes: ["Undeclared"] } as const;
+    const invalid: Profile = {
+      ...bpmn3Profile,
+      entityTypes: [{ id: "Probe", label: "Probe", attributes: [
+        { name: "scalar", ...undeclared },
+        { name: "list", kind: "collection", maxItems: 4, item: undeclared },
+      ] }],
+      relationTypes: [],
+    };
+    expect(validateProfile(invalid, SCOPED_CONSTRAINTS_ADAPTER)).toEqual([
+      expect.objectContaining({ code: "unknown-relation-type", path: "profiles.bpmn@3.entityTypes[0].attributes[0].targetTypes" }),
+      expect.objectContaining({ code: "unknown-relation-type", path: "profiles.bpmn@3.entityTypes[0].attributes[1].item.targetTypes" }),
+    ]);
+  });
+
+  it("stores conversation links as named relations listed by the collaboration and targetable by associations", () => {
+    const link = rel("conversation-link", profile, "ConversationLink", ends("entity:pool", "entity:conversation"), { name: text("Request") });
+    const annotation = rel("annotation", profile, "Association", ends("entity:note", link.id));
+    const documentWith = (candidate: typeof link, listed: string = link.id) => ({
+      ...doc,
+      entities: {
+        ...doc.entities,
+        "entity:conversation": ent("conversation", profile, "Conversation"),
+        "entity:collab": ent("collab", profile, "Collaboration", { conversationLinks: refs(listed) }),
+      },
+      relations: { ...doc.relations, [link.id]: candidate, [annotation.id]: annotation },
+    });
+    expect(validateDocument(documentWith(link), options)).toEqual([]);
+    for (const role of ["source", "target"]) {
+      const invalid = { ...link, endpoints: link.endpoints.map(endpoint => endpoint.role === role
+        ? { ...endpoint, target: entityRef("note") } : endpoint) };
+      expect(distinctErrorCodes(validateDocument(documentWith(invalid), options))).toEqual(["endpoint-target-not-allowed"]);
+    }
+    expect(distinctErrorCodes(validateDocument(documentWith(link, flow.id), options))).toEqual(["reference-target-type"]);
+  });
+
+  it.each(["Collaboration", "GlobalConversation", "Process", "Choreography", "SubProcess", "SubChoreography"])(
+    "%s owns all artifact kinds through Content only",
+    type => {
+      const association = rel("association", profile, "Association", ends("entity:note", "entity:pool"));
+      const ownership = ["entity:note", "entity:group", association.id].map((target, index) =>
+        rel(`owns-${index}`, profile, "Content", pair("parent", "entity:owner", "child", target)),
+      );
+      const documentWith = (attributes = {}) => ({
+        ...doc,
+        entities: {
+          ...doc.entities,
+          "entity:owner": ent("owner", profile, type, attributes),
+          "entity:group": ent("group", profile, "Group"),
+        },
+        relations: {
+          ...doc.relations, [association.id]: association,
+          ...Object.fromEntries(ownership.map(relation => [relation.id, relation])),
+        },
+      });
+      expect(validateDocument(documentWith(), options)).toEqual([]);
+      expect(distinctErrorCodes(validateDocument(documentWith({ artifacts: refs("entity:note") }), options)))
+        .toEqual(["attribute-not-in-schema"]);
+    },
+  );
+
+  it("accepts BaseElement entities and connector relations in references", () => {
+    const documentWith = (target: string) => ({
+      ...doc,
+      entities: { ...doc.entities,
+        "entity:relationship": ent("relationship", profile, "Relationship", {
+          source: refs("entity:note", target), target: refs(target, "entity:pool"),
+        }),
+        "entity:lane": ent("lane", profile, "Lane", {
+          partitionElement: ref(target), partitionElementRef: ref(target),
+        }),
+      },
+      relations: {
+        ...doc.relations,
+        "relation:content": rel("content", profile, "Content", pair("parent", "entity:process", "child", "entity:task")),
+      },
+    });
+    expect(validateDocument(documentWith(flow.id), options)).toEqual([]);
+    expect(validateDocument(documentWith("relation:content"), options)).toEqual(
+      Array.from({ length: 4 }, () => expect.objectContaining({ code: "reference-target-type" })),
+    );
+  });
+
+  it("accounts for every descriptor field typed as a connector or connector ancestor", () => {
+    const connectors = ["Association", "ConversationLink", "DataInputAssociation", "DataOutputAssociation", "MessageFlow", "SequenceFlow"];
+    const catalogue = new Map(bpmn2Profile.entityTypes.map(type => [type.id, type]));
+    function isSubtype(type: string, family: string): boolean {
+      return type === family || (catalogue.get(type)?.supertypes ?? []).some(parent => isSubtype(parent, family));
+    }
+    const fields = new Map<string, readonly string[]>();
+    for (const type of bpmn2Profile.entityTypes) {
+      for (const attribute of type.attributes) {
+        const slot = attribute.kind === "collection" ? attribute.item : attribute;
+        if (slot.kind !== "reference") continue;
+        const targets = type.id === "Relationship" && (attribute.name === "source" || attribute.name === "target")
+          ? ["BaseElement"] : slot.targetTypes ?? [];
+        const allowed = connectors.filter(connector => targets.some(target => isSubtype(connector, target)));
+        if (allowed.length > 0) fields.set(`${type.id}.${attribute.name}`, allowed);
+      }
+    }
+    for (const { owner, name, type } of bpmnDescriptorVirtualProperties) {
+      const allowed = connectors.filter(connector => isSubtype(connector, type));
+      if (allowed.length > 0) fields.set(`${owner}.${name}`, allowed);
+    }
+    const representedBy = {
+      "Activity.dataInputAssociations": "DataInputAssociation.owner",
+      "Activity.dataOutputAssociations": "DataOutputAssociation.owner",
+      "Activity.default": "DefaultFlow.owner",
+      "Association.sourceRef": "Association.source",
+      "Association.targetRef": "Association.target",
+      "CatchEvent.dataOutputAssociations": "DataOutputAssociation.owner",
+      "CategoryValue.categorizedFlowElements": "SequenceFlow.categoryValueRef",
+      "ChoreographyTask.messageFlowRef": "relation",
+      "Collaboration.artifacts": "Content.parent",
+      "Collaboration.conversationLinks": "relation",
+      "Collaboration.messageFlows": "relation",
+      "ComplexGateway.default": "DefaultFlow.owner",
+      "ConversationNode.messageFlowRefs": "relation",
+      "ExclusiveGateway.default": "DefaultFlow.owner",
+      "FlowElementsContainer.flowElements": "Content.parent",
+      "FlowNode.incoming": "SequenceFlow.target",
+      "FlowNode.outgoing": "SequenceFlow.source",
+      "InclusiveGateway.default": "DefaultFlow.owner",
+      "InteractionNode.incomingConversationLinks": "ConversationLink.target",
+      "InteractionNode.outgoingConversationLinks": "ConversationLink.source",
+      "Lane.partitionElement": "entity-or-relation",
+      "Lane.partitionElementRef": "entity-or-relation",
+      "MessageFlowAssociation.innerMessageFlowRef": "relation",
+      "MessageFlowAssociation.outerMessageFlowRef": "relation",
+      "Process.artifacts": "Content.parent",
+      "Process.flowElements": "Content.parent",
+      "Relationship.source": "entity-or-relation",
+      "Relationship.target": "entity-or-relation",
+      "SubChoreography.artifacts": "Content.parent",
+      "SubProcess.artifacts": "Content.parent",
+      "ThrowEvent.dataInputAssociations": "DataInputAssociation.owner",
+    };
+    expect([...fields.keys()].sort()).toEqual(Object.keys(representedBy).sort());
+    for (const [field, representation] of Object.entries(representedBy)) {
+      const [owner, name] = field.split(".");
+      const attributes = bpmn3Profile.entityTypes.find(type => type.id === owner)?.attributes ??
+        bpmn3Profile.relationTypes.find(type => type.id === owner)?.attributes;
+      const attribute = attributes?.find(attribute => attribute.name === name);
+      if (representation.includes(".")) {
+        const [relation, member] = representation.split(".");
+        const carrier = bpmn3Profile.relationTypes.find(type => type.id === relation);
+        expect.soft(attribute, field).toBeUndefined();
+        expect.soft([
+          ...(carrier?.roles.map(role => role.role) ?? []),
+          ...(carrier?.attributes?.map(attribute => attribute.name) ?? []),
+        ], field).toContain(member);
+      } else {
+        const slot = attribute?.kind === "collection" ? attribute.item : attribute;
+        const targets = slot?.kind === "reference"
+          ? slot.refKind === "entity-or-relation" ? slot.relationTargetTypes : slot.targetTypes
+          : undefined;
+        expect.soft(slot, field).toMatchObject({ kind: "reference", refKind: representation });
+        expect.soft(targets?.slice().sort(), field).toEqual(fields.get(field));
+      }
+    }
   });
 });
 

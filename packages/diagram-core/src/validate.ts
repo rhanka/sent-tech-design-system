@@ -25,7 +25,6 @@ import {
   validateAttributeValue,
   type AttributeSchema,
   type AttributeValue,
-  type ReferenceSchema,
   type ScalarSchema,
   type StructAttributeValue,
   type StructSchema,
@@ -204,7 +203,7 @@ function validateFieldValue(
     if (context !== undefined) {
       const slot: ScalarSchema | undefined =
         schema.kind === "collection" ? (schema.item as ScalarSchema) : (schema as ScalarSchema);
-      diagnostics.push(...checkReferenceTargetType(document, context, slot, found.raw, location));
+      diagnostics.push(...checkReferenceTargetType(document, context, slot, found.refKind, found.raw, location));
     }
   }
   for (const found of externalReferencesOf(schema, value)) {
@@ -300,12 +299,31 @@ function checkReferenceTargetType(
   document: SemanticDocument,
   context: AttributeContext,
   slot: ScalarSchema | undefined,
+  kind: RefKind,
   raw: string,
   location: string,
 ): readonly Diagnostic[] {
-  if (slot?.kind !== "reference" || slot.refKind !== "entity") return [];
-  const targetTypes = (slot as ReferenceSchema).targetTypes;
-  if (targetTypes === undefined || targetTypes.length === 0) return [];
+  if (slot?.kind !== "reference") return [];
+  const targetTypes = kind === "relation" && slot.refKind === "entity-or-relation" ? slot.relationTargetTypes : slot.targetTypes;
+  if (kind === "relation") {
+    const target = document.relations[raw];
+    if (target === undefined) return [];
+    const sameOwner = target.profile === context.owner.id;
+    const allowed = targetTypes === undefined || targetTypes.length === 0
+      ? slot.refKind === "relation"
+      : targetTypes.includes(relationBaseType(document, context.owner, target));
+    if (sameOwner && allowed) return [];
+    return [diagnostic({
+      code: "reference-target-type",
+      path: location,
+      message: sameOwner
+        ? `reference target ${raw} has type ${target.type}; allowed types are ${targetTypes?.join(", ")}`
+        : `reference target ${raw} belongs to profile ${target.profile}; expected ${context.owner.id}`,
+      refs: [raw],
+      details: { seenType: target.type, allowed: targetTypes?.join(",") ?? "", targetProfile: target.profile, profile: context.owner.id },
+    })];
+  }
+  if (kind !== "entity" || targetTypes === undefined || targetTypes.length === 0) return [];
   const target = document.entities[raw];
   if (target === undefined) return [];
   const targetProfile = context.registry.get(target.profile);
@@ -1949,7 +1967,7 @@ function validateDocumentCore(
       }
       const baseNames = new Set((base.attributes ?? []).map((attribute) => attribute.name));
       for (const attribute of definition.attributes) {
-        diagnostics.push(...qualifyAttributeSchema(attribute, `${path}.attributes.${attribute.name}`));
+        diagnostics.push(...qualifyAttributeSchema(attribute, `${path}.attributes.${attribute.name}`, profile.profile));
         if (relationBase !== undefined && attribute.required === true) diagnostics.push(diagnostic({ code: "type-definition-conflict", path: `${path}.attributes.${attribute.name}`, message: "refinements add optional attributes only" }));
         if (baseNames.has(attribute.name)) {
           diagnostics.push(
@@ -1977,7 +1995,7 @@ function validateDocumentCore(
       continue;
     }
     definition.attributes.forEach((schema, schemaIndex) => {
-      diagnostics.push(...qualifyAttributeSchema(schema, `${path}.attributes[${schemaIndex}]`));
+      diagnostics.push(...qualifyAttributeSchema(schema, `${path}.attributes[${schemaIndex}]`, profile.profile));
     });
   }
 

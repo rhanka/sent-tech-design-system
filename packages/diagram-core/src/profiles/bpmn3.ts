@@ -1,10 +1,12 @@
-import type { AttributeSchema } from "../attributes.js";
+import type { AttributeSchema, ScalarSchema } from "../attributes.js";
 import type { Profile, RelationRoleDeclaration, RelationTypeDeclaration } from "../profile.js";
 
 export const BPMN3_PROFILE_ID = "bpmn@3" as const;
 
 const DATA_SOURCE_LIMIT = 12_000;
-const connectors = ["SequenceFlow", "MessageFlow", "Association", "DataInputAssociation", "DataOutputAssociation"];
+const connectors = [
+  "SequenceFlow", "MessageFlow", "ConversationLink", "Association", "DataInputAssociation", "DataOutputAssociation",
+];
 const connectorEntities = new Set([...connectors, "DataAssociation"]);
 
 const entity = (role: string, entityTypes: readonly string[]): RelationRoleDeclaration => ({
@@ -23,12 +25,12 @@ const mappingRoles = (eventType: string): readonly RelationRoleDeclaration[] => 
   entity("target", ["ItemAwareElement"]),
 ];
 
-// Fields represented by roles in the editable model. 'artifacts' on a
-// Collaboration is separate from the content of a process or subprocess.
+// Fields represented by roles in the editable model.
 const replacedFields: Readonly<Record<string, readonly string[]>> = {
   Activity: ["default", "boundaryEventRefs", "dataInputAssociations", "dataOutputAssociations"],
   BoundaryEvent: ["attachedToRef"],
   CatchEvent: ["dataOutputAssociations"],
+  Collaboration: ["artifacts"],
   ComplexGateway: ["default"],
   ExclusiveGateway: ["default"],
   FlowElementsContainer: ["flowElements"],
@@ -41,22 +43,38 @@ const replacedFields: Readonly<Record<string, readonly string[]>> = {
   ThrowEvent: ["dataInputAssociations"],
 };
 
-function connectorReference(schema: AttributeSchema): AttributeSchema {
-  // Catalogue references outside the editable roles, such as a conversation's
-  // messageFlowRefs, still name the same connector under its relation identity.
-  if (schema.kind === "reference" && schema.targetTypes?.every(type => connectorEntities.has(type))) {
-    return { ...schema, refKind: "relation" };
-  }
-  if (schema.kind === "collection" && schema.item.kind === "reference" &&
-      schema.item.targetTypes?.every(type => connectorEntities.has(type))) {
-    return { ...schema, item: { ...schema.item, refKind: "relation" } };
-  }
-  return schema;
-}
-
 /** Derive the editable catalogue from the pinned descriptor used by bpmn@2. */
 export function createEditableBpmnProfile(catalogue: Profile): Profile {
   const declared = new Map(catalogue.entityTypes.map(type => [type.id, type]));
+  const relationsByFamily = new Map<string, string[]>();
+  function includeConnector(family: string, connector: string) {
+    const members = relationsByFamily.get(family) ?? [];
+    if (members.includes(connector)) return;
+    relationsByFamily.set(family, [...members, connector]);
+    for (const parent of declared.get(family)?.supertypes ?? []) includeConnector(parent, connector);
+  }
+  for (const connector of connectors) includeConnector(connector, connector);
+
+  function referenceSlot(slot: ScalarSchema, businessElements: boolean): ScalarSchema {
+    if (slot.kind !== "reference" || slot.refKind !== "entity") return slot;
+    // The descriptor uses the generic Element marker for Relationship ends.
+    const originalTypes = businessElements ? ["BaseElement"] : slot.targetTypes ?? [];
+    const relationTypes = [...new Set(originalTypes.flatMap(type => relationsByFamily.get(type) ?? []))];
+    if (relationTypes.length === 0) return slot;
+    const entityTypes = originalTypes.filter(type => !connectorEntities.has(type));
+    return entityTypes.length === 0
+      ? { ...slot, refKind: "relation", targetTypes: relationTypes }
+      : { ...slot, refKind: "entity-or-relation", targetTypes: entityTypes, relationTargetTypes: relationTypes };
+  }
+
+  function connectorReference(owner: string, schema: AttributeSchema): AttributeSchema {
+    if (schema.kind === "collection") {
+      const businessElements = owner === "Relationship" && (schema.name === "source" || schema.name === "target");
+      return { ...schema, item: referenceSlot(schema.item, businessElements) };
+    }
+    return schema.kind === "reference" ? { ...schema, ...referenceSlot(schema, false) } : schema;
+  }
+
   function attributes(type: string): AttributeSchema[] {
     const declaration = declared.get(type);
     if (!declaration) throw new Error(`Missing BPMN descriptor type ${type}`);
@@ -68,7 +86,10 @@ export function createEditableBpmnProfile(catalogue: Profile): Profile {
     return [...fields.values()].filter(field => field.name !== "sourceRef" && field.name !== "targetRef");
   }
   function connector(id: string, roles: readonly RelationRoleDeclaration[]): RelationTypeDeclaration {
-    return { id, label: declared.get(id)!.label, direction: "directed", roles, attributes: attributes(id) };
+    return {
+      id, label: declared.get(id)!.label, direction: "directed", roles,
+      attributes: attributes(id).map(schema => connectorReference(id, schema)),
+    };
   }
 
   return {
@@ -79,11 +100,12 @@ export function createEditableBpmnProfile(catalogue: Profile): Profile {
       ...type,
       attributes: type.attributes
         .filter(field => !replacedFields[type.id]?.includes(field.name))
-        .map(connectorReference),
+        .map(schema => connectorReference(type.id, schema)),
     })),
     relationTypes: [
       connector("SequenceFlow", [entity("source", ["FlowNode"]), entity("target", ["FlowNode"])]),
       connector("MessageFlow", [entity("source", ["InteractionNode"]), entity("target", ["InteractionNode"])]),
+      connector("ConversationLink", [entity("source", ["InteractionNode"]), entity("target", ["InteractionNode"])]),
       connector("Association", [
         either("source", ["BaseElement"], connectors), either("target", ["BaseElement"], connectors),
       ]),
@@ -91,7 +113,10 @@ export function createEditableBpmnProfile(catalogue: Profile): Profile {
       connector("DataOutputAssociation", mappingRoles("CatchEvent")),
       {
         id: "Content", label: "Content", direction: "directed",
-        roles: [entity("parent", ["FlowElementsContainer"]), either("child", ["FlowElement", "Artifact"], ["SequenceFlow", "Association"])],
+        roles: [
+          entity("parent", ["FlowElementsContainer", "Collaboration"]),
+          either("child", ["FlowElement", "Artifact"], ["SequenceFlow", "Association"]),
+        ],
       },
       {
         id: "LaneMember", label: "Lane member", direction: "directed",

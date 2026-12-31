@@ -538,21 +538,21 @@ function validateM3Declarations(
     }
     type.attributes.forEach((schema, schemaIndex) => {
       diagnostics.push(
-        ...qualifyAttributeSchema(schema, `${path}.entityTypes[${typeIndex}].attributes[${schemaIndex}]`),
+        ...qualifyAttributeSchema(schema, `${path}.entityTypes[${typeIndex}].attributes[${schemaIndex}]`, profile),
       );
     });
   });
   profile.portTypes.forEach((type, typeIndex) => {
     (type.attributes ?? []).forEach((schema, schemaIndex) => {
       diagnostics.push(
-        ...qualifyAttributeSchema(schema, `${path}.portTypes[${typeIndex}].attributes[${schemaIndex}]`),
+        ...qualifyAttributeSchema(schema, `${path}.portTypes[${typeIndex}].attributes[${schemaIndex}]`, profile),
       );
     });
   });
   profile.relationTypes.forEach((type, typeIndex) => {
     (type.attributes ?? []).forEach((schema, schemaIndex) => {
       diagnostics.push(
-        ...qualifyAttributeSchema(schema, `${path}.relationTypes[${typeIndex}].attributes[${schemaIndex}]`),
+        ...qualifyAttributeSchema(schema, `${path}.relationTypes[${typeIndex}].attributes[${schemaIndex}]`, profile),
       );
     });
   });
@@ -861,7 +861,7 @@ function isQualifiablePattern(source: string): boolean {
   }
 }
 
-export function qualifyAttributeSchema(schema: AttributeSchema, schemaPath: string): readonly Diagnostic[] {
+export function qualifyAttributeSchema(schema: AttributeSchema, schemaPath: string, profile?: Profile): readonly Diagnostic[] {
   // A collection is only as qualifiable as its item schema: an invalid item
   // grammar or bound refused at the item would otherwise pass qualification
   // and have its match exception absorbed at value time (M3 §5.8).
@@ -879,15 +879,23 @@ export function qualifyAttributeSchema(schema: AttributeSchema, schemaPath: stri
         }),
       ];
     }
-    if (schema.item.kind === "text" || schema.item.kind === "quantity") {
-      return qualifyScalarShape(schema.item, `${schemaPath}.item`, schema.name);
-    }
-    return [];
   }
-  if (schema.kind === "text" || schema.kind === "quantity") {
-    return qualifyScalarShape(schema, schemaPath, schema.name);
+  const slot = schema.kind === "collection" ? schema.item : schema;
+  const slotPath = schema.kind === "collection" ? `${schemaPath}.item` : schemaPath;
+  if (slot.kind === "text" || slot.kind === "quantity") {
+    return qualifyScalarShape(slot, slotPath, schema.name);
   }
-  return [];
+  if (profile === undefined || slot.kind !== "reference") return [];
+  const targetField = slot.refKind === "entity-or-relation" ? "relationTargetTypes" : "targetTypes";
+  const relationTypes = slot.refKind === "entity-or-relation" ? slot.relationTargetTypes :
+    slot.refKind === "relation" ? slot.targetTypes ?? [] : [];
+  return relationTypes.filter(type => relationTypeOf(profile, type) === undefined).map(type =>
+    diagnostic({
+      code: "unknown-relation-type",
+      path: `${slotPath}.${targetField}`,
+      message: `reference accepts relation type ${type}, which the profile does not declare`,
+    }),
+  );
 }
 
 /**
