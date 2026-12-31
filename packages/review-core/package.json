@@ -30,7 +30,9 @@
       "import": "./dist/selection/index.js"
     },
     "./selection.js": "./dist/selection/index.js",
-    "./selection/frame.js": "./dist/selection/frame.js"
+    "./selection/frame.js": {
+      "browser": "./dist/selection/frame.js"
+    }
   },
   "files": [
     "dist",

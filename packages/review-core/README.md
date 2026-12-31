@@ -43,7 +43,7 @@ reference.
 
 - **Portable `pin:1:` anchors:** `ReviewAnchor`, `Covered`, `ElementRef`, `Point`, `encodePin`, `readPin`, `validAnchor`, and `elementRef` for block, text, rectangle, and lasso annotations.
 - **Host port, projection, and labels:** `selectionPort` (`SelectionPort`, `Tool`, `Pick`, `Item`, `Box`), `geometrySource` (`CommentLayerFrameSource`, `FrameSourceGeometry`, `FrameSourceGeometryListener`), `locate` (`Location`), `tableIndex`, `resolveItem`, `toggleElement`, and localized `describe`, `describeItem`, `hoverLabel`, `roleLabel`, and `limitedLabel`.
-- **Frame entry:** `./selection/frame.js` runs inside the framed document. It listens as soon as it loads, so a host serves it (with `dist/selection/`) or bundles it for the frame, and never imports it in its own page.
+- **Frame entry:** `./selection/frame.js` runs inside the framed document. It listens as soon as it loads, so a host bundles it for the frame (the export resolves under the `browser` condition only), and never imports it in its own page.
 - **Outline follow-up:** `refreshedNear` moves the boxes of a fresh pick with the frame on scroll and resize.
 - **Child-frame primitives:** `survey`, `capture` (keeping focus-document controls interactive while armed), `measurement`, `brief`, and prototype-bound DOM helpers (`attach`, `detach`, `consume`, `method`, `rectOf`, `stringify`, `setTimeout`, `clearTimeout`) for a host-wrapped frame script.
 

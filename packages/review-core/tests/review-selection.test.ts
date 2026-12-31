@@ -363,7 +363,7 @@ for (const step of ['words','preview']) {
 test('a real click on a document answer control is the page\'s, never a block pick', async () => {
   const { documentControl } = (await import('../src/selection/capture.js')) as any;
   type Fake = { localName: string; parentElement: Fake | null; disabled?: boolean,
-    getAttribute: (key: string) => string | null, getRootNode: () => { host?: Fake } };
+    getAttribute: (key: string) => string | null, getRootNode: () => { host?: Fake | undefined } };
   const el = (localName: string, attrs: Record<string,string> = {}, parent: Fake | null = null,
     extra: Partial<Fake> = {}, host?: Fake): Fake => ({
     localName, parentElement: parent, ...extra,
