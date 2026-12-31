@@ -40,7 +40,7 @@
   pointer-events: none;
   outline: none;
 }
-.st-diagramView-stage:has([data-chosen-link="true"], [data-name-card]) { touch-action: pinch-zoom }
+.st-diagramView-stage:has([data-chosen-link="true"], [data-name-card]) { touch-action: none }
 .st-diagramView-handle:is([data-kind="bend"], [data-kind="segment"], [data-kind="source"], [data-kind="target"])::before {
   content: "";
   box-sizing: border-box;

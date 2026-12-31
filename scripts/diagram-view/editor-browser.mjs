@@ -351,6 +351,43 @@ async function atlasCardsFit(page) {
     "the Atlas cards fit the drawing at 390 px " + JSON.stringify(geometry));
 }
 
+async function twoFingersOnLink(page) {
+  const surface = page.locator(stage);
+  const link = surface.locator("[data-link][tabindex]").first();
+  await link.press("Enter");
+  const grip = surface.locator('[data-handle][data-kind="name"]');
+  const { x, y, width, height } = await grip.boundingBox();
+  const first = { x: x + width / 2, y: y + height / 2, id: 1 };
+  const second = { x: first.x + 45, y: first.y + 55, id: 2 };
+  const snapshot = () => page.evaluate(() => editorTest.state.controller.snapshot());
+  const camera = () => surface.evaluate(el => ({
+    width: el.querySelector("svg").getBoundingClientRect().width, x: el.scrollLeft, y: el.scrollTop,
+  }));
+  const before = await snapshot();
+  const initial = await camera();
+  const session = await page.context().newCDPSession(page);
+  const send = (type, touchPoints) => session.send("Input.dispatchTouchEvent", { type, touchPoints });
+  const moved = { ...first, y: first.y + 8 };
+  try {
+    await send("touchStart", [first]);
+    await send("touchMove", [moved]);
+    await send("touchStart", [moved, second]);
+    await send("touchMove", [{ ...moved, x: moved.x - 38 }, { ...second, x: second.x + 8 }]);
+    await idle(page);
+    const zoomed = await camera();
+    assert(zoomed.width > initial.width, "a second finger zooms even when the first started a link drag");
+    await send("touchMove", [{ ...moved, x: moved.x - 56 }, { ...second, x: second.x - 10 }]);
+    await idle(page);
+    const panned = await camera();
+    assert(panned.x > zoomed.x || panned.y !== zoomed.y,
+      "two fingers can pan the zoomed drawing " + JSON.stringify({ initial, zoomed, panned }));
+  } finally {
+    await send("touchEnd", []);
+    await session.detach();
+  }
+  assert.deepEqual(await snapshot(), before, "the original link gesture leaves no edit");
+}
+
 async function captureLinkShapes(page, base, width, shot, notation) {
   const open = async suffix => {
     await page.goto(base.replace("-en.html", suffix + "-en.html"));
@@ -504,7 +541,8 @@ export async function editorGestureParity(hosts, out, widths = [1440, 390]) {
                 await page.screenshot({ path: resolve(captures, [notation, width, theme, step].join("-") + ".png"),
                   animations: "disabled", fullPage: true });
             };
-            const frames = await linkGestures(page, shot, width, lang, notation);
+            const frames = process.env.EDITOR_GESTURE_CASE === "two-fingers"
+              ? (await twoFingersOnLink(page), []) : await linkGestures(page, shot, width, lang, notation);
             if (reference) assert.deepEqual(frames, reference, [host, notation, lang, theme, width].join(" "));
             else reference = frames;
             if (takeCaptures) await captureLinkShapes(page, address, width, shot, notation);

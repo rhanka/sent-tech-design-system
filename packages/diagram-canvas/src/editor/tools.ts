@@ -605,10 +605,10 @@ export class EditorTools {
     if (focus) this.focus = selector("data-handle", focus);
   }
 
-  private resetHandles() {
+  private resetHandles(release = true) {
     const drag = this.handleDrag;
     this.handleDrag = this.reconnecting = undefined;
-    if (drag && this.bridge.stage.hasPointerCapture(drag.pointer)) this.bridge.stage.releasePointerCapture(drag.pointer);
+    if (release && drag && this.bridge.stage.hasPointerCapture(drag.pointer)) this.bridge.stage.releasePointerCapture(drag.pointer);
   }
 
   private drop(at: Point) {
@@ -681,9 +681,10 @@ export class EditorTools {
     if (this.nameField && this.nameField === e.target) return true;
     if (this.handleDrag) {
       if (this.handleDrag.pointer !== e.pointerId) {
-        this.resetHandles();
+        this.resetHandles(e.pointerType !== "touch");
         this.ignoreClick = true;
         this.bridge.refresh();
+        return this.pointers.down(e);
       }
       return true;
     }
@@ -693,7 +694,8 @@ export class EditorTools {
     const at = this.pointer(e);
     const handle = e.button === 0 && this.viewport && this.hitHandle(target, at);
     if (!handle) return this.pointers.down(e);
-    this.pointers.reset();
+    this.pointers.down(e, true);
+    if (this.pointers.pinching) return true;
     this.clearFeedback();
     this.handleDrag = { handle, pointer: e.pointerId, start: at };
     return true;
@@ -702,6 +704,7 @@ export class EditorTools {
   move(e: PointerSample) {
     const drag = this.handleDrag;
     if (!drag || e.pointerId !== drag.pointer || !this.viewport) return this.pointers.move(e);
+    this.pointers.trackHandle(e);
     const at = this.pointer(e);
     if (!drag.at && Math.hypot(at.x - drag.start.x, at.y - drag.start.y) < 4) return true;
     if (!drag.at) this.bridge.stage.setPointerCapture(e.pointerId);
@@ -716,6 +719,7 @@ export class EditorTools {
   up(e: PointerSample) {
     const drag = this.handleDrag;
     if (!drag || drag.pointer !== e.pointerId || !this.viewport) return this.pointers.up(e);
+    this.pointers.cancel(e.pointerId);
     this.resetHandles();
     if (!drag.at) {
       if (endpoint(drag.handle)) {
