@@ -1,4 +1,5 @@
-.st-confirm-dialog__actions:dir(rtl) {
+.st-confirm-dialog__actions:dir(rtl),
+.st-confirm-dialog__actions[dir="rtl" i] {
   flex-direction: row-reverse;
 }
 
@@ -19,7 +20,9 @@
     overflow-x: auto;
     width: 100%;
 
-    &:dir(rtl) {
+    /* Some CSS builds lower :dir() to language selectors. Keep explicit dir working. */
+    &:dir(rtl),
+    &[dir="rtl" i] {
       flex-direction: row-reverse;
     }
 

@@ -20126,6 +20126,7 @@ html[data-st-host-pending] .st-header:not(.st-header--preserve),
   }
 }
 
+/* --- ConfirmDialog --- */
 .st-modal.st-confirm-dialog {
   box-sizing: border-box;
   gap: 0;
@@ -20259,7 +20260,8 @@ html[data-st-host-pending] .st-header:not(.st-header--preserve),
   text-align: center;
 }
 
-.st-confirm-dialog__actions:dir(rtl) {
+.st-confirm-dialog__actions:dir(rtl),
+.st-confirm-dialog__actions[dir="rtl" i] {
   flex-direction: row-reverse;
 }
 
@@ -20277,7 +20279,9 @@ html[data-st-host-pending] .st-header:not(.st-header--preserve),
     overflow-x: auto;
     width: 100%;
 
-    &:dir(rtl) {
+    /* Some CSS builds lower :dir() to language selectors. Keep explicit dir working. */
+    &:dir(rtl),
+    &[dir="rtl" i] {
       flex-direction: row-reverse;
     }
 
