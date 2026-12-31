@@ -272,6 +272,7 @@ export function createBpmnProject(
   file: BpmnFile,
   sourceElements?: Map<string, BpmnElement>,
   elementIdentity: (index: number) => number = index => index,
+  placementIdentity = (index: number) => occurrenceRef("di-" + elementIdentity(index)),
 ): BpmnProject {
   const semantic = semanticModel(file, elementIdentity);
   if (sourceElements) {
@@ -301,7 +302,7 @@ export function createBpmnProject(
     for (const occurrence of diagram.occurrences) {
       const { key, semantic: original, bounds, label, waypoints, expanded, orientation } = occurrence;
       const item = original && semantic.byKey.get(original);
-      const id = occurrenceRef("di-" + elementIdentity(occurrence.element));
+      const id = placementIdentity(occurrence.element);
       const entity = item && document.entities[item.id], relation = item && document.relations[item.id];
       const fromDi = {
         ...(label && { labelBounds: label }), ...(expanded !== undefined && { expanded }), ...(orientation && { orientation }),
