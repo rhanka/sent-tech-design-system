@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — review-core 0.4.0 (selection engine)
+
+- `@sentropic/design-system-review-core` (`0.3.0` → `0.4.0`) adds the `./selection` subpath export carrying the Pages portable selection engine with zero runtime dependencies and no `@sentropic/design-system-svelte` cycle:
+  - Portable `pin:1:` anchor metadata (`encodePin`, `readPin`, `validAnchor`, `elementRef`, `ReviewAnchor`, `Covered`, `ElementRef`, `Point`) for block, text, rectangle and lasso selections.
+  - Host port, geometry projection and localized labels (`selectionPort`, `geometrySource`, `locate`, `tableIndex`, `resolveItem`, `toggleElement`, `describe`, `describeItem`, `hoverLabel`, `roleLabel`, `limitedLabel`, and their types).
+  - Child-frame survey and capture primitives (`survey`, `capture`, `measurement`, `brief`, `attach`, `detach`, `consume`, `method`, `rectOf`, `stringify`, `setTimeout`, `clearTimeout`), keeping interactive controls inside focus documents working while a click or text selection tool is armed.
+
 ## Svelte 0.78.0, Diagram Canvas 0.39.0 and badge colours
 
 - Svelte adds bilingual ConfirmDialog with safe initial focus, keyboard confirmation, and a busy state that prevents repeated confirmation. Alerts, empty states, notifications, toasts, modal actions and chat actions use aligned layouts on narrow screens. Chat restores visible focus indicators, and MenuPopover fits menus near viewport edges.

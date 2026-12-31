@@ -1,11 +1,12 @@
-import { elementRef, fields, validAnchor, encodePin, type ElementRef, type ReviewAnchor } from '../../../../core/src/review/anchor.ts';
-import { collectCandidates } from './match.ts';
+import { elementRef, fields, validAnchor, encodePin, type ElementRef, type ReviewAnchor } from './anchor.js';
+import { collectCandidates } from './match.js';
+import { tryEncodeAnchor } from '../anchor-codec.js';
+import { isSafeSelector, isValidStableId } from '../frame-validators.js';
 
 export type Tool = ReviewAnchor['kind'];
 export interface Box { left: number; top: number; width: number; height: number }
 export type Item = ElementRef & { box: Box };
-import { isSafeSelector, isValidStableId, tryEncodeAnchor } from '@sentropic/design-system-review-core';
-export type Pick = { anchor: ReviewAnchor; box: Box; keys: string[]; choices: ElementRef[]; near?: Item[] };
+export type Pick = { anchor: ReviewAnchor; box: Box; keys: string[]; choices: ElementRef[]; near?: Item[] | undefined };
 type Result = { type: 'pick' } & Pick | { type: 'hover'; box: Box; item: ElementRef } |
   { type: 'invalid' | 'cancel' | 'limited' | 'pending' } | { type: 'view'; items: Item[]; limited: boolean; held?: boolean } | { type: 'ready' };
 type Batch = {type:'index'; revision:number; offset:number; refs:ElementRef[]; done:boolean};
@@ -58,7 +59,7 @@ export function parseSelection(input: unknown, version: string, serial: number |
   for (const target of targets) {
     if (!fields(target,['t','v','sel'],['aid']) || target.t !== 'element' || target.v !== version ||
         !isSafeSelector(target.sel) || (target.aid !== undefined && !isValidStableId(target.aid))) return;
-    const encoded = tryEncodeAnchor({ t:'element', v:version, sel:target.sel, aid:target.aid });
+    const encoded = tryEncodeAnchor(target.aid !== undefined ? { t:'element', v:version, sel:target.sel, aid:target.aid } : { t:'element', v:version, sel:target.sel });
     if (!encoded.ok) return;
     keys.push(encoded.sectionKey);
   }

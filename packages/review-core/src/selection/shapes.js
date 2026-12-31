@@ -95,6 +95,14 @@ function hitsElement(points,item,share=coverage(points,item.box),check){
   return share>=.15 || (share>1e-7 && check && touchesText(points,item,check))
 }
 
+/**
+ * @param {{ root: Element; items: (import('./port.js').Item & { node: Element })[] }} view
+ * @param {import('./anchor.js').ReviewAnchor['kind']} kind
+ * @param {import('./anchor.js').Point[]} points
+ * @param {import('./anchor.js').ReviewAnchor['context']} context
+ * @param {string} [image]
+ * @returns {import('./anchor.js').ReviewAnchor | undefined}
+ */
 export function saveShape(view,kind,points,context,image){
   const deadline=now()+24
   let remaining=8192
@@ -111,6 +119,12 @@ export function saveShape(view,kind,points,context,image){
 
 // Manual corrections change the interpretation, while retaining the original
 // geometry and image for review. Extra context need not intersect the stroke.
+/**
+ * @param {import('./anchor.js').ReviewAnchor} shape
+ * @param {import('./port.js').Item} item
+ * @param {import('./anchor.js').Point[]} points
+ * @returns {import('./anchor.js').ReviewAnchor}
+ */
 export function toggleElement(shape,item,points){
   const index=shape.elements.findIndex(el=>el.path===item.path)
   if(index<0 && shape.elements.length>=32) return shape
@@ -131,6 +145,11 @@ function distance([x,y]){
 
 // Each vertex follows its closest covered element. For rectangles derive the
 // four edges independently so line wrapping never turns a box into a trapezoid.
+/**
+ * @param {{ items: import('./port.js').Item[] }} view
+ * @param {import('./anchor.js').ReviewAnchor} shape
+ * @returns {import('./anchor.js').Point[] | undefined}
+ */
 export function project(view,shape){
   const anchors=shape.elements.filter(el=>el.share>0)
   const targets=anchors.map(el=>resolveItem(view,el))
@@ -155,6 +174,11 @@ export function project(view,shape){
   return polygon
 }
 
+/**
+ * @param {import('./anchor.js').ReviewAnchor} shape
+ * @param {(fr: string, en: string) => string} t
+ * @returns {string}
+ */
 export function summary(shape,t){
   const selected=shape.elements.filter(el=>!el.excluded)
   const partial=el=>el.share>0 && el.share<1-1e-7

@@ -37,6 +37,14 @@ condition (no `import` condition); `./agent.js` is the same asset path.
 `dist/agent.d.ts` only describes the `StReviewAgent` global shape for
 reference.
 
+## Selection engine (`./selection`)
+
+`@sentropic/design-system-review-core/selection` (0.4.0) exposes the portable selection engine shared with Pages without adding runtime dependencies or side effects on import:
+
+- **Portable `pin:1:` anchors:** `ReviewAnchor`, `Covered`, `ElementRef`, `Point`, `encodePin`, `readPin`, `validAnchor`, and `elementRef` for block, text, rectangle, and lasso annotations.
+- **Host port, projection, and labels:** `selectionPort` (`SelectionPort`, `Tool`, `Pick`, `Item`, `Box`), `geometrySource` (`CommentLayerFrameSource`, `FrameSourceGeometry`, `FrameSourceGeometryListener`), `locate` (`Location`), `tableIndex`, `resolveItem`, `toggleElement`, and localized `describe`, `describeItem`, `hoverLabel`, `roleLabel`, and `limitedLabel`.
+- **Child-frame primitives:** `survey`, `capture` (keeping focus-document controls interactive while armed), `measurement`, `brief`, and prototype-bound DOM helpers (`attach`, `detach`, `consume`, `method`, `rectOf`, `stringify`, `setTimeout`, `clearTimeout`) for a host-wrapped frame script.
+
 ## Mounting the Svelte review layer
 
 Import `CommentLayer` and `ReviewModeToggle` from `@sentropic/design-system-svelte`. The same entry exports `ThreadPanel`, `OrphanList`, `CommentThread`, `CommentPin`, `CommentComposer`, `CommentAuthorship`, and their prop types. `CommentLayerProps` and `CommentLayerCreatePayload` describe the host binding.

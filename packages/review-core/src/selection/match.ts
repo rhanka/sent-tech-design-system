@@ -1,4 +1,4 @@
-import type { ElementRef } from '../../../../core/src/review/anchor.ts';
+import type { ElementRef } from './anchor.js';
 import { matcher, structuralPath } from './blocks.js';
 
 // Keep a superset of every possible resolveItem match, including duplicates.

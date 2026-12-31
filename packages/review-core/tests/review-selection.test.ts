@@ -1,13 +1,17 @@
-import { saveShape, summary, toggleElement } from '../shell/svelte/src/selection/shapes.js';
-import { hoverLabel } from '../shell/svelte/src/selection/labels.ts';
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { parseSelection } from '../shell/svelte/src/selection/port.ts';
-import { collectCandidates } from '../shell/svelte/src/selection/match.ts';
-import { geometrySource, locate } from '../shell/svelte/src/selection/geometry.ts';
-import type { CommentLayerFrameSource, FrameSourceGeometry } from '@sentropic/design-system-svelte';
-import type { SelectionPort } from '../shell/svelte/src/selection/port.ts';
-import type { ReviewAnchor, Point } from '../core/src/review/anchor.ts';
+import { test, vi } from 'vitest';
+import { encodeAnchor, ReviewFrameHost } from '../src/index.js';
+import type { Point, ReviewAnchor } from '../src/selection/anchor.js';
+import {
+  geometrySource,
+  locate,
+  type CommentLayerFrameSource,
+  type FrameSourceGeometry,
+} from '../src/selection/geometry.js';
+import { hoverLabel } from '../src/selection/labels.js';
+import { collectCandidates } from '../src/selection/match.js';
+import { parseSelection, type SelectionPort } from '../src/selection/port.js';
+import { saveShape, summary, toggleElement } from '../src/selection/shapes.js';
 
 const points: Point[] = [[0,0],[1,0],[1,1],[0,1]];
 const cell = {
@@ -22,7 +26,6 @@ const anchor: ReviewAnchor = {
   kind: 'rect', context: { version:'v1', width:390, height:700, theme:'light', zoom:1 },
   container: { path:'#table', points }, elements:[{ ...cell, share:1, points }],
 };
-import { encodeAnchor, ReviewFrameHost } from '@sentropic/design-system-review-core';
 const target = { t:'element' as const, v:'v1', sel:'#table' };
 const pick = { type:'pick', serial:1, anchor, box, choices:[], targets:[target] };
 const parse = (data: unknown, serial: number | null = 1) => parseSelection(JSON.stringify(data),'v1',serial,'rect',390,700);
@@ -53,16 +56,18 @@ test('structural hover labels omit table contents and keep names within 40 chara
 
 test('a column is complete when every retained cell reaches 90 percent', () => {
   for (const share of [.85,.9,.97]) {
-    const shape = {...anchor, elements:[anchor.elements[0],{...anchor.elements[0],share,path:'#second'}]};
+    const first = anchor.elements[0]!;
+    const second: ReviewAnchor['elements'][number] = {...first,share,path:'#second'};
+    const shape: ReviewAnchor = {...anchor, elements:[first,second]};
     const label = () => summary(shape,(fr:string) => fr);
     assert.equal(label().includes('en partie'),share === .85);
-    shape.elements[1].excluded = true;
+    second.excluded = true;
     assert.doesNotMatch(label(),/en partie/);
   }
 });
 
 test('the table edge yields to cell interiors and neighbouring text', async () => {
-  const { tableEdge } = await import(new URL('../shell/svelte/src/selection/blocks.js', import.meta.url).href);
+  const { tableEdge } = (await import('../src/selection/blocks.js')) as any;
   const table = {
     getBoundingClientRect: () => ({ left:20, right:120, top:60, bottom:100 }),
     ownerDocument: {
@@ -74,7 +79,7 @@ test('the table edge yields to cell interiors and neighbouring text', async () =
     },
   };
   const hit = (x: number, y: number, previous?: typeof table) => tableEdge([table],x,y,previous);
-  for (const [x,y] of [[16,80],[124,80],[70,56],[70,104],[24,80],[70,50]]) {
+  for (const [x,y] of [[16,80],[124,80],[70,56],[70,104],[24,80],[70,50]] as const) {
     assert.equal(hit(x,y),table);
   }
   assert.equal(hit(70,80),undefined);
@@ -113,8 +118,8 @@ test('only an armed, bounded selection from the active viewport can open a draft
   ]) assert.equal(parse(data), undefined);
   // The page rounds a fractional frame size on its own: one pixel apart is the same frame, two are not.
   const sized = (width:number,height:number) => parse({...pick,anchor:{...anchor,context:{...anchor.context,width,height}}})?.type;
-  for (const [width,height] of [[389,700],[391,700],[390,699],[390,701],[389,701]]) assert.equal(sized(width,height),'pick');
-  for (const [width,height] of [[388,700],[392,700],[390,698],[390,702]]) assert.equal(sized(width,height),undefined);
+  for (const [width,height] of [[389,700],[391,700],[390,699],[390,701],[389,701]] as const) assert.equal(sized(width,height),'pick');
+  for (const [width,height] of [[388,700],[392,700],[390,698],[390,702]] as const) assert.equal(sized(width,height),undefined);
   assert.equal(parseSelection('{', 'v1', 1, 'rect',390,700),undefined);
   assert.equal(parseSelection(pick, 'v1', 1, 'rect',390,700),undefined);
   assert.equal(parseSelection(' '.repeat(510001), 'v1', 1, 'rect',390,700),undefined);
@@ -214,7 +219,7 @@ test('the entire original snapshot can match by path without exposing a partial 
 });
 
 test('local paths stop after the last permitted ancestor or sibling', async () => {
-  const {pathOf} = await import(new URL('../shell/svelte/src/selection/blocks.js',import.meta.url).href);
+  const {pathOf} = (await import('../src/selection/blocks.js')) as any;
   const root = {};
   for (const n of [255,256,257,8191,8192,8193]) {
     const depth = n<1000;
@@ -272,7 +277,7 @@ test('opening a drawing beyond the watch budget reveals it without increasing th
 });
 
 test('idle survey paths count hidden siblings without walking backwards for each paragraph', async () => {
-  const {walk} = await import(new URL('../shell/svelte/src/selection/survey.js',import.meta.url).href);
+  const {walk} = (await import('../src/selection/survey.js')) as any;
   const root = {getBoundingClientRect:()=>box};
   const ownerDocument = {createTreeWalker:()=>({nextNode:()=>null}),defaultView:{getComputedStyle:()=>({visibility:'visible'})}};
   const children = ['p','div','p','p'].map((localName,index)=>({
@@ -289,7 +294,7 @@ test('idle survey paths count hidden siblings without walking backwards for each
 });
 
 test('a shallow path also stops when counting too many siblings', async () => {
-  const {pathOf} = await import(new URL('../shell/svelte/src/selection/blocks.js',import.meta.url).href);
+  const {pathOf} = (await import('../src/selection/blocks.js')) as any;
   const root = {};
   let visits = 0;
   const node = {localName:'p',parentNode:root,parentElement:root,
@@ -298,20 +303,24 @@ test('a shallow path also stops when counting too many siblings', async () => {
   assert.ok(visits<10000);
 });
 
-test('word measurement is bounded across the stroke even if the clock stalls', t => {
-  t.mock.method(performance,'now',()=>0);
-  let reads = 0;
-  const root = {};
-  const node = {
-    parentElement:root, getBoundingClientRect:()=>box, childNodes:[{nodeType:3,data:'a '.repeat(50000)}],
-    ownerDocument:{
-      defaultView:{getComputedStyle:()=>({visibility:'visible'})},
-      createRange:()=>({setStart() {}, setEnd() {}, getClientRects() { reads++; return []; }}),
-    },
-  };
-  const view = {root:root as Element, items:[{...cell,node:node as unknown as Element,box}]};
-  assert.throws(()=>saveShape(view,'rect',[[20,60],[21,60],[21,88],[20,88]],anchor.context),/Drawing budget/);
-  assert.ok(reads>0 && reads<=8192);
+test('word measurement is bounded across the stroke even if the clock stalls', () => {
+  const spy = vi.spyOn(performance,'now').mockReturnValue(0);
+  try {
+    let reads = 0;
+    const root = {};
+    const node = {
+      parentElement:root, getBoundingClientRect:()=>box, childNodes:[{nodeType:3,data:'a '.repeat(50000)}],
+      ownerDocument:{
+        defaultView:{getComputedStyle:()=>({visibility:'visible'})},
+        createRange:()=>({setStart() {}, setEnd() {}, getClientRects() { reads++; return []; }}),
+      },
+    };
+    const view = {root:root as Element, items:[{...cell,node:node as unknown as Element,box}]};
+    assert.throws(()=>saveShape(view,'rect',[[20,60],[21,60],[21,88],[20,88]],anchor.context),/Drawing budget/);
+    assert.ok(reads>0 && reads<=8192);
+  } finally {
+    spy.mockRestore();
+  }
 });
 
 test('manual edits respect the element cap and keep at least one covered element', () => {
@@ -328,7 +337,7 @@ test('manual edits respect the element cap and keep at least one covered element
 
 for (const step of ['words','preview']) {
   test('drawing stops at 256 nested elements while measuring '+step, async ()=>{
-    const {preview} = await import(new URL('../shell/svelte/src/selection/preview.js',import.meta.url).href);
+    const {preview} = (await import('../src/selection/preview.js')) as any;
     const noop = ()=>{};
     const context = {fillRect:noop,scale:noop,translate:noop,beginPath:noop,lineTo:noop,closePath:noop,fill:noop,stroke:noop};
     const ownerDocument = {
@@ -352,7 +361,7 @@ for (const step of ['words','preview']) {
 }
 
 test('a real click on a document answer control is the page\'s, never a block pick', async () => {
-  const { documentControl } = await import(new URL('../shell/svelte/src/selection/capture.js',import.meta.url).href);
+  const { documentControl } = (await import('../src/selection/capture.js')) as any;
   type Fake = { localName: string; parentElement: Fake | null; disabled?: boolean,
     getAttribute: (key: string) => string | null, getRootNode: () => { host?: Fake } };
   const el = (localName: string, attrs: Record<string,string> = {}, parent: Fake | null = null,

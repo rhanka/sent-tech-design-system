@@ -2,6 +2,12 @@ import {resolveItem,bounds,boxOf} from './blocks.js'
 import {project} from './shapes.js'
 import {textRange} from './text.js'
 
+/**
+ * @param {{ items: import('./port.js').Item[] }} view
+ * @param {{ shape: import('./anchor.js').ReviewAnchor } | { anchor: import('./anchor.js').ElementRef }} row
+ * @param {string} [quote]
+ * @returns {{ box: import('./port.js').Box; points?: import('./anchor.js').Point[] } | undefined}
+ */
 export function locate(view,row,quote){
   if(!view || !row || row.moved) return
   if(row.shape){

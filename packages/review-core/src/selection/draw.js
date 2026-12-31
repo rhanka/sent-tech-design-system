@@ -2,6 +2,7 @@ import {attach,map,method} from './dom.js'
 import {areaView} from './local.js'
 import {corners} from './shapes.js'
 
+const {Element} = globalThis
 const capturePointer = method(Element,'setPointerCapture')
 
 export function draw(kind,listen,point,stop,send,signal,pickArea,indexed) {

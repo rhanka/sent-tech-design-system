@@ -1,4 +1,4 @@
-import type { ReviewAnchor, ElementRef } from '../../../../core/src/review/anchor.ts';
+import type { ReviewAnchor, ElementRef } from './anchor.js';
 import { summary } from './shapes.js';
 
 type Translate = (fr: string, en: string) => string;
@@ -31,7 +31,7 @@ export function hoverLabel(item: ElementRef, t: Translate) {
 }
 
 export function describe(anchor: ReviewAnchor, t: Translate) {
-  if (anchor.kind === 'block') return describeItem(anchor.elements[0],t);
+  if (anchor.kind === 'block') return describeItem(anchor.elements[0]!,t);
   if (anchor.kind === 'text') return '“' + anchor.quote + '”';
   return (anchor.kind === 'rect' ? t('Rectangle','Rectangle') : t('Cerclage','Lasso')) + ' · ' + summary(anchor,t);
 }

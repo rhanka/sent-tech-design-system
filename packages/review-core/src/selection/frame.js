@@ -3,7 +3,7 @@ import {attach,clearTimeout,consume,detach,method,rectOf,setTimeout,stringify} f
 import {measurement} from './measure.js'
 import {brief} from './blocks.js'
 import {capture} from './capture.js'
-import {elementRef} from '../../../../core/src/review/anchor.ts'
+import {elementRef} from './anchor.js'
 
 // Register during parsing, ahead of the publication's capture handlers. Keep
 // the page's own input untouched until the reader explicitly arms a tool.

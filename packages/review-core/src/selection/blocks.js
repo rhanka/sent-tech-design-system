@@ -102,6 +102,10 @@ export function boxOf(node,origin){
   return {left:left-origin.left,top:top-origin.top,width,height}
 }
 
+/**
+ * @param {import('./port.js').Box[]} boxes
+ * @returns {import('./port.js').Box}
+ */
 export function bounds(boxes){
   const left=Math.min(...map(boxes,b=>b.left)), top=Math.min(...map(boxes,b=>b.top))
   return {left,top,width:Math.max(...map(boxes,b=>b.left+b.width))-left,
@@ -158,6 +162,10 @@ function compactPath(parts){
 
 // Only upgrade old paths. A new structural reference must never become a
 // text-only reference when a wide or deeply nested page gets shorter.
+/**
+ * @param {string} path
+ * @returns {string}
+ */
 export function structuralPath(path){
   if(path.startsWith(':scope > ')) return path
   return path.length>740 ? compactPath(path.replaceAll(' >>> ',' > >>> > ').split(' > ')) : ':scope > '+path
@@ -294,6 +302,10 @@ export function descriptor({id,role,text,path,table}){
   return {id,role,text,path,table}
 }
 
+/**
+ * @param {import('./anchor.js').ElementRef} item
+ * @returns {import('./anchor.js').ElementRef}
+ */
 export function brief(item) {
   const ref = descriptor(item)
   ref.text = ref.text.slice(0, 256)
@@ -304,6 +316,10 @@ export function brief(item) {
   return ref
 }
 
+/**
+ * @param {import('./anchor.js').ElementRef} saved
+ * @returns {(item: import('./anchor.js').ElementRef) => boolean}
+ */
 export function matcher(saved){
   const structural=structuralPath(saved.path)
   return item=>{
@@ -338,6 +354,11 @@ export function matcher(saved){
   }
 }
 
+/**
+ * @param {{ items: import('./port.js').Item[] }} view
+ * @param {import('./anchor.js').ElementRef} saved
+ * @returns {import('./port.js').Item | undefined}
+ */
 export function resolveItem(view,saved){
   const matches=view.items.filter(matcher(saved))
   if(matches.length!==1) return

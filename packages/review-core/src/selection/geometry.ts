@@ -1,10 +1,64 @@
-import type { CommentLayerFrameSource, FrameSourceGeometry, FrameSourceGeometryListener } from '@sentropic/design-system-svelte';
-import type { ReviewAnchor, Point } from '../../../../core/src/review/anchor.ts';
-import type { Item, Box, SelectionPort } from './port.ts';
+import type { ReviewAnchor, Point } from './anchor.js';
+import type { Item, Box, SelectionPort } from './port.js';
 import { resolveItem, structuralPath } from './blocks.js';
 import { locate as projectLocation } from './locations.js';
 
-export interface Location { box: Box; points?: Point[]; index: number }
+export interface FrameSourceRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export type FrameSourceVisibility = 'visible' | 'hidden' | 'missing';
+
+export interface FrameSourceGeometry {
+  handle: number;
+  state: FrameSourceVisibility;
+  rect?: FrameSourceRect;
+}
+
+export interface FrameSourcePick {
+  sectionKey: string;
+  rect: FrameSourceRect;
+}
+
+export interface FrameSourceWatchEntry {
+  handle: number;
+  sectionKey: string;
+}
+
+export type FrameSourceDropReason =
+  | 'invalid-anchor'
+  | 'deferred-anchor'
+  | 'unattached-edition'
+  | 'over-budget';
+
+export interface FrameSourceDrop {
+  handle: number;
+  reason: FrameSourceDropReason;
+}
+
+export interface FrameSourceAdmission {
+  accepted: FrameSourceWatchEntry[];
+  dropped: FrameSourceDrop[];
+}
+
+export type FrameSourceGeometryListener = (entries: FrameSourceGeometry[]) => void;
+
+export interface CommentLayerFrameSource {
+  readonly release: string;
+  setWatch(entries: FrameSourceWatchEntry[]): FrameSourceAdmission;
+  subscribeGeometry(listener: FrameSourceGeometryListener): () => void;
+  capture(version: string): Promise<FrameSourcePick | null>;
+  cancelCapture(): void;
+  reveal(handle: number): void;
+  flush(): void;
+  getPhase(): string;
+  dispose(): void;
+}
+
+export interface Location { box: Box; points?: Point[] | undefined; index: number }
 export function tableIndex(items: Item[], path: string) {
   const structural = structuralPath(path);
   return items.findIndex(item => item.path === path || item.path === structural);
@@ -12,6 +66,7 @@ export function tableIndex(items: Item[], path: string) {
 
 export function locate(items: Item[], anchor: ReviewAnchor): Location | undefined {
   const saved = anchor.elements[0];
+  if (!saved) return;
   const view = { items };
   const item = resolveItem(view, saved);
   if (!item) return;
@@ -113,9 +168,10 @@ export function geometrySource(base: CommentLayerFrameSource, port: Pick<Selecti
       // Center the whole column when it fits above the phone sheet. Centering
       // its first cell alone can leave the bottom of the drawing hidden.
       const first = anchor.elements[0];
-      if (first.table && (first.role === 'column' || anchor.elements.length > 1)) {
+      if (first?.table && (first.role === 'column' || anchor.elements.length > 1)) {
         const table = tableIndex(items,first.table.path);
-        if (table >= 0 && items[table].box.height <= frame.clientHeight) {
+        const tableItem = table >= 0 ? items[table] : undefined;
+        if (tableItem && tableItem.box.height <= frame.clientHeight) {
           port.reveal(table);
           return;
         }

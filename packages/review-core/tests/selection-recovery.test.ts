@@ -1,8 +1,18 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { geometrySource } from '../shell/svelte/src/selection/geometry.ts';
-import type { CommentLayerFrameSource, FrameSourceGeometry } from '@sentropic/design-system-svelte';
-import type { Point, ReviewAnchor } from '../core/src/review/anchor.ts';
+import { afterEach, test } from 'vitest';
+import type { Point, ReviewAnchor } from '../src/selection/anchor.js';
+import {
+  geometrySource,
+  type CommentLayerFrameSource,
+  type FrameSourceGeometry,
+} from '../src/selection/geometry.js';
+
+const cleanups: Array<() => void> = [];
+afterEach(() => {
+  while (cleanups.length > 0) {
+    cleanups.pop()?.();
+  }
+});
 
 const frame = {clientWidth:352,clientHeight:310} as HTMLIFrameElement;
 function unavailable(failed:boolean) {
@@ -57,7 +67,7 @@ test('partial selections reveal their centroid even inside a short element', () 
 });
 
 test('an interrupted label is never committed as an empty or partial match', async () => {
-  const {finishLabels} = await import(new URL('../shell/svelte/src/selection/measure.js',import.meta.url).href);
+  const {finishLabels} = (await import('../src/selection/measure.js')) as any;
   const root = {};
   const globals = globalThis as unknown as {document?: unknown};
   const doc = globals.document;
@@ -76,7 +86,7 @@ test('an interrupted label is never committed as an empty or partial match', asy
 });
 
 test('skipped nodes consume slice time without exhausting the reference budget', async () => {
-  const {survey} = await import(new URL('../shell/svelte/src/selection/survey.js',import.meta.url).href);
+  const {survey} = (await import('../src/selection/survey.js')) as any;
   const root = {getBoundingClientRect:()=>({left:0,top:0,width:352,height:310})};
   function* visits(view:{items:unknown[]}) {
     for(let i=0;i<=200000;i++) yield;
@@ -91,8 +101,8 @@ test('skipped nodes consume slice time without exhausting the reference budget',
   assert.equal(await complete(function*(){for(let i=0;i<=1_000_000;i++) yield;}),false);
 });
 
-test('only the active untouched block choice may use the viewport from before the sheet opened', async t => {
-  const { selectionPort } = await import('../shell/svelte/src/selection/port.ts');
+test('only the active untouched block choice may use the viewport from before the sheet opened', async () => {
+  const { selectionPort } = await import('../src/selection/port.js');
   const receiver = { onmessage:undefined as undefined | ((event:object)=>void), postMessage() {}, close() {} };
   for (const [key,value] of Object.entries({
     MessageChannel:class { port1=receiver; port2={}; },
@@ -100,7 +110,7 @@ test('only the active untouched block choice may use the viewport from before th
   })) {
     const original = Object.getOwnPropertyDescriptor(globalThis,key);
     Object.defineProperty(globalThis,key,{value,configurable:true});
-    t.after(()=>{
+    cleanups.push(()=>{
       if (original) Object.defineProperty(globalThis,key,original);
       else Reflect.deleteProperty(globalThis,key);
     });
@@ -108,7 +118,7 @@ test('only the active untouched block choice may use the viewport from before th
   const surface = {clientWidth:352, clientHeight:350, isConnected:true, contentWindow:{postMessage(){}}};
   const received:string[] = [];
   const port = selectionPort(surface as unknown as HTMLIFrameElement, 'https://raw.test','v1', result=>{
-    if (result.type==='pick') received.push(result.anchor.elements[0].text);
+    if (result.type==='pick') received.push(result.anchor.elements[0]!.text);
   });
   const deliver = (payload:object) => receiver.onmessage!({isTrusted:true,ports:[],data:JSON.stringify(payload)});
   deliver({type:'ready'});
@@ -139,8 +149,8 @@ test('only the active untouched block choice may use the viewport from before th
   assert.deepEqual(received,['first','second','new choice']);
 });
 
-test('a watch with unchanged refs does not restart the frame index', async t => {
-  const { selectionPort } = await import('../shell/svelte/src/selection/port.ts');
+test('a watch with unchanged refs does not restart the frame index', async () => {
+  const { selectionPort } = await import('../src/selection/port.js');
   const sent: unknown[] = [];
   const receiver = {
     onmessage:undefined as undefined | ((event:object)=>void),
@@ -153,7 +163,7 @@ test('a watch with unchanged refs does not restart the frame index', async t => 
   })) {
     const original = Object.getOwnPropertyDescriptor(globalThis,key);
     Object.defineProperty(globalThis,key,{value,configurable:true});
-    t.after(()=>{
+    cleanups.push(()=>{
       if (original) Object.defineProperty(globalThis,key,original);
       else Reflect.deleteProperty(globalThis,key);
     });
@@ -175,10 +185,10 @@ test('a watch with unchanged refs does not restart the frame index', async t => 
   port.close();
 });
 
-test('a frame inserted after the tool is armed gets pointer routing and stops with the tool', async t => {
+test('a frame inserted after the tool is armed gets pointer routing and stops with the tool', async () => {
   const globals = globalThis as unknown as Record<string, unknown>;
   const saved = { window: globals.window, document: globals.document, MutationObserver: globals.MutationObserver, Element: globals.Element };
-  t.after(() => {
+  cleanups.push(() => {
     for (const [key, value] of Object.entries(saved)) {
       if (value === undefined) Reflect.deleteProperty(globals, key);
       else globals[key] = value;
@@ -224,7 +234,7 @@ test('a frame inserted after the tool is armed gets pointer routing and stops wi
     getClientRects() { return []; }
     setPointerCapture() {}
   };
-  const { capture } = await import(new URL('../shell/svelte/src/selection/capture.js', import.meta.url).href);
+  const { capture } = (await import('../src/selection/capture.js')) as any;
   const controller = new AbortController();
   capture({ kind: 'block', version: 'v1', theme: 'light', locale: 'fr' }, () => {},
     controller.signal, () => {}, () => null);
@@ -232,7 +242,7 @@ test('a frame inserted after the tool is armed gets pointer routing and stops wi
   assert.equal(initial.style.pointerEvents, 'none');
   assert.equal(initial.style.priority, 'important');
   assert.equal(observers.length, 1, 'arming installs one observer for later frames');
-  const observer = observers[0];
+  const observer = observers[0]!;
   assert.equal(observer.target, body);
   assert.deepEqual(observer.options, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
   const deliver = (records: unknown[]) => { if (observer.active) observer.callback(records); };

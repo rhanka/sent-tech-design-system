@@ -1,6 +1,6 @@
 import {createView,measurement,visible} from './measure.js'
 import {brief,tableGrid} from './blocks.js'
-import {elementRef} from '../../../../core/src/review/anchor.ts'
+import {elementRef} from './anchor.js'
 
 import {clearTimeout,now,setTimeout} from './dom.js'
 const {requestIdleCallback,cancelIdleCallback} = globalThis

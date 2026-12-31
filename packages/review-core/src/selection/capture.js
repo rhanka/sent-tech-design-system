@@ -1,4 +1,7 @@
-import { ANCHOR_KEY_PREFIX, MAX_SECTION_KEY_LENGTH, captureBlockAnchor, isSafeSelector } from '@sentropic/design-system-review-core'
+import { ANCHOR_KEY_PREFIX } from '../anchor-codec.js'
+import { captureBlockAnchor } from '../frame-resolver.js'
+import { isSafeSelector } from '../frame-validators.js'
+import { MAX_SECTION_KEY_LENGTH } from '../types.js'
 import { draw } from './draw.js'
 import { attach, consume, hitAt, map, method, parse, path, prevent, rangeRect, rectOf, setTimeout, stringify, styleOf } from './dom.js'
 import { brief, levels, bounds, tableEdge } from './blocks.js'
@@ -7,7 +10,7 @@ import { finishLabels } from './measure.js'
 import { corners, saveShape } from './shapes.js'
 import { preview } from './preview.js'
 import { dragSelection, selectedText, selectWord } from './text.js'
-import { elementRef, validAnchor, encodePinJSON } from '../../../../core/src/review/anchor.ts'
+import { elementRef, validAnchor, encodePinJSON } from './anchor.js'
 
 // Keep the browser's own observer even if the page replaces the global one.
 const {MutationObserver} = globalThis

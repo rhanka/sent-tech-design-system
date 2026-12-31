@@ -60,9 +60,9 @@ test("collectSentropicDeps reads every exact @sentropic/* pin of the svelte mani
   // must stay an exact pin — a range would drop out of the gate in silence.
   assert.equal(byName.get("@sentropic/diagram-canvas"), canvasManifest.version);
   // Svelte ships the parent-side review components. Keep their existing exact
-  // pin; the separately published 0.3.0 release changes the reader agent.
+  // pin; the separately published 0.4.0 release adds the `./selection` entry.
   assert.equal(byName.get("@sentropic/design-system-review-core"), "0.2.1");
-  assert.equal(reviewCoreManifest.version, "0.3.0");
+  assert.equal(reviewCoreManifest.version, "0.4.0");
   // sorted, and ranges/tags are ignored (only exact versions are gated)
   const names = deps.map((d) => d.name);
   assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b)));
