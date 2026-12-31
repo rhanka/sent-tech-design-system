@@ -1,8 +1,8 @@
 {
   "componentId": "tooltip",
   "contractSource": "derived",
-  "digest": "sha256:101ca06141a324abe57fd7a33e68ddff6215cff3b7855e126ba2b5de5984477f",
-  "entryDigest": "sha256:a036be095d09afd6d33cd61570caf45abadfa589c6be1604eebbf611da129a93",
+  "digest": "sha256:25c376fb76134b2fa8753c875983ae09f15e3469e03ba62e3aafae391f240345",
+  "entryDigest": "sha256:7a48dc40611b0b0f76016afe94d33cd320fddfbd603f4cea006d3ce103fd721d",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -90,7 +90,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:4e95e371cd552a6effdcb23595c7f4f7a1f4c4296b89c4775811e9331ea788ca",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TooltipProps",
@@ -153,7 +153,7 @@
         "declarationPath": "packages/components-svelte/dist/Tooltip.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TooltipProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

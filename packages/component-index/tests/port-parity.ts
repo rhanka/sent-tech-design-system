@@ -204,8 +204,9 @@ function angularProps(checker: ts.TypeChecker, declaration: ts.ClassDeclaration,
   // Some components expose both a callback and a distinct output (NavRail
   // sends only the ID on its output). Keep both regardless of member order.
   for (const [key, args] of outputs) {
-    props.set(key, "callback");
-    props.set(key + (props.has(key + " args") ? " output args" : " args"), args);
+    const hasCallbackInput = props.has(key + " args");
+    props.set(key, hasCallbackInput ? "callback" : "output");
+    props.set(key + (hasCallbackInput ? " output args" : " args"), args);
   }
   return props;
 }
@@ -278,6 +279,13 @@ export function differences(catalogs: Components[]): string[] {
     const props = new Set(components.flatMap(c => c ? [...c.keys()] : []));
     for (const prop of props) {
       const domains = components.map(c => c?.get(prop) ?? "-");
+      // Angular outputs have no required flag. Keep comparing JSX requiredness
+      // across both JSX ports and compare the output's payload separately.
+      if (domains[2] === "output") {
+        domains[2] = domains[0] === "required callback" && domains[1] === "required callback"
+          ? "required callback"
+          : "callback";
+      }
       const present = domains.filter((_, i) => components[i]);
       if ((present.includes("-") && present.some(v => v !== "-")) ||
           new Set(present.filter(v => v !== "native")).size > 1) {

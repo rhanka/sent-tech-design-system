@@ -1,8 +1,8 @@
 {
   "componentId": "pagination-nav",
   "contractSource": "derived",
-  "digest": "sha256:b8726848b758f3ac88a9e90caae41f88bf96122628d0c35edc32968559eba521",
-  "entryDigest": "sha256:94a062011ec33d11a3ae7a9c482ee574d2de9b3bbf21a6ad9d9869d0aa91a642",
+  "digest": "sha256:56674fa44fd6729a42cd0fbfa00505dbfa09f45c561aca8db16fbd1341a3702b",
+  "entryDigest": "sha256:cac22da661512e783792979b949caabb8123353b15abd7872208397eb947fa6d",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -127,7 +127,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:4e95e371cd552a6effdcb23595c7f4f7a1f4c4296b89c4775811e9331ea788ca",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "PaginationNavProps",
@@ -206,7 +206,7 @@
         "declarationPath": "packages/components-svelte/dist/PaginationNav.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PaginationNavProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

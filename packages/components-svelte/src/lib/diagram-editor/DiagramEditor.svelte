@@ -318,8 +318,8 @@
             <p><Icon name="map-pin" size={15}/> {nameOf(lock.occurrence)} stays at {point(lock)}</p>
           {/each}
           <div class="actions">
-            <Button size="sm" variant="secondary" disabled={saving} onclick={reject}>Reject</Button>
             <Button size="sm" disabled={saving} onclick={() => save("accept")}>Accept</Button>
+            <Button size="sm" variant="secondary" disabled={saving} onclick={reject}>Reject</Button>
           </div>
         {:else}
           <h2><Icon name="settings" size={17}/> Properties</h2>

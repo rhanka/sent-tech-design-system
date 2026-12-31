@@ -66,7 +66,7 @@ describe("ChatQuestion", () => {
     await waitFor(() => expect(document.activeElement).toBe(container.querySelector("summary")));
   });
 
-  it("renders the fields and options in the CLI order with no preset value and no autofocus", () => {
+  it("keeps CLI field and option order and puts submit first in an action pair", () => {
     const { container, getByText, option, textInput } = setup();
     expect([...container.querySelectorAll("[data-field-id]")].map((n) => n.getAttribute("data-field-id")))
       .toEqual(["2", "1", "f/multi"]);
@@ -74,7 +74,7 @@ describe("ChatQuestion", () => {
       .toEqual(["Unit", "End to end", "Always"]);
     expect(option("2", "o:e2e").getAttribute("aria-describedby")).toMatch(/-o1$/);
     expect([...container.querySelectorAll("[data-action-id]")].map((n) => n.getAttribute("data-action-id")))
-      .toEqual(["act-cancel", "act-ok"]);
+      .toEqual(["act-ok", "act-cancel"]);
     expect(option("2", "o:unit").type).toBe("radio");
     expect(option("f/multi", "a").type).toBe("checkbox");
     expect(container.querySelectorAll("input:checked")).toHaveLength(0);

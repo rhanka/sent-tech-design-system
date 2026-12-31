@@ -1,8 +1,8 @@
 {
   "componentId": "container",
   "contractSource": "derived",
-  "digest": "sha256:97da734d8b6262e84dc88600833c774d010f6d66c7f07ed1fcdd1c2987dc0b85",
-  "entryDigest": "sha256:b2b02067ee63a523147d6476efc753aa664e93714fb0844a2f61917274786411",
+  "digest": "sha256:51b2494a6105eab4d64b0fd0600e286deb7df2f3bb3e6236f0b1d8210d106105",
+  "entryDigest": "sha256:ecb42aa2d4eb120de8b02c471d71fe0c33758ea59a7646ec7acbe96522bad82b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -153,7 +153,7 @@
         "declarationPath": "packages/components-svelte/dist/Container.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ContainerProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

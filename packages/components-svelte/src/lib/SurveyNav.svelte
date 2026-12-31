@@ -52,6 +52,7 @@
 </script>
 
 <script lang="ts">
+  import "./phone-actions.css";
   import { tick } from "svelte";
   import Button from "./Button.svelte";
   import Modal from "./Modal.svelte";
@@ -184,18 +185,6 @@
 
     {#if hasSecondaryBar}
       <div class="st-surveyNav__secondary">
-        {#if leaveLabel}
-          <Button
-            variant="ghost"
-            size="lg"
-            type="button"
-            disabled={submitting}
-            class="st-surveyNav__btn st-surveyNav__btn--leave"
-            onclick={() => onleave?.()}
-          >
-            {leaveLabel}
-          </Button>
-        {/if}
         {#if allowPartialSubmit}
           <Button
             variant="secondary"
@@ -208,6 +197,18 @@
             {resolvedPartialLabel}
           </Button>
         {/if}
+        {#if leaveLabel}
+          <Button
+            variant="ghost"
+            size="lg"
+            type="button"
+            disabled={submitting}
+            class="st-surveyNav__btn st-surveyNav__btn--leave"
+            onclick={() => onleave?.()}
+          >
+            {leaveLabel}
+          </Button>
+        {/if}
       </div>
     {/if}
   </div>
@@ -217,22 +218,14 @@
   <Modal
     open={confirmOpen}
     class="st-surveyNav__modal"
+    alignment="center"
     title={partialConfirmTitle}
     description={resolvedConfirmDescription}
     closeLabel={partialCloseLabel}
     onclose={cancelPartialConfirm}
   >
     {#snippet footer()}
-      <div class="st-surveyNav__modalFooter">
-        <Button
-          variant="secondary"
-          size="lg"
-          type="button"
-          class="st-surveyNav__modalBtn"
-          onclick={cancelPartialConfirm}
-        >
-          {partialCancelLabel}
-        </Button>
+      <div class="st-surveyNav__modalFooter st-phone-actions">
         <Button
           variant="primary"
           size="lg"
@@ -242,6 +235,15 @@
           onclick={confirmPartialSubmit}
         >
           {partialConfirmLabel}
+        </Button>
+        <Button
+          variant="secondary"
+          size="lg"
+          type="button"
+          class="st-surveyNav__modalBtn"
+          onclick={cancelPartialConfirm}
+        >
+          {partialCancelLabel}
         </Button>
       </div>
     {/snippet}
@@ -293,9 +295,8 @@
 
   .st-surveyNav__modalFooter {
     display: flex;
-    flex-wrap: wrap;
     gap: var(--st-spacing-2, 0.5rem);
-    justify-content: flex-end;
+    justify-content: center;
     width: 100%;
   }
 

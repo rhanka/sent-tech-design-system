@@ -30,6 +30,16 @@ Sent Tech Design System releases public npm packages from this private workspace
 
 The release model follows Engram: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
+### Svelte 0.78.0, Diagram Canvas 0.39.0 and badge colours
+
+This group ships the Svelte package and the dependencies needed for its badge colours and DiagramView. The other framework and Elements versions keep their existing release lines.
+
+| Order | Tag | Workflow | Required on npm before publishing |
+| --- | --- | --- | --- |
+| 1 | `diagram-canvas-v0.39.0` | `diagram-canvas-publish.yml` | Diagram Core 0.24.0 |
+| 2 | `core-v0.23.4` | `npm-publish.yml` | No new prerequisite. The workflow publishes Tokens before Themes. |
+| 3 | `svelte-v0.78.0` | `svelte-publish.yml` | Themes 0.23.4 and Diagram Canvas 0.39.0, plus the existing Review Core 0.2.1, Rich Text 0.1.1, Graph 0.6.0 and DSFR 0.2.2 pins. |
+
 ### DiagramView and diagram display sizes
 
 The five framework packages expose `DiagramView` through `./diagram-view`. The editor loads on request for retained Atlas and ArchiMate architecture drawings. BPMN import is read-only. The shared camera treats 100% as the display limit for the notation, including exported SVG.

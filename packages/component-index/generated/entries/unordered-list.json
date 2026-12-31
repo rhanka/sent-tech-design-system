@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/UnorderedList.svelte",
-      "version": "0.77.0"
+      "version": "0.78.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Bulleted unordered list, with nesting.",
     "fr": "Liste à puces, avec imbrication."
   },
-  "digest": "sha256:8541295ef9c709adce00bd066b3f4a993cde971dac8b00a11f477038618e14c0",
+  "digest": "sha256:bc99955b701a722c9cc6f6feb0620055233b6600de7fb96b8f167d1519b33d06",
   "displayName": "UnorderedList",
   "format": "component-entry/v1",
   "frameworks": [

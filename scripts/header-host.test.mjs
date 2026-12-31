@@ -24,7 +24,8 @@ test("React, Vue, Angular and Preact ship the same Header host styles", async ()
     const start = css.indexOf(marker);
     assert.notEqual(start, -1, `${name} is missing the Header host styles`);
     const nextComponent = css.indexOf("/* ---", start);
-    return css.slice(start, nextComponent === -1 ? undefined : nextComponent).trimEnd();
+    assert.notEqual(nextComponent, -1, `${name} is missing a section after the Header host styles`);
+    return css.slice(start, nextComponent).trimEnd();
   }));
   for (const [index, block] of blocks.entries()) {
     assert.equal(block, blocks[0], `${ports[index]} Header host styles differ from React`);

@@ -1,8 +1,8 @@
 {
   "componentId": "icon-button",
   "contractSource": "derived",
-  "digest": "sha256:208be9264854c1d9750b147d4b178a3b5fa6c46c40e6f1af93704d96bfb48635",
-  "entryDigest": "sha256:702586cf4038411761187c127e97e795461ece6ad5fd477b6afd1e085562c5d8",
+  "digest": "sha256:248abfeabc65747339051f5d97d7147d1a492d2cb313cb87eb5753c567badbda",
+  "entryDigest": "sha256:1a908157846b952e0e9354b91e142a192a79a31b18372e078b3e45aeecaaad43",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -151,7 +151,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:4e95e371cd552a6effdcb23595c7f4f7a1f4c4296b89c4775811e9331ea788ca",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "IconButtonProps",
@@ -236,7 +236,7 @@
         "declarationPath": "packages/components-svelte/dist/IconButton.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "IconButtonProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

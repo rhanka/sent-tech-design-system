@@ -1,8 +1,8 @@
 {
   "componentId": "inline-loading",
   "contractSource": "derived",
-  "digest": "sha256:714471872f48d278044818af12be4b54178a062812e8f56086516bd0461370ce",
-  "entryDigest": "sha256:bcb0ec87a577a2f2228eb436bde6b9dbf21c8ad98a571f0e46302eea4c01cfd1",
+  "digest": "sha256:70113de7820ca5b0d33cd9b1ba14dd4e0c54948f82abd4e8ef201a8d59622df5",
+  "entryDigest": "sha256:8bc2322b72db656e7ac6159df7f6862797507bd741815c6694b55f274e53ceaa",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -91,7 +91,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:4e95e371cd552a6effdcb23595c7f4f7a1f4c4296b89c4775811e9331ea788ca",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "InlineLoadingProps",
@@ -144,7 +144,7 @@
         "declarationPath": "packages/components-svelte/dist/InlineLoading.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "InlineLoadingProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

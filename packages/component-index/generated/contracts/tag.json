@@ -1,8 +1,8 @@
 {
   "componentId": "tag",
   "contractSource": "derived",
-  "digest": "sha256:c5ee99a524b574ade2790151f36d1396ac27ac099ae2285a5466fb4e1e3ec8c9",
-  "entryDigest": "sha256:0629e5652d3c3b266b4545be9471b01fb8671b466dac932f5a5bc9ccbca3b98b",
+  "digest": "sha256:6dc9de767f04cd84475130e30111ffeb6dba15f28a473fc515ba4c5b32f89c46",
+  "entryDigest": "sha256:d4be9022e78bf830231b71e531656cab1e5b54b6e9421a77aded2894da08f4d4",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -130,7 +130,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:4e95e371cd552a6effdcb23595c7f4f7a1f4c4296b89c4775811e9331ea788ca",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TagProps",
@@ -209,7 +209,7 @@
         "declarationPath": "packages/components-svelte/dist/Tag.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TagProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "partial",
       "unresolved": [

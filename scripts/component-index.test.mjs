@@ -390,7 +390,9 @@ test("K1b: every contract and the contract index validate their v1 schemas", () 
   // DecisionDossier has its own contract, apart from the st-decision-dossier element.
   // LevelMap adds the chapter selection contract.
   // DiagramView adds the interactive diagram contract in all four indexed frameworks.
-  assert.equal(paths.length, 233, `the reviewed population is 233 contracts, found ${paths.length}`);
+  // ConfirmDialog adds the controlled confirmation contract.
+  assert.equal(paths.length, 234, `the reviewed population is 234 contracts, found ${paths.length}`);
+  assert.ok(paths.includes(join(generatedDir, "contracts", "confirm-dialog.json")));
   assert.ok(paths.includes(join(generatedDir, "contracts", "diagram-view.json")));
   for (const path of paths) {
     const document = JSON.parse(readFileSync(path, "utf8"));

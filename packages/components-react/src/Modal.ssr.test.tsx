@@ -13,3 +13,8 @@ it("renders an open dialog on the server without layout-effect warnings", () => 
     error.mockRestore();
   }
 });
+
+it("centers a message only when requested", () => {
+  expect(renderToString(<Modal open title="Message" alignment="center" />)).toContain('class="st-modal st-modal--center"');
+  expect(renderToString(<Modal open title="Form"><input aria-label="Name" /></Modal>)).toContain('class="st-modal"');
+});

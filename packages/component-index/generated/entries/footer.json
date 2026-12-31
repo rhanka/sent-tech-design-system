@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Footer.svelte",
-      "version": "0.77.0"
+      "version": "0.78.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Application footer: brand, link columns, copyright and legal links.",
     "fr": "Pied de page applicatif : marque, colonnes de liens, copyright et liens légaux."
   },
-  "digest": "sha256:c4115fa8866db6da65a763e17c00927c68ac933555c7a2e6507ce0caf8423021",
+  "digest": "sha256:35ccf5730900f332f6fe4c3d1e5dcf01bdb56cb336cd714681528d64ed63db75",
   "displayName": "Footer",
   "format": "component-entry/v1",
   "frameworks": [

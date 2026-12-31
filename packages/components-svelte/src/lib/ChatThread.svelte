@@ -132,6 +132,17 @@
     }
   }
 
+
+  .st-chatThread:focus-visible,
+  .st-chatThread[data-st-chat-focus="keyboard"]:focus {
+    outline: var(--st-focus-width, 2px) solid var(--st-focus-color, var(--st-semantic-border-interactive, #00689b));
+    outline-offset: calc(-1 * var(--st-focus-width, 2px));
+  }
+
+  .st-chatThread[data-st-chat-focus="programmatic"]:focus {
+    outline: none;
+  }
+
   .st-chatThread__list {
     display: flex;
     flex-direction: column;

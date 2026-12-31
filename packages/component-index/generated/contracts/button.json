@@ -1,8 +1,8 @@
 {
   "componentId": "button",
   "contractSource": "derived",
-  "digest": "sha256:c7b3a269ea75ac0c0f7f26cdfeadb2a2baf467b5c337cad28302ec4a2649b156",
-  "entryDigest": "sha256:42b5e6ab23497475c08ed45b3360daf29f053d8c040cfe3a395a4bcc881f4b1a",
+  "digest": "sha256:ef82311434117457bf5967cca34d5dd651af461a5790cb284f7bb14311d6a564",
+  "entryDigest": "sha256:b8c6c29767c0bc9c9d433214450d5c5cadc18965b5ab561ff2d39d0ebb295c5c",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -15,6 +15,19 @@
       "props": {
         "additionalProperties": false,
         "properties": {
+          "aria-disabled": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "const": false
+              },
+              {
+                "const": true
+              }
+            ]
+          },
           "aria-label": {
             "type": "string"
           },
@@ -111,7 +124,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:97907fb6a987f8f22172506f138901f2ff8808b02087cdbbfc46386115048b75",
+        "declarationDigest": "sha256:c748d4b7804367179f85a54f0894520c993cba5c26618e168988d613afb2c4d0",
         "declarationPath": "packages/components-angular/dist/Button.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ButtonProps",
@@ -387,7 +400,7 @@
         "declarationPath": "packages/components-svelte/dist/Button.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ButtonProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

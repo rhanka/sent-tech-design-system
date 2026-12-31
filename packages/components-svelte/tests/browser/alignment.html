@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" data-st-theme="sent-tech">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alignment</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../../themes/css/sent-tech.css">
+  <link rel="stylesheet" href="../../../themes/css/base.css">
+  <style>
+    body {
+      background: var(--st-semantic-surface-default);
+      color: var(--st-semantic-text-primary);
+      padding: 1rem;
+    }
+    #example { max-width: 40rem; margin: auto; }
+    #alignment-layout, #example:has(> nav), form { display: grid; gap: 1rem; }
+    nav, [aria-label="Badge tones"] { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  </style>
+  <main id="example"></main>
+  <script type="module" src="./alignment.ts"></script>
+</html>

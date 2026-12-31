@@ -389,6 +389,15 @@
       "renderable": true
     },
     {
+      "module": "ConfirmDialog",
+      "file": "src/ConfirmDialog.tsx",
+      "reactSource": "components-react/src/ConfirmDialog.tsx",
+      "category": "overlay",
+      "lot": "P3",
+      "hardSet": false,
+      "renderable": true
+    },
+    {
       "module": "Tabs",
       "file": "src/Tabs.tsx",
       "reactSource": "components-react/src/catalog.tsx",

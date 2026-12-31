@@ -1,8 +1,8 @@
 {
   "componentId": "rich-text-editor",
   "contractSource": "derived",
-  "digest": "sha256:8babc9bc8361e3ea7358c9c4fe7e7603c5b0ce5154182ba7c7439d8659b1c3be",
-  "entryDigest": "sha256:c23905c54272ccbab7e4e8dcb0ae7250a4e81153d2ae9cd4e5ab6ee5078cfe5b",
+  "digest": "sha256:98913a65f89c71f743700d527cdc9d66c7b77e67874eb135d8e80ee0a1be5bb1",
+  "entryDigest": "sha256:d3cbb3997ce8d034391855061c8ac65f671a967db130db70ef2ffbb1c0ace45e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -16,7 +16,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:626617cdd85a19a77cf14190624664d7a467dd6f0f40f5f65353573909b5cc97",
+        "declarationDigest": "sha256:66e9c05f7267e6a20c3f047afa9d471f4ad2bc10a021417ffe036ec8c158dcac",
         "declarationPath": "packages/components-angular/dist/RichTextEditor.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "RichTextEditorProps",
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:46f3c2eb39b56f373b1d3b28c5ae656aa90cac11a6dcd5b4ed1a3b37697fb176",
+        "declarationDigest": "sha256:bdd2d5bc4868d9e67e04063d0bd1364b34747ddf8ab3ba44b1e1d87dbbdc89d4",
         "declarationPath": "packages/components-react/dist/RichTextEditor.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "RichTextEditorProps",
@@ -1708,7 +1708,7 @@
         "declarationPath": "packages/components-svelte/dist/rich-text-editor/RichTextEditor.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "RichTextEditorProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "partial",
       "unresolved": [],

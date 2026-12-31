@@ -1,5 +1,11 @@
 # Changelog
 
+## Svelte 0.78.0, Diagram Canvas 0.39.0 and badge colours
+
+- Svelte adds bilingual ConfirmDialog with safe initial focus, keyboard confirmation, and a busy state that prevents repeated confirmation. Alerts, empty states, notifications, toasts, modal actions and chat actions use aligned layouts on narrow screens. Chat restores visible focus indicators, and MenuPopover fits menus near viewport edges.
+- Badge adds the brand tone and reads contrast-adjusted tone colours from Tokens and Themes 0.23.4. The built-in light and dark themes supply distinct badge foregrounds and backgrounds.
+- Diagram Canvas 0.39.0 keeps connector labels whole when diagrams are fitted and restores saved layout and notation choices in the DiagramView editor. It continues to use Diagram Core 0.24.0.
+
 ## Unreleased — Scene 0.2.0
 
 - `@sentropic/scene` adds four optional features: a picture per baked model, freed with it; a `translucent` argument to `still`; `nativePixels` for subclasses of `ScaledRenderer`; and the shader texts of the still picture, by the `lay` entry, which `testing` re-exports. Without them, drawings are the same.

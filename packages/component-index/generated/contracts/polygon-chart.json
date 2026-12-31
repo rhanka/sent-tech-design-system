@@ -1,8 +1,8 @@
 {
   "componentId": "polygon-chart",
   "contractSource": "derived",
-  "digest": "sha256:db03a1363d76548498dc6a6a5716dc2a08c7a9d7b812629dbb8d8909f934a2c9",
-  "entryDigest": "sha256:df701d3c410288dbe1d6d1de6a4f4ad91e65bc656a76e761faf129ab1c009846",
+  "digest": "sha256:6e37ed6d2903b336ec07d01c6561b41a16d4a0cb1addbaaaa41afabd270d735c",
+  "entryDigest": "sha256:7c74197d93111634c1cd282e2b0b1c696a9a374afa6ac06d8d6e98ae22a6a6c3",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -235,7 +235,7 @@
         "declarationPath": "packages/components-svelte/dist/PolygonChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PolygonChartProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

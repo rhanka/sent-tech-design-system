@@ -17,7 +17,7 @@ export function createModalDemo(
   fr: boolean
 ): ComponentType {
   const { Button, Modal } = ds;
-  const { createElement: h, useState, Fragment } = React;
+  const { createElement: h, useState } = React;
 
   const tr = (frText: string, enText: string) => (fr ? frText : enText);
 
@@ -26,18 +26,9 @@ export function createModalDemo(
     const [footerOpen, setFooterOpen] = useState(false);
 
     const footer = h(
-      Fragment,
-      null,
-      h(
-        Button,
-        { variant: "secondary", onClick: () => setFooterOpen(false), key: "cancel" },
-        tr("Annuler", "Cancel")
-      ),
-      h(
-        Button,
-        { onClick: () => setFooterOpen(false), key: "publish" },
-        tr("Publier", "Publish")
-      )
+      Button,
+      { onClick: () => setFooterOpen(false) },
+      tr("Fermer", "Close")
     );
 
     return h(
@@ -51,15 +42,16 @@ export function createModalDemo(
       h(
         Button,
         { variant: "secondary", onClick: () => setFooterOpen(true), key: "open-footer" },
-        tr("Voir les choix", "Show actions")
+        tr("Voir le statut", "Show status")
       ),
       h(Modal, {
         key: "confirm",
         open: confirmOpen,
-        title: tr("Confirmer l'action", "Confirm action"),
+        alignment: "center",
+        title: tr("Aperçu du thème", "Theme preview"),
         description: tr(
-          "Cette action recompile le thème du tenant.",
-          "This action recompiles the tenant theme."
+          "Le thème est disponible en aperçu.",
+          "The theme is available to preview."
         ),
         onClose: () => setConfirmOpen(false),
         children: h(
@@ -74,10 +66,11 @@ export function createModalDemo(
       h(Modal, {
         key: "footer",
         open: footerOpen,
-        title: tr("Publier le tenant", "Publish tenant"),
+        alignment: "center",
+        title: tr("Statut du thème", "Theme status"),
         description: tr(
-          "Les changements seront visibles immédiatement.",
-          "Changes will be visible immediately."
+          "Le thème est à jour.",
+          "The theme is up to date."
         ),
         onClose: () => setFooterOpen(false),
         footer,
@@ -85,8 +78,8 @@ export function createModalDemo(
           "p",
           null,
           tr(
-            "Vérifiez la configuration avant de publier.",
-            "Review the configuration before publishing."
+            "La configuration actuelle est active.",
+            "The current configuration is active."
           )
         )
       })

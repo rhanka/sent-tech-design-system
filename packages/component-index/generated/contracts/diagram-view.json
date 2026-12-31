@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-view",
   "contractSource": "derived",
-  "digest": "sha256:0dbe38e62801ee24a15f9bcb66479f7ff114e3c20a6b5818e323751fda87aa1c",
-  "entryDigest": "sha256:a4bb70c84ed49272df06596ba0c78c4d6989a6a78e3876edf36514bca0bdd051",
+  "digest": "sha256:bc10d93e712f2de5a036bcacc63d824fd9542c179aa86b92a828e828fce43488",
+  "entryDigest": "sha256:5baee71c2868dfd5e9a7eba03fe634dcfff590f98a69b5aed777adb16ff28a9f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -14050,7 +14050,7 @@
         "declarationPath": "packages/components-svelte/dist/diagram-view/DiagramView.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramViewProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "partial",
       "unresolved": [],

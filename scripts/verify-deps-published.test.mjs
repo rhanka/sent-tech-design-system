@@ -59,10 +59,8 @@ test("collectSentropicDeps reads every exact @sentropic/* pin of the svelte mani
   // DC-2a L4: the scene host makes diagram-canvas a runtime dependency. It
   // must stay an exact pin — a range would drop out of the gate in silence.
   assert.equal(byName.get("@sentropic/diagram-canvas"), canvasManifest.version);
-  // Review kit: svelte pins review-core at its exact version so svelte-publish
-  // fails closed while review-core is not yet on npm. The reader-document
-  // challenge release bumps the workspace to 0.3.0; svelte keeps its exact pin
-  // on the published 0.2.1 and moves it in its own bump.
+  // Svelte ships the parent-side review components. Keep their existing exact
+  // pin; the separately published 0.3.0 release changes the reader agent.
   assert.equal(byName.get("@sentropic/design-system-review-core"), "0.2.1");
   assert.equal(reviewCoreManifest.version, "0.3.0");
   // sorted, and ranges/tags are ignored (only exact versions are gated)

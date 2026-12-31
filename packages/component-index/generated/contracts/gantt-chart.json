@@ -1,8 +1,8 @@
 {
   "componentId": "gantt-chart",
   "contractSource": "derived",
-  "digest": "sha256:e7cc7301ba99029aafac0841b079a2c1100383a9eb3a93f9b31fcd957a4650c0",
-  "entryDigest": "sha256:7557875caeb89a6aad3faa04ab1e04afbdb5ea7b1b2c4a099f0faaec7d267999",
+  "digest": "sha256:85288169db9aece8c3e0d4457196884ecb9e632e6cf37384766678907d83f7a2",
+  "entryDigest": "sha256:46781a3fc467861b3e2dbc29061658fc0778da8681c13dcfd83ed6b15c3a1368",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -229,7 +229,7 @@
         "declarationPath": "packages/components-svelte/dist/GanttChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "GanttChartProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

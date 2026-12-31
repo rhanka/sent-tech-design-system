@@ -779,4 +779,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     max-height: var(--st-component-diagramScene-fullscreenLegendMaxHeight, 30dvh);
     overflow: auto;
   }
+  .st-diagramSceneFigure-refused {
+    text-align: center;
+  }
 </style>

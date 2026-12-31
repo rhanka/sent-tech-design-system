@@ -19,7 +19,7 @@ defineProps<{ panel: ToolPanel }>();
         <span role="status">{{ panel.status }}</span>
         <ToolAction v-if="!panel.confirm" :action="panel.disclosure" />
       </div>
-      <div v-if="panel.refusal" role="alert">{{ panel.refusal }}</div>
+      <div v-if="panel.refusal" class="st-diagramTools__refusal" role="alert">{{ panel.refusal }}</div>
       <div class="st-diagramView-fields" :data-empty="panel.empty">
         <div v-for="field in panel.fields" :key="field.id" :data-field="field.id">
           <Select v-if="field.options" :label="field.label" :model-value="field.value" :options="field.options" @update:model-value="field.set" />

@@ -52,7 +52,8 @@ const forgeMarketingComponents = {
     inverseBackground: "var(--st-semantic-gradient-primary)"
   },
   badge: {
-    brandBackground: "var(--st-semantic-gradient-accent)"
+    brandBackground: "var(--st-semantic-gradient-accent)",
+    brandText: "#102338"
   }
 };
 

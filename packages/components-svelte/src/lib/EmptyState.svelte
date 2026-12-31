@@ -1,4 +1,5 @@
 <script lang="ts">
+  import "./phone-actions.css";
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
 
@@ -45,6 +46,7 @@
     display: grid;
     gap: var(--st-spacing-2, 0.5rem);
     max-width: 34rem;
+    min-width: 0;
   }
 
   .st-empty-state__title {
@@ -61,5 +63,13 @@
   .st-empty-state__action {
     display: flex;
     justify-content: center;
+  }
+
+  @media (width < 600px) {
+    .st-empty-state__content,
+    .st-empty-state__action {
+      justify-self: stretch;
+      max-width: none;
+    }
   }
 </style>

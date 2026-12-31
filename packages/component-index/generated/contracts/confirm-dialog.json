@@ -1,0 +1,515 @@
+{
+  "componentId": "confirm-dialog",
+  "contractSource": "derived",
+  "digest": "sha256:2dd3fd4141a40677b64a1a50920648f990ef7780ac14e18030c2e5a9756dd31b",
+  "entryDigest": "sha256:9a259d472272a88eb298a2e58baae13687dd193af84244c5ff89e12418f5f1a2",
+  "format": "component-contract/v1",
+  "frameworks": {
+    "angular": {
+      "bindable": [],
+      "dropped": [],
+      "events": [
+        {
+          "name": "cancel"
+        },
+        {
+          "name": "confirm"
+        }
+      ],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
+      ],
+      "props": {
+        "additionalProperties": false,
+        "properties": {
+          "busy": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          },
+          "icon": {
+            "enum": [
+              "settings",
+              "eye",
+              "eye-off",
+              "layers",
+              "target",
+              "close",
+              "chevron-down",
+              "chevron-right",
+              "circle-dashed",
+              "upload",
+              "copy",
+              "link",
+              "trash",
+              "more-horizontal",
+              "history",
+              "rotate-ccw",
+              "user-plus",
+              "list-checks",
+              "plus",
+              "list",
+              "undo-2",
+              "redo-2",
+              "save",
+              "pencil",
+              "shapes",
+              "arrow-left",
+              "arrow-right",
+              "arrow-up",
+              "arrow-down",
+              "move",
+              "pawn",
+              "chevron-up",
+              "zoom-out",
+              "zoom-in",
+              "scan",
+              "maximize-2",
+              "fold-vertical",
+              "unfold-vertical"
+            ]
+          },
+          "locale": {
+            "type": "string"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "tone": {
+            "enum": [
+              "danger",
+              "default"
+            ]
+          }
+        },
+        "required": [
+          "open",
+          "title"
+        ],
+        "type": "object"
+      },
+      "replaced": [],
+      "slots": [
+        {
+          "name": "default"
+        }
+      ],
+      "source": {
+        "declarationDigest": "sha256:0cbb4161214ef98db95357971fe6e259067b62f53f283dc18ca698171a4a38b6",
+        "declarationPath": "packages/components-angular/dist/ConfirmDialog.d.ts",
+        "package": "@sentropic/design-system-angular",
+        "propsType": "ConfirmDialogProps",
+        "version": "0.43.0"
+      },
+      "status": "complete",
+      "unresolved": [],
+      "warnings": []
+    },
+    "react": {
+      "bindable": [],
+      "dropped": [],
+      "events": [
+        {
+          "name": "onCancel"
+        },
+        {
+          "name": "onConfirm"
+        }
+      ],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
+      ],
+      "props": {
+        "additionalProperties": false,
+        "properties": {
+          "busy": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          },
+          "icon": {
+            "enum": [
+              "target",
+              "settings",
+              "eye",
+              "eye-off",
+              "layers",
+              "close",
+              "chevron-down",
+              "chevron-right",
+              "circle-dashed",
+              "upload",
+              "copy",
+              "link",
+              "trash",
+              "more-horizontal",
+              "history",
+              "rotate-ccw",
+              "user-plus",
+              "list-checks",
+              "pawn",
+              "plus",
+              "list",
+              "undo-2",
+              "redo-2",
+              "save",
+              "pencil",
+              "shapes",
+              "arrow-left",
+              "arrow-right",
+              "arrow-up",
+              "arrow-down",
+              "move",
+              "chevron-up",
+              "zoom-out",
+              "zoom-in",
+              "scan",
+              "maximize-2",
+              "fold-vertical",
+              "unfold-vertical"
+            ]
+          },
+          "locale": {
+            "type": "string"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "tone": {
+            "enum": [
+              "danger",
+              "default"
+            ]
+          }
+        },
+        "required": [
+          "open",
+          "title"
+        ],
+        "type": "object"
+      },
+      "replaced": [],
+      "slots": [
+        {
+          "name": "children"
+        }
+      ],
+      "source": {
+        "declarationDigest": "sha256:c899bc615cdb631c7ad4c8bf0f699b50964730b033490b46c2838c982a7fe213",
+        "declarationPath": "packages/components-react/dist/ConfirmDialog.d.ts",
+        "package": "@sentropic/design-system-react",
+        "propsType": "ConfirmDialogProps",
+        "version": "0.43.0"
+      },
+      "status": "complete",
+      "unresolved": [],
+      "warnings": []
+    },
+    "svelte": {
+      "bindable": [],
+      "dropped": [],
+      "events": [
+        {
+          "name": "onCancel"
+        },
+        {
+          "name": "onConfirm"
+        }
+      ],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
+      ],
+      "props": {
+        "additionalProperties": false,
+        "properties": {
+          "busy": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          },
+          "icon": {
+            "enum": [
+              "settings",
+              "eye",
+              "eye-off",
+              "layers",
+              "target",
+              "close",
+              "chevron-down",
+              "chevron-right",
+              "comment",
+              "circle-dashed",
+              "alert-triangle",
+              "arrow-left",
+              "arrow-up-right",
+              "award",
+              "book-open",
+              "brain-circuit",
+              "briefcase",
+              "building-2",
+              "calculator",
+              "calendar",
+              "camera",
+              "car",
+              "check-circle-2",
+              "clock",
+              "cloud",
+              "code",
+              "cog",
+              "compass",
+              "dollar-sign",
+              "external-link",
+              "factory",
+              "file-check",
+              "file-text",
+              "file-user",
+              "flask-conical",
+              "github",
+              "globe",
+              "graduation-cap",
+              "handshake",
+              "heart",
+              "landmark",
+              "layout-grid",
+              "lightbulb",
+              "linkedin",
+              "mail",
+              "map",
+              "map-pin",
+              "menu",
+              "message-square",
+              "network",
+              "newspaper",
+              "package",
+              "palette",
+              "phone",
+              "receipt",
+              "rocket",
+              "scale",
+              "scan-search",
+              "search",
+              "shield",
+              "shield-check",
+              "ship",
+              "siren",
+              "sparkles",
+              "terminal",
+              "trending-up",
+              "unlock",
+              "user-round",
+              "users",
+              "workflow",
+              "wrench",
+              "zap",
+              "upload",
+              "copy",
+              "link",
+              "share",
+              "trash",
+              "more-horizontal",
+              "history",
+              "rotate-ccw",
+              "user-plus",
+              "list-checks",
+              "check",
+              "comment-add",
+              "panel-right",
+              "send",
+              "plus",
+              "list",
+              "undo-2",
+              "redo-2",
+              "save",
+              "pencil",
+              "shapes",
+              "arrow-right",
+              "arrow-up",
+              "arrow-down",
+              "move",
+              "chevron-up",
+              "zoom-out",
+              "zoom-in",
+              "scan",
+              "maximize-2",
+              "fold-vertical",
+              "unfold-vertical"
+            ]
+          },
+          "locale": {
+            "type": "string"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "tone": {
+            "enum": [
+              "default",
+              "danger"
+            ]
+          }
+        },
+        "required": [
+          "open",
+          "title"
+        ],
+        "type": "object"
+      },
+      "replaced": [],
+      "slots": [
+        {
+          "name": "children",
+          "required": true
+        }
+      ],
+      "source": {
+        "declarationDigest": "sha256:103d8df90ed3ac4ed587624ff68d3e0ed0e8f4ec6c57eb8dea34d5bbff62f4c7",
+        "declarationPath": "packages/components-svelte/dist/ConfirmDialog.svelte.d.ts",
+        "package": "@sentropic/design-system-svelte",
+        "propsType": "ConfirmDialogProps",
+        "version": "0.78.0"
+      },
+      "status": "complete",
+      "unresolved": [],
+      "warnings": []
+    },
+    "vue": {
+      "bindable": [],
+      "dropped": [],
+      "events": [
+        {
+          "name": "cancel"
+        },
+        {
+          "name": "confirm"
+        },
+        {
+          "name": "onCancel"
+        },
+        {
+          "name": "onConfirm"
+        }
+      ],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
+      ],
+      "props": {
+        "additionalProperties": false,
+        "properties": {
+          "busy": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          },
+          "icon": {
+            "enum": [
+              "x",
+              "settings",
+              "eye",
+              "eye-off",
+              "layers",
+              "target",
+              "close",
+              "chevron-down",
+              "chevron-right",
+              "comment",
+              "circle-dashed",
+              "link",
+              "trash",
+              "more-horizontal",
+              "history",
+              "rotate-ccw",
+              "user-plus",
+              "list-checks",
+              "loader-circle",
+              "circle-check",
+              "circle-alert",
+              "arrow-up",
+              "chevron-left",
+              "send",
+              "check",
+              "copy",
+              "upload",
+              "file",
+              "circle-chevron-down",
+              "ellipsis",
+              "search",
+              "clock",
+              "plus",
+              "list",
+              "undo-2",
+              "redo-2",
+              "save",
+              "pencil",
+              "shapes",
+              "arrow-left",
+              "arrow-right",
+              "arrow-down",
+              "move",
+              "chevron-up",
+              "zoom-out",
+              "zoom-in",
+              "scan",
+              "maximize-2",
+              "fold-vertical",
+              "unfold-vertical"
+            ]
+          },
+          "locale": {
+            "type": "string"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "tone": {
+            "enum": [
+              "danger",
+              "default"
+            ]
+          }
+        },
+        "required": [
+          "open",
+          "title"
+        ],
+        "type": "object"
+      },
+      "replaced": [],
+      "slots": [
+        {
+          "name": "default",
+          "required": true
+        }
+      ],
+      "source": {
+        "declarationDigest": "sha256:e64ea5b7a6e27cd0b87dd50678677ff0750bf8193fca07874c9968905d90ff76",
+        "declarationPath": "packages/components-vue/dist/ConfirmDialog.vue.d.ts",
+        "package": "@sentropic/design-system-vue",
+        "propsType": "ConfirmDialogProps",
+        "version": "0.70.0-next.0"
+      },
+      "status": "complete",
+      "unresolved": [],
+      "warnings": [
+        "event pair: emits \"cancel\" and prop \"onCancel\" both listed verbatim",
+        "event pair: emits \"confirm\" and prop \"onConfirm\" both listed verbatim"
+      ]
+    }
+  },
+  "producerId": "sentropic-ds"
+}

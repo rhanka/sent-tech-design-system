@@ -19,6 +19,7 @@ export type ButtonProps = {
   /** Optional leading decorative DS icon (spaced via `--st-component-button-anatomy-icon-gap`). */
   icon?: IconName;
   "aria-label"?: string;
+  "aria-disabled"?: boolean | string;
   "aria-pressed"?: boolean | string;
   class?: string;
 };
@@ -34,6 +35,7 @@ export type ButtonProps = {
       [type]="typeInput ?? 'button'"
       [disabled]="disabled ?? false"
       [attr.aria-label]="ariaLabel ?? null"
+      [attr.aria-disabled]="ariaDisabled ?? null"
       [attr.aria-pressed]="ariaPressed ?? null"
     >
       @if (icon) {
@@ -52,6 +54,7 @@ export class Button {
   @NgInput() disabled?: boolean;
   @NgInput() icon?: IconName;
   @NgInput("aria-label") ariaLabel?: string;
+  @NgInput("aria-disabled") ariaDisabled?: boolean | string;
   @NgInput("aria-pressed") ariaPressed?: boolean | string;
   @NgInput("class") classInput?: string;
 

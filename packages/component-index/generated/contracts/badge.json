@@ -1,8 +1,8 @@
 {
   "componentId": "badge",
   "contractSource": "derived",
-  "digest": "sha256:e0e7f3e19b93755ff47dbbf710b9ded0b347909dc6823bbf2f9542f4629c2890",
-  "entryDigest": "sha256:f2c23f6201a756d182676267c6cc8b60ee8824eb1a315ba74b9f6946bffe5b8f",
+  "digest": "sha256:46d70ae39945c12120b8b659b1877c4fca11b3736c111839e551d375a85b486d",
+  "entryDigest": "sha256:8c181b237f8845c6163d66f48703546f8ae27ba7ee61ab0811b336a76bd467b6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -37,7 +37,8 @@
               "success",
               "warning",
               "error",
-              "neutral"
+              "neutral",
+              "brand"
             ]
           }
         },
@@ -57,7 +58,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:76404a9e86b7ed2c357c5bbdc241be921f0fe00f52b2616a9acf6a09a6b3c678",
+        "declarationDigest": "sha256:64084de1c8c4bc83f6d26f4d64d7998eb1141b02ffd2651a360974189784ee76",
         "declarationPath": "packages/components-angular/dist/Badge.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "BadgeProps",
@@ -99,7 +100,8 @@
               "info",
               "success",
               "warning",
-              "error"
+              "error",
+              "brand"
             ]
           }
         },
@@ -108,7 +110,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a73680059c2fe3501a72d6cff5e8920cc2f10aa1505ba35b57555066f8e2ed44",
+        "declarationDigest": "sha256:833c8bab4906e0543d84dfd10bacef1f7e5895ff8888bf665a67211ab4cc9a65",
         "declarationPath": "packages/components-react/dist/Badge.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "BadgeProps",
@@ -154,7 +156,7 @@
             ]
           },
           "tone": {
-            "description": "`\"brand\"` (additive) is the marketing icon-chip tone: brand gradient\nbackground (`--st-component-badge-brandBackground`, falling back to\n`--st-semantic-gradient-accent` then `action-primary`) with inverse text;\na nested Icon follows the text colour.",
+            "description": "`\"brand\"` is the marketing icon-chip tone. It uses the theme's brand\nbadge pair or falls back to the primary action colors. A nested Icon\nfollows the text color.",
             "enum": [
               "neutral",
               "info",
@@ -174,11 +176,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:c6383a5388ea466bb5e46fea2b62fb43c2ecb1731ed61ce9bf7e8b1c2f6c9f1f",
+        "declarationDigest": "sha256:dc581bad1437bde4b3d9801a336bd38d1160dd929f087f73e0a034554277cd7f",
         "declarationPath": "packages/components-svelte/dist/Badge.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "BadgeProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -215,7 +217,8 @@
               "info",
               "success",
               "warning",
-              "error"
+              "error",
+              "brand"
             ]
           }
         },
@@ -228,7 +231,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:264e1024243cf25a4b95570cb28b1730956a1df5149e9b7832758fea685e8a0c",
+        "declarationDigest": "sha256:221cf07d9fdc14ad017b47af555add6c10247eb5ed7907a96c9dbc16444afbba",
         "declarationPath": "packages/components-vue/dist/Badge.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "BadgeProps",

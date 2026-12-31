@@ -37,7 +37,7 @@
       <span role="status">{panel.status}</span>
       {#if !panel.confirm}{@render action(panel.disclosure)}{/if}
     </div>
-    {#if panel.refusal}<div role="alert">{panel.refusal}</div>{/if}
+    {#if panel.refusal}<div class="st-diagramTools__refusal" role="alert">{panel.refusal}</div>{/if}
     <div class="st-diagramView-fields" data-empty={panel.empty}>
       {#each panel.fields as f (f.id)}
         <div data-field={f.id}>
@@ -60,3 +60,7 @@
     </div>
   </div>
 </section>
+
+<style>
+  .st-diagramTools__refusal { text-align: center; }
+</style>

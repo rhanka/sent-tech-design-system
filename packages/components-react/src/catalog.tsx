@@ -5050,17 +5050,20 @@ export type ModalProps = React.HTMLAttributes<HTMLElement> & {
   open?: boolean;
   title?: React.ReactNode;
   description?: React.ReactNode;
+  /** Set the alignment of the dialog text and footer actions. */
+  alignment?: "start" | "center";
   footer?: React.ReactNode;
   onClose?: () => void;
   closeLabel?: string;
   dismissible?: boolean;
   closeOnOutsideClick?: boolean;
   preventDismiss?: boolean;
+  keepCloseFocusable?: boolean;
   lockScroll?: boolean;
   zIndex?: number;
 };
 
-export function Modal({ open = false, title, description, footer, onClose, dismissible = true, closeOnOutsideClick = false, preventDismiss = false, lockScroll = true, zIndex, closeLabel = "Close", children, className, ...rest }: ModalProps) {
+export function Modal({ open = false, title, description, alignment, footer, onClose, dismissible = true, closeOnOutsideClick = false, preventDismiss = false, keepCloseFocusable = false, lockScroll = true, zIndex, closeLabel = "Close", children, className, ...rest }: ModalProps) {
   const dialogRef = React.useRef<HTMLElement>(null);
   const layer = React.useRef<ReturnType<typeof enterModal> | null>(null);
   const dismiss = React.useRef<() => boolean>(() => false);
@@ -5090,7 +5093,7 @@ export function Modal({ open = false, title, description, footer, onClose, dismi
       <section
         {...rest}
         ref={dialogRef}
-        className={classNames("st-modal", className)}
+        className={classNames("st-modal", alignment && `st-modal--${alignment}`, className)}
         role="dialog"
         aria-modal="true"
         aria-label={text(title) || "Modal"}
@@ -5098,7 +5101,7 @@ export function Modal({ open = false, title, description, footer, onClose, dismi
       >
         <div className="st-modal__header">
           {title ? <h2 className="st-modal__title">{title}</h2> : null}
-          {!preventDismiss && <button type="button" className="st-modal__close" onClick={requestClose} aria-label={closeLabel}>
+          {(!preventDismiss || keepCloseFocusable) && <button type="button" aria-disabled={preventDismiss || undefined} className="st-modal__close" onClick={requestClose} aria-label={closeLabel}>
             <X size={18} strokeWidth={2.25} aria-hidden="true" />
           </button>}
         </div>
@@ -6636,11 +6639,15 @@ export function Toast({ tone = "info", title, message, actions, onClose, items, 
               <h2 className="st-toast__title">{item.title}</h2>
               {item.message ? <p className="st-toast__message">{item.message}</p> : null}
             </div>
-            {item.actions ? <div className="st-toast__actions">{item.actions}</div> : null}
-            {onDismiss ? (
-              <button type="button" onClick={() => onDismiss(item.id)} aria-label={resolvedDismissLabel(item.title)}>
-                {resolvedCloseLabel}
-              </button>
+            {item.actions || onDismiss ? (
+              <div className="st-toast__actions">
+                {item.actions}
+                {onDismiss ? (
+                  <button className="st-phone-action" type="button" onClick={() => onDismiss(item.id)} aria-label={resolvedDismissLabel(item.title)}>
+                    {resolvedCloseLabel}
+                  </button>
+                ) : null}
+              </div>
             ) : null}
           </section>
         ))}
@@ -6654,8 +6661,14 @@ export function Toast({ tone = "info", title, message, actions, onClose, items, 
         <h2 className="st-toast__title">{title}</h2>
         {message ? <p className="st-toast__message">{message}</p> : children}
       </div>
-      {actions ? <div className="st-toast__actions">{actions}</div> : null}
-      {onClose ? <button type="button" onClick={onClose}>{resolvedCloseLabel}</button> : null}
+      {actions || onClose ? (
+        <div className="st-toast__actions">
+          {actions}
+          {onClose ? (
+            <button className="st-phone-action" type="button" onClick={onClose}>{resolvedCloseLabel}</button>
+          ) : null}
+        </div>
+      ) : null}
     </section>
   );
 }
