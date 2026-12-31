@@ -126,7 +126,7 @@ export interface JournalV2 {
 
 /** One immutable transition. A save only persists these bytes, never appends history. */
 export function appendChange(j: JournalV2, candidate: EditorProjectV2, version: string, actor: string,
-  action: EditorAction, affected: readonly string[], request: unknown, committedAt: number): JournalV2 {
+  action: EditorAction, affected: readonly string[], request: unknown, committedAt: number, continueUndo = false): JournalV2 {
   const before = journalHead(j, version), sequence = before.sequence + 1;
   const after = projectHead(candidate, sequence, version);
   const kind = action === "undo" || action === "redo" ? action : "gesture";
@@ -136,7 +136,7 @@ export function appendChange(j: JournalV2, candidate: EditorProjectV2, version: 
   const change: Change = { actor, action, affected, before, after, receipt, committedAt };
   return {
     schema: JOURNAL_V2, project: candidate, legacy: j.legacy, audit: [...j.audit, change],
-    undo: kind === "undo" ? j.undo.slice(0, -1) : [...j.undo, j.project].slice(-EDITOR_HISTORY_LIMIT),
+    undo: kind === "undo" ? j.undo.slice(0, -1) : continueUndo ? j.undo : [...j.undo, j.project].slice(-EDITOR_HISTORY_LIMIT),
     redo: kind === "undo" ? [...j.redo, j.project] : kind === "redo" ? j.redo.slice(0, -1) : [],
   };
 }

@@ -486,6 +486,39 @@ async function reconnectOutline(page, _width, shot) {
   await page.mouse.up();
 }
 
+async function arrowUndo(page) {
+  await page.locator(stage + " [data-link][tabindex]").first().press("Enter");
+  const grip = page.locator('[data-handle][data-kind="name"]');
+  const project = () => page.evaluate(() => editorTest.state.controller.snapshot().project);
+  const before = await project();
+  for (const key of ["ArrowRight", "ArrowRight", "ArrowUp", "ArrowRight"]) await grip.press(key);
+  const moved = await project();
+  assert.notDeepEqual(moved, before);
+  await page.press(stage, "Control+z");
+  assert.deepEqual(await project(), before, "one undo restores the start of the arrow series");
+  await page.press(stage, "Control+Shift+z");
+  assert.deepEqual(await project(), moved);
+  await grip.press("ArrowRight");
+  const first = await project();
+  await page.waitForTimeout(580);
+  await grip.press("ArrowRight");
+  await page.press(stage, "Control+z");
+  assert.deepEqual(await project(), first, "releasing the key ends a series after the pause");
+  await grip.press("ArrowRight");
+  const second = await project();
+  await grip.press("a");
+  await grip.press("ArrowLeft");
+  assert.notDeepEqual(await project(), second, "the press after another key changes the label");
+  await page.press(stage, "Control+z");
+  assert.deepEqual(await project(), second, "another key ends a series");
+  await grip.press("ArrowRight");
+  const third = await project();
+  await page.locator(action("undo")).focus();
+  await grip.press("ArrowLeft");
+  await page.press(stage, "Control+z");
+  assert.deepEqual(await project(), third, "blur ends a series");
+}
+
 async function clickReconnect(page, width) {
   const link = page.locator(`${stage} [data-link][tabindex]`).first();
   await link.press("Enter");
@@ -685,7 +718,19 @@ export async function editorGestureParity(hosts, out, widths = [1440, 390]) {
   const themes = process.env.EDITOR_THEME ? [process.env.EDITOR_THEME] : ["light", "dark"];
   const notations = process.env.EDITOR_NOTATION ? process.env.EDITOR_NOTATION.split(",") : ["atlas", "simple", "archimate", "bpmn"];
   if (captures) mkdirSync(captures, { recursive: true });
-  let browser;
+  let browser, lowSince, memoryError;
+  const memoryGuard = process.platform === "linux" && setInterval(() => {
+    const available = Number(readFileSync("/proc/meminfo", "utf8").match(/^MemAvailable:\s+(\d+)/m)?.[1]);
+    if (available >= 11_500 * 1024) {
+      lowSince = undefined;
+      return;
+    }
+    lowSince ??= Date.now();
+    if (!memoryError && Date.now() - lowSince >= 60_000) {
+      memoryError = Error("Available memory stayed below 11,500 MiB for one minute");
+      void browser?.close();
+    }
+  }, 1000);
   try {
     browser = await chromium.launch({ executablePath: process.env.CHROME, args: ["--renderer-process-limit=2"] });
     for (const width of widths) for (const lang of languages) for (const theme of themes) {
@@ -693,10 +738,7 @@ export async function editorGestureParity(hosts, out, widths = [1440, 390]) {
         const kind = notation === "simple" ? "atlas" : notation === "archimate" ? "archimate-links" : notation;
         let reference;
         for (const host of hosts) {
-          if (process.platform === "linux") {
-            const available = Number(readFileSync("/proc/meminfo", "utf8").match(/^MemAvailable:\s+(\d+)/m)?.[1]);
-            if (available * 1024 < 12_000_000_000) throw Error("Available memory below 12 GB");
-          }
+          if (memoryError) throw memoryError;
           const page = await browser.newPage({ hasTouch: width < 600, viewport: { width, height: width < 600 ? 844 : 900 } });
           page.setDefaultTimeout(6000);
           const errors = [];
@@ -721,7 +763,7 @@ export async function editorGestureParity(hosts, out, widths = [1440, 390]) {
             };
             const review = { "two-fingers": twoFingersOnLink, "inline-name": inlineNameBeforeLeaving,
               "click-reconnect": clickReconnect, "drag-camera": dragWhileCameraChanges,
-              "inline-link-width": inlineLinkWidth, "reconnect-outline": reconnectOutline };
+              "inline-link-width": inlineLinkWidth, "reconnect-outline": reconnectOutline, "arrow-undo": arrowUndo };
             const check = review[process.env.EDITOR_GESTURE_CASE];
             let frames = [];
             if (check) await check(page, width, shot);
@@ -732,6 +774,7 @@ export async function editorGestureParity(hosts, out, widths = [1440, 390]) {
             assert.deepEqual(errors, []);
             console.log(host, notation, width, lang, theme, frames.length, "gesture states");
           } catch (error) {
+            if (memoryError) throw memoryError;
             console.error(host, notation, width, lang, theme, errors, await page.locator("body").innerText().then(t => t.slice(0, 600)));
             await page.screenshot({ path: resolve(out, host + "-gesture-failure.png"), fullPage: true });
             throw error;
@@ -740,6 +783,7 @@ export async function editorGestureParity(hosts, out, widths = [1440, 390]) {
       }
     }
   } finally {
+    if (memoryGuard) clearInterval(memoryGuard);
     await browser?.close();
     server.close();
   }

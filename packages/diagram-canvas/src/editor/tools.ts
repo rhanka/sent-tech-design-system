@@ -185,6 +185,8 @@ export class EditorTools {
   private cancelNotice: (() => void) | undefined;
   private editingName: OccurrenceRef | undefined;
   private handleDrag: HandleDrag | undefined;
+  private nudging: { id: string; sequence: number } | undefined;
+  private cancelNudgeTimeout: (() => void) | undefined;
   private reconnecting: EndHandle | undefined;
   private nameField: InlineNameField | undefined;
   private ignoreClick = false;
@@ -200,6 +202,10 @@ export class EditorTools {
     this.durable = this.snapshot = editor.snapshot();
     this.source = sourceForView(this.snapshot.project, this.viewId);
     this.viewport = viewport;
+    const stage = bridge.stage as EditorSurface & Partial<HTMLElement>;
+    stage.addEventListener?.("keydown", this.interruptNudge);
+    stage.addEventListener?.("keyup", this.releaseNudge);
+    stage.addEventListener?.("focusout", this.blurNudge);
     this.pointers = new PointerInput(bridge.stage, editor, {
       tap: target => this.tap(target),
       zoom: bridge.zoom, parts: () => this.parts, connect: () => this.mode === "connect" && !this.ends.length ? this.type : "",
@@ -290,6 +296,11 @@ export class EditorTools {
   }
 
   dispose(reason: EditorExitReason) {
+    const stage = this.bridge.stage as EditorSurface & Partial<HTMLElement>;
+    stage.removeEventListener?.("keydown", this.interruptNudge);
+    stage.removeEventListener?.("keyup", this.releaseNudge);
+    stage.removeEventListener?.("focusout", this.blurNudge);
+    this.endNudge();
     this.pointers.reset();
     this.closeName(false);
     this.resetHandles();
@@ -612,6 +623,38 @@ export class EditorTools {
     if (focus) this.focus = selector("data-handle", focus);
   }
 
+  private endNudge() {
+    this.cancelNudgeTimeout?.();
+    this.cancelNudgeTimeout = this.nudging = undefined;
+  }
+
+  private releaseNudge = (event: KeyboardEvent) => {
+    if (!this.nudging || !directions.includes(event.key as Direction)) return;
+    this.cancelNudgeTimeout?.();
+    const timer = setTimeout(() => this.endNudge(), 500);
+    this.cancelNudgeTimeout = () => clearTimeout(timer);
+  };
+
+  private interruptNudge = (event: KeyboardEvent) => {
+    if (!directions.includes(event.key as Direction)) this.endNudge();
+  };
+
+  private blurNudge = (event: FocusEvent) => {
+    if (this.nudging && keyOf(event.target as Target, "data-handle") === this.nudging.id) this.endNudge();
+  };
+
+  private nudgeHandle(gesture: GestureHandle, point: Point) {
+    if (this.nudging?.id !== gesture.id) this.endNudge();
+    this.cancelNudgeTimeout?.();
+    this.cancelNudgeTimeout = undefined;
+    const before = this.nudging?.id === gesture.id ? this.nudging.sequence : undefined;
+    const next = gesture.kind === "segment" ? gesture.occurrence + ":bend:" + gesture.index : gesture.id;
+    const decision = this.editor.perform(this.actionFor(gesture, point), before);
+    this.gestureResult(decision, false);
+    if (decision.status === "accepted") this.nudging = { id: next, sequence: decision.receipt.sequence };
+    this.focus = selector("data-handle", next);
+  }
+
   private resetHandles(release = true) {
     const drag = this.handleDrag;
     this.handleDrag = this.reconnecting = undefined;
@@ -778,6 +821,7 @@ export class EditorTools {
   }
 
   activate(target: Target, mods: { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }, key?: string) {
+    if (!key || key === "DoubleClick") this.endNudge();
     if (target.closest("[data-inline-name]")) return false;
     if (this.confirming || this.saving) {
       if (key === "Escape") this.shortcut(key, mods);
@@ -831,8 +875,7 @@ export class EditorTools {
         const distance = 8 / (this.viewport?.transform.zoom ?? 1);
         const x = key === "ArrowLeft" ? -distance : key === "ArrowRight" ? distance : 0;
         const y = key === "ArrowUp" ? -distance : key === "ArrowDown" ? distance : 0;
-        this.commitHandle(this.actionFor(gesture, { x: gesture.at.x + x, y: gesture.at.y + y }),
-          gesture.kind === "segment" ? gesture.occurrence + ":bend:" + gesture.index : gesture.id);
+        this.nudgeHandle(gesture, { x: gesture.at.x + x, y: gesture.at.y + y });
         return true;
       }
       if (!key || key === " " || key === "Enter" || key === "Delete" || key === "Backspace") return true;

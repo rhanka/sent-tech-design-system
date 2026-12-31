@@ -213,7 +213,7 @@ export class ViewController {
   }
 
   private commit(action: EditorAction, request: unknown,
-    run: () => { project: EditorProjectV2; affected: readonly string[] }): EditorDecision {
+    run: () => { project: EditorProjectV2; affected: readonly string[] }, previousNudge?: number): EditorDecision {
     let claimed: readonly string[] | undefined;
     try {
       this.guard(action);
@@ -237,7 +237,8 @@ export class ViewController {
         this.guard(action);
       }
       this.journal = appendChange(this.journal, project, this.input.pack.version, this.binding.actor,
-        action, [...new Set(affected)], request, time);
+        action, [...new Set(affected)], request, time,
+        previousNudge === this.head.sequence && this.journal.undo.length > 0);
       if (action === "fold" || action === "undo" || action === "redo") {
         this.transient = this.transientSummary = undefined;
       }
@@ -285,7 +286,7 @@ export class ViewController {
       .map(o => ({ ...o, reasons: o.reasons.map(this.localize) }));
   }
 
-  perform(action: ViewAction): EditorDecision {
+  perform(action: ViewAction, previousNudge?: number): EditorDecision {
     return this.commit(permission(action), action, () => {
       if (this.project.bpmnViews && !["route", "rename", "move", "move-label", "reconnect"].includes(action.kind)) refuse("unsupported");
       const result = execute(this.project, this.viewId, this.input.pack, this.binding.actor, this.head.sequence + 1, action,
@@ -298,7 +299,7 @@ export class ViewController {
       }
       if (action.kind === "set-layout" || action.kind === "set-notation") this.drawProject(result.project);
       return result;
-    });
+    }, previousNudge);
   }
 
   reconnectTargets(id: OccurrenceRef, role: "source" | "target") {
