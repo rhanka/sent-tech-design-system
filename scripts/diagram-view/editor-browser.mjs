@@ -364,9 +364,19 @@ async function twoFingersOnLink(page) {
   const link = surface.locator("[data-link][tabindex]").first();
   await link.press("Enter");
   const grip = surface.locator('[data-handle][data-kind="name"]');
-  const { x, y, width, height } = await grip.boundingBox();
-  const first = { x: x + width / 2, y: y + height / 2, id: 1 };
-  const second = { x: first.x + 45, y: first.y + 55, id: 2 };
+  await grip.waitFor();
+  await idle(page);
+  const first = await grip.evaluate(handle => {
+    const { x, y, width, height } = handle.getBoundingClientRect();
+    const css = getComputedStyle(handle);
+    return { x: x + width / 2 + (parseFloat(css.getPropertyValue("--st-link-handle-x")) || 0),
+      y: y + height / 2 + (parseFloat(css.getPropertyValue("--st-link-handle-y")) || 0), id: 1 };
+  });
+  const drawing = await surface.boundingBox();
+  // Keep the second finger on the scroll surface when the pill is near
+  // its bottom edge, as it is on the phone-sized Atlas drawing.
+  const vertical = first.y + 65 < drawing.y + drawing.height ? 1 : -1;
+  const second = { x: first.x + 45, y: first.y + 55 * vertical, id: 2 };
   const snapshot = () => page.evaluate(() => editorTest.state.controller.snapshot());
   const camera = () => surface.evaluate(el => ({
     width: el.querySelector("svg").getBoundingClientRect().width, x: el.scrollLeft, y: el.scrollTop,
@@ -375,7 +385,7 @@ async function twoFingersOnLink(page) {
   const initial = await camera();
   const session = await page.context().newCDPSession(page);
   const send = (type, touchPoints) => session.send("Input.dispatchTouchEvent", { type, touchPoints });
-  const moved = { ...first, y: first.y + 8 };
+  const moved = { ...first, y: first.y + 8 * vertical };
   try {
     await send("touchStart", [first]);
     await send("touchMove", [moved]);
@@ -405,6 +415,7 @@ async function inlineNameBeforeLeaving(page) {
     if (!await handle.count()) await link.press("Enter");
     await handle.press("F2");
     await name.fill(value);
+    await idle(page);
     assert(await name.evaluate(el => el === document.activeElement));
   };
   const before = await snapshot();
@@ -725,6 +736,7 @@ async function clickReconnect(page, width) {
   await clickGrip();
   await target.and(page.locator('[data-reconnect-target="allowed"]')).waitFor();
   await page.press(stage, "Escape");
+  await idle(page);
   assert.equal(await page.locator("[data-reconnect-target]").count(), 0);
   assert.deepEqual(await snapshot(), before);
 
@@ -744,6 +756,7 @@ async function clickReconnect(page, width) {
   assert.deepEqual(reset.project, before.project);
   await grip.press("Enter");
   await target.press("Enter");
+  await idle(page);
   assert.equal((await snapshot()).sequence, reset.sequence + 1);
   assert.equal(await page.locator("[data-reconnect-target]").count(), 0);
 }
