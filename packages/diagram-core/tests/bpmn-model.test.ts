@@ -162,7 +162,7 @@ describe("BPMN editable relation declarations", () => {
       commands: [{
         kind: "update-relation",
         relation: flow.id,
-        endpoints: ends("entity:start", "entity:task"),
+        endpoints: rel("flow", profile, "SequenceFlow", ends("entity:start", "entity:task")).endpoints,
       }],
     }, options);
     expect(movedSource.status).toBe("rejected");
