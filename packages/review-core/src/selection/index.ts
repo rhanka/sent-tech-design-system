@@ -17,7 +17,7 @@ export {
   stringify,
 } from "./dom.js";
 
-export { geometrySource, locate, tableIndex } from "./geometry.js";
+export { geometrySource, locate, refreshedNear, tableIndex } from "./geometry.js";
 export type {
   CommentLayerFrameSource,
   FrameSourceGeometry,
