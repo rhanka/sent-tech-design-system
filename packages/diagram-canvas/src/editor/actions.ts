@@ -81,6 +81,21 @@ function matchingOccurrences(drawing: ViewDocument, target: EditorRelationEnd["t
     ...Object.values(drawing.portOccurrences).filter(o => o.port === target).map(o => o.id)];
 }
 
+function trimOldEnd(points: readonly Point[], box: Geometry | undefined, side: LinkEnd, bpmn: boolean) {
+  if (!box || !points.length) return points;
+  const path = side === "source" ? points : [...points].reverse();
+  const first = bpmn ? 1 : 0;
+  const last = bpmn ? path.length - 1 : path.length;
+  let i = first;
+  for (; i < last; i++) {
+    const { x, y } = path[i]!;
+    if (x < box.x || x > box.x + box.width || y < box.y || y > box.y + box.height) break;
+  }
+  if (i === first) return points;
+  const remaining = [...path.slice(0, first), ...path.slice(i)];
+  return side === "source" ? remaining : remaining.reverse();
+}
+
 export function reconnectTargets(pack: EditorPack, ctx: EditorPackContext, id: OccurrenceRef, side: LinkEnd) {
   const view = ctx.views[ctx.activeViewId]!;
   const edge = view.relationOccurrences[id];
@@ -268,7 +283,10 @@ export function execute(p: EditorProjectV2, viewId: ViewRef, pack: EditorPack, a
           if (possible.length !== 1) refuse("reconnect-other-view");
           const occurrence = possible[0]!;
           const box = drawing.entityOccurrences[occurrence]?.geometry;
-          const waypoints = item.waypoints;
+          const oldOwner = drawing.portOccurrences[previousEnd.occurrence]?.ownerOccurrence ?? previousEnd.occurrence;
+          const oldBox = profile !== "bpmn@3" && selected ? boxes?.get(oldOwner) ?? drawing.entityOccurrences[oldOwner]?.geometry
+            : drawing.entityOccurrences[oldOwner]?.geometry;
+          const waypoints = item.waypoints && trimOldEnd(item.waypoints, oldBox, a.role, profile === "bpmn@3");
           const dock = box && waypoints && waypoints.length >= 2 && profile === "bpmn@3" ? (() => {
             const point = selected && a.point || { x: box.x + box.width / 2, y: box.y + box.height / 2 };
             const x = Math.max(box.x, Math.min(box.x + box.width, point.x));
@@ -280,7 +298,7 @@ export function execute(p: EditorProjectV2, viewId: ViewRef, pack: EditorPack, a
           })() : undefined;
           occurrences[item.id] = { ...item,
             endpoints: item.endpoints.map(endpoint => endpoint === previousEnd ? { role: endpoint.role, occurrence } : endpoint),
-            ...(dock && { waypoints: dock }) };
+            ...(waypoints && { waypoints: dock ?? waypoints }) };
           affected.push(item.id, previousEnd.occurrence);
           changed = true;
         }

@@ -14,6 +14,7 @@ export type GestureHandle = {
   pathIndex?: number;
   points?: readonly Point[];
   segment?: readonly [Point, Point];
+  automatic?: boolean;
 };
 
 export const centre = (box: Rect): Point => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
@@ -30,7 +31,8 @@ export function linkHandles(id: OccurrenceRef, link: Link, points: readonly Poin
   };
   if (canReconnect) add("source", path[0]!);
   if (canMove) {
-    const bends = points ?? path.slice(1, -1);
+    const automatic = !points?.length;
+    const bends = automatic ? path.slice(1, -1) : points!;
     let index = 0;
     const ordered: { handle: GestureHandle; distance: number }[] = [];
     let travelled = 0;
@@ -38,14 +40,14 @@ export function linkHandles(id: OccurrenceRef, link: Link, points: readonly Poin
       const a = path[i - 1]!, b = path[i]!;
       const length = Math.hypot(b.x - a.x, b.y - a.y);
       if (length) {
-        add("segment", midpoint(a, b), { index, pathIndex: i, points: bends, segment: [a, b] }, i - 1);
+        add("segment", midpoint(a, b), { index: automatic ? 0 : index, pathIndex: i, points: bends, segment: [a, b], automatic }, i - 1);
         ordered.push({ handle: handles.at(-1)!, distance: travelled + length / 2 });
       }
       travelled += length;
       const bend = bends[index];
-      const mapped = points && link.bendIndices ? link.bendIndices[i] === index : bend && distance(b, bend) < 0.01;
+      const mapped = !automatic && link.bendIndices ? link.bendIndices[i] === index : bend && distance(b, bend) < 0.01;
       if (bend && mapped) {
-        add("bend", b, { index, pathIndex: i, points: bends });
+        add("bend", b, { index, pathIndex: i, points: bends, automatic });
         ordered.push({ handle: handles.at(-1)!, distance: travelled });
         index++;
       }
@@ -53,7 +55,7 @@ export function linkHandles(id: OccurrenceRef, link: Link, points: readonly Poin
     // Authored waypoints can survive collinear simplification of the painted route.
     for (; index < bends.length; index++) {
       const at = bends[index]!;
-      add("bend", at, { index, points: bends });
+      add("bend", at, { index, points: bends, automatic });
       ordered.push({ handle: handles.at(-1)!, distance: alongPath(path, at) });
     }
     if (link.label) {
@@ -135,8 +137,11 @@ export function nearestHandle(handles: readonly GestureHandle[], at: Point, scre
 
 export function bendAction(handle: GestureHandle, at: Point, remove: boolean, tolerance: number | undefined, bpmn: boolean): ViewAction {
   const { occurrence: id, index, link } = handle;
-  const bends = [...handle.points!];
+  const bends = handle.automatic ? [] : [...handle.points!];
   const first = link!.points[0]!, last = link!.points.at(-1)!;
+  if (handle.automatic) {
+    return { kind: "route", id, points: bpmn ? [first, ...remove ? [] : [at], last] : remove ? [] : [at] };
+  }
   if (handle.kind === "bend") {
     const displayed = (i: number) => i < 0 ? undefined : link!.points[link!.bendIndices?.indexOf(i) ?? -1] ?? bends[i];
     const a = displayed(index! - 1) ?? first, b = displayed(index! + 1) ?? last;

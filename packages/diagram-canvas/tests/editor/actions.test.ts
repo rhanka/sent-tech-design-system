@@ -79,6 +79,7 @@ describe("DiagramView pack actions", () => {
       .toMatchObject({ status: "refused", reason: { message: expect.stringMatching(/[éèà]|sortie/u) } });
     expect(session.snapshot()).toEqual(beforeRefusal);
     edit({ kind: "reconnect", id, role: "source", to: grandchildOcc });
+    expect(edge().waypoints).toEqual([]);
     expect(edge().endpoints[0]!.occurrence).toBe(grandchildOcc);
     expect(edge().endpoints[1]!.occurrence).toBe(input);
     expect(edge().relation).toBe(original.project.views[viewId]!.relationOccurrences[id]!.relation);
@@ -91,6 +92,20 @@ describe("DiagramView pack actions", () => {
     expect(edge().labelBounds).toEqual({ ...bounds, x: bounds.x + 10 });
     edit({ kind: "rename", id, name: "Review\nrequest" });
     expect(session.snapshot().project.document.relations[edge().relation]!.attributes.label).toEqual(text("Review\nrequest"));
+  });
+
+  it("drops only the bends inside the old endpoint when reconnecting", async () => {
+    const { project, viewId, output, input, grandchildOcc } = atlasDrawing();
+    const session = await setup(project).open();
+    expect(session.perform({ kind: "connect", type: "link", ends: [output, input] }).status).toBe("accepted");
+    const id = occurrenceRef("edit-1");
+    const view = project.views[viewId]!;
+    const old = view.entityOccurrences[view.portOccurrences[output]!.ownerOccurrence]!.geometry;
+    const atOldEnd = { x: old.x + old.width - 1, y: old.y + old.height / 2 };
+    const authored = { x: old.x + old.width + 120, y: old.y + old.height + 120 };
+    expect(session.perform({ kind: "route", id, points: [atOldEnd, authored] }).status).toBe("accepted");
+    expect(session.perform({ kind: "reconnect", id, role: "source", to: grandchildOcc }).status).toBe("accepted");
+    expect(session.snapshot().project.views[viewId]!.relationOccurrences[id]!.waypoints).toEqual([authored]);
   });
 
   it("refuses an association if the pack omits the member row", async () => {

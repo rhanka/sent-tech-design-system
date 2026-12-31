@@ -58,4 +58,10 @@ describe("selected link controls", () => {
       points: [{ x: 24, y: 10 }, { x: 20, y: 100 }],
     });
   });
+
+  it("persists only the bend added to an automatic route", () => {
+    const segment = handles.find(h => h.kind === "segment" && h.at.y === 50)!;
+    const added = { x: 55, y: 50 };
+    expect(bendAction(segment, added, false, undefined, false)).toMatchObject({ points: [added] });
+  });
 });

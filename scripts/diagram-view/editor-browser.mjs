@@ -246,6 +246,10 @@ async function linkGestures(page, shot, width, lang, notation) {
     await capture("reconnect-allowed");
   });
   assert.equal(await sequence(), initial + 4, "reconnection is one edit");
+  const afterReconnect = await snapshot();
+  const activeViewId = await page.evaluate(() => editorTest.props.editing.binding.activeViewId);
+  const edge = afterReconnect.project.views[activeViewId].relationOccurrences[drawingId];
+  if (notation === "atlas") assert.equal(edge.waypoints?.length ?? 0, 0, "reconnection preserves automatic routing");
   await handles(role).press("Enter");
   const refused = page.locator(`${stage} [data-reconnect-target="refused"]`).first();
   const beforeRefusal = await snapshot();
