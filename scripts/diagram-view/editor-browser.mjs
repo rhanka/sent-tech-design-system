@@ -351,6 +351,31 @@ async function captureLinkShapes(page, base, width, shot, notation) {
   const others = page.locator(stage + ' [data-link][tabindex]:not([data-chosen-link="true"])');
   const otherId = (await others.evaluateAll(links => links.map(link => link.dataset.link)))
     .find(id => notation === "bpmn" || id !== "occurrence:publisher-archive");
+  const pair = [await selected.getAttribute("data-link"), otherId];
+  for (const id of pair) {
+    const onLine = await page.locator(`[data-label="${id}"]`).evaluate((label, id) => {
+      const rect = label.querySelector("rect");
+      const box = rect.getBBox();
+      const p = new DOMPoint(box.x + box.width / 2, box.y + box.height / 2).matrixTransform(label.getScreenCTM());
+      const shaft = label.ownerSVGElement.querySelector(`[data-link="${id}"] [data-link-hit]`);
+      const points = Array.from(shaft.points, q => new DOMPoint(q.x, q.y).matrixTransform(shaft.getScreenCTM()));
+      return points.slice(1).some((b, i) => {
+        const a = points[i], dx = b.x - a.x, dy = b.y - a.y;
+        const t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy);
+        return t >= 0 && t <= 1 && Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy) < 1;
+      });
+    }, id);
+    assert(onLine, "the automatic label sits on its own connector: " + id);
+  }
+  const [firstLabel, secondLabel] = await Promise.all(pair.map(id =>
+    page.locator(`[data-label="${id}"] > rect`).boundingBox()));
+  const overlapX = Math.min(firstLabel.x + firstLabel.width, secondLabel.x + secondLabel.width) - Math.max(firstLabel.x, secondLabel.x);
+  const overlapY = Math.min(firstLabel.y + firstLabel.height, secondLabel.y + secondLabel.height) - Math.max(firstLabel.y, secondLabel.y);
+  assert(overlapX <= 2 || overlapY <= 2, `close-link labels overlap by ${overlapX} × ${overlapY} pixels`);
+  if (notation === "atlas") {
+    const title = await page.locator(`${card("occurrence:library")} [data-slot="title"]`).boundingBox();
+    assert(firstLabel.x >= title.x + title.width - 1, "selection leaves the Library title readable");
+  }
   await shot("close-links-selected");
   const otherName = page.locator(stage + ' [data-label="' + otherId + '"]');
   if (width < 600) await otherName.tap();

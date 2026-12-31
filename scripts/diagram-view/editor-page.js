@@ -28,8 +28,7 @@ function workflowProject(fr, kind) {
         <i:waypoint x="130" y="122"/><i:waypoint x="${review}" y="122"/>
       </d:BPMNEdge>
       ${close ? `<d:BPMNEdge id="edge-copy" bpmnElement="copy">
-        <i:waypoint x="130" y="143"/><i:waypoint x="250" y="143"/>
-        <d:BPMNLabel><c:Bounds x="185" y="152" width="42" height="21"/></d:BPMNLabel>
+        <i:waypoint x="130" y="146"/><i:waypoint x="250" y="146"/>
       </d:BPMNEdge>` : ""}
     </d:BPMNPlane></d:BPMNDiagram>
   </m:definitions>`;
@@ -53,11 +52,11 @@ export function input(kind, lang, fixture, storage) {
       const edge = view.relationOccurrences["occurrence:library-publisher"];
       const id = "relation:catalogue";
       edge.waypoints = [{ x: 530, y: 209 }];
-      edge.labelBounds = { x: 533, y: -108, width: 72, height: 48 };
+      const desk = view.entityOccurrences["occurrence:desk"].geometry;
+      desk.height = 380;
       project.document.relations[id] = { ...relation, id, attributes: { label: { kind: "text", value: "Copy" } } };
       view.relationOccurrences["occurrence:catalogue"] = { ...edge, id: "occurrence:catalogue", relation: id,
-        waypoints: [{ x: 444, y: 242 }, { x: 550, y: 242 }],
-        labelBounds: { x: 533, y: 265, width: 72, height: 48 } };
+        waypoints: [{ x: 444, y: 328 }, { x: 550, y: 328 }] };
     }
   }
   if (kind === "archimate-links") {

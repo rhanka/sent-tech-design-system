@@ -578,19 +578,25 @@ export function routeLinks(input: LinkInput): LinkOutput {
   // every seat there crosses another link. Card clearance takes precedence.
   if (!input.onConnector) return { routes, repaired, arrows };
   const hitsBody = (box: Rect) => bodies.some(body => overlaps(body, box, 5));
+  const coveredArea = (box: Rect) => bodies.reduce((area, body) =>
+    area + Math.max(0, Math.min(box.x + box.width, body.x + body.width) - Math.max(box.x, body.x)) *
+      Math.max(0, Math.min(box.y + box.height, body.y + body.height) - Math.max(box.y, body.y)), 0);
   for (const [id, route] of routes) {
     if (!route.label || fixedLabels?.has(id) || !hitsBody(route.label.box)) continue;
     const link = byId.get(id)!;
     const size = route.label.box;
     let best: { points: readonly Vec[]; box: Rect; cost: number } | undefined;
-    const search = (points: readonly Vec[], routeCost: number) => {
+    const search = (points: readonly Vec[], routeCost: number, overlapLimit?: number) => {
       for (let i = 1; i < points.length; i++) {
         const a = points[i - 1]!, b = points[i]!;
         const cuts = boundariesOf(id, size, a, b, false);
         for (const t of cuts.slice(1).map((end, j) => (cuts[j]! + end) / 2)) {
           const box = { ...size, x: a.x + (b.x - a.x) * t - size.width / 2, y: a.y + (b.y - a.y) * t - size.height / 2 };
-          if (hitsBody(box)) continue;
-          const cost = routeCost + fault(id, box, false) + Math.abs(t - 0.5);
+          if (overlapLimit === undefined && hitsBody(box)) continue;
+          const collision = fault(id, box, false);
+          if (!Number.isFinite(collision)) continue;
+          const cost = overlapLimit === undefined ? routeCost + collision + Math.abs(t - 0.5) : coveredArea(box);
+          if (overlapLimit !== undefined && cost >= overlapLimit) continue;
           if (Number.isFinite(cost) && (!best || cost < best.cost)) best = { points, box, cost };
         }
       }
@@ -603,6 +609,9 @@ export function routeLinks(input: LinkInput): LinkOutput {
         search(points, price(link, points));
       }
     }
+    // When a fixed span is shorter than the pill, use the position that
+    // covers the smallest part of the cards while keeping the name on it.
+    if (!best) search(route.points, 0, coveredArea(size));
     if (!best) continue;
     routes.set(id, { points: best.points, label: { ...route.label, box: best.box } });
     if (best.points !== route.points) {
