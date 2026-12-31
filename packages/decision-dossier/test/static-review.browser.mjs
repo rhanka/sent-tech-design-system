@@ -204,7 +204,7 @@ test('drops a question choice when its wording or options change in the same rou
     const firstYaml = await page.locator('.st-decisionDossier__yaml').textContent()
     assert(!firstYaml.includes('option: soir'), firstYaml)
     for (const expected of [
-      'option: null', 'option: regle',
+      'option: ""', 'option: regle',
       'Arroser sans soleil direct.', 'Relire la graduation.', 'Garder la même référence.',
     ]) assert(firstYaml.includes(expected), expected)
 
