@@ -46579,104 +46579,125 @@ function zL(e, t) {
 		e.push(`<div class="dossier-drawing-island">${re(a())}</div>`);
 	});
 }
+Bd();
 function BL(e, t) {
 	e.component((e) => {
 		let { dossier: n, locale: r, readOnly: i = !1, figures: a } = t, o = de(() => r === "fr");
 		V("dossier-figures", () => a);
-		let s = { DrawingIsland: zL }, c = { diagram: zL }, l = gL(), u = (e, t) => e && typeof e == "object" && Object.hasOwn(e, t) ? e[t] : void 0;
-		function d(e) {
+		let s = { DrawingIsland: zL }, c = { diagram: zL }, l = gL(), u = (e, t) => e && typeof e == "object" && Object.hasOwn(e, t) ? e[t] : void 0, d = de(() => Object.fromEntries(n.questions.map((e) => [e.id, si(JSON.stringify([
+			e.question,
+			e.shortTitle,
+			e.body,
+			e.recommendation,
+			e.recommendedOptionId,
+			e.options.map((e) => [
+				e.id,
+				e.label,
+				e.body,
+				e.consequence
+			])
+		]))])));
+		function f(e) {
+			if (e === null) return {
+				ok: !0,
+				locked: !1
+			};
 			if (typeof e != "string") return {
-				ok: e === null,
-				locked: !1,
-				data: void 0
+				ok: !1,
+				locked: !1
 			};
 			try {
 				let t = JSON.parse(e);
-				return !t || typeof t != "object" ? {
-					ok: !1,
-					locked: !1,
-					data: void 0
-				} : t.version === 1 ? {
+				if (t && typeof t == "object") return t.version === 1 ? {
 					ok: !0,
 					locked: !1,
 					data: t
 				} : {
 					ok: !1,
-					locked: typeof t.version == "number" && t.version > 1,
-					data: void 0
+					locked: typeof t.version == "number" && t.version > 1
 				};
-			} catch {
-				return {
-					ok: !1,
-					locked: !1,
-					data: void 0
-				};
-			}
+			} catch {}
+			return {
+				ok: !1,
+				locked: !1
+			};
 		}
-		function f(e) {
-			let t = {}, r = {};
-			for (let i of n.questions) {
-				let n = u(e?.choices, i.id);
-				t[i.id] = i.options.some((e) => e.id === n) ? n : null;
-				let a = u(e?.comments, i.id);
-				r[i.id] = typeof a == "string" ? a : "";
+		function m(e, t) {
+			let r = {}, i = {};
+			for (let a of n.questions) {
+				let n = u(e?.choices, a.id), o = (!t || u(e?.digests, a.id) === d()[a.id]) && a.options.some((e) => e.id === n);
+				r[a.id] = o ? n : null;
+				let s = u(e?.comments, a.id);
+				i[a.id] = typeof s == "string" ? s : "";
 			}
-			let i = u(e, "generalComment");
-			return JSON.stringify({
-				choices: t,
-				comments: r,
-				generalComment: typeof i == "string" ? i : ""
-			});
+			let a = u(e, "generalComment");
+			return {
+				choices: r,
+				comments: i,
+				generalComment: typeof a == "string" ? a : ""
+			};
 		}
-		function m() {
+		function h() {
 			let e = document.getElementById("dossier");
-			if (!e) return f(void 0);
-			let t = {}, r = {};
-			for (let i of n.questions) {
-				let n = e.querySelector(`[data-dossier-question="${CSS.escape(i.id)}"] input[type=radio]:checked`);
-				t[i.id] = n && i.options.some((e) => e.id === n.value) ? n.value : null;
-				let a = e.querySelector(`[data-dossier-comment="${CSS.escape(i.id)}"] textarea`);
-				r[i.id] = a?.value ?? "";
-			}
-			let i = e.querySelector("[data-dossier-comment=\"\"] textarea")?.value ?? "";
-			return JSON.stringify({
+			if (!e) return m(void 0, !1);
+			let t = Object.fromEntries(Array.from(e.querySelectorAll("[data-dossier-question]"), (e) => [e.dataset.dossierQuestion, e.querySelector("input[type=radio]:checked")?.value ?? null])), n = new Map(Array.from(e.querySelectorAll("[data-dossier-comment]"), (e) => [e.dataset.dossierComment, e.querySelector("textarea")?.value ?? ""]));
+			return m({
 				choices: t,
-				comments: r,
-				generalComment: i
-			});
+				comments: Object.fromEntries(n),
+				generalComment: n.get("") ?? ""
+			}, !1);
 		}
-		let h, g, _ = !1, v = !1;
-		function y(e) {
-			if (i || !_) return;
-			let t = h ?? f(void 0);
-			(v ? m() : g ?? t) !== t && (e.preventDefault(), e.returnValue = "");
+		function g(e, t, r) {
+			let i = {}, a = {};
+			for (let { id: o } of n.questions) {
+				let n = r.choices[o] === t.choices[o] ? e.choices[o] : r.choices[o];
+				n !== null && (i[o] = n), a[o] = r.comments[o] === t.comments[o] ? e.comments[o] : r.comments[o];
+			}
+			return {
+				choices: i,
+				comments: a,
+				generalComment: r.generalComment === t.generalComment ? e.generalComment : r.generalComment
+			};
 		}
-		function b() {
-			if (typeof window > "u") return;
-			let e = h ?? f(void 0);
-			!i && _ && (v || (g ?? e) !== e) ? window.addEventListener("beforeunload", y) : window.removeEventListener("beforeunload", y);
+		let _, v, y = !1, b = !1, x = () => m(void 0, !1), S = (e) => JSON.stringify(e ?? _ ?? x()) !== JSON.stringify(_ ?? x());
+		function C(e) {
+			!i && y && S(b ? h() : v) && (e.preventDefault(), e.returnValue = "");
 		}
-		let x = {
+		function w() {
+			typeof window < "u" && (!i && y && (b || S(v)) ? window.addEventListener("beforeunload", C) : window.removeEventListener("beforeunload", C));
+		}
+		let T = {
 			load(e) {
+				_ = v = x(), y = !0, b = !1;
 				try {
-					let t = l.load(e), n = d(t);
-					return h = f(n.data), g = h, _ = !n.ok, v = n.locked, b(), t;
-				} catch (e) {
-					throw h = f(void 0), g = h, _ = !0, v = !1, b(), e;
+					let t = l.load(e), n = f(t);
+					return _ = v = m(n.data, !0), y = !n.ok, b = n.locked, n.data ? JSON.stringify({
+						version: 1,
+						..._
+					}) : t;
+				} finally {
+					w();
 				}
 			},
 			save(e, t) {
 				if (!i) {
-					g = f(d(t).data);
+					v = m(JSON.parse(t), !1), y = !0;
 					try {
-						l.save(e, t), h = g, _ = !1, b();
-					} catch (e) {
-						throw _ = !0, b(), e;
+						let t = f(l.load(e));
+						if (t.locked) throw b = !0, Error("Locked draft");
+						let n = g(m(t.data, !0), _ ?? x(), v);
+						l.save(e, JSON.stringify({
+							version: 1,
+							...n,
+							digests: d()
+						})), _ = v, y = !1;
+					} finally {
+						w();
 					}
 				}
 			}
 		};
-		function S(e) {
+		function E(e) {
 			if (e.kind === "diagram") return e;
 			let { component: t, id: n, caption: r, data: i } = e;
 			return t === "Image" ? {
@@ -46692,29 +46713,29 @@ function BL(e, t) {
 				props: { id: n }
 			};
 		}
-		function C(e) {
+		function D(e) {
 			if (!e) return;
 			let { visuals: t, askAgain: n, ...r } = e;
 			return {
 				...r,
-				visuals: t?.map(S)
+				visuals: t?.map(E)
 			};
 		}
-		let w = de(() => {
+		let O = de(() => {
 			let { round: e, context: t, questions: r, annexes: i, ...a } = n;
 			return {
 				...a,
 				cursor: e,
-				context: C(t),
+				context: D(t),
 				questions: r.map((e) => ({
-					...C(e),
-					options: e.options.map(C)
+					...D(e),
+					options: e.options.map(D)
 				})),
-				annexes: i?.map(C)
+				annexes: i?.map(D)
 			};
-		}), T = (e, t) => "dossier-block-" + (e === "context" ? n.context.id : t), E = de(() => new Map(RL(n, r).map((e) => ["dossier-block-" + e.id, e])));
-		function D(e) {
-			let t = E().get(e);
+		}), k = (e, t) => "dossier-block-" + (e === "context" ? n.context.id : t), A = de(() => new Map(RL(n, r).map((e) => ["dossier-block-" + e.id, e])));
+		function j(e) {
+			let t = A().get(e);
 			return t && {
 				"data-anchor-id": t.id,
 				"data-anchor-kind": t.kind,
@@ -46722,8 +46743,8 @@ function BL(e, t) {
 			};
 		}
 		de(() => []), de(() => void 0);
-		function O({ answer: e }) {}
-		let k = de(() => ({ ...o() ? {
+		function M({ answer: e }) {}
+		let N = de(() => ({ ...o() ? {
 			copy: "Copier réponse",
 			reset: "Tout rétablir",
 			clearChoice: () => "Effacer choix"
@@ -46732,11 +46753,11 @@ function BL(e, t) {
 			reset: "Reset choices",
 			clearChoice: () => "Clear choice"
 		} }));
-		function A(e, t) {
+		function P(e, t) {
 			let n = document.documentElement, r = e.currentTarget.closest("nav");
 			n.dataset.colorMode = t, r.querySelector(".theme-" + t + " button").focus({ preventScroll: !0 });
 		}
-		function j(e, t, n, r, i) {
+		function F(e, t, n, r, i) {
 			hL(e, {
 				class: "theme-" + t,
 				content: r,
@@ -46745,7 +46766,7 @@ function BL(e, t) {
 					mL(e, {
 						variant: "secondary",
 						"aria-label": r,
-						onclick: (e) => A(e, n),
+						onclick: (e) => P(e, n),
 						children: (e) => {
 							lr(e, { glyph: i });
 						},
@@ -46755,22 +46776,22 @@ function BL(e, t) {
 				$$slots: { default: !0 }
 			});
 		}
-		function M(e, t) {
-			E().get(t), e.push("<!--[-1-->"), e.push("<!--]-->");
+		function I(e, t) {
+			A().get(t), e.push("<!--[-1-->"), e.push("<!--]-->");
 		}
-		e.push(`<main class="svelte-87tpn5"><nav${p("aria-label", o() ? "Apparence" : "Appearance")} class="svelte-87tpn5">`), j(e, "light", "dark", o() ? "Mode sombre" : "Dark mode", gn), e.push("<!----> "), j(e, "dark", "light", o() ? "Mode clair" : "Light mode", Wn), e.push("<!----></nav> "), pL(e, {
-			document: w(),
+		e.push(`<main class="svelte-87tpn5"><nav${p("aria-label", o() ? "Apparence" : "Appearance")} class="svelte-87tpn5">`), F(e, "light", "dark", o() ? "Mode sombre" : "Dark mode", gn), e.push("<!----> "), F(e, "dark", "light", o() ? "Mode clair" : "Light mode", Wn), e.push("<!----></nav> "), pL(e, {
+			document: O(),
 			locale: r,
-			labels: k(),
-			storage: x,
+			labels: N(),
+			storage: T,
 			initialChoice: "none",
 			components: s,
 			visuals: c,
-			anchorFor: T,
-			blockAttributes: D,
-			blockAction: M,
+			anchorFor: k,
+			blockAttributes: j,
+			blockAction: I,
 			readOnly: i,
-			onAnswer: O,
+			onAnswer: M,
 			proposeLabel: void 0,
 			answerStatus: void 0
 		}), e.push("<!----></main>");
