@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:2a29a424221a1eb8ae999eb0cbef122ab52915152a717381dc7a61426796b2a0",
+      "digest": "sha256:ad90c550be3812ce47440b3b764b6b092cc8135e8c87ad04816b182051fe0714",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Alert.svelte",
@@ -40,7 +40,7 @@
     "en": "Info/success/warning/error banner.",
     "fr": "Bandeau d’information info/success/warning/error."
   },
-  "digest": "sha256:dd415e1544fedbbeab897753e71cb14083378f5a29be7bde77d2db5c8fc49363",
+  "digest": "sha256:c0c7d81e82b956eddcde7d498808569a13e3b4f2b48046d1363cadac337f4cc4",
   "displayName": "Alert",
   "format": "component-entry/v1",
   "frameworks": [

@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:a7a3bfd6009604c1a9bda6a6e2c13d60c1c92d332c9aaca9810bfd7ab1528809",
+      "digest": "sha256:8c26f0d07fd2447de088de244775d301e96ef9cc0ba15bfe1aa862b16fdc8a6c",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Badge.svelte",
@@ -13,7 +13,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:4e67a66fc8740f2c162bf2fd01ff56d9316c1b49fb94058c78b397f123a5f0c6",
+      "digest": "sha256:2115baa211deff76ab0519b906e02c6b5d6873b1fdceef1ca0ab23cbce3e2208",
       "framework": "react",
       "package": "@sentropic/design-system-react",
       "path": "packages/components-react/src/Badge.tsx",
@@ -21,7 +21,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:c2bd8e7bb2d7b5315a85da2d9c300fc38db250d1e0f34003f8453cdf003ee84b",
+      "digest": "sha256:de8400b337783505fc9933a0e4beb47a116ea2bda99c3775ea3f5b5339ca9c75",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Badge.vue",
@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:51e1c0061c5cefc5c18ad6157e35dce1f717b9d47ae7179eeb6c860b51b42feb",
+      "digest": "sha256:c40dcb68c19f604cb67de9050cab54ddf181258a6a633d1f1b1d164617ef29c2",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/Badge.ts",
@@ -40,7 +40,7 @@
     "en": "Compact label with tone (success/warning/...).",
     "fr": "Étiquette compacte avec tonalité (success/warning/...)."
   },
-  "digest": "sha256:f754c8b3f8df38fae581063034e6e7dc58438ead5550738179e558a56a36cf64",
+  "digest": "sha256:ae7c4279ff69c468ff42ffa5f74943c36bbe447994b873103ef1da92850f2813",
   "displayName": "Badge",
   "format": "component-entry/v1",
   "frameworks": [

@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:8521f17ca2134caba74cd2cfc5b2ec0857dc081297f2e93f3514492820b73c4e",
+      "digest": "sha256:83683544cc5f6fa58bd4a92628c252c4dd21acbf2669fffcc3560e9e39c524bc",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Modal.svelte",
@@ -40,7 +40,7 @@
     "en": "Centered modal dialog.",
     "fr": "Dialogue modal recentré."
   },
-  "digest": "sha256:e189ca2ca430d6c28fc935633341993c55a5d2286a4face9a8ff62289de9c1e0",
+  "digest": "sha256:2d700d40df7f19580d26b2691fec2ff66a72c43a2356e68aa05f7363638e3339",
   "displayName": "Modal",
   "format": "component-entry/v1",
   "frameworks": [

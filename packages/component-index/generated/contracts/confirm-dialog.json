@@ -1,8 +1,8 @@
 {
   "componentId": "confirm-dialog",
   "contractSource": "derived",
-  "digest": "sha256:538a6719d55f3fd95e40d4f79b13a1ca69b0cf0fca6993b268ff6473d54959e8",
-  "entryDigest": "sha256:806954aab2477639565b9ca0f2e04ff4e2c5f1f245bbf88edf0461e021167744",
+  "digest": "sha256:e69994ce22d14bdc6c9e422b385e3af98dd4a5a476f004fb434ae958f890bf39",
+  "entryDigest": "sha256:f81791630508a5d8e6575222ba6a27c46928b1a082707e5455561918b0eabb64",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -374,7 +374,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:d24fa47106969804b0f3f0879189cee503b35e310a00dec847cc223558498c70",
+        "declarationDigest": "sha256:103d8df90ed3ac4ed587624ff68d3e0ed0e8f4ec6c57eb8dea34d5bbff62f4c7",
         "declarationPath": "packages/components-svelte/dist/ConfirmDialog.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ConfirmDialogProps",

@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:efd3252c2f96092518dd764061a1352c8e80ece97cab97f91988bd1582758ab4",
+      "digest": "sha256:a51fc98f9df38a63f34f42f6e5b773778ea8876d09087c331eeb29df0fdaf779",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ConfirmDialog.svelte",
@@ -13,7 +13,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:69fadecc1161a0d43355e8cec517e9b00c78ea8e32fb7a2f7d9f22005ee0a737",
+      "digest": "sha256:8275777136aa1f2325635df407c04cbff6549067e785359b9d6594a7d15e0389",
       "framework": "react",
       "package": "@sentropic/design-system-react",
       "path": "packages/components-react/src/ConfirmDialog.tsx",
@@ -21,7 +21,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:7a9c000d0b405b9de1868c97577713201b04b0506490855eedb44c372fe39622",
+      "digest": "sha256:fbd9f61c2869facecd8ef30af14614ea5c6ac41c2ad5e6642c8bf4b6f8310dc2",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ConfirmDialog.vue",
@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:974f68a18b6e81903cd20401c531a7744ef35d8ce71ec43bbed166da97fc39f8",
+      "digest": "sha256:cc15a315e238e0b8f1a3798b0a35f603efc78adf90b0d99610993073e2481215",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/ConfirmDialog.ts",
@@ -40,7 +40,7 @@
     "en": "Confirmation dialog with bilingual actions.",
     "fr": "Dialogue de confirmation avec actions bilingues."
   },
-  "digest": "sha256:806954aab2477639565b9ca0f2e04ff4e2c5f1f245bbf88edf0461e021167744",
+  "digest": "sha256:f81791630508a5d8e6575222ba6a27c46928b1a082707e5455561918b0eabb64",
   "displayName": "ConfirmDialog",
   "format": "component-entry/v1",
   "frameworks": [
