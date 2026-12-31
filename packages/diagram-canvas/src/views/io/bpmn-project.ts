@@ -61,7 +61,7 @@ interface Item {
   readonly id: Entity["id"] | Relation["id"];
 }
 
-function semanticModel(file: BpmnFile) {
+function semanticModel(file: BpmnFile, elementIdentity: (index: number) => number) {
   const opaque = new Set(file.diagnostics.filter(note => note.code === "extension").map(note => note.element));
   const items = new Map<number, Item>();
   const byKey = new Map<string, Item>();
@@ -70,8 +70,13 @@ function semanticModel(file: BpmnFile) {
   let sequence = 0;
   const unique = (index: number) => {
     let key: string;
-    do { key = `_bpmn_${index}_${sequence++}`; } while (usedIds.has(key));
+    do { key = `_bpmn_${elementIdentity(index)}_${sequence++}`; } while (usedIds.has(key));
     usedIds.add(key);
+    return key;
+  };
+  const anonymousKey = (position: number) => {
+    let key = "_anon_" + position;
+    while (usedIds.has(key)) key += "_";
     return key;
   };
 
@@ -113,9 +118,9 @@ function semanticModel(file: BpmnFile) {
     const type = kind(element);
     if (!type || entities.get(type)?.abstract || (!entities.has(type) && !relations.has(type))) continue;
     const authored = element.attributes.id;
-    let key = authored || "_anon_" + index;
-    if (!authored) while (usedIds.has(key)) key += "_";
-    const id = isExportableLocalId(key) && !byKey.has(key) ? key : unique(index);
+    const key = authored || anonymousKey(index);
+    const preferred = authored || anonymousKey(elementIdentity(index));
+    const id = isExportableLocalId(preferred) && !byKey.has(key) ? preferred : unique(index);
     const item = { key, index, type, xml: element, id: relations.has(type) ? relationRef(id) : entityRef(id) };
     items.set(index, item);
     if (!byKey.has(key)) byKey.set(key, item);
@@ -263,8 +268,12 @@ function semanticModel(file: BpmnFile) {
   return { entities: documentEntities, relations: documentRelations, byKey, items };
 }
 
-export function createBpmnProject(file: BpmnFile, sourceElements?: Map<string, BpmnElement>): BpmnProject {
-  const semantic = semanticModel(file);
+export function createBpmnProject(
+  file: BpmnFile,
+  sourceElements?: Map<string, BpmnElement>,
+  elementIdentity: (index: number) => number = index => index,
+): BpmnProject {
+  const semantic = semanticModel(file, elementIdentity);
   if (sourceElements) {
     for (const item of semantic.items.values()) sourceElements.set(item.id, item.xml);
   }
@@ -292,7 +301,7 @@ export function createBpmnProject(file: BpmnFile, sourceElements?: Map<string, B
     for (const occurrence of diagram.occurrences) {
       const { key, semantic: original, bounds, label, waypoints, expanded, orientation } = occurrence;
       const item = original && semantic.byKey.get(original);
-      const id = occurrenceRef("di-" + occurrence.element);
+      const id = occurrenceRef("di-" + elementIdentity(occurrence.element));
       const entity = item && document.entities[item.id], relation = item && document.relations[item.id];
       const fromDi = {
         ...(label && { labelBounds: label }), ...(expanded !== undefined && { expanded }), ...(orientation && { orientation }),
@@ -329,7 +338,7 @@ export function createBpmnProject(file: BpmnFile, sourceElements?: Map<string, B
 }
 
 export interface BpmnSourceOptions {
-  readonly source?: string;
+  readonly source?: string | undefined;
   readonly locale?: string;
 }
 

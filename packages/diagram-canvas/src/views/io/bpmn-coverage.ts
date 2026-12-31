@@ -65,7 +65,7 @@ function booleanAttribute(el: XmlNode, name: string): boolean | undefined {
   return undefined;
 }
 
-export function vocabulary(node: XmlNode) {
+export function vocabulary(node: Pick<XmlNode, "name" | "localName" | "namespace">) {
   // Compact unqualified inputs predate the XML reader.
   if (!node.namespace) return !node.name.includes(":");
   if (node.localName.startsWith("BPMN")) return node.namespace === interchange;
@@ -74,11 +74,15 @@ export function vocabulary(node: XmlNode) {
   return node.namespace === model || node.namespace === "urn:bpmn";
 }
 
-function metric(el: XmlNode, name: string, label = false) {
-  const value = attr(el, name)?.trim(), n = Number(value);
-  if (!value || !Number.isFinite(n) || ((name === "width" || name === "height") && (label ? n < 0 : n <= 0)))
+export function checkBpmnMetric(name: string, value: number, label = false) {
+  if (!Number.isFinite(value) || ((name === "width" || name === "height") && (label ? value < 0 : value <= 0)))
     throw new Error("Invalid DI " + name);
-  checkLimit("coordinate", Math.abs(n));
+  checkLimit("coordinate", Math.abs(value));
+}
+
+function metric(el: XmlNode, name: string, label = false) {
+  const value = attr(el, name)?.trim(), n = value ? Number(value) : NaN;
+  checkBpmnMetric(name, n, label);
   return n;
 }
 

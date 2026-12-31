@@ -1,6 +1,8 @@
+import { occurrenceRef } from "@sentropic/diagram-core";
 import { languageOf } from "../../presentation/diagramSceneLabels.js";
+import type { Rect, Vec } from "../model.js";
 import { bpmnAttachment, type BpmnProject } from "../project.js";
-import { isBpmnModelElement, type BpmnElement } from "./bpmn-coverage.js";
+import { checkBpmnMetric, vocabulary, type BpmnElement } from "./bpmn-coverage.js";
 import { checkedBpmnSource, createBpmnProject, type BpmnSourceOptions } from "./bpmn-project.js";
 import { readBpmn, type BpmnFile } from "./bpmn.js";
 
@@ -14,6 +16,7 @@ interface Replacement {
   readonly end: number;
   readonly text: string;
   readonly item: string;
+  readonly changesElements?: true;
 }
 
 const escaped: Readonly<Record<string, string>> = {
@@ -41,20 +44,30 @@ function openingTag(xml: string, element: BpmnElement) {
   return { values, end, after: closing.lastIndex, selfClosing: finish[1] === "/" };
 }
 
-function replaceAttribute(xml: string, element: BpmnElement, name: string, value: string, item: string): Replacement {
+function replaceAttribute(
+  xml: string, element: BpmnElement, name: string, value: string, item: string, keepPadding = false,
+): Replacement {
   const tag = openingTag(xml, element);
   const text = escapeText(value);
   const span = tag.values.get(name);
-  return span ? { ...span, text, item } : { start: tag.end, end: tag.end, text: ' ' + name + '="' + text + '"', item };
+  if (!span) return { start: tag.end, end: tag.end, text: ' ' + name + '="' + text + '"', item };
+  if (!keepPadding) return { ...span, text, item };
+  const original = xml.slice(span.start, span.end);
+  const start = span.start + original.length - original.trimStart().length;
+  const end = span.start + original.trimEnd().length;
+  return { start, end: Math.max(start, end), text, item };
 }
 
-function findChild(file: BpmnFile, element: BpmnElement, name: string) {
+function childrenNamed(file: BpmnFile, element: BpmnElement | undefined, name: string) {
+  const children: BpmnElement[] = [];
+  if (!element) return children;
   for (const index of element.content) {
     if (typeof index !== "number") continue;
     const child = file.elements[index]!;
-    if (isBpmnModelElement(child) && localName(child) === name) return child;
+    if (localName(child) === name && vocabulary({ name: child.name, namespace: child.namespace, localName: name }))
+      children.push(child);
   }
-  return undefined;
+  return children;
 }
 
 function replaceBody(file: BpmnFile, element: BpmnElement, value: string, item: string): Replacement[] {
@@ -95,6 +108,110 @@ function replaceBody(file: BpmnFile, element: BpmnElement, value: string, item: 
   return edits.length ? edits : [{ start: tag.after, end: tag.after, text: escapeText(value), item }];
 }
 
+type Refuse = (item: string, cause?: unknown) => never;
+
+function positionEdits(file: BpmnFile, baseline: BpmnProject, project: BpmnProject, refuse: Refuse): Replacement[] {
+  const edits: Replacement[] = [];
+
+  function check(name: string, value: unknown, item: string, label = false) {
+    try { checkBpmnMetric(name, typeof value === "number" ? value : NaN, label); }
+    catch (error) { refuse(item, error); }
+  }
+
+  function coordinates<T extends Vec>(
+    node: BpmnElement, before: T, after: T, fields: readonly (keyof T & string)[], path: string, label = false,
+  ) {
+    for (const field of fields) {
+      if (before[field] === after[field]) continue;
+      const item = path + "." + field;
+      const value = after[field];
+      check(field, value, item, label);
+      edits.push(replaceAttribute(file.xml, node, field, String(value), item, true));
+    }
+  }
+
+  function box(node: BpmnElement | undefined, before: Rect | undefined, after: Rect | undefined, path: string) {
+    const bounds = childrenNamed(file, node, "Bounds")[0];
+    if (bounds && before && after)
+      coordinates(bounds, before, after, ["x", "y", "width", "height"], path, localName(node!) === "BPMNLabel");
+  }
+
+  function flag(node: BpmnElement, name: string, before: boolean | undefined, after: boolean | undefined, item: string) {
+    if (before === after || after === undefined) return;
+    const numeric = /^[01]$/u.test(node.attributes[name]?.trim() ?? "");
+    edits.push(replaceAttribute(file.xml, node, name, String(numeric ? Number(after) : after), item, true));
+  }
+
+  function route(node: BpmnElement, before: readonly Vec[], after: readonly Vec[], path: string) {
+    const waypoints = childrenNamed(file, node, "waypoint");
+    const last = waypoints.at(-1);
+    if (!last || after.length < 2) return;
+    for (const [index, point] of after.slice(0, waypoints.length).entries()) {
+      coordinates(waypoints[index]!, before[index]!, point, ["x", "y"], path + "." + index);
+    }
+    for (const discarded of waypoints.slice(after.length)) {
+      const tag = openingTag(file.xml, discarded);
+      if ([...tag.values.keys()].some(name => name !== "x" && name !== "y") ||
+          !tag.selfClosing && !/^\s*<\//u.test(file.xml.slice(tag.after, discarded.end))) refuse(path);
+      edits.push({ start: discarded.start, end: discarded.end, text: "", item: path, changesElements: true });
+    }
+    if (waypoints.length >= after.length) return;
+    const namespaces = Object.entries(last.attributes)
+      .filter(([name]) => name === "xmlns" || name.startsWith("xmlns:"))
+      .map(([name, value]) => ' ' + name + '="' + escapeText(value) + '"').join("");
+    const added = after.slice(waypoints.length).map(({ x, y }, index) => {
+      const item = path + "." + (waypoints.length + index);
+      check("x", x, item + ".x");
+      check("y", y, item + ".y");
+      return "<" + last.name + namespaces + ' x="' + x + '" y="' + y + '"/>';
+    });
+    edits.push({ start: last.end, end: last.end, text: added.join(""), item: path, changesElements: true });
+  }
+
+  const views = Object.values(baseline.views);
+  for (const [index, diagram] of file.diagrams.entries()) {
+    const originalView = views[index]!;
+    const wanted = project.views[originalView.viewId];
+    if (!wanted) continue;
+    for (const placement of diagram.occurrences) {
+      const id = occurrenceRef("di-" + placement.element);
+      const node = file.elements[placement.element]!;
+      const original = originalView.entityOccurrences[id], entity = wanted.entityOccurrences[id];
+      const originalEdge = originalView.relationOccurrences[id], edge = wanted.relationOccurrences[id];
+      if (original && entity) {
+        const path = "views." + originalView.viewId + ".entityOccurrences." + id;
+        box(node, original.geometry, entity.geometry, path + ".geometry");
+        box(childrenNamed(file, node, "BPMNLabel")[0], original.labelBounds, entity.labelBounds, path + ".labelBounds");
+        const horizontal = (orientation: typeof entity.orientation) => orientation === undefined ? undefined : orientation === "horizontal";
+        flag(node, "isHorizontal", horizontal(original.orientation), horizontal(entity.orientation), path + ".orientation");
+        flag(node, "isExpanded", original.expanded, entity.expanded, path + ".expanded");
+      } else if (originalEdge && edge) {
+        const path = "views." + originalView.viewId + ".relationOccurrences." + id;
+        box(childrenNamed(file, node, "BPMNLabel")[0], originalEdge.labelBounds, edge.labelBounds, path + ".labelBounds");
+        if (originalEdge.waypoints && edge.waypoints && mismatch(edge.waypoints, originalEdge.waypoints, path))
+          route(node, originalEdge.waypoints, edge.waypoints, path + ".waypoints");
+      }
+    }
+  }
+  return edits;
+}
+
+/** A structural bend edit shifts later XML indices. Match surviving tags
+ * by the offsets of their opening < so the comparison keeps their identities. */
+function elementIdentities(before: BpmnFile, after: BpmnFile, edits: readonly Replacement[]) {
+  const byOffset = new Map<number, number>();
+  let editIndex = 0, delta = 0;
+  for (const [index, element] of before.elements.entries()) {
+    let edit = edits[editIndex];
+    while (edit && edit.end <= element.start) {
+      delta += edit.text.length - (edit.end - edit.start);
+      edit = edits[++editIndex];
+    }
+    if (!edit || edit.start > element.start) byOffset.set(element.start + delta, index);
+  }
+  return (index: number) => byOffset.get(after.elements[index]!.start) ?? before.elements.length + index;
+}
+
 function mismatch(wanted: unknown, actual: unknown, path: string): string | undefined {
   if (wanted === actual) return;
   if (wanted === null || actual === null || typeof wanted !== "object" || typeof actual !== "object") return path;
@@ -118,7 +235,12 @@ function content(project: BpmnProject) {
   return { document: { ...document, extensions: extensions.filter(extension => extension !== attachment) }, views };
 }
 
-/** I.Export, I.RoundTrip, I.Prefix, F.bpmn.FlowElement.name, F.bpmn.TextAnnotation.text. */
+/**
+ * I.Export, I.RoundTrip, I.Prefix, F.bpmn.*.name, F.bpmn.TextAnnotation.text.
+ * V.ExactBoxes, V.ExactRoutes, V.Label, F.dc.Bounds.x, F.dc.Bounds.y,
+ * F.dc.Bounds.width, F.dc.Bounds.height, F.di.Edge.waypoint, F.dc.Point.x, F.dc.Point.y,
+ * F.bpmndi.BPMNShape.isHorizontal, F.bpmndi.BPMNShape.isExpanded.
+ */
 export function writeBpmn(project: BpmnProject, options: BpmnSourceOptions = {}): BpmnWriteResult {
   const source = checkedBpmnSource(project, options);
   const fr = languageOf(options.locale) === "fr";
@@ -154,12 +276,13 @@ export function writeBpmn(project: BpmnProject, options: BpmnSourceOptions = {})
       const value = wanted.attributes[field];
       if (value?.kind !== "text" || !mismatch(value, original.attributes[field], field)) continue;
       const item = id + "." + field;
-      const body = field === "text" && !Object.hasOwn(element.attributes, field) && findChild(file, element, "text");
+      const body = field === "text" && !Object.hasOwn(element.attributes, field) && childrenNamed(file, element, "text")[0];
       if (body) edits.push(...replaceBody(file, body, value.value, item));
       else if (field === "name" || Object.hasOwn(element.attributes, field))
         edits.push(replaceAttribute(source, element, field, value.value, item));
     }
   }
+  edits.push(...positionEdits(file, baseline, project, refuse));
 
   let offset = 0;
   const pieces: string[] = [];
@@ -170,7 +293,12 @@ export function writeBpmn(project: BpmnProject, options: BpmnSourceOptions = {})
   }
   pieces.push(source.slice(offset));
   const xml = pieces.join("");
-  const actual = xml === source ? baseline : createBpmnProject(read(xml, edits.at(-1)?.item ?? "XML"));
+  let actual = baseline;
+  if (xml !== source) {
+    const reread = read(xml, edits.at(-1)?.item ?? "XML");
+    const identity = edits.some(edit => edit.changesElements) ? elementIdentities(file, reread, edits) : undefined;
+    actual = createBpmnProject(reread, undefined, identity);
+  }
   const difference = mismatch(content(project), content(actual), "");
   if (difference) refuse(difference);
   return { xml, ...(encodingChanged && { encodingChanged }) };
