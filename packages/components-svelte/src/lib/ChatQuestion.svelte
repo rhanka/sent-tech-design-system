@@ -83,7 +83,14 @@
   const text = $derived(resolveChatQuestionLabels(locale, labels));
   const fallback = $derived(unavailableReason ? "unavailable" : chatQuestionFallback(fields, actions));
   const formFields = $derived(fallback ? [] : (fields ?? []));
-  const formActions = $derived(fallback ? [] : (actions ?? []));
+  const formActions = $derived.by(() => {
+    if (fallback || !actions) return [];
+    const first = actions[0];
+    const second = actions[1];
+    return actions.length === 2 && first?.kind !== "submit" && second?.kind === "submit"
+      ? [second, first]
+      : actions;
+  });
   // Resolve the stored IDs with the current language when revisiting a session.
   const receipt = $derived.by(() => {
     if (!compact || outcome !== "applied" || fallback || !answers) return undefined;
@@ -202,7 +209,7 @@
 <ChatRequestCard
   {...rest}
   class={["st-chatQuestion", className].filter(Boolean).join(" ")}
-  kind="question" {compact} title={title ?? text.title} titleId={`${base}-title`}
+  kind="question" {compact} centered={Boolean(fallback)} title={title ?? text.title} titleId={`${base}-title`}
   bind:element={cardEl}
   resolved={outcome === "applied"}
   summary={receipt ? [...receipt.map(entry => entry.value), text.applied].join(" · ") : undefined}

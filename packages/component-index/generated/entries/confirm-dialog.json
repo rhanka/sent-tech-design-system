@@ -1,0 +1,64 @@
+{
+  "category": "overlay",
+  "componentId": "confirm-dialog",
+  "dataClass": "public-safe",
+  "delivery": [
+    {
+      "channel": "source",
+      "digest": "sha256:a51fc98f9df38a63f34f42f6e5b773778ea8876d09087c331eeb29df0fdaf779",
+      "framework": "svelte",
+      "package": "@sentropic/design-system-svelte",
+      "path": "packages/components-svelte/src/lib/ConfirmDialog.svelte",
+      "version": "0.78.0"
+    },
+    {
+      "channel": "source",
+      "digest": "sha256:8275777136aa1f2325635df407c04cbff6549067e785359b9d6594a7d15e0389",
+      "framework": "react",
+      "package": "@sentropic/design-system-react",
+      "path": "packages/components-react/src/ConfirmDialog.tsx",
+      "version": "0.43.0"
+    },
+    {
+      "channel": "source",
+      "digest": "sha256:fbd9f61c2869facecd8ef30af14614ea5c6ac41c2ad5e6642c8bf4b6f8310dc2",
+      "framework": "vue",
+      "package": "@sentropic/design-system-vue",
+      "path": "packages/components-vue/src/ConfirmDialog.vue",
+      "version": "0.70.0-next.0"
+    },
+    {
+      "channel": "source",
+      "digest": "sha256:cc15a315e238e0b8f1a3798b0a35f603efc78adf90b0d99610993073e2481215",
+      "framework": "angular",
+      "package": "@sentropic/design-system-angular",
+      "path": "packages/components-angular/src/ConfirmDialog.ts",
+      "version": "0.43.0"
+    }
+  ],
+  "description": {
+    "en": "Confirmation dialog with bilingual actions.",
+    "fr": "Dialogue de confirmation avec actions bilingues."
+  },
+  "digest": "sha256:9a259d472272a88eb298a2e58baae13687dd193af84244c5ff89e12418f5f1a2",
+  "displayName": "ConfirmDialog",
+  "format": "component-entry/v1",
+  "frameworks": [
+    "svelte",
+    "react",
+    "vue",
+    "angular"
+  ],
+  "groupSlug": "confirm-dialog",
+  "parity": {
+    "angular": "match",
+    "react": "match",
+    "svelte": "source-of-truth",
+    "vue": "match"
+  },
+  "producerId": "sentropic-ds",
+  "renderable": "doc-only",
+  "scope": "generic",
+  "status": "documented",
+  "visibility": "public"
+}

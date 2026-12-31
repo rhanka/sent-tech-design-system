@@ -1105,7 +1105,7 @@ function dt(e, t) {
 		e.push(`<span${se({
 			...l,
 			class: m(u())
-		}, "svelte-1g4fa1a")}>`), o?.(e), e.push("<!----></span>");
+		}, "svelte-1opun0o")}>`), o?.(e), e.push("<!----></span>");
 	});
 }
 function q(e, t) {

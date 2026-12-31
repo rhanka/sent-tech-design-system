@@ -1,8 +1,8 @@
 {
   "componentId": "nav-section",
   "contractSource": "derived",
-  "digest": "sha256:4b86a7cc55e7845aa92843552643ee7e7a1f8e02eff89ed397c987e17114c490",
-  "entryDigest": "sha256:e063955d3eb9eebc37975497544025ff4871261b0d3a92ad81e0be2c454358ee",
+  "digest": "sha256:5527b732a36d9e1671a826c9eb8eb9b9b3cebb96b37b5f95bbabe5998a127ae4",
+  "entryDigest": "sha256:d7b12d694c940852533ff4fdb5d3e32e74979404d394f2cb848fc4425fc84c2e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -181,7 +181,7 @@
         "declarationPath": "packages/components-svelte/dist/NavSection.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "NavSectionProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

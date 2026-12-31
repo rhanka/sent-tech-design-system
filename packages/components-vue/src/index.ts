@@ -181,6 +181,8 @@ export type { MenuPopoverProps, MenuPopoverPlacement, MenuPopoverSubmenuSide } f
 export { default as MenuTriggerButton } from "./MenuTriggerButton.vue";
 export type { MenuTriggerButtonProps } from "./MenuTriggerButton.vue";
 export { default as Modal } from "./Modal.vue";
+export { default as ConfirmDialog } from "./ConfirmDialog.vue";
+export type { ConfirmDialogProps } from "./ConfirmDialog.vue";
 export type { ModalProps } from "./Modal.vue";
 export { default as MultiSelect } from "./MultiSelect.vue";
 export type { MultiSelectProps, MultiSelectOption, MultiSelectSize } from "./MultiSelect.vue";
@@ -451,6 +453,7 @@ export type { ChatComposerProps } from "./ChatComposer.vue";
 export { default as ChatMessage } from "./ChatMessage.vue";
 export type { ChatMessageProps, ChatMessageRole, ChatMessageStatus } from "./ChatMessage.vue";
 export { default as ChatThread } from "./ChatThread.vue";
+export { focusChatThread } from "./chat-thread-focus.js";
 export type { ChatThreadProps } from "./ChatThread.vue";
 export { default as StreamingMessage } from "./StreamingMessage.vue";
 export type { StreamingMessageProps, StreamingMessageEvent, StreamingMessageMode } from "./StreamingMessage.vue";

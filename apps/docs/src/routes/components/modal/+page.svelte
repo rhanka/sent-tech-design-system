@@ -25,7 +25,7 @@
   <section class="docs-section">
     <h2>{fr("Quand l'utiliser", "When to use")}</h2>
     <ul class="docs-list docs-list--plain">
-      <li>{fr("Demander une confirmation avant une action conséquente ou destructive.", "Request confirmation before a consequential or destructive action.")}</li>
+      <li>{fr("Utiliser ConfirmDialog pour confirmer une action conséquente ou destructive.", "Use ConfirmDialog to confirm a consequential or destructive action.")}</li>
       <li>{fr("Présenter une tâche brève qui doit être terminée ou annulée avant de continuer.", "Present a short task that must be completed or cancelled before continuing.")}</li>
       <li>{fr("Concentrer l'attention sur une décision unique, sans distraction de l'arrière-plan.", "Focus attention on a single decision, free of background distraction.")}</li>
     </ul>
@@ -42,7 +42,7 @@
 
   <section class="docs-section">
     <h2>{fr("Exemple interactif", "Interactive example")}</h2>
-    <p>{fr("Le bouton ouvre un dialogue avec titre, description et corps ; une seconde variante ajoute un pied d'actions aligné à droite. Escape ou le bouton de fermeture le referment. Choisissez l'onglet Svelte, React, Vue ou Angular : la démo est la vraie implémentation interactive du framework sélectionné.", "The button opens a dialog with title, description, and body; a second variant adds a right-aligned action footer. Escape or the close button dismiss it. Pick the Svelte, React, Vue, or Angular tab: the demo is the selected framework's real interactive implementation.")}</p>
+    <p>{fr("Le bouton ouvre un dialogue avec titre, description et corps ; une seconde variante illustre un message d’état avec un bouton Fermer. Escape ou le bouton de fermeture le referment. Choisissez l'onglet Svelte, React, Vue ou Angular : la démo est la vraie implémentation interactive du framework sélectionné.", "The button opens a dialog with title, description, and body; a second variant shows a status message with a Close button. Escape or the close button dismiss it. Pick the Svelte, React, Vue, or Angular tab: the demo is the selected framework's real interactive implementation.")}</p>
     <TabbedLiveExample demo="modal" title={fr("Démo interactive", "Interactive demo")} />
   </section>
 
@@ -74,7 +74,7 @@
         <p class="docs-guideline__tag">{fr("À faire", "Do")}</p>
         <ul>
           <li>{fr("Donner un titre clair décrivant la décision attendue.", "Give a clear title describing the expected decision.")}</li>
-          <li>{fr("Placer l'action de confirmation à droite dans le pied.", "Place the confirming action on the right in the footer.")}</li>
+          <li>{fr("Placer l’action positive à gauche et l’action négative à droite.", "Put the positive action on the left and the negative action on the right.")}</li>
         </ul>
       </div>
       <div class="docs-guideline docs-guideline--dont">

@@ -1,3 +1,4 @@
+import { contrastRatio, ensureContrastAgainst, parseRgb, toHex } from "./color-math.js";
 import { archimateColorsOf } from "./archimate-colors.js";
 import { DIAGRAM_SCENE_SPACING as spacing } from './diagramSpacing.js';
 import { diagramDepthSurfaces, diagramToneBorder, diagramToneZoneSurface, flowInk } from "./flow-colors.js";
@@ -311,7 +312,7 @@ interface BadgeInput {
   textTransform?: string;   // text-transform; default "none" (current)
   minHeight?: string;       // min box height; default "0" (no floor, current)
   infoBackground?: string;  // INFO tone fill; default = the per-tone feedback mix
-  infoText?: string;        // INFO tone text; default = semantic.feedback.info
+  infoText?: string;        // Preferred INFO tone text, adjusted for contrast
   // Studio-P3 (additive) — the OPT-IN `circle` shape + `sm` density variants only.
   // The base `pill` + `md` badge reads the leaves above and is byte-identical;
   // these scope `.st-badge--circle` / `.st-badge--sm`. Every leaf is optional and
@@ -896,6 +897,23 @@ function tagOf(semantic: SemanticInput, f: FoundationInput): {
  * real `.fr-badge` metrics + recolours the INFO tone (the bench-rendered one) to
  * the measured grey badge.
  */
+// Badge feedback surfaces are pale in either mode. Darken the matching hue
+// for small text, independently of the icon and border feedback colors.
+const badgeTint = (color: string) => `color-mix(in srgb, ${color} 14%, white)`;
+// At 37%, even white ink mixed with black meets 4.5:1 on the darkest 14% tint.
+const badgeInk = (color: string) => `color-mix(in srgb, ${color} 37%, black)`;
+
+/** Keep a theme's background and move under-contrasting text toward the nearest readable shade. */
+function badgeTextFor(background: string, preferred: string): string {
+  const fill = parseRgb(background);
+  const text = parseRgb(preferred);
+  if (fill.length !== 3 || text.length !== 3 || contrastRatio(text, fill) >= 4.5) return preferred;
+  const black = [0, 0, 0];
+  const white = [1, 1, 1];
+  const extreme = contrastRatio(black, fill) >= contrastRatio(white, fill) ? black : white;
+  return toHex(ensureContrastAgainst(text, [fill], 4.55, extreme));
+}
+
 function badgeOf(semantic: SemanticInput, f: FoundationInput): {
   radius: string;
   paddingBlock: string;
@@ -920,11 +938,10 @@ function badgeOf(semantic: SemanticInput, f: FoundationInput): {
     letterSpacing: b.letterSpacing ?? "normal",
     textTransform: b.textTransform ?? "none",
     minHeight: b.minHeight ?? "0",
-    // Default INFO fill reproduces the current `color-mix(... feedback.info 14%,
-    // white)`; a theme can replace it with a flat measured colour.
-    infoBackground:
-      b.infoBackground || `color-mix(in srgb, ${semantic.feedback.info} 14%, white)`,
-    infoText: b.infoText || semantic.feedback.info
+    infoBackground: b.infoBackground || badgeTint(semantic.feedback.info),
+    infoText: b.infoBackground
+      ? badgeTextFor(b.infoBackground, b.infoText || semantic.feedback.info)
+      : badgeInk(b.infoText || semantic.feedback.info)
   };
 }
 
@@ -1487,6 +1504,16 @@ export function createComponent(semantic: SemanticInput, foundation: FoundationI
       letterSpacing: badgeResolved.letterSpacing,
       textTransform: badgeResolved.textTransform,
       minHeight: badgeResolved.minHeight,
+      neutralBackground: semantic.surface.subtle,
+      neutralText: badgeTextFor(semantic.surface.subtle, semantic.text.secondary),
+      successBackground: badgeTint(semantic.feedback.success),
+      successText: badgeInk(semantic.feedback.success),
+      warningBackground: badgeTint(semantic.feedback.warning),
+      warningText: badgeInk(semantic.feedback.warning),
+      errorBackground: badgeTint(semantic.feedback.error),
+      errorText: badgeInk(semantic.feedback.error),
+      brandBackground: semantic.action.primary,
+      brandText: badgeTextFor(semantic.action.primary, semantic.action.primaryText),
       infoBackground: badgeResolved.infoBackground,
       infoText: badgeResolved.infoText
     },

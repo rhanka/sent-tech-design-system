@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ItemChart.svelte",
-      "version": "0.77.0"
+      "version": "0.78.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Parliament / hemicycle chart: seats in concentric rows, contiguous blocks per group, size read from arc length.",
     "fr": "Graphe « parlement » / hémicycle : sièges en rangées concentriques, blocs contigus par groupe, taille lue à la longueur de l'arc."
   },
-  "digest": "sha256:503e0c17b5bdcfdf63322a25ef63fbe382df03a229dd09cd50c55f34c0a8e251",
+  "digest": "sha256:bca36965d3a11e349c7f7a115b487fbcd6da783bd6b70841686b56c93408c217",
   "displayName": "ItemChart",
   "format": "component-entry/v1",
   "frameworks": [

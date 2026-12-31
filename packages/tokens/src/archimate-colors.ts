@@ -1,4 +1,4 @@
-import { contrastRatio, mixRgb, parseRgb, quantizeRgb, rgbLuminance, toHex, type RgbColor } from "./color-math.js";
+import { ensureContrastAgainst, mixRgb, parseRgb, rgbLuminance, toHex, type RgbColor } from "./color-math.js";
 
 interface ArchimateLayerSpec {
   fill: string;
@@ -150,26 +150,6 @@ function resolveRgb(input: string | undefined, fallback: RgbColor): RgbColor {
   if (!input) return fallback;
   const parsed = parseRgb(input);
   return parsed.length === 3 ? parsed : fallback;
-}
-
-function ensureContrastAgainst(
-  candidate: RgbColor,
-  backgrounds: readonly RgbColor[],
-  minRatio: number,
-  extreme: RgbColor,
-): RgbColor {
-  const quantizedBackgrounds = backgrounds.map(quantizeRgb);
-  const initial = quantizeRgb(candidate);
-  if (quantizedBackgrounds.every((bg) => contrastRatio(initial, bg) >= minRatio)) {
-    return initial;
-  }
-  for (let amount = 99; amount >= 0; amount--) {
-    const stepped = quantizeRgb(mixRgb(candidate, extreme, amount / 100));
-    if (quantizedBackgrounds.every((bg) => contrastRatio(stepped, bg) >= minRatio)) {
-      return stepped;
-    }
-  }
-  return extreme;
 }
 
 export interface ArchimateSemanticInputs {

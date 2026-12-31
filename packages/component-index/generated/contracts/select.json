@@ -1,8 +1,8 @@
 {
   "componentId": "select",
   "contractSource": "derived",
-  "digest": "sha256:c9f8e1a48f108f76667c9c8417cf412abf7f291ddc5e10bbe30c0f28ff492f73",
-  "entryDigest": "sha256:24e8ac21aad596fcf9834c94bdc333d2506d5f87da1576adcf973abfdd145d09",
+  "digest": "sha256:4ef4d6d01dd2393718a8073727b6678f8f3bf955539600dc87ebf3d5d0ef3c75",
+  "entryDigest": "sha256:1dcb9479c8208327b8f8bc8e9a759fd7d374d986d808f8fb8210dc475158b5b9",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -203,7 +203,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9fadb66bc732c2dd4af54c88fc8ead7c063517dbc2902f1d2ea1a74a9b7eecb4",
+        "declarationDigest": "sha256:4e95e371cd552a6effdcb23595c7f4f7a1f4c4296b89c4775811e9331ea788ca",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SelectProps",
@@ -288,7 +288,7 @@
         "declarationPath": "packages/components-svelte/dist/Select.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SelectProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

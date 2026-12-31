@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/DecompositionTreeChart.svelte",
-      "version": "0.77.0"
+      "version": "0.78.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Hierarchical decomposition tree: a total measure broken down level by level into columns of bars linked to their parent.",
     "fr": "Arbre de décomposition hiérarchique : une mesure totale éclatée niveau par niveau en colonnes de barres reliées au parent."
   },
-  "digest": "sha256:0d949a5fd856d97976d09b637c7fbe159ea0a9ff38da54e24147e6bd0b29897f",
+  "digest": "sha256:65abb1b4e8ec0d8b4af6c690cb95159346839fb11ffb3e41087822bfbfa1c929",
   "displayName": "DecompositionTreeChart",
   "format": "component-entry/v1",
   "frameworks": [

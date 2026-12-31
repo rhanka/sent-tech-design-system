@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/LevelMap.svelte",
-      "version": "0.77.0"
+      "version": "0.78.0"
     },
     {
       "channel": "source",
@@ -32,7 +32,7 @@
     "en": "Accessible chapter-based level selection with progress, rewards and finite or endless navigation.",
     "fr": "Carte de niveaux accessible par chapitre, avec progression, récompenses et navigation finie ou continue."
   },
-  "digest": "sha256:d23f12380581dd58e5660a6500679d3f2b61ea806abdd7ab2c556213037381a7",
+  "digest": "sha256:fac3b3559063dfffa853b4111c5438f8c414e9a5b21c07357e2e8c7f209d75cc",
   "displayName": "LevelMap",
   "format": "component-entry/v1",
   "frameworks": [

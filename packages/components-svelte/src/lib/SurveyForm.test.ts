@@ -220,7 +220,11 @@ describe("SurveyForm — enrollment, flow, explicit submit & passkey", () => {
 
     await fireEvent.click(getByRole("button", { name: /Envoyer seulement celles-ci \(1\/3\)/i }));
     // Confirmation modal opens
-    expect(getByRole("dialog")).toBeTruthy();
+    const actions = getByRole("dialog").querySelectorAll(".st-surveyNav__modalFooter button");
+    expect([...actions].map(button => button.textContent?.trim())).toEqual([
+      "Confirmer l’envoi partiel",
+      "Continuer le sondage",
+    ]);
     await fireEvent.click(getByRole("button", { name: /Confirmer l’envoi partiel/i }));
     expect(onsubmit).not.toHaveBeenCalled();
     expect(getByText(/question 1/i)).toBeTruthy();

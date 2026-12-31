@@ -2,7 +2,7 @@ import { Component, Input as NgInput } from "@angular/core";
 
 import { classNames } from "./classNames.js";
 
-export type BadgeTone = "neutral" | "success" | "warning" | "error" | "info";
+export type BadgeTone = "neutral" | "success" | "warning" | "error" | "info" | "brand";
 
 export type BadgeShape = "pill" | "circle";
 

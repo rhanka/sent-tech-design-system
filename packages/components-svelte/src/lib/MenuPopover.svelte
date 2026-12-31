@@ -125,21 +125,23 @@
     }
 
     // Reclamp horizontally so the measured panel stays inside the viewport.
+    let nextLeft: number;
     if (resolvedAlign === "end") {
-      left = rect.right;
-      if (panelWidth > 0) left = Math.min(Math.max(left, panelWidth + VIEWPORT_MARGIN), window.innerWidth - VIEWPORT_MARGIN);
+      nextLeft = rect.right;
+      if (panelWidth > 0) nextLeft = Math.min(Math.max(nextLeft, panelWidth + VIEWPORT_MARGIN), window.innerWidth - VIEWPORT_MARGIN);
     } else if (resolvedAlign === "center") {
-      left = rect.left + rect.width / 2;
+      nextLeft = rect.left + rect.width / 2;
       if (panelWidth > 0) {
-        left = Math.min(
-          Math.max(left, panelWidth / 2 + VIEWPORT_MARGIN),
+        nextLeft = Math.min(
+          Math.max(nextLeft, panelWidth / 2 + VIEWPORT_MARGIN),
           window.innerWidth - panelWidth / 2 - VIEWPORT_MARGIN
         );
       }
     } else {
-      left = rect.left;
-      if (panelWidth > 0) left = Math.min(Math.max(left, VIEWPORT_MARGIN), window.innerWidth - panelWidth - VIEWPORT_MARGIN);
+      nextLeft = rect.left;
+      if (panelWidth > 0) nextLeft = Math.min(Math.max(nextLeft, VIEWPORT_MARGIN), window.innerWidth - panelWidth - VIEWPORT_MARGIN);
     }
+    left = nextLeft;
   }
 
   // --- Top layer -----------------------------------------------------------

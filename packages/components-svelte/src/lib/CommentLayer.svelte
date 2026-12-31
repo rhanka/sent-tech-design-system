@@ -152,7 +152,6 @@
     formatAnchorEncodeError,
     formatAnchorLabel,
     formatPinAriaLabel,
-    getFocusableElements,
     handleFocusTrapKeydown,
   } from "./review-markdown.js";
   import {
@@ -1860,8 +1859,8 @@
     const node = confirmDialogEl;
     if (!confirmDiscardOpen || !node) return;
     const doc = node.ownerDocument;
-    const focusables = getFocusableElements(node);
-    (focusables[0] ?? node).focus();
+    const keepEditing = node.querySelector<HTMLButtonElement>(".st-review-layer__confirm-keep");
+    (keepEditing ?? node).focus();
 
     const onDialogKeydown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -2328,11 +2327,11 @@
           {discardOnClose ? copy.discardOnCloseMessage : copy.discardMessage}
         </p>
         <div class="st-review-layer__confirm-actions">
-          <Button type="button" variant="secondary" size="sm" onclick={handleKeepEditing}>
-            {copy.discardKeep}
-          </Button>
           <Button type="button" variant="danger" size="sm" onclick={handleDiscardDraft}>
             {copy.discardConfirm}
+          </Button>
+          <Button type="button" variant="secondary" size="sm" class="st-review-layer__confirm-keep" onclick={handleKeepEditing}>
+            {copy.discardKeep}
           </Button>
         </div>
       </div>

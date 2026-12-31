@@ -1,8 +1,8 @@
 {
   "componentId": "histogram-chart",
   "contractSource": "derived",
-  "digest": "sha256:213d3c56abdf3d5808b6a1ce87198d2626b51a38b63b707afa43513a7bb8b094",
-  "entryDigest": "sha256:b557d6f2282cbee5198eae60a831c32c761a227db459f03916100813e35577cd",
+  "digest": "sha256:a57d6cbfe0d8c81fe1bee9497f0ceeb1db28de84356f8d0b52e21b3e65701d92",
+  "entryDigest": "sha256:fb44216dd35fa8e842ac8ffc51377f5e07541e76abcf0d8fb05c591951eeda9b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -271,7 +271,7 @@
         "declarationPath": "packages/components-svelte/dist/HistogramChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "HistogramChartProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

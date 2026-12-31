@@ -55,6 +55,7 @@ test("coverage manifest owns the spike modules plus the component delivery lots"
     "ComboChart",
     "Combobox",
     "ConfigItemCard",
+    "ConfirmDialog",
     "Container",
     "ContentSwitcher",
     "ContextPanel",

@@ -488,9 +488,10 @@ describe("DS-4: CommentLayer", () => {
     expect(document.activeElement).toBe(keepBtn);
 
     // Tab / Shift+Tab focus trap inside alertdialog
-    await fireEvent.keyDown(keepBtn, { key: "Tab", shiftKey: true });
+    // (Discard stands first, on the left; Keep editing is last and has the first focus.)
+    await fireEvent.keyDown(keepBtn, { key: "Tab" });
     expect(document.activeElement).toBe(discardBtn);
-    await fireEvent.keyDown(discardBtn, { key: "Tab" });
+    await fireEvent.keyDown(discardBtn, { key: "Tab", shiftKey: true });
     expect(document.activeElement).toBe(keepBtn);
 
     // Escape closes alertdialog via Keep editing without bubbling to window

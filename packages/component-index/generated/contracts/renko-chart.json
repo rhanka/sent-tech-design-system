@@ -1,8 +1,8 @@
 {
   "componentId": "renko-chart",
   "contractSource": "derived",
-  "digest": "sha256:21184799e568809bcf692b956a4407eca56d3b5fcd61cb1db64c609917b0f73d",
-  "entryDigest": "sha256:08a7406a29187092fa8203a286db6515cbe29578580dda4d07b4bf91e9259980",
+  "digest": "sha256:4d2f6a10c2a1a8281c34c1221affbea310f0b478de75cab3d1da5445e2763fdf",
+  "entryDigest": "sha256:46ea6b043a58b446cad884eac96b02995b063efa2a21eea13f791d502fa8b3f3",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -219,7 +219,7 @@
         "declarationPath": "packages/components-svelte/dist/RenkoChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "RenkoChartProps",
-        "version": "0.77.0"
+        "version": "0.78.0"
       },
       "status": "complete",
       "unresolved": [],

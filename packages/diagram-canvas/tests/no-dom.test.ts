@@ -173,7 +173,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
 
   it("is publishable, like the public dependency it names (DC-2a BF-5)", () => {
     expect(manifest.name).toBe("@sentropic/diagram-canvas");
-    expect(manifest.version).toBe("0.38.0");
+    expect(manifest.version).toBe("0.39.0");
     // DC-2a BF-5: `@sentropic/design-system-svelte` depends on this package for
     // the scene host (`DiagramSceneFigure`), and a PUBLISHED package naming a
     // private one installs broken for everyone. The manifest therefore drops
@@ -248,9 +248,9 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     const section = (file: string, level: string, title: string): string | undefined =>
       sections(file, level).find((entry) => entry.startsWith(level) && entry.split("\n")[0]!.includes(title));
     const releases = [
-      ["packages/diagram-canvas", "0.38.0", "diagram-canvas", "DiagramView and diagram display sizes", "DiagramView and diagram display sizes"],
+      ["packages/diagram-canvas", "0.39.0", "diagram-canvas", "Svelte 0.78.0, Diagram Canvas 0.39.0 and badge colours", "Svelte 0.78.0, Diagram Canvas 0.39.0 and badge colours"],
       ["packages/elements", "0.28.0", "elements", "DiagramView and diagram display sizes", "DiagramView and diagram display sizes"],
-      ["packages/components-svelte", "0.77.0", "svelte", "DiagramView and diagram display sizes", "DiagramView and diagram display sizes"],
+      ["packages/components-svelte", "0.78.0", "svelte", "Svelte 0.78.0, Diagram Canvas 0.39.0 and badge colours", "Svelte 0.78.0, Diagram Canvas 0.39.0 and badge colours"],
       ["packages/components-vue", "0.70.0-next.0", "vue", "DiagramView and diagram display sizes", "DiagramView and diagram display sizes"],
       ["packages/diagram-core", "0.24.0", "diagram-core", "DiagramView and diagram display sizes", "DiagramView and diagram display sizes"],
       ["packages/components-react", "0.43.0", "react", "DiagramView and diagram display sizes", "DiagramView and diagram display sizes"],
@@ -276,6 +276,8 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     // CHANGELOG and release-guide sections.
     for (const [version, tag, title] of [
       ["0.23.0", "diagram-core", "Diagram Core 0.23.0: retype command and placement size locks"],
+      ["0.38.0", "diagram-canvas", "DiagramView and diagram display sizes"],
+      ["0.77.0", "svelte", "DiagramView and diagram display sizes"],
       ["0.37.0", "diagram-canvas", "Bilingual diagrams and complete Atlas titles"],
       ["0.76.0", "svelte", "Bilingual diagrams and complete Atlas titles"],
       ["0.69.0-next.0", "vue", "Bilingual diagrams and complete Atlas titles"],
@@ -310,7 +312,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       ["apps/docs", "dependencies", "@sentropic/design-system-vue", vue],
       ["packages/artifact-shell", "peerDependencies", "@sentropic/design-system-svelte", svelte],
       ["packages/artifact-shell", "devDependencies", "@sentropic/design-system-svelte", svelte],
-      ["packages/citation-svelte", "peerDependencies", "@sentropic/design-system-svelte", "^0.68.0 || ^0.72.0 || ^0.73.0 || ^0.74.0 || ^0.75.1 || ^0.76.0 || ^0.77.0"],
+      ["packages/citation-svelte", "peerDependencies", "@sentropic/design-system-svelte", "^0.68.0 || ^0.72.0 || ^0.73.0 || ^0.74.0 || ^0.75.1 || ^0.76.0 || ^0.77.0 || ^0.78.0"],
       ["apps/docs", "dependencies", "@sentropic/design-system-preact", preact],
       ["apps/docs", "dependencies", "@sentropic/design-system-react", react],
       ["apps/docs", "dependencies", "@sentropic/design-system-angular", angular],

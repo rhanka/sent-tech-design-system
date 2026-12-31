@@ -2,7 +2,7 @@ import type { HTMLAttributes } from "preact";
 import { classNames } from "./classNames.js";
 import { forwardRef } from "./runtime.js";
 
-export type BadgeTone = "neutral" | "success" | "warning" | "error" | "info";
+export type BadgeTone = "neutral" | "success" | "warning" | "error" | "info" | "brand";
 
 /** Badge shape — `"pill"` (default) is the current render (radius 999px, width
  * grows with content). `"circle"` renders an equal-sided round bubble

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import "./phone-actions.css";
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
 
@@ -31,32 +32,16 @@
   .st-toast {
     background: var(--st-component-toast-background, var(--st-semantic-surface-raised));
     border: 1px solid var(--st-component-toast-border, var(--st-semantic-border-subtle));
-    border-left-width: 0.25rem;
     border-radius: 0;
+    box-sizing: border-box;
     box-shadow: var(--st-component-toast-shadow, 0 18px 45px rgb(15 23 42 / 0.18));
     color: var(--st-component-toast-text, var(--st-semantic-text-primary));
-    display: flex;
+    display: grid;
     gap: var(--st-spacing-4, 1rem);
-    justify-content: space-between;
+    text-align: center;
     padding: var(--st-spacing-4, 1rem);
     width: min(100%, 28rem);
     z-index: var(--st-component-toast-zIndex, 60);
-  }
-
-  .st-toast--info {
-    border-left-color: var(--st-component-toast-infoBorder, var(--st-semantic-feedback-info));
-  }
-
-  .st-toast--success {
-    border-left-color: var(--st-component-toast-successBorder, var(--st-semantic-feedback-success));
-  }
-
-  .st-toast--warning {
-    border-left-color: var(--st-component-toast-warningBorder, var(--st-semantic-feedback-warning));
-  }
-
-  .st-toast--error {
-    border-left-color: var(--st-component-toast-errorBorder, var(--st-semantic-feedback-error));
   }
 
   .st-toast__content {
@@ -80,5 +65,6 @@
     align-items: start;
     display: flex;
     gap: var(--st-spacing-2, 0.5rem);
+    justify-content: center;
   }
 </style>

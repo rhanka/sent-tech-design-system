@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/OHLCChart.svelte",
-      "version": "0.77.0"
+      "version": "0.78.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "OHLC bars: a vertical low→high bar with a left open tick and a right close tick.",
     "fr": "Bâtons OHLC : barre verticale low→high, tick gauche à l'ouverture, tick droite à la clôture."
   },
-  "digest": "sha256:8095bccb0876f291e0899f49997edfae17b29b581974245036f3a901cb6e420f",
+  "digest": "sha256:d862a59a1d471b8dfcc7db5c4226cfdd60bc0c0e60c7392613746e9183223f09",
   "displayName": "OHLCChart",
   "format": "component-entry/v1",
   "frameworks": [

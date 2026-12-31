@@ -34,6 +34,11 @@ describe("Modal (Preact)", () => {
     expect(screen.getByRole("button", { name: "Close" }).querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   });
 
+  it("centers a message when requested", () => {
+    render(<Modal open title="Message" alignment="center">Ready to publish.</Modal>);
+    expect(screen.getByRole("dialog", { name: "Message" }).classList.contains("st-modal--center")).toBe(true);
+  });
+
   it("falls back to the 'Modal' accessible name without a title", () => {
     render(<Modal open>Body</Modal>);
     expect(screen.getByRole("dialog", { name: "Modal" })).toBeTruthy();

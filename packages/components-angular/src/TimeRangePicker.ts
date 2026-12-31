@@ -191,10 +191,10 @@ function presetDurationMs(preset: TimeRangePreset): number | null {
               }
 
               <div class="st-timeRangePicker__actions">
-                <st-button variant="ghost" (click)="cancel()">{{ cancelLabel }}</st-button>
                 <st-button variant="primary" [disabled]="!canApply" (click)="apply()">{{
                   applyLabel
                 }}</st-button>
+                <st-button variant="ghost" (click)="cancel()">{{ cancelLabel }}</st-button>
               </div>
             </div>
           }

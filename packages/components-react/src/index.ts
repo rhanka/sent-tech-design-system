@@ -43,6 +43,7 @@ export type { ChatComposerProps } from "./ChatComposer.js";
 export { ChatMessage } from "./ChatMessage.js";
 export type { ChatMessageProps, ChatMessageRole, ChatMessageStatus } from "./ChatMessage.js";
 export { ChatThread } from "./ChatThread.js";
+export { focusChatThread } from "./chat-thread-focus.js";
 export type { ChatThreadProps } from "./ChatThread.js";
 export { Checkbox } from "./Checkbox.js";
 export type { CheckboxProps } from "./Checkbox.js";
@@ -272,6 +273,8 @@ export type { MessageActionsProps, MessageAction, MessageActionVariant } from ".
 export { MessageStatusBadge } from "./MessageStatusBadge.js";
 export type { MessageStatusBadgeProps } from "./MessageStatusBadge.js";
 export { Modal } from "./Modal.js";
+export { ConfirmDialog } from "./ConfirmDialog.js";
+export type { ConfirmDialogProps } from "./ConfirmDialog.js";
 export type { ModalProps } from "./Modal.js";
 export { MultiSelect } from "./MultiSelect.js";
 export type { MultiSelectProps, MultiSelectOption } from "./MultiSelect.js";
