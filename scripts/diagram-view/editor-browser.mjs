@@ -494,6 +494,35 @@ async function clickReconnect(page, width) {
   assert.equal(await page.locator("[data-reconnect-target]").count(), 0);
 }
 
+async function dragWhileCameraChanges(page) {
+  const link = page.locator(`${stage} [data-link][tabindex]`).first();
+  await link.press("Enter");
+  const id = await link.getAttribute("data-link");
+  const pill = page.locator(`[data-label="${id}"] > rect`);
+  const { x, y, width, height } = await pill.boundingBox();
+  const start = { x: x + width / 2, y: y + height / 2 };
+  const end = { x: start.x - 12, y: start.y + 26 };
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y);
+  await page.getByRole("button", { name: "Zoom in", exact: true }).evaluate(button => button.click());
+  await page.locator(stage).evaluate(surface => { surface.scrollLeft += 23; });
+  const expected = await page.locator(`${stage} > svg`).evaluate((svg, point) => {
+    const { x, y } = new DOMPoint(point.x, point.y).matrixTransform(svg.getScreenCTM().inverse());
+    return { x, y };
+  }, end);
+  await page.mouse.up();
+  await idle(page);
+  const box = await page.evaluate(id => {
+    const view = editorTest.state.controller.snapshot().project.views[editorTest.props.editing.binding.activeViewId];
+    return view.relationOccurrences[id].labelBounds;
+  }, id);
+  assert(box, "dropping commits the label position");
+  // This BPMN fixture's file geometry is painted at 2.2 world units per file unit.
+  assert(Math.hypot(2.2 * (box.x + box.width / 2) - expected.x, 2.2 * (box.y + box.height / 2) - expected.y) < 2,
+    "the label centre drops under the pointer in the changed camera");
+}
+
 async function captureLinkShapes(page, base, width, shot, notation) {
   const open = async suffix => {
     await page.goto(base.replace("-en.html", suffix + "-en.html"));
@@ -647,7 +676,8 @@ export async function editorGestureParity(hosts, out, widths = [1440, 390]) {
                 await page.screenshot({ path: resolve(captures, [notation, width, theme, step].join("-") + ".png"),
                   animations: "disabled", fullPage: true });
             };
-            const review = { "two-fingers": twoFingersOnLink, "inline-name": inlineNameBeforeLeaving, "click-reconnect": clickReconnect };
+            const review = { "two-fingers": twoFingersOnLink, "inline-name": inlineNameBeforeLeaving,
+              "click-reconnect": clickReconnect, "drag-camera": dragWhileCameraChanges };
             const check = review[process.env.EDITOR_GESTURE_CASE];
             let frames = [];
             if (check) await check(page, width);

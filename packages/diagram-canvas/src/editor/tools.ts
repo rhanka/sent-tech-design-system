@@ -151,6 +151,7 @@ const keyOf = (target: Target, name: string) => target.closest("[" + name + "]")
 const selector = (key: string, id: string) => '[' + key + '="' + id.replace(/["\\]/g, "\\$&") + '"]';
 type EndHandle = GestureHandle & { kind: "source" | "target" };
 const endpoint = (handle: GestureHandle): handle is EndHandle => handle.kind === "source" || handle.kind === "target";
+type HandleDrag = { handle: GestureHandle; pointer: number; start: Point; offset: Point; at?: Point };
 
 export class EditorTools {
   private snapshot: ViewSnapshot;
@@ -182,7 +183,7 @@ export class EditorTools {
   private reconnectNotice: { reason: EditorReason; at: Point } | undefined;
   private cancelNotice: (() => void) | undefined;
   private editingName: OccurrenceRef | undefined;
-  private handleDrag: { handle: GestureHandle; pointer: number; start: Point; at?: Point } | undefined;
+  private handleDrag: HandleDrag | undefined;
   private reconnecting: EndHandle | undefined;
   private nameField: InlineNameField | undefined;
   private ignoreClick = false;
@@ -702,7 +703,10 @@ export class EditorTools {
     this.pointers.down(e, true);
     if (this.pointers.pinching) return true;
     this.clearFeedback();
-    this.handleDrag = { handle, pointer: e.pointerId, start: at };
+    const world = worldPoint(this.viewport!, at);
+    const offset = handle.kind === "name" || handle.kind === "bend"
+      ? { x: handle.at.x - world.x, y: handle.at.y - world.y } : { x: 0, y: 0 };
+    this.handleDrag = { handle, pointer: e.pointerId, start: at, offset };
     return true;
   }
 
@@ -713,9 +717,8 @@ export class EditorTools {
     const at = this.pointer(e);
     if (!drag.at && Math.hypot(at.x - drag.start.x, at.y - drag.start.y) < 4) return true;
     if (!drag.at) this.bridge.stage.setPointerCapture(e.pointerId);
-    const start = worldPoint(this.viewport, drag.start), here = worldPoint(this.viewport, at);
-    drag.at = (drag.handle.kind === "name" || drag.handle.kind === "bend")
-      ? { x: drag.handle.at.x + here.x - start.x, y: drag.handle.at.y + here.y - start.y } : here;
+    const here = worldPoint(measure(this.bridge.stage, this.plan) ?? this.viewport, at);
+    drag.at = { x: here.x + drag.offset.x, y: here.y + drag.offset.y };
     if (endpoint(drag.handle)) this.reconnecting = drag.handle;
     this.bridge.refresh();
     return true;
@@ -739,12 +742,12 @@ export class EditorTools {
       }
       return;
     }
-    const at = this.pointer(e), world = worldPoint(this.viewport, at), start = worldPoint(this.viewport, drag.start);
+    this.measure();
+    const at = this.pointer(e), world = worldPoint(this.viewport, at);
     this.ignoreClick = true;
     if (endpoint(drag.handle)) this.finishEnd(drag.handle, this.drop(at), world);
     else {
-      const point = drag.handle.kind === "name" || drag.handle.kind === "bend"
-        ? { x: drag.handle.at.x + world.x - start.x, y: drag.handle.at.y + world.y - start.y } : world;
+      const point = { x: world.x + drag.offset.x, y: world.y + drag.offset.y };
       this.commitHandle(this.actionFor(drag.handle, point, false, 7 / this.viewport.transform.zoom), undefined, false);
     }
     this.bridge.refresh();
