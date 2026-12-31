@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/design-system-review-core",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Framework-neutral core for artifact review comments: 1:1 packages/comments contract view models, CommentsAdapter interface, authorship fallback, thread grouping, filters, unread rules, pin layout, sectionKey anchors, and the cross-origin frame bridge (parent controller plus separately loadable browser agent). Zero runtime dependencies.",
   "license": "MIT",
   "publishConfig": {
@@ -24,7 +24,15 @@
       "types": "./dist/agent.d.ts",
       "default": "./dist/agent.js"
     },
-    "./agent.js": "./dist/agent.js"
+    "./agent.js": "./dist/agent.js",
+    "./selection": {
+      "types": "./dist/selection/index.d.ts",
+      "import": "./dist/selection/index.js"
+    },
+    "./selection.js": "./dist/selection/index.js",
+    "./selection/frame.js": {
+      "browser": "./dist/selection/frame.js"
+    }
   },
   "files": [
     "dist",
