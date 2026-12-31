@@ -33,30 +33,26 @@ export function linkHandles(id: OccurrenceRef, link: Link, points: readonly Poin
   if (canMove) {
     const automatic = !points?.length;
     const bends = automatic ? path.slice(1, -1) : points!;
-    let index = 0;
     const ordered: { handle: GestureHandle; distance: number }[] = [];
+    const bendVertices = bends.map((bend, index) => automatic ? index + 1 :
+      link.bendIndices?.indexOf(index) ?? path.findIndex((p, i) => i > 0 && i < path.length - 1 && distance(p, bend) < 0.01));
+    const bendDistances = bends.map((bend, index) => alongPath(path, path[bendVertices[index]!] ?? bend));
     let travelled = 0;
     for (let i = 1; i < path.length; i++) {
       const a = path[i - 1]!, b = path[i]!;
       const length = Math.hypot(b.x - a.x, b.y - a.y);
       if (length) {
-        add("segment", midpoint(a, b), { index: automatic ? 0 : index, pathIndex: i, points: bends, segment: [a, b], automatic }, i - 1);
-        ordered.push({ handle: handles.at(-1)!, distance: travelled + length / 2 });
+        const along = travelled + length / 2;
+        const index = automatic ? 0 : bendDistances.filter(at => at <= along).length;
+        add("segment", midpoint(a, b), { index, pathIndex: i, points: bends, segment: [a, b], automatic }, i - 1);
+        ordered.push({ handle: handles.at(-1)!, distance: along });
       }
       travelled += length;
-      const bend = bends[index];
-      const mapped = !automatic && link.bendIndices ? link.bendIndices[i] === index : bend && distance(b, bend) < 0.01;
-      if (bend && mapped) {
+      const index = bendVertices.indexOf(i), next = path[i + 1];
+      if (index >= 0 && next && length > 0.01 && distance(b, next) > 0.01 && distance(b, project(b, a, next)) > 0.01) {
         add("bend", b, { index, pathIndex: i, points: bends, automatic });
         ordered.push({ handle: handles.at(-1)!, distance: travelled });
-        index++;
       }
-    }
-    // Authored waypoints can survive collinear simplification of the painted route.
-    for (; index < bends.length; index++) {
-      const at = bends[index]!;
-      add("bend", at, { index, points: bends, automatic });
-      ordered.push({ handle: handles.at(-1)!, distance: alongPath(path, at) });
     }
     if (link.label) {
       const at = centre(link.label.box);

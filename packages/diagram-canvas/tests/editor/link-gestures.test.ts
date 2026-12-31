@@ -59,6 +59,15 @@ describe("selected link controls", () => {
     });
   });
 
+  it("omits straight waypoints from the bend controls", () => {
+    const points = [{ x: 10, y: 0 }, ...link.points.slice(1, -1)];
+    const path = [link.points[0]!, ...points, link.points.at(-1)!];
+    for (const drawn of [path, link.points]) {
+      const handles = linkHandles(id, { ...link, points: drawn }, points, true, true);
+      expect(handles.filter(h => h.kind === "bend").map(h => h.index)).toEqual([1, 2]);
+    }
+  });
+
   it("persists only the bend added to an automatic route", () => {
     const segment = handles.find(h => h.kind === "segment" && h.at.y === 50)!;
     const added = { x: 55, y: 50 };

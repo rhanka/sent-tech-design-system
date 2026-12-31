@@ -362,6 +362,7 @@ async function captureLinkShapes(page, base, width, shot, notation) {
   await open("-short");
   assert.equal(await page.locator('[data-handle][data-kind="name"]').count(), 1);
   assert.equal(await page.locator('[data-handle][data-kind="segment"]').count(), 0, "the short named link has no midpoint dot");
+  if (notation === "atlas") assert.equal(await page.locator('[data-handle][data-kind="bend"]').count(), 0);
   await shot("short-named-selected");
 
   await open("-close");
