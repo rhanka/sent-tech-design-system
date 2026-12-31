@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -24,9 +24,9 @@ before(async () => {
 })
 after(async () => browser?.close())
 
-async function writePage(input, name) {
+async function writePage(input, name, options = {}) {
   const path = join(output, name + '.html')
-  await writeFile(path, await build(input, { locale: 'fr', imageBaseDir: fileURLToPath(imageBaseDir) }))
+  await writeFile(path, await build(input, { locale: 'fr', imageBaseDir: fileURLToPath(imageBaseDir), ...options }))
   return pathToFileURL(path).href
 }
 
@@ -91,6 +91,315 @@ test('retains choices, both kinds of comments, disclosure, scroll and focus thro
       selected: true, note: 'Water at dusk.', general: 'Ready to test.', open: true,
       scroll: before, selection: [2, 7], yaml: [true, true, true],
     })
+  })
+})
+
+test('restores choices, option notes and general comment after reload without sharing across dossiers or rounds', async () => {
+  const nextRound = structuredClone(example)
+  nextRound.root.document.round = 'tour:2'
+  const otherDossier = structuredClone(example)
+  otherDossier.root.document.ref = 'decision:autre-serre'
+  const [nextRoundPath, otherDossierPath] = await Promise.all([
+    writePage(nextRound, 'review-round-2'),
+    writePage(otherDossier, 'review-other-dossier'),
+  ])
+  const context = await browser.newContext({ viewport: { width: 390, height: 900 }, offline: true })
+  try {
+    const page = await context.newPage()
+    page.setDefaultTimeout(10000)
+    const errors = []
+    const dialogs = []
+    page.on('pageerror', error => errors.push(error.message))
+    page.on('dialog', dialog => {
+      dialogs.push(dialog.type())
+      return dialog.accept()
+    })
+    await page.goto(examplePath)
+    await page.locator('#dossier[data-dossier-ready]').waitFor()
+    assert.equal(await page.getByRole('alert').count(), 0)
+
+    await page.locator('[data-dossier-option="soir"] input').check()
+    await page.locator('[data-dossier-option="regle"] input').check()
+    const firstNote = page.locator('[data-dossier-comment="horaire"] textarea')
+    const secondNote = page.locator('[data-dossier-comment="niveau"] textarea')
+    const general = page.locator('[data-dossier-comment=""] textarea')
+    await firstNote.click()
+    await firstNote.fill('Arroser à la tombée du jour.')
+    await secondNote.fill('Vérifier la règle graduée.')
+    await general.fill('Garder le carnet à l’abri.')
+
+    await page.reload()
+    await page.locator('#dossier[data-dossier-ready]').waitFor()
+    assert.deepEqual(dialogs, [])
+
+    const reopened = await context.newPage()
+    reopened.setDefaultTimeout(10000)
+    reopened.on('pageerror', error => errors.push(error.message))
+    await reopened.goto(examplePath)
+    await reopened.locator('#dossier[data-dossier-ready]').waitFor()
+
+    for (const view of [page, reopened]) {
+      assert.equal(await view.locator('[data-dossier-option="soir"] input').isChecked(), true)
+      assert.equal(await view.locator('[data-dossier-option="regle"] input').isChecked(), true)
+      assert.equal(await view.locator('[data-dossier-comment="horaire"] textarea').inputValue(), 'Arroser à la tombée du jour.')
+      assert.equal(await view.locator('[data-dossier-comment="niveau"] textarea').inputValue(), 'Vérifier la règle graduée.')
+      assert.equal(await view.locator('[data-dossier-comment=""] textarea').inputValue(), 'Garder le carnet à l’abri.')
+      const answer = await view.locator('.st-decisionDossier__yaml').textContent()
+      for (const expected of [
+        'option: soir', 'option: regle',
+        'Arroser à la tombée du jour.', 'Vérifier la règle graduée.', 'Garder le carnet à l’abri.',
+      ]) assert(answer.includes(expected), expected)
+    }
+    assert.deepEqual(await page.evaluate(() => Object.keys(window.localStorage)), [
+      'sentropic:dossier:decision:serre-des-aulnes:tour:1',
+    ])
+
+    for (const otherUrl of [nextRoundPath, otherDossierPath]) {
+      await reopened.goto(otherUrl)
+      await reopened.locator('#dossier[data-dossier-ready]').waitFor()
+      assert.equal(await reopened.locator('input[type=radio]:checked').count(), 0)
+      assert.deepEqual(
+        await reopened.locator('[data-dossier-comment] textarea').evaluateAll(fields => fields.map(field => field.value)),
+        ['', '', ''],
+      )
+    }
+    assert.deepEqual(dialogs, [])
+    assert.deepEqual(errors, [])
+  } finally {
+    await context.close()
+  }
+})
+
+test('drops a question choice when its wording or options change in the same round while keeping unchanged choices and all notes', async () => {
+  const reworded = structuredClone(example)
+  reworded.root.document.questions[0].question = 'À quel moment arroser la serre ?'
+  const editedOption = structuredClone(reworded)
+  editedOption.root.document.questions[1].options[1].label = 'Mesurer avec une jauge graduée'
+  const [rewordedPath, editedOptionPath] = await Promise.all([
+    writePage(reworded, 'review-reworded-question'),
+    writePage(editedOption, 'review-edited-option'),
+  ])
+  const context = await browser.newContext({ viewport: { width: 390, height: 900 }, offline: true })
+  try {
+    const page = await context.newPage()
+    page.setDefaultTimeout(10000)
+    const errors = []
+    page.on('pageerror', error => errors.push(error.message))
+
+    await page.goto(examplePath)
+    await page.locator('#dossier[data-dossier-ready]').waitFor()
+    await page.locator('[data-dossier-option="soir"] input').check()
+    await page.locator('[data-dossier-option="regle"] input').check()
+    await page.locator('[data-dossier-comment="horaire"] textarea').fill('Arroser sans soleil direct.')
+    await page.locator('[data-dossier-comment="niveau"] textarea').fill('Relire la graduation.')
+    await page.locator('[data-dossier-comment=""] textarea').fill('Garder la même référence.')
+
+    await page.goto(rewordedPath)
+    await page.locator('#dossier[data-dossier-ready]').waitFor()
+    assert.equal(await page.locator('[data-dossier-question="horaire"] input[type=radio]:checked').count(), 0)
+    assert.equal(await page.locator('[data-dossier-option="regle"] input').isChecked(), true)
+    assert.equal(await page.locator('[data-dossier-comment="horaire"] textarea').inputValue(), 'Arroser sans soleil direct.')
+    assert.equal(await page.locator('[data-dossier-comment="niveau"] textarea').inputValue(), 'Relire la graduation.')
+    assert.equal(await page.locator('[data-dossier-comment=""] textarea').inputValue(), 'Garder la même référence.')
+    const firstYaml = await page.locator('.st-decisionDossier__yaml').textContent()
+    assert(!firstYaml.includes('option: soir'), firstYaml)
+    for (const expected of [
+      'option: ""', 'option: regle',
+      'Arroser sans soleil direct.', 'Relire la graduation.', 'Garder la même référence.',
+    ]) assert(firstYaml.includes(expected), expected)
+
+    await page.locator('[data-dossier-option="matin"] input').check()
+    await page.goto(editedOptionPath)
+    await page.locator('#dossier[data-dossier-ready]').waitFor()
+    assert.equal(await page.locator('[data-dossier-option="matin"] input').isChecked(), true)
+    assert.equal(await page.locator('[data-dossier-question="niveau"] input[type=radio]:checked').count(), 0)
+    assert.equal(await page.locator('[data-dossier-comment="horaire"] textarea').inputValue(), 'Arroser sans soleil direct.')
+    assert.equal(await page.locator('[data-dossier-comment="niveau"] textarea').inputValue(), 'Relire la graduation.')
+    assert.equal(await page.locator('[data-dossier-comment=""] textarea').inputValue(), 'Garder la même référence.')
+    assert.deepEqual(await page.evaluate(() => Object.keys(window.localStorage)), [
+      'sentropic:dossier:decision:serre-des-aulnes:tour:1',
+    ])
+    assert.deepEqual(errors, [])
+  } finally {
+    await context.close()
+  }
+})
+
+test('merges concurrent tabs field by field without erasing each other and writes erased fields', async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 900 }, offline: true })
+  try {
+    const errors = []
+    const [first, second] = await Promise.all([context.newPage(), context.newPage()])
+    for (const view of [first, second]) {
+      view.setDefaultTimeout(10000)
+      view.on('pageerror', error => errors.push(error.message))
+      await view.goto(examplePath)
+      await view.locator('#dossier[data-dossier-ready]').waitFor()
+    }
+
+    await first.locator('[data-dossier-option="soir"] input').check()
+    await first.locator('[data-dossier-comment="horaire"] textarea').fill('Note du premier onglet.')
+    await first.locator('[data-dossier-comment=""] textarea').fill('Brouillon temporaire.')
+
+    await second.locator('[data-dossier-option="regle"] input').check()
+    await second.locator('[data-dossier-comment="niveau"] textarea').fill('Premier jet.')
+    await second.locator('[data-dossier-comment="niveau"] textarea').fill('Note du second onglet.')
+
+    await first.locator('[data-dossier-comment=""] textarea').fill('')
+
+    const third = await context.newPage()
+    third.setDefaultTimeout(10000)
+    third.on('pageerror', error => errors.push(error.message))
+    await third.goto(examplePath)
+    await third.locator('#dossier[data-dossier-ready]').waitFor()
+    assert.equal(await third.locator('[data-dossier-option="soir"] input').isChecked(), true)
+    assert.equal(await third.locator('[data-dossier-option="regle"] input').isChecked(), true)
+    assert.equal(await third.locator('[data-dossier-comment="horaire"] textarea').inputValue(), 'Note du premier onglet.')
+    assert.equal(await third.locator('[data-dossier-comment="niveau"] textarea').inputValue(), 'Note du second onglet.')
+    assert.equal(await third.locator('[data-dossier-comment=""] textarea').inputValue(), '')
+
+    await third.locator('[data-dossier-question="horaire"]').getByRole('button', { name: 'Effacer choix' }).click()
+    await third.locator('[data-dossier-comment="horaire"] textarea').fill('')
+    await third.reload()
+    await third.locator('#dossier[data-dossier-ready]').waitFor()
+    assert.equal(await third.locator('[data-dossier-question="horaire"] input[type=radio]:checked').count(), 0)
+    assert.equal(await third.locator('[data-dossier-option="regle"] input').isChecked(), true)
+    assert.equal(await third.locator('[data-dossier-comment="horaire"] textarea').inputValue(), '')
+    assert.equal(await third.locator('[data-dossier-comment="niveau"] textarea').inputValue(), 'Note du second onglet.')
+    assert.deepEqual(errors, [])
+  } finally {
+    await context.close()
+  }
+})
+
+test('blocked storage shows the unsaved draft warning and asks before leaving when something was typed', async () => {
+  await withPage({}, async page => {
+    const errors = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        configurable: true,
+        get() {
+          throw new DOMException('Blocked storage', 'SecurityError')
+        },
+      })
+    })
+    await page.goto(examplePath)
+    await page.locator('#dossier[data-dossier-ready]').waitFor()
+    await page.getByRole('alert').filter({ hasText: 'brouillon n’est pas enregistré' }).waitFor()
+
+    const note = page.locator('[data-dossier-comment="horaire"] textarea')
+    await page.locator('[data-dossier-option="soir"] input').check()
+    await note.click()
+    await note.fill('Note gardée en mémoire.')
+    assert.match(await page.locator('.st-decisionDossier__yaml').textContent(), /Note gardée en mémoire\./)
+
+    const [firstDialog] = await Promise.all([
+      page.waitForEvent('dialog'),
+      page.evaluate(() => { setTimeout(() => location.reload(), 0) }),
+    ])
+    assert.equal(firstDialog.type(), 'beforeunload')
+    await firstDialog.dismiss()
+    assert.equal(await note.inputValue(), 'Note gardée en mémoire.')
+
+    let acceptedType
+    page.once('dialog', dialog => {
+      acceptedType = dialog.type()
+      return dialog.accept()
+    })
+    await page.goto('about:blank')
+    assert.equal(acceptedType, 'beforeunload')
+    await page.goto(examplePath)
+    await page.locator('#dossier[data-dossier-ready]').waitFor()
+    assert.equal(await note.inputValue(), '')
+    assert.deepEqual(errors, [])
+  })
+})
+
+test('blocked storage asks nothing when leaving with nothing typed', async () => {
+  await withPage({}, async page => {
+    const errors = []
+    const dialogs = []
+    page.on('pageerror', error => errors.push(error.message))
+    page.on('dialog', dialog => {
+      dialogs.push(dialog.type())
+      return dialog.accept()
+    })
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        configurable: true,
+        get() {
+          throw new DOMException('Blocked storage', 'SecurityError')
+        },
+      })
+    })
+    await page.goto(examplePath)
+    await page.locator('#dossier[data-dossier-ready]').waitFor()
+    await page.getByRole('alert').filter({ hasText: 'brouillon n’est pas enregistré' }).waitFor()
+
+    await page.locator('h1').click()
+    assert.equal(await page.evaluate(() => navigator.userActivation.hasBeenActive), true)
+    await page.reload()
+    await page.locator('#dossier[data-dossier-ready]').waitFor()
+
+    const note = page.locator('[data-dossier-comment="horaire"] textarea')
+    await note.click()
+    await note.fill('Brouillon effacé')
+    await note.fill('')
+    await page.reload()
+    await page.locator('#dossier[data-dossier-ready]').waitFor()
+
+    assert.deepEqual(dialogs, [])
+    assert.deepEqual(errors, [])
+  })
+})
+
+test('read-only pages save and ask nothing', async () => {
+  const readOnlyPath = await writePage(example, 'review-readonly', { readOnly: true })
+  await withPage({}, async page => {
+    const errors = []
+    const dialogs = []
+    page.on('pageerror', error => errors.push(error.message))
+    page.on('dialog', dialog => {
+      dialogs.push(dialog.type())
+      return dialog.accept()
+    })
+    await page.goto(readOnlyPath)
+    await page.locator('#dossier[data-dossier-ready]').waitFor()
+    await page.locator('h1').click()
+    assert.equal(await page.locator('textarea, input[type=radio]').count(), 0)
+    assert.equal(await page.getByRole('alert').count(), 0)
+    assert.deepEqual(await page.evaluate(() => Object.keys(window.localStorage)), [])
+    await page.reload()
+    await page.locator('#dossier[data-dossier-ready]').waitFor()
+    assert.deepEqual(dialogs, [])
+    assert.deepEqual(errors, [])
+  })
+
+  await withPage({}, async page => {
+    const errors = []
+    const dialogs = []
+    page.on('pageerror', error => errors.push(error.message))
+    page.on('dialog', dialog => {
+      dialogs.push(dialog.type())
+      return dialog.accept()
+    })
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        configurable: true,
+        get() {
+          throw new DOMException('Blocked storage', 'SecurityError')
+        },
+      })
+    })
+    await page.goto(readOnlyPath)
+    await page.locator('#dossier[data-dossier-ready]').waitFor()
+    await page.locator('h1').click()
+    assert.equal(await page.getByRole('alert').count(), 0)
+    await page.reload()
+    await page.locator('#dossier[data-dossier-ready]').waitFor()
+    assert.deepEqual(dialogs, [])
+    assert.deepEqual(errors, [])
   })
 })
 
