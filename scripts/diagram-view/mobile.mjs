@@ -36,19 +36,15 @@ export async function mobile(page, name, out) {
   assert.equal(await scale(), ceiling);
   await flat();
   const wide = await geometry();
-  const stacked = () => stage.evaluate(el => {
-    const [a, b] = ["receive", "send"].map(id => el.querySelector(`[data-card="${id}"]`).getBoundingClientRect());
-    return b.y >= a.bottom && Math.abs(b.x - a.x) < 1;
-  });
-  assert.ok(!await stacked());
-  // Cross the breakpoint without changing the viewport.
+  const portrait = stage.locator("svg[data-portrait]");
+  assert.equal(await portrait.count(), 0);
+  // Cross the breakpoint without changing the viewport, then fit the same drawing.
   await stage.evaluate(el => { el.style.width = "412px"; });
-  await page.waitForFunction(() => {
-    const [a, b] = ["receive", "send"].map(id => document.querySelector(`main [data-card="${id}"]`).getBoundingClientRect());
-    return b.y >= a.bottom;
-  });
+  await portrait.waitFor();
+  const viewBox = await portrait.getAttribute("viewBox");
   await stage.evaluate(el => { el.style.width = "361px"; });
-  await page.waitForFunction(() => document.querySelector("main svg").viewBox.baseVal.width === 361);
+  await page.waitForFunction(() => document.querySelector("main .st-diagramView-stage").clientWidth === 361);
+  assert.equal(await portrait.getAttribute("viewBox"), viewBox);
   await stage.evaluate(el => { el.style.width = ""; });
   await page.waitForFunction(value => document.querySelector('main [data-card="send"]').getAttribute("transform") === value, wide[1]);
   assert.deepEqual(await geometry(), wide);
@@ -57,7 +53,7 @@ export async function mobile(page, name, out) {
     await page.setViewportSize({ width, height: 1040 });
     await page.evaluate(size => { document.querySelector("header").textContent = "Atlas · " + size + " px"; }, width);
     await flat();
-    assert.equal(await stacked(), width < 600);
+    assert.equal(await portrait.count(), Number(width < 600));
     const sizes = await page.evaluate(metrics);
     const cards = await stage.locator("[data-card]").evaluateAll(nodes => nodes.map(node => {
       const { x, y, width, height } = node.querySelector("rect").getBoundingClientRect();
@@ -76,15 +72,14 @@ export async function mobile(page, name, out) {
       assert.ok(gaps.every(gap => gap > 0), "step numbers above titles " + gaps);
     }
     if (width < 600) {
-      assert.deepEqual(sizes.titles, [16, 16]);
-      assert.deepEqual(sizes.subtitles, [13, 13]);
-      assert.deepEqual(sizes.numbers, [13, 13]);
-      for (const [i, card] of cards.entries()) {
-        assert.ok(card.inside && Math.abs(card.width - sizes.stage) <= 1, JSON.stringify(card));
-        assert.ok(card.height + 1 >= 72);
-        if (i) assert.equal(card.y - cards[i - 1].y - cards[i - 1].height - 1, 28);
+      const rows = Map.groupBy(cards, card => Math.round(card.y));
+      assert.equal(rows.size, 3);
+      for (const row of rows.values()) {
+        assert.equal(row.length, 2);
+        assert.ok(Math.abs(row[0].x - row[1].x) >= row[0].width);
       }
-      assert.ok(await stage.evaluate(el => el.scrollHeight <= el.clientHeight), "capture shows all steps");
+      assert.ok(cards.every(card => card.inside && Math.abs(card.width - cards[0].width) <= 1 &&
+        Math.abs(card.height - cards[0].height) <= 1 && Math.abs(card.width / card.height - 16 / 9) <= 0.02));
       sizes.heights = cards.map(card => card.height + 1);
     }
     console.log(name, width, "steps", JSON.stringify(sizes));

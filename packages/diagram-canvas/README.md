@@ -333,6 +333,22 @@ those radii here would be the hit↔render drift that module exists to prevent.
 That is the next slice's obligation, and it is written down here so it is not
 rediscovered.
 
+## Type glyphs and key in DiagramView
+
+Set a graph card's `marker` to `{ kind: "archimate", name: "application-component" }`.
+For a semantic source, pass `markers` beside `document` and key it by occurrence
+ID when supplying a view, or by entity ID otherwise. `archimateMarkerNames`
+from `@sentropic/diagram-canvas/views` lists the accepted element type IDs. These
+IDs represent types with a standard corner glyph. The card uses the type's
+English or French name as its kicker.
+
+Set `typeKey: true` on DiagramView or in the options to `planView`. Atlas,
+ArchiMate and Simple put the glyphs and localized names of the visible, unfolded
+types in one legend with the existing colour swatches. The legend sits below
+the drawing and is included in print and `serializeView(plan)`. For semantic
+ArchiMate entities the option also selects the standard type marker unless the
+source specifies an explicit marker. Existing views default to `typeKey: false`.
+
 ## Decision dossier (`./decision-dossier`)
 
 The headless half of the decision dossier: no DOM, no framework. The Svelte

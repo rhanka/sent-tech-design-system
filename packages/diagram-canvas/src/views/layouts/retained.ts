@@ -64,8 +64,8 @@ function meetingPoint(members: Rect[], obstacles: Rect[]): Rect {
 
 /** The architecture layout keeps authored coordinates. The reader still owns
  * minimum sizes, the router, the label seats, outlines, arrows and paint. */
-export function retained(input: LayoutInput): LayoutPlan {
-  const { cards, links } = input.graph, boxes = new Map<string, Rect>();
+export function retained(input: LayoutInput, computed?: ReadonlyMap<string, Rect>): LayoutPlan {
+  const { cards, links } = input.graph, boxes = new Map(computed);
   const routes = new Map<string, readonly Vec[]>();
   for (const card of cards) {
     if (!card.authored) continue;
@@ -79,35 +79,42 @@ export function retained(input: LayoutInput): LayoutPlan {
   // A card can measure wider than the saved rectangle. Grow its enclosing
   // frames inside-out, leaving the authored points and child sizes alone.
   const children = new Map<string, string[]>();
-  for (const card of cards) if (card.parent && card.authored) {
+  for (const card of cards) if (card.parent && boxes.has(card.id)) {
     const list = children.get(card.parent) ?? [];
     list.push(card.id);
     children.set(card.parent, list);
   }
+  const expandedAboveOrLeft = new Set<string>();
   function enclose(id: string): Rect {
     const box = boxes.get(id)!, nested = children.get(id);
     if (!nested?.length) return box;
     const frame = input.frame(id, "top"), gap = 24;
-    let right = box.x + box.width, bottom = box.y + box.height;
+    let left = box.x, top = box.y, right = box.x + box.width, bottom = box.y + box.height;
     for (const child of nested) {
       const r = enclose(child);
+      if (computed || input.naturalCards?.has(child) || expandedAboveOrLeft.has(child)) {
+        if (r.x < box.x) left = Math.min(left, r.x - frame.left - gap);
+        if (r.y < box.y) top = Math.min(top, r.y - frame.top - gap);
+      }
       right = Math.max(right, r.x + r.width + frame.right + gap);
       bottom = Math.max(bottom, r.y + r.height + frame.bottom + gap);
     }
-    const expanded = { ...box, width: right - box.x, height: bottom - box.y };
+    const expanded = { x: left, y: top, width: right - left, height: bottom - top };
+    if (left < box.x || top < box.y) expandedAboveOrLeft.add(id);
     boxes.set(id, expanded);
     return expanded;
   }
-  for (const card of cards) if (!card.parent && card.authored) enclose(card.id);
+  for (const card of cards) if (boxes.has(card.id) && (!card.parent || !boxes.has(card.parent))) enclose(card.id);
   for (const hub of cards.filter(c => c.junctionFor)) {
-    const members = links.filter(l => l.to === hub.id).map(l => boxes.get(l.from)!);
+    const members = links.flatMap(l => l.to === hub.id && boxes.has(l.from) ? [boxes.get(l.from)!] : []);
     const obstacles = cards.filter(c => !c.container && boxes.has(c.id)).map(c => boxes.get(c.id)!);
     boxes.set(hub.id, meetingPoint(members, obstacles));
   }
   for (const link of links) {
     const hint = link.authored;
-    if (hint && (hint.fromPort || hint.toPort || hint.bends?.length)) {
-      routes.set(link.id, authoredRoute(boxes.get(link.from)!, boxes.get(link.to)!, hint));
+    const from = boxes.get(link.from), to = boxes.get(link.to);
+    if (from && to && hint && (hint.fromPort || hint.toPort || hint.bends?.length)) {
+      routes.set(link.id, authoredRoute(from, to, hint));
     }
   }
   return { boxes, guides: [], routes, fixedRoutes: new Set(routes.keys()) };

@@ -1,6 +1,7 @@
 import { views } from "./gallery-data.js";
 import { planView, readBpmn, serializeView, viewNotations } from "@sentropic/diagram-canvas/views";
 import { viewFixtures, bpmnFixtures, files } from "@sentropic/diagram-canvas/views/fixtures";
+import { gardenTypeKey } from "../../packages/diagram-canvas/tests/views/type-key-fixture.ts";
 
 const main = document.querySelector("main");
 const aside = document.querySelector("aside");
@@ -40,7 +41,7 @@ export async function suite(mount) {
   const size = () => [svg().getBoundingClientRect().width, svg().getBoundingClientRect().height].join(",");
   const before = size();
   const render = await mount(main, { ...initial, ...handlers });
-  await mount(aside, { ...initial, prefix: "two-" });
+  const renderOther = await mount(aside, { ...initial, prefix: "two-" });
   await next();
   check(before === size(), "hydration changed dimensions " + before + " -> " + size());
   const other = aside.querySelector("svg").outerHTML;
@@ -49,6 +50,9 @@ export async function suite(mount) {
     const { scene, ...options } = props;
     const source = typeof scene === "string" ? await readBpmn(scene) : scene;
     const plan = await planView(source, { ...options, containerWidth: main.querySelector(".st-diagramView-stage").clientWidth });
+    // The shared host imports its phone layout after measuring the stage.
+    for (let attempt = 0; plan.root.attrs["data-portrait"] !== undefined &&
+        !svg()?.hasAttribute("data-portrait") && attempt < 20; attempt++) await next();
     const parse = markup => new DOMParser().parseFromString(markup, "image/svg+xml").documentElement;
     const { legend, ...drawing } = plan;
     const expected = parse(serializeView(drawing));
@@ -59,7 +63,8 @@ export async function suite(mount) {
       const live = key.querySelector("svg");
       exported.removeAttribute("y");
       compare(live, exported, "key");
-      check(key.querySelector("summary").textContent.trim() === legend.title, "translated legend");
+      const caption = legend.typeKey ? live.querySelector("text") : key.querySelector("summary");
+      check(caption.textContent.trim() === legend.title, "translated legend");
       check(key.getBoundingClientRect().top >= main.querySelector(".st-diagramView-stage").getBoundingClientRect().bottom - 1, "key below stage");
       check(key.clientWidth === main.querySelector(".st-diagramView-stage").clientWidth, "full width key");
     }
@@ -187,5 +192,16 @@ export async function suite(mount) {
     const props = { title, scene: showLegend ? scene : { ...scene, legend: undefined }, layout, notation, prefix: "sizes-", locale };
     await preview(props);
   };
-  window.testView = { cases, gallery, preview, sweep, behavior, events, flat, small, file: () => show({ scene: files.commande, prefix: "one-", locale: "fr" }), show: (index, mode) => show(example(viewFixtures[index], mode)) };
+  async function typeKey(locale, notation, collapsed = [], layout = "architecture") {
+    const scene = gardenTypeKey(locale);
+    const props = { scene, prefix: "one-", title: locale === "fr" ? "Jardin communautaire" : "Community garden",
+      layout, locale, notation, collapsed, typeKey: true };
+    await show(props);
+    aside.hidden = false;
+    await renderOther({ ...props, prefix: "two-", notation: "simple" });
+    await next();
+    const plan = await verify(props);
+    return plan.facts.boxes.find(box => box.id === "garden")?.headerSide;
+  }
+  window.testView = { cases, gallery, preview, sweep, behavior, events, flat, small, typeKey, file: () => show({ scene: files.commande, prefix: "one-", locale: "fr" }), show: (index, mode) => show(example(viewFixtures[index], mode)) };
 }

@@ -53,9 +53,14 @@ export function tightest(text: string, role: TextRole, size: number, count = 1):
 }
 
 export const LABEL = { size: 18, line: 22, padX: 14, padY: 5, maxWidth: 230 } as const;
+
+export function labelWordWidth(label: string, size: number): number {
+  return label.split(/[ \n]+/).reduce((width, word) => Math.max(width, textWidth(word, "edge-label", size)), 0);
+}
+
 /** The pill of a link label. A wide drawing asks for a larger text, never a notation. */
 export function labelSize(label: string, size: number = LABEL.size, room = LABEL.maxWidth * (size / LABEL.size)): { readonly width: number; readonly height: number; readonly lines: readonly string[] } {
-  const k = size / LABEL.size, lines = wrapText(label, "edge-label", size, room);
+  const k = size / LABEL.size, lines = wrapText(label, "edge-label", size, Math.max(room, labelWordWidth(label, size)));
   const width = Math.ceil(lines.reduce((max, line) => Math.max(max, textWidth(line, "edge-label", size)), 0) + 2 * LABEL.padX * k);
   return { width, height: lines.length * LABEL.line * k + 2 * LABEL.padY * k, lines };
 }

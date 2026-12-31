@@ -85,7 +85,7 @@ it("keeps the engine table in a domain and collapses the table separately", asyn
   expect(JSON.stringify((await draw([])).root)).toContain("data-erd-marker");
 });
 
-it("stacks only narrow Atlas steps in flow order and keeps an inline process foldable", async () => {
+it("keeps a narrow Atlas process and its nested steps foldable in two-up rows", async () => {
   const graph: Graph = {
     cards: [
       { id: "end", type: "task", title: "Send" },
@@ -106,22 +106,24 @@ it("stacks only narrow Atlas steps in flow order and keeps an inline process fol
     expect(containers).toEqual(["check"]);
     expect(facts.boxes.length).toBe(collapsed.length ? 3 : 5);
     expect(facts.links.length).toBe(collapsed.length ? 2 : 3);
-    for (const link of facts.links) {
-      expect(link.points).toHaveLength(2);
-      expect(link.points[0]!.x).toBe(link.points[1]!.x);
-      expect(link.points[0]!.y).toBeLessThan(link.points[1]!.y);
-    }
+    const boxes = new Map(facts.boxes.map(box => [box.id, box.rect]));
+    const pair = collapsed.length ? ["start", "check"] : ["verify", "approve"];
+    const [a, b] = pair.map(id => boxes.get(id)!);
+    expect(a!.y).toBe(b!.y);
+    expect(a!.x).not.toBe(b!.x);
+    expect(a!.width).toBe(b!.width);
+    expect(a!.height).toBe(b!.height);
     expect(facts.boxes.find(b => b.id === "check")).toMatchObject({ toggle: true, folded: !!collapsed.length });
   }
   for (const [scene, view, width] of [
-    [graph, atlas, 600], [graph, { ...atlas, notation: "simple" }, 390], [example("workflow"), atlas, 390],
+    [graph, atlas, 600], [example("workflow"), atlas, 390],
   ] as const) {
     const wide = await planView(scene, view);
     expect((await planView(scene, { ...view, containerWidth: width })).root).toEqual(wide.root);
   }
 });
 
-it("wraps long steps at the measured width without shrinking the lettering", async () => {
+it("keeps long Atlas steps complete in a viewport-independent portrait drawing", async () => {
   const title = "Confirmer le rendez-vous de livraison avec le destinataire";
   const code = "ABC123".repeat(15);
   const graph: Graph = {
@@ -133,20 +135,17 @@ it("wraps long steps at the measured width without shrinking the lettering", asy
   };
   for (const containerWidth of [321, 358, 380]) {
     const plan = await planView(graph, { ...options, notation: "atlas", containerWidth });
-    expect(plan.width).toBe(containerWidth);
+    expect(plan.root).toEqual((await planView(graph, { ...options, notation: "atlas", containerWidth: 390 })).root);
     const [a, b] = plan.facts.boxes.map(box => box.rect);
-    expect(a).toMatchObject({ width: containerWidth, height: 76 });
-    expect(b!.height).toBeGreaterThan(a!.height);
-    expect(b!.y - a!.y - a!.height).toBe(28);
+    expect(a).toMatchObject({ width: b!.width, height: b!.height, y: b!.y });
+    expect(a!.width / a!.height).toBeCloseTo(16 / 9);
+    expect(a!.x + a!.width).toBeLessThan(b!.x);
     const lines = plan.root.children!.flatMap(n => n.children ?? []).filter(n => n.tag === "text");
     const titles = lines.filter(n => n.attrs["data-slot"] === "title");
     expect(titles.slice(1).map(n => n.content).join(" ")).toBe(title);
     expect(titles.length).toBeGreaterThan(2);
     const parts = lines.filter(n => n.attrs["data-slot"] === "detail");
-    expect(parts.length).toBeGreaterThan(1);
     expect(parts.map(n => n.content).join("")).toBe(code);
-    for (const line of lines) expect(line.attrs["font-size"]).toBe(line.attrs["data-slot"] === "title" ? 16 : 13);
-    expect(plan.root.children!.find(n => n.attrs["data-link"] === "ab")!.children![0]!.attrs["stroke-width"]).toBe(1.75);
   }
 });
 

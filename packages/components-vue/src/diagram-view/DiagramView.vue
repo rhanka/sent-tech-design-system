@@ -73,7 +73,10 @@ onBeforeUnmount(() => { observer.disconnect(); host.dispose(); });
         <Icon v-if="handle.kind === 'handle'" name="move" />
       </button>
     </div>
-    <details v-if="frame.plan?.legend" class="st-diagramView-legend" open>
+    <div v-if="frame.plan?.legend?.typeKey" class="st-diagramView-legend">
+      <DrawingNode :shape="frame.plan.legend.root" />
+    </div>
+    <details v-else-if="frame.plan?.legend" class="st-diagramView-legend" open>
       <summary>{{ frame.plan.legend.title }}</summary>
       <DrawingNode :shape="frame.plan.legend.root" />
     </details>
