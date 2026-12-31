@@ -86,6 +86,14 @@
   vector-effect: non-scaling-stroke;
 }
 .st-diagramView-stage [data-gesture-preview="reconnect"] { stroke-dasharray: 5 3 }
+.st-diagramView-stage [data-reconnect-target="allowed"] { outline: none }
+.st-diagramView-stage [data-reconnect-outline] {
+  pointer-events: none;
+  fill: none;
+  stroke: var(--st-semantic-feedback-info);
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
 .st-diagramView-reconnectNotice {
   position: absolute;
   z-index: 3;

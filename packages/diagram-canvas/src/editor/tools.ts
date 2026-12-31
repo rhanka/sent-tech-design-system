@@ -1,7 +1,7 @@
 /** Lazy, framework-independent interaction state for one retained reader.
  * The adapters render fields and report input. No browser globals or listeners. */
 import type { OccurrenceRef, Point } from "@sentropic/diagram-core";
-import type { Rect, ViewPlan, ViewSource } from "../views/index.js";
+import type { Rect, Shape, ViewPlan, ViewSource } from "../views/index.js";
 import type { DiagramViewProps, PointerSample, Surface, Target, ViewFrame } from "../views/host.js";
 import { editingFor, sourceForView } from "../views/host.js";
 import type { EditorAction, EditorDecision, EditorExitReason, EditorPack, EditorReason, EditorViewportState } from "./core/contracts.js";
@@ -13,6 +13,15 @@ import { bendAction, centre, handleRadius, linkHandles, nearestHandle, visibleHa
 import { BPMN_FILE_SCALE } from "../views/io/bpmn-coverage.js";
 import { bpmnNameField } from "./packs/bpmn/gestures.js";
 import { textWidth } from "../views/text.js";
+
+function targetOutline(card: Shape): Shape | undefined {
+  const body = card.children?.find(part => part.tag === "svg");
+  const border = (body ?? card).children?.find(part =>
+    part.attrs.stroke && part.attrs.stroke !== "none" &&
+    ["rect", "circle", "ellipse", "polygon", "path"].includes(part.tag));
+  if (!border) return;
+  return { ...border, attrs: { ...border.attrs, "data-reconnect-outline": "", "stroke-dasharray": undefined } };
+}
 
 // Structural surface, in CSS pixels. Only requested on explicit activation.
 interface Bounds { left: number; top: number; width: number; height: number }
@@ -1096,8 +1105,12 @@ export class EditorTools {
         shape = { ...shape, children: shape.children?.map(hideTitle) ?? [] };
       }
       if (card && named?.occurrence === card && !named.link) shape = { ...shape, attrs: { ...shape.attrs, "data-name-card": "" } };
-      if (typeof card === "string" && options) return { ...shape, attrs: { ...shape.attrs,
-        "data-reconnect-target": options.get(card as OccurrenceRef) ? "allowed" : "refused" } };
+      if (typeof card === "string" && options) {
+        const allowed = options.get(card as OccurrenceRef);
+        const outline = allowed ? targetOutline(shape) : undefined;
+        return { ...shape, attrs: { ...shape.attrs, "data-reconnect-target": allowed ? "allowed" : "refused" },
+          ...(outline && { children: [...shape.children ?? [], outline] }) };
+      }
       if (typeof link !== "string" || shape.attrs["data-locked"]) return shape;
       const relation = plan.facts.links.find(l => l.id === link);
       if (!relation?.originals?.some(id => this.view.relationOccurrences[id])) return shape;

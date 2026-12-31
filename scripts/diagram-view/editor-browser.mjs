@@ -227,7 +227,20 @@ async function linkGestures(page, shot, width, lang, notation) {
     assert.match(await preview.getAttribute("mask"), /^url\(#.+\)$/);
     assert.equal(await page.locator("[data-replaced-link]").count(), 1);
     assert.equal(await page.locator(`[data-label="${drawingId}"]`).evaluate(el => getComputedStyle(el).visibility), "hidden");
-    assert.equal(await allowed.evaluate(el => getComputedStyle(el).outlineStyle), "solid");
+    const targetBorders = await page.locator('[data-reconnect-target="allowed"]').evaluateAll(cards => cards.map(card => {
+      const outline = card.querySelector("[data-reconnect-outline]");
+      const border = [...card.querySelectorAll("rect, circle, ellipse, polygon, path")].find(el =>
+        el !== outline && el.getAttribute("stroke") && el.getAttribute("stroke") !== "none");
+      const geometry = el => {
+        const { x, y, width, height } = el.getBBox();
+        return [x, y, width, height, el.getAttribute("rx")];
+      };
+      return [getComputedStyle(outline).stroke, geometry(outline), geometry(border)];
+    }));
+    const previewInk = await preview.evaluate(el => getComputedStyle(el).stroke);
+    assert.notEqual(previewInk, "none");
+    assert.deepEqual([...new Set(targetBorders.map(([stroke]) => stroke))], [previewInk]);
+    for (const [, outline, border] of targetBorders) assert.deepEqual(outline, border);
     assert.equal(await page.locator(stage).evaluate(el => getComputedStyle(el).outlineStyle), "none",
       "reconnecting with a pointer does not ring the drawing");
     await capture("reconnect-allowed");
