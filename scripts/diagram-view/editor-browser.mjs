@@ -469,6 +469,23 @@ async function inlineLinkWidth(page, _width, shot) {
   }), "long names wrap within the drawing's maximum label width");
 }
 
+async function reconnectOutline(page, _width, shot) {
+  await page.locator(stage + " [data-link][tabindex]").first().press("Enter");
+  const end = page.locator('[data-handle][data-kind="source"]');
+  const start = await end.boundingBox();
+  const p = { x: start.x + start.width / 2, y: start.y + start.height / 2 };
+  const library = page.locator(card("occurrence:library"));
+  await library.focus();
+  await page.mouse.move(p.x, p.y);
+  await page.mouse.down();
+  await page.mouse.move(p.x + 24, p.y + 12);
+  assert.equal(await library.getAttribute("data-reconnect-target"), "refused");
+  assert.equal(await library.evaluate(el => getComputedStyle(el).outlineStyle), "none", "departing card has no outline");
+  assert(await page.locator("[data-reconnect-outline]").count());
+  await shot("reconnect-outline");
+  await page.mouse.up();
+}
+
 async function clickReconnect(page, width) {
   const link = page.locator(`${stage} [data-link][tabindex]`).first();
   await link.press("Enter");
@@ -704,7 +721,7 @@ export async function editorGestureParity(hosts, out, widths = [1440, 390]) {
             };
             const review = { "two-fingers": twoFingersOnLink, "inline-name": inlineNameBeforeLeaving,
               "click-reconnect": clickReconnect, "drag-camera": dragWhileCameraChanges,
-              "inline-link-width": inlineLinkWidth };
+              "inline-link-width": inlineLinkWidth, "reconnect-outline": reconnectOutline };
             const check = review[process.env.EDITOR_GESTURE_CASE];
             let frames = [];
             if (check) await check(page, width, shot);

@@ -86,7 +86,7 @@
   vector-effect: non-scaling-stroke;
 }
 .st-diagramView-stage [data-gesture-preview="reconnect"] { stroke-dasharray: 5 3 }
-.st-diagramView-stage [data-reconnect-target="allowed"] { outline: none }
+.st-diagramView-stage [data-reconnect-target]:is(:focus-visible, [aria-current="true"]) { outline: none }
 .st-diagramView-stage [data-reconnect-outline] {
   pointer-events: none;
   fill: none;
