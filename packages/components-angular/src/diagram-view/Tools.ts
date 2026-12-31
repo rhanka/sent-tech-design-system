@@ -8,10 +8,11 @@ import { Button } from "../Button.js";
 import { Icon } from "../Icon.js";
 import { IconButton } from "../IconButton.js";
 import { Tooltip } from "../Tooltip.js";
+import { Modal } from "../Modal.js";
 
 @Component({
   standalone: true,
-  imports: [NgTemplateOutlet, TextInput, Select, Button, Icon, IconButton, Tooltip],
+  imports: [NgTemplateOutlet, TextInput, Select, Button, Icon, IconButton, Tooltip, Modal],
   styles: [":host { display: contents; }"],
   template: `
     <ng-template #action let-b>
@@ -29,6 +30,25 @@ import { Tooltip } from "../Tooltip.js";
       </span>
     </ng-template>
     <section class="st-diagramView-panel" [attr.aria-label]="panel.label" (keydown)="panel.key($event)">
+      @if (panel.deletion; as dialog) {
+        <st-modal [open]="true" [title]="dialog.title" [preventDismiss]="true" size="sm">
+          @if (dialog.choices.length) {
+            <fieldset class="st-diagramView-deleteChoices" [attr.aria-label]="dialog.title">
+              @for (choice of dialog.choices; track choice.value) {
+                <label><input type="radio" [name]="dialog.group" [checked]="dialog.value === choice.value"
+                  (change)="dialog.pick(choice.value)" />{{choice.label}}</label>
+              }
+            </fieldset>
+          }
+          @if (dialog.warnings.length) {
+            <ul role="alert" class="st-diagramView-deleteWarnings">
+              @for (warning of dialog.warnings; track warning) { <li>{{warning}}</li> }
+            </ul>
+          }
+          <span slot="footer" data-action="validate-delete"><st-button variant="danger" [disabled]="dialog.disabled" (click)="dialog.apply()">{{dialog.accept}}</st-button></span>
+          <span slot="footer" data-action="cancel-delete" data-modal-initial-focus><st-button variant="secondary" (click)="dialog.dismiss()">{{dialog.cancel}}</st-button></span>
+        </st-modal>
+      }
       <ng-container *ngTemplateOutlet="action; context: { $implicit: panel.save }" />
       <div class="st-diagramView-tools">
         <div>

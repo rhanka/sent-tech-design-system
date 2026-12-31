@@ -16,6 +16,7 @@ import { BPMN_FILE_SCALE } from "../views/io/bpmn-coverage.js";
 import type { Card, ViewPlan } from "../views/index.js";
 import { tightest, wrapText } from "../views/text.js";
 import { resizeEdges, resizeGeometry, type ResizeEdge } from "./resize.js";
+import { deleteModel, type DeleteContents } from "./delete-model.js";
 
 export type ViewAction = ViewChoice
   | { kind: "add"; type: string; name?: string; operator?: "and" | "or"; at: Point; parent?: OccurrenceRef }
@@ -26,11 +27,13 @@ export type ViewAction = ViewChoice
   | { kind: "move-label"; id: OccurrenceRef; bounds: Geometry }
   | { kind: "change-type"; id: OccurrenceRef; type: string }
   | { kind: "remove"; id: OccurrenceRef }
+  | { kind: "delete-model"; id: OccurrenceRef; contents?: DeleteContents; acknowledgeWarnings?: boolean }
   | { kind: "resize"; id: OccurrenceRef; edge: ResizeEdge; delta: Point; fixedRatio: boolean }
   | { kind: "move"; ids: readonly OccurrenceRef[]; delta: Point };
 
 export const permission = (a: ViewAction): EditorAction =>
   a.kind === "rename" ? "edit-label" : a.kind === "change-type" ? "retype" :
+    a.kind === "delete-model" ? "remove" :
     a.kind === "reconnect" ? "connect" : a.kind === "route" || a.kind === "move-label" || a.kind === "resize" ? "move" : a.kind;
 
 export function context(p: EditorProjectV2, activeViewId: ViewRef): EditorPackContext {
@@ -324,6 +327,7 @@ export function execute(p: EditorProjectV2, viewId: ViewRef, pack: EditorPack, a
       return semantic([{ kind: "retype-entity", entity, type: a.type, attributes: option!.attributeMapping ?? {} }], [a.id, entity]);
     }
     case "remove": return remove(p, view, a.id);
+    case "delete-model": return deleteModel(p, view, a.id, actor, sequence, a.contents);
     case "resize": return resize(p, view, a, drawn);
     case "move": return move(p, view, a.ids, a.delta, boxes);
   }
@@ -358,6 +362,8 @@ function retainArchitecture(p: EditorProjectV2, view: ViewDocument, moved: Reado
   } } };
 }
 
+/** V.ExactBoxes, V.ExactRoutes, F.dc.Bounds.{x,y,width,height},
+ * F.di.Edge.waypoint, F.dc.Point.{x,y}, F.bpmn.BoundaryEvent.attachedToRef. */
 function resize(p: EditorProjectV2, view: ViewDocument, a: Extract<ViewAction, { kind: "resize" }>,
   drawn?: ViewPlan) {
   const boxes = drawn?.facts.boxes ?? [];

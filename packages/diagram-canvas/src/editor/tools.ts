@@ -14,6 +14,7 @@ import { BPMN_FILE_SCALE } from "../views/io/bpmn-coverage.js";
 import { bpmnNameField } from "./packs/bpmn/gestures.js";
 import { LABEL, textWidth } from "../views/text.js";
 import { resizeEdges, resizeGeometry, type ResizeEdge } from "./resize.js";
+import type { DeleteContents } from "./delete-model.js";
 
 function targetOutline(card: Shape): Shape | undefined {
   const body = card.children?.find(part => part.tag === "svg");
@@ -100,6 +101,19 @@ type Button = {
 type Field = {
   id: string; label: string; value: string; options?: Option[]; action?: Button; set(value: string): void;
 };
+interface DeleteDialog {
+  title: string;
+  group: string;
+  choices: { value: DeleteContents; label: string }[];
+  value: DeleteContents;
+  warnings: string[];
+  accept: string;
+  cancel: string;
+  disabled: boolean;
+  pick(value: DeleteContents): void;
+  apply(): void;
+  dismiss(): void;
+}
 export interface ToolPanel {
   label: string;
   modes: Button[];
@@ -108,6 +122,7 @@ export interface ToolPanel {
   disclosure: Button;
   empty: boolean;
   confirm: boolean;
+  deletion?: DeleteDialog;
   fields: Field[];
   actions: Button[];
   handles: { id: string; kind: string; name: string; left: number; top: number; dx?: number; dy?: number }[];
@@ -170,6 +185,8 @@ export class EditorTools {
   private viewport: EditorViewportState | undefined;
   private mode: Mode = "inspect";
   private confirming = false;
+  private deletion: { id: OccurrenceRef; contents: DeleteContents; sequence: number;
+    preview: ReturnType<ViewController["previewDeletion"]> } | undefined;
   private folded = false;
   private selected: OccurrenceRef | undefined;
   private focus: string | undefined;
@@ -315,6 +332,7 @@ export class EditorTools {
 
   done() {
     if (this.saving) return;
+    if (this.deletion) return this.dismissDeletion();
     this.closeName(true);
     if (!this.dirty) return this.dispose("user");
     // Keep the current form intact until the user chooses how to leave.
@@ -392,9 +410,62 @@ export class EditorTools {
   }
 
   private remove(id: OccurrenceRef) {
-    const decision = this.editor.perform({ kind: "remove", id });
-    if (decision.status === "accepted") this.edits.delete(id);
+    if (this.saving || this.confirming || this.deletion || this.locked(id)) return;
+    this.closeName(true);
+    this.pointers.reset();
+    this.resetHandles();
+    const preview = this.editor.previewDeletion(id);
+    if (!preview.hasContents) {
+      if (preview.status !== "ready") return this.fail(preview.reason);
+      if (!preview.warnings.length) return this.deleteSelection(id);
+    }
+    this.clearFeedback();
+    this.deletion = { id, contents: "keep", sequence: this.snapshot.sequence, preview };
+    this.bridge.refresh();
+  }
+
+  private deleteSelection(id: OccurrenceRef, contents?: DeleteContents, acknowledgeWarnings = false) {
+    const decision = this.editor.perform({ kind: "delete-model", id, ...(contents && { contents }), acknowledgeWarnings });
+    if (decision.status === "accepted") {
+      for (const id of this.edits.keys()) if (!this.view.entityOccurrences[id] && !this.view.relationOccurrences[id]) this.edits.delete(id);
+    }
     this.result(decision);
+  }
+
+  private dismissDeletion() {
+    if (!this.deletion) return;
+    this.deletion = undefined;
+    this.bridge.refresh();
+  }
+
+  private deletionDialog(): DeleteDialog | undefined {
+    const pending = this.deletion;
+    if (!pending) return;
+    const { id, contents, preview } = pending;
+    return {
+      title: preview.hasContents ? this.t("Delete the contents too?", "Supprimer aussi le contenu ?")
+        : this.t("Delete this item?", "Supprimer cet élément ?"),
+      group: this.bridge.frame().props.prefix + "-delete-contents",
+      choices: preview.hasContents ? [
+        { value: "delete", label: this.t("Delete the contents", "Supprimer le contenu") },
+        { value: "keep", label: this.t("Keep cards in the parent", "Garder les cartes dans le parent") },
+      ] : [],
+      warnings: preview.status === "ready" ? preview.warnings.map(warning => this.t(warning.en, warning.fr)) : [preview.reason.message],
+      value: contents,
+      accept: this.t("Confirm", "Valider"),
+      cancel: this.t("Cancel", "Annuler"),
+      disabled: preview.status !== "ready" || pending.sequence !== this.snapshot.sequence,
+      pick: value => {
+        this.deletion = { ...pending, contents: value, preview: this.editor.previewDeletion(id, value) };
+        this.bridge.refresh();
+      },
+      apply: () => {
+        if (preview.status !== "ready" || pending.sequence !== this.snapshot.sequence) return;
+        this.deletion = undefined;
+        this.deleteSelection(id, preview.hasContents ? contents : undefined, preview.warnings.length > 0);
+      },
+      dismiss: () => this.dismissDeletion(),
+    };
   }
 
   private discard() {
@@ -600,7 +671,7 @@ export class EditorTools {
   }
 
   private locked(id: OccurrenceRef) {
-    return this.plan.root.children?.some(s => s.attrs["data-card"] === id && s.attrs["data-locked"]);
+    return this.plan.root.children?.some(s => (s.attrs["data-card"] === id || s.attrs["data-link"] === id) && s.attrs["data-locked"]);
   }
 
   private nameBounds(id: OccurrenceRef) {
@@ -744,7 +815,7 @@ export class EditorTools {
   }
 
   down(e: PointerSample & { button: number; preventDefault?(): void }) {
-    if (this.confirming || this.saving) return true;
+    if (this.confirming || this.deletion || this.saving) return true;
     if (this.nameField && this.nameField === e.target) return true;
     if (this.handleDrag) {
       if (this.handleDrag.pointer !== e.pointerId) {
@@ -840,7 +911,8 @@ export class EditorTools {
 
   activate(target: Target, mods: { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }, key?: string) {
     if (!key || key === "DoubleClick") this.endNudge();
-    if (target.closest("[data-inline-name]")) return false;
+    if (target.closest("input,select,textarea,[contenteditable]")) return false;
+    if (this.deletion) return key !== "Tab";
     if (this.confirming || this.saving) {
       if (key === "Escape") this.shortcut(key, mods);
       return key !== "Tab";
@@ -896,7 +968,7 @@ export class EditorTools {
         this.nudgeHandle(gesture, { x: gesture.at.x + x, y: gesture.at.y + y }, mods.shiftKey);
         return true;
       }
-      if (!key || key === " " || key === "Enter" || key === "Delete" || key === "Backspace") return true;
+      if (!key || key === " " || key === "Enter") return true;
     }
     if (key) {
       if (this.shortcut(key, mods)) return true;
@@ -920,7 +992,7 @@ export class EditorTools {
         this.start("connect");
         return true;
       }
-      if (key === "Delete" && id) {
+      if ((key === "Delete" || key === "Backspace") && id) {
         this.remove(id);
         return true;
       }
@@ -1437,7 +1509,8 @@ export class EditorTools {
           const labels = [t("Left", "Gauche"), t("Right", "Droite"), t("Up", "Haut"), t("Down", "Bas")];
           directions.forEach((key, index) => actions.push(button(key, labels[index]!, () => this.result(editor.nudge(id, key)))));
         }
-        if (!this.bpmn) actions.push(button("remove", t("Remove", "Retirer"), () => this.remove(id), !allowed("remove"), "danger"));
+        if (!this.bpmn || allowed("remove")) actions.push(button("remove", t("Delete", "Supprimer"), () => this.remove(id),
+          !editor.canDelete() || this.locked(id), "danger"));
         hint ||= controls("edit-label") || (!this.bpmn ? controls("retype") || controls("remove") : "");
       } else hint = t("Select an element to edit it.", "Sélectionnez un élément à modifier.");
     }
@@ -1460,16 +1533,28 @@ export class EditorTools {
       : confirm ? t("Save changes before closing?", "Enregistrer avant de fermer ?") : this.message ||
       (dirty ? t("Not saved", "Non enregistré") : t("Editing", "En modification"));
     const reconnectNotice = this.noticePosition(parts, plan);
+    const deletion = this.deletionDialog();
     return { modes, history, save, disclosure, ...(reconnectNotice && { reconnectNotice }), empty: !id && mode === "inspect", confirm,
-      actions, fields, handles: this.handles(parts, plan), status, hint, refusal: this.refusal?.message ?? "",
+      ...(deletion && { deletion }), actions, fields, handles: this.handles(parts, plan), status, hint, refusal: this.refusal?.message ?? "",
       label: t("Editing tools", "Outils de modification"), key: e => {
         const target = e.target as Target;
+        if (this.deletion) {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            this.dismissDeletion();
+          }
+          return;
+        }
         if (target.closest("input,select,textarea,[contenteditable]")) {
           if (e.key !== "Enter" || !target.closest('[data-field="name"]')) return;
           e.preventDefault();
           const apply = fields.find(f => f.id === "name")?.action ?? actions.find(a => a.id === "create");
           if (apply && !apply.disabled) apply.run();
         } else if (this.shortcut(e.key, e)) e.preventDefault();
+        else if (id && (e.key === "Delete" || e.key === "Backspace")) {
+          e.preventDefault();
+          this.remove(id);
+        }
       } };
   }
 }

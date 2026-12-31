@@ -24,6 +24,7 @@ import { localizedName, reason, refuse, Refusal } from "./messages.js";
 import { context, execute, kinds, permission, reconnectTargets, targets, type ViewAction } from "./actions.js";
 import { openTools } from "./tools.js";
 import { choices } from "./view-choices.js";
+import { deletionHasContents, type DeleteContents } from "./delete-model.js";
 export type { ToolPanel } from "./tools.js";
 export type { EditorExitReason };
 export type { ViewAction };
@@ -288,19 +289,42 @@ export class ViewController {
 
   perform(action: ViewAction, previousNudge?: number): EditorDecision {
     return this.commit(permission(action), action, () => {
-      if (this.project.bpmnViews && !["route", "rename", "move", "move-label", "reconnect", "resize"].includes(action.kind)) refuse("unsupported");
+      if (action.kind === "delete-model" && !this.canDelete()) refuse("coverage");
+      if (this.project.bpmnViews && !["route", "rename", "move", "move-label", "reconnect", "resize", "delete-model"].includes(action.kind))
+        refuse("unsupported");
       const result = execute(this.project, this.viewId, this.input.pack, this.binding.actor, this.head.sequence + 1, action,
         action.kind === "move" ? this.moving?.boxes ?? this.computedBoxes() : undefined,
         action.kind === "resize" ? this.visiblePlan ?? this.drawProject(this.project) : undefined);
       if (result.project.bpmnViews) {
-        try {
-          const written = writeBpmn({ ...result.project, bpmnViews: result.project.bpmnViews });
-          if (written.warnings?.length) refuse("bpmn-write");
-        } catch { refuse("bpmn-write"); }
+        const warnings = this.bpmnWarnings(result.project);
+        if (warnings.length && !(action.kind === "delete-model" && action.acknowledgeWarnings))
+          refuse(action.kind === "delete-model" ? "delete-warnings" : "bpmn-write");
       }
       if (action.kind === "set-layout" || action.kind === "set-notation") this.drawProject(result.project);
       return result;
     }, previousNudge);
+  }
+
+  canDelete() { return this.binding.coverage === "complete" && this.can("remove"); }
+
+  private bpmnWarnings(project: EditorProjectV2) {
+    if (!project.bpmnViews) return [];
+    try {
+      return writeBpmn({ ...project, bpmnViews: project.bpmnViews }).warnings ?? [];
+    } catch { return refuse("bpmn-write"); }
+  }
+
+  previewDeletion(id: OccurrenceRef, contents: DeleteContents = "keep") {
+    let hasContents = false;
+    try {
+      this.guard("remove");
+      if (!this.canDelete()) refuse("coverage");
+      hasContents = deletionHasContents(this.project, this.project.views[this.viewId]!, id);
+      const candidate = execute(this.project, this.viewId, this.input.pack, this.binding.actor, this.head.sequence + 1,
+        { kind: "delete-model", id, contents }).project;
+      validate(candidate, this.viewId, this.input.pack);
+      return { status: "ready" as const, hasContents, warnings: this.bpmnWarnings(candidate) };
+    } catch (error) { return { ...this.failure(error), hasContents }; }
   }
 
   reconnectTargets(id: OccurrenceRef, role: "source" | "target") {

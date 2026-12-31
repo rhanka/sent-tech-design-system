@@ -11,6 +11,51 @@ import { setup } from "./session-fixture.js";
 const fixtures = process.env.BPMN_MIWG;
 const paths = ["A.1.0.bpmn", "A.2.0.bpmn", "A.3.0.bpmn"];
 
+it.skipIf(!fixtures).each(paths)("deletes a task from the model, saves and restores %s", async name => {
+  const file = await readBpmn(readFileSync(join(fixtures!, name), "latin1").replace('encoding="ISO-8859-1"', 'encoding="UTF-8"'));
+  const project = bpmnEditorProject(await createBpmnProject(file));
+  const session = await setup(project).open();
+  const before = session.snapshot().project;
+  expect((await writeBpmn(before)).xml).toBe(file.xml);
+  const view = Object.values(before.views)[0]!;
+  const task = Object.values(view.entityOccurrences).find(item => before.document.entities[item.entity]?.type === "Task")!;
+  const key = before.bpmnViews![view.viewId]!.placements.find(([, id]) => id === task.id)![0];
+  const incident = Object.values(view.relationOccurrences).filter(edge => edge.endpoints.some(end => end.occurrence === task.id));
+  expect(incident.length).toBeGreaterThan(0);
+  expect(session.perform({ kind: "delete-model", id: task.id, acknowledgeWarnings: true })).toMatchObject({ status: "accepted" });
+  const deleted = session.snapshot().project;
+  expect(deleted.document.entities[task.entity]).toBeUndefined();
+  expect(deleted.views[view.viewId]!.entityOccurrences[task.id]).toBeUndefined();
+  for (const edge of incident) expect(deleted.document.relations[edge.relation]).toBeUndefined();
+  const reopened = await readBpmn((await writeBpmn(deleted)).xml);
+  expect(reopened.graph.cards.some(card => card.id === key)).toBe(false);
+  expect(reopened.diagrams[0]!.occurrences.some(item => item.key === key)).toBe(false);
+  expect(session.undo()).toMatchObject({ status: "accepted" });
+  expect(session.snapshot().project).toEqual(before);
+  expect((await writeBpmn(session.snapshot().project)).xml).toBe(file.xml);
+});
+
+it.each(["keep", "delete"] as const)("can %s the contents of a deleted subprocess", async contents => {
+  const file = await readBpmn(readFileSync(join(import.meta.dirname, "../../../../tools/re-harness/fixtures/bpmn/subprocess-expanded.bpmn"), "utf8"));
+  const project = bpmnEditorProject(await createBpmnProject(file));
+  const session = await setup(project).open();
+  const before = session.snapshot().project;
+  expect((await writeBpmn(before)).xml).toBe(file.xml);
+  const view = Object.values(before.views)[0]!;
+  const drawing = before.bpmnViews![view.viewId]!;
+  const group = drawing.graph.cards.find(card => card.type === "subprocess")!;
+  const children = drawing.graph.cards.filter(card => card.parent === group.id);
+  expect(children.length).toBeGreaterThan(0);
+  const id = new Map(drawing.placements).get(group.id)!;
+  expect(session.perform({ kind: "delete-model", id })).toMatchObject({ status: "refused" });
+  expect(session.perform({ kind: "delete-model", id, contents, acknowledgeWarnings: true })).toMatchObject({ status: "accepted" });
+  const reopened = await readBpmn((await writeBpmn(session.snapshot().project)).xml);
+  expect(reopened.graph.cards.some(card => card.id === group.id)).toBe(false);
+  for (const child of children) expect(reopened.graph.cards.some(card => card.id === child.id)).toBe(contents === "keep");
+  expect(session.undo()).toMatchObject({ status: "accepted" });
+  expect(session.snapshot().project).toEqual(before);
+});
+
 it("writes the route of an edge that had no authored waypoints", async () => {
   const file = await readBpmn('<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="urn:example" ' +
     'xmlns:d="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:c="http://www.omg.org/spec/DD/20100524/DC">' +

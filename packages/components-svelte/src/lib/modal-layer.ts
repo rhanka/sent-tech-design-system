@@ -195,7 +195,7 @@ export function trapDialogTab(event: KeyboardEvent, dialog: HTMLElement) {
 }
 
 function focusDialog(dialog: HTMLElement) {
-  (dialog.querySelector<HTMLElement>(".st-modal__close") ?? dialog).focus({ preventScroll: true });
+  (dialog.querySelector<HTMLElement>("[data-modal-initial-focus] button,.st-modal__close") ?? dialog).focus({ preventScroll: true });
 }
 
 /** Install once per open interval. Dispose on actual close or unmount, even out of order. */

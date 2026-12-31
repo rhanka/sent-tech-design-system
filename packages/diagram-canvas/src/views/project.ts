@@ -53,8 +53,8 @@ export function detachBpmnSource(project: BpmnProject): { project: BpmnProject; 
 }
 
 /** Rebuild the reader's drawing from the saved view, even with detached XML. */
-export function sourceForBpmnView(project: BpmnProject, id: string, retained = false): BpmnDrawing {
-  const view = project.views[id], drawing = project.bpmnViews[id];
+export function sourceForBpmnView(project: BpmnProject, id: string, retained = false, drawing = project.bpmnViews[id]): BpmnDrawing {
+  const view = project.views[id];
   if (!view || !drawing || view.viewId !== id || view.semanticDocumentId !== project.document.documentId)
     throw new Error("Unknown BPMN project view");
   const boxes = new Map<string, Rect>(), labels = new Map<string, Rect>(), routes = new Map<string, readonly Vec[]>();
@@ -145,6 +145,7 @@ export interface DocumentSource {
 
 export function sourceForView(state: DiagramState & {
   readonly bpmnViews?: BpmnProject["bpmnViews"];
+  readonly bpmnRenderViews?: BpmnProject["bpmnViews"];
   readonly placements?: Readonly<Record<string, DiagramPlacement>>;
   readonly presentations?: Readonly<Record<string, DiagramPresentation>>;
   readonly settings?: Readonly<Record<string, { readonly summary?: boolean } & NonNullable<NonNullable<DocumentSource["authored"]>["choice"]>>>;
@@ -157,7 +158,7 @@ export function sourceForView(state: DiagramState & {
   const choice = settings && { layout: settings.layout, notation: settings.notation,
     ...(settings.manual && { manual: settings.manual }),
     ...(settings.editorRendering && { editorRendering: settings.editorRendering }) };
-  const bpmn = state.bpmnViews && sourceForBpmnView({ ...state, bpmnViews: state.bpmnViews }, id, true);
+  const bpmn = state.bpmnViews && sourceForBpmnView({ ...state, bpmnViews: state.bpmnViews }, id, true, state.bpmnRenderViews?.[id]);
   return { document: state.document, view, authored: { placement: state.placements?.[id],
     presentation: state.presentations?.[id] ?? view.presentation.diagram, summary: settings?.summary ?? false,
     ...(choice && { choice }) },

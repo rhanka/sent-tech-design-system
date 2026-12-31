@@ -35,6 +35,8 @@ export interface EditorProjectV2 extends Omit<EditorProjectV1, "schema"> {
   readonly schema: typeof PROJECT_V2;
   readonly settings: Readonly<Record<string, ViewSettings>>;
   readonly bpmnViews?: BpmnProject["bpmnViews"];
+  /** Updated projections for views edited structurally. The source cache stays byte-comparable for export. */
+  readonly bpmnRenderViews?: BpmnProject["bpmnViews"];
 }
 export type Project = EditorProjectV1 | EditorProjectV2;
 

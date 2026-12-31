@@ -49,6 +49,24 @@ async function openArchiMatePairWithUndrawnAssignment() {
 }
 
 describe("DiagramView pack actions", () => {
+  it("reparents the contents of a deleted group and restores all occurrences on undo", async () => {
+    const { project, viewId, childOcc, groupOcc, grandchildOcc } = atlasDrawing();
+    const editor = await setup(project).open();
+    const before = editor.snapshot().project;
+    const original = before.views[viewId]!;
+    expect(editor.previewDeletion(childOcc)).toMatchObject({ status: "ready", hasContents: true });
+    expect(editor.perform({ kind: "delete-model", id: childOcc, contents: "keep" })).toMatchObject({ status: "accepted" });
+    const deleted = editor.snapshot().project;
+    const view = deleted.views[viewId]!;
+    expect(deleted.document.entities[original.entityOccurrences[childOcc]!.entity]).toBeUndefined();
+    expect(view.entityOccurrences[childOcc]).toBeUndefined();
+    expect(view.entityOccurrences[grandchildOcc]!.geometry).toEqual(original.entityOccurrences[grandchildOcc]!.geometry);
+    expect(view.groups[view.entityOccurrences[grandchildOcc]!.group!]?.occurrence).toBe(groupOcc);
+    expect(deleted.placements[viewId]!.locks[grandchildOcc]).toEqual(before.placements[viewId]!.locks[grandchildOcc]);
+    expect(editor.undo()).toMatchObject({ status: "accepted" });
+    expect(editor.snapshot().project).toEqual(before);
+  });
+
   it("edits bends, reconnects one end and moves and renames the link in separate undo steps", async () => {
     const { project, output, input, grandchildOcc, viewId } = atlasDrawing();
     const session = await setup(project).open({ locale: "fr" });

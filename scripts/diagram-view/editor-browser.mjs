@@ -596,6 +596,73 @@ async function resizeSelection(page, width, shot, notation) {
   return [before, enlarged, smaller];
 }
 
+async function deleteSelection(page, _width, shot, notation, lang) {
+  const project = () => page.evaluate(() => editorTest.state.controller.snapshot().project);
+  const view = p => Object.values(p.views)[0];
+  const fr = lang === "fr", bpmn = notation === "bpmn";
+  const item = bpmn ? page.locator(stage + " [data-card]").first() : page.locator(card("occurrence:desk"));
+  const id = await item.getAttribute("data-card");
+  await item.press("Enter");
+  const before = await project();
+  const entity = view(before).entityOccurrences[id].entity;
+  const dialog = page.getByRole("dialog");
+  const accept = dialog.getByRole("button", { name: fr ? "Valider" : "Confirm", exact: true });
+  const cancel = dialog.getByRole("button", { name: fr ? "Annuler" : "Cancel", exact: true });
+  const question = async () => {
+    await dialog.waitFor({ timeout: 1600 });
+    await idle(page);
+    assert(await cancel.evaluate(el => el === document.activeElement), "the first focus is on Cancel");
+    assert((await accept.boundingBox()).x < (await cancel.boundingBox()).x, "Confirm is on the left");
+    assert.deepEqual(await project(), before, "asking does not edit the project");
+  };
+  await shot("delete-before");
+  await item.press("Delete");
+  await question();
+  if (bpmn) assert.match(await dialog.innerText(), /documentation/);
+  else {
+    assert.match(await dialog.innerText(), fr ? /Supprimer aussi le contenu \?/ : /Delete the contents too\?/);
+    assert(await dialog.getByRole("radio", { name: fr ? "Garder les cartes dans le parent" : "Keep cards in the parent" }).isChecked());
+  }
+  await shot("delete-question");
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  assert.deepEqual(await project(), before);
+  await page.locator(action("remove")).click();
+  await question();
+  await accept.click();
+  await dialog.waitFor({ state: "hidden" });
+  const kept = await project();
+  assert(!kept.document.entities[entity], "the selected entity was deleted from the model");
+  assert(!view(kept).entityOccurrences[id]);
+  if (bpmn) assert(!Object.values(kept.document.relations).some(relation => relation.type === "SequenceFlow"));
+  else {
+    assert(view(kept).entityOccurrences["occurrence:library"]);
+    assert(view(kept).relationOccurrences["occurrence:library-publisher"]);
+  }
+  await shot("delete-after");
+  await page.press(stage, "Control+z");
+  assert.deepEqual(await project(), before, "Undo restores the model, links, and geometry");
+  if (bpmn) return [before, kept];
+  await item.press("Backspace");
+  await question();
+  await dialog.getByRole("radio", { name: fr ? "Supprimer le contenu" : "Delete the contents" }).check();
+  await accept.click();
+  const cascaded = await project();
+  assert(!view(cascaded).entityOccurrences["occurrence:library"]);
+  assert(!view(cascaded).relationOccurrences["occurrence:library-publisher"]);
+  await page.press(stage, "Control+z");
+  const empty = page.locator(card("occurrence:archive"));
+  await empty.press("Enter");
+  await empty.press("Backspace");
+  assert.equal(await dialog.count(), 0);
+  const removed = await project();
+  assert(!view(removed).entityOccurrences["occurrence:archive"]);
+  assert(!view(removed).relationOccurrences["occurrence:publisher-archive"]);
+  await page.press(stage, "Control+z");
+  assert.deepEqual(await project(), before);
+  return [before, kept, cascaded, removed];
+}
+
 async function clickReconnect(page, width) {
   const link = page.locator(`${stage} [data-link][tabindex]`).first();
   await link.press("Enter");
@@ -812,7 +879,8 @@ export async function editorGestureParity(hosts, out, widths = [1440, 390]) {
     browser = await chromium.launch({ executablePath: process.env.CHROME, args: ["--renderer-process-limit=2"] });
     for (const width of widths) for (const lang of languages) for (const theme of themes) {
       for (const notation of notations) {
-        const kind = notation === "simple" ? "atlas" : notation === "archimate" ? "archimate-links" : notation;
+        const kind = notation === "simple" ? "atlas" : notation === "archimate" ? "archimate-links" :
+          notation === "bpmn" && process.env.EDITOR_GESTURE_CASE === "delete" ? "bpmn-delete" : notation;
         let reference;
         for (const host of hosts) {
           if (memoryError) throw memoryError;
@@ -832,7 +900,8 @@ export async function editorGestureParity(hosts, out, widths = [1440, 390]) {
               "a pointer opening the editor does not ring the drawing");
             if (notation === "simple") await page.selectOption(field("notation"), notation);
             await idle(page);
-            const takeCaptures = captures && host === hosts[0] && lang === "en" && (notation === "atlas" || notation === "bpmn");
+            const captureLanguage = process.env.EDITOR_GESTURE_CASE === "delete" ? "fr" : "en";
+            const takeCaptures = captures && host === hosts[0] && lang === captureLanguage && (notation === "atlas" || notation === "bpmn");
             const shot = async step => {
               if (takeCaptures && step !== "bend" && step !== "name-moved")
                 await page.screenshot({ path: resolve(captures, [notation, width, theme, step].join("-") + ".png"),
@@ -841,7 +910,7 @@ export async function editorGestureParity(hosts, out, widths = [1440, 390]) {
             const review = { "two-fingers": twoFingersOnLink, "inline-name": inlineNameBeforeLeaving,
               "click-reconnect": clickReconnect, "drag-camera": dragWhileCameraChanges,
               "inline-link-width": inlineLinkWidth, "reconnect-outline": reconnectOutline, "arrow-undo": arrowUndo,
-              resize: resizeSelection };
+              resize: resizeSelection, delete: deleteSelection };
             const check = review[process.env.EDITOR_GESTURE_CASE];
             let frames = [];
             if (check) frames = await check(page, width, shot, notation, lang) ?? [];

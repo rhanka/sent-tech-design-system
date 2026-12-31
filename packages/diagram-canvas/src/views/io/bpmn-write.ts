@@ -420,6 +420,28 @@ function structureEdits(
   const removedIds = new Set<string>();
   const changedLinks = new Set<string>();
   const wantedRelations = { ...project.document.relations };
+  const explicitOwners = new Map<string, string>();
+  for (const relation of Object.values(wantedRelations)) {
+    if (relation.type !== "Content" && relation.type !== "ArtifactContent") continue;
+    const owner = endpoint(relation, "parent"), child = endpoint(relation, "child");
+    if (!owner || !child || explicitOwners.has(child)) refuse(relation.id + ".container");
+    explicitOwners.set(child, owner);
+  }
+  // A deleted container can leave some of its authored children in a
+  // surviving process or subprocess. Their source nodes move with them.
+  const reparented = new Map<BpmnElement, { id: string; owner: string }>();
+  for (const [id, owner] of explicitOwners) {
+    const node = sourceElements.get(id);
+    const original = node && parentOf(node);
+    if (!node || !original || owner === modelIds.get(original) || !items[id] || !items[owner]) continue;
+    for (let ancestor: BpmnElement | undefined = original; ancestor; ancestor = parentOf(ancestor)) {
+      const ref = modelIds.get(ancestor);
+      if (ref && !items[ref]) {
+        reparented.set(node, { id, owner });
+        break;
+      }
+    }
+  }
   const reverse = new Map<string, string[]>();
   const insertions = new Map<XmlParent, Insertion[]>();
   const deleted = new Set<BpmnElement>();
@@ -535,6 +557,7 @@ function structureEdits(
     const stack = [node];
     while (stack.length) {
       const child = stack.pop()!;
+      if (child !== node && reparented.has(child)) continue;
       removed.add(child);
       const id = modelIds.get(child);
       if (id) delete items[id];
@@ -552,8 +575,8 @@ function structureEdits(
       // Children of a supported item are included in its deletion, even when
       // they have no independent editing command.
       let outer = parentOf(node);
-      while (outer && !(modelIds.has(outer) && !items[modelIds.get(outer)!])) outer = parentOf(outer);
-      if (outer) continue;
+      while (outer && !reparented.has(outer) && !(modelIds.has(outer) && !items[modelIds.get(outer)!])) outer = parentOf(outer);
+      if (outer && !reparented.has(outer)) continue;
       if ("endpoints" in original ? !connectors.has(original.type) : !canAddNode(original.type))
         refuse(id + ".type", undefined, unsupportedType);
       registerRemoval(node, localId(id));
@@ -605,6 +628,7 @@ function structureEdits(
     }
     while (stack.length) {
       const child = stack.pop()!;
+      if (child !== node && reparented.has(child)) continue;
       const field = opaque.has(child) ? "extensionElements" : localName(child);
       const detail = Object.hasOwn(fields, field) ? fields[field] : undefined;
       if (Object.keys(child.attributes).some(name => name.includes(":") &&
@@ -620,14 +644,6 @@ function structureEdits(
       }
       stack.push(...children(child));
     }
-  }
-
-  const explicitOwners = new Map<string, string>();
-  for (const relation of Object.values(wantedRelations)) {
-    if (relation.type !== "Content" && relation.type !== "ArtifactContent") continue;
-    const owner = endpoint(relation, "parent"), child = endpoint(relation, "child");
-    if (!owner || !child || explicitOwners.has(child)) refuse(relation.id + ".container");
-    explicitOwners.set(child, owner);
   }
 
   function xmlFor(id: string): XmlParent {
@@ -763,13 +779,20 @@ function structureEdits(
     for (const target of next.slice(refs.length)) addReference(node, field, target, item);
   }
 
-  function move(node: BpmnElement, parent: XmlParent, item: string, from: number) {
+  function move(node: BpmnElement, parent: XmlParent, item: string, from: number, enclosingRemoval = false) {
     const children = insertions.get(node);
     if (children) {
       writeInsertions(node, children);
       insertions.delete(node);
     }
-    const inner = edits.splice(from);
+    const inner = enclosingRemoval ? [] : edits.splice(from);
+    if (enclosingRemoval) {
+      for (let index = edits.length - 1; index >= 0; index--) {
+        const change = edits[index]!;
+        if (change.start >= node.start && change.end <= node.end) inner.push(...edits.splice(index, 1));
+      }
+      inner.sort((a, b) => a.start - b.start || a.end - b.end);
+    }
     const context = scope(containingXml(parent)), original = scope(parentOf(node));
     const declarations: Record<string, string> = {};
     for (const [key, value] of original)
@@ -782,7 +805,7 @@ function structureEdits(
     const name = localName(node);
     const rendered = spliceSource(xml, inner, refuse, node.start, node.end);
     add(parent, name, item, () => rendered, indexes.get(node)!);
-    remove(node, item);
+    if (!enclosingRemoval) remove(node, item);
   }
 
   function under(node: XmlParent | undefined, ancestor: XmlParent) {
@@ -911,7 +934,7 @@ function structureEdits(
         const oldIds = (role: string) => endpoints(before, role).map(id => sourceElements.get(id)?.attributes.id ?? localId(id));
         replaceRefList(node, "sourceRef", oldIds("source"), sources, item.id, data);
         replaceRefList(node, "targetRef", oldIds("target"), targets, item.id, data);
-        if (parent !== parentOf(node)) move(node, parent, item.id, from);
+        if (parent !== parentOf(node) && !reparented.has(node)) move(node, parent, item.id, from);
       } else {
         const values = newAttributes(item);
         if (data) {
@@ -1333,6 +1356,13 @@ function structureEdits(
     }
   }
 
+  for (const { id, owner } of reparented.values()) {
+    const parent = xmlFor(owner);
+    if (!["Process", "SubProcess", "AdHocSubProcess", "Transaction"].includes(kindOf(parent)) &&
+        !(kindOf(parent) === "Collaboration" && bpmTypeIs(items[id]!.type, "Artifact")))
+      refuse(id + ".container");
+    parents.set(id, parent);
+  }
   planNewNodes();
   planConnectors();
   syncSequenceReferences();
@@ -1342,6 +1372,7 @@ function structureEdits(
   pruneDeletedContent();
   const newViews = planDiagrams();
   removeDanglingReferences();
+  for (const [node, { id, owner }] of reparented) move(node, xmlFor(owner), id, 0, true);
   for (const [node, additions] of insertions) {
     if (typeof node !== "string") writeInsertions(node, additions);
   }

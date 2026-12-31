@@ -16,7 +16,9 @@ function workflowProject(fr, kind) {
     xmlns:d="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:c="http://www.omg.org/spec/DD/20100524/DC"
     xmlns:i="http://www.omg.org/spec/DD/20100524/DI" targetNamespace="urn:example:review">
     <m:process id="work">
-      ${cards.map(([id, name]) => `<m:task id="${id}" name="${name}"/>`).join("")}
+      ${cards.map(([id, name]) => kind === "bpmn-delete" && id === "prepare"
+        ? `<m:task id="${id}" name="${name}"><m:documentation>Operator instructions</m:documentation></m:task>`
+        : `<m:task id="${id}" name="${name}"/>`).join("")}
       <m:sequenceFlow id="next" name="${name}" sourceRef="prepare" targetRef="review"/>
       ${close ? '<m:sequenceFlow id="copy" name="Copy" sourceRef="prepare" targetRef="review"/>' : ""}
     </m:process>
@@ -72,7 +74,7 @@ export function input(kind, lang, fixture, storage) {
   if (bpmn) {
     props.title = lang === "fr" ? "Traitement d’une demande" : "Request review";
     props.editing.binding.packVersion = "1";
-    props.editing.binding.allowedActions = ["select", "move", "edit-label", "connect", "undo", "redo"];
+    props.editing.binding.allowedActions = ["select", "move", "edit-label", "connect", "remove", "undo", "redo"];
   }
   if (fixture) {
     props.prefix = "e1-";

@@ -18,6 +18,8 @@ const messages: Record<string, readonly [string, string]> = {
   fold: ["Choose a group with children to fold.", "Choisissez un groupe avec des enfants à replier."],
   parent: ["Add this item to a zone or grouping.", "Ajoutez cet élément dans une zone ou un groupement."],
   populated: ["Remove the child drawings first.", "Retirez d’abord les dessins du groupe."],
+  "delete-choice": ["Choose what to do with the contents.", "Choisissez ce qu’il faut faire du contenu."],
+  "delete-warnings": ["Review the hidden content that will be deleted.", "Vérifiez le contenu masqué qui sera supprimé."],
   geometry: ["Keep the move within the drawing limits.", "Gardez le déplacement dans les limites du dessin."],
   unsupported: ["This type or endpoint is unavailable here.", "Ce type ou cette extrémité est indisponible ici."],
   dates: ["Dates required.", "Dates requises."],
