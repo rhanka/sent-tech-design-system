@@ -695,7 +695,7 @@ export class EditorTools {
     }
     this.ignoreClick = false;
     const target = e.target as Target;
-    if (this.reconnecting && keyOf(target, "data-card")) return true;
+    if (this.reconnecting && keyOf(target, "data-card")) return this.pointers.down(e, true);
     const at = this.pointer(e);
     const handle = e.button === 0 && this.viewport && this.hitHandle(target, at);
     if (!handle) return this.pointers.down(e);
@@ -779,11 +779,12 @@ export class EditorTools {
       if (key === "Escape") this.shortcut(key, mods);
       return key !== "Tab";
     }
-    if (!key && this.ignoreClick) {
+    const click = !key || key === "DoubleClick";
+    if (click && this.ignoreClick) {
       this.ignoreClick = false;
       return true;
     }
-    if (!key && this.pointers.consumeClick()) return true;
+    if (click && this.pointers.consumeClick()) return true;
     const part = keyOf(target, "data-handle");
     const hit = part && this.parts.find(p => p.id === part);
     const gesture = part && this.editableHandles().find(handle => handle.id === part);

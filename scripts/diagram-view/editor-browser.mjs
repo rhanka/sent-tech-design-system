@@ -435,6 +435,57 @@ async function inlineNameBeforeLeaving(page) {
   assert.deepEqual((await snapshot()).project, beforeRefresh.project);
 }
 
+async function clickReconnect(page, width) {
+  const link = page.locator(`${stage} [data-link][tabindex]`).first();
+  await link.press("Enter");
+  const id = await link.getAttribute("data-link");
+  const grip = page.locator('[data-handle][data-kind="target"]');
+  const candidate = await page.evaluate(id => {
+    const controller = editorTest.state.controller;
+    const view = controller.snapshot().project.views[editorTest.props.editing.binding.activeViewId];
+    const old = view.relationOccurrences[id].endpoints.find(e => e.role === "target").occurrence;
+    return controller.reconnectTargets(id, "target").find(end => end.legal && end.occurrence !== old)?.occurrence;
+  }, id);
+  assert(candidate, "fixture has another legal target");
+  const target = page.locator(card(candidate));
+  const snapshot = () => page.evaluate(() => editorTest.state.controller.snapshot());
+  const click = locator => width < 600 ? locator.tap() : locator.click();
+  const clickGrip = async () => {
+    const dot = await grip.evaluate(el => {
+      const box = el.getBoundingClientRect(), style = getComputedStyle(el);
+      return { x: box.x + 22 + (parseFloat(style.getPropertyValue("--st-link-handle-x")) || 0),
+        y: box.y + 22 + (parseFloat(style.getPropertyValue("--st-link-handle-y")) || 0) };
+    });
+    if (width < 600) await page.touchscreen.tap(dot.x, dot.y);
+    else await page.mouse.click(dot.x, dot.y);
+  };
+  const before = await snapshot();
+  await clickGrip();
+  await target.and(page.locator('[data-reconnect-target="allowed"]')).waitFor();
+  await page.press(stage, "Escape");
+  assert.equal(await page.locator("[data-reconnect-target]").count(), 0);
+  assert.deepEqual(await snapshot(), before);
+
+  const verify = async () => {
+    await idle(page);
+    const after = await snapshot();
+    const viewId = await page.evaluate(() => editorTest.props.editing.binding.activeViewId);
+    assert.equal(after.project.views[viewId].relationOccurrences[id].endpoints.find(e => e.role === "target").occurrence,
+      candidate, "activate an endpoint followed by a target to reconnect");
+    assert.equal(after.sequence, before.sequence + 1);
+  };
+  await clickGrip();
+  await click(target);
+  await verify();
+  await page.press(stage, "Control+z");
+  const reset = await snapshot();
+  assert.deepEqual(reset.project, before.project);
+  await grip.press("Enter");
+  await target.press("Enter");
+  assert.equal((await snapshot()).sequence, reset.sequence + 1);
+  assert.equal(await page.locator("[data-reconnect-target]").count(), 0);
+}
+
 async function captureLinkShapes(page, base, width, shot, notation) {
   const open = async suffix => {
     await page.goto(base.replace("-en.html", suffix + "-en.html"));
@@ -588,10 +639,10 @@ export async function editorGestureParity(hosts, out, widths = [1440, 390]) {
                 await page.screenshot({ path: resolve(captures, [notation, width, theme, step].join("-") + ".png"),
                   animations: "disabled", fullPage: true });
             };
-            const review = { "two-fingers": twoFingersOnLink, "inline-name": inlineNameBeforeLeaving };
+            const review = { "two-fingers": twoFingersOnLink, "inline-name": inlineNameBeforeLeaving, "click-reconnect": clickReconnect };
             const check = review[process.env.EDITOR_GESTURE_CASE];
             let frames = [];
-            if (check) await check(page);
+            if (check) await check(page, width);
             else frames = await linkGestures(page, shot, width, lang, notation);
             if (reference) assert.deepEqual(frames, reference, [host, notation, lang, theme, width].join(" "));
             else reference = frames;
