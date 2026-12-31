@@ -27,9 +27,9 @@ Component({
   template: `
     <div id="alignment-layout">
       <nav aria-label="Alignment examples">
-        <st-button (click)="active = 'message'">Open message</st-button>
-        <st-button (click)="active = 'confirmation'">Open confirmation</st-button>
-        <st-button (click)="active = 'form'">Open form</st-button>
+        <button type="button" class="st-button st-button--primary st-button--md" (click)="active = 'message'">Open message</button>
+        <button type="button" class="st-button st-button--primary st-button--md" (click)="active = 'confirmation'">Open confirmation</button>
+        <button type="button" class="st-button st-button--primary st-button--md" (click)="active = 'form'">Open form</button>
       </nav>
       <st-empty-state title="No pages yet" message="Your published pages will appear here.">
         <div class="st-empty-state__action"><st-button>Create a page</st-button></div>

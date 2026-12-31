@@ -19513,8 +19513,8 @@ html[data-st-host-pending] .st-header:not(.st-header--preserve),
   :is(.st-empty-state__action, .st-alert__actions, .st-toast__actions,
     .st-notification__actions, .st-modal__footer, .st-confirm-dialog__actions, .st-phone-actions,
     :is(.st-alert__actions, .st-toast__actions, .st-notification__actions, .st-modal__footer)
-      > [slot]:not(st-button, button, a[href])):has(> :is(.st-button, .st-phone-action, st-button:has(> .st-button))):not(
-      :has(> :not(:is(.st-button, .st-phone-action, st-button:has(> .st-button))), > :nth-child(3 of :is(.st-button, .st-phone-action, st-button:has(> .st-button))))
+      > [slot]:not(st-button, button, a[href])):has(> :is(.st-button, .st-phone-action, st-button)):not(
+      :has(> :not(:is(.st-button, .st-phone-action, st-button)), > :nth-child(3 of :is(.st-button, .st-phone-action, st-button)))
     ) {
     align-items: flex-start;
     display: flex;
@@ -19529,12 +19529,12 @@ html[data-st-host-pending] .st-header:not(.st-header--preserve),
       flex-direction: row-reverse;
     }
 
-    & > :is(.st-button, .st-phone-action, st-button:has(> .st-button)) {
+    & > :is(.st-button, .st-phone-action, st-button) {
       flex: 1 0 44px;
       min-inline-size: min-content;
     }
 
-    & > :is(.st-button, .st-phone-action, st-button:has(> .st-button)):not(st-button),
+    & > :is(.st-button, .st-phone-action):not(st-button),
     & > st-button > button.st-button {
       align-items: center;
       box-sizing: border-box;
