@@ -5,9 +5,11 @@ import { STEP } from "./stepTypes.js";
 import { validate } from "./limits.js";
 import { projectGraph, type DocumentSource } from "./project.js";
 import { planScene, type ViewPlan } from "./scene.js";
-import type { Graph, Layout, NotationAdapter, Shape } from "./model.js";
+import type { Graph, Layout, LayoutInput, LayoutPlan, NotationAdapter, Shape } from "./model.js";
 import { textWidth } from "./text.js";
+import { fitEditableText } from "./editable-text.js";
 import type { ViewOptions, LayoutId, NotationId, BpmnFile } from "./index.js";
+import { applyManualPositions, flatLayout, spaceLanes } from "./layouts/view-choice.js";
 
 export type ViewSource = Graph | DocumentSource | BpmnFile;
 
@@ -85,33 +87,72 @@ export class BpmnLayoutError extends Error {
   }
 }
 
-export function prepareView(source: ViewSource, view: ViewOptions) {
+export function prepareView(source: ViewSource, view: ViewOptions, editing = false) {
   const file = "positions" in source ? source : undefined;
+  const choice = "document" in source ? source.authored?.choice : undefined;
   const labels = viewLabels(view.locale, view.labels);
-  const retained = "document" in source && source.authored?.summary ? source.view : undefined;
-  const graph: Graph = retained ? { cards: [{ id: "summary/" + retained.viewId, type: "node", title: view.title,
-    subtitle: labels.members(Object.keys(retained.entityOccurrences).length) + " · " + labels.links(Object.keys(retained.relationOccurrences).length) }],
-    links: [] } : "document" in source ? projectGraph(source) : "graph" in source ? source.graph : source;
-  validate(graph);
   const fallback = defaults("document" in source ? source.document.profileRefs : []);
-  const selected = view.notation ?? (file ? "bpmn" : fallback.notation);
+  const selected = view.notation ?? choice?.notation ?? (file ? "bpmn" : fallback.notation);
   const positioned = file && file.positions.boxes.size > 0;
   const folded = new Set(view.collapsed ?? ("closed" in source ? source.closed : undefined));
   const opening = !!file && folded.size === file.closed.length && file.closed.every(id => folded.has(id));
-  const initial = file ? (selected === "bpmn" && positioned ? "file" : "workflow") : fallback.layout;
-  const id = view.layout === "file" && selected !== "bpmn" && file ? "workflow" : view.layout ?? initial;
-  if (selected === "bpmn" && (!viewNotations(id).includes("bpmn") || !processSource(source, graph))) {
+  const fileLayout = positioned && selected === "bpmn";
+  const initial = file ? (fileLayout ? "file" : "workflow") : fallback.layout;
+  const requested = view.layout ?? choice?.layout ?? initial;
+  const id = file && requested === "file" && !fileLayout ? "workflow" : requested;
+  const editable = editing || (choice?.editorRendering === true && choice.layout === id && choice.notation === selected);
+  const retained = "document" in source && source.authored?.summary ? source.view : undefined;
+  let graph: Graph = retained ? { cards: [{ id: "summary/" + retained.viewId, type: "node", title: view.title,
+    subtitle: labels.members(Object.keys(retained.entityOccurrences).length) + " · " + labels.links(Object.keys(retained.relationOccurrences).length) }],
+    links: [] } : "document" in source ? projectGraph(source, editable) : "graph" in source ? source.graph : source;
+  validate(graph);
+  if (selected === "bpmn" && !choice && (!viewNotations(id).includes("bpmn") || !processSource(source, graph))) {
     throw new BpmnLayoutError(view.locale);
   }
-  if (id === "file" && !positioned) throw new Error("File positions required");
+  if (id === "file" && !positioned && choice?.layout !== "file") throw new Error(
+    languageOf(view.locale) === "fr" ? "Positions du fichier requises." : "File positions required.");
+  if (editable && selected === "bpmn" && (id === "architecture" || id === "workflow")) {
+    // Retained zones that occupy the same vertical band become swimlanes.
+    const parents = new Set(graph.cards.map(card => card.parent));
+    const occurrences = "document" in source ? source.view?.entityOccurrences : undefined;
+    const zones = graph.cards.flatMap(card => {
+      const box = card.authored ?? occurrences?.[card.id]?.geometry;
+      return box && parents.has(card.id) && (card.type === "container" || card.type === "grouping") ? [{ card, box }] : [];
+    });
+    const lanes = new Set(zones.filter(({ card, box }) => zones.some(other => other.card !== card &&
+      other.card.parent === card.parent && other.box.x === box.x && other.box.width === box.width &&
+      (other.box.y >= box.y + box.height || box.y >= other.box.y + other.box.height))).map(({ card }) => card.id));
+    graph = { ...graph, cards: graph.cards.map(card => lanes.has(card.id) ? { ...card, type: "lane" } : card) };
+  }
   function finish(adapter: NotationAdapter, layout: Layout, fit = true): ViewPlan {
-    let plan = planScene(graph, {
-      adapter, layout, labels, maxDisplayScale: view.maxDisplayScale, title: view.title, prefix: view.prefix,
+    const authored = choice?.layout === id;
+    const base = editable && authored && (id === "lifecycle" || id === "sequence") ? flatLayout(layout, id === "sequence") : layout;
+    const locks = "document" in source ? source.authored?.placement?.locks : undefined;
+    const placeManual = (plan: LayoutPlan, input: LayoutInput) => applyManualPositions(plan, input, locks);
+    const withFileAnchors = authored && id === "file"
+      ? { ...base, place: (input: LayoutInput) => placeManual(base.place(input), input) }
+      : base;
+    const spaced = editable && authored ? spaceLanes(withFileAnchors, adapter.gap) : withFileAnchors;
+    const options = {
+      adapter, layout: spaced, labels, maxDisplayScale: view.maxDisplayScale, title: view.title, prefix: view.prefix,
+      ...(authored && id !== "architecture" && id !== "file" && { placeManual }),
       legendWidth: narrow(view.containerWidth) ? view.containerWidth : undefined,
       compactSteps: !!stack, pad: stack ? 0 : undefined, label: view.label ?? (stack ? 13 : undefined),
-      collapsed: folded,
-    });
-    if (fit && id === "architecture" && (selected === "atlas" || selected === "archimate") &&
+      collapsed: folded, editable, layoutLabel: editable ? view.label ?? 18 : undefined,
+    };
+    let plan = planScene(graph, options);
+    if (editable) {
+      const width = view.containerWidth || Infinity;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const zoom = Math.min(width / plan.width, plan.maxDisplayScale);
+        const font = Math.min(64, Math.ceil(12.2 / zoom));
+        if (font <= (options.label ?? 18)) break;
+        options.label = font;
+        plan = planScene(graph, options);
+      }
+      if (narrow(width)) plan = fitEditableText(plan, width, adapter.id);
+    }
+    if (!editable && fit && id === "architecture" && (selected === "atlas" || selected === "archimate") &&
         "document" in source && source.authored && narrow(view.containerWidth)) {
       plan = fitRetainedTitles(plan, view.containerWidth!);
     }
@@ -120,9 +161,10 @@ export function prepareView(source: ViewSource, view: ViewOptions) {
   }
   // Decide on the full graph. Folding a lane must never turn it into a
   // flat step or change the layout of the remaining cards.
-  const stack = view.portraitLayout === undefined && selected === "atlas" && narrow(view.containerWidth) && (id === "workflow" || id === "architecture")
+  const stack = !editable && view.portraitLayout === undefined && selected === "atlas"
+    && narrow(view.containerWidth) && (id === "workflow" || id === "architecture")
     && !graph.phases?.length && graph.cards.length > 1
     && graph.cards.every(card => (STEP.has(card.type) || card.type === "group") && !card.attach && !card.pins?.cell)
     ? view.containerWidth : undefined;
-  return { graph, file, opening, selected, labels, id, finish, stack };
+  return { graph, file, opening, selected, labels, id, finish, stack, choice, editable };
 }

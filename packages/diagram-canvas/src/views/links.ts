@@ -25,6 +25,7 @@ export interface Node {
   readonly halo: number;
 }
 export interface LinkInput {
+  readonly onConnector?: boolean;
   readonly adapter: NotationAdapter;
   readonly contiguous?: boolean;
   readonly plan: LayoutPlan; readonly links: readonly Link[]; readonly text: number;
@@ -102,16 +103,18 @@ export function routeLinks(input: LinkInput): LinkOutput {
   const { plan, links, text, nodes, headers, titles, hung } = input;
   const at = new Map(nodes.map((node) => [node.id, node]));
   const routes = new Map<string, Route>();
-  const sizeOf = (link: Link): (Size & { readonly lines: readonly string[] }) | undefined => (link.label && !plan.plain?.has(link.id) ? labelSize(link.label, text) : undefined);
+  const sizeOf = (link: Link): (Size & { readonly lines: readonly string[] }) | undefined =>
+    link.label && (input.onConnector || !plan.plain?.has(link.id)) ? labelSize(link.label, text) : undefined;
+  const fixedLabels = input.onConnector ? undefined : plan.fixedLabels;
   const byId = new Map(links.map((link) => [link.id, link]));
   const set = (link: Link, points: readonly Vec[], box?: Rect) => {
     const size = sizeOf(link);
     if (!size) { routes.set(link.id, { points }); return; }
-    const authored = plan.fixedLabels?.get(link.id);
+    const authored = fixedLabels?.get(link.id);
     if (authored) { routes.set(link.id, { points, label: { box: authored, lines: size.lines } }); return; }
     // A router seat can describe one line even when the measured title wraps.
     // Keep its centre on the path and use the actual pill in clearance tests.
-    const seat = box && input.contiguous && size.lines.length > 1
+    const seat = input.onConnector ? seatLabel(tidy(points), size, true) : box && input.contiguous && size.lines.length > 1
       ? { x: box.x + (box.width - size.width) / 2, y: box.y + (box.height - size.height) / 2, width: size.width, height: size.height }
       : box ?? seatLabel(points, size);
     routes.set(link.id, { points, label: { box: seat, lines: size.lines } });
@@ -181,7 +184,8 @@ export function routeLinks(input: LinkInput): LinkOutput {
       else if (inA && inB && !end) { if (points.some((p) => !within(point(p), node.rect, -1))) sum += 40; }
       if (!end) { const { x, y, width, height } = node.rect; for (const [from, to] of [[{ x, y }, { x: x + width, y }], [{ x, y: y + height }, { x: x + width, y: y + height }], [{ x, y }, { x, y: y + height }], [{ x: x + width, y }, { x: x + width, y: y + height }]] as const) if (shared(points, [from, to], 18) > 40) sum += 14; }
     }
-    for (const title of titles) if (title.owner !== link.from && title.owner !== link.to && crosses(points, title.rect)) sum += 12;
+    for (const title of titles) if (title.owner !== link.from && title.owner !== link.to && crosses(points, title.rect)) sum += input.onConnector ? 70 : 12;
+    if (input.onConnector) for (const header of headers) if (crosses(points, header)) sum += 50;
     for (const [id, route] of routes) {
       if (id === link.id) continue;
       const other = byId.get(id)!, family = other.type === link.type && (other.from === link.from || other.to === link.to);
@@ -206,7 +210,7 @@ export function routeLinks(input: LinkInput): LinkOutput {
     for (const [node, p] of [[a, points[0]!], [b, points.at(-1)!]] as const) { const { x, y, width, height } = node.rect, side = p.x <= x + 1 || p.x >= x + width - 1; sum += 3 * (side ? Math.abs(p.y - y - height / 2) / height : Math.abs(p.x - x - width / 2) / width); }
     return sum + (points.length - 2) * 1.2 + points.reduce((length, q, i) => length + (i === 0 ? 0 : manhattanDistance(q, points[i - 1]!)), 0) / 2500;
   };
-  const shapes = (link: Link): Vec[][] => {
+  const shapes = (link: Link, outer = 0): Vec[][] => {
     const s = at.get(link.from)!, t = at.get(link.to)!, a = s.rect, b = t.rect, out: Vec[][] = [];
     const parts = (node: Node) => node.outline !== "rect" ? [0.5] : link.ends ? [0.5, 0.3, 0.7, 0.15, 0.85] : [0.5, 0.3, 0.7];
     const ax = parts(s).map((p) => a.x + a.width * p), ay = parts(s).map((p) => a.y + a.height * p), bx = parts(t).map((p) => b.x + b.width * p), by = parts(t).map((p) => b.y + b.height * p);
@@ -215,11 +219,11 @@ export function routeLinks(input: LinkInput): LinkOutput {
     // side to side, straight or with one channel
     for (const y0 of ay) for (const y1 of by) {
       for (const [x0, x1] of [[r(a), b.x], [a.x, r(b)]] as const) { const ahead = x0 === r(a) ? x1 > x0 : x1 < x0; if (!ahead) continue; if (Math.abs(y0 - y1) < 1) out.push([{ x: x0, y: y0 }, { x: x1, y: y1 }]); for (const x of between(Math.min(x0, x1), Math.max(x0, x1))) out.push([{ x: x0, y: y0 }, { x, y: y0 }, { x, y: y1 }, { x: x1, y: y1 }]); }
-      for (const out0 of [30, 46, 64, 90]) { const right = Math.max(r(a), r(b)) + out0, left = Math.min(a.x, b.x) - out0; out.push([{ x: r(a), y: y0 }, { x: right, y: y0 }, { x: right, y: y1 }, { x: r(b), y: y1 }], [{ x: a.x, y: y0 }, { x: left, y: y0 }, { x: left, y: y1 }, { x: b.x, y: y1 }]); }
+      for (const out0 of outer ? [outer] : [30, 46, 64, 90]) { const right = Math.max(r(a), r(b)) + out0, left = Math.min(a.x, b.x) - out0; out.push([{ x: r(a), y: y0 }, { x: right, y: y0 }, { x: right, y: y1 }, { x: r(b), y: y1 }], [{ x: a.x, y: y0 }, { x: left, y: y0 }, { x: left, y: y1 }, { x: b.x, y: y1 }]); }
     }
     for (const x0 of ax) for (const x1 of bx) {
       for (const [y0, y1] of [[d(a), b.y], [a.y, d(b)]] as const) { const ahead = y0 === d(a) ? y1 > y0 : y1 < y0; if (!ahead) continue; if (Math.abs(x0 - x1) < 1) out.push([{ x: x0, y: y0 }, { x: x1, y: y1 }]); for (const y of between(Math.min(y0, y1), Math.max(y0, y1))) out.push([{ x: x0, y: y0 }, { x: x0, y }, { x: x1, y }, { x: x1, y: y1 }]); }
-      for (const out0 of [30, 46, 64, 90]) { const low = Math.max(d(a), d(b)) + out0, high = Math.min(a.y, b.y) - out0; out.push([{ x: x0, y: d(a) }, { x: x0, y: low }, { x: x1, y: low }, { x: x1, y: d(b) }], [{ x: x0, y: a.y }, { x: x0, y: high }, { x: x1, y: high }, { x: x1, y: b.y }]); }
+      for (const out0 of outer ? [outer] : [30, 46, 64, 90]) { const low = Math.max(d(a), d(b)) + out0, high = Math.min(a.y, b.y) - out0; out.push([{ x: x0, y: d(a) }, { x: x0, y: low }, { x: x1, y: low }, { x: x1, y: d(b) }], [{ x: x0, y: a.y }, { x: x0, y: high }, { x: x1, y: high }, { x: x1, y: b.y }]); }
     }
     // one turn
     for (const y0 of ay) for (const x1 of bx) for (const [x0, y1] of [[r(a), b.y], [r(a), d(b)], [a.x, b.y], [a.x, d(b)]] as const) if ((x0 === r(a) ? x1 > x0 + 24 : x1 < x0 - 24) && (y1 === b.y ? y1 > y0 + 26 : y1 < y0 - 26)) out.push([{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }]);
@@ -231,8 +235,8 @@ export function routeLinks(input: LinkInput): LinkOutput {
     const route = routes.get(link.id);
     if (!route || owned.has(link.id) || straight(link) || link.from === link.to) continue;
     const now = price(link, route.points);
-    if (now < 12) continue;
-    let best = { cost: now - 6, points: undefined as Vec[] | undefined };
+    if (now < 12 && (!input.onConnector || route.points.length <= 2)) continue;
+    let best = { cost: now - (input.onConnector ? 0.2 : 6), points: undefined as Vec[] | undefined };
     for (const points of shapes(link)) { const cost = price(link, points); if (cost < best.cost) best = { cost, points }; }
     if (best.points) { set(link, docked(link, tidy(best.points))); if (!repaired.includes(link.id)) repaired.push(link.id); }
   }
@@ -393,15 +397,20 @@ export function routeLinks(input: LinkInput): LinkOutput {
   }
 
   // ---- labels: on their own line, in the first place that is free
-  const arrows = input.adapter.arrows(routedLinks());
-  const heads = [...arrows.values()].flatMap(arrow => arrow.heads.flatMap(shape => headBounds(shape)));
+  if (input.onConnector) for (const [id, route] of routes) {
+    if (route.label) routes.set(id, { ...route, label: { ...route.label, box: seatLabel(tidy(route.points), route.label.box, true) } });
+  }
+  let arrows = input.adapter.arrows(routedLinks());
+  const paintedHeads = () => [...arrows.values()].flatMap(arrow => arrow.heads.flatMap(shape => headBounds(shape)));
+  let heads = paintedHeads();
   const clearance = new Map(links.filter(link => link.label).map(link => [link.id, 12 + input.adapter.label(link).borderWidth / 2]));
   const grow = new Set(plan.grow);
-  const bodies = [...solid.map((item) => item.rect), ...strips.map((node) => node.rect), ...hung.map((item) => item.rect)];
-  if (plan.fixedLabels?.size) {
+  const bodies = [...solid.map((item) => item.rect), ...strips.map((node) => node.rect), ...hung.map((item) => item.rect),
+    ...(input.onConnector ? headers : [])];
+  if (fixedLabels?.size) {
     const obstacles = [...bodies, ...headers, ...heads, ...(input.captions ?? [])];
     for (const [id, route] of routes) {
-      const anchor = plan.fixedLabels.get(id);
+      const anchor = fixedLabels.get(id);
       if (!anchor || !route.label) continue;
       const box = fileLabel(anchor, route.label.lines, text, obstacles);
       routes.set(id, { ...route, label: { ...route.label, box } });
@@ -411,7 +420,7 @@ export function routeLinks(input: LinkInput): LinkOutput {
   const fault = (id: string, box: Rect, preferences = true): number => {
     if (heads.some(head => overlaps(head, box, clearance.get(id)))) return Infinity;
     let sum = 0;
-    for (const rect of bodies) if (overlaps(rect, box, 5)) sum += 40;
+    for (const rect of bodies) if (overlaps(rect, box, 5)) sum += input.onConnector ? 1000 : 40;
     for (const [key, known] of routes) {
       if (key === id) continue;
       if (known.label && overlaps(known.label.box, box, 6)) sum += 30;
@@ -479,7 +488,7 @@ export function routeLinks(input: LinkInput): LinkOutput {
     return [...indices].sort((u, v) => u - v).map(i => i / count);
   }
   for (let round = 0; round < 3; round += 1) for (const [id, route] of routes) {
-    if (!route.label || plan.fixedLabels?.has(id)) continue;
+    if (!route.label || fixedLabels?.has(id)) continue;
     const original = route.label.box, now = fault(id, original);
     if (now === 0) continue;
     // A single-line router reservation can be wider than the available
@@ -534,7 +543,7 @@ export function routeLinks(input: LinkInput): LinkOutput {
   // of the collision tests. Inside each interval the result is constant.
   // Check boundaries too, since even a single tangent point can be legal.
   for (const [id, route] of routes) {
-    if (!route.label || plan.fixedLabels?.has(id) || fault(id, route.label.box, false) === 0) continue;
+    if (!route.label || fixedLabels?.has(id) || fault(id, route.label.box, false) === 0) continue;
     const link = byId.get(id)!;
     const measured = sizeOf(link)!;
     const sizes = [{ ...route.label.box, lines: route.label.lines }, measured];
@@ -556,12 +565,48 @@ export function routeLinks(input: LinkInput): LinkOutput {
       if (seat) break;
     }
     if (seat) routes.set(id, { ...route, label: seat });
-    else {
+    else if (!input.onConnector) {
       // Keep the text visible above the drawing, including earlier fallbacks.
       const top = Math.min(...heads.map(r => r.y), ...bodies.map(r => r.y), ...open.map(n => n.rect.y),
         ...[...routes.values()].map(r => Math.min(r.label?.box.y ?? Infinity, ...r.points.map(p => p.y))));
       const box = { x: route.label.box.x, y: top - measured.height - clearance.get(id)! - 8, width: measured.width, height: measured.height };
       routes.set(id, { ...route, label: { ...route.label, box, fallback: true } });
+    }
+  }
+  // A label can have room on a different part of its connector even when
+  // every seat there crosses another link. Card clearance takes precedence.
+  if (!input.onConnector) return { routes, repaired, arrows };
+  const hitsBody = (box: Rect) => bodies.some(body => overlaps(body, box, 5));
+  for (const [id, route] of routes) {
+    if (!route.label || !hitsBody(route.label.box)) continue;
+    const link = byId.get(id)!;
+    const size = route.label.box;
+    let best: { points: readonly Vec[]; box: Rect; cost: number } | undefined;
+    const search = (points: readonly Vec[], routeCost: number) => {
+      for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1]!, b = points[i]!;
+        const cuts = boundariesOf(id, size, a, b, false);
+        for (const t of cuts.slice(1).map((end, j) => (cuts[j]! + end) / 2)) {
+          const box = { ...size, x: a.x + (b.x - a.x) * t - size.width / 2, y: a.y + (b.y - a.y) * t - size.height / 2 };
+          if (hitsBody(box)) continue;
+          const cost = routeCost + fault(id, box, false) + Math.abs(t - 0.5);
+          if (Number.isFinite(cost) && (!best || cost < best.cost)) best = { points, box, cost };
+        }
+      }
+    };
+    search(route.points, 0);
+    if (!best && !plan.fixedRoutes?.has(id)) {
+      const outer = Math.max(size.width, size.height) + 90;
+      for (const candidate of shapes(link, outer)) {
+        const points = docked(link, tidy(candidate));
+        search(points, price(link, points));
+      }
+    }
+    if (!best) continue;
+    routes.set(id, { points: best.points, label: { ...route.label, box: best.box } });
+    if (best.points !== route.points) {
+      arrows = input.adapter.arrows(routedLinks());
+      heads = paintedHeads();
     }
   }
   return { routes, repaired, arrows };

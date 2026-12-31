@@ -41,12 +41,15 @@ export interface Card {
   readonly pins?: Readonly<Record<string, unknown>> | undefined;
   /** World rectangle of a retained occurrence. A fold never rewrites it. */
   readonly authored?: Rect;
+  /** Explicit position in a computed layout. */
+  readonly manual?: Rect;
   /** Projection-only meeting point of a repeated-role association. */
   readonly junctionFor?: string;
 }
 export interface CardRow { readonly key?: string; readonly name: string; readonly type?: string; readonly section?: string }
 
 export interface Link {
+  readonly messageOrder?: number;
   readonly colour?: string | undefined;
   /** Cardinalities of an entity relationship. */
   readonly ends?: readonly [string, string] | undefined;

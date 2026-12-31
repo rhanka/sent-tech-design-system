@@ -17,7 +17,9 @@ describe("DiagramView session", () => {
     const host = new DiagramViewHost(() => {});
     const reader = host.render(props), optIn = host.render({ ...props, editing });
     expect(reader.plan).toBeDefined();
-    expect(optIn.plan).toEqual(reader.plan);
+    expect(reader.edit).toBeUndefined();
+    expect(optIn.edit).toBeDefined();
+    expect(optIn.panel).toBeUndefined();
     expect(optIn.controls).toEqual(reader.controls);
     expect(editingFor({ ...props, editing })).toBe(editing);
     const xml = '<definitions><task id="a" name="Review"/></definitions>';

@@ -13,7 +13,7 @@ footer { color: var(--st-semantic-text-secondary); margin: 1rem 0; font-size: .8
 main[data-kind="trace"] ~ footer, body:has([data-kind="trace"]) header { display: none }
 body:has([data-kind="trace"]) { max-width: none; padding: 0 }
 @media(max-width: 640px) {
-  body { padding: 12px }
+  body { padding: 16px }
   header { position: relative; gap: 8px; margin-bottom: 12px; padding-bottom: 12px }
   form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100% }
   header select { padding-inline: 8px }
@@ -21,5 +21,9 @@ body:has([data-kind="trace"]) { max-width: none; padding: 0 }
   header summary, header details[open] summary { display: list-item; width: fit-content; margin-inline-start: auto }
   header select { font-size: 1rem }
   h1 { position: absolute; top: 0; font-size: 1.125rem; line-height: 44px }
+}
+@media(max-width: 600px) {
+  body { padding-inline: 0 }
+  header, footer { margin-inline: 16px }
 }
 @media print { header, footer { display: none } }

@@ -205,3 +205,14 @@ export const imported = (file: FilePositions, opening = true): Layout => ({
 });
 /** Marks lanes and pools, so that a folded one keeps its place in the drawing of the file. */
 export const banded = (card: Card): Card => (card.type === "lane" || card.type === "pool" ? { ...card, pins: { ...card.pins, band: true } } : card);
+
+/** Saved file anchors use the same placement path as diagram interchange. */
+export function retainedFile(opening: boolean): Layout {
+  return {
+    prepare: graph => ({ ...graph, cards: graph.cards.map(banded) }),
+    place(input) {
+      const boxes = new Map(input.graph.cards.flatMap(card => card.manual ? [[card.id, card.manual] as const] : []));
+      return imported({ boxes, routes: new Map(), ends: new Map(), labels: new Map(), drawingLinks: [] }, opening).place(input);
+    },
+  };
+}

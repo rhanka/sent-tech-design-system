@@ -27,8 +27,17 @@ export const sequence: Layout = {
       }
       cx.push(at);
     });
-    const head = Math.max(...cards.map((card) => { const e = extent(input, card.id).y; return e.before + e.after; }));
-    const boxes = new Map<string, Rect>(cards.map((card: Card, i) => { const size = input.size(card.id); return [card.id, { x: cx[i]! - size.width / 2, y: head - size.height - (input.margin(card.id).bottom), ...size }]; }));
+    const head = Math.max(0, ...cards.map((card) => {
+      const e = extent(input, card.id).y;
+      return Math.max(e.before + e.after, card.manual ? card.manual.y + card.manual.height : 0);
+    }));
+    const boxes = new Map<string, Rect>(cards.map((card: Card, i) => {
+      const size = input.size(card.id), saved = card.manual;
+      if (!saved) return [card.id, { x: cx[i]! - size.width / 2, y: head - size.height - input.margin(card.id).bottom, ...size }];
+      const width = Math.max(saved.width, size.width);
+      cx[i] = saved.x + width / 2;
+      return [card.id, { ...saved, width, height: Math.max(saved.height, size.height) }];
+    }));
     const phases = (graph.phases ?? []).filter(phase => phase.from >= 0 && phase.from <= phase.to && phase.to < graph.links.length);
     const rowY: number[] = [];
     let y = head + 30;

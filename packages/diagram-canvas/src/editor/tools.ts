@@ -195,6 +195,7 @@ export class EditorTools {
       }
     }
     if (!this.bridge.isCurrent()) return;
+    if (!this.preview && frame.plan) this.editor.updateDrawing(frame.plan);
     if (this.selected && !this.view.relationOccurrences[this.selected]) {
       const visible = this.editor.focus(this.plan, this.selected);
       if (visible !== this.selected) {
@@ -268,6 +269,36 @@ export class EditorTools {
     const decision = this.editor.perform(change);
     if (decision.status === "accepted") this.setEdit(change.id, change.kind === "rename" ? "name" : "type");
     return decision;
+  }
+
+  private applyPendingName(id: OccurrenceRef, name?: string) {
+    if (name === undefined) return;
+    if (name === this.label(id)) this.setEdit(id, "name");
+    else return this.applyEdit({ kind: "rename", id, name });
+  }
+
+  private applyPendingEdits() {
+    for (const [id, { name, type }] of this.edits) {
+      const rename = this.applyPendingName(id, name);
+      if (rename && rename.status !== "accepted") return rename;
+      if (type) {
+        const entity = this.view.entityOccurrences[id]?.entity;
+        if (entity && this.snapshot.project.document.entities[entity]?.type === type) this.setEdit(id, "type");
+        else {
+          const decision = this.applyEdit({ kind: "change-type", id, type });
+          if (decision.status !== "accepted") return decision;
+        }
+        if (this.mode === "inspect" && this.selected === id) this.type = "";
+      }
+    }
+  }
+
+  private setViewChoice(action: Extract<ViewAction, { kind: "set-layout" | "set-notation" }>) {
+    this.pointers.reset();
+    const refused = this.applyPendingEdits();
+    if (refused) return this.result(refused);
+    this.result(this.editor.perform(action));
+    this.focus = action.kind === "set-layout" ? '[data-field="layout"] select' : '[data-field="notation"] select';
   }
 
   private remove(id: OccurrenceRef) {
@@ -363,20 +394,8 @@ export class EditorTools {
   private async save() {
     if (this.saving) return;
     const close = this.confirming;
-    for (const [id, { name, type }] of this.edits) {
-      if (name !== undefined) {
-        if (name === this.label(id)) this.setEdit(id, "name");
-        else {
-          const decision = this.applyEdit({ kind: "rename", id, name });
-          if (decision.status !== "accepted") return this.result(decision);
-        }
-      }
-      if (type) {
-        const decision = this.applyEdit({ kind: "change-type", id, type });
-        if (decision.status !== "accepted") return this.result(decision);
-        if (this.mode === "inspect" && this.selected === id) this.type = "";
-      }
-    }
+    const refused = this.applyPendingEdits();
+    if (refused) return this.result(refused);
     const add = close ? this.pendingAdd : undefined;
     if (add) {
       const decision = this.createCard(add);
@@ -631,11 +650,11 @@ export class EditorTools {
     ];
     const dirty = this.dirty;
     const save = button("save", confirm && this.pendingAdd
-      ? t("Create card and save", "Créer la carte et enregistrer") : t("Save", "Enregistrer"), () => void this.save(),
+      ? t("Create & save", "Créer et sauver") : t("Save", "Enregistrer"), () => void this.save(),
       !confirm && !this.snapshot.dirty && !this.edits.size, "primary");
     const disclosure = {
       ...button(this.folded ? "expand" : "collapse",
-        this.folded ? t("Show fields", "Afficher les champs") : t("Hide fields", "Masquer les champs"),
+        this.folded ? t("Show fields", "Voir les champs") : t("Hide fields", "Masquer champs"),
         () => { this.folded = !this.folded; this.bridge.refresh(); }),
       expanded: !this.folded,
     };
@@ -643,7 +662,7 @@ export class EditorTools {
       this.name = value;
       if (mode === "inspect" && id) this.setEdit(id, "name", value === this.label(id) ? undefined : value);
     });
-    const cancel = button("cancel", mode === "confirm" ? t("Keep editing", "Continuer à modifier") : t("Cancel", "Fermer"),
+    const cancel = button("cancel", mode === "confirm" ? t("Keep editing", "Poursuivre") : t("Cancel", "Fermer"),
       () => confirm ? this.keepEditing() : this.choose(id));
     const cards = parts.filter(p => p.kind === "body");
     const names = new Map<string, string>();
@@ -661,7 +680,7 @@ export class EditorTools {
     for (const p of parts) if (p.kind === "port") names.set(p.occurrence, this.portName(p));
     let hint = "";
     if (mode === "confirm") {
-      actions.push(cancel, button("discard", t("Discard changes", "Abandonner les modifications"), () => this.discard(), false, "danger"));
+      actions.push(cancel, button("discard", t("Discard changes", "Abandonner"), () => this.discard(), false, "danger"));
     } else if (mode === "add") {
       const palette = editor.palette(this.search);
       hint = controls("add") || (!palette.length ? t("No matching types.", "Aucun type correspondant.") : "");
@@ -735,13 +754,28 @@ export class EditorTools {
           const labels = [t("Left", "Gauche"), t("Right", "Droite"), t("Up", "Haut"), t("Down", "Bas")];
           directions.forEach((key, index) => actions.push(button(key, labels[index]!, () => this.result(editor.nudge(id, key)))));
         }
-        actions.push(button("remove", t("Remove from view", "Retirer de la vue"), () => this.remove(id), !allowed("remove"), "danger"));
+        actions.push(button("remove", t("Remove", "Retirer"), () => this.remove(id), !allowed("remove"), "danger"));
         hint ||= controls("edit-label") || controls("retype") || controls("remove");
       } else hint = t("Select an element to edit it.", "Sélectionnez un élément à modifier.");
     }
+    if (!confirm && (allowed("set-layout") || allowed("set-notation"))) {
+      const state = this.snapshot.project.settings[this.viewId]!;
+      const { layouts, notations } = editor.viewChoices();
+      if (allowed("set-layout")) field("layout", t("Layout", "Disposition"), state.layout, value => {
+        const option = layouts.find(option => option.value === value);
+        if (!option) return;
+        this.setViewChoice({ kind: "set-layout", layout: option.value });
+      }, layouts.map(option => ({ value: option.value, disabled: this.saving || !!option.reason,
+        label: option.reason ? option.label + " · " + option.reason.message : option.label })));
+      if (allowed("set-notation")) field("notation", t("Notation", "Notation"), state.notation, value => {
+        const option = notations.find(option => option.value === value);
+        if (!option) return;
+        this.setViewChoice({ kind: "set-notation", notation: option.value });
+      }, notations.map(option => ({ ...option, disabled: this.saving })));
+    }
     const status = this.saving ? t("Saving…", "Enregistrement…")
       : confirm ? t("Save changes before closing?", "Enregistrer avant de fermer ?") : this.message ||
-      (dirty ? t("Unsaved changes", "Modifications en attente") : t("Editing", "Modification en cours"));
+      (dirty ? t("Not saved", "Non enregistré") : t("Editing", "En modification"));
     return { modes, history, save, disclosure, empty: !id && mode === "inspect", confirm,
       actions, fields, handles: this.handles(parts), status, hint, refusal: this.refusal?.message ?? "",
       label: t("Editing tools", "Outils de modification"), key: e => {
