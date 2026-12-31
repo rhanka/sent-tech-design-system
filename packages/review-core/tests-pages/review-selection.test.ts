@@ -350,3 +350,35 @@ for (const step of ['words','preview']) {
     assert.throws(()=>step==='words' ? saveShape(view,'rect',points,anchor.context) : preview(view,points,true),/depth/);
   });
 }
+
+test('a real click on a document answer control is the page\'s, never a block pick', async () => {
+  const { documentControl } = await import(new URL('../shell/svelte/src/selection/capture.js',import.meta.url).href);
+  type Fake = { localName: string; parentElement: Fake | null; disabled?: boolean,
+    getAttribute: (key: string) => string | null, getRootNode: () => { host?: Fake } };
+  const el = (localName: string, attrs: Record<string,string> = {}, parent: Fake | null = null,
+    extra: Partial<Fake> = {}, host?: Fake): Fake => ({
+    localName, parentElement: parent, ...extra,
+    getAttribute: key => attrs[key] ?? null,
+    getRootNode: () => ({ host }),
+  });
+  const body = el('body');
+  const document = el('article', { 'class': 'focus-document', 'data-ref': 'doc:1' }, body);
+  const next = el('button', {}, document);
+  const label = el('span', {}, next);
+  const question = el('li', { role: 'radio' }, el('ul', {}, document));
+  const source = el('a', { href: '#original' }, el('p', {}, document));
+  const text = el('p', {}, document);
+  assert.equal(documentControl(label, true), next, 'text inside the next-chapter button');
+  assert.equal(documentControl(question, true), question, 'a question option');
+  assert.equal(documentControl(source, true), source, 'the original text link');
+  assert.equal(documentControl(text, true), undefined, 'a click on text still selects it');
+  assert.equal(documentControl(label, false), undefined, 'a synthetic click gains nothing');
+  assert.equal(documentControl(el('button', {}, body), true), undefined, 'a button outside a document answer');
+  assert.equal(documentControl(el('button', {}, document, { disabled: true }), true), undefined, 'a disabled control');
+  assert.equal(documentControl(el('a', {}, document), true), undefined, 'an anchor without href');
+  const marked = el('div', { 'data-focus-document': '' }, body);
+  const toggle = el('summary', {}, marked);
+  assert.equal(documentControl(toggle, true), toggle, 'a marked focus document root');
+  const shadowed = el('span', {}, null, {}, next);
+  assert.equal(documentControl(shadowed, true), next, 'a control reached through a shadow root');
+});

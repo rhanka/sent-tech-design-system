@@ -53,6 +53,33 @@ function hoverRef(item) {
   return ref
 }
 
+// A document answer keeps its own controls while a tool is armed: the next
+// chapter, a question option, the original text. A real click on such a
+// control inside a focus document belongs to the page, never to a block
+// pick; a synthetic click, a disabled control or a click on plain text
+// stays the tool's. No page message can widen this: `trusted` is the
+// browser's own flag on the event itself.
+const controlTags = new Set(['button','summary','input','select','textarea'])
+const controlRoles = new Set(['button','radio','link','checkbox','switch','tab','menuitem'])
+export function documentControl(node, trusted) {
+  if (!trusted || !node) return
+  let control
+  for (let current = node, depth = 0; current && depth++ <= 128;) {
+    const name = current.localName
+    const attr = key => current.getAttribute?.(key)
+    if (!control && current.disabled !== true && attr('aria-disabled') !== 'true' &&
+        (controlTags.has(name) || (name === 'a' && attr('href') !== null) ||
+         controlRoles.has(attr('role')))) control = current
+    const root = (name === 'article' && attr('data-ref') !== null &&
+        (attr('class') || '').split(/\s+/).includes('focus-document')) ||
+      (name !== 'script' && attr('data-focus-document') !== null)
+    // The control must sit inside the document: past its root, a control
+    // wrapping the whole document is no longer the document's own.
+    if (root) return control
+    current = current.parentElement ?? current.getRootNode?.().host
+  }
+}
+
 export function capture(options, send, signal, register, indexed) {
   const {kind, version, theme, locale} = options
   const drawing = kind === 'rect' || kind === 'lasso'
@@ -362,9 +389,13 @@ export function capture(options, send, signal, register, indexed) {
     outline(localView(item.node,view),item.node)
   })
   listen('click', event => {
+    const node = path(event)[0]
+    const target = node?.nodeType === 1 ? node : node?.parentElement
+    // Drawing tools already picked on pointerup; only the click tools hand
+    // a document control back to the page, unstopped and unpicked.
+    if (!drawing && documentControl(target, event.isTrusted)) return
     stop(event)
     if (drawing) return
-    const node = path(event)[0]
     if (words && event.detail) for (const frame of frames) {
       if (!visibleFrame(frame)) continue
       const {left,top,right,bottom} = rectOf(frame)
