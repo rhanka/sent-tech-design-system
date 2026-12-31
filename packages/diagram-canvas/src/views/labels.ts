@@ -22,8 +22,8 @@ export interface ViewLabels extends Partial<DiagramSceneFigureLabels> {
 
 export function bpmnReadOnly(locale?: string) {
   return languageOf(locale) === "fr"
-    ? "Les diagrammes BPMN sont en lecture seule. Vous ne pouvez pas les modifier."
-    : "BPMN diagrams are read-only. You cannot edit them.";
+    ? "Ce diagramme BPMN est en lecture seule."
+    : "This BPMN diagram is read-only.";
 }
 const layers = ["motivation", "strategy", "business", "application", "technology", "physical", "implementation"] as const;
 const frenchLayers = ["motivation", "stratégie", "métier", "application", "technologie", "physique", "implémentation"];

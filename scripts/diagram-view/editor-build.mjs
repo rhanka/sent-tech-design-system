@@ -26,12 +26,14 @@ export async function buildEditor(name, out, options) {
   mkdirSync(out, { recursive: true });
   const ssrOptions = options(true);
   const alias = process.env.CANVAS_SOURCE ? {
+    "@sentropic/diagram-core": resolve("packages/diagram-core/src/index.ts"),
     "@sentropic/diagram-canvas/views/host": resolve("packages/diagram-canvas/src/views/host.ts"),
     "@sentropic/diagram-canvas/editor/controller": resolve("packages/diagram-canvas/src/editor/controller.ts"),
+    "@sentropic/diagram-canvas/editor/controls.css": resolve("packages/diagram-canvas/contracts/controls.css"),
   } : {};
+  const nodePaths = process.env.SSR_MODULES ? [process.env.SSR_MODULES] : [];
   const serverBundle = await build({
-    ...ssrOptions, alias,
-    nodePaths: process.env.SSR_MODULES ? [process.env.SSR_MODULES] : [],
+    ...ssrOptions, alias, nodePaths,
     stdin: { resolveDir: dir, contents: (server[name] ?? ssrOptions.stdin.contents) +
       '\nexport { input } from "./editor-page.js";' },
   });
@@ -45,7 +47,7 @@ export async function buildEditor(name, out, options) {
     ? 'import "@angular/compiler"; const { mount } = await import("./editor-angular.js");'
     : `import { mount } from "./${name}.js";`;
   const result = await build({
-    ...client, alias, format: "esm", splitting: true, minify: true, metafile: true, outdir: out, entryNames: "reader",
+    ...client, alias, nodePaths, format: "esm", splitting: true, minify: true, metafile: true, outdir: out, entryNames: "reader",
     stdin: { resolveDir: dir, contents: `${mount} import { example } from "./editor-page.js"; await example(mount);` },
     plugins: [...client.plugins, { name: "lazy-panel-css", setup(b) {
       b.onLoad({ filter: /contracts\/controls\.css$/ }, ({path}) => ({
@@ -77,13 +79,13 @@ export async function buildEditor(name, out, options) {
   writeFileSync(resolve(out, "reader.css"), [text("packages/themes/css/sent-tech.css"), css,
     text("packages/diagram-canvas/contracts/host.css").replace('@import "./bpmn.css";', text("packages/diagram-canvas/contracts/bpmn.css")),
     text(resolve(dir, "editor-page.css"))].join("\n"));
-  for (const kind of ["atlas", "archimate", "tall", "trace"]) for (const lang of ["fr", "en"]) {
+  for (const kind of ["atlas", "archimate", "archimate-links", "bpmn", "tall", "trace"]) for (const lang of ["fr", "en"]) {
     const fixture = kind === "trace" ? JSON.parse(text("packages/diagram-canvas/tests/editor/trace-input.json")) : null;
     const html = await ssr(input(kind, lang, fixture, null), kind);
     assert(html.includes("data-card") && html.includes(lang === "fr" ? "Modifier" : "Edit") && !html.includes("st-diagramView-panel"));
     writeFileSync(resolve(out, kind + "-" + lang + ".html"), page(html, kind, name, lang, fixture));
   }
-  console.log(name, "SSR × 8, reader", gz, "gzip bytes, editor", editorChunks.length, "lazy files");
+  console.log(name, "SSR × 12, reader", gz, "gzip bytes, editor", editorChunks.length, "lazy files");
 }
 
 function page(html, kind, name, lang, fixture) {
@@ -97,7 +99,7 @@ function page(html, kind, name, lang, fixture) {
   <link rel="stylesheet" href="./reader.css">
   <header><h1>${fr ? "Bibliothèque" : "Library"}</h1>
     <details open><summary>${fr ? "Affichage" : "Display"}</summary><form>
-    ${select("example", kind, [["atlas","Atlas"],["archimate","ArchiMate"],["tall",fr ? "Rayons" : "Shelves"]],fr ? "Dessin" : "Drawing")}
+    ${select("example", kind, [["atlas","Atlas"],["archimate","ArchiMate"],["bpmn","BPMN"],["tall",fr ? "Rayons" : "Shelves"]],fr ? "Dessin" : "Drawing")}
     ${select("framework", name, ["Svelte", "React", "Preact", "Vue", "Angular"].map(x=>[x.toLowerCase(),x]), fr ? "Interface" : "Framework")}
     ${select("language", lang, [["fr","Français"],["en","English"]],fr ? "Langue" : "Language")}
     ${select("theme", "light", [["light",fr ? "Clair" : "Light"],["dark",fr ? "Sombre" : "Dark"]],fr ? "Thème" : "Theme")}

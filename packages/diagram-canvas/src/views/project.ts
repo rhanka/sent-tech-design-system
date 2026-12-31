@@ -24,6 +24,19 @@ export interface BpmnProject extends DiagramState {
   readonly bpmnViews: Readonly<Record<string, BpmnSavedView>>;
 }
 
+/** Retain the complete imported document and open one of its placed drawings
+ * through the same editor capability used by the other DiagramView inputs. */
+export function bpmnEditorProject(project: BpmnProject): import("../editor/core/v2.js").EditorProjectV2 {
+  const defaults = { layout: "file", notation: "bpmn" } as const;
+  const settings = Object.fromEntries(Object.keys(project.views).map(id => [id, { ...defaults, defaults, inactive: {}, version: 0 }]));
+  const folds = Object.fromEntries(Object.entries(project.bpmnViews).map(([id, view]) => {
+    const keys = new Map(view.placements);
+    return [id, view.closed.flatMap(key => keys.get(key) ?? [])];
+  }));
+  return { ...project, schema: "ds:diagram-editor-project/2", profile: "bpmn@3", projectId: project.document.documentId,
+    settings, placements: {}, presentations: {}, folds };
+}
+
 export function bpmnAttachment(project: BpmnProject) {
   return project.document.extensions.find(extension =>
     extension.namespace === BPMN_SOURCE_NAMESPACE && extension.schemaVersion === "1" && extension.scope.kind === "document");
@@ -40,7 +53,7 @@ export function detachBpmnSource(project: BpmnProject): { project: BpmnProject; 
 }
 
 /** Rebuild the reader's drawing from the saved view, even with detached XML. */
-export function sourceForBpmnView(project: BpmnProject, id: string): BpmnDrawing {
+export function sourceForBpmnView(project: BpmnProject, id: string, retained = false): BpmnDrawing {
   const view = project.views[id], drawing = project.bpmnViews[id];
   if (!view || !drawing || view.viewId !== id || view.semanticDocumentId !== project.document.documentId)
     throw new Error("Unknown BPMN project view");
@@ -64,14 +77,41 @@ export function sourceForBpmnView(project: BpmnProject, id: string): BpmnDrawing
     if (placement.label) labels.set(placement.key, box(placement.label));
     if (placement.waypoints && placement.waypoints.length >= 2) routes.set(placement.key, placement.waypoints.map(scale));
   }
+  const byKey = new Map(drawing.placements);
+  const byOccurrence = new Map(drawing.placements.map(([key, occurrence]) => [occurrence, key]));
+  const keyOf = (key: string) => retained ? byKey.get(key) ?? key : key;
   const cards = drawing.graph.cards.map(card => {
     const size = boxes.get(card.id);
-    if (!card.pins?.fileSize || !size) return card;
-    return { ...card, pins: { ...card.pins, fileSize: { width: size.width, height: size.height } } };
+    const placement = byKey.get(card.id);
+    const occurrence = placement && view.entityOccurrences[placement];
+    const entity = occurrence && project.document.entities[occurrence.entity];
+    const title = entity ? attr(entity, entity.type === "TextAnnotation" ? "text" : "name") ?? card.title : card.title;
+    return { ...card, id: keyOf(card.id), title,
+      ...(card.parent && { parent: keyOf(card.parent) }), ...(card.attach && { attach: keyOf(card.attach) }),
+      ...(card.pins?.fileSize && size ? { pins: { ...card.pins, fileSize: { width: size.width, height: size.height } } } : {}),
+      ...(retained && !occurrence && !card.lockReason && { lockReason: "incomplete" as const }),
+    };
   });
-  return { graph: { ...drawing.graph, cards }, closed: [...closed], positions: {
-    boxes, labels, routes, drawingLinks: drawing.drawingLinks,
-    ends: new Map(drawing.graph.links.map(link => [link.id, [link.from, link.to]])),
+  const links = (items: readonly Link[]) => items.map(link => {
+    const placement = byKey.get(link.id);
+    const edge = placement && view.relationOccurrences[placement];
+    const relation = edge && project.document.relations[edge.relation];
+    const end = (role: string, original: string) => {
+      const occurrence = edge && relation && ["SequenceFlow", "MessageFlow", "Association", "ConversationLink"].includes(relation.type) &&
+        edge.endpoints.find(e => e.role === role)?.occurrence;
+      return keyOf(occurrence && byOccurrence.get(occurrence) || original);
+    };
+    return { ...link, id: keyOf(link.id), from: end("source", link.from), to: end("target", link.to),
+      ...(relation && { label: attr(relation, "name") ?? link.label }),
+      ...(retained && edge ? { authored: { originals: [edge.id] } } : {}),
+      ...(retained && !edge && !link.lockReason && { lockReason: "incomplete" as const }),
+    };
+  });
+  const remap = <T>(map: ReadonlyMap<string, T>) => new Map([...map].map(([key, value]) => [keyOf(key), value]));
+  const main = links(drawing.graph.links);
+  return { graph: { ...drawing.graph, cards, links: main }, closed: [...closed].map(keyOf), positions: {
+    boxes: remap(boxes), labels: remap(labels), routes: remap(routes), drawingLinks: links(drawing.drawingLinks),
+    ends: new Map(main.map(link => [link.id, [link.from, link.to]])),
   } };
 }
 
@@ -100,9 +140,11 @@ export interface DocumentSource {
     };
   };
   readonly closed?: readonly string[];
+  readonly bpmn?: BpmnDrawing;
 }
 
 export function sourceForView(state: DiagramState & {
+  readonly bpmnViews?: BpmnProject["bpmnViews"];
   readonly placements?: Readonly<Record<string, DiagramPlacement>>;
   readonly presentations?: Readonly<Record<string, DiagramPresentation>>;
   readonly settings?: Readonly<Record<string, { readonly summary?: boolean } & NonNullable<NonNullable<DocumentSource["authored"]>["choice"]>>>;
@@ -115,10 +157,11 @@ export function sourceForView(state: DiagramState & {
   const choice = settings && { layout: settings.layout, notation: settings.notation,
     ...(settings.manual && { manual: settings.manual }),
     ...(settings.editorRendering && { editorRendering: settings.editorRendering }) };
+  const bpmn = state.bpmnViews && sourceForBpmnView({ ...state, bpmnViews: state.bpmnViews }, id, true);
   return { document: state.document, view, authored: { placement: state.placements?.[id],
     presentation: state.presentations?.[id] ?? view.presentation.diagram, summary: settings?.summary ?? false,
     ...(choice && { choice }) },
-    closed: state.folds?.[id] ?? [] };
+    closed: state.folds?.[id] ?? bpmn?.closed ?? [], ...(bpmn && { bpmn }) };
 }
 
 /** Project the selected occurrences. Resolve endpoints by role even when stored in reverse order. */
@@ -144,7 +187,7 @@ export function projectGraph({ document, view, authored }: DocumentSource, edita
     const parent = end("parent", "lane", "stage", "container"), child = end("child", "step", "node", "member");
     if (parent && child) { parents.set(child, parent); continue; }
     let from = end("source", "from"), to = end("target", "to");
-    const label = view?.relationOccurrences[id]?.label ?? attr(relation, "label") ??
+    const label = attr(relation, "label") ?? view?.relationOccurrences[id]?.label ??
       (relation.profile === "state@1" ? stateTransitionLabel(relation) : undefined);
     const retained = view && authored && view.relationOccurrences[id];
     if (retained && relation.profile === "generic@2" && relation.type === "association") {
@@ -174,7 +217,8 @@ export function projectGraph({ document, view, authored }: DocumentSource, edita
       }),
       label,
       ...(choice && step?.kind === "quantity" && { messageOrder: step.value }),
-      ...(retained && { authored: { originals: [id], relation, fromPort, toPort, bends: retained.waypoints },
+      ...(retained && { authored: { originals: [id], relation, fromPort, toPort, bends: retained.waypoints,
+        labelBounds: retained.labelBounds },
         proposed: retained.strokeStyle === "dashed", emphasis: retained.emphasis === "emphasis" }),
     });
   }

@@ -62,7 +62,8 @@ export function isBpmnView(scene: DiagramViewProps["scene"], notation?: ViewOpti
 export function matchesView(scene: DiagramViewProps["scene"], b: import("../editor/controller.js").ViewBinding) {
   if (typeof scene === "string" || "positions" in scene || !("document" in scene) || !scene.view || !scene.authored) return false;
   const p = b.project, v = scene.view;
-  if ((b.profile !== "generic@2" && b.profile !== "archimate@2") ||
+  const bpmn = b.profile === "bpmn@3" && "bpmnViews" in p && !!p.bpmnViews?.[v.viewId] && !!scene.bpmn;
+  if ((!bpmn && b.profile !== "generic@2" && b.profile !== "archimate@2") ||
       p.profile !== b.profile || p.document.profileRefs.length !== 1 || p.document.profileRefs[0] !== b.profile ||
       p.projectId !== b.projectId || b.documentId !== p.document.documentId || v.semanticDocumentId !== b.documentId ||
       p.document !== scene.document || b.activeViewId !== v.viewId || p.views[v.viewId] !== v ||
@@ -76,6 +77,7 @@ export function matchesView(scene: DiagramViewProps["scene"], b: import("../edit
     const choice = scene.authored.choice;
     if (!settings || (choice && (choice.layout !== settings.layout || choice.notation !== settings.notation))) return false;
   }
+  if (bpmn) return true;
   for (const link of Object.values(v.relationOccurrences)) {
     if (!p.document.relations[link.relation] || link.endpoints.some(end => end.semanticTarget ||
         !(v.entityOccurrences[end.occurrence] || v.portOccurrences[end.occurrence]))) return false;
@@ -324,6 +326,8 @@ export class DiagramViewHost {
         const { width, height, root } = this.current.plan;
         plan = { ...plan, width, height, root: { ...plan.root, attrs: root.attrs } };
       }
+      const panel = editor?.panel(plan);
+      if (editor && panel) plan = editor.decorate(plan, panel.handles);
       const controls: Control[] = [];
       const camera: CameraControl[] = [];
       const add = (action: CameraControl["action"], label: string, icon: CameraControl["icon"], text = label) => {
@@ -345,7 +349,7 @@ export class DiagramViewHost {
         const loading = !!this.pending && this.pending.props.scene === props.scene;
         const label = editor ? labels.done : loading ? (fr ? "Annuler" : "Cancel") : labels.edit;
         frame.edit = { label, loading, camera };
-        if (editor) frame.panel = editor.panel(plan);
+        if (panel) frame.panel = panel;
         else if (loading) frame.notice = fr ? "Chargement de l’éditeur…" : "Loading editor…";
         else if (same && this.notice) frame.notice = this.notice;
       } else if (props.editing) {
@@ -521,10 +525,10 @@ export class DiagramViewHost {
     if (narrow(surface.clientWidth)) this.invalidate();
   }
 
-  activate(surface: Surface, target: Target, event: { preventDefault(): void; shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }, key?: string) {
+  activate(surface: Surface, target: Target, event: { preventDefault(): void; detail?: number; shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }, key?: string) {
     const frame = this.current;
     if (!frame?.plan || frame.error || (!key && this.moved)) return;
-    if (this.tools?.activate(target, event, key)) return event.preventDefault();
+    if (this.tools?.activate(target, event, key ?? (event.detail === 2 ? "DoubleClick" : undefined))) return event.preventDefault();
     if (key && key !== "Enter" && key !== " ") {
       const action = shortcuts.get(key);
       if (action) {

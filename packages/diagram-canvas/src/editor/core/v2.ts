@@ -1,5 +1,6 @@
 import { canonicalise, verifyPlacementLocks, type DiagramPlacement, type Geometry, type Point } from "@sentropic/diagram-core";
 import type { LayoutId, NotationId } from "../../views/index.js";
+import type { BpmnProject } from "../../views/project.js";
 import {
   EDITOR_ACTIONS, EDITOR_HISTORY_LIMIT, EDITOR_JOURNAL_SCHEMA, EDITOR_PROJECT_SCHEMA, type EditorAction, type EditorAuditEntry,
   type EditorHead, type EditorProjectV1, type EditorReceipt,
@@ -33,6 +34,7 @@ export interface ViewSettings {
 export interface EditorProjectV2 extends Omit<EditorProjectV1, "schema"> {
   readonly schema: typeof PROJECT_V2;
   readonly settings: Readonly<Record<string, ViewSettings>>;
+  readonly bpmnViews?: BpmnProject["bpmnViews"];
 }
 export type Project = EditorProjectV1 | EditorProjectV2;
 

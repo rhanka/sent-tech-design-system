@@ -10,7 +10,7 @@ export type { ViewPlan, SceneFacts } from "./scene.js";
 export type { ViewLabels, DocumentSource };
 export { projectGraph };
 export { sourceForView } from "./project.js";
-export { detachBpmnSource, sourceForBpmnView, type BpmnProject } from "./project.js";
+export { bpmnEditorProject, detachBpmnSource, sourceForBpmnView, type BpmnProject } from "./project.js";
 export { saveBpmnSource } from "./io/bpmn-project.js";
 export { serializeView } from "../presentation/renderSceneSvg.js";
 

@@ -1,0 +1,115 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { entityRef, type Point } from "@sentropic/diagram-core";
+import { expect, it } from "vitest";
+import { bpmnEditorProject } from "../../src/editor/controller.js";
+import { createBpmnProject, readBpmn } from "../../src/views/index.js";
+import { writeBpmn } from "../../src/editor/index.js";
+import { BPMN_FILE_SCALE } from "../../src/views/io/bpmn-coverage.js";
+import { setup } from "./session-fixture.js";
+
+const fixtures = process.env.BPMN_MIWG;
+const paths = ["A.1.0.bpmn", "A.2.0.bpmn", "A.3.0.bpmn"];
+
+it("writes the route of an edge that had no authored waypoints", async () => {
+  const file = await readBpmn('<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="urn:example" ' +
+    'xmlns:d="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:c="http://www.omg.org/spec/DD/20100524/DC">' +
+    '<process id="p"><task id="a"/><task id="b"/><sequenceFlow id="f" sourceRef="a" targetRef="b"/></process>' +
+    '<d:BPMNDiagram><d:BPMNPlane bpmnElement="p">' +
+    '<d:BPMNShape bpmnElement="a"><c:Bounds x="0" y="0" width="80" height="50"/></d:BPMNShape>' +
+    '<d:BPMNShape bpmnElement="b"><c:Bounds x="160" y="0" width="80" height="50"/></d:BPMNShape>' +
+    '<d:BPMNEdge bpmnElement="f"/></d:BPMNPlane></d:BPMNDiagram></definitions>');
+  const project = bpmnEditorProject(await createBpmnProject(file));
+  const session = await setup(project).open();
+  const view = Object.values(project.views)[0]!;
+  const edge = Object.values(view.relationOccurrences)[0]!;
+  const points = [{ x: 80, y: 25 }, { x: 120, y: 60 }, { x: 160, y: 25 }];
+  expect(session.perform({ kind: "route", id: edge.id, points })).toMatchObject({ status: "accepted" });
+  const saved = await writeBpmn(session.snapshot().project);
+  expect((await readBpmn(saved.xml)).diagrams[0]!.occurrences.find(o => o.key === "f")?.waypoints).toEqual(points);
+  const bounds = { x: 110, y: 20, width: 50, height: 24 };
+  expect(session.perform({ kind: "move-label", id: edge.id, bounds })).toMatchObject({ status: "accepted" });
+  const withLabel = await writeBpmn(session.snapshot().project);
+  expect((await readBpmn(withLabel.xml)).diagrams[0]!.occurrences.find(o => o.key === "f"))
+    .toMatchObject({ waypoints: points, label: bounds });
+});
+
+it.skipIf(!fixtures).each(paths)("saves each edit on %s and verifies the changed fields on reopen", async name => {
+  const file = await readBpmn(readFileSync(join(fixtures!, name), "latin1").replace("encoding=\"ISO-8859-1\"", "encoding=\"UTF-8\""));
+  const input = await createBpmnProject(file);
+  const project = bpmnEditorProject(input);
+  const session = await setup(project).open({ locale: "en" });
+  const opened = session.snapshot().project;
+  expect((await writeBpmn(opened)).xml).toBe(file.xml);
+
+  const viewId = Object.values(opened.views)[0]!.viewId;
+  const view = opened.views[viewId]!;
+  const edges = Object.values(view.relationOccurrences).filter(edge => edge.waypoints && edge.waypoints.length >= 2 &&
+    opened.document.relations[edge.relation]?.type === "SequenceFlow");
+  const edge = edges.find(item => session.reconnectTargets(item.id, "target")
+    .some(o => o.legal && o.occurrence !== item.endpoints.find(e => e.role === "target")?.occurrence))!;
+  expect(edge).toBeDefined();
+  const [key] = opened.bpmnViews![viewId]!.placements.find(([, id]) => id === edge.id)!;
+  const first = edge.waypoints![0]!, last = edge.waypoints!.at(-1)!;
+  const bend = { x: (first.x + last.x) / 2 + 12, y: (first.y + last.y) / 2 - 16 };
+  const route = async (points: readonly Point[]) => {
+    const before = session.snapshot();
+    expect(session.perform({ kind: "route", id: edge.id, points })).toMatchObject({ status: "accepted" });
+    expect(session.snapshot().sequence).toBe(before.sequence + 1);
+    const saved = await writeBpmn(session.snapshot().project);
+    const reopened = await readBpmn(saved.xml);
+    const item = reopened.diagrams[0]!.occurrences.find(o => o.key === key)!;
+    expect(item.waypoints).toEqual(points);
+    const withoutSelectedRoute = (source: typeof reopened) => {
+      const match = source.diagrams[0]!.occurrences.find(o => o.key === key)!;
+      const node = source.elements[match.element]!;
+      const children = node.content.flatMap(i => typeof i === "number" && source.elements[i]!.name.endsWith(":waypoint") ?
+        [source.elements[i]!] : []);
+      let xml = source.xml;
+      for (const child of children.reverse()) xml = xml.slice(0, child.start) + xml.slice(child.end);
+      return xml;
+    };
+    expect(withoutSelectedRoute(reopened)).toEqual(withoutSelectedRoute(file));
+  };
+  await route([first, bend, ...edge.waypoints!.slice(1)]);
+  await route([first, { ...bend, y: bend.y - 8 }, ...edge.waypoints!.slice(1)]);
+  await route(edge.waypoints!);
+
+  const bounds = { x: bend.x, y: bend.y, width: 60, height: 24 };
+  expect(session.perform({ kind: "move-label", id: edge.id, bounds })).toMatchObject({ status: "accepted" });
+  const labelSaved = await readBpmn((await writeBpmn(session.snapshot().project)).xml);
+  expect(labelSaved.diagrams[0]!.occurrences.find(o => o.key === key)?.label).toEqual(bounds);
+  expect(session.perform({ kind: "rename", id: edge.id, name: "Check\nrequest" })).toMatchObject({ status: "accepted" });
+  const renamed = await readBpmn((await writeBpmn(session.snapshot().project)).xml);
+  expect(renamed.graph.links.find(l => l.id === key)?.label).toBe("Check\nrequest");
+
+  const before = session.snapshot();
+  const source = edge.endpoints.find(e => e.role === "source")!.occurrence;
+  expect(session.perform({ kind: "reconnect", id: edge.id, role: "target", to: source })).toMatchObject({ status: "refused" });
+  expect(session.snapshot()).toEqual(before);
+  const to = session.reconnectTargets(edge.id, "target")
+    .find(o => o.legal && o.occurrence !== edge.endpoints.find(e => e.role === "target")?.occurrence)!.occurrence;
+  const expectedTarget = view.entityOccurrences[to]!.entity;
+  const geometry = view.entityOccurrences[to]!.geometry;
+  expect(session.perform({ kind: "reconnect", id: edge.id, role: "target", to,
+    point: { x: geometry.x, y: geometry.y + geometry.height / 2 } })).toMatchObject({ status: "accepted" });
+  const reconnected = await createBpmnProject(await readBpmn((await writeBpmn(session.snapshot().project)).xml));
+  expect(reconnected.document.relations[edge.relation]?.endpoints).toContainEqual({ role: "target", target: expectedTarget });
+
+  const task = Object.values(view.entityOccurrences).find(p => opened.document.entities[p.entity]?.type === "Task")!;
+  const taskKey = opened.bpmnViews![viewId]!.placements.find(([, id]) => id === task.id)![0];
+  expect(session.perform({ kind: "move-label", id: task.id, bounds })).toMatchObject({ status: "accepted" });
+  const renameBefore = await writeBpmn(session.snapshot().project);
+  expect((await readBpmn(renameBefore.xml)).diagrams[0]!.occurrences.find(o => o.key === taskKey)?.label).toEqual(bounds);
+  expect(session.perform({ kind: "rename", id: task.id, name: "Review\nrequest" })).toMatchObject({ status: "accepted" });
+  const reopened = await readBpmn((await writeBpmn(session.snapshot().project)).xml);
+  expect(reopened.diagrams[0]!.occurrences.find(o => o.key === taskKey)?.label).toEqual(bounds);
+  expect((await createBpmnProject(reopened)).document.entities[entityRef(taskKey)]?.attributes.name)
+    .toEqual({ kind: "text", value: "Review\nrequest" });
+  expect(session.perform({ kind: "move", ids: [task.id], delta: { x: 10 * BPMN_FILE_SCALE, y: 0 } }))
+    .toMatchObject({ status: "accepted" });
+  const moved = await readBpmn((await writeBpmn(session.snapshot().project)).xml);
+  const shape = moved.diagrams[0]!.occurrences.find(o => o.key === taskKey)!;
+  expect(shape.label).toEqual({ ...bounds, x: bounds.x + 10 });
+  expect(shape.bounds).toEqual({ ...task.geometry, x: task.geometry.x + 10 });
+});

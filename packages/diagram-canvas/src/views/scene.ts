@@ -8,6 +8,7 @@ import { group, textShape, cardShape, guideShape, labelShape } from "./shapes.js
 import { crosses, headBounds, overlaps, routeLinks, sidePortHeight } from "./links.js";
 import { spaceEditableLinks } from "./layouts/editable-spacing.js";
 import { labelSize, textWidth, wrapText } from "./text.js";
+import { nearestFree } from "./fileLabel.js";
 
 export interface SceneOptions {
   readonly adapter: NotationAdapter; readonly labels: ReturnType<typeof viewLabels>; readonly layout: Layout; readonly title: string;
@@ -215,7 +216,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
       return { owner: item.id, rect: { x, y: box.y + line.y - size, width, height: size * 1.3 } };
     });
   });
-  const { routes: routed, repaired, arrows } = routeLinks({
+  const { routes, repaired, arrows } = routeLinks({
     adapter, plan, links: visible, text, headers, onConnector: options.editable === true, contiguous: adapter.gap === 0,
     nodes: drawn.map((item) => { const rect = plan.boxes.get(item.id)!, { outline } = plans.get(item.id)!; return { id: item.id, rect, outline, open: isOpen(item), parents: parentsOf(item.id), parent: item.parent, strip: !isOpen(item) && stretched(item), band: BAND.has(item.type), halo: outline !== "rect" && rect.width < 60 ? 24 : 0 }; }),
     titles,
@@ -227,6 +228,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
     }),
     hung: [...hung].flatMap(([host, boxes]) => { const box = plan.boxes.get(host)!; return [...boxes.values()].map((part) => ({ host, rect: { ...part, x: part.x + box.x, y: part.y + box.y } })); }),
   });
+  const routed = new Map(routes);
 
   // ---- a link that goes around the last column stays inside the bands
   if (plan.grow && plan.grow.length > 0) {
@@ -274,6 +276,23 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
     };
     const best = candidates.map((c) => ({ c, score: cost(c) + c.order })).sort((a, b) => a.score - b.score)[0]!.c;
     texts.push({ id, side: best.side, title: best.title, anchor: best.anchor, box: { x: best.x, y: best.y, width: best.title.width, height: best.title.height } });
+  }
+
+  // Keep authored names clear of the drawing without changing their font.
+  const labelObstacles = [...leaves, ...headers, ...texts.map(text => text.box)];
+  if (visible.some(link => link.authored?.labelBounds)) {
+    for (const arrow of arrows.values()) labelObstacles.push(...arrow.heads.flatMap(headBounds));
+  }
+  for (const link of visible) {
+    const anchor = link.authored?.labelBounds;
+    const route = routed.get(link.id);
+    if (!anchor || !route?.label) continue;
+    const { width, height } = route.label.box;
+    const box = nearestFree({ width, height,
+      x: anchor.x + (anchor.width - width) / 2,
+      y: anchor.y + (anchor.height - height) / 2 }, labelObstacles);
+    routed.set(link.id, { ...route, label: { box, lines: route.label.lines } });
+    labelObstacles.push(box);
   }
 
   // ---- paint

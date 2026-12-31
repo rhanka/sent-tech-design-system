@@ -189,8 +189,10 @@ function positionEdits(
       coordinates(bounds, before, after, ["x", "y", "width", "height"], path, localName(node!) === "BPMNLabel");
   }
 
-  function label(node: BpmnElement, before: Rect | undefined, after: Rect | undefined, path: string) {
+  function label(node: BpmnElement, before: Rect | undefined, after: Rect | undefined, path: string, waypoints?: string) {
     const labelNode = childrenNamed(file, node, "BPMNLabel")[0];
+    if (waypoints && (labelNode || !after))
+      edits.push(insertDrawingChildren(file, node, path, () => waypoints, labelNode));
     if (before || !after) {
       box(labelNode, before, after, path);
       return;
@@ -208,7 +210,8 @@ function positionEdits(
     const bounds = "<" + boundsName + declaration + ' x="' + after.x + '" y="' + after.y +
       '" width="' + after.width + '" height="' + after.height + '"/>';
     const labelName = withLocalName(node, "BPMNLabel");
-    edits.push(appendChild(file.xml, labelNode ?? node, labelNode ? bounds : "<" + labelName + ">" + bounds + "</" + labelName + ">", path));
+    edits.push(appendChild(file.xml, labelNode ?? node, labelNode ? bounds :
+      (waypoints ?? "") + "<" + labelName + ">" + bounds + "</" + labelName + ">", path));
   }
 
   function flag(node: BpmnElement, name: string, before: boolean | undefined, after: boolean | undefined, item: string) {
@@ -220,27 +223,47 @@ function positionEdits(
   function route(node: BpmnElement, before: readonly Vec[], after: readonly Vec[], path: string) {
     const waypoints = childrenNamed(file, node, "waypoint");
     const last = waypoints.at(-1);
-    if (!last || after.length < 2) return;
-    for (const [index, point] of after.slice(0, waypoints.length).entries()) {
-      coordinates(waypoints[index]!, before[index]!, point, ["x", "y"], path + "." + index);
+    if (after.length < 2) return;
+    if (!last) {
+      const binding = [...scopeAt(file, node)].find(([, uri]) => uri === pathNamespace)?.[0];
+      const name = binding && binding !== "xmlns" ? binding.slice(6) + ":waypoint" : "waypoint";
+      const namespace = !binding && node.namespace ? ' xmlns="' + pathNamespace + '"' : "";
+      return after.map(({ x, y }, index) => {
+        check("x", x, path + "." + index + ".x");
+        check("y", y, path + "." + index + ".y");
+        return "<" + name + namespace + ' x="' + x + '" y="' + y + '"/>';
+      }).join("");
     }
-    for (const discarded of waypoints.slice(after.length)) {
+    const same = (a: Vec, b: Vec) => a.x === b.x && a.y === b.y;
+    const shared = Math.min(waypoints.length, after.length);
+    let prefix = 0, suffix = 0;
+    while (prefix < shared && same(before[prefix]!, after[prefix]!)) prefix++;
+    while (prefix + suffix < shared && same(before[waypoints.length - 1 - suffix]!, after[after.length - 1 - suffix]!)) suffix++;
+    const previous = waypoints.slice(prefix, waypoints.length - suffix);
+    const next = after.slice(prefix, after.length - suffix);
+    for (const [i, point] of next.slice(0, previous.length).entries()) {
+      coordinates(previous[i]!, before[prefix + i]!, point, ["x", "y"], path + "." + (prefix + i));
+    }
+    for (const discarded of previous.slice(next.length)) {
       const tag = openingTag(file.xml, discarded);
       if ([...tag.values.keys()].some(name => name !== "x" && name !== "y" && name !== "xmlns" && !name.startsWith("xmlns:")) ||
           !tag.selfClosing && !/^\s*<\//u.test(file.xml.slice(tag.after, discarded.end))) refuse(path);
       edits.push({ start: discarded.start, end: discarded.end, text: "", item: path, changesElements: true });
     }
-    if (waypoints.length >= after.length) return;
-    const namespaces = Object.entries(last.attributes)
+    if (previous.length >= next.length) return;
+    const tail = suffix ? waypoints[waypoints.length - suffix] : undefined;
+    const sample = previous.at(-1) ?? tail ?? last;
+    const namespaces = Object.entries(sample.attributes)
       .filter(([name]) => name === "xmlns" || name.startsWith("xmlns:"))
       .map(([name, value]) => ' ' + name + '="' + escapeText(value) + '"').join("");
-    const added = after.slice(waypoints.length).map(({ x, y }, index) => {
-      const item = path + "." + (waypoints.length + index);
+    const added = next.slice(previous.length).map(({ x, y }, index) => {
+      const item = path + "." + (prefix + previous.length + index);
       check("x", x, item + ".x");
       check("y", y, item + ".y");
-      return "<" + last.name + namespaces + ' x="' + x + '" y="' + y + '"/>';
+      return "<" + sample.name + namespaces + ' x="' + x + '" y="' + y + '"/>';
     });
-    edits.push({ start: last.end, end: last.end, text: added.join(""), item: path, changesElements: true });
+    const offset = tail?.start ?? last.end;
+    edits.push({ start: offset, end: offset, text: added.join(""), item: path, changesElements: true });
   }
 
   const views = Object.values(baseline.views);
@@ -262,9 +285,9 @@ function positionEdits(
         flag(node, "isExpanded", original.expanded, entity.expanded, path + ".expanded");
       } else if (originalEdge && edge) {
         const path = "views." + originalView.viewId + ".relationOccurrences." + id;
-        if (originalEdge.waypoints && edge.waypoints && mismatch(edge.waypoints, originalEdge.waypoints, path))
-          route(node, originalEdge.waypoints, edge.waypoints, path + ".waypoints");
-        label(node, originalEdge.labelBounds, edge.labelBounds, path + ".labelBounds");
+        const waypoints = edge.waypoints?.length && mismatch(edge.waypoints, originalEdge.waypoints, path)
+          ? route(node, originalEdge.waypoints ?? [], edge.waypoints, path + ".waypoints") : undefined;
+        label(node, originalEdge.labelBounds, edge.labelBounds, path + ".labelBounds", waypoints);
       }
     }
   }

@@ -110,6 +110,196 @@ async function worldDrag(page, start, end, touch) {
   }
 }
 
+async function screenDrag(page, grip, destination, touch, dragging = async () => {}) {
+  await grip.scrollIntoViewIfNeeded();
+  const bounds = await grip.boundingBox();
+  const a = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+  const b = await destination(a);
+  if (touch) {
+    const session = await page.context().newCDPSession(page);
+    try {
+      await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [a] });
+      await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [b] });
+      await dragging();
+      await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    } finally { await session.detach(); }
+  } else {
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(b.x, b.y, { steps: 3 });
+    await dragging();
+    await page.mouse.up();
+  }
+  await idle(page);
+}
+
+async function linkGestures(page, shot, width, lang, notation) {
+  const handles = kind => page.locator(`[data-handle][data-kind="${kind}"]`);
+  const snapshot = () => page.evaluate(() => editorTest.state.controller.snapshot());
+  const sequence = async () => (await snapshot()).sequence;
+  const initial = await sequence();
+  const frames = [];
+  const capture = async step => {
+    await idle(page);
+    const { project, sequence } = await snapshot();
+    frames.push([step, sequence, project]);
+    await shot(step);
+  };
+  const link = page.locator(`${stage} [data-link][tabindex]`).first();
+  const drawingId = await link.getAttribute("data-link");
+  await link.press("Enter");
+  const segment = handles("segment").first();
+  const grip = await segment.boundingBox();
+  assert(grip.width === 44 && grip.height === 44, "44-pixel segment target");
+  await screenDrag(page, segment, a => ({ ...a, y: a.y + 24 }), width < 600);
+  assert.equal(await sequence(), initial + 1, "insert bend is one edit");
+  await capture("bend");
+  await handles("bend").first().press("ArrowRight");
+  await handles("bend").first().press("Delete");
+  assert.equal(await sequence(), initial + 3, "move and delete are separate edits");
+
+  const role = notation === "bpmn" ? "target" : "source";
+  const replacement = await page.evaluate(({ id, role }) => {
+    const controller = editorTest.state.controller;
+    const project = controller.snapshot().project;
+    const view = project.views[editorTest.props.editing.binding.activeViewId];
+    const old = view.relationOccurrences[id].endpoints.find(e => e.role === role).occurrence;
+    return controller.reconnectTargets(id, role).find(o => o.legal && o.occurrence !== old)?.occurrence;
+  }, { id: drawingId, role });
+  assert(replacement, "fixture has a different legal end");
+  const allowed = page.locator(card(replacement));
+  await screenDrag(page, handles(role), async () => {
+    const box = await allowed.boundingBox();
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  }, width < 600, async () => {
+    await allowed.and(page.locator('[data-reconnect-target="allowed"]')).waitFor();
+    await capture("reconnect-allowed");
+  });
+  assert.equal(await sequence(), initial + 4, "reconnection is one edit");
+  await handles(role).press("Enter");
+  const refused = page.locator(`${stage} [data-reconnect-target="refused"]`).first();
+  const beforeRefusal = await snapshot();
+  const refusedId = await refused.getAttribute("data-card");
+  const expectedRefusal = await page.evaluate(({ drawingId, role, refusedId }) =>
+    editorTest.state.controller.reconnectTargets(drawingId, role).find(o => o.occurrence === refusedId)?.reasons[0]?.message,
+  { drawingId, role, refusedId });
+  await refused.press("Enter");
+  assert.deepEqual(await snapshot(), beforeRefusal, "refusing an end leaves the journal unchanged");
+  const refusal = await page.locator(".st-diagramView-panel [role=alert]").innerText();
+  assert.equal(refusal, expectedRefusal);
+  assert.match(refusal, /^[^.!?]{1,120}[.!?]$/u);
+  await capture("reconnect-refused");
+
+  if (width < 600) await screenDrag(page, handles("name"), a => ({ ...a, y: a.y + 16 }), true);
+  else await handles("name").press("ArrowDown");
+  await capture("name-moved");
+  const name = page.locator(`${stage} textarea`);
+  await handles("name").press("F2");
+  await name.fill("Discard this");
+  await name.press("Escape");
+  await idle(page);
+  assert.equal(await sequence(), initial + 5);
+  await handles("name").press("F2");
+  await name.fill(lang === "fr" ? "Vérifier" : "Review");
+  const font = await name.evaluate((field, id) => {
+    const text = [...field.parentElement.querySelectorAll("[data-label]")].find(label => label.dataset.label === id)?.querySelector("text");
+    return [parseFloat(field.style.fontSize), parseFloat(getComputedStyle(text).fontSize) * text.getScreenCTM().a];
+  }, drawingId);
+  assert(Math.abs(font[0] - font[1]) < .2, "the field matches the drawn font size");
+  await name.press("End");
+  await name.press("Shift+Enter");
+  await name.press("1");
+  assert.equal(await name.inputValue(), lang === "fr" ? "Vérifier\n1" : "Review\n1");
+  const fieldBox = await name.boundingBox();
+  assert(fieldBox.x >= 0 && fieldBox.x + fieldBox.width <= width, "name field fits the screen");
+  await capture("name-edited");
+  await name.press("Enter");
+  assert.equal(await sequence(), initial + 6);
+  const saved = await snapshot();
+  await page.press(stage, "Control+z");
+  assert.deepEqual((await snapshot()).project, frames.at(-1)[2]);
+  await page.press(stage, "Control+Shift+z");
+  assert.deepEqual((await snapshot()).project, saved.project);
+  await idle(page);
+  const painted = page.locator(`${stage} [data-label="${drawingId}"] text`)
+    .filter({ hasText: lang === "fr" ? "Vérifier" : "Review" }).first();
+  await painted.scrollIntoViewIfNeeded();
+  const paintedBox = await painted.boundingBox();
+  await page.mouse.dblclick(paintedBox.x + paintedBox.width / 2, paintedBox.y + paintedBox.height / 2);
+  await name.fill(lang === "fr" ? "Vérifié" : "Reviewed");
+  await page.focus(edit);
+  await idle(page);
+  assert.equal(await sequence(), initial + 9, "leaving the field commits one edit");
+  if (notation === "bpmn") {
+    const task = page.locator(`${stage} [data-card][tabindex]`).first();
+    await task.press("Space");
+    await task.press("Enter");
+    await name.fill(lang === "fr" ? "Préparer la demande" : "Prepare the request");
+    await name.press("Enter");
+    assert.equal(await sequence(), initial + 10, "Enter opens and commits a BPMN task name");
+    await handles("name").press("ArrowDown");
+    assert.equal(await sequence(), initial + 11, "moving the task name is one edit");
+  }
+  await reachable(page);
+  return frames;
+}
+
+export async function editorGestureParity(hosts, out, widths = [1440, 390]) {
+  const { server, url } = await serve(out);
+  const captures = process.env.EDITOR_CAPTURES;
+  const languages = process.env.EDITOR_LOCALE ? [process.env.EDITOR_LOCALE] : ["en", "fr"];
+  const themes = process.env.EDITOR_THEME ? [process.env.EDITOR_THEME] : ["light", "dark"];
+  const notations = process.env.EDITOR_NOTATION ? [process.env.EDITOR_NOTATION] : ["atlas", "simple", "archimate", "bpmn"];
+  if (captures) mkdirSync(captures, { recursive: true });
+  let browser;
+  try {
+    browser = await chromium.launch({ executablePath: process.env.CHROME, args: ["--renderer-process-limit=2"] });
+    for (const width of widths) for (const lang of languages) for (const theme of themes) {
+      for (const notation of notations) {
+        const kind = notation === "simple" ? "atlas" : notation === "archimate" ? "archimate-links" : notation;
+        let reference;
+        for (const host of hosts) {
+          if (process.platform === "linux") {
+            const available = Number(readFileSync("/proc/meminfo", "utf8").match(/^MemAvailable:\s+(\d+)/m)?.[1]);
+            if (available * 1024 < 12_000_000_000) throw Error("Available memory below 12 GB");
+          }
+          const page = await browser.newPage({ hasTouch: width < 600, viewport: { width, height: width < 600 ? 844 : 900 } });
+          page.setDefaultTimeout(6000);
+          const errors = [];
+          page.on("pageerror", error => errors.push(error.message));
+          try {
+            await page.goto(`${url}/${host}/${kind}-${lang}.html?theme=${theme}&gestures`);
+            await page.waitForSelector("main[data-ready]");
+            assert.equal(await page.locator("[data-handle]").count(), 0);
+            if (width < 600) await page.tap(edit);
+            else await page.click(edit);
+            await page.waitForSelector(panel);
+            if (notation === "simple") await page.selectOption(field("notation"), notation);
+            await idle(page);
+            const shot = async step => {
+              if (captures && host === hosts[0] && lang === "en" && (notation === "atlas" || notation === "bpmn"))
+                await page.screenshot({ path: resolve(captures, [notation, width, theme, step].join("-") + ".png"),
+                  animations: "disabled", fullPage: true });
+            };
+            const frames = await linkGestures(page, shot, width, lang, notation);
+            if (reference) assert.deepEqual(frames, reference, [host, notation, lang, theme, width].join(" "));
+            else reference = frames;
+            assert.deepEqual(errors, []);
+            console.log(host, notation, width, lang, theme, frames.length, "gesture states");
+          } catch (error) {
+            console.error(host, notation, width, lang, theme, errors, await page.locator("body").innerText().then(t => t.slice(0, 600)));
+            await page.screenshot({ path: resolve(out, host + "-gesture-failure.png"), fullPage: true });
+            throw error;
+          } finally { await page.close(); }
+        }
+      }
+    }
+  } finally {
+    await browser?.close();
+    server.close();
+  }
+}
+
 async function replay(page, ctx, lang, theme, width, expected) {
   const { url, trace, name, out, chunks, requests, shot } = ctx;
   const start = requests.length;

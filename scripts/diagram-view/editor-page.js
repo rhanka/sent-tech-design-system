@@ -1,8 +1,51 @@
 import { editableView, libraryProject } from "../../apps/docs/src/routes/components/diagram-view/editing.ts";
+import { createBpmnProject } from "../../packages/diagram-canvas/src/views/io/bpmn-project.ts";
+import { readBpmn } from "../../packages/diagram-canvas/src/views/io/bpmn.ts";
+import { bpmnEditorProject } from "../../packages/diagram-canvas/src/views/project.ts";
+
+function workflowProject(fr) {
+  const cards = [
+    ["prepare", fr ? "Préparer" : "Prepare", 20, 90],
+    ["review", fr ? "Vérifier" : "Review", 250, 90],
+    ["record", fr ? "Consigner" : "Record", 250, 250],
+  ];
+  const xml = `<m:definitions xmlns:m="http://www.omg.org/spec/BPMN/20100524/MODEL"
+    xmlns:d="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:c="http://www.omg.org/spec/DD/20100524/DC"
+    xmlns:i="http://www.omg.org/spec/DD/20100524/DI" targetNamespace="urn:example:review">
+    <m:process id="work">
+      ${cards.map(([id, name]) => `<m:task id="${id}" name="${name}"/>`).join("")}
+      <m:sequenceFlow id="next" name="${fr ? "Demande" : "Request"}" sourceRef="prepare" targetRef="review"/>
+    </m:process>
+    <d:BPMNDiagram id="drawing"><d:BPMNPlane id="plane" bpmnElement="work">
+      ${cards.map(([id, , x, y]) => `<d:BPMNShape id="shape-${id}" bpmnElement="${id}">
+        <c:Bounds x="${x}" y="${y}" width="110" height="64"/>
+      </d:BPMNShape>`).join("")}
+      <d:BPMNEdge id="edge-next" bpmnElement="next">
+        <i:waypoint x="130" y="122"/><i:waypoint x="250" y="122"/>
+      </d:BPMNEdge>
+    </d:BPMNPlane></d:BPMNDiagram>
+  </m:definitions>`;
+  return bpmnEditorProject(createBpmnProject(readBpmn(xml)));
+}
 
 export function input(kind, lang, fixture, storage) {
-  const project = fixture?.project ?? libraryProject(kind === "archimate", lang === "fr", kind === "tall");
-  const props = editableView(project, lang, storage, fixture?.viewId);
+  const bpmn = kind === "bpmn";
+  const project = fixture?.project ?? (bpmn ? workflowProject(lang === "fr") : libraryProject(kind.startsWith("archimate"), lang === "fr", kind === "tall"));
+  if (kind === "archimate-links") {
+    const view = project.views["view:publishing"];
+    const library = view.entityOccurrences["occurrence:library"];
+    const entity = project.document.entities[library.entity];
+    project.document.entities["entity:reader"] = { ...entity, id: "entity:reader",
+      attributes: { ...entity.attributes, name: { kind: "text", value: lang === "fr" ? "Lecteur" : "Reader" } } };
+    view.entityOccurrences["occurrence:reader"] = { ...library, id: "occurrence:reader", entity: "entity:reader",
+      group: undefined, geometry: { ...library.geometry, y: 415 } };
+  }
+  const props = editableView(project, lang, storage, fixture?.viewId ?? (bpmn ? Object.keys(project.views)[0] : undefined));
+  if (bpmn) {
+    props.title = lang === "fr" ? "Traitement d’une demande" : "Request review";
+    props.editing.binding.packVersion = "1";
+    props.editing.binding.allowedActions = ["select", "move", "edit-label", "connect", "undo", "redo"];
+  }
   if (fixture) {
     props.prefix = "e1-";
     props.editing.now = () => 1234;
@@ -32,19 +75,20 @@ export async function example(mount) {
     },
   };
   let props = input(kind, lang, fixture, storage);
+  const instrument = fixture || new URLSearchParams(location.search).has("gestures");
   const original = props.editing.load;
   props.editing.load = async profile => {
     state.loads++;
     if (state.slow) await new Promise(resolve => unblock = resolve);
     if (state.deny) throw Error("denied");
     const entry = await original(profile);
-    if (!fixture) return entry;
+    if (!instrument) return entry;
     return { ...entry, async attach(input) {
       state.controller = await entry.attach(input);
       return state.controller;
     } };
   };
-  props.onSnapshot = snapshot => { if (fixture) state.snapshots.push(snapshot); };
+  props.onSnapshot = snapshot => { if (instrument) state.snapshots.push(snapshot); };
   props.onDone = exit => state.exits.push(exit);
   props.onEditorError = message => state.errors.push(message);
   props.onSelect = id => state.selected.push(id);
@@ -55,13 +99,19 @@ export async function example(mount) {
   const update = await mount(main, props);
   const idle = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   await idle();
-  if (main.querySelector(".st-diagramView-stage > svg") !== svg || initial !== bounds()) throw Error("Hydration replaced or resized the SVG");
+  if (main.querySelector(".st-diagramView-stage > svg") !== svg) throw Error("Hydration replaced the SVG");
+  // Once the phone width is known, label wrapping can change the drawing's height.
+  const phoneGestures = new URLSearchParams(location.search).has("gestures") && matchMedia("(max-width: 600px)").matches;
+  if (initial !== bounds() && !phoneGestures) throw Error("Hydration resized the SVG");
 
   const saved = sessionStorage.getItem(key);
   if (saved) {
     // The demonstration keeps the last accepted project in this tab. The
     // controller verifies the complete stored journal before allowing writes.
-    const restored = editableView(JSON.parse(saved).project, lang, storage, fixture?.viewId);
+    const restoredProject = JSON.parse(saved).project;
+    const restored = editableView(restoredProject, lang, storage, props.editing.binding.activeViewId);
+    restored.editing.binding.packVersion = props.editing.binding.packVersion;
+    restored.editing.binding.allowedActions = props.editing.binding.allowedActions;
     props = { ...props, scene: restored.scene, editing: { ...props.editing, binding: restored.editing.binding } };
     await update(props);
     await idle();
@@ -94,7 +144,7 @@ export async function example(mount) {
     } else location.href = "../" + framework + "/" + example + "-" + language + ".html?theme=" + theme;
   };
   document.querySelector("[name=theme]").value = document.documentElement.dataset.colorMode;
-  if (fixture) window.editorTest = {
+  if (instrument) window.editorTest = {
     state, props, storage, update, idle, resume: () => unblock(), journal: () => sessionStorage.getItem(key),
     async change(next) { await update({ ...props, ...next }); await idle(); },
   };

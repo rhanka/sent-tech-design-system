@@ -71,6 +71,7 @@ export interface Link {
     readonly fromPort?: import("@sentropic/diagram-core").PortOccurrence | undefined;
     readonly toPort?: import("@sentropic/diagram-core").PortOccurrence | undefined;
     readonly bends?: readonly Vec[] | undefined;
+    readonly labelBounds?: Rect | undefined;
     readonly member?: number;
     readonly relation?: import("@sentropic/diagram-core").Relation;
   };

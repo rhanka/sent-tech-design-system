@@ -49,6 +49,10 @@ export function worldPoint(viewport: EditorViewportState, point: Point): Point {
   return applyPoint(inverse, point);
 }
 
+export function screenPoint(viewport: EditorViewportState, point: Point): Point {
+  return applyPoint(matrix(viewport), point);
+}
+
 function bounds(points: readonly Point[]): Rect {
   const xs = points.map(p => p.x), ys = points.map(p => p.y);
   const x = Math.min(...xs), y = Math.min(...ys);

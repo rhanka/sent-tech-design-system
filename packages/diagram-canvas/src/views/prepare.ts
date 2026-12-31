@@ -89,7 +89,7 @@ export class BpmnLayoutError extends Error {
 }
 
 export function prepareView(source: ViewSource, view: ViewOptions, editing = false) {
-  const file = "positions" in source ? source : undefined;
+  const file = "positions" in source ? source : "document" in source ? source.bpmn : undefined;
   const choice = "document" in source ? source.authored?.choice : undefined;
   const labels = viewLabels(view.locale, view.labels);
   const fallback = defaults("document" in source ? source.document.profileRefs : []);
@@ -105,7 +105,7 @@ export function prepareView(source: ViewSource, view: ViewOptions, editing = fal
   const retained = "document" in source && source.authored?.summary ? source.view : undefined;
   let graph: Graph = retained ? { cards: [{ id: "summary/" + retained.viewId, type: "node", title: view.title,
     subtitle: labels.members(Object.keys(retained.entityOccurrences).length) + " · " + labels.links(Object.keys(retained.relationOccurrences).length) }],
-    links: [] } : "document" in source ? projectGraph(source, editable) : "graph" in source ? source.graph : source;
+    links: [] } : file?.graph ?? ("document" in source ? projectGraph(source, editable) : source as Graph);
   validate(graph);
   if (selected === "bpmn" && !choice && (!viewNotations(id).includes("bpmn") || !processSource(source, graph))) {
     throw new BpmnLayoutError(view.locale);

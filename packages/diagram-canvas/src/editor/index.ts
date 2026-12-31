@@ -44,8 +44,10 @@ export async function newBpmnProject() {
   return (await import("../views/io/bpmn-write.js")).newBpmnProject();
 }
 export async function writeBpmn(
-  project: import("../views/project.js").BpmnProject,
+  project: import("../views/project.js").BpmnProject | import("./core/v2.js").EditorProjectV2,
   options?: import("../views/io/bpmn-write.js").BpmnWriteOptions,
 ) {
-  return (await import("../views/io/bpmn-write.js")).writeBpmn(project, options);
+  if (!project.bpmnViews) throw new Error(
+    options?.locale?.toLowerCase().startsWith("fr") ? "Ouvrez un projet BPMN à enregistrer." : "Open a BPMN project to save.");
+  return (await import("../views/io/bpmn-write.js")).writeBpmn({ ...project, bpmnViews: project.bpmnViews }, options);
 }

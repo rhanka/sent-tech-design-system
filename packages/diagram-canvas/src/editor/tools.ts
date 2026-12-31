@@ -7,11 +7,42 @@ import { editingFor, sourceForView } from "../views/host.js";
 import type { EditorAction, EditorDecision, EditorExitReason, EditorPack, EditorReason, EditorViewportState } from "./core/contracts.js";
 import type { ViewAction, ViewBinding, ViewController, ViewEditingCapability, ViewSnapshot } from "./controller.js";
 import { reason } from "./messages.js";
-import { viewportFor, type ViewPart } from "./scene/view-parts.js";
+import { screenPoint, viewportFor, worldPoint, type ViewPart } from "./scene/view-parts.js";
 import { PointerInput } from "./pointer.js";
+import { bendAction, centre, linkHandles, type GestureHandle } from "./link-gestures.js";
+import { BPMN_FILE_SCALE } from "../views/io/bpmn-coverage.js";
+import { bpmnNameField } from "./packs/bpmn/gestures.js";
 
 // Structural surface, in CSS pixels. Only requested on explicit activation.
 interface Bounds { left: number; top: number; width: number; height: number }
+interface NameTextTarget {
+  getBoundingClientRect(): Bounds & { right: number };
+  getAttribute(key: string): string | null;
+  hasAttribute(key: string): boolean;
+  querySelectorAll(selector: string): Iterable<NameTextTarget>;
+}
+interface InlineNameField {
+  className: string;
+  dataset: Record<string, string>;
+  value: string;
+  scrollHeight: number;
+  style: Record<string, string>;
+  setAttribute(key: string, value: string): void;
+  focus(options: { preventScroll: boolean }): void;
+  select(): void;
+  remove(): void;
+  addEventListener(type: "input" | "blur", listener: () => void): void;
+  addEventListener(type: "keydown", listener: (event: { key: string; isComposing: boolean; shiftKey: boolean;
+    stopPropagation(): void; preventDefault(): void }) => void): void;
+}
+interface NameSurface extends EditorSurface {
+  ownerDocument: { createElement(tag: "textarea"): InlineNameField; defaultView: {
+    devicePixelRatio: number;
+    getComputedStyle(target: NameTextTarget): { fontFamily: string; fontSize: string; fontWeight: string };
+  } | null };
+  querySelector(selector: string): NameTextTarget | null;
+  append(field: InlineNameField): void;
+}
 export interface EditorSurface extends Surface {
   getBoundingClientRect(): Bounds;
   querySelector(selector: string): { getBoundingClientRect(): Bounds } | null;
@@ -97,6 +128,9 @@ type AddFields = CardFields & { search: string; parent: string; operator: "and" 
 type Direction = "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
 const directions = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"] as const;
 const keyOf = (target: Target, name: string) => target.closest("[" + name + "]")?.getAttribute(name);
+const selector = (key: string, id: string) => '[' + key + '="' + id.replace(/["\\]/g, "\\$&") + '"]';
+type EndHandle = GestureHandle & { kind: "source" | "target" };
+const endpoint = (handle: GestureHandle): handle is EndHandle => handle.kind === "source" || handle.kind === "target";
 
 export class EditorTools {
   private snapshot: ViewSnapshot;
@@ -125,6 +159,11 @@ export class EditorTools {
   private saving = false;
   private message = "";
   private refusal: EditorReason | undefined;
+  private handleDrag: { handle: GestureHandle; pointer: number; start: Point; at?: Point } | undefined;
+  private reconnecting: EndHandle | undefined;
+  private nameField: InlineNameField | undefined;
+  private ignoreClick = false;
+  private lastTap: { id: string; time: number } | undefined;
   preview: ViewSource | undefined;
 
   constructor(private readonly editor: ViewController, private readonly bridge: Bridge, private binding: ViewBinding,
@@ -137,7 +176,7 @@ export class EditorTools {
     this.source = sourceForView(this.snapshot.project, this.viewId);
     this.viewport = viewport;
     this.pointers = new PointerInput(bridge.stage, editor, {
-      tap: target => this.activate(target, {}),
+      tap: target => this.tap(target),
       zoom: bridge.zoom, parts: () => this.parts, connect: () => this.mode === "connect" && !this.ends.length ? this.type : "",
       preview: scene => { this.preview = scene; bridge.refresh(); },
       result: result => this.result(result),
@@ -150,6 +189,7 @@ export class EditorTools {
   private get view() { return this.snapshot.project.views[this.viewId]!; }
   private get plan() { return this.bridge.frame().plan!; }
   private get parts() { return this.editor.parts(this.plan); }
+  private get bpmn() { return this.binding.profile === "bpmn@3"; }
   private t(en: string, fr: string) { return this.locale?.toLowerCase().startsWith("fr") ? fr : en; }
   private cardFocus(id: string) { return '[data-card="' + id.replace(/["\\]/g, "\\$&") + '"]'; }
   get selection() { return this.selected; }
@@ -189,6 +229,8 @@ export class EditorTools {
       this.binding = next;
       if (changed && this.bridge.isCurrent()) {
         this.pointers.reset();
+        this.resetHandles();
+        this.closeName(false);
         this.select(this.selected);
         this.snapshot = this.editor.snapshot();
         this.bridge.refresh();
@@ -223,6 +265,8 @@ export class EditorTools {
 
   dispose(reason: EditorExitReason) {
     this.pointers.reset();
+    this.closeName(false);
+    this.resetHandles();
     this.editor.dispose(reason);
   }
 
@@ -316,8 +360,10 @@ export class EditorTools {
 
   private label(id: OccurrenceRef) {
     const project = this.snapshot.project, e = this.view.entityOccurrences[id], r = this.view.relationOccurrences[id];
-    const value = e ? project.document.entities[e.entity]?.attributes.name : r ? project.document.relations[r.relation]?.attributes.label : undefined;
-    return value?.kind === "text" ? value.value : "";
+    const entity = e && project.document.entities[e.entity];
+    const value = entity ? entity.attributes[this.bpmn ? bpmnNameField(entity.type) : "name"] :
+      r ? project.document.relations[r.relation]?.attributes[this.bpmn ? "name" : "label"] : undefined;
+    return value?.kind === "text" ? value.value : r?.label ?? "";
   }
 
   private select(id?: OccurrenceRef) {
@@ -330,6 +376,7 @@ export class EditorTools {
     this.mode = "inspect";
     this.ends = [];
     this.linkChoices = [];
+    this.reconnecting = undefined;
     this.editor.cancelGesture();
   }
 
@@ -455,18 +502,177 @@ export class EditorTools {
     this.bridge.refresh();
   }
 
-  down(e: PointerSample & { button: number }) { return this.confirming || this.saving || this.pointers.down(e); }
-  move(e: PointerSample) { return this.pointers.move(e); }
-  up(e: PointerSample) { this.pointers.up(e); }
-  cancel(id: number) { this.pointers.cancel(id); }
+  private tap(target: Target) {
+    const id = keyOf(target, "data-handle") ?? keyOf(target, "data-label") ??
+      keyOf(target, "data-outside") ?? keyOf(target, "data-card");
+    const time = Date.now();
+    const twice = id && this.lastTap?.id === id && time - this.lastTap.time < 400;
+    this.lastTap = id && !twice ? { id, time } : undefined;
+    this.activate(target, {}, twice ? "DoubleClick" : undefined);
+  }
+
+  private pointer(e: PointerSample): Point {
+    const bounds = this.bridge.stage.getBoundingClientRect();
+    return { x: e.clientX - bounds.left, y: e.clientY - bounds.top };
+  }
+
+  private editableHandles(plan = this.plan): GestureHandle[] {
+    const id = this.selected;
+    if (!id || this.mode !== "inspect" || this.confirming || this.saving) return [];
+    const edge = this.view.relationOccurrences[id];
+    if (edge) {
+      const link = plan.facts.links.find(l => l.originals?.length === 1 && l.originals[0] === id && l.member === undefined);
+      if (!link || plan.root.children?.some(s => s.attrs["data-link"] === link.id && s.attrs["data-locked"])) return [];
+      const waypoints = this.bpmn ? edge.waypoints?.slice(1, -1).map(p => ({ x: p.x * BPMN_FILE_SCALE, y: p.y * BPMN_FILE_SCALE })) :
+        edge.waypoints?.length ? edge.waypoints : undefined;
+      const binary = edge.endpoints.length === 2 && (edge.endpoints.every(e => e.role === "member") ||
+        edge.endpoints.some(e => e.role === "source") && edge.endpoints.some(e => e.role === "target"));
+      return linkHandles(id, link, waypoints, this.editor.can("move"), binary && this.editor.can("connect"));
+    }
+    if (!this.bpmn || !this.editor.can("move") || this.locked(id)) return [];
+    const bounds = this.nameBounds(id);
+    return bounds ? [{ id: id + ":name", occurrence: id, kind: "name", at: centre(bounds), bounds }] : [];
+  }
+
+  private locked(id: OccurrenceRef) {
+    return this.plan.root.children?.some(s => s.attrs["data-card"] === id && s.attrs["data-locked"]);
+  }
+
+  private nameBounds(id: OccurrenceRef) {
+    const outside = this.plan.facts.texts.find(t => t.id === id);
+    if (outside) return outside.box;
+    const lines = this.parts.filter(part => part.kind === "label" && part.occurrence === id).map(p => p.bounds);
+    if (!lines.length) return;
+    const x = Math.min(...lines.map(b => b.x)), y = Math.min(...lines.map(b => b.y));
+    return { x, y, width: Math.max(...lines.map(b => b.x + b.width)) - x,
+      height: Math.max(...lines.map(b => b.y + b.height)) - y };
+  }
+
+  private actionFor(handle: GestureHandle, at: Point, remove = false, tolerance?: number): ViewAction {
+    if (handle.kind === "name") {
+      const bounds = handle.bounds!;
+      const authored = this.view.relationOccurrences[handle.occurrence]?.labelBounds ??
+        this.view.entityOccurrences[handle.occurrence]?.labelBounds;
+      const scale = this.bpmn ? BPMN_FILE_SCALE : 1;
+      const width = authored ? authored.width : bounds.width / scale, height = authored ? authored.height : bounds.height / scale;
+      return { kind: "move-label", id: handle.occurrence,
+        bounds: { x: at.x / scale - width / 2, y: at.y / scale - height / 2, width, height } };
+    }
+    const action = bendAction(handle, at, remove, tolerance, this.bpmn);
+    if (this.bpmn && action.kind === "route") {
+      const raw = this.view.relationOccurrences[action.id]?.waypoints;
+      const original = new Map(handle.points?.map((p, i) => [p, raw?.[i + 1]]));
+      return { ...action, points: action.points.map((p, i) =>
+        (i === 0 ? raw?.[0] : i === action.points.length - 1 ? raw?.at(-1) : original.get(p)) ??
+        { x: p.x / BPMN_FILE_SCALE, y: p.y / BPMN_FILE_SCALE }) };
+    }
+    return action;
+  }
+
+  private commitHandle(action: ViewAction, focus?: string) {
+    this.result(this.editor.perform(action));
+    if (focus) this.focus = selector("data-handle", focus);
+  }
+
+  private resetHandles() {
+    const drag = this.handleDrag;
+    this.handleDrag = this.reconnecting = undefined;
+    if (drag && this.bridge.stage.hasPointerCapture(drag.pointer)) this.bridge.stage.releasePointerCapture(drag.pointer);
+  }
+
+  private drop(at: Point) {
+    const parts = this.parts.filter(p => p.kind === "port" || p.kind === "body");
+    return parts.filter(({ kind, css: b }) => kind === "port"
+      ? Math.abs(at.x - b.x - b.width / 2) <= 22 && Math.abs(at.y - b.y - b.height / 2) <= 22
+      : at.x >= b.x && at.y >= b.y && at.x <= b.x + b.width && at.y <= b.y + b.height)
+      .sort((a, b) => a.css.width * a.css.height - b.css.width * b.css.height)[0]?.occurrence;
+  }
+
+  private finishEnd(handle: EndHandle, to?: OccurrenceRef, at?: Point) {
+    this.resetHandles();
+    if (to) this.commitHandle({ kind: "reconnect", id: handle.occurrence, role: handle.kind, to, ...(at && { point: at }) }, handle.id);
+    else this.fail(reason(this.locale, "end-required"));
+  }
+
+  down(e: PointerSample & { button: number; preventDefault?(): void }) {
+    if (this.confirming || this.saving) return true;
+    if (this.nameField && this.nameField === e.target) return true;
+    if (this.handleDrag) {
+      if (this.handleDrag.pointer !== e.pointerId) {
+        this.resetHandles();
+        this.ignoreClick = true;
+        this.bridge.refresh();
+      }
+      return true;
+    }
+    this.ignoreClick = false;
+    const target = e.target as Target;
+    if (this.reconnecting && keyOf(target, "data-card")) return true;
+    const id = keyOf(target, "data-handle");
+    const label = keyOf(target, "data-label");
+    const cardTitle = this.bpmn && (keyOf(target, "data-outside") ??
+      (target.closest('[data-slot="title"]') && keyOf(target, "data-card")));
+    const handle = (id || label || cardTitle) && this.editableHandles().find(h => id ? h.id === id :
+      h.kind === "name" && (h.link?.id === label || h.occurrence === cardTitle));
+    if (!handle || e.button !== 0 || !this.viewport) return this.pointers.down(e);
+    this.pointers.reset();
+    this.clearFeedback();
+    this.handleDrag = { handle, pointer: e.pointerId, start: this.pointer(e) };
+    return true;
+  }
+
+  move(e: PointerSample) {
+    const drag = this.handleDrag;
+    if (!drag || e.pointerId !== drag.pointer || !this.viewport) return this.pointers.move(e);
+    const at = this.pointer(e);
+    if (!drag.at && Math.hypot(at.x - drag.start.x, at.y - drag.start.y) < 4) return true;
+    if (!drag.at) this.bridge.stage.setPointerCapture(e.pointerId);
+    const start = worldPoint(this.viewport, drag.start), here = worldPoint(this.viewport, at);
+    drag.at = drag.handle.kind === "name" ? { x: drag.handle.at.x + here.x - start.x, y: drag.handle.at.y + here.y - start.y } : here;
+    if (endpoint(drag.handle)) this.reconnecting = drag.handle;
+    this.bridge.refresh();
+    return true;
+  }
+
+  up(e: PointerSample) {
+    const drag = this.handleDrag;
+    if (!drag || drag.pointer !== e.pointerId || !this.viewport) return this.pointers.up(e);
+    this.resetHandles();
+    if (!drag.at) {
+      if (e.pointerType === "touch" && e.target) {
+        this.tap(e.target as Target);
+        this.ignoreClick = true;
+      }
+      return;
+    }
+    const at = this.pointer(e), world = worldPoint(this.viewport, at), start = worldPoint(this.viewport, drag.start);
+    this.ignoreClick = true;
+    if (endpoint(drag.handle)) this.finishEnd(drag.handle, this.drop(at), this.bpmn
+      ? { x: world.x / BPMN_FILE_SCALE, y: world.y / BPMN_FILE_SCALE } : undefined);
+    else {
+      const point = drag.handle.kind === "name" ? { x: drag.handle.at.x + world.x - start.x, y: drag.handle.at.y + world.y - start.y } : world;
+      this.commitHandle(this.actionFor(drag.handle, point, false, 7 / this.viewport.transform.zoom));
+    }
+    this.bridge.refresh();
+  }
+
+  cancel(id: number) {
+    if (this.handleDrag?.pointer === id) {
+      this.resetHandles();
+      this.bridge.refresh();
+    }
+    this.pointers.cancel(id);
+  }
 
   private shortcut(key: string, mods: { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }) {
     if (this.saving || (this.confirming && key !== "Escape")) return false;
     if (key === "Escape") {
+      this.resetHandles();
       this.pointers.reset();
       if (this.confirming) this.keepEditing();
       else this.choose(this.selected);
     } else if (key.toLowerCase() === "z" && (mods.ctrlKey || mods.metaKey)) {
+      this.resetHandles();
       this.pointers.reset();
       this.result(mods.shiftKey ? this.editor.redo() : this.editor.undo());
     } else return false;
@@ -474,15 +680,64 @@ export class EditorTools {
   }
 
   activate(target: Target, mods: { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }, key?: string) {
+    if (target.closest("[data-inline-name]")) return false;
     if (this.confirming || this.saving) {
       if (key === "Escape") this.shortcut(key, mods);
       return key !== "Tab";
     }
+    if (!key && this.ignoreClick) {
+      this.ignoreClick = false;
+      return true;
+    }
     if (!key && this.pointers.consumeClick()) return true;
     const part = keyOf(target, "data-handle");
     const hit = part && this.parts.find(p => p.id === part);
-    const card = keyOf(target, "data-card");
-    const id = hit ? hit.occurrence : card ? this.view.entityOccurrences[card]?.id : this.selected;
+    const gesture = part && this.editableHandles().find(handle => handle.id === part);
+    const card = keyOf(target, "data-card") ?? keyOf(target, "data-outside");
+    const drawing = keyOf(target, "data-link") ?? keyOf(target, "data-head") ?? keyOf(target, "data-label");
+    const links = drawing ? this.editor.linksFor(this.plan, drawing).map(r => r.id) : [];
+    const id = gesture ? gesture.occurrence : hit ? hit.occurrence : card ? this.view.entityOccurrences[card]?.id :
+      links.length === 1 ? links[0] : this.selected;
+    if (this.reconnecting) {
+      if ((!key || key === "Enter" || key === " ") && (card || hit && hit.kind === "port") && id) {
+        this.finishEnd(this.reconnecting, id);
+        return true;
+      }
+      if (key && directions.includes(key as Direction)) {
+        const cards = this.parts.filter(p => p.kind === "body");
+        const current = cards.findIndex(p => p.occurrence === id);
+        const delta = key === "ArrowLeft" || key === "ArrowUp" ? -1 : 1;
+        const next = cards[(current + delta + cards.length) % cards.length]?.occurrence;
+        if (next) this.bridge.stage.parentElement?.querySelector(this.cardFocus(next))?.focus();
+        return true;
+      }
+    }
+    if (id && (key === "F2" || key === "DoubleClick" || key === "Enter" && !gesture &&
+        !target.closest("[data-toggle]") && this.mode === "inspect" && id === this.selected)) {
+      if (this.openName(id, drawing ?? (gesture ? gesture.link?.id : undefined),
+        gesture ? selector("data-handle", gesture.id) : undefined)) return true;
+    }
+    if (gesture && key !== "Tab") {
+      if (endpoint(gesture) && (!key || key === "Enter" || key === " ")) {
+        this.clearFeedback();
+        this.reconnecting = gesture;
+        this.bridge.refresh();
+        return true;
+      }
+      if (key === "Delete" && gesture.kind === "bend") {
+        this.commitHandle(this.actionFor(gesture, gesture.at, true));
+        return true;
+      }
+      if (key && !endpoint(gesture) && directions.includes(key as Direction)) {
+        const distance = 8 / (this.viewport?.transform.zoom ?? 1);
+        const x = key === "ArrowLeft" ? -distance : key === "ArrowRight" ? distance : 0;
+        const y = key === "ArrowUp" ? -distance : key === "ArrowDown" ? distance : 0;
+        this.commitHandle(this.actionFor(gesture, { x: gesture.at.x + x, y: gesture.at.y + y }),
+          gesture.kind === "segment" ? gesture.occurrence + ":bend:" + gesture.index : gesture.id);
+        return true;
+      }
+      if (!key || key === " " || key === "Enter" || key === "Delete") return true;
+    }
     if (key) {
       if (this.shortcut(key, mods)) return true;
       if (directions.includes(key as Direction)) {
@@ -501,7 +756,7 @@ export class EditorTools {
         }
         return true;
       }
-      if (key.toLowerCase() === "c" && !mods.ctrlKey && !mods.metaKey) {
+      if (!this.bpmn && key.toLowerCase() === "c" && !mods.ctrlKey && !mods.metaKey) {
         this.start("connect");
         return true;
       }
@@ -511,9 +766,8 @@ export class EditorTools {
       }
       if (key !== "Enter" && key !== " ") return false;
     }
-    const drawing = keyOf(target, "data-link") ?? keyOf(target, "data-head") ?? keyOf(target, "data-label");
     if (drawing) {
-      this.link(this.editor.linksFor(this.plan, drawing).map(r => r.id));
+      this.link(links);
       return true;
     }
     if (!id || (!key && !part && !card)) {
@@ -534,6 +788,91 @@ export class EditorTools {
       }
     }
     return true;
+  }
+
+  private openName(id: OccurrenceRef, drawing?: string, focus?: string) {
+    if (!this.editor.canRename(id) || this.locked(id) || this.nameField) return false;
+    const stage = this.bridge.stage as NameSurface;
+    if (!stage.ownerDocument?.createElement) return false;
+    const link = drawing ?? this.plan.facts.links.find(l => l.originals?.length === 1 && l.originals[0] === id)?.id;
+    const scope = link ? stage.querySelector(selector("data-label", link)) :
+      stage.querySelector(selector("data-outside", id)) ?? stage.querySelector(this.cardFocus(id));
+    const lines = Array.from(scope?.querySelectorAll(link || scope?.hasAttribute("data-outside") ? "text" : '[data-slot="title"]') ?? []);
+    const fallback = (link ? stage.querySelector(selector("data-link", link)) : scope)?.getBoundingClientRect();
+    if (!fallback) return false;
+    this.select(id);
+    this.focus = undefined;
+    this.clearFeedback();
+    const original = this.label(id);
+    const field = stage.ownerDocument.createElement("textarea");
+    const rects = lines.map(line => line.getBoundingClientRect());
+    const frame = stage.getBoundingClientRect();
+    const style = stage.ownerDocument.defaultView!.getComputedStyle(lines[0] ?? stage.querySelector("svg")!);
+    const zoom = this.viewport?.transform.zoom ?? 1;
+    const font = lines.length ? parseFloat(style.fontSize) * zoom : Math.max(13, 18 * zoom);
+    const gap = rects.length > 1 ? Math.abs(rects[1]!.top - rects[0]!.top) : font * 1.22;
+    const rotate = lines[0]?.getAttribute("transform")?.startsWith("rotate(-90 ") === true;
+    const room = rotate ? stage.clientHeight : stage.clientWidth;
+    const width = Math.min(room, Math.max(font * 4, 44,
+      ...(rects.length ? rects.map(r => rotate ? r.height : r.width) : [fallback.width])));
+    const center = rects.length ? (Math.min(...rects.map(r => r.left)) + Math.max(...rects.map(r => r.right))) / 2 :
+      fallback.left + fallback.width / 2;
+    const cross = rotate ? stage.clientWidth : stage.clientHeight;
+    const height = Math.min(cross, Math.max(stage.clientWidth < 600 ? 44 : gap,
+      gap * Math.max(lines.length, original.split("\n").length)));
+    const top = Math.min(...rects.map(r => r.top), rects.length ? Infinity : fallback.top + fallback.height / 2 - height / 2);
+    const bottom = Math.max(...rects.map(r => r.top + r.height), top + height);
+    const position = (height: number) => {
+      const w = rotate ? height : width, h = rotate ? width : height;
+      const x = Math.max(0, Math.min(stage.clientWidth - w, center - frame.left - w / 2));
+      const y = Math.max(0, Math.min(stage.clientHeight - h, rotate ? (top + bottom) / 2 - frame.top - h / 2 : top - frame.top));
+      field.style.left = x + stage.scrollLeft + (w - width) / 2 + "px";
+      field.style.top = y + stage.scrollTop + (h - height) / 2 + "px";
+      field.style.height = height + "px";
+    };
+    field.className = "st-diagramView-inlineName";
+    field.dataset.inlineName = "";
+    field.setAttribute("aria-label", this.t("Name", "Nom"));
+    field.value = original;
+    field.style.width = width + "px";
+    field.style.fontFamily = style.fontFamily;
+    field.style.fontSize = font + "px";
+    field.style.fontWeight = style.fontWeight;
+    field.style.lineHeight = gap + "px";
+    if (rotate) field.dataset.vertical = "";
+    const anchor = lines[0]?.getAttribute("text-anchor") ?? scope?.getAttribute("text-anchor");
+    if (anchor === "start" || anchor === "end") field.style.textAlign = anchor;
+    position(height);
+    field.addEventListener("input", () => {
+      field.style.height = height + "px";
+      position(Math.min(cross, Math.max(height, field.scrollHeight)));
+    });
+    field.addEventListener("keydown", event => {
+      event.stopPropagation();
+      if (event.isComposing || event.key !== "Escape" && (event.key !== "Enter" || event.shiftKey)) return;
+      event.preventDefault();
+      this.closeName(event.key === "Enter", id, original, focus ?? (link ? selector("data-link", link) : this.cardFocus(id)));
+    });
+    field.addEventListener("blur", () => this.closeName(true, id, original));
+    this.nameField = field;
+    stage.append(field);
+    field.focus({ preventScroll: true });
+    field.select();
+    return true;
+  }
+
+  private closeName(commit: boolean, id?: OccurrenceRef, original?: string, restoreFocus?: string) {
+    const field = this.nameField;
+    if (!field) return;
+    this.nameField = undefined;
+    field.remove();
+    if (commit && id && field.value !== original) {
+      this.result(this.applyEdit({ kind: "rename", id, name: field.value }));
+      this.focus = restoreFocus;
+    } else if (restoreFocus) {
+      this.focus = restoreFocus;
+      this.bridge.refresh();
+    }
   }
 
   /** Place a new item in a free row in an existing column, then extend the
@@ -567,13 +906,13 @@ export class EditorTools {
     return decision;
   }
 
-  private handles(parts: ViewPart[]): ToolPanel["handles"] {
+  private handles(parts: ViewPart[], plan: ViewPlan): ToolPanel["handles"] {
     const v = this.viewport;
     if (!v || this.preview || this.confirming) return [];
-    const connecting = this.mode === "connect";
-    return parts.flatMap(p => {
+    const connecting = this.mode === "connect" || !!this.reconnecting;
+    const grips: ToolPanel["handles"] = parts.flatMap(p => {
       if (connecting ? p.kind !== "port" :
-        p.kind !== "handle" || p.occurrence !== this.selected || !this.editor.can("move")) return [];
+        p.kind !== "handle" || p.occurrence !== this.selected || this.locked(p.occurrence) || !this.editor.can("move")) return [];
       let x = p.css.x + p.css.width / 2, y = p.css.y + p.css.height / 2;
       if (connecting) {
         if (x < 0 || y < 0 || x > v.width || y > v.height) return [];
@@ -606,6 +945,96 @@ export class EditorTools {
         left: Math.max(0, Math.min(x - 22, v.width - 44)) + v.scrollLeft,
         top: Math.max(0, Math.min(y - 22, v.height - 44)) + v.scrollTop }];
     });
+    const names = {
+      source: this.t("Move link start", "Déplacer le départ du lien"),
+      target: this.t("Move link end", "Déplacer l’extrémité du lien"),
+      segment: this.t("Add bend", "Ajouter un coude"),
+      bend: this.t("Move bend", "Déplacer le coude"),
+      name: this.t("Move name", "Déplacer le nom"),
+    };
+    const seats = grips.map(grip => ({ x: grip.left - v.scrollLeft + 22, y: grip.top - v.scrollTop + 22 }));
+    for (const handle of this.editableHandles(plan)) {
+      const point = screenPoint(v, handle.at);
+      if (point.x < 0 || point.y < 0 || point.x > v.width || point.y > v.height) continue;
+      const fit = (p: Point) => ({ x: Math.max(22, Math.min(v.width - 22, p.x)), y: Math.max(22, Math.min(v.height - 22, p.y)) });
+      const clear = (p: Point) => seats.every(s => Math.abs(s.x - p.x) >= 44 || Math.abs(s.y - p.y) >= 44);
+      const direction = handle.kind === "name" ? [-44, 44, 0] : [0, -44, 44];
+      const label = handle.link?.label?.box ?? handle.bounds;
+      const at = label && screenPoint(v, label);
+      const missesLabel = (p: Point) => !at || !label || p.x + 22 <= at.x || p.y + 22 <= at.y ||
+        p.x - 22 >= at.x + label.width * v.transform.zoom || p.y - 22 >= at.y + label.height * v.transform.zoom;
+      const candidates = [0, -44, 44, -88, 88].flatMap(dx =>
+        [...direction, -88, 88].map(dy => fit({ x: point.x + dx, y: point.y + dy })));
+      const seat = candidates.find(p => clear(p) && missesLabel(p)) ?? candidates.find(missesLabel) ?? candidates.find(clear) ?? candidates[0]!;
+      seats.push(seat);
+      grips.push({ id: handle.id, kind: handle.kind, name: names[handle.kind],
+        left: seat.x - 22 + v.scrollLeft, top: seat.y - 22 + v.scrollTop });
+    }
+    return grips;
+  }
+
+  decorate(plan: ViewPlan, handles: ToolPanel["handles"]): ViewPlan {
+    const end = this.reconnecting;
+    const options = end && new Map(this.editor.reconnectTargets(end.occurrence, end.kind).map(o => [o.occurrence, o.legal]));
+    const drag = this.handleDrag;
+    const movingName = drag?.at && drag.handle.kind === "name" ? drag : undefined;
+    const moveName = (shape: ViewPlan["root"]): ViewPlan["root"] => {
+      const offset = movingName && `translate(${movingName.at!.x - movingName.handle.at.x} ${movingName.at!.y - movingName.handle.at.y})`;
+      return { ...shape, attrs: { ...shape.attrs, transform: offset + " " + (shape.attrs.transform ?? "") } };
+    };
+    const children = (plan.root.children ?? []).map(shape => {
+      const card = shape.attrs["data-card"], link = shape.attrs["data-link"];
+      if (movingName && (shape.attrs["data-label"] === movingName.handle.link?.id && movingName.handle.link ||
+          shape.attrs["data-outside"] === movingName.handle.occurrence)) return moveName(shape);
+      if (movingName && card === movingName.handle.occurrence) {
+        const paintTitle = (part: ViewPlan["root"]): ViewPlan["root"] => part.attrs["data-slot"] === "title" ? moveName(part) :
+          part.tag === "svg" ? { ...part, children: part.children?.map(paintTitle) ?? [] } : part;
+        return { ...shape, children: shape.children?.map(paintTitle) ?? [] };
+      }
+      if (typeof card === "string" && options) return { ...shape, attrs: { ...shape.attrs,
+        "data-reconnect-target": options.get(card as OccurrenceRef) ? "allowed" : "refused" } };
+      if (typeof link !== "string" || shape.attrs["data-locked"]) return shape;
+      const relation = plan.facts.links.find(l => l.id === link);
+      if (!relation?.originals?.some(id => this.view.relationOccurrences[id])) return shape;
+      return { ...shape, children: [{ tag: "polyline" as const, attrs: {
+        "data-link-hit": "", points: relation.points.map(p => p.x + "," + p.y).join(" "),
+      } }, ...shape.children ?? []], attrs: { ...shape.attrs, role: "group", tabindex: 0,
+        "aria-label": relation.label?.text ?? this.t("Link", "Lien"),
+        "data-chosen-link": relation.originals.includes(this.selected ?? "") ? "true" : undefined } };
+    });
+    if (this.viewport) {
+      const viewport = this.viewport;
+      const seats = new Map(handles.map(handle => [handle.id, handle]));
+      const guides = this.editableHandles(plan).flatMap(handle => {
+        const seat = seats.get(handle.id);
+        if (!seat || handle.kind === "name") return [];
+        const offset = { x: seat.left + 22 - viewport.scrollLeft, y: seat.top + 22 - viewport.scrollTop };
+        const anchor = screenPoint(viewport, handle.at);
+        if (Math.hypot(anchor.x - offset.x, anchor.y - offset.y) < 14) return [];
+        const end = worldPoint(viewport, offset);
+        return [{ tag: "line" as const, attrs: { "data-handle-guide": "", x1: handle.at.x, y1: handle.at.y, x2: end.x, y2: end.y } }];
+      });
+      if (guides.length) {
+        const before = children.findIndex(shape => shape.attrs["data-link"] !== undefined);
+        children.splice(before < 0 ? children.length : before, 0, ...guides);
+      }
+    }
+    if (drag?.at && drag.handle.link) {
+      const { handle, at } = drag;
+      const points = [...handle.link!.points];
+      const action = endpoint(handle) || handle.kind === "name" ? undefined : bendAction(handle, at, false, undefined, this.bpmn);
+      if (endpoint(handle)) points[handle.kind === "source" ? 0 : points.length - 1] = at;
+      else if (action?.kind === "route") points.splice(1, points.length - 2, ...(this.bpmn ? action.points.slice(1, -1) : action.points));
+      if (handle.kind !== "name") children.push({ tag: "polyline", attrs: {
+        "data-gesture-preview": "", points: points.map(p => p.x + "," + p.y).join(" "),
+      } });
+    }
+    if (options) for (const part of this.parts) {
+      if (part.kind !== "port" || !options.get(part.occurrence)) continue;
+      const at = centre(part.bounds);
+      children.push({ tag: "circle", attrs: { "data-reconnect-port": "", cx: at.x, cy: at.y, r: 8 } });
+    }
+    return { ...plan, root: { ...plan.root, children } };
   }
 
   private portName(part: ViewPart) {
@@ -642,7 +1071,7 @@ export class EditorTools {
       if (!allowed(command)) return reason(this.locale, this.binding.allowedActions.includes(command) ? "coverage" : "denied").message;
       return "";
     };
-    modes.push(tab("add", add), tab("connect", connect));
+    if (!this.bpmn) modes.push(tab("add", add), tab("connect", connect));
     if (origins.size) modes.push(tab("links", links));
     const history = [
       button("undo", t("Undo", "Annuler"), () => this.result(editor.undo()), confirm || !this.snapshot.canUndo),
@@ -731,7 +1160,7 @@ export class EditorTools {
         ...(id && origins.has(id) ? [{ value: id, label: origins.get(id)!.name }] : [])]);
       if (id) {
         const box = plan.facts.boxes.find(b => b.id === id);
-        if (box?.type !== "junction") {
+        if (box?.type !== "junction" && (!this.bpmn || editor.canRename(id) && !this.locked(id))) {
           name();
           fields.at(-1)!.action = button("rename", t("Rename", "Renommer"), () =>
             this.result(this.applyEdit({ kind: "rename", id, name: this.name })), !allowed("edit-label"));
@@ -750,12 +1179,12 @@ export class EditorTools {
             this.result(this.applyEdit({ kind: "change-type", id, type: this.type })), !allowed("retype") || !this.type);
           if (types.every(o => !o.legal)) hint = types[0]?.reasons[0]?.message ?? "";
         }
-        if (box && allowed("move")) {
+        if (box && !this.locked(id) && allowed("move")) {
           const labels = [t("Left", "Gauche"), t("Right", "Droite"), t("Up", "Haut"), t("Down", "Bas")];
           directions.forEach((key, index) => actions.push(button(key, labels[index]!, () => this.result(editor.nudge(id, key)))));
         }
-        actions.push(button("remove", t("Remove", "Retirer"), () => this.remove(id), !allowed("remove"), "danger"));
-        hint ||= controls("edit-label") || controls("retype") || controls("remove");
+        if (!this.bpmn) actions.push(button("remove", t("Remove", "Retirer"), () => this.remove(id), !allowed("remove"), "danger"));
+        hint ||= controls("edit-label") || (!this.bpmn ? controls("retype") || controls("remove") : "");
       } else hint = t("Select an element to edit it.", "Sélectionnez un élément à modifier.");
     }
     if (!confirm && (allowed("set-layout") || allowed("set-notation"))) {
@@ -777,7 +1206,7 @@ export class EditorTools {
       : confirm ? t("Save changes before closing?", "Enregistrer avant de fermer ?") : this.message ||
       (dirty ? t("Not saved", "Non enregistré") : t("Editing", "En modification"));
     return { modes, history, save, disclosure, empty: !id && mode === "inspect", confirm,
-      actions, fields, handles: this.handles(parts), status, hint, refusal: this.refusal?.message ?? "",
+      actions, fields, handles: this.handles(parts, plan), status, hint, refusal: this.refusal?.message ?? "",
       label: t("Editing tools", "Outils de modification"), key: e => {
         const target = e.target as Target;
         if (target.closest("input,select,textarea,[contenteditable]")) {

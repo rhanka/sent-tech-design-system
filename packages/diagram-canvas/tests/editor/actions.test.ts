@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { entityRef, occurrenceRef, relationRef, text } from "@sentropic/diagram-core";
 import { readJournal } from "../../src/editor/core/index.js";
 import { context, kinds } from "../../src/editor/actions.js";
+import { bendAction, linkHandles } from "../../src/editor/link-gestures.js";
 import { setup } from "./session-fixture.js";
 import { archimateDrawing, atlasDrawing } from "./action-fixture.js";
 
@@ -48,6 +49,50 @@ async function openArchiMatePairWithUndrawnAssignment() {
 }
 
 describe("DiagramView pack actions", () => {
+  it("edits bends, reconnects one end and moves and renames the link in separate undo steps", async () => {
+    const { project, output, input, grandchildOcc, viewId } = atlasDrawing();
+    const session = await setup(project).open({ locale: "fr" });
+    expect(session.perform({ kind: "connect", type: "link", ends: [output, input], label: "Review" }).status).toBe("accepted");
+    const id = occurrenceRef("edit-1");
+    const original = session.snapshot();
+    const edge = () => session.snapshot().project.views[viewId]!.relationOccurrences[id]!;
+    const edit = (action: Parameters<typeof session.perform>[0]) => {
+      const before = session.snapshot();
+      expect(session.perform(action)).toMatchObject({ status: "accepted" });
+      const after = session.snapshot();
+      expect(after.sequence).toBe(before.sequence + 1);
+      expect(session.undo().status).toBe("accepted");
+      expect(session.snapshot().project).toEqual(before.project);
+      expect(session.redo().status).toBe("accepted");
+      expect(session.snapshot().project).toEqual(after.project);
+    };
+    edit({ kind: "route", id, points: [{ x: 800, y: 240 }] });
+    edit({ kind: "route", id, points: [{ x: 820, y: 220 }] });
+    expect(edge().waypoints).toEqual([{ x: 820, y: 220 }]);
+    const route = { id, from: output, to: input, points: [{ x: 770, y: 245 }, { x: 820, y: 220 }, { x: 870, y: 245 }] };
+    const bend = linkHandles(id, route, edge().waypoints, true, true).find(h => h.kind === "bend")!;
+    edit(bendAction(bend, { x: 820, y: 246 }, false, 7, false));
+    expect(edge().waypoints).toEqual([]);
+
+    const beforeRefusal = session.snapshot();
+    expect(session.perform({ kind: "reconnect", id, role: "source", to: input }))
+      .toMatchObject({ status: "refused", reason: { message: expect.stringMatching(/[éèà]|sortie/u) } });
+    expect(session.snapshot()).toEqual(beforeRefusal);
+    edit({ kind: "reconnect", id, role: "source", to: grandchildOcc });
+    expect(edge().endpoints[0]!.occurrence).toBe(grandchildOcc);
+    expect(edge().endpoints[1]!.occurrence).toBe(input);
+    expect(edge().relation).toBe(original.project.views[viewId]!.relationOccurrences[id]!.relation);
+    expect(session.reconnectTargets(id, "target").find(o => o.occurrence === grandchildOcc)?.legal).toBe(false);
+
+    const bounds = { x: 15, y: -32, width: 68, height: 30 };
+    edit({ kind: "move-label", id, bounds });
+    expect(edge().labelBounds).toEqual(bounds);
+    edit({ kind: "move", ids: [grandchildOcc], delta: { x: 20, y: 0 } });
+    expect(edge().labelBounds).toEqual({ ...bounds, x: bounds.x + 10 });
+    edit({ kind: "rename", id, name: "Review\nrequest" });
+    expect(session.snapshot().project.document.relations[edge().relation]!.attributes.label).toEqual(text("Review\nrequest"));
+  });
+
   it("refuses an association if the pack omits the member row", async () => {
     const { project, viewId, copy } = atlasDrawing();
     const { open, input: { pack } } = setup(project);

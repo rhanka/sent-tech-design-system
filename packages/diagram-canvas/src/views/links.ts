@@ -105,7 +105,7 @@ export function routeLinks(input: LinkInput): LinkOutput {
   const routes = new Map<string, Route>();
   const sizeOf = (link: Link): (Size & { readonly lines: readonly string[] }) | undefined =>
     link.label && (input.onConnector || !plan.plain?.has(link.id)) ? labelSize(link.label, text) : undefined;
-  const fixedLabels = input.onConnector ? undefined : plan.fixedLabels;
+  const fixedLabels = plan.fixedLabels;
   const byId = new Map(links.map((link) => [link.id, link]));
   const set = (link: Link, points: readonly Vec[], box?: Rect) => {
     const size = sizeOf(link);
@@ -398,7 +398,8 @@ export function routeLinks(input: LinkInput): LinkOutput {
 
   // ---- labels: on their own line, in the first place that is free
   if (input.onConnector) for (const [id, route] of routes) {
-    if (route.label) routes.set(id, { ...route, label: { ...route.label, box: seatLabel(tidy(route.points), route.label.box, true) } });
+    if (route.label && !fixedLabels?.has(id))
+      routes.set(id, { ...route, label: { ...route.label, box: seatLabel(tidy(route.points), route.label.box, true) } });
   }
   let arrows = input.adapter.arrows(routedLinks());
   const paintedHeads = () => [...arrows.values()].flatMap(arrow => arrow.heads.flatMap(shape => headBounds(shape)));
@@ -578,7 +579,7 @@ export function routeLinks(input: LinkInput): LinkOutput {
   if (!input.onConnector) return { routes, repaired, arrows };
   const hitsBody = (box: Rect) => bodies.some(body => overlaps(body, box, 5));
   for (const [id, route] of routes) {
-    if (!route.label || !hitsBody(route.label.box)) continue;
+    if (!route.label || fixedLabels?.has(id) || !hitsBody(route.label.box)) continue;
     const link = byId.get(id)!;
     const size = route.label.box;
     let best: { points: readonly Vec[]; box: Rect; cost: number } | undefined;
