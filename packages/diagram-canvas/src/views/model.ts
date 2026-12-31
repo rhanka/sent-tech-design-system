@@ -15,6 +15,7 @@ export type Marker =
 export interface Card {
   readonly id: string;
   readonly type: string;
+  readonly lockReason?: BpmnLockReason;
   readonly kicker?: string | undefined;
   readonly title: string;
   readonly subtitle?: string | undefined;
@@ -49,6 +50,7 @@ export interface Card {
 export interface CardRow { readonly key?: string; readonly name: string; readonly type?: string; readonly section?: string }
 
 export interface Link {
+  readonly lockReason?: BpmnLockReason;
   readonly messageOrder?: number;
   readonly colour?: string | undefined;
   /** Cardinalities of an entity relationship. */
@@ -73,6 +75,8 @@ export interface Link {
     readonly relation?: import("@sentropic/diagram-core").Relation;
   };
 }
+
+export type BpmnLockReason = "unsupported" | "unresolved" | "drawing-only" | "incomplete";
 
 /** A named span of the content: phase of a process (ranks), phase of an exchange (messages). */
 export interface Phase { readonly label: string; readonly from: number; readonly to: number }

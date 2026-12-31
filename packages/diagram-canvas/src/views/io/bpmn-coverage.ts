@@ -6,6 +6,7 @@ const model = "http://www.omg.org/spec/BPMN/20100524/MODEL";
 const interchange = "http://www.omg.org/spec/BPMN/20100524/DI";
 const geometry = "http://www.omg.org/spec/DD/20100524/DC";
 const drawing = "http://www.omg.org/spec/DD/20100524/DI";
+export const BPMN_FILE_SCALE = 2.2;
 
 /** Array position is source identity even for anonymous nodes, duplicate
  * occurrences and unknown vocabularies. Numeric content entries point to
@@ -19,6 +20,15 @@ export interface BpmnElement {
   readonly content: readonly (string | number)[];
   readonly start: number;
   readonly end: number;
+}
+
+export function isBpmnModelElement(element: BpmnElement): boolean {
+  return isBpmnModelNamespace(element.namespace) ||
+    element.namespace === undefined && !element.name.includes(":");
+}
+
+export function isBpmnModelNamespace(namespace: string | undefined): boolean {
+  return namespace === model || namespace === "urn:bpmn";
 }
 export interface BpmnOccurrence {
   readonly element: number;
@@ -78,10 +88,14 @@ function bounds(el: XmlNode | undefined, label = false): Rect | undefined {
   return { x: metric(b, "x"), y: metric(b, "y"), width: metric(b, "width", label), height: metric(b, "height", label) };
 }
 
+export function bpmnDiagnostic(node: XmlNode, code: BpmnDiagnostic["code"], attributes?: string[]): BpmnDiagnostic {
+  return { code, element: node.index, name: node.name, id: node.id, ...(attributes && { attributes }) };
+}
+
 export function inventory(nodes: XmlNode[]) {
   const diagnostics: BpmnDiagnostic[] = [];
   const report = (node: XmlNode, code: BpmnDiagnostic["code"], attributes?: string[]) => {
-    diagnostics.push({ code, element: node.index, name: node.name, id: node.id, ...(attributes && { attributes }) });
+    diagnostics.push(bpmnDiagnostic(node, code, attributes));
   };
   const elements: BpmnElement[] = nodes.map(node => ({
     name: node.name, namespace: node.namespace, parent: node.parent?.index,
@@ -103,14 +117,16 @@ export function inventory(nodes: XmlNode[]) {
       const shape = item.localName === "BPMNShape";
       if (opaque.has(item) || (!shape && item.localName !== "BPMNEdge")) continue;
       const semantic = attr(item, "bpmnElement");
-      const key = semantic || item.id || "di:" + item.index;
+      const primary = semantic || item.id || "di:" + item.index;
+      const repeated = seen.has(primary);
+      const key = repeated ? "di:" + item.index : primary;
       const placeable = semantic || item.id || attr(item, "sourceElement") || attr(item, "targetElement");
       const box = placeable && shape ? bounds(item) : undefined;
       const waypoints = !placeable || shape ? [] : kids(item, "waypoint").map(p => ({ x: metric(p, "x"), y: metric(p, "y") }));
       if (shape && !box) report(item, "missing-bounds");
       if (!shape && waypoints.length < 2) report(item, "short-route");
-      if (seen.has(key)) report(item, "duplicate-occurrence");
-      seen.add(key);
+      if (repeated) report(item, "duplicate-occurrence");
+      seen.add(primary);
       const horizontal = shape ? booleanAttribute(item, "isHorizontal") : undefined;
       const expanded = shape ? booleanAttribute(item, "isExpanded") : undefined;
       occurrences.push({

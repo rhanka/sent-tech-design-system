@@ -129,6 +129,10 @@ function importInfo(file: BpmnFile, labels: ReturnType<typeof viewLabels>) {
   return { file, ...(chooser && { chooser }), ...(text && { notes: { summary: labels.importNotes, text } }) };
 }
 
+function isBpmnFile(source: ViewSource): source is BpmnFile {
+  return "xml" in source && "diagrams" in source;
+}
+
 export function drawing(source: ViewSource, options: ViewOptions, selected?: string | null, summary = false, fit = true, editing = false): ViewPlan {
   const { graph, selected: notation, labels, file, opening, id, finish, stack, choice, editable } = prepareView(source, options, editing);
   if (summary) {
@@ -149,7 +153,9 @@ export function drawing(source: ViewSource, options: ViewOptions, selected?: str
   const children = plan.root.children?.map(shape => {
     const key = shape.attrs["data-card"];
     if (typeof key !== "string" || !names.has(key)) return shape;
-    return { ...shape, attrs: { ...shape.attrs, role: "group", tabindex: 0, "aria-label": names.get(key),
+    const name = names.get(key);
+    const reason = shape.attrs["data-locked"] === "true" ? shape.attrs["aria-label"] : undefined;
+    return { ...shape, attrs: { ...shape.attrs, role: "group", tabindex: 0, "aria-label": reason ? `${name} · ${reason}` : name,
       "aria-current": String(key === selected) } };
   });
   return { ...plan, root: { ...plan.root, attrs: { ...plan.root.attrs, role: "group" }, children: children ?? [] } };
@@ -301,7 +307,7 @@ export class DiagramViewHost {
       const source = editor?.scene ?? this.savedFor(props)?.scene
         ?? (cached && (index === undefined || index === cached.diagramIndex) ? cached
         : typeof props.scene === "string" ? readBpmn(props.scene, index)
-        : "positions" in props.scene && index !== undefined ? readBpmn(props.scene.xml, index) : props.scene);
+        : isBpmnFile(props.scene) && index !== undefined ? readBpmn(props.scene.xml, index) : props.scene);
       const collapsed = editor?.collapsed ?? props.collapsed ?? (same && props.scene !== this.echo ? this.folds : undefined)
         ?? ("closed" in source ? source.closed : undefined) ?? [];
       const choice = "document" in source && source.authored?.choice;
@@ -333,7 +339,7 @@ export class DiagramViewHost {
         else add("fold", labels.collapseAll, "fold-vertical");
       }
       for (const { label } of plan.commands) controls.push({ action: "layout", label, text: label });
-      const frame: ViewFrame = { title, props, plan, controls, collapsed, summary, ...("positions" in source && importInfo(source, labels)) };
+      const frame: ViewFrame = { title, props, plan, controls, collapsed, summary, ...(isBpmnFile(source) && importInfo(source, labels)) };
       const fr = props.locale?.toLowerCase().startsWith("fr");
       if (capability) {
         const loading = !!this.pending && this.pending.props.scene === props.scene;

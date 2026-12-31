@@ -3,7 +3,7 @@
 import type { Card, Graph, Link, Rect, Vec } from "../model.js";
 import { banded, type FilePositions } from "../layouts/imported.js";
 import { readElements, type XmlNode } from "./xml.js";
-import { inventory, attr, kids, vocabulary, type BpmnDiagram, type BpmnElement, type BpmnDiagnostic } from "./bpmn-coverage.js";
+import { bpmnDiagnostic, inventory, attr, kids, vocabulary, type BpmnDiagram, type BpmnElement, type BpmnDiagnostic } from "./bpmn-coverage.js";
 import { K } from "../notations/bpmn.js";
 import { checkLimit, validate } from "../limits.js";
 
@@ -29,7 +29,13 @@ export interface DataAssociation {
   readonly target: string | undefined;
 }
 
-export interface BpmnFile {
+export interface BpmnDrawing {
+  readonly graph: Graph;
+  readonly positions: FilePositions;
+  readonly closed: readonly string[];
+}
+
+export interface BpmnFile extends BpmnDrawing {
   readonly profile: "bpmn@2";
   readonly xml: string;
   readonly elements: readonly BpmnElement[];
@@ -37,27 +43,43 @@ export interface BpmnFile {
   readonly diagrams: readonly BpmnDiagram[];
   readonly diagramIndex: number;
   readonly diagnostics: readonly BpmnDiagnostic[];
-  /** The graph is the projection of the selected diagram only. */
-  readonly graph: Graph;
-  readonly positions: FilePositions;
-  readonly closed: readonly string[];
 }
 
 export function readBpmn(xml: string, diagramIndex = 0): BpmnFile {
+  return projectDiagram(xml, scanBpmn(xml), diagramIndex, true);
+}
+
+/** The selected drawing is already loaded. Parse once if more planes are needed. */
+export function bpmnDrawingReader(file: BpmnFile): (index: number) => BpmnDrawing {
+  let parsed: ReturnType<typeof scanBpmn> | undefined;
+  return index => index === file.diagramIndex ? file : projectDiagram(file.xml, parsed ??= scanBpmn(file.xml), index, false);
+}
+
+function scanBpmn(xml: string) {
   const nodes = readElements(xml);
-  const { all, elements, diagrams, diagnostics, report } = inventory(nodes);
-  const diagram = diagrams[diagramIndex];
-  if (!Number.isInteger(diagramIndex) || !diagram) throw new RangeError("Unknown BPMN diagram");
+  const data = inventory(nodes);
   // Optional XML ids are never written back. Give anonymous projected
   // objects distinct, local keys without colliding with an authored id.
-  const ids = new Set(all.map(el => el.id));
-  for (const el of all) {
+  const ids = new Set(data.all.map(el => el.id));
+  for (const el of data.all) {
     if (el.id || !(Object.hasOwn(TYPE, el.localName) ||
         ["sequenceFlow", "messageFlow", "association", "dataInputAssociation", "dataOutputAssociation"].includes(el.localName))) continue;
     let key = "_anon_" + el.index;
     while (ids.has(key)) key += "_";
-    report(el, "projection");
+    data.report(el, "projection");
     el.id = key;
+  }
+  const byId = new Map(nodes.filter(node => node.id).map(node => [node.id, node]));
+  return { ...data, nodes, byId };
+}
+
+function projectDiagram(xml: string, parsed: ReturnType<typeof scanBpmn>, diagramIndex: number, detailed: boolean): BpmnFile {
+  const { all, elements, diagrams, nodes, byId } = parsed;
+  const diagram = diagrams[diagramIndex];
+  if (!Number.isInteger(diagramIndex) || !diagram) throw new RangeError("Unknown BPMN diagram");
+  const diagnostics = detailed ? [...parsed.diagnostics] : [];
+  function report(node: XmlNode, code: BpmnDiagnostic["code"], attributes?: string[]) {
+    if (detailed) diagnostics.push(bpmnDiagnostic(node, code, attributes));
   }
   const colour = (el: XmlNode, local: string) => {
     const value = [...el.attributes].find(([key]) => key.endsWith(":" + local))?.[1].trim();
@@ -83,7 +105,7 @@ export function readBpmn(xml: string, diagramIndex = 0): BpmnFile {
       continue;
     }
     if (occurrence.bounds) boxes.set(id, scale(occurrence.bounds));
-    if (attr(shape, "isExpanded") === "false") closed.push(id);
+    if (occurrence.expanded === false) closed.push(id);
     const fill = colour(shape, "fill") ?? colour(shape, "background-color");
     const stroke = colour(shape, "stroke") ?? colour(shape, "border-color");
     const label = kids(shape, "BPMNLabel")[0];
@@ -143,6 +165,33 @@ export function readBpmn(xml: string, diagramIndex = 0): BpmnFile {
     cards.push({ id, type, title: base !== "annotation" ? text : text.replace(/^\[(Reference|Component)\]\s*/, ""), ...(parent ? { parent } : {}), ...(container && base !== "group" ? { container: true } : {}), pins });
   }
   const known = new Map(cards.map((card) => [card.id, card]));
+  function lockedCard(key: string, title: string, lockReason: NonNullable<Card["lockReason"]>) {
+    const box = boxes.get(key);
+    const card: Card = { id: key, type: "task", title, lockReason,
+      ...(box && { pins: { fileSize: { width: box.width, height: box.height } } }),
+    };
+    known.set(key, card);
+    cards.push(card);
+  }
+  for (const occurrence of diagram.occurrences) {
+    const shape = nodes[occurrence.element]!;
+    if (shape.localName !== "BPMNShape" || known.has(occurrence.key) ||
+        !(occurrence.semantic || shape.id)) continue;
+    const subject = occurrence.semantic ? byId.get(occurrence.semantic) : undefined;
+    const box = boxes.get(occurrence.key);
+    const repeat = occurrence.semantic && known.get(occurrence.semantic);
+    if (repeat) {
+      const { fileSize: _, ...pins } = repeat.pins ?? {};
+      const card: Card = { ...repeat, id: occurrence.key, pins: {
+        ...pins, ...(box && !["pool", "lane"].includes(repeat.type) && { fileSize: { width: box.width, height: box.height } }),
+      } };
+      known.set(card.id, card);
+      cards.push(card);
+    } else {
+      lockedCard(occurrence.key, (subject && attr(subject, "name")) || subject?.localName || occurrence.key,
+        subject ? "unsupported" : occurrence.semantic ? "unresolved" : "drawing-only");
+    }
+  }
   const add = (el: XmlNode, from: string | undefined, to: string | undefined, type: string, label?: string) => {
     const id = el.id;
     if (!onPlane(el)) return;
@@ -179,16 +228,31 @@ export function readBpmn(xml: string, diagramIndex = 0): BpmnFile {
     }
   }
   const drawingLinks: Link[] = [];
+  const linked = new Map(links.map(link => [link.id, link])), drawnEdges = new Set<string>();
   for (const occurrence of diagram.occurrences) {
     const edge = nodes[occurrence.element]!;
-    if (occurrence.semantic || edge.localName !== "BPMNEdge") continue;
-    const from = byDiId.get(attr(edge, "sourceElement") ?? "");
-    const to = byDiId.get(attr(edge, "targetElement") ?? "");
+    if (edge.localName !== "BPMNEdge" || linked.has(occurrence.key) || drawnEdges.has(occurrence.key)) continue;
+    const semantic = occurrence.semantic ? byId.get(occurrence.semantic) : undefined;
+    const repeat = occurrence.semantic ? linked.get(occurrence.semantic) : undefined;
+    const from = byDiId.get(attr(edge, "sourceElement") ?? "") ?? repeat?.from ?? (semantic && attr(semantic, "sourceRef"));
+    const to = byDiId.get(attr(edge, "targetElement") ?? "") ?? repeat?.to ?? (semantic && attr(semantic, "targetRef"));
     report(edge, "projection");
-    if (!from || !to || !ways.has(occurrence.key)) { report(edge, "unresolved"); continue; }
+    if (!from || !to) report(edge, "unresolved");
+    if (!ways.has(occurrence.key)) {
+      if (from && to && known.has(from) && known.has(to)) {
+        links.push({ id: occurrence.key, from, to, type: repeat?.type ?? "association", lockReason: "incomplete" });
+      } else if ((edge.id || occurrence.semantic) && !known.has(occurrence.key)) {
+        lockedCard(occurrence.key, occurrence.semantic || edge.id, "incomplete");
+      }
+      drawnEdges.add(occurrence.key);
+      continue;
+    }
     // DI can connect to a route (MIWG C.7.0). Such strokes have no
     // semantic endpoints to move when folding or rearranging the graph.
-    drawingLinks.push({ id: occurrence.key, from, to, colour: edgeColors.get(occurrence.key), type: "association" });
+    drawnEdges.add(occurrence.key);
+    drawingLinks.push({ id: occurrence.key, from: from ?? "", to: to ?? "", colour: edgeColors.get(occurrence.key),
+      type: repeat?.type ?? "association", ...(repeat?.label && { label: repeat.label }),
+      ...(repeat ? {} : { lockReason: !occurrence.semantic ? "drawing-only" : from && to ? "unsupported" : "unresolved" }) });
   }
   // [Component] annotations: the component is attached to its activity, the note and its link are gone.
   const hosts = new Map<string, string>();
@@ -206,32 +270,34 @@ export function readBpmn(xml: string, diagramIndex = 0): BpmnFile {
   }
   const graph = { cards: drawn.map(banded), links: links.filter((link) => !hosts.has(link.from) && !hosts.has(link.to)) };
   validate(graph, true);
-  const projected = new Set([...graph.cards.map(c => c.id), ...graph.links.map(l => l.id), ...drawingLinks.map(l => l.id)]);
-  const depicted = new Set<number>();
-  for (const o of diagram.occurrences) {
-    if (!projected.has(o.key)) continue;
-    depicted.add(o.element);
-    const di = nodes[o.element]!;
-    for (const child of di.children) {
-      if (!vocabulary(child)) continue;
-      if (child.localName === "Bounds" || (child.localName === "waypoint" && ways.has(o.key))) depicted.add(child.index);
-      if (child.localName === "BPMNLabel" && o.label) {
-        depicted.add(child.index);
-        for (const b of kids(child, "Bounds")) depicted.add(b.index);
+  if (detailed) {
+    const projected = new Set([...graph.cards.map(c => c.id), ...graph.links.map(l => l.id), ...drawingLinks.map(l => l.id)]);
+    const depicted = new Set<number>();
+    for (const o of diagram.occurrences) {
+      if (!projected.has(o.key)) continue;
+      depicted.add(o.element);
+      const di = nodes[o.element]!;
+      for (const child of di.children) {
+        if (!vocabulary(child)) continue;
+        if (child.localName === "Bounds" || (child.localName === "waypoint" && ways.has(o.key))) depicted.add(child.index);
+        if (child.localName === "BPMNLabel" && o.label) {
+          depicted.add(child.index);
+          for (const b of kids(child, "Bounds")) depicted.add(b.index);
+        }
       }
     }
-  }
-  for (const el of all) {
-    const placed = depicted.has(el.index);
-    const rendered = placed || (el.id && projected.has(el.id) && !el.localName.startsWith("BPMN"));
-    if (!rendered) {
-      report(el, "preserved");
-      continue;
+    for (const el of all) {
+      const placed = depicted.has(el.index);
+      const rendered = placed || (el.id && projected.has(el.id) && !el.localName.startsWith("BPMN"));
+      if (!rendered) {
+        report(el, "preserved");
+        continue;
+      }
+      const fields = [...el.attributes.keys()].filter(name => placed
+        ? !["id", "bpmnElement", "x", "y", "width", "height"].includes(name)
+        : !["id", "name", "sourceRef", "targetRef"].includes(name));
+      if (fields.length) report(el, "preserved", fields);
     }
-    const fields = [...el.attributes.keys()].filter(name => placed
-      ? !["id", "bpmnElement", "x", "y", "width", "height"].includes(name)
-      : !["id", "name", "sourceRef", "targetRef"].includes(name));
-    if (fields.length) report(el, "preserved", fields);
   }
   return { profile: "bpmn@2", xml, elements, diagrams, diagramIndex, diagnostics, graph, dataAssociations,
     positions: { boxes, labels, drawingLinks, routes: ways, ends: new Map(links.map((link) => [link.id, [link.from, link.to]])) }, closed };

@@ -28,6 +28,25 @@ const shape = (id: string, x: number) => `<BPMNShape id="s${x}" bpmnElement="${i
 const plane = (id: string, body: string) => `<BPMNDiagram id="d${id}" name="Sheet ${id}">
   <BPMNPlane id="${id}" bpmnElement="p">${body}</BPMNPlane></BPMNDiagram>`;
 
+// V.Unbound, V.PlaneCollision, V.ShortRoute
+it("shows repeated drawings and unsupported geometry without blocking the file", async () => {
+  const xml = `<definitions><process id="p"><task id="a" name="Review"/></process>
+    ${plane("one", shape("a", 10) + shape("a", 140) + `
+      <BPMNEdge bpmnElement="missing"><waypoint x="30" y="40"/><waypoint x="70" y="40"/></BPMNEdge>
+      <BPMNEdge id="short" bpmnElement="absent"/>`)}
+  </definitions>`;
+  const file = await readBpmn(xml);
+  expect(file.graph.cards.filter(card => card.title === "Review")).toHaveLength(2);
+  expect(file.diagrams[0]?.occurrences.filter(item => item.semantic === "a")).toHaveLength(2);
+  const svg = serializeView(await planView(file, { title: "Review", prefix: "locked-", locale: "fr" }));
+  expect(svg).toContain('data-link="missing" data-locked="true"');
+  expect(svg).toContain('data-card="absent"');
+  expect(svg).toContain("Géométrie BPMN incomplète");
+  const frame = new DiagramViewHost(() => {}).render({ scene: xml, prefix: "locked-", locale: "fr" });
+  const placeholder = frame.plan?.root.children?.find(node => node.attrs["data-card"] === "absent");
+  expect(placeholder?.attrs["aria-label"]).toContain("Géométrie BPMN incomplète");
+});
+
 // V.PlaneCollision
 it("keeps the same semantic key independent across named planes", async () => {
   const xml = `<definitions><process id="p"><task id="a"/><task id="b"/></process>

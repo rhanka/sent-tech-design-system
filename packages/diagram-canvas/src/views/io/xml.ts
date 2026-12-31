@@ -49,7 +49,7 @@ export function readElements(xml: string): XmlNode[] {
   const attribute = /\s+([\w:.-]+)\s*=\s*(?:"([^"<]*)"|'([^'<]*)')/y;
   const finish = /\s*(\/?)>/y;
   const end = /<\/([\w:.-]+)\s*>/y;
-  let i = 0;
+  let i = xml.charCodeAt(0) === 0xfeff ? 1 : 0;
   function until(stop: string, offset: number) {
     const start = i + offset, pos = xml.indexOf(stop, start);
     if (pos < 0) throw new Error("Unterminated XML section");

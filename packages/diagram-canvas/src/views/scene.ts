@@ -278,15 +278,21 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
 
   // ---- paint
   const nested = (item: Card) => parentsOf(item.id).length;
+  const locked = (shape: Shape, reason: Card["lockReason"]): Shape => reason ? {
+    ...shape,
+    attrs: { ...shape.attrs, "data-locked": "true", "aria-disabled": "true", "aria-label": labels.lockedBpmn(reason) },
+    children: [{ tag: "title", attrs: {}, content: labels.lockedBpmn(reason) }, ...(shape.children ?? [])],
+  } : shape;
+  const lockedLinks = new Map(visible.filter(link => link.lockReason).map(link => [link.id, link.lockReason]));
   const shapesFor = (item: Card): Shape[] => {
     const rect = plan.boxes.get(item.id)!, boxes = hung.get(item.id);
     const base = plans.get(item.id)!;
     const final = adapter.finish?.(item, rect, base, drawn, plan.boxes) ?? base;
-    const body = cardShape(final, rect, item.id, options.prefix, toggleFor(item));
+    const body = locked(cardShape(final, rect, item.id, options.prefix, toggleFor(item)), item.lockReason);
     if (!boxes) return [body];
     return [body, ...attached.get(item.id)!.map(part => {
       const at = boxes.get(part.id)!;
-      return cardShape(adapter.plan(part, at, { headerSide: "top" }), { ...at, x: rect.x + at.x, y: rect.y + at.y }, part.id, options.prefix);
+      return locked(cardShape(adapter.plan(part, at, { headerSide: "top" }), { ...at, x: rect.x + at.x, y: rect.y + at.y }, part.id, options.prefix), part.lockReason);
     })];
   };
   const back = plan.guides.filter((guide) => guide.role === "band");
@@ -295,7 +301,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
     ...back.map(guideShape),
     ...open.sort((a, b) => nested(a) - nested(b)).flatMap(shapesFor),
     ...front.map(guideShape),
-    ...[...arrows].filter(([, a]) => a.shaft.length).map(([id, a]) => group({ "data-link": id }, a.shaft)),
+    ...[...arrows].filter(([, a]) => a.shaft.length).map(([id, a]) => locked(group({ "data-link": id }, a.shaft), lockedLinks.get(id))),
     ...[...arrows].filter(([, a]) => a.heads.length).map(([id, a]) => group({ "data-head": id }, a.heads)),
     ...drawn.filter(item => !isOpen(item)).flatMap(shapesFor),
     ...texts.map(({ id, box, title, anchor, side }) => group({ "data-outside": id, "font-size": title.size, "font-weight": title.weight, fill: title.ink, "text-anchor": anchor },
