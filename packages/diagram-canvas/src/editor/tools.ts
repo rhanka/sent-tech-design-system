@@ -28,7 +28,6 @@ function targetOutline(card: Shape): Shape | undefined {
 // Structural surface, in CSS pixels. Only requested on explicit activation.
 interface Bounds { left: number; top: number; width: number; height: number }
 interface NameTextTarget {
-  readonly textContent?: string | null;
   getBoundingClientRect(): Bounds & { right: number };
   getAttribute(key: string): string | null;
   hasAttribute(key: string): boolean;
@@ -1080,16 +1079,28 @@ export class EditorTools {
     const anchor = lines[0]?.getAttribute("text-anchor") ?? scope?.getAttribute("text-anchor");
     const position = () => {
       const text = field.value.split("\n");
-      const displayLines = field.value === original && rects.length > 1
-        ? lines.map(line => line.textContent ?? "") : text;
+      const unchanged = field.value === original;
       const desired = canvas
-        ? Math.ceil(Math.max(...displayLines.map(line => canvas.measureText(line || " ").width)) + 2 * padding) + 2
+        ? Math.ceil(Math.max(...text.map(line => canvas.measureText(line || " ").width)) + 2 * padding) + 2
         : baseWidth;
       const maximum = link ? Math.max(baseWidth, LABEL.maxWidth * font / LABEL.size + 2 * padding + 2) : room;
-      const width = Math.min(room, maximum, Math.max(baseWidth, desired));
+      const fittedWidth = Math.min(room, maximum, Math.max(baseWidth, desired));
+      let width = unchanged ? baseWidth : fittedWidth;
+      field.style.padding = verticalPadding + "px " + padding + "px";
       field.style.width = width + "px";
       field.style.height = "0px";
-      const height = Math.min(cross, Math.max(baseHeight, field.scrollHeight + 1));
+      // SVG and textarea text can round to different widths. Keep the
+      // painted rim on entry by using spare inset before widening it.
+      const singleLineHeight = 2 * verticalPadding + 1.5 * gap;
+      if (unchanged && text.length === 1 && rects.length <= 1 && field.scrollHeight > singleLineHeight) {
+        const inset = Math.max(0, padding - (fittedWidth - baseWidth) / 2);
+        field.style.padding = verticalPadding + "px " + inset + "px";
+        if (field.scrollHeight > singleLineHeight) {
+          width = fittedWidth;
+          field.style.width = width + "px";
+        }
+      }
+      const height = unchanged && width === baseWidth ? baseHeight : Math.min(cross, Math.max(baseHeight, field.scrollHeight + 1));
       const w = rotate ? height : width, h = rotate ? width : height;
       const x = anchor === "start" ? left : anchor === "end" ? right - w : centreX - w / 2;
       field.style.left = Math.max(0, Math.min(stage.clientWidth - w, x - frame.left)) + stage.scrollLeft + (w - width) / 2 + "px";
@@ -1104,7 +1115,6 @@ export class EditorTools {
     field.style.fontSize = font + "px";
     field.style.fontWeight = style.fontWeight;
     field.style.lineHeight = gap + "px";
-    field.style.padding = verticalPadding + "px " + padding + "px";
     if (background && background.fill !== "none") field.style.background = background.fill;
     if (style.fill && style.fill !== "none") field.style.color = style.fill;
     if (background && parseFloat(background.rx) > 0) field.style.borderRadius = parseFloat(background.rx) * zoom + rim + "px";
