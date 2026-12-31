@@ -10,7 +10,10 @@
   let props: DiagramViewProps = $props();
   let stage: HTMLDivElement;
   let Tools = $state.raw<typeof import("./Tools.svelte").default>();
-  const edit = () => host.edit(stage, async () => { Tools = (await import("./Tools.svelte")).default; });
+  const edit = () => host.edit(stage, async () => { Tools = (await import("./Tools.svelte")).default; }, (callback, delay) => {
+    const timer = setTimeout(callback, delay);
+    return () => clearTimeout(timer);
+  });
   let revision = $state(0);
   const host = new DiagramViewHost(() => revision++);
   const frame = $derived.by(() => {

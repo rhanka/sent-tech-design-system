@@ -32,9 +32,10 @@ interface InlineNameField {
   focus(options: { preventScroll: boolean }): void;
   select(): void;
   remove(): void;
-  addEventListener(type: "input" | "blur", listener: () => void): void;
-  addEventListener(type: "keydown", listener: (event: { key: string; isComposing: boolean; shiftKey: boolean;
-    stopPropagation(): void; preventDefault(): void }) => void): void;
+  oninput: (() => void) | null;
+  onblur: (() => void) | null;
+  onkeydown: ((event: { key: string; isComposing: boolean; shiftKey: boolean;
+    stopPropagation(): void; preventDefault(): void }) => void) | null;
 }
 interface NameSurface extends EditorSurface {
   ownerDocument: {
@@ -61,6 +62,7 @@ interface Bridge {
   isCurrent(): boolean;
   frame(): ViewFrame;
   refresh(): void;
+  schedule?: ((callback: () => void, delay: number) => () => void) | undefined;
   zoom(factor: number): void;
   error(message: string): void;
   snapshot(snapshot: ViewSnapshot, scene: ViewSource): void;
@@ -168,7 +170,7 @@ export class EditorTools {
   private message = "";
   private refusal: EditorReason | undefined;
   private reconnectNotice: { reason: EditorReason; at: Point } | undefined;
-  private noticeTimer: ReturnType<typeof setTimeout> | undefined;
+  private cancelNotice: (() => void) | undefined;
   private editingName: OccurrenceRef | undefined;
   private handleDrag: { handle: GestureHandle; pointer: number; start: Point; at?: Point } | undefined;
   private reconnecting: EndHandle | undefined;
@@ -423,7 +425,8 @@ export class EditorTools {
   }
 
   private clearFeedback() {
-    clearTimeout(this.noticeTimer);
+    this.cancelNotice?.();
+    this.cancelNotice = undefined;
     this.reconnectNotice = undefined;
     this.refusal = undefined;
     this.message = "";
@@ -610,7 +613,8 @@ export class EditorTools {
     else {
       this.clearFeedback();
       this.reconnectNotice = { reason: result ? result.reason : reason(this.locale, "end-required"), at: at ?? handle.at };
-      this.noticeTimer = setTimeout(() => {
+      this.cancelNotice = this.bridge.schedule?.(() => {
+        this.cancelNotice = undefined;
         this.reconnectNotice = undefined;
         if (this.bridge.isCurrent()) this.bridge.refresh();
       }, 4000);
@@ -874,15 +878,15 @@ export class EditorTools {
     const field = stage.ownerDocument.createElement("textarea");
     const rects = lines.map(line => line.getBoundingClientRect());
     const frame = stage.getBoundingClientRect();
-    const window = stage.ownerDocument.defaultView!;
-    const style = window.getComputedStyle(lines[0] ?? stage.querySelector("svg")!);
+    const view = stage.ownerDocument.defaultView!;
+    const style = view.getComputedStyle(lines[0] ?? stage.querySelector("svg")!);
     const zoom = this.viewport?.transform.zoom ?? 1;
     const font = lines.length ? parseFloat(style.fontSize) * zoom : Math.max(13, 18 * zoom);
     const rotate = lines[0]?.getAttribute("transform")?.startsWith("rotate(-90 ") === true;
     const gap = rects.length > 1 ? Math.abs(rotate ? rects[1]!.left - rects[0]!.left : rects[1]!.top - rects[0]!.top) :
       link ? Math.round(22 * parseFloat(style.fontSize) / 18) * zoom : font * 1.22;
     const pill = link && scope ? Array.from(scope.querySelectorAll("rect"))[0] : undefined;
-    const background = pill && window.getComputedStyle(pill);
+    const background = pill && view.getComputedStyle(pill);
     const room = rotate ? stage.clientHeight : stage.clientWidth;
     const cross = rotate ? stage.clientWidth : stage.clientHeight;
     const painted = pill?.getBoundingClientRect();
@@ -929,14 +933,14 @@ export class EditorTools {
     if (background && parseFloat(background.rx) > 0) field.style.borderRadius = parseFloat(background.rx) * zoom + rim + "px";
     if (rotate) field.dataset.vertical = "";
     if (anchor === "start" || anchor === "end") field.style.textAlign = anchor;
-    field.addEventListener("input", position);
-    field.addEventListener("keydown", event => {
+    field.oninput = position;
+    field.onkeydown = event => {
       event.stopPropagation();
       if (event.isComposing || event.key !== "Escape" && (event.key !== "Enter" || event.shiftKey)) return;
       event.preventDefault();
       this.closeName(event.key === "Enter", id, original, focus ?? (link ? selector("data-link", link) : this.cardFocus(id)));
-    });
-    field.addEventListener("blur", () => this.closeName(true, id, original));
+    };
+    field.onblur = () => this.closeName(true, id, original);
     this.nameField = field;
     this.editingName = id;
     stage.append(field);
@@ -952,6 +956,7 @@ export class EditorTools {
     if (!field) return;
     this.nameField = undefined;
     this.editingName = undefined;
+    field.oninput = field.onkeydown = field.onblur = null;
     field.remove();
     if (commit && id && field.value !== original) {
       this.result(this.applyEdit({ kind: "rename", id, name: field.value }), !!restoreFocus);

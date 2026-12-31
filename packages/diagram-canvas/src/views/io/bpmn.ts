@@ -136,8 +136,8 @@ function projectDiagram(xml: string, parsed: ReturnType<typeof scanBpmn>, diagra
     members.add(subject);
     for (const pool of kids(subject, "participant")) {
       const processId = reference(pool, "processRef");
-      const process = processId && byId.get(processId);
-      if (process) members.add(process);
+      const processNode = processId && byId.get(processId);
+      if (processNode) members.add(processNode);
     }
   } else if (subject && ["process", "subProcess", "transaction", "adHocSubProcess"].includes(subject.localName)) members.add(subject);
   const elsewhere = new Set(diagrams.flatMap(other => other === diagram ? [] : other.occurrences.map(item => item.semantic)));
@@ -156,8 +156,8 @@ function projectDiagram(xml: string, parsed: ReturnType<typeof scanBpmn>, diagra
     [drawingReference(ref.textContent, ref, targetNamespace), lane.id] as const)));
   const poolByProcess = new Map<string, string>();
   for (const pool of pools) {
-    const process = reference(pool, "processRef");
-    if (process && !poolByProcess.has(process)) poolByProcess.set(process, pool.id);
+    const processId = reference(pool, "processRef");
+    if (processId && !poolByProcess.has(processId)) poolByProcess.set(processId, pool.id);
   }
   const values = new Map(all.filter((el) => el.localName === "categoryValue").map((el) => [el.id, attr(el, "value")]));
   const cards: Card[] = [], links: Link[] = [];

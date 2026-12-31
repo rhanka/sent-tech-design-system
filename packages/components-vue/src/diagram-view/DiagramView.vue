@@ -12,7 +12,10 @@ const stage = ref<HTMLDivElement>();
 const revision = ref(0);
 const host = new DiagramViewHost(() => revision.value++);
 const Tools = shallowRef<typeof import("./Tools.vue").default>();
-const edit = () => host.edit(stage.value!, async () => { Tools.value = (await import("./Tools.vue")).default; });
+const edit = () => host.edit(stage.value!, async () => { Tools.value = (await import("./Tools.vue")).default; }, (callback, delay) => {
+  const timer = setTimeout(callback, delay);
+  return () => clearTimeout(timer);
+});
 const frame = computed(() => {
   void revision.value;
   return host.render(props);

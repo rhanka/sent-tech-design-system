@@ -226,7 +226,7 @@ export class DiagramViewHost {
         binding.project === saved.binding.project && binding.baseDigest === saved.binding.baseDigest))) return saved;
   }
 
-  async edit(stage: EditorSurface, loadPanel: () => Promise<void>) {
+  async edit(stage: EditorSurface, loadPanel: () => Promise<void>, schedule?: (callback: () => void, delay: number) => () => void) {
     if (this.tools) return this.tools.done();
     if (this.pending) {
       this.pending = undefined;
@@ -247,7 +247,7 @@ export class DiagramViewHost {
       if (!isCurrent()) return;
       const saved = this.savedFor(frame.props);
       session = await entry.openTools(entry, capability, {
-        stage, frame: () => this.current!, isCurrent, refresh: this.invalidate,
+        stage, frame: () => this.current!, isCurrent, refresh: this.invalidate, schedule,
         zoom: factor => this.command(stage, "in", factor),
         error: message => { diagnostic = message; },
         snapshot: (snapshot, scene) => {

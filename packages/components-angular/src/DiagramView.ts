@@ -146,7 +146,10 @@ export class DiagramView implements DiagramViewProps {
   tools: typeof import("./diagram-view/Tools.js").Tools | null = null;
 
   edit() {
-    return this.host.edit(this.stage.nativeElement, async () => { this.tools = (await import("./diagram-view/Tools.js")).Tools; });
+    return this.host.edit(this.stage.nativeElement, async () => { this.tools = (await import("./diagram-view/Tools.js")).Tools; }, (callback, delay) => {
+      const timer = setTimeout(callback, delay);
+      return () => clearTimeout(timer);
+    });
   }
 
   constructor() {

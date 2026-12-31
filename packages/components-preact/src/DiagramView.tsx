@@ -35,7 +35,10 @@ export function DiagramView(props: DiagramViewProps) {
   const [, refresh] = useState(0);
   const [host] = useState(() => new DiagramViewHost(() => refresh(n => n + 1)));
   const frame = host.render(props);
-  const edit = () => host.edit(stage.current!, async () => { panel.current = (await import("./diagram-view/Tools.js")).Tools; });
+  const edit = () => host.edit(stage.current!, async () => { panel.current = (await import("./diagram-view/Tools.js")).Tools; }, (callback, delay) => {
+    const timer = setTimeout(callback, delay);
+    return () => clearTimeout(timer);
+  });
   useCommit(() => {
     const el = stage.current!;
     host.commit(frame, el, id =>
