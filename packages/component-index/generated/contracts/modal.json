@@ -1,8 +1,8 @@
 {
   "componentId": "modal",
   "contractSource": "derived",
-  "digest": "sha256:b8afed6fd621f95f0edd78c92bbc05a390e8b0d22be6e3c94ce9a77e870823ba",
-  "entryDigest": "sha256:aa032c9ae5255a00b7bd9129d66e9134ddd59843a13ff34f46254c46df94b087",
+  "digest": "sha256:f5b5f0c85ebd389d0c156f949166f520384149cdd0f8141fc4a77936ac242a37",
+  "entryDigest": "sha256:d12725cc5a7a5303ff9b2bbd4690c248bfae7aef991768e8a898438f3b53a652",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

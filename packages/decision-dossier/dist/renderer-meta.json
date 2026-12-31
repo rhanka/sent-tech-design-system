@@ -8,7 +8,7 @@
     "@sentropic/diagram-core": "0.24.0"
   },
   "scriptDigest": "b65ef366ff1ac382520ee0d5fefab5e9a4c14b97329ddd0add0edf098d5c54dc",
-  "styleDigest": "2246358ca4cf6329ecebc75c1862fae1bc5b6ef68b26363fadb3b2f11868e266",
-  "interactionsDigest": "f04098510608533abb7a1f096d5e3ba0713387e023427114cb7b357d4f7dc515",
-  "interactionsSize": 1355281
+  "styleDigest": "946cb7a5ed5748805f2b23a99b395952b1db9e0293ae70d734e72ae823641fdd",
+  "interactionsDigest": "afa1e2f4d0a9a2b64897aaac725e0ed8ece36fd672aeb4b20fdc69fab9988ef9",
+  "interactionsSize": 1406704
 }

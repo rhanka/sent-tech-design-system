@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:a51fc98f9df38a63f34f42f6e5b773778ea8876d09087c331eeb29df0fdaf779",
+      "digest": "sha256:15037ea9c7eddb65cff39f7d8f91d1b9f9a9f75629c45e9c0619b5dfbb99522a",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ConfirmDialog.svelte",
@@ -40,7 +40,7 @@
     "en": "Confirmation dialog with bilingual actions.",
     "fr": "Dialogue de confirmation avec actions bilingues."
   },
-  "digest": "sha256:9a259d472272a88eb298a2e58baae13687dd193af84244c5ff89e12418f5f1a2",
+  "digest": "sha256:1d79251a68508682ed68a58d77a8ed13c6bd12855b39c41e0d24ebd228044cb4",
   "displayName": "ConfirmDialog",
   "format": "component-entry/v1",
   "frameworks": [
