@@ -5,6 +5,7 @@
   import IconButton from '@sentropic/design-system-svelte/IconButton.svelte'
   import Tooltip from '@sentropic/design-system-svelte/Tooltip.svelte'
   import { Moon, Sun } from '../../components-svelte/src/lib/lucide/index.js'
+  import { browserDossierStorage } from '../../components-svelte/src/lib/decision-dossier.ts'
   import Badge from '@sentropic/design-system-svelte/Badge.svelte'
   import { byteLength, listBlocks, proposalLimit } from '../host.mjs'
   import { hasHiddenCharacters } from '../declaration.mjs'
@@ -16,6 +17,111 @@
   setContext('dossier-figures', () => figures)
   const components = { DrawingIsland }
   const visuals = { diagram: DrawingIsland }
+  const browserStorage = browserDossierStorage()
+  const ownField = (record, key) => record && typeof record === 'object' && Object.hasOwn(record, key) ? record[key] : undefined
+
+  function parseDraft(raw) {
+    if (typeof raw !== 'string') return { ok: raw === null, locked: false, data: undefined }
+    try {
+      const parsed = JSON.parse(raw)
+      if (!parsed || typeof parsed !== 'object') return { ok: false, locked: false, data: undefined }
+      if (parsed.version === 1) return { ok: true, locked: false, data: parsed }
+      return { ok: false, locked: typeof parsed.version === 'number' && parsed.version > 1, data: undefined }
+    } catch {
+      return { ok: false, locked: false, data: undefined }
+    }
+  }
+
+  function draftSnapshot(data) {
+    const choices = {}
+    const comments = {}
+    for (const question of contractDocument.questions) {
+      const choice = ownField(data?.choices, question.id)
+      choices[question.id] = question.options.some(option => option.id === choice) ? choice : null
+      const comment = ownField(data?.comments, question.id)
+      comments[question.id] = typeof comment === 'string' ? comment : ''
+    }
+    const generalComment = ownField(data, 'generalComment')
+    return JSON.stringify({ choices, comments, generalComment: typeof generalComment === 'string' ? generalComment : '' })
+  }
+
+  function domSnapshot() {
+    const root = document.getElementById('dossier')
+    if (!root) return draftSnapshot(undefined)
+    const choices = {}
+    const comments = {}
+    for (const question of contractDocument.questions) {
+      const checked = root.querySelector(`[data-dossier-question="${CSS.escape(question.id)}"] input[type=radio]:checked`)
+      choices[question.id] = checked && question.options.some(option => option.id === checked.value) ? checked.value : null
+      const field = root.querySelector(`[data-dossier-comment="${CSS.escape(question.id)}"] textarea`)
+      comments[question.id] = field?.value ?? ''
+    }
+    const generalComment = root.querySelector('[data-dossier-comment=""] textarea')?.value ?? ''
+    return JSON.stringify({ choices, comments, generalComment })
+  }
+
+  let savedSnapshot
+  let currentSnapshot
+  let storageFailed = false
+  let storageLocked = false
+
+  function preventUnload(event) {
+    if (readOnly || !storageFailed) return
+    const baseline = savedSnapshot ?? draftSnapshot(undefined)
+    const active = storageLocked ? domSnapshot() : (currentSnapshot ?? baseline)
+    if (active === baseline) return
+    event.preventDefault()
+    event.returnValue = ''
+  }
+
+  function syncBeforeUnload() {
+    if (typeof window === 'undefined') return
+    const baseline = savedSnapshot ?? draftSnapshot(undefined)
+    const watch = !readOnly && storageFailed && (storageLocked || (currentSnapshot ?? baseline) !== baseline)
+    if (watch) window.addEventListener('beforeunload', preventUnload)
+    else window.removeEventListener('beforeunload', preventUnload)
+  }
+
+  const storage = {
+    load(key) {
+      try {
+        const raw = browserStorage.load(key)
+        const parsed = parseDraft(raw)
+        savedSnapshot = draftSnapshot(parsed.data)
+        currentSnapshot = savedSnapshot
+        storageFailed = !parsed.ok
+        storageLocked = parsed.locked
+        syncBeforeUnload()
+        return raw
+      } catch (error) {
+        savedSnapshot = draftSnapshot(undefined)
+        currentSnapshot = savedSnapshot
+        storageFailed = true
+        storageLocked = false
+        syncBeforeUnload()
+        throw error
+      }
+    },
+    save(key, value) {
+      if (readOnly) return
+      currentSnapshot = draftSnapshot(parseDraft(value).data)
+      try {
+        browserStorage.save(key, value)
+        savedSnapshot = currentSnapshot
+        storageFailed = false
+        syncBeforeUnload()
+      } catch (error) {
+        storageFailed = true
+        syncBeforeUnload()
+        throw error
+      }
+    },
+  }
+
+  $effect(() => {
+    syncBeforeUnload()
+    return () => window.removeEventListener('beforeunload', preventUnload)
+  })
 
   function nativeVisual(visual) {
     if (visual.kind === 'diagram') return visual
@@ -171,7 +277,7 @@
     {@render themeButton('light', 'dark', fr ? 'Mode sombre' : 'Dark mode', Moon)}
     {@render themeButton('dark', 'light', fr ? 'Mode clair' : 'Light mode', Sun)}
   </nav>
-  <DecisionDossier document={nativeDocument} {locale} {labels} initialChoice="none" {components} {visuals} {anchorFor}
+  <DecisionDossier document={nativeDocument} {locale} {labels} {storage} initialChoice="none" {components} {visuals} {anchorFor}
     {blockAttributes} {blockAction} {readOnly} onAnswer={propose}
     proposeLabel={hosted ? (fr ? 'Proposer' : 'Propose') : undefined}
     answerStatus={hosted ? answerStatus : undefined} />
