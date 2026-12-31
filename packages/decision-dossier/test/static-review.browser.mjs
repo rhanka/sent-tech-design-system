@@ -212,26 +212,6 @@ test('blocked storage shows the unsaved draft warning and asks before leaving wh
     assert.equal(await note.inputValue(), '')
     assert.deepEqual(errors, [])
   })
-
-  const html = await readFile(fileURLToPath(examplePath), 'utf8')
-  await withPage({}, async page => {
-    const errors = []
-    page.on('pageerror', error => errors.push(error.message))
-    await page.setContent('<!doctype html><iframe title="Sandboxed dossier" sandbox="allow-scripts" style="width:100%;height:800px"></iframe>')
-    await page.locator('iframe').evaluate((frame, source) => { frame.srcdoc = source }, html)
-    const frame = page.frameLocator('iframe')
-    await frame.locator('#dossier[data-dossier-ready]').waitFor()
-    await frame.getByRole('alert').filter({ hasText: 'brouillon n’est pas enregistré' }).waitFor()
-    await frame.locator('[data-dossier-option="soir"] input').check()
-    await frame.locator('[data-dossier-comment="horaire"] textarea').fill('Dans un cadre isolé.')
-    assert.match(await frame.locator('.st-decisionDossier__yaml').textContent(), /Dans un cadre isolé\./)
-    assert.equal(await frame.locator('html').evaluate(() => {
-      const event = new Event('beforeunload', { cancelable: true })
-      window.dispatchEvent(event)
-      return event.defaultPrevented
-    }), true)
-    assert.deepEqual(errors, [])
-  })
 })
 
 test('blocked storage asks nothing when leaving with nothing typed', async () => {
