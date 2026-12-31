@@ -1605,10 +1605,16 @@ function addMissingDrawings(file: BpmnFile, options: BpmnWriteOptions, refuse: R
             const node = file.elements[prior.element]!;
             const label = childrenNamed(file, node, "BPMNLabel")[0];
             const context = scopeAt(file, node);
-            const places = { ...geometry, waypoints: geometry.waypoints.slice(prior.waypoints.length) };
-            const children = render(context, places);
-            changes.set(prior.element, { ...geometry, orientation: prior.orientation, expanded: prior.expanded,
-              waypoints: [...prior.waypoints, ...places.waypoints] });
+            const existing = childrenNamed(file, node, "waypoint")[0];
+            const first = geometry.waypoints[0];
+            if (existing && first) {
+              for (const axis of ["x", "y"] as const) {
+                checkBpmnMetric(axis, first[axis]);
+                edits.push(replaceAttribute(file.xml, existing, axis, String(first[axis]), key, true));
+              }
+            }
+            const children = render(context, existing ? { ...geometry, waypoints: geometry.waypoints.slice(1) } : geometry);
+            changes.set(prior.element, { ...geometry, orientation: prior.orientation, expanded: prior.expanded });
             edits.push(insertDrawingChildren(file, node, key, (indent, newline) => children.join(indent ? newline + indent : ""), label));
             addedElements += children.length;
             return;

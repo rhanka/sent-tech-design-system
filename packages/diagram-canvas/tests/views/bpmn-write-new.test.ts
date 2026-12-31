@@ -152,11 +152,13 @@ it("adds missing placements and completes incomplete DI without rewriting author
   expect((await save(before)).xml).toBe(xml);
   const saved = (await savePositions(before)).xml;
   expect(saved).toContain(authored);
-  expect(saved).toContain('<route:waypoint x="41" y="35"/>');
+  const withoutPoint = xml.replace('<route:waypoint x="41" y="35"/>', "");
+  const clean = await readBpmn((await savePositions(await imported(withoutPoint))).xml);
   const file = await readBpmn(saved);
   expect(file.diagrams[0]!.occurrences.map(item => item.semantic)).toEqual(["start", "step", "follow", "timer"]);
   expect(file.positions.boxes.get("start")!.x).toBe(10.5 * BPMN_FILE_SCALE);
   expect(file.positions.routes.get("follow")!.length).toBeGreaterThanOrEqual(2);
+  expect(file.positions.routes.get("follow")).toEqual(clean.positions.routes.get("follow"));
   expect((await savePositions(await imported(saved))).xml).toBe(saved);
   schema(saved);
 });
@@ -203,6 +205,47 @@ it("assigns local IDs only where anonymous elements need a new reference", async
   expect(reopened.graph.cards.map(card => card.id)).toEqual(file.graph.cards.map(card => card.id));
   expect(reopened.diagrams[0]!.occurrences.map(item => item.semantic)).toEqual(["_anon_2_", "_anon_2"]);
   expect(reopened.elements.filter(item => item.name === "m:task").map(item => item.attributes.id)).toEqual(["_anon_2_", "_anon_2"]);
+});
+
+it("assigns valid unique drawing and semantic IDs for synthetic keys", async () => {
+  const xml = xmlns + '<m:process id="work"><m:task id="review"/><m:task/><m:task id="_anon_3"/>' +
+    '<m:textAnnotation id="note"/><m:association sourceRef="review" targetRef="note"/></m:process>' + end;
+  const file = await readBpmn((await savePositions(await imported(xml))).xml);
+  schema(file.xml);
+  const ids = file.elements.flatMap(item => item.attributes.id ? [item.attributes.id] : []);
+  expect(ids.every(id => /^[A-Za-z_][\w.-]*$/u.test(id))).toBe(true);
+  expect(new Set(ids).size).toBe(ids.length);
+  expect(file.elements.find(item => item.name === "m:association")?.attributes.id).toBeTruthy();
+});
+
+it.each(["", "\n    "])("fills a plane after a trailing comment containing closing-tag text (%j)", async separator => {
+  const comment = "<!-- Retain </draw:BPMNPlane> and </x> -->";
+  const xml = xmlns + processXml + '<draw:BPMNDiagram id="diagram"><draw:BPMNPlane id="plane" bpmnElement="p">' +
+    comment + separator + "</draw:BPMNPlane></draw:BPMNDiagram>" + end;
+  const saved = (await savePositions(await imported(xml))).xml;
+  expect(saved).toContain(comment);
+  const file = await readBpmn(saved);
+  expect(file.diagrams[0]!.occurrences.map(item => item.semantic)).toEqual(["start", "step", "timer", "follow"]);
+  schema(saved);
+});
+
+it("renames without a target namespace and explains why a new plane needs one", async () => {
+  const xml = (xmlns + processXml + end).replace(' targetNamespace="urn:example"', "");
+  const project = await imported(xml);
+  expect((await writeBpmn(rename(project, "step", "Verify"))).xml).toBe(xml.replace("Review", "Verify"));
+  await expect(savePositions(project)).rejects.toThrow("target namespace");
+});
+
+it("inserts a missing diagram before the definitions relationships", async () => {
+  const relationship = (id: string) => '<m:relationship id="' + id + '" type="trace">' +
+    "<m:source>p</m:source><m:target>p</m:target></m:relationship>";
+  const xml = xmlns + processXml + "<!-- Trace records -->" + relationship("trace1") + relationship("trace2") + end;
+  const saved = (await savePositions(await imported(xml))).xml;
+  const file = await readBpmn(saved);
+  expect(file.diagrams[0]!.subject).toBe("p");
+  expect(saved.indexOf("<draw:BPMNDiagram")).toBeLessThan(saved.indexOf(relationship("trace1")));
+  expect(saved).toContain(relationship("trace1") + relationship("trace2"));
+  schema(saved);
 });
 
 interface ModdleElement {
