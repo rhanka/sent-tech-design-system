@@ -17,6 +17,9 @@
 
 import { isScalarAttributeKind, type AttributeSchema, type QuantitySchema, type TextSchema } from "./attributes.js";
 import { stableStringify, type DeclarationAdapter } from "./bindings.js";
+
+// Focus reads a fixed set of shipped profiles without BPMN editing declarations.
+declare const __ST_FOCUS_DOSSIER__: boolean;
 import { type Diagnostic, diagnostic } from "./diagnostics.js";
 import { validateChainPredicates } from "./chain-profile.js";
 
@@ -433,7 +436,7 @@ export function validateProfile(
           );
         }
       }
-      for (const relationType of role.relationTypes ?? []) {
+      if (typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) for (const relationType of role.relationTypes ?? []) {
         if (relationTypeOf(profile, relationType) === undefined) {
           diagnostics.push(diagnostic({
             code: "unknown-relation-type",
@@ -558,7 +561,9 @@ function validateM3Declarations(
   });
 
   diagnostics.push(...validateSupertypes(profile, registry));
-  diagnostics.push(...validateStructuredReferences(profile, registry));
+  if (typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) {
+    diagnostics.push(...validateStructuredReferences(profile, registry));
+  }
 
   profile.constraints.forEach((constraint, index) => {
     const constraintPath = `${path}.constraints[${index}]`;
@@ -917,7 +922,8 @@ export function qualifyAttributeSchema(schema: AttributeSchema, schemaPath: stri
   if (slot.kind === "text" || slot.kind === "quantity") {
     return qualifyScalarShape(slot, slotPath, schema.name);
   }
-  if (profile === undefined || slot.kind !== "reference") return [];
+  if ((typeof __ST_FOCUS_DOSSIER__ !== "undefined" && __ST_FOCUS_DOSSIER__) ||
+      profile === undefined || slot.kind !== "reference") return [];
   const targetField = slot.refKind === "entity-or-relation" ? "relationTargetTypes" : "targetTypes";
   const relationTypes = slot.refKind === "entity-or-relation" ? slot.relationTargetTypes :
     slot.refKind === "relation" ? slot.targetTypes ?? [] : [];

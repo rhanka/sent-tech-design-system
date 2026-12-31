@@ -16,6 +16,8 @@
 import { type Diagnostic, diagnostic } from "./diagnostics.js";
 import { isExportableLocalId, type RefKind, refKindOf } from "./refs.js";
 
+declare const __ST_FOCUS_DOSSIER__: boolean;
+
 export type ScalarAttributeKind = "text" | "boolean" | "date" | "quantity" | "enum" | "reference" | "external-reference";
 export type AttributeKind = ScalarAttributeKind | "collection" | "struct";
 
@@ -323,13 +325,14 @@ function validateScalar(
           }),
         ];
       }
-      const accepted = schema.refKind === "entity-or-relation" ? seen === "entity" || seen === "relation" : seen === schema.refKind;
+      const mixed = (typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) && schema.refKind === "entity-or-relation";
+      const accepted = mixed ? seen === "entity" || seen === "relation" : seen === schema.refKind;
       if (!accepted) {
         return [
           diagnostic({
             code: "reference-type-mismatch",
             path,
-            message: `expected a ${schema.refKind === "entity-or-relation" ? "entity or relation" : schema.refKind} reference, got a ${seen} reference`,
+            message: `expected a ${mixed ? "entity or relation" : schema.refKind} reference, got a ${seen} reference`,
             refs: [raw],
             details: { expectedKind: schema.refKind, seenKind: seen },
           }),
@@ -477,8 +480,13 @@ export function referencesOf(
   const found: { raw: string; refKind: RefKind; index?: number }[] = [];
   const add = (item: ScalarAttributeValue, index?: number) => {
     if (item.kind !== "reference") return;
-    const refKind = slot.refKind === "entity-or-relation" ? refKindOf(item.value) : slot.refKind;
-    if (slot.refKind === "entity-or-relation" && refKind !== "entity" && refKind !== "relation") return;
+    let refKind: RefKind | undefined;
+    if (slot.refKind === "entity-or-relation") {
+      if (typeof __ST_FOCUS_DOSSIER__ !== "undefined" && __ST_FOCUS_DOSSIER__) return;
+      const kind = refKindOf(item.value);
+      if (kind !== "entity" && kind !== "relation") return;
+      refKind = kind;
+    } else refKind = slot.refKind;
     if (refKind !== undefined) found.push(index === undefined ? { raw: item.value, refKind } : { raw: item.value, refKind, index });
   };
   if (schema.kind === "collection") {

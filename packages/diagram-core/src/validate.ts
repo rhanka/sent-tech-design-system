@@ -103,6 +103,9 @@ import {
 import type { DiagramState } from "./state.js";
 import type { Geometry, SummaryDefinition, ViewDocument } from "./view.js";
 
+// The standalone Focus reader has no editable BPMN references or DI geometry.
+declare const __ST_FOCUS_DOSSIER__: boolean;
+
 export interface ValidationOptions {
   readonly registry: ProfileRegistry;
   /**
@@ -304,23 +307,24 @@ function checkReferenceTargetType(
   location: string,
 ): readonly Diagnostic[] {
   if (slot?.kind !== "reference") return [];
-  const targetTypes = kind === "relation" && slot.refKind === "entity-or-relation" ? slot.relationTargetTypes : slot.targetTypes;
-  if (kind === "relation") {
+  const targetTypes = slot.targetTypes;
+  if ((typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) && kind === "relation") {
+    const allowedTypes = slot.refKind === "entity-or-relation" ? slot.relationTargetTypes : targetTypes;
     const target = document.relations[raw];
     if (target === undefined) return [];
     const sameOwner = target.profile === context.owner.id;
-    const allowed = targetTypes === undefined || targetTypes.length === 0
+    const allowed = allowedTypes === undefined || allowedTypes.length === 0
       ? slot.refKind === "relation"
-      : targetTypes.includes(relationBaseType(document, context.owner, target));
+      : allowedTypes.includes(relationBaseType(document, context.owner, target));
     if (sameOwner && allowed) return [];
     return [diagnostic({
       code: "reference-target-type",
       path: location,
       message: sameOwner
-        ? `reference target ${raw} has type ${target.type}; allowed types are ${targetTypes?.join(", ")}`
+        ? `reference target ${raw} has type ${target.type}; allowed types are ${allowedTypes?.join(", ")}`
         : `reference target ${raw} belongs to profile ${target.profile}; expected ${context.owner.id}`,
       refs: [raw],
-      details: { seenType: target.type, allowed: targetTypes?.join(",") ?? "", targetProfile: target.profile, profile: context.owner.id },
+      details: { seenType: target.type, allowed: allowedTypes?.join(",") ?? "", targetProfile: target.profile, profile: context.owner.id },
     })];
   }
   if (kind !== "entity" || targetTypes === undefined || targetTypes.length === 0) return [];
@@ -704,7 +708,7 @@ function validateRelation(
       }
     }
 
-    if (seenKind === "relation" && role.relationTypes !== undefined) {
+    if ((typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) && seenKind === "relation" && role.relationTypes !== undefined) {
       const target = document.relations[endpoint.target] as Relation;
       const targetType = relationBaseType(document, profile.profile, target);
       if (!role.relationTypes.includes(targetType)) {
@@ -2311,16 +2315,18 @@ export function validateView(
         `${path}.geometry`,
       ),
     );
-    diagnostics.push(...validateLabelBounds(occurrence.labelBounds, `${path}.labelBounds`));
-    if (occurrence.orientation !== undefined && occurrence.orientation !== "horizontal" && occurrence.orientation !== "vertical") {
-      diagnostics.push(diagnostic({
-        code: "enum-value-not-allowed", path: `${path}.orientation`, message: "Expected horizontal or vertical",
-      }));
-    }
-    if (occurrence.expanded !== undefined && typeof occurrence.expanded !== "boolean") {
-      diagnostics.push(diagnostic({
-        code: "attribute-type-mismatch", path: `${path}.expanded`, message: "Expected a boolean",
-      }));
+    if (typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) {
+      diagnostics.push(...validateLabelBounds(occurrence.labelBounds, `${path}.labelBounds`));
+      if (occurrence.orientation !== undefined && occurrence.orientation !== "horizontal" && occurrence.orientation !== "vertical") {
+        diagnostics.push(diagnostic({
+          code: "enum-value-not-allowed", path: `${path}.orientation`, message: "Expected horizontal or vertical",
+        }));
+      }
+      if (occurrence.expanded !== undefined && typeof occurrence.expanded !== "boolean") {
+        diagnostics.push(diagnostic({
+          code: "attribute-type-mismatch", path: `${path}.expanded`, message: "Expected a boolean",
+        }));
+      }
     }
     if (occurrence.group !== undefined && view.groups[occurrence.group] === undefined) {
       diagnostics.push(
@@ -2384,7 +2390,9 @@ export function validateView(
     const path = `relationOccurrences.${key}`;
     diagnostics.push(...keyMatchesId(key, occurrence.id, "occurrence", path));
     noteOccurrence(occurrence.id, path);
-    diagnostics.push(...validateLabelBounds(occurrence.labelBounds, `${path}.labelBounds`));
+    if (typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) {
+      diagnostics.push(...validateLabelBounds(occurrence.labelBounds, `${path}.labelBounds`));
+    }
     const relationResolution = resolveReference(document, occurrence.relation, "relation", `${path}.relation`);
     diagnostics.push(...relationResolution);
     const relation = relationResolution.length === 0 ? (document.relations[occurrence.relation] as Relation) : undefined;

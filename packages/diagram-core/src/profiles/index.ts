@@ -22,6 +22,12 @@ import { archimateSkeletonProfile, bpmnSkeletonProfile, umlSkeletonProfile } fro
 import { archimate2Profile } from "./archimate2.js";
 import { uml2Profile } from "./uml2.js";
 
+declare const __ST_FOCUS_DOSSIER__: boolean;
+
+// The standalone dossier reads BPMN without converting it to an editable project.
+const editableBpmnProfiles = typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__
+  ? [bpmn3Profile] : [];
+
 export * from "./dataflow.js";
 export * from "./erd.js";
 export * from "./lineage.js";
@@ -73,7 +79,7 @@ export const m3ProfileRegistry: ProfileRegistry = /* @__PURE__ */ workerDefault(
   ...skeletonProfiles,
   generic2Profile,
   bpmn2Profile,
-  bpmn3Profile,
+  ...editableBpmnProfiles,
   archimate2Profile,
   uml2Profile,
   erdProfile,
@@ -90,7 +96,7 @@ export const allProfilesRegistry: ProfileRegistry = /* @__PURE__ */ createProfil
   ...skeletonProfiles,
   generic2Profile,
   bpmn2Profile,
-  bpmn3Profile,
+  ...editableBpmnProfiles,
   archimate2Profile,
   uml2Profile,
   erdProfile,
@@ -126,7 +132,7 @@ export const shippedExecutorBindings: ExecutorProfileBindings = /* @__PURE__ */ 
   ...skeletonProfiles,
   generic2Profile,
   bpmn2Profile,
-  bpmn3Profile,
+  ...editableBpmnProfiles,
   archimate2Profile,
   uml2Profile,
   erdProfile,
