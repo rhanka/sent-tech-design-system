@@ -134,6 +134,10 @@ const missingPlacement = [
   "The new item needs a placement in an existing diagram.",
   "Le nouvel élément doit être placé dans un diagramme existant.",
 ] as const;
+const missingTargetNamespace = [
+  "The BPMN definitions need a target namespace.",
+  "Les définitions BPMN exigent un espace de noms cible.",
+] as const;
 
 function appendChild(xml: string, parent: BpmnElement, child: string, item: string): Replacement {
   const tag = openingTag(xml, parent);
@@ -299,34 +303,32 @@ function canAddNode(type: string) {
   return catalogue.has(type) && !catalogue.get(type)!.abstract && supported.some(base => bpmTypeIs(type, base));
 }
 
+// Semantic.xsd from the pinned BPMN package. Each list includes the
+// sequence inherited from its base types before its own members.
+const baseElementSlots = ["documentation", "extensionElements"];
+const flowNodeSlots = [...baseElementSlots, "auditing", "monitoring", "categoryValueRef", "incoming", "outgoing"];
+const activitySlots = [...flowNodeSlots, "ioSpecification", "property", "dataInputAssociation", "dataOutputAssociation",
+  "resourceRole", "loopCharacteristics"];
+const containerSlots = ["laneSet", "flowElement", "artifact"];
+const subprocessSlots = [...activitySlots, ...containerSlots, "completionCondition"];
+const processSlots = [...baseElementSlots, "supportedInterfaceRef", "ioSpecification", "ioBinding",
+  "auditing", "monitoring", "property", ...containerSlots, "resourceRole", "correlationSubscription", "supports"];
+const collaborationSlots = [...baseElementSlots, "participant", "messageFlow", "artifact", "conversationNode",
+  "conversationAssociation", "participantAssociation", "messageFlowAssociation", "correlationKey", "choreographyRef", "conversationLink"];
+const laneSlots = [...baseElementSlots, "partitionElement", "flowNodeRef", "childLaneSet"];
+const dataAssociationSlots = [...baseElementSlots, "sourceRef", "targetRef", "transformation", "assignment"];
+const substitutionSlots = ["flowElement", "artifact", "resourceRole", "loopCharacteristics", "conversationNode"];
+
 function childOrder(parent: string, child: string) {
-  if (child === "documentation") return 0;
-  if (child === "extensionElements") return 1;
-  if (child === "incoming") return 10;
-  if (child === "outgoing") return 11;
-  if (parent === "lane") return child === "flowNodeRef" ? 20 : child === "childLaneSet" ? 30 : 15;
-  if (parent === "dataInputAssociation" || parent === "dataOutputAssociation")
-    return child === "sourceRef" ? 20 : child === "targetRef" ? 21 : 30;
-  if (parent === "collaboration") {
-    const type = title(child);
-    if (bpmTypeIs(type, "Artifact")) return 22;
-    if (bpmTypeIs(type, "ConversationNode")) return 23;
-    const slots = ["participant", "messageFlow", "", "", "conversationAssociation", "participantAssociation",
-      "messageFlowAssociation", "correlationKey", "choreographyRef", "conversationLink"];
-    return slots.includes(child) ? 20 + slots.indexOf(child) : 100;
-  }
-  if (child === "ioSpecification" || child === "property" || child === "dataInput" || child === "dataOutput") return 15;
-  if (child === "dataInputAssociation") return 20;
-  if (child === "dataOutputAssociation") return 21;
-  if (child === "laneSet") return 30;
-  if (bpmTypeIs(title(child), "FlowElement")) return 31;
-  if (bpmTypeIs(title(child), "Artifact")) return 32;
-  if (parent === "process") {
-    if (bpmTypeIs(title(child), "ResourceRole") || ["correlationSubscription", "supports"].includes(child)) return 40;
-    return 15;
-  }
-  if (bpmTypeIs(title(parent), "SubProcess")) return child === "completionCondition" ? 40 : 25;
-  return 100;
+  const type = title(parent);
+  const slots = parent === "process" ? processSlots : parent === "collaboration" ? collaborationSlots :
+    parent === "lane" ? laneSlots : bpmTypeIs(type, "DataAssociation") ? dataAssociationSlots :
+    bpmTypeIs(type, "SubProcess") ? subprocessSlots : bpmTypeIs(type, "Activity") ? activitySlots :
+    bpmTypeIs(type, "FlowNode") ? flowNodeSlots : baseElementSlots;
+  const exact = slots.indexOf(child);
+  if (exact >= 0) return exact;
+  const substitution = substitutionSlots.find(slot => slots.includes(slot) && bpmTypeIs(title(child), title(slot)));
+  return substitution ? slots.indexOf(substitution) : slots.length;
 }
 
 type XmlParent = BpmnElement | string;
@@ -346,6 +348,11 @@ function structureEdits(
   sourceElements: ReadonlyMap<string, BpmnElement>, refuse: Refuse,
 ) {
   const xml = file.xml;
+  const definitions = file.elements[0]!;
+  // Compact, unqualified imports are accepted by the reader. Namespaced
+  // BPMN needs its target namespace to distinguish local and external refs.
+  if (definitions.namespace && !definitions.attributes.targetNamespace)
+    refuse("definitions.targetNamespace", undefined, missingTargetNamespace);
   const edits: Replacement[] = [];
   const warnings: BpmnWriteWarning[] = [];
   const placementIds = new Map<string, OccurrenceRef>();

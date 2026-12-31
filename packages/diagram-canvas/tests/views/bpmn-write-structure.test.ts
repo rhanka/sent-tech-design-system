@@ -480,3 +480,80 @@ it("copies neighbouring CRLF indentation and avoids an extension's drawing ID", 
   expect((await writeBpmn(dropEntity(await imported(saved), "newTask"))).xml).toBe(source);
   checkSchema(source, saved);
 });
+
+it("inserts new nodes and flow references in schema order through activity inheritance", async () => {
+  const activity = "<m:auditing/><m:monitoring/><m:ioSpecification><m:inputSet/><m:outputSet/></m:ioSpecification>" +
+    '<m:property id="value"/><m:potentialOwner/><m:standardLoopCharacteristics/>';
+  const source = fixture.replace('<m:extensionElements><extra:note xml:id="reserved"/></m:extensionElements>',
+    '<m:auditing/><m:monitoring/><m:property id="processValue"/>')
+    .replace('<m:task id="a"/>', '<m:task id="a">' + activity + '</m:task>')
+    .replace('<m:subProcess id="sub">', '<m:subProcess id="sub">' + activity.replace('id="value"', 'id="subValue"'))
+    .replace('</m:process>', '<m:performer/></m:process>');
+  const before = await imported(source);
+  expect((await writeBpmn(before)).xml).toBe(source);
+  const added = putShape(putRelation(putEntity(before, "newTask", "Task"), "new-content", "Content",
+    [entity("parent", "p"), entity("child", "newTask")]), "newTask");
+  const saved = (await writeBpmn(putEdge(putRelation(added, "f", "SequenceFlow", ends("a", "sub")), "f"))).xml;
+  expect(saved).toMatch(/<m:monitoring\/>\s*<m:outgoing>f<\/m:outgoing>\s*<m:ioSpecification>/u);
+  expect(saved).toMatch(/<m:monitoring\/>\s*<m:incoming>f<\/m:incoming>\s*<m:ioSpecification>/u);
+  expect(saved.indexOf('id="newTask"')).toBeLessThan(saved.indexOf("<m:performer"));
+  expect((await imported(saved)).document.relations[relationRef("f")]!.endpoints).toEqual(ends("a", "sub"));
+  checkSchema(source, saved);
+});
+
+it("inserts data associations after IO and properties and before resource roles and loops", async () => {
+  const source = data.replace("</m:task>",
+    '<m:property id="local"/><m:humanPerformer/><m:multiInstanceLoopCharacteristics/></m:task>');
+  const before = await imported(source);
+  expect((await writeBpmn(before)).xml).toBe(source);
+  const added = putEdge(putRelation(before, "inputMap", "DataInputAssociation",
+    [entity("owner", "work"), ...ends("boxA", "input")]), "inputMap");
+  const saved = (await writeBpmn(putEdge(putRelation(added, "outputMap", "DataOutputAssociation",
+    [entity("owner", "work"), ...ends("output", "boxB")]), "outputMap"))).xml;
+  expect(saved).toMatch(/<m:property id="local"\/>\s*<m:dataInputAssociation[\s\S]*<\/m:dataOutputAssociation>\s*<m:humanPerformer/u);
+  expect((await imported(saved)).document.relations[relationRef("outputMap")]!.endpoints)
+    .toEqual([entity("owner", "work"), ...ends("output", "boxB")]);
+  checkSchema(source, saved);
+});
+
+it("inserts after a final XML comment containing close-tag text", async () => {
+  const source = fixture.replace("</m:process>", "<!-- </m:process> -->\n  </m:process>")
+    .replace("</draw:BPMNPlane>", "<!-- </draw:BPMNPlane> --></draw:BPMNPlane>");
+  const before = await imported(source);
+  expect((await writeBpmn(before)).xml).toBe(source);
+  const saved = (await writeBpmn(putShape(putRelation(putEntity(before, "extraTask", "Task"), "extra-content", "Content",
+    [entity("parent", "p"), entity("child", "extraTask")]), "extraTask"))).xml;
+  expect(saved).toContain("<!-- </m:process> -->");
+  expect(saved).toContain("<!-- </draw:BPMNPlane> --><draw:BPMNShape");
+  expect((await imported(saved)).document.entities[entityRef("extraTask")]).toBeDefined();
+  checkSchema(source, saved);
+});
+
+it("resolves reference children in their own namespace and clears local drawing endpoint QNames", async () => {
+  const source = fixture.replace('xmlns:extra="urn:extra"', 'xmlns:extra="urn:extra" xmlns:tn="urn:other"')
+    .replace('<m:flowNodeRef>a</m:flowNodeRef>', '<m:flowNodeRef xmlns:tn="urn:example">tn:a</m:flowNodeRef>')
+    .replace('<m:task id="a"/>', '<m:task id="a"><m:outgoing xmlns:tn="urn:example">tn:f</m:outgoing></m:task>')
+    .replace('<m:task id="b"/>', '<m:task id="b" xmlns:tn="urn:example"><m:incoming>tn:f</m:incoming></m:task>')
+    .replace('<m:textAnnotation', '<m:sequenceFlow id="f" sourceRef="a" targetRef="b"/><m:textAnnotation')
+    .replace('</draw:BPMNPlane>', '<draw:BPMNEdge id="spare" xmlns:tn="urn:example" sourceElement="tn:a_di" targetElement="tn:b_di">' +
+      '<path:waypoint x="10" y="20"/><path:waypoint x="40" y="20"/></draw:BPMNEdge></draw:BPMNPlane>');
+  const before = await imported(source);
+  expect((await writeBpmn(before)).xml).toBe(source);
+  expect(Object.values(before.document.relations)).toContainEqual(expect.objectContaining({ type: "LaneMember",
+    endpoints: [entity("lane", "lane"), entity("member", "a")] }));
+  const saved = (await writeBpmn(dropEntity(before, "a"))).xml;
+  expect(saved).not.toMatch(/tn:(?:a|a_di|f)\b/u);
+  expect(saved).toContain('targetElement="tn:b_di"');
+  expect((await imported(saved)).document.relations[relationRef("f")]).toBeUndefined();
+  // flowNodeRef is an IDREF. The reader tolerates the qualified spelling,
+  // and the save removes it along with the deleted target.
+  checkSchema(source.replace(">tn:a</m:flowNodeRef>", ">a</m:flowNodeRef>"), saved);
+});
+
+it("refuses structural edits with qualified references and no definitions target namespace", async () => {
+  const source = fixture.replace('targetNamespace="urn:example"', 'xmlns:tn="urn:example"')
+    .replace('<m:flowNodeRef>a</m:flowNodeRef>', '<m:flowNodeRef>tn:a</m:flowNodeRef>');
+  const before = await imported(source);
+  expect((await writeBpmn(before)).xml).toBe(source);
+  await expect(writeBpmn(dropEntity(before, "a"))).rejects.toThrow("definitions.targetNamespace");
+});

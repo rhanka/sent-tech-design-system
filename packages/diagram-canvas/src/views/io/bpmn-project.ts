@@ -126,12 +126,12 @@ function semanticModel(file: BpmnFile, elementIdentity: (index: number) => numbe
     if (!byKey.has(key)) byKey.set(key, item);
   }
 
-  function resolve(value: string | Item, owner: Item | undefined): Item | undefined {
+  function resolve(value: string | Item, owner: BpmnElement | undefined): Item | undefined {
     if (typeof value !== "string") return value;
     const key = value.trim();
     const separator = key.indexOf(":");
     if (separator < 0) return byKey.get(key);
-    if (owner && targetNamespace && namespace(owner.xml, key.slice(0, separator)) === targetNamespace) {
+    if (owner && targetNamespace && namespace(owner, key.slice(0, separator)) === targetNamespace) {
       return byKey.get(key.slice(separator + 1));
     }
     return undefined;
@@ -143,12 +143,12 @@ function semanticModel(file: BpmnFile, elementIdentity: (index: number) => numbe
       const child = file.elements[index]!;
       if (opaque.has(index) || localName(child.name) !== name) return [];
       const composed = composition && items.get(index);
-      return [composed || directText(child).trim()];
+      return [composed || resolve(directText(child), child) || ""];
     });
   };
 
   function endpoint(declaration: NonNullable<ReturnType<typeof relations.get>>, role: string, value: string | Item, owner: Item | undefined): RelationEndpoint | undefined {
-    const target = resolve(value, owner), slot = declaration.roles.find(candidate => candidate.role === role);
+    const target = resolve(value, owner?.xml), slot = declaration.roles.find(candidate => candidate.role === role);
     if (!target || !slot) return undefined;
     const isRelation = relations.has(target.type);
     if (isRelation ? !slot.targets.includes("relation") || !slot.relationTypes?.includes(target.type) :
@@ -217,7 +217,7 @@ function semanticModel(file: BpmnFile, elementIdentity: (index: number) => numbe
 
   function scalar(slot: ScalarSchema, raw: string | Item, item: Item): ScalarAttributeValue | undefined {
     if (slot.kind === "reference") {
-      const target = resolve(raw, item);
+      const target = resolve(raw, item.xml);
       if (!target) return undefined;
       const relation = relations.has(target.type);
       const valid = relation ? pending.has(target.id) &&
