@@ -36,12 +36,12 @@
   border: 2px solid var(--st-semantic-surface-default);
   box-shadow: 0 0 0 2px var(--st-semantic-feedback-info, currentColor);
 }
-.st-diagramView-handle:is([data-kind="bend"], [data-kind="segment"], [data-kind="name"], [data-kind="source"], [data-kind="target"]) {
+.st-diagramView-handle:is([data-kind="bend"], [data-kind="segment"], [data-kind="name"], [data-kind="source"], [data-kind="target"], [data-kind="resize"]) {
   pointer-events: none;
   outline: none;
 }
-.st-diagramView-stage:has([data-chosen-link="true"], [data-name-card]) { touch-action: none }
-.st-diagramView-handle:is([data-kind="bend"], [data-kind="segment"], [data-kind="source"], [data-kind="target"])::before {
+.st-diagramView-stage:has([data-chosen-link="true"], [data-name-card], [data-kind="resize"]) { touch-action: none }
+.st-diagramView-handle:is([data-kind="bend"], [data-kind="segment"], [data-kind="source"], [data-kind="target"], [data-kind="resize"])::before {
   content: "";
   box-sizing: border-box;
   width: 8px;
@@ -51,7 +51,7 @@
   background: var(--st-semantic-surface-default);
   translate: var(--st-link-handle-x, 0px) var(--st-link-handle-y, 0px);
 }
-.st-diagramView-handle[data-kind="bend"]::before { background: var(--st-semantic-feedback-info) }
+.st-diagramView-handle:is([data-kind="bend"], [data-kind="resize"])::before { background: var(--st-semantic-feedback-info) }
 .st-diagramView-handle[data-kind="segment"]::before {
   width: 5px;
   height: 5px;

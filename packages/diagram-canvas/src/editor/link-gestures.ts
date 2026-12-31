@@ -1,12 +1,13 @@
 import type { OccurrenceRef, Point } from "@sentropic/diagram-core";
 import type { Rect, ViewPlan } from "../views/index.js";
 import type { ViewAction } from "./actions.js";
+import type { ResizeEdge } from "./resize.js";
 
 type Link = ViewPlan["facts"]["links"][number];
 export type GestureHandle = {
   id: string;
   occurrence: OccurrenceRef;
-  kind: "segment" | "bend" | "source" | "target" | "name";
+  kind: "segment" | "bend" | "source" | "target" | "name" | "resize";
   at: Point;
   bounds?: Rect;
   link?: Link;
@@ -15,6 +16,7 @@ export type GestureHandle = {
   points?: readonly Point[];
   segment?: readonly [Point, Point];
   automatic?: boolean;
+  resizeEdge?: ResizeEdge;
 };
 
 export const centre = (box: Rect): Point => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
@@ -90,12 +92,12 @@ function alongPath(path: readonly Point[], at: Point) {
   return along;
 }
 
-export const handleRadius = { source: 4, target: 4, bend: 4, segment: 2.5, name: 0 };
+export const handleRadius = { source: 4, target: 4, bend: 4, segment: 2.5, name: 0, resize: 4 };
 
 export function visibleHandles(handles: readonly GestureHandle[], screen: (point: Point) => Point, labels: readonly Rect[],
   phone: boolean, cards: readonly Rect[] = [], ownLabel?: Rect) {
   const visible = handles.filter(handle => {
-    if (handle.kind === "name") return true;
+    if (handle.kind === "name" || handle.kind === "resize") return true;
     const at = screen(handle.at), radius = handleRadius[handle.kind];
     if (labels.some(box => inside(at, box, radius))) return false;
     if (ownLabel && inside(at, ownLabel, handle.kind === "segment" ? radius : -radius)) return false;
@@ -109,7 +111,7 @@ export function visibleHandles(handles: readonly GestureHandle[], screen: (point
   return crowded ? visible.filter(h => h.kind !== "segment") : visible;
 }
 
-const priority = { source: 0, target: 0, bend: 1, name: 2, segment: 3 };
+const priority = { source: 0, target: 0, bend: 1, resize: 1, name: 2, segment: 3 };
 
 export function nearestHandle(handles: readonly GestureHandle[], at: Point, screen: (point: Point) => Point, alongSegment = false) {
   let nearest: GestureHandle | undefined, best = Infinity;

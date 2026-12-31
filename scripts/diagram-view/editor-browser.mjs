@@ -519,6 +519,83 @@ async function arrowUndo(page) {
   assert.deepEqual(await project(), third, "blur ends a series");
 }
 
+async function resizeSelection(page, width, shot, notation) {
+  const project = () => page.evaluate(() => editorTest.state.controller.snapshot().project);
+  const view = async () => Object.values((await project()).views)[0];
+  const grips = page.locator('[data-handle][data-kind="resize"]');
+  const stageCards = page.locator(stage + " [data-card]");
+  const shapes = notation === "bpmn" ? [] : [page.locator(card("occurrence:library"))];
+  for (const shape of shapes) {
+    await shape.press("Enter");
+    assert.equal(await grips.count(), 0, "a component-sized card has no resize handles");
+    if (notation === "atlas") await shot("card-selected");
+  }
+  const item = notation === "bpmn"
+    ? stageCards.filter({ has: page.locator('[data-slot="title"]') }).first()
+    : page.locator(card("occurrence:desk"));
+  const id = await item.getAttribute("data-card");
+  await item.press("Enter");
+  await idle(page);
+  assert.equal(await grips.count(), 8, "an editable shape or open frame has eight handles");
+  await shot("resize-selected");
+  const before = await view();
+  const painted = () => item.evaluate(el => {
+    const border = el.querySelector("rect");
+    const { width, height } = border.getBBox();
+    return { width, height };
+  });
+  const beforePaint = await painted();
+  const titleSize = () => item.locator('[data-slot="title"]').first()
+    .evaluate(el => parseFloat(getComputedStyle(el).fontSize) * el.getScreenCTM().a);
+  const initialSize = await titleSize();
+  const geometry = before.entityOccurrences[id].geometry;
+  const grip = grips.and(page.locator('[data-handle$=":se"]'));
+  const angle = grips.and(page.locator('[data-handle$=":s"]'));
+  await angle.focus();
+  await page.keyboard.press("Tab");
+  assert.equal(await page.locator(":focus").getAttribute("data-handle"), id + ":resize:sw");
+  await grip.press("Shift+ArrowDown");
+  const enlarged = (await view()).entityOccurrences[id].geometry;
+  assert(enlarged.height > geometry.height && enlarged.width > geometry.width);
+  const afterPaint = await painted();
+  assert(Math.abs(afterPaint.width / afterPaint.height - beforePaint.width / beforePaint.height) < .07,
+    "Shift keeps the painted ratio " + JSON.stringify({ beforePaint, afterPaint, geometry, enlarged }));
+  await page.press(stage, "Control+z");
+  assert.deepEqual(await view(), before);
+  const position = await grip.evaluate(el => {
+    const box = el.getBoundingClientRect(), css = getComputedStyle(el);
+    return { x: box.x + 22 + Number.parseFloat(css.getPropertyValue("--st-link-handle-x") || "0"),
+      y: box.y + 22 + Number.parseFloat(css.getPropertyValue("--st-link-handle-y") || "0") };
+  });
+  if (width < 600) {
+    const cdp = await page.context().newCDPSession(page);
+    try {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [position] });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: position.x - 90, y: position.y - 55 }] });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    } finally { await cdp.detach(); }
+  } else {
+    await page.mouse.move(position.x, position.y);
+    await page.mouse.down();
+    await page.mouse.move(position.x - 140, position.y - 80, { steps: 4 });
+    await page.mouse.up();
+  }
+  const smaller = await view();
+  assert(smaller.entityOccurrences[id].geometry.width >= (notation === "bpmn" ? 32 : 500), "the minimum limits a small drop");
+  if (notation === "bpmn") {
+    const [oldEdge] = Object.values(before.relationOccurrences);
+    const [newEdge] = Object.values(smaller.relationOccurrences);
+    assert.notDeepEqual(newEdge.waypoints, oldEdge.waypoints, "the connector end follows its shape");
+    assert(await titleSize() >= initialSize - .5, "the minimum preserves the on-screen title size");
+    await shot("resize-minimum");
+  } else {
+    const frame = smaller.entityOccurrences[id].geometry;
+    const child = smaller.entityOccurrences["occurrence:publisher"].geometry;
+    assert(child.x + child.width <= frame.x + frame.width, "the frame still encloses Publisher");
+  }
+  return [before, enlarged, smaller];
+}
+
 async function clickReconnect(page, width) {
   const link = page.locator(`${stage} [data-link][tabindex]`).first();
   await link.press("Enter");
@@ -763,10 +840,11 @@ export async function editorGestureParity(hosts, out, widths = [1440, 390]) {
             };
             const review = { "two-fingers": twoFingersOnLink, "inline-name": inlineNameBeforeLeaving,
               "click-reconnect": clickReconnect, "drag-camera": dragWhileCameraChanges,
-              "inline-link-width": inlineLinkWidth, "reconnect-outline": reconnectOutline, "arrow-undo": arrowUndo };
+              "inline-link-width": inlineLinkWidth, "reconnect-outline": reconnectOutline, "arrow-undo": arrowUndo,
+              resize: resizeSelection };
             const check = review[process.env.EDITOR_GESTURE_CASE];
             let frames = [];
-            if (check) await check(page, width, shot);
+            if (check) frames = await check(page, width, shot, notation, lang) ?? [];
             else frames = await linkGestures(page, shot, width, lang, notation);
             if (reference) assert.deepEqual(frames, reference, [host, notation, lang, theme, width].join(" "));
             else reference = frames;

@@ -34,6 +34,38 @@ it("writes the route of an edge that had no authored waypoints", async () => {
     .toMatchObject({ waypoints: points, label: bounds });
 });
 
+it("resizes an activity with its boundary event and both authored links", async () => {
+  const xml = `<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="urn:example"
+    xmlns:d="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:c="http://www.omg.org/spec/DD/20100524/DC"
+    xmlns:i="http://www.omg.org/spec/DD/20100524/DI">
+    <process id="p"><task id="a" name="Review"/><task id="b"/>
+      <boundaryEvent id="timeout" attachedToRef="a"><timerEventDefinition/></boundaryEvent>
+      <sequenceFlow id="normal" sourceRef="a" targetRef="b"/>
+      <sequenceFlow id="expired" sourceRef="timeout" targetRef="b"/></process>
+    <d:BPMNDiagram><d:BPMNPlane bpmnElement="p">
+      <d:BPMNShape bpmnElement="a"><c:Bounds x="0" y="0" width="100" height="60"/></d:BPMNShape>
+      <d:BPMNShape bpmnElement="b"><c:Bounds x="220" y="0" width="100" height="60"/></d:BPMNShape>
+      <d:BPMNShape bpmnElement="timeout"><c:Bounds x="38" y="48" width="24" height="24"/></d:BPMNShape>
+      <d:BPMNEdge bpmnElement="normal"><i:waypoint x="100" y="30"/><i:waypoint x="220" y="30"/></d:BPMNEdge>
+      <d:BPMNEdge bpmnElement="expired"><i:waypoint x="62" y="60"/><i:waypoint x="220" y="50"/></d:BPMNEdge>
+    </d:BPMNPlane></d:BPMNDiagram></definitions>`;
+  const project = bpmnEditorProject(await createBpmnProject(await readBpmn(xml)));
+  const session = await setup(project).open();
+  expect((await writeBpmn(session.snapshot().project)).xml).toBe(xml);
+  const drawing = Object.values(project.bpmnViews)[0]!;
+  const id = new Map(drawing.placements).get("a")!;
+  expect(session.perform({ kind: "resize", id, edge: "se", delta: { x: 40 * BPMN_FILE_SCALE, y: 20 * BPMN_FILE_SCALE },
+    fixedRatio: false })).toMatchObject({ status: "accepted" });
+  const reopened = await readBpmn((await writeBpmn(session.snapshot().project)).xml);
+  const byKey = new Map(reopened.diagrams[0]!.occurrences.map(o => [o.key, o]));
+  expect(byKey.get("a")?.bounds).toEqual({ x: 0, y: 0, width: 140, height: 80 });
+  expect(byKey.get("timeout")?.bounds).toEqual({ x: 58, y: 68, width: 24, height: 24 });
+  expect(byKey.get("normal")?.waypoints?.[0]).toEqual({ x: 140, y: 40 });
+  expect(byKey.get("expired")?.waypoints?.[0]).toEqual({ x: 82, y: 80 });
+  expect(session.undo()).toMatchObject({ status: "accepted" });
+  expect((await writeBpmn(session.snapshot().project)).xml).toBe(xml);
+});
+
 it.skipIf(!fixtures).each(paths)("saves each edit on %s and verifies the changed fields on reopen", async name => {
   const file = await readBpmn(readFileSync(join(fixtures!, name), "latin1").replace("encoding=\"ISO-8859-1\"", "encoding=\"UTF-8\""));
   const input = await createBpmnProject(file);
@@ -112,4 +144,11 @@ it.skipIf(!fixtures).each(paths)("saves each edit on %s and verifies the changed
   const shape = moved.diagrams[0]!.occurrences.find(o => o.key === taskKey)!;
   expect(shape.label).toEqual({ ...bounds, x: bounds.x + 10 });
   expect(shape.bounds).toEqual({ ...task.geometry, x: task.geometry.x + 10 });
+  expect(session.perform({ kind: "resize", id: task.id, edge: "se",
+    delta: { x: 30 * BPMN_FILE_SCALE, y: 20 * BPMN_FILE_SCALE }, fixedRatio: false }))
+    .toMatchObject({ status: "accepted" });
+  const resized = await readBpmn((await writeBpmn(session.snapshot().project)).xml);
+  const { bounds: resizedBounds } = resized.diagrams[0]!.occurrences.find(o => o.key === taskKey)!;
+  expect(resizedBounds?.width).toBeGreaterThan(shape.bounds!.width);
+  expect(resizedBounds?.height).toBeGreaterThan(shape.bounds!.height);
 });

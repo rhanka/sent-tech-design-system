@@ -174,7 +174,7 @@ export interface Surface {
   releasePointerCapture(id: number): void;
   style: { setProperty(key: string, value: string): void };
 }
-export interface PointerSample { clientX: number; clientY: number; pointerId: number; target?: unknown; pointerType?: string }
+export interface PointerSample { clientX: number; clientY: number; pointerId: number; target?: unknown; pointerType?: string; shiftKey?: boolean }
 export interface Target {
   closest(selector: string): { getAttribute(key: string): string | null } | null;
 }

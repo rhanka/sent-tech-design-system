@@ -94,7 +94,7 @@ export class ViewController {
   private binding: ViewBinding;
   private boundDigest: string;
   private viewport: EditorViewportState;
-  private visibleBoxes: ViewPlan["facts"]["boxes"] | undefined;
+  private visiblePlan: ViewPlan | undefined;
   private locale: string | undefined;
   private transient: readonly OccurrenceRef[] | undefined;
   private transientSummary: boolean | undefined;
@@ -243,7 +243,7 @@ export class ViewController {
         this.transient = this.transientSummary = undefined;
       }
       const receipt = this.journal.audit.at(-1)!.receipt;
-      this.visibleBoxes = undefined;
+      this.visiblePlan = undefined;
       this.cancelGesture();
       this.notify();
       return { status: "accepted", receipt: { ...receipt } };
@@ -288,9 +288,10 @@ export class ViewController {
 
   perform(action: ViewAction, previousNudge?: number): EditorDecision {
     return this.commit(permission(action), action, () => {
-      if (this.project.bpmnViews && !["route", "rename", "move", "move-label", "reconnect"].includes(action.kind)) refuse("unsupported");
+      if (this.project.bpmnViews && !["route", "rename", "move", "move-label", "reconnect", "resize"].includes(action.kind)) refuse("unsupported");
       const result = execute(this.project, this.viewId, this.input.pack, this.binding.actor, this.head.sequence + 1, action,
-        action.kind === "move" ? this.moving?.boxes ?? this.computedBoxes() : undefined);
+        action.kind === "move" ? this.moving?.boxes ?? this.computedBoxes() : undefined,
+        action.kind === "resize" ? this.visiblePlan ?? this.drawProject(this.project) : undefined);
       if (result.project.bpmnViews) {
         try {
           const written = writeBpmn({ ...result.project, bpmnViews: result.project.bpmnViews });
@@ -330,11 +331,11 @@ export class ViewController {
       undefined, false, true, true);
   }
 
-  updateDrawing(plan: ViewPlan) { this.visibleBoxes = plan.facts.boxes; }
+  updateDrawing(plan: ViewPlan) { this.visiblePlan = plan; }
 
   private computedBoxes() {
     if (this.project.bpmnViews || this.project.settings[this.viewId]!.layout === "architecture") return;
-    const visible = this.visibleBoxes ?? this.drawProject(this.project).facts.boxes;
+    const visible = (this.visiblePlan ?? this.drawProject(this.project)).facts.boxes;
     // Use the expanded plan only for descendants missing from the live drawing.
     const hidden = this.collapsed.length || this.summary ? this.drawProject(this.project, true).facts.boxes : [];
     return new Map([...hidden, ...visible].map(box => [box.id, box.rect]));

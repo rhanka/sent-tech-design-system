@@ -13,6 +13,7 @@ import { bendAction, centre, handleRadius, linkHandles, nearestHandle, visibleHa
 import { BPMN_FILE_SCALE } from "../views/io/bpmn-coverage.js";
 import { bpmnNameField } from "./packs/bpmn/gestures.js";
 import { LABEL, textWidth } from "../views/text.js";
+import { resizeEdges, resizeGeometry, type ResizeEdge } from "./resize.js";
 
 function targetOutline(card: Shape): Shape | undefined {
   const body = card.children?.find(part => part.tag === "svg");
@@ -67,6 +68,10 @@ export interface EditorSurface extends Surface {
   querySelector(selector: string): { getBoundingClientRect(): Bounds } | null;
   readonly ownerDocument: { readonly defaultView: { devicePixelRatio: number } | null };
   readonly parentElement: { querySelector(selector: string): { focus(options?: { preventScroll: boolean }): void } | null } | null;
+  addEventListener?(type: "keydown" | "keyup", listener: (event: { key: string }) => void): void;
+  addEventListener?(type: "focusout", listener: (event: { target: unknown }) => void): void;
+  removeEventListener?(type: "keydown" | "keyup", listener: (event: { key: string }) => void): void;
+  removeEventListener?(type: "focusout", listener: (event: { target: unknown }) => void): void;
 }
 interface Bridge {
   stage: EditorSurface;
@@ -152,7 +157,7 @@ const keyOf = (target: Target, name: string) => target.closest("[" + name + "]")
 const selector = (key: string, id: string) => '[' + key + '="' + id.replace(/["\\]/g, "\\$&") + '"]';
 type EndHandle = GestureHandle & { kind: "source" | "target" };
 const endpoint = (handle: GestureHandle): handle is EndHandle => handle.kind === "source" || handle.kind === "target";
-type HandleDrag = { handle: GestureHandle; pointer: number; start: Point; offset: Point; at?: Point };
+type HandleDrag = { handle: GestureHandle; pointer: number; start: Point; offset: Point; at?: Point; fixedRatio?: boolean };
 
 export class EditorTools {
   private snapshot: ViewSnapshot;
@@ -202,7 +207,7 @@ export class EditorTools {
     this.durable = this.snapshot = editor.snapshot();
     this.source = sourceForView(this.snapshot.project, this.viewId);
     this.viewport = viewport;
-    const stage = bridge.stage as EditorSurface & Partial<HTMLElement>;
+    const stage = bridge.stage;
     stage.addEventListener?.("keydown", this.interruptNudge);
     stage.addEventListener?.("keyup", this.releaseNudge);
     stage.addEventListener?.("focusout", this.blurNudge);
@@ -296,7 +301,7 @@ export class EditorTools {
   }
 
   dispose(reason: EditorExitReason) {
-    const stage = this.bridge.stage as EditorSurface & Partial<HTMLElement>;
+    const stage = this.bridge.stage;
     stage.removeEventListener?.("keydown", this.interruptNudge);
     stage.removeEventListener?.("keyup", this.releaseNudge);
     stage.removeEventListener?.("focusout", this.blurNudge);
@@ -578,9 +583,20 @@ export class EditorTools {
         edge.endpoints.some(e => e.role === "source") && edge.endpoints.some(e => e.role === "target"));
       return linkHandles(id, link, waypoints, this.editor.can("move"), binary && this.editor.can("connect"));
     }
-    if (!this.bpmn || !this.editor.can("move") || this.locked(id)) return [];
-    const bounds = this.nameBounds(id);
-    return bounds ? [{ id: id + ":name", occurrence: id, kind: "name", at: centre(bounds), bounds }] : [];
+    if (!this.editor.can("move") || this.locked(id)) return [];
+    const handles: GestureHandle[] = [];
+    const bounds = this.bpmn && this.nameBounds(id);
+    if (bounds) handles.push({ id: id + ":name", occurrence: id, kind: "name", at: centre(bounds), bounds });
+    const box = plan.facts.boxes.find(b => b.id === id);
+    if (box && !box.strip && !box.hung && (box.container || this.bpmn)) {
+      for (const [key, side] of Object.entries(resizeEdges)) {
+        const resizeEdge = key as ResizeEdge;
+        const { x, y, width, height } = box.rect;
+        handles.push({ id: id + ":resize:" + resizeEdge, occurrence: id, kind: "resize", resizeEdge,
+          at: { x: x + width * (1 + side.x) / 2, y: y + height * (1 + side.y) / 2 } });
+      }
+    }
+    return handles;
   }
 
   private locked(id: OccurrenceRef) {
@@ -597,7 +613,9 @@ export class EditorTools {
       height: Math.max(...lines.map(b => b.y + b.height)) - y };
   }
 
-  private actionFor(handle: GestureHandle, at: Point, remove = false, tolerance?: number): ViewAction {
+  private actionFor(handle: GestureHandle, at: Point, remove = false, tolerance?: number, fixedRatio = false): ViewAction {
+    if (handle.resizeEdge) return { kind: "resize", id: handle.occurrence, edge: handle.resizeEdge, fixedRatio,
+      delta: { x: at.x - handle.at.x, y: at.y - handle.at.y } };
     if (handle.kind === "name") {
       const bounds = handle.bounds!;
       const authored = this.view.relationOccurrences[handle.occurrence]?.labelBounds ??
@@ -628,28 +646,27 @@ export class EditorTools {
     this.cancelNudgeTimeout = this.nudging = undefined;
   }
 
-  private releaseNudge = (event: KeyboardEvent) => {
+  private releaseNudge = (event: { key: string }) => {
     if (!this.nudging || !directions.includes(event.key as Direction)) return;
     this.cancelNudgeTimeout?.();
-    const timer = setTimeout(() => this.endNudge(), 500);
-    this.cancelNudgeTimeout = () => clearTimeout(timer);
+    this.cancelNudgeTimeout = this.bridge.schedule?.(() => this.endNudge(), 500);
   };
 
-  private interruptNudge = (event: KeyboardEvent) => {
+  private interruptNudge = (event: { key: string }) => {
     if (!directions.includes(event.key as Direction)) this.endNudge();
   };
 
-  private blurNudge = (event: FocusEvent) => {
+  private blurNudge = (event: { target: unknown }) => {
     if (this.nudging && keyOf(event.target as Target, "data-handle") === this.nudging.id) this.endNudge();
   };
 
-  private nudgeHandle(gesture: GestureHandle, point: Point) {
+  private nudgeHandle(gesture: GestureHandle, point: Point, fixedRatio = false) {
     if (this.nudging?.id !== gesture.id) this.endNudge();
     this.cancelNudgeTimeout?.();
     this.cancelNudgeTimeout = undefined;
     const before = this.nudging?.id === gesture.id ? this.nudging.sequence : undefined;
     const next = gesture.kind === "segment" ? gesture.occurrence + ":bend:" + gesture.index : gesture.id;
-    const decision = this.editor.perform(this.actionFor(gesture, point), before);
+    const decision = this.editor.perform(this.actionFor(gesture, point, false, undefined, fixedRatio), before);
     this.gestureResult(decision, false);
     if (decision.status === "accepted") this.nudging = { id: next, sequence: decision.receipt.sequence };
     this.focus = selector("data-handle", next);
@@ -714,7 +731,7 @@ export class EditorTools {
     if (!directName && (card || outside || label || drawing && !handles.some(h => h.link?.id === drawing))) {
       // Another item underneath the invisible padding remains selectable.
       return nearestHandle(visible.filter(h => h.kind !== "name" &&
-        Math.hypot(screen(h.at).x - at.x, screen(h.at).y - at.y) <= handleRadius[h.kind]), at, screen);
+        Math.hypot(screen(h.at).x - at.x, screen(h.at).y - at.y) <= (h.resizeEdge ? 12 : handleRadius[h.kind])), at, screen);
     }
     const segments = handles.filter(h => h.kind === "segment");
     const candidates = drawing ? [...visible, ...segments.filter(h => !visible.includes(h))] : visible;
@@ -748,7 +765,7 @@ export class EditorTools {
     if (this.pointers.pinching) return true;
     this.clearFeedback();
     const world = worldPoint(this.viewport!, at);
-    const offset = handle.kind === "name" || handle.kind === "bend"
+    const offset = handle.kind === "name" || handle.kind === "bend" || handle.kind === "resize"
       ? { x: handle.at.x - world.x, y: handle.at.y - world.y } : { x: 0, y: 0 };
     this.handleDrag = { handle, pointer: e.pointerId, start: at, offset };
     return true;
@@ -763,6 +780,7 @@ export class EditorTools {
     if (!drag.at) this.bridge.stage.setPointerCapture(e.pointerId);
     const here = worldPoint(measure(this.bridge.stage, this.plan) ?? this.viewport, at);
     drag.at = { x: here.x + drag.offset.x, y: here.y + drag.offset.y };
+    drag.fixedRatio = e.shiftKey === true;
     if (endpoint(drag.handle)) this.reconnecting = drag.handle;
     this.bridge.refresh();
     return true;
@@ -792,7 +810,7 @@ export class EditorTools {
     if (endpoint(drag.handle)) this.finishEnd(drag.handle, this.drop(at), world);
     else {
       const point = { x: world.x + drag.offset.x, y: world.y + drag.offset.y };
-      this.commitHandle(this.actionFor(drag.handle, point, false, 7 / this.viewport.transform.zoom), undefined, false);
+      this.commitHandle(this.actionFor(drag.handle, point, false, 7 / this.viewport.transform.zoom, e.shiftKey), undefined, false);
     }
     this.bridge.refresh();
   }
@@ -875,7 +893,7 @@ export class EditorTools {
         const distance = 8 / (this.viewport?.transform.zoom ?? 1);
         const x = key === "ArrowLeft" ? -distance : key === "ArrowRight" ? distance : 0;
         const y = key === "ArrowUp" ? -distance : key === "ArrowDown" ? distance : 0;
-        this.nudgeHandle(gesture, { x: gesture.at.x + x, y: gesture.at.y + y });
+        this.nudgeHandle(gesture, { x: gesture.at.x + x, y: gesture.at.y + y }, mods.shiftKey);
         return true;
       }
       if (!key || key === " " || key === "Enter" || key === "Delete" || key === "Backspace") return true;
@@ -1129,6 +1147,12 @@ export class EditorTools {
       segment: this.t("Add bend", "Ajouter un coude"),
       bend: this.t("Move bend", "Déplacer le coude"),
       name: this.t("Move name", "Déplacer le nom"),
+      resize: this.t("Resize", "Redimensionner"),
+    };
+    const edges = {
+      nw: this.t("top left", "en haut à gauche"), n: this.t("top", "en haut"), ne: this.t("top right", "en haut à droite"),
+      e: this.t("right", "à droite"), se: this.t("bottom right", "en bas à droite"), s: this.t("bottom", "en bas"),
+      sw: this.t("bottom left", "en bas à gauche"), w: this.t("left", "à gauche"),
     };
     if (this.handleDrag?.at && endpoint(this.handleDrag.handle)) return grips;
     for (const handle of this.visibleHandles(plan)) {
@@ -1137,7 +1161,8 @@ export class EditorTools {
       if (point.x < 0 || point.y < 0 || point.x > v.width || point.y > v.height) continue;
       const x = Math.max(22, Math.min(v.width - 22, point.x));
       const y = Math.max(22, Math.min(v.height - 22, point.y));
-      grips.push({ id: handle.id, kind: handle.kind, name: names[handle.kind],
+      const name = names[handle.kind] + (handle.resizeEdge ? " · " + edges[handle.resizeEdge] : "");
+      grips.push({ id: handle.id, kind: handle.kind, name,
         left: x - 22 + v.scrollLeft, top: y - 22 + v.scrollTop, dx: point.x - x, dy: point.y - y });
     }
     return grips;
@@ -1194,6 +1219,14 @@ export class EditorTools {
         "aria-label": relation.label?.text ?? this.t("Link", "Lien"),
         "data-chosen-link": relation.originals.includes(this.selected ?? "") ? "true" : undefined } };
     });
+    if (drag?.at && drag.handle.resizeEdge) {
+      const box = plan.facts.boxes.find(box => box.id === drag.handle.occurrence);
+      if (box) {
+        const delta = { x: drag.at.x - drag.handle.at.x, y: drag.at.y - drag.handle.at.y };
+        const rect = resizeGeometry(box.rect, drag.handle.resizeEdge, delta, !!drag.fixedRatio, { width: 1, height: 1 });
+        children.push({ tag: "rect", attrs: { ...rect, "data-gesture-preview": "resize" } });
+      }
+    }
     if (end?.link) {
       const fixed = end.kind === "source" ? end.link.points.at(-1)! : end.link.points[0]!;
       const at = drag?.at ?? end.at;

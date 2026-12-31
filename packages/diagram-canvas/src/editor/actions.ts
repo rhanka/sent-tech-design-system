@@ -13,7 +13,9 @@ import type { Geometry } from "@sentropic/diagram-core";
 import { changeChoice, type ViewChoice } from "./view-choices.js";
 import { bpmnNameField } from "./packs/bpmn/gestures.js";
 import { BPMN_FILE_SCALE } from "../views/io/bpmn-coverage.js";
-import type { Card } from "../views/model.js";
+import type { Card, ViewPlan } from "../views/index.js";
+import { tightest, wrapText } from "../views/text.js";
+import { resizeEdges, resizeGeometry, type ResizeEdge } from "./resize.js";
 
 export type ViewAction = ViewChoice
   | { kind: "add"; type: string; name?: string; operator?: "and" | "or"; at: Point; parent?: OccurrenceRef }
@@ -24,11 +26,12 @@ export type ViewAction = ViewChoice
   | { kind: "move-label"; id: OccurrenceRef; bounds: Geometry }
   | { kind: "change-type"; id: OccurrenceRef; type: string }
   | { kind: "remove"; id: OccurrenceRef }
+  | { kind: "resize"; id: OccurrenceRef; edge: ResizeEdge; delta: Point; fixedRatio: boolean }
   | { kind: "move"; ids: readonly OccurrenceRef[]; delta: Point };
 
 export const permission = (a: ViewAction): EditorAction =>
   a.kind === "rename" ? "edit-label" : a.kind === "change-type" ? "retype" :
-    a.kind === "reconnect" ? "connect" : a.kind === "route" || a.kind === "move-label" ? "move" : a.kind;
+    a.kind === "reconnect" ? "connect" : a.kind === "route" || a.kind === "move-label" || a.kind === "resize" ? "move" : a.kind;
 
 export function context(p: EditorProjectV2, activeViewId: ViewRef): EditorPackContext {
   return { document: p.document, views: p.views, placements: p.placements, activeViewId,
@@ -147,7 +150,7 @@ function newId(p: EditorProjectV2, view: ViewDocument, sequence: number) {
 }
 
 export function execute(p: EditorProjectV2, viewId: ViewRef, pack: EditorPack, actor: string, sequence: number, a: ViewAction,
-  boxes?: ReadonlyMap<string, Geometry>) {
+  boxes?: ReadonlyMap<string, Geometry>, drawn?: ViewPlan) {
   const ctx = context(p, viewId), view = p.views[viewId]!, profile = p.profile;
   function semantic(commands: Command[], affected: string[], source = view) {
     const result = applyTransaction({ document: p.document, views: { ...p.views, [viewId]: source } },
@@ -321,6 +324,7 @@ export function execute(p: EditorProjectV2, viewId: ViewRef, pack: EditorPack, a
       return semantic([{ kind: "retype-entity", entity, type: a.type, attributes: option!.attributeMapping ?? {} }], [a.id, entity]);
     }
     case "remove": return remove(p, view, a.id);
+    case "resize": return resize(p, view, a, drawn);
     case "move": return move(p, view, a.ids, a.delta, boxes);
   }
 }
@@ -352,6 +356,106 @@ function retainArchitecture(p: EditorProjectV2, view: ViewDocument, moved: Reado
   return { ...p, settings: { ...p.settings, [viewId]: { ...state,
     inactive: { ...state.inactive, architecture: { ...snapshot, boxes } },
   } } };
+}
+
+function resize(p: EditorProjectV2, view: ViewDocument, a: Extract<ViewAction, { kind: "resize" }>,
+  drawn?: ViewPlan) {
+  const boxes = drawn?.facts.boxes ?? [];
+  const item = view.entityOccurrences[a.id];
+  const box = boxes.find(b => b.id === a.id);
+  if (!item || !box) refuse("missing");
+  const file = p.bpmnViews?.[view.viewId];
+  if ((!file && !box.container) || box.strip || box.hung) refuse("unsupported");
+  if (!Object.hasOwn(resizeEdges, a.edge) || !Number.isFinite(a.delta.x) || !Number.isFinite(a.delta.y)) refuse("geometry");
+  const entity = p.document.entities[item.entity]!;
+  const title = entity.attributes[bpmnNameField(entity.type)];
+  const name = title?.kind === "text" ? title.value : "";
+  const scale = file ? BPMN_FILE_SCALE : 1;
+  const base = box.rect;
+  const card = drawn?.root.children?.find(shape => shape.attrs["data-card"] === a.id);
+  const face = card?.children?.find(shape => shape.tag === "svg") ?? card;
+  const titleSizes = face?.children?.filter(shape => shape.attrs["data-slot"] === "title")
+    .map(shape => Number(shape.attrs["font-size"])) ?? [];
+  const font = Math.max(file ? Math.round(12 * scale) : 28, ...titleSizes);
+  const task = file && (box.type.endsWith("task") || box.type === "call" || box.type.includes("subprocess"));
+  const pad = file ? 14 * scale : 48;
+  const minWidth = Math.max(file ? 32 * scale : 120, box.headerSide === "left" || !box.container && !task && box.type !== "annotation"
+    ? 0 : Math.min(base.width, Math.max(tightest(name, "title", font), tightest(name, "body", font)) + pad));
+  const lines = task ? wrapText(name, "body", font, minWidth - pad).length : 1;
+  const minHeight = Math.max(file ? 24 * scale : 72, task ? lines * (font + 5) + 32
+    : box.headerSide === "left" ? tightest(name, "title", 28, 2) + 92 : 0);
+  const children = boxes.filter(b => b.parents.includes(a.id) && !b.hung).map(b => b.rect);
+  const contents = children.length ? {
+    x: Math.min(...children.map(b => b.x)),
+    y: Math.min(...children.map(b => b.y)),
+    width: Math.max(...children.map(b => b.x + b.width)) - Math.min(...children.map(b => b.x)),
+    height: Math.max(...children.map(b => b.y + b.height)) - Math.min(...children.map(b => b.y)),
+  } : undefined;
+  // Keep the authored inset where a child's edge already reaches the frame.
+  const margin = file ? 0 : 24;
+  if (contents) {
+    contents.width += Math.min(margin, Math.max(0, base.x + base.width - contents.x - contents.width));
+    contents.height += Math.min(margin, Math.max(0, base.y + base.height - contents.y - contents.height));
+  }
+  const constrained = resizeGeometry(base, a.edge, a.delta, a.fixedRatio || box.outline === "ellipse",
+    { width: minWidth, height: minHeight }, contents);
+  if (editorDigest(constrained) === editorDigest(base)) refuse("unchanged");
+  const original = item.geometry;
+  const retained = p.settings[view.viewId]!.layout === "architecture";
+  const geometry = file || retained ? {
+    x: original.x + (constrained.x - base.x) / scale, y: original.y + (constrained.y - base.y) / scale,
+    width: file ? constrained.width / scale : original.width + constrained.width - base.width,
+    height: file ? constrained.height / scale : original.height + constrained.height - base.height,
+  } : constrained;
+  if (geometry.width <= 0 || geometry.height <= 0 ||
+      Object.values(geometry).some(value => !Number.isFinite(value) || Math.abs(value) > EDITOR_GEOMETRY_LIMIT))
+    refuse("geometry");
+  const entityOccurrences = { ...view.entityOccurrences, [a.id]: { ...item, geometry } };
+  const relationOccurrences = { ...view.relationOccurrences };
+  const affected = new Set<string>([a.id]);
+  if (file) {
+    const byKey = new Map(file.placements), key = file.placements.find(([, id]) => id === a.id)?.[0];
+    const attachedEntities = new Set(Object.values(p.document.relations)
+      .filter(relation => relation.type === "BorderAttachment" && relation.endpoints.some(end => end.role === "activity" && end.target === item.entity))
+      .flatMap(relation => relation.endpoints.filter(end => end.role === "event").map(end => end.target)));
+    const follow = (at: Point) => ({
+      x: geometry.x + (at.x - original.x) * geometry.width / original.width,
+      y: geometry.y + (at.y - original.y) * geometry.height / original.height,
+    });
+    const transforms = new Map<OccurrenceRef, (at: Point) => Point>([[a.id, follow]]);
+    for (const card of file.graph.cards) {
+      const id = byKey.get(card.id);
+      const attached = id && entityOccurrences[id];
+      if (!(key && card.attach === key) && !(attached && attachedEntities.has(attached.entity))) continue;
+      if (!attached || !id) refuse("bpmn-move-child");
+      const bounds = attached.geometry, centre = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+      const moved = follow(centre);
+      const translate = (at: Point) => ({ x: at.x + moved.x - centre.x, y: at.y + moved.y - centre.y });
+      transforms.set(id, translate);
+      entityOccurrences[id] = { ...attached, geometry: { ...bounds, ...translate(bounds) },
+        ...(attached.labelBounds && { labelBounds: { ...attached.labelBounds, ...translate(attached.labelBounds) } }) };
+      affected.add(id);
+    }
+    for (const edge of Object.values(relationOccurrences)) {
+      const from = edge.endpoints.find(end => end.role === "source");
+      const to = edge.endpoints.find(end => end.role === "target");
+      const start = from && transforms.get(from.occurrence), end = to && transforms.get(to.occurrence);
+      if (!edge.waypoints || !start && !end) continue;
+      relationOccurrences[edge.id] = { ...edge, waypoints: edge.waypoints.map((point, i, all) =>
+        i === 0 && start ? start(point) : i === all.length - 1 && end ? end(point) : point) };
+      affected.add(edge.id);
+    }
+  }
+  const id = view.viewId, placement = p.placements[id] ??
+    (!file && !retained ? createPlacement({ viewId: id, documentId: p.document.documentId }) : undefined);
+  const lock = placement?.locks[a.id] ?? (!file && !retained ? { occurrence: a.id } : undefined);
+  const project = advance({ ...retainArchitecture(p, view, new Set([a.id])),
+    views: { ...p.views, [id]: { ...view, entityOccurrences, relationOccurrences } },
+    ...(lock && { placements: { ...p.placements, [id]: { ...placement!, locks: { ...placement!.locks,
+      [a.id]: { ...lock, x: geometry.x, y: geometry.y, w: geometry.width, h: geometry.height },
+    } } } }),
+  }, id);
+  return { project: markManual(project, id, [a.id]), affected: [...affected] };
 }
 
 /** Remove a drawing and its dependent drawings only. No cascading semantic deletion. */
