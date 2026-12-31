@@ -2509,6 +2509,7 @@ export function validateView(
         "relation",
         "endpoints",
         "label",
+        "labelBounds",
         "waypoints",
         "strokeWeight",
         "strokeStyle",
