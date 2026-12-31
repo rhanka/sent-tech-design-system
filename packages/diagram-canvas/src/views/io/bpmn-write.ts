@@ -151,7 +151,7 @@ function positionEdits(file: BpmnFile, baseline: BpmnProject, project: BpmnProje
     }
     for (const discarded of waypoints.slice(after.length)) {
       const tag = openingTag(file.xml, discarded);
-      if ([...tag.values.keys()].some(name => name !== "x" && name !== "y") ||
+      if ([...tag.values.keys()].some(name => name !== "x" && name !== "y" && name !== "xmlns" && !name.startsWith("xmlns:")) ||
           !tag.selfClosing && !/^\s*<\//u.test(file.xml.slice(tag.after, discarded.end))) refuse(path);
       edits.push({ start: discarded.start, end: discarded.end, text: "", item: path, changesElements: true });
     }

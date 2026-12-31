@@ -195,3 +195,15 @@ it.skipIf(!kit)("moves one shape in each MIWG diagram and changes only its coord
   expect(links).toBeGreaterThan(0);
   console.info(moved + " moved MIWG shapes, " + links + " adjusted authored links");
 }, 500_000);
+
+it("removes a bend with its own namespace declaration", async () => {
+  const bend = '<d:waypoint xmlns:d="http://www.omg.org/spec/DD/20100524/DI" x="130" y="50"/>';
+  const original = source.replace("<BPMNLabel><Bounds x=\"102\"", bend + "<BPMNLabel><Bounds x=\"102\"");
+  const project = await imported(original);
+  const view = Object.values(project.views)[0]!;
+  const flow = Object.values(view.relationOccurrences)[0]!;
+  const edited = withView(project, { ...view, relationOccurrences: {
+    ...view.relationOccurrences, [flow.id]: { ...flow, waypoints: flow.waypoints!.slice(0, 2) },
+  } });
+  expect((await writeBpmn(edited)).xml).toBe(source);
+});
