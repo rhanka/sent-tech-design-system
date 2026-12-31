@@ -528,7 +528,10 @@ async function resizeSelection(page, width, shot, notation) {
   for (const shape of shapes) {
     await shape.press("Enter");
     assert.equal(await grips.count(), 0, "a component-sized card has no resize handles");
-    if (notation === "atlas") await shot("card-selected");
+    if (notation === "atlas") {
+      await page.locator(":focus").evaluate(el => el.blur());
+      await shot("card-selected");
+    }
   }
   const item = notation === "bpmn"
     ? stageCards.filter({ has: page.locator('[data-slot="title"]') }).first()
@@ -537,6 +540,9 @@ async function resizeSelection(page, width, shot, notation) {
   await item.press("Enter");
   await idle(page);
   assert.equal(await grips.count(), 8, "an editable shape or open frame has eight handles");
+  assert.equal(await item.evaluate(el => getComputedStyle(el).outlineStyle), "none",
+    "the resize dots mark the painted frame without a second outline");
+  await page.locator(":focus").evaluate(el => el.blur());
   await shot("resize-selected");
   const before = await view();
   const painted = () => item.evaluate(el => {

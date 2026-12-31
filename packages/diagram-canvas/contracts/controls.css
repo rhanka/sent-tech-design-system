@@ -40,6 +40,7 @@
   pointer-events: none;
   outline: none;
 }
+.st-diagramView-stage:has([data-kind="resize"]) [data-card][aria-current="true"] { outline: none }
 .st-diagramView-stage:has([data-chosen-link="true"], [data-name-card], [data-kind="resize"]) { touch-action: none }
 .st-diagramView-handle:is([data-kind="bend"], [data-kind="segment"], [data-kind="source"], [data-kind="target"], [data-kind="resize"])::before {
   content: "";

@@ -798,7 +798,13 @@ export class EditorTools {
     const directName = visible.find(h => h.kind === "name" &&
       (h.link ? h.link.id === label : h.occurrence === outside ||
         h.occurrence === card && target.closest('[data-slot="title"]')));
-    if (target.closest("[data-toggle], [data-call], button, [data-inline-name]")) return;
+    if (target.closest("[data-toggle]")) {
+      // The toggle's expanded touch area can cover a frame corner. The dot
+      // itself starts a resize while the rest of that area still folds.
+      return nearestHandle(visible.filter(h => h.resizeEdge &&
+        Math.hypot(screen(h.at).x - at.x, screen(h.at).y - at.y) <= handleRadius.resize), at, screen);
+    }
+    if (target.closest("[data-call], button, [data-inline-name]")) return;
     if (!directName && (card || outside || label || drawing && !handles.some(h => h.link?.id === drawing))) {
       // Another item underneath the invisible padding remains selectable.
       return nearestHandle(visible.filter(h => h.kind !== "name" &&
