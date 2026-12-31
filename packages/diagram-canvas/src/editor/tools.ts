@@ -34,6 +34,7 @@ interface NameTextTarget {
 interface InlineNameField {
   className: string;
   dataset: Record<string, string>;
+  defaultValue: string;
   value: string;
   scrollHeight: number;
   style: Record<string, string>;
@@ -253,7 +254,7 @@ export class EditorTools {
       if (changed && this.bridge.isCurrent()) {
         this.pointers.reset();
         this.resetHandles();
-        this.closeName(false);
+        this.closeName(true);
         this.select(this.selected);
         this.snapshot = this.editor.snapshot();
         this.bridge.refresh();
@@ -296,6 +297,7 @@ export class EditorTools {
 
   done() {
     if (this.saving) return;
+    this.closeName(true);
     if (!this.dirty) return this.dispose("user");
     // Keep the current form intact until the user chooses how to leave.
     this.pointers.reset();
@@ -323,7 +325,9 @@ export class EditorTools {
     return { name, type, search, parent, operator };
   }
 
-  private get dirty() { return this.snapshot.dirty || !!this.pendingAdd || this.edits.size > 0; }
+  private get pendingName() { return !!this.nameField && this.nameField.value !== this.nameField.defaultValue; }
+
+  private get dirty() { return this.snapshot.dirty || this.pendingName || !!this.pendingAdd || this.edits.size > 0; }
 
   private setEdit(id: OccurrenceRef, field: keyof CardFields, value?: string) {
     const edit = this.edits.get(id) ?? {};
@@ -472,6 +476,7 @@ export class EditorTools {
   private async save() {
     if (this.saving) return;
     const close = this.confirming;
+    this.closeName(true);
     const refused = this.applyPendingEdits();
     if (refused) return this.result(refused);
     const add = close ? this.pendingAdd : undefined;
@@ -940,7 +945,7 @@ export class EditorTools {
     field.className = "st-diagramView-inlineName";
     field.dataset.inlineName = "";
     field.setAttribute("aria-label", this.t("Name", "Nom"));
-    field.value = original;
+    field.defaultValue = original;
     field.style.fontFamily = style.fontFamily;
     field.style.fontSize = font + "px";
     field.style.fontWeight = style.fontWeight;
@@ -951,14 +956,20 @@ export class EditorTools {
     if (background && parseFloat(background.rx) > 0) field.style.borderRadius = parseFloat(background.rx) * zoom + rim + "px";
     if (rotate) field.dataset.vertical = "";
     if (anchor === "start" || anchor === "end") field.style.textAlign = anchor;
-    field.oninput = position;
+    let pending = false;
+    field.oninput = () => {
+      position();
+      if (pending === this.pendingName) return;
+      pending = this.pendingName;
+      this.bridge.refresh();
+    };
     field.onkeydown = event => {
       event.stopPropagation();
       if (event.isComposing || event.key !== "Escape" && (event.key !== "Enter" || event.shiftKey)) return;
       event.preventDefault();
-      this.closeName(event.key === "Enter", id, original, focus ?? (link ? selector("data-link", link) : this.cardFocus(id)));
+      this.closeName(event.key === "Enter", focus ?? (link ? selector("data-link", link) : this.cardFocus(id)));
     };
-    field.onblur = () => this.closeName(true, id, original);
+    field.onblur = () => this.closeName(true);
     this.nameField = field;
     this.editingName = id;
     stage.append(field);
@@ -969,14 +980,16 @@ export class EditorTools {
     return true;
   }
 
-  private closeName(commit: boolean, id?: OccurrenceRef, original?: string, restoreFocus?: string) {
+  private closeName(commit: boolean, restoreFocus?: string) {
     const field = this.nameField;
     if (!field) return;
+    const id = this.editingName;
+    const changed = this.pendingName;
     this.nameField = undefined;
     this.editingName = undefined;
     field.oninput = field.onkeydown = field.onblur = null;
     field.remove();
-    if (commit && id && field.value !== original) {
+    if (commit && id && changed) {
       this.result(this.applyEdit({ kind: "rename", id, name: field.value }), !!restoreFocus);
       this.focus = restoreFocus;
     } else if (restoreFocus) {
@@ -1236,7 +1249,7 @@ export class EditorTools {
     const dirty = this.dirty;
     const save = button("save", confirm && this.pendingAdd
       ? t("Create & save", "Créer et sauver") : t("Save", "Enregistrer"), () => void this.save(),
-      !confirm && !this.snapshot.dirty && !this.edits.size, "primary");
+      !confirm && !this.snapshot.dirty && !this.pendingName && !this.edits.size, "primary");
     const disclosure = {
       ...button(this.folded ? "expand" : "collapse",
         this.folded ? t("Show fields", "Voir les champs") : t("Hide fields", "Masquer champs"),

@@ -388,6 +388,53 @@ async function twoFingersOnLink(page) {
   assert.deepEqual(await snapshot(), before, "the original link gesture leaves no edit");
 }
 
+async function inlineNameBeforeLeaving(page) {
+  const link = page.locator(`${stage} [data-link][tabindex]`).first();
+  const name = page.locator(`${stage} textarea`);
+  const handle = page.locator('[data-handle][data-kind="name"]');
+  const snapshot = () => page.evaluate(() => editorTest.state.controller.snapshot());
+  const open = async value => {
+    if (!await handle.count()) await link.press("Enter");
+    await handle.press("F2");
+    await name.fill(value);
+    assert(await name.evaluate(el => el === document.activeElement));
+  };
+  const before = await snapshot();
+  await open("Saved directly");
+  assert(await page.locator(action("save")).isEnabled(), "Save is available with uncommitted inline text");
+  await page.locator(action("save")).evaluate(button => button.click());
+  await page.waitForFunction(() => editorTest.state.writes === 1, undefined, { timeout: 1800 });
+  const saved = await snapshot();
+  assert.equal(saved.sequence, before.sequence + 1);
+  assert.match(await page.evaluate(() => editorTest.journal()), /Saved directly/);
+  await page.press(stage, "Control+z");
+  assert.deepEqual((await snapshot()).project, before.project);
+  await page.press(stage, "Control+Shift+z");
+  assert.deepEqual((await snapshot()).project, saved.project);
+
+  await open("Kept in the dialog");
+  const beforeDialog = await snapshot();
+  await page.locator(edit).evaluate(button => button.click());
+  await page.locator(action("cancel")).waitFor({ timeout: 1800 });
+  assert.equal((await snapshot()).sequence, beforeDialog.sequence + 1);
+  await page.locator(action("cancel")).click();
+  assert.match(await link.getAttribute("aria-label"), /Kept in the dialog/);
+
+  await open("Kept after refresh");
+  const beforeRefresh = await snapshot();
+  await page.evaluate(async () => {
+    const { editing } = editorTest.props;
+    await editorTest.change({ editing: { ...editing, binding: {
+      ...editing.binding, allowedActions: [...editing.binding.allowedActions].reverse(),
+    } } });
+  });
+  if (await name.count()) await page.focus(edit);
+  assert.equal((await snapshot()).sequence, beforeRefresh.sequence + 1);
+  assert.match(await link.getAttribute("aria-label"), /Kept after refresh/);
+  await page.press(stage, "Control+z");
+  assert.deepEqual((await snapshot()).project, beforeRefresh.project);
+}
+
 async function captureLinkShapes(page, base, width, shot, notation) {
   const open = async suffix => {
     await page.goto(base.replace("-en.html", suffix + "-en.html"));
@@ -541,8 +588,11 @@ export async function editorGestureParity(hosts, out, widths = [1440, 390]) {
                 await page.screenshot({ path: resolve(captures, [notation, width, theme, step].join("-") + ".png"),
                   animations: "disabled", fullPage: true });
             };
-            const frames = process.env.EDITOR_GESTURE_CASE === "two-fingers"
-              ? (await twoFingersOnLink(page), []) : await linkGestures(page, shot, width, lang, notation);
+            const review = { "two-fingers": twoFingersOnLink, "inline-name": inlineNameBeforeLeaving };
+            const check = review[process.env.EDITOR_GESTURE_CASE];
+            let frames = [];
+            if (check) await check(page);
+            else frames = await linkGestures(page, shot, width, lang, notation);
             if (reference) assert.deepEqual(frames, reference, [host, notation, lang, theme, width].join(" "));
             else reference = frames;
             if (takeCaptures) await captureLinkShapes(page, address, width, shot, notation);
