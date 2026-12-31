@@ -12,7 +12,10 @@ const stage = ref<HTMLDivElement>();
 const revision = ref(0);
 const host = new DiagramViewHost(() => revision.value++);
 const Tools = shallowRef<typeof import("./Tools.vue").default>();
-const edit = () => host.edit(stage.value!, async () => { Tools.value = (await import("./Tools.vue")).default; });
+const edit = () => host.edit(stage.value!, async () => { Tools.value = (await import("./Tools.vue")).default; }, (callback, delay) => {
+  const timer = setTimeout(callback, delay);
+  return () => clearTimeout(timer);
+});
 const frame = computed(() => {
   void revision.value;
   return host.render(props);
@@ -69,9 +72,14 @@ onBeforeUnmount(() => { observer.disconnect(); host.dispose(); });
       </svg>
       <button v-for="handle in frame.panel?.handles" :key="handle.id" type="button" class="st-diagramView-handle"
         :aria-label="handle.name" :title="handle.name" :data-handle="handle.id" :data-kind="handle.kind"
-        :style="{ left: handle.left + 'px', top: handle.top + 'px' }">
+        :style="{ left: handle.left + 'px', top: handle.top + 'px',
+          '--st-link-handle-x': handle.dx ? handle.dx + 'px' : undefined,
+          '--st-link-handle-y': handle.dy ? handle.dy + 'px' : undefined }">
         <Icon v-if="handle.kind === 'handle'" name="move" />
       </button>
+      <div v-if="frame.panel" class="st-diagramView-reconnectNotice" role="alert"
+        :style="{ left: frame.panel.reconnectNotice && frame.panel.reconnectNotice.left + 'px',
+          top: frame.panel.reconnectNotice && frame.panel.reconnectNotice.top + 'px' }">{{ frame.panel.reconnectNotice?.message }}</div>
     </div>
     <div v-if="frame.plan?.legend?.typeKey" class="st-diagramView-legend">
       <DrawingNode :shape="frame.plan.legend.root" />

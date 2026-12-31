@@ -34,11 +34,11 @@
     "lifecycle": "@1 exact-pin-only, no latest, no fallback, no reverse migration"
   },
   "dsRevision": {
-    "note": "Current implementation file hashes through Diagram Core 0.24.0, including relation occurrence labels and their validation.",
+    "note": "Current implementation file hashes through Diagram Core 0.24.0, including relation occurrence labels, BPMN drawing facts and relation reference validation.",
     "files": {
-      "packages/diagram-core/src/view.ts": "04f6af5a7ef1c3920ed455a2b4903703ec2fe64abe53444600aa3c9cc227b58d",
+      "packages/diagram-core/src/view.ts": "c8ae40d551257373380676e398966ecb825b9b0805617a74d5079e744f6af64f",
       "packages/diagram-core/src/fold.ts": "1f457d090dbbe8fdec5b2c808089595f4adc6b874cb1ad6b39aecef758016f3a",
-      "packages/diagram-core/src/validate.ts": "84943dff66ade0459582c80b48f89fa17a17eea70558668fc5f756426dd4f436"
+      "packages/diagram-core/src/validate.ts": "3370e49796e8e7032558867b26667f031e2754eac57d49d219a13a5e3b98f54e"
     }
   },
   "presentation": {

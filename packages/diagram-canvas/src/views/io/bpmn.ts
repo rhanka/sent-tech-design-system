@@ -3,7 +3,8 @@
 import type { Card, Graph, Link, Rect, Vec } from "../model.js";
 import { banded, type FilePositions } from "../layouts/imported.js";
 import { readElements, type XmlNode } from "./xml.js";
-import { inventory, attr, kids, vocabulary, type BpmnDiagram, type BpmnElement, type BpmnDiagnostic } from "./bpmn-coverage.js";
+import { bpmnDiagnostic, inventory, attr, kids, vocabulary, drawingReference, isBpmnModelElement,
+  type BpmnDiagram, type BpmnElement, type BpmnDiagnostic } from "./bpmn-coverage.js";
 import { K } from "../notations/bpmn.js";
 import { checkLimit, validate } from "../limits.js";
 
@@ -29,7 +30,13 @@ export interface DataAssociation {
   readonly target: string | undefined;
 }
 
-export interface BpmnFile {
+export interface BpmnDrawing {
+  readonly graph: Graph;
+  readonly positions: FilePositions;
+  readonly closed: readonly string[];
+}
+
+export interface BpmnFile extends BpmnDrawing {
   readonly profile: "bpmn@2";
   readonly xml: string;
   readonly elements: readonly BpmnElement[];
@@ -37,27 +44,58 @@ export interface BpmnFile {
   readonly diagrams: readonly BpmnDiagram[];
   readonly diagramIndex: number;
   readonly diagnostics: readonly BpmnDiagnostic[];
-  /** The graph is the projection of the selected diagram only. */
-  readonly graph: Graph;
-  readonly positions: FilePositions;
-  readonly closed: readonly string[];
 }
 
 export function readBpmn(xml: string, diagramIndex = 0): BpmnFile {
+  return projectDiagram(xml, scanBpmn(xml), diagramIndex, true);
+}
+
+/** The selected drawing is already loaded. Parse once if more planes are needed. */
+export function bpmnDrawingReader(file: BpmnFile): (index: number) => BpmnDrawing {
+  let parsed: ReturnType<typeof scanBpmn> | undefined;
+  return index => index === file.diagramIndex ? file : projectDiagram(file.xml, parsed ??= scanBpmn(file.xml), index, false);
+}
+
+function scanBpmn(xml: string) {
   const nodes = readElements(xml);
-  const { all, elements, diagrams, diagnostics, report } = inventory(nodes);
-  const diagram = diagrams[diagramIndex];
-  if (!Number.isInteger(diagramIndex) || !diagram) throw new RangeError("Unknown BPMN diagram");
+  const data = inventory(nodes);
+  const root = nodes[0];
+  const targetNamespace = root?.attributes.get("targetNamespace");
+  const reference = (node: XmlNode, field: string) => drawingReference(attr(node, field), node, targetNamespace);
   // Optional XML ids are never written back. Give anonymous projected
   // objects distinct, local keys without colliding with an authored id.
-  const ids = new Set(all.map(el => el.id));
-  for (const el of all) {
+  const ids = new Set(nodes.map(el => el.id));
+  for (const el of data.all) {
     if (el.id || !(Object.hasOwn(TYPE, el.localName) ||
         ["sequenceFlow", "messageFlow", "association", "dataInputAssociation", "dataOutputAssociation"].includes(el.localName))) continue;
     let key = "_anon_" + el.index;
     while (ids.has(key)) key += "_";
-    report(el, "projection");
+    data.report(el, "projection");
     el.id = key;
+  }
+  const byId = new Map(nodes.filter(node => node.id).map(node => [node.id, node]));
+  let diagrams = data.diagrams;
+  if (diagrams.length === 1 && diagrams[0]!.planeElement === undefined && !diagrams[0]!.occurrences.length) {
+    const roots = (root?.children ?? []).filter(node => isBpmnModelElement(data.elements[node.index]!));
+    const pooled = new Set(roots.filter(node => node.localName === "collaboration")
+      .flatMap(node => kids(node, "participant").map(participant => reference(participant, "processRef"))));
+    const subjects = roots.filter(node => node.localName === "collaboration" ||
+      node.localName === "process" && (!node.id || !pooled.has(node.id)));
+    if (subjects.length) diagrams = subjects.map(subject => ({
+      diagram: "", plane: "", name: attr(subject, "name") || subject.id, subject: subject.id || undefined,
+      subjectElement: subject.index, occurrences: [],
+    }));
+  }
+  return { ...data, diagrams, nodes, byId, reference, targetNamespace };
+}
+
+function projectDiagram(xml: string, parsed: ReturnType<typeof scanBpmn>, diagramIndex: number, detailed: boolean): BpmnFile {
+  const { all, elements, diagrams, nodes, byId, reference, targetNamespace } = parsed;
+  const diagram = diagrams[diagramIndex];
+  if (!Number.isInteger(diagramIndex) || !diagram) throw new RangeError("Unknown BPMN diagram");
+  const diagnostics = detailed ? [...parsed.diagnostics] : [];
+  function report(node: XmlNode, code: BpmnDiagnostic["code"], attributes?: string[]) {
+    if (detailed) diagnostics.push(bpmnDiagnostic(node, code, attributes));
   }
   const colour = (el: XmlNode, local: string) => {
     const value = [...el.attributes].find(([key]) => key.endsWith(":" + local))?.[1].trim();
@@ -83,7 +121,7 @@ export function readBpmn(xml: string, diagramIndex = 0): BpmnFile {
       continue;
     }
     if (occurrence.bounds) boxes.set(id, scale(occurrence.bounds));
-    if (attr(shape, "isExpanded") === "false") closed.push(id);
+    if (occurrence.expanded === false) closed.push(id);
     const fill = colour(shape, "fill") ?? colour(shape, "background-color");
     const stroke = colour(shape, "stroke") ?? colour(shape, "border-color");
     const label = kids(shape, "BPMNLabel")[0];
@@ -92,27 +130,35 @@ export function readBpmn(xml: string, diagramIndex = 0): BpmnFile {
   }
   // Never import another plane's placements. Internal IO parameters have
   // no independent glyph unless the file provides one.
-  const subject = diagram.subject && all.find(el => el.id === diagram.subject);
-  const members = new Set<string>();
+  const subject = diagram.subjectElement === undefined ? diagram.subject && byId.get(diagram.subject) : nodes[diagram.subjectElement];
+  const members = new Set<XmlNode>();
   if (subject && subject.localName === "collaboration") {
-    members.add(subject.id);
+    members.add(subject);
     for (const pool of kids(subject, "participant")) {
-      const processId = attr(pool, "processRef");
-      if (processId) members.add(processId);
+      const processId = reference(pool, "processRef");
+      const processNode = processId && byId.get(processId);
+      if (processNode) members.add(processNode);
     }
-  } else if (subject && subject.localName === "process") members.add(subject.id);
+  } else if (subject && ["process", "subProcess", "transaction", "adHocSubProcess"].includes(subject.localName)) members.add(subject);
+  const elsewhere = new Set(diagrams.flatMap(other => other === diagram ? [] : other.occurrences.map(item => item.semantic)));
+  const splitSubject = diagram.planeElement !== undefined && diagrams.some(other => other !== diagram && other.subject === diagram.subject);
   function onPlane(el: XmlNode) {
     if (selected.has(el.id)) return true;
-    if (diagrams.length > 1 && selected.size) return false;
+    if (splitSubject || elsewhere.has(el.id)) return false;
     if (selected.size && ["dataInput", "dataOutput", "dataInputAssociation", "dataOutputAssociation"].includes(el.localName)) return false;
     if (!members.size) return diagrams.length === 1;
-    for (let at: XmlNode | undefined = el; at; at = at.parent) if (members.has(at.id)) return true;
+    for (let at: XmlNode | undefined = el; at; at = at.parent) if (members.has(at)) return true;
     return false;
   }
   const visible = all.filter(onPlane);
   const pools = visible.filter(el => el.localName === "participant"), lanes = visible.filter(el => el.localName === "lane");
-  const inLane = new Map<string, string>(lanes.flatMap((lane) => kids(lane, "flowNodeRef").map((ref) => [ref.textContent!.trim(), lane.id] as const)));
-  const poolOf = (key: string) => pools.find((pool) => attr(pool, "processRef") === key)?.id;
+  const inLane = new Map(lanes.flatMap(lane => kids(lane, "flowNodeRef").map(ref =>
+    [drawingReference(ref.textContent, ref, targetNamespace), lane.id] as const)));
+  const poolByProcess = new Map<string, string>();
+  for (const pool of pools) {
+    const processId = reference(pool, "processRef");
+    if (processId && !poolByProcess.has(processId)) poolByProcess.set(processId, pool.id);
+  }
   const values = new Map(all.filter((el) => el.localName === "categoryValue").map((el) => [el.id, attr(el, "value")]));
   const cards: Card[] = [], links: Link[] = [];
   const ownerProcess = (el: XmlNode): XmlNode => { let at = el; while (at.parent && at.localName !== "process") at = at.parent; return at; };
@@ -125,7 +171,7 @@ export function readBpmn(xml: string, diagramIndex = 0): BpmnFile {
     const text = base === "annotation" ? kids(el, "text")[0]?.textContent ?? "" : base === "group" ? values.get(attr(el, "categoryValueRef") ?? "") ?? "" : attr(el, "name") ?? "";
     const type = base === "annotation" && text.startsWith(PREFIX.document) ? "document" : base === "annotation" && text.startsWith(PREFIX.component) ? "component" : base === "subprocess" && attr(el, "triggeredByEvent") === "true" ? "event-subprocess" : base;
     const trigger = [...el.children].map((child) => Object.hasOwn(TRIGGER, child.localName) && vocabulary(child) && TRIGGER[child.localName]).find(Boolean);
-    const pool = poolOf(ownerProcess(el).id);
+    const pool = poolByProcess.get(ownerProcess(el).id);
     const parent = base === "pool" ? undefined : base === "lane" ? (step.parent?.localName === "lane" ? step.parent.id : pool) : inside ?? inLane.get(id) ?? (box ? within(pool, box) : pool);
     const called = attr(el, "calledElement");
     const calledElement = called && localId.test(called) ? called : id;
@@ -133,7 +179,7 @@ export function readBpmn(xml: string, diagramIndex = 0): BpmnFile {
     if (type !== base || el.localName === "adHocSubProcess" || (called && called !== calledElement)) report(el, "projection");
     const pins: Record<string, unknown> = {
       ...(base === "call" && { calledElement }),
-      ...(base === "event-boundary" && { boundary: attr(el, "attachedToRef") }),
+      ...(base === "event-boundary" && { boundary: reference(el, "attachedToRef") }),
       ...(box && base !== "pool" && base !== "lane" ? { fileSize: { width: box.width, height: box.height } } : {}),
       ...(trigger ? { trigger } : {}),
       ...(attr(el, "cancelActivity") === "false" || attr(el, "isInterrupting") === "false" ? { interrupting: false } : {}),
@@ -143,6 +189,33 @@ export function readBpmn(xml: string, diagramIndex = 0): BpmnFile {
     cards.push({ id, type, title: base !== "annotation" ? text : text.replace(/^\[(Reference|Component)\]\s*/, ""), ...(parent ? { parent } : {}), ...(container && base !== "group" ? { container: true } : {}), pins });
   }
   const known = new Map(cards.map((card) => [card.id, card]));
+  function lockedCard(key: string, title: string, lockReason: NonNullable<Card["lockReason"]>) {
+    const box = boxes.get(key);
+    const card: Card = { id: key, type: "task", title, lockReason,
+      ...(box && { pins: { fileSize: { width: box.width, height: box.height } } }),
+    };
+    known.set(key, card);
+    cards.push(card);
+  }
+  for (const occurrence of diagram.occurrences) {
+    const shape = nodes[occurrence.element]!;
+    if (shape.localName !== "BPMNShape" || known.has(occurrence.key) ||
+        !(occurrence.semantic || shape.id)) continue;
+    const subject = occurrence.semantic ? byId.get(occurrence.semantic) : undefined;
+    const box = boxes.get(occurrence.key);
+    const repeat = occurrence.semantic && known.get(occurrence.semantic);
+    if (repeat) {
+      const { fileSize: _, ...pins } = repeat.pins ?? {};
+      const card: Card = { ...repeat, id: occurrence.key, pins: {
+        ...pins, ...(box && !["pool", "lane"].includes(repeat.type) && { fileSize: { width: box.width, height: box.height } }),
+      } };
+      known.set(card.id, card);
+      cards.push(card);
+    } else {
+      lockedCard(occurrence.key, (subject && attr(subject, "name")) || subject?.localName || occurrence.key,
+        subject ? "unsupported" : occurrence.semantic ? "unresolved" : "drawing-only");
+    }
+  }
   const add = (el: XmlNode, from: string | undefined, to: string | undefined, type: string, label?: string) => {
     const id = el.id;
     if (!onPlane(el)) return;
@@ -155,15 +228,18 @@ export function readBpmn(xml: string, diagramIndex = 0): BpmnFile {
   const dataAssociations: DataAssociation[] = [];
   const objects = new Map<string, string>();
   for (const card of visible) {
-    const key = attr(card, "dataObjectRef");
+    const key = reference(card, "dataObjectRef");
     if (card.localName === "dataObjectReference" && key && (!objects.has(key) || boxes.has(card.id)))
       objects.set(key, card.id);
   }
-  const defaults = new Set(all.map((el) => attr(el, "default")).filter(Boolean));
+  const defaults = new Set(all.map(el => reference(el, "default")).filter(Boolean));
   for (const el of all) {
-    if (el.localName === "sequenceFlow") add(el, attr(el, "sourceRef"), attr(el, "targetRef"), defaults.has(el.id) ? "default" : kids(el, "conditionExpression").length ? "conditional" : "flow", attr(el, "name"));
-    if (el.localName === "messageFlow") add(el, attr(el, "sourceRef"), attr(el, "targetRef"), "message", attr(el, "name"));
-    if (el.localName === "association") add(el, attr(el, "sourceRef"), attr(el, "targetRef"), [attr(el,"sourceRef"), attr(el,"targetRef")].some(key => key && known.get(key)?.type === "document") ? "reference" : "association");
+    if (el.localName === "sequenceFlow") add(el, reference(el, "sourceRef"), reference(el, "targetRef"), defaults.has(el.id) ? "default" : kids(el, "conditionExpression").length ? "conditional" : "flow", attr(el, "name"));
+    if (el.localName === "messageFlow") add(el, reference(el, "sourceRef"), reference(el, "targetRef"), "message", attr(el, "name"));
+    if (el.localName === "association") {
+      const from = reference(el, "sourceRef"), to = reference(el, "targetRef");
+      add(el, from, to, [from, to].some(key => key && known.get(key)?.type === "document") ? "reference" : "association");
+    }
     if (el.localName === "dataInputAssociation" || el.localName === "dataOutputAssociation") {
       const owner = el.parent!.id;
       const refs = (name: string) => {
@@ -179,16 +255,31 @@ export function readBpmn(xml: string, diagramIndex = 0): BpmnFile {
     }
   }
   const drawingLinks: Link[] = [];
+  const linked = new Map(links.map(link => [link.id, link])), drawnEdges = new Set<string>();
   for (const occurrence of diagram.occurrences) {
     const edge = nodes[occurrence.element]!;
-    if (occurrence.semantic || edge.localName !== "BPMNEdge") continue;
-    const from = byDiId.get(attr(edge, "sourceElement") ?? "");
-    const to = byDiId.get(attr(edge, "targetElement") ?? "");
+    if (edge.localName !== "BPMNEdge" || linked.has(occurrence.key) || drawnEdges.has(occurrence.key)) continue;
+    const semantic = occurrence.semantic ? byId.get(occurrence.semantic) : undefined;
+    const repeat = occurrence.semantic ? linked.get(occurrence.semantic) : undefined;
+    const from = byDiId.get(reference(edge, "sourceElement") ?? "") ?? repeat?.from ?? (semantic && reference(semantic, "sourceRef"));
+    const to = byDiId.get(reference(edge, "targetElement") ?? "") ?? repeat?.to ?? (semantic && reference(semantic, "targetRef"));
     report(edge, "projection");
-    if (!from || !to || !ways.has(occurrence.key)) { report(edge, "unresolved"); continue; }
+    if (!from || !to) report(edge, "unresolved");
+    if (!ways.has(occurrence.key)) {
+      if (from && to && known.has(from) && known.has(to)) {
+        links.push({ id: occurrence.key, from, to, type: repeat?.type ?? "association", lockReason: "incomplete" });
+      } else if ((edge.id || occurrence.semantic) && !known.has(occurrence.key)) {
+        lockedCard(occurrence.key, occurrence.semantic || edge.id, "incomplete");
+      }
+      drawnEdges.add(occurrence.key);
+      continue;
+    }
     // DI can connect to a route (MIWG C.7.0). Such strokes have no
     // semantic endpoints to move when folding or rearranging the graph.
-    drawingLinks.push({ id: occurrence.key, from, to, colour: edgeColors.get(occurrence.key), type: "association" });
+    drawnEdges.add(occurrence.key);
+    drawingLinks.push({ id: occurrence.key, from: from ?? "", to: to ?? "", colour: edgeColors.get(occurrence.key),
+      type: repeat?.type ?? "association", ...(repeat?.label && { label: repeat.label }),
+      ...(repeat ? {} : { lockReason: !occurrence.semantic ? "drawing-only" : from && to ? "unsupported" : "unresolved" }) });
   }
   // [Component] annotations: the component is attached to its activity, the note and its link are gone.
   const hosts = new Map<string, string>();
@@ -206,32 +297,34 @@ export function readBpmn(xml: string, diagramIndex = 0): BpmnFile {
   }
   const graph = { cards: drawn.map(banded), links: links.filter((link) => !hosts.has(link.from) && !hosts.has(link.to)) };
   validate(graph, true);
-  const projected = new Set([...graph.cards.map(c => c.id), ...graph.links.map(l => l.id), ...drawingLinks.map(l => l.id)]);
-  const depicted = new Set<number>();
-  for (const o of diagram.occurrences) {
-    if (!projected.has(o.key)) continue;
-    depicted.add(o.element);
-    const di = nodes[o.element]!;
-    for (const child of di.children) {
-      if (!vocabulary(child)) continue;
-      if (child.localName === "Bounds" || (child.localName === "waypoint" && ways.has(o.key))) depicted.add(child.index);
-      if (child.localName === "BPMNLabel" && o.label) {
-        depicted.add(child.index);
-        for (const b of kids(child, "Bounds")) depicted.add(b.index);
+  if (detailed) {
+    const projected = new Set([...graph.cards.map(c => c.id), ...graph.links.map(l => l.id), ...drawingLinks.map(l => l.id)]);
+    const depicted = new Set<number>();
+    for (const o of diagram.occurrences) {
+      if (!projected.has(o.key)) continue;
+      depicted.add(o.element);
+      const di = nodes[o.element]!;
+      for (const child of di.children) {
+        if (!vocabulary(child)) continue;
+        if (child.localName === "Bounds" || (child.localName === "waypoint" && ways.has(o.key))) depicted.add(child.index);
+        if (child.localName === "BPMNLabel" && o.label) {
+          depicted.add(child.index);
+          for (const b of kids(child, "Bounds")) depicted.add(b.index);
+        }
       }
     }
-  }
-  for (const el of all) {
-    const placed = depicted.has(el.index);
-    const rendered = placed || (el.id && projected.has(el.id) && !el.localName.startsWith("BPMN"));
-    if (!rendered) {
-      report(el, "preserved");
-      continue;
+    for (const el of all) {
+      const placed = depicted.has(el.index);
+      const rendered = placed || (el.id && projected.has(el.id) && !el.localName.startsWith("BPMN"));
+      if (!rendered) {
+        report(el, "preserved");
+        continue;
+      }
+      const fields = [...el.attributes.keys()].filter(name => placed
+        ? !["id", "bpmnElement", "x", "y", "width", "height"].includes(name)
+        : !["id", "name", "sourceRef", "targetRef"].includes(name));
+      if (fields.length) report(el, "preserved", fields);
     }
-    const fields = [...el.attributes.keys()].filter(name => placed
-      ? !["id", "bpmnElement", "x", "y", "width", "height"].includes(name)
-      : !["id", "name", "sourceRef", "targetRef"].includes(name));
-    if (fields.length) report(el, "preserved", fields);
   }
   return { profile: "bpmn@2", xml, elements, diagrams, diagramIndex, diagnostics, graph, dataAssociations,
     positions: { boxes, labels, drawingLinks, routes: ways, ends: new Map(links.map((link) => [link.id, [link.from, link.to]])) }, closed };

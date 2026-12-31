@@ -35,7 +35,10 @@ export function DiagramView(props: DiagramViewProps) {
   const [, refresh] = useState(0);
   const [host] = useState(() => new DiagramViewHost(() => refresh(n => n + 1)));
   const frame = host.render(props);
-  const edit = () => host.edit(stage.current!, async () => { panel.current = (await import("./diagram-view/Tools.js")).Tools; });
+  const edit = () => host.edit(stage.current!, async () => { panel.current = (await import("./diagram-view/Tools.js")).Tools; }, (callback, delay) => {
+    const timer = setTimeout(callback, delay);
+    return () => clearTimeout(timer);
+  });
   useCommit(() => {
     const el = stage.current!;
     host.commit(frame, el, id =>
@@ -89,10 +92,16 @@ export function DiagramView(props: DiagramViewProps) {
         {frame.plan && node(frame.plan.root, 0)}
         {frame.panel?.handles.map(h => (
           <button type="button" key={h.id} className="st-diagramView-handle" aria-label={h.name}
-            title={h.name} data-handle={h.id} data-kind={h.kind} style={{ left: h.left, top: h.top }}>
+            title={h.name} data-handle={h.id} data-kind={h.kind} style={{ left: h.left, top: h.top,
+              ["--st-link-handle-x" as string]: h.dx ? h.dx + "px" : undefined,
+              ["--st-link-handle-y" as string]: h.dy ? h.dy + "px" : undefined }}>
             {h.kind === "handle" && <Icon name="move" />}
           </button>
         ))}
+        {frame.panel && <div className="st-diagramView-reconnectNotice" role="alert"
+          style={{ left: frame.panel.reconnectNotice?.left, top: frame.panel.reconnectNotice?.top }}>
+          {frame.panel.reconnectNotice?.message}
+        </div>}
       </div>
       {frame.plan?.legend?.typeKey ? <div className="st-diagramView-legend">
         {node(frame.plan.legend.root, 0)}

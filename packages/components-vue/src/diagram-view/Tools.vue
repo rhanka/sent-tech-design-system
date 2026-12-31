@@ -3,12 +3,26 @@ import type { ToolPanel } from "@sentropic/diagram-canvas/editor/controller";
 import "@sentropic/diagram-canvas/editor/controls.css";
 import Input from "../Input.vue";
 import Select from "../Select.vue";
+import ConfirmDialog from "../ConfirmDialog.vue";
 import ToolAction from "./ToolAction.vue";
 defineProps<{ panel: ToolPanel }>();
 </script>
 
 <template>
   <section class="st-diagramView-panel" :aria-label="panel.label" @keydown="panel.key">
+    <ConfirmDialog v-if="panel.deletion" open :title="panel.deletion.title" tone="danger"
+      :locale="panel.deletion.locale" :error="panel.deletion.error"
+      @confirm="panel.deletion.apply" @cancel="panel.deletion.dismiss">
+      <fieldset v-if="panel.deletion.choices.length" class="st-diagramView-deleteChoices" :aria-label="panel.deletion.title">
+        <label v-for="choice in panel.deletion.choices" :key="choice.value">
+          <input type="radio" :name="panel.deletion.group" :checked="panel.deletion.value === choice.value"
+            @change="panel.deletion?.pick(choice.value)" />{{ choice.label }}
+        </label>
+      </fieldset>
+      <div v-if="panel.deletion.warnings.length" role="note" aria-live="polite">
+        <p v-for="warning in panel.deletion.warnings" :key="warning">{{ warning }}</p>
+      </div>
+    </ConfirmDialog>
     <ToolAction :action="panel.save" />
     <div class="st-diagramView-tools">
       <div><ToolAction v-for="action in panel.modes" :key="action.id" :action="action" /></div>

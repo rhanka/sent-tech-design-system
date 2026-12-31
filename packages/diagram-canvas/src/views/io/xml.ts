@@ -49,7 +49,7 @@ export function readElements(xml: string): XmlNode[] {
   const attribute = /\s+([\w:.-]+)\s*=\s*(?:"([^"<]*)"|'([^'<]*)')/y;
   const finish = /\s*(\/?)>/y;
   const end = /<\/([\w:.-]+)\s*>/y;
-  let i = 0;
+  let i = xml.charCodeAt(0) === 0xfeff ? 1 : 0;
   function until(stop: string, offset: number) {
     const start = i + offset, pos = xml.indexOf(stop, start);
     if (pos < 0) throw new Error("Unterminated XML section");
@@ -62,7 +62,7 @@ export function readElements(xml: string): XmlNode[] {
   }
   while (i < xml.length) {
     const parent = stack.at(-1);
-    if (xml.startsWith("<!DOCTYPE", i)) throw new Error("Unsupported XML DOCTYPE declaration");
+    if (xml.startsWith("<!DOCTYPE", i)) throw new Error("XML DOCTYPE declarations are rejected because DTDs and entity definitions are not processed");
     if (xml.startsWith("<!--", i)) { until("-->", 4); continue; }
     if (xml.startsWith("<?", i)) { until("?>", 2); continue; }
     if (xml.startsWith("<![CDATA[", i) && parent) { append(parent, until("]]>", 9)); continue; }

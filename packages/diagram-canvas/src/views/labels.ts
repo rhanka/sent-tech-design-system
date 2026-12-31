@@ -1,6 +1,7 @@
 import { languageOf, resolveSceneLabels } from "../presentation/diagramSceneLabels.js";
 import { resolveSceneEditorLabels } from "../presentation/diagramSceneEditorLabels.js";
 import type { BpmnDiagnostic } from "./io/bpmn-coverage.js";
+import type { BpmnLockReason } from "./model.js";
 import type { DiagramSceneFigureLabels } from "../presentation/diagramSceneTypes.js";
 
 export interface ViewLabels extends Partial<DiagramSceneFigureLabels> {
@@ -21,8 +22,8 @@ export interface ViewLabels extends Partial<DiagramSceneFigureLabels> {
 
 export function bpmnReadOnly(locale?: string) {
   return languageOf(locale) === "fr"
-    ? "Les diagrammes BPMN sont en lecture seule. Vous ne pouvez pas les modifier."
-    : "BPMN diagrams are read-only. You cannot edit them.";
+    ? "Ce diagramme BPMN est en lecture seule."
+    : "This BPMN diagram is read-only.";
 }
 const layers = ["motivation", "strategy", "business", "application", "technology", "physical", "implementation"] as const;
 const frenchLayers = ["motivation", "stratégie", "métier", "application", "technologie", "physique", "implémentation"];
@@ -40,6 +41,20 @@ export function viewLabels(locale?: string, overrides?: ViewLabels) {
     ...resolveSceneEditorLabels(lang, overrides),
     diagram: overrides?.diagram ?? (fr ? "Diagramme" : "Diagram"),
     importNotes: overrides?.importNotes ?? (fr ? "Données conservées hors du dessin ou représentées autrement" : "Data kept outside the drawing or shown differently"),
+    lockedBpmn(reason: BpmnLockReason) {
+      const message = fr ? {
+        unsupported: "Type BPMN non pris en charge",
+        unresolved: "Référence BPMN introuvable ou incompatible",
+        "drawing-only": "Élément graphique sans objet BPMN associé",
+        incomplete: "Géométrie BPMN incomplète",
+      } : {
+        unsupported: "Unsupported BPMN type",
+        unresolved: "Missing or incompatible BPMN reference",
+        "drawing-only": "Drawing element without an associated BPMN object",
+        incomplete: "Incomplete BPMN geometry",
+      };
+      return (fr ? "Verrouillé · " : "Locked · ") + message[reason];
+    },
     importReasons: {
       preserved: fr ? "Données conservées hors du dessin" : "Data kept outside the drawing",
       extension: fr ? "Extension conservée dans le fichier" : "Extension kept in the file",

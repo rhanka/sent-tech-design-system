@@ -2,7 +2,7 @@
 import { build } from "esbuild";
 import { createRequire } from "node:module";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parse, compileScript, registerTS } from "@vue/compiler-sfc";
 import { compile } from "svelte/compiler";
@@ -51,7 +51,9 @@ function options(ssr) {
     loader: { ".css": "empty" },
     plugins: [{ name: "components", setup(b) {
       b.onLoad({ filter: /\.vue$/ }, ({path}) => {
-        const { descriptor } = parse(text(path), { filename: path });
+        const source = process.env.CANVAS_SOURCE ? text(path).replaceAll('"@sentropic/diagram-canvas/views/host"',
+          JSON.stringify(relative(dirname(path), resolve("packages/diagram-canvas/src/views/host.ts")))) : text(path);
+        const { descriptor } = parse(source, { filename: path });
         const { content } = compileScript(descriptor, { id: path, inlineTemplate: true, templateOptions: { ssr },
           fs: { fileExists: existsSync, readFile: path => existsSync(path) ? text(path) : undefined } });
         return { contents: content, loader: "ts" };

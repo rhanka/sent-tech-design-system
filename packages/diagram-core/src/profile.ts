@@ -17,6 +17,9 @@
 
 import { isScalarAttributeKind, type AttributeSchema, type QuantitySchema, type TextSchema } from "./attributes.js";
 import { stableStringify, type DeclarationAdapter } from "./bindings.js";
+
+// Focus reads a fixed set of shipped profiles without BPMN editing declarations.
+declare const __ST_FOCUS_DOSSIER__: boolean;
 import { type Diagnostic, diagnostic } from "./diagnostics.js";
 import { validateChainPredicates } from "./chain-profile.js";
 
@@ -64,6 +67,8 @@ export interface RelationRoleDeclaration {
   readonly targets: readonly EndpointTargetKind[];
   /** When present, the only entity types this role accepts. Absent = any declared type. */
   readonly entityTypes?: readonly string[];
+  /** When present, the only relation types this role accepts. */
+  readonly relationTypes?: readonly string[];
 }
 
 /**
@@ -80,6 +85,17 @@ export interface HierarchyDeclaration {
   readonly childRole: string;
 }
 
+export interface RelationParentScopeDeclaration {
+  readonly hierarchyId: string;
+  readonly roles: readonly [string, string];
+}
+
+export interface RelationEndpointMatchDeclaration {
+  readonly role: string;
+  readonly relationRole: string;
+  readonly targetRole: string;
+}
+
 export interface RelationTypeDeclaration {
   readonly id: string;
   readonly label: string;
@@ -87,6 +103,8 @@ export interface RelationTypeDeclaration {
   readonly roles: readonly RelationRoleDeclaration[];
   readonly attributes?: readonly AttributeSchema[];
   readonly hierarchy?: HierarchyDeclaration;
+  readonly sameParent?: RelationParentScopeDeclaration;
+  readonly matchEndpoint?: RelationEndpointMatchDeclaration;
 }
 
 /**
@@ -431,6 +449,15 @@ export function validateProfile(
           );
         }
       }
+      if (typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) for (const relationType of role.relationTypes ?? []) {
+        if (relationTypeOf(profile, relationType) === undefined) {
+          diagnostics.push(diagnostic({
+            code: "unknown-relation-type",
+            path: `${path}.relationTypes.${type.id}.roles.${role.role}.relationTypes`,
+            message: `role accepts relation type ${relationType}, which the profile does not declare`,
+          }));
+        }
+      }
     }
     const hierarchy = type.hierarchy;
     if (hierarchy !== undefined) {
@@ -443,6 +470,53 @@ export function validateProfile(
               message: `hierarchy ${hierarchy.id} names role ${role}, which the relation type does not declare`,
             }),
           );
+        }
+      }
+    }
+    if (typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) {
+      if (type.sameParent !== undefined) {
+        const scopePath = `${path}.relationTypes.${type.id}.sameParent`;
+        diagnostics.push(...requireHierarchy(profile, type.sameParent.hierarchyId, scopePath));
+        for (const role of type.sameParent.roles) {
+          if (!roles.has(role)) {
+            diagnostics.push(
+              diagnostic({
+                code: "endpoint-role-unknown",
+                path: scopePath,
+                message: `sameParent names role ${role}, which the relation type does not declare`,
+              }),
+            );
+          }
+        }
+      }
+      if (type.matchEndpoint !== undefined) {
+        const matchPath = `${path}.relationTypes.${type.id}.matchEndpoint`;
+        for (const role of [type.matchEndpoint.role, type.matchEndpoint.relationRole]) {
+          if (!roles.has(role)) {
+            diagnostics.push(
+              diagnostic({
+                code: "endpoint-role-unknown",
+                path: matchPath,
+                message: `matchEndpoint names role ${role}, which the relation type does not declare`,
+              }),
+            );
+          }
+        }
+        const relationSlot = type.roles.find((candidate) => candidate.role === type.matchEndpoint!.relationRole);
+        for (const relationType of relationSlot?.relationTypes ?? []) {
+          const targetDeclaration = relationTypeOf(profile, relationType);
+          if (
+            targetDeclaration !== undefined &&
+            !targetDeclaration.roles.some((candidate) => candidate.role === type.matchEndpoint!.targetRole)
+          ) {
+            diagnostics.push(
+              diagnostic({
+                code: "endpoint-role-unknown",
+                path: matchPath,
+                message: `matchEndpoint names target role ${type.matchEndpoint.targetRole}, which relation type ${relationType} does not declare`,
+              }),
+            );
+          }
         }
       }
     }
@@ -527,26 +601,29 @@ function validateM3Declarations(
     }
     type.attributes.forEach((schema, schemaIndex) => {
       diagnostics.push(
-        ...qualifyAttributeSchema(schema, `${path}.entityTypes[${typeIndex}].attributes[${schemaIndex}]`),
+        ...qualifyAttributeSchema(schema, `${path}.entityTypes[${typeIndex}].attributes[${schemaIndex}]`, profile),
       );
     });
   });
   profile.portTypes.forEach((type, typeIndex) => {
     (type.attributes ?? []).forEach((schema, schemaIndex) => {
       diagnostics.push(
-        ...qualifyAttributeSchema(schema, `${path}.portTypes[${typeIndex}].attributes[${schemaIndex}]`),
+        ...qualifyAttributeSchema(schema, `${path}.portTypes[${typeIndex}].attributes[${schemaIndex}]`, profile),
       );
     });
   });
   profile.relationTypes.forEach((type, typeIndex) => {
     (type.attributes ?? []).forEach((schema, schemaIndex) => {
       diagnostics.push(
-        ...qualifyAttributeSchema(schema, `${path}.relationTypes[${typeIndex}].attributes[${schemaIndex}]`),
+        ...qualifyAttributeSchema(schema, `${path}.relationTypes[${typeIndex}].attributes[${schemaIndex}]`, profile),
       );
     });
   });
 
   diagnostics.push(...validateSupertypes(profile, registry));
+  if (typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) {
+    diagnostics.push(...validateStructuredReferences(profile, registry));
+  }
 
   profile.constraints.forEach((constraint, index) => {
     const constraintPath = `${path}.constraints[${index}]`;
@@ -711,6 +788,37 @@ function validateM3Declarations(
   return diagnostics;
 }
 
+function validateStructuredReferences(profile: Profile, registry?: ProfileRegistry): readonly Diagnostic[] {
+  const declarations = [...profile.entityTypes, ...profile.portTypes, ...profile.relationTypes];
+  const slots = declarations.flatMap(type => (type.attributes ?? []).filter(schema => schema.kind === "struct"));
+  if (slots.length === 0) return [];
+  const owners = [profile, ...(registry?.list() ?? [])
+    .filter(id => id !== profile.id).flatMap(id => registry?.get(id) ?? [])];
+  const candidates = owners.flatMap(owner => owner.entityTypes.map(type =>
+    owner === profile ? type.id : `${owner.id}#${type.id}`));
+  for (const slot of slots) {
+    const allowed = slot.targetTypes.map(type => resolveEntityTypeRef(profile, type, registry)?.canonicalId ?? type);
+    for (const candidate of candidates) {
+      const ancestry = profileAncestry(profile, candidate, registry);
+      if (allowed.length && !ancestry.some(type => allowed.includes(type))) continue;
+      for (const ancestor of ancestry) {
+        const type = resolveEntityTypeRef(profile, ancestor, registry)?.decl;
+        const field = type?.attributes.find(schema => {
+          const scalar = schema.kind === "collection" ? schema.item : schema;
+          return scalar.kind === "reference" &&
+            (scalar.refKind === "relation" || scalar.refKind === "entity-or-relation");
+        });
+        if (field) return [diagnostic({
+          code: "type-definition-conflict",
+          path: `profiles.${profile.id}.entityTypes.${ancestor}.attributes.${field.name}`,
+          message: "relation references in structured values are not supported",
+        })];
+      }
+    }
+  }
+  return [];
+}
+
 function requireEntityType(
   seenEntityTypes: Readonly<Set<string>>,
   typeId: string,
@@ -850,7 +958,7 @@ function isQualifiablePattern(source: string): boolean {
   }
 }
 
-export function qualifyAttributeSchema(schema: AttributeSchema, schemaPath: string): readonly Diagnostic[] {
+export function qualifyAttributeSchema(schema: AttributeSchema, schemaPath: string, profile?: Profile): readonly Diagnostic[] {
   // A collection is only as qualifiable as its item schema: an invalid item
   // grammar or bound refused at the item would otherwise pass qualification
   // and have its match exception absorbed at value time (M3 §5.8).
@@ -868,15 +976,24 @@ export function qualifyAttributeSchema(schema: AttributeSchema, schemaPath: stri
         }),
       ];
     }
-    if (schema.item.kind === "text" || schema.item.kind === "quantity") {
-      return qualifyScalarShape(schema.item, `${schemaPath}.item`, schema.name);
-    }
-    return [];
   }
-  if (schema.kind === "text" || schema.kind === "quantity") {
-    return qualifyScalarShape(schema, schemaPath, schema.name);
+  const slot = schema.kind === "collection" ? schema.item : schema;
+  const slotPath = schema.kind === "collection" ? `${schemaPath}.item` : schemaPath;
+  if (slot.kind === "text" || slot.kind === "quantity") {
+    return qualifyScalarShape(slot, slotPath, schema.name);
   }
-  return [];
+  if ((typeof __ST_FOCUS_DOSSIER__ !== "undefined" && __ST_FOCUS_DOSSIER__) ||
+      profile === undefined || slot.kind !== "reference") return [];
+  const targetField = slot.refKind === "entity-or-relation" ? "relationTargetTypes" : "targetTypes";
+  const relationTypes = slot.refKind === "entity-or-relation" ? slot.relationTargetTypes :
+    slot.refKind === "relation" ? slot.targetTypes ?? [] : [];
+  return relationTypes.filter(type => relationTypeOf(profile, type) === undefined).map(type =>
+    diagnostic({
+      code: "unknown-relation-type",
+      path: `${slotPath}.${targetField}`,
+      message: `reference accepts relation type ${type}, which the profile does not declare`,
+    }),
+  );
 }
 
 /**

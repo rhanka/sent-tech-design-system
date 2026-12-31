@@ -7,6 +7,7 @@
   import Icon from "../Icon.svelte";
   import IconButton from "../IconButton.svelte";
   import Tooltip from "../Tooltip.svelte";
+  import ConfirmDialog from "../ConfirmDialog.svelte";
   let { panel }: { panel: ToolPanel } = $props();
 </script>
 
@@ -27,6 +28,25 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (delegated keyboard shortcuts) -->
 <section class="st-diagramView-panel" aria-label={panel.label} onkeydown={panel.key}>
+  {#if panel.deletion}
+    {@const dialog = panel.deletion}
+    <ConfirmDialog open title={dialog.title} tone="danger" locale={dialog.locale} error={dialog.error}
+      onConfirm={dialog.apply} onCancel={dialog.dismiss}>
+      {#if dialog.choices.length}
+        <fieldset class="st-diagramView-deleteChoices" aria-label={dialog.title}>
+          {#each dialog.choices as choice (choice.value)}
+            <label><input type="radio" name={dialog.group} checked={dialog.value === choice.value}
+              onchange={() => dialog.pick(choice.value)} />{choice.label}</label>
+          {/each}
+        </fieldset>
+      {/if}
+      {#if dialog.warnings.length}
+        <div role="note" aria-live="polite">
+          {#each dialog.warnings as warning (warning)}<p>{warning}</p>{/each}
+        </div>
+      {/if}
+    </ConfirmDialog>
+  {/if}
   {@render action(panel.save)}
   <div class="st-diagramView-tools">
     <div>{#each panel.modes as b (b.id)}{@render action(b)}{/each}</div>

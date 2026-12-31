@@ -6,6 +6,12 @@ import { resolve } from "node:path";
 
 const [out, ...requested] = process.argv.slice(2);
 const hosts = ["svelte", "react", "preact", "vue", "angular"];
+if (requested[0] === "--gestures") {
+  const { editorGestureParity } = await import("./editor-browser.mjs");
+  const selected = process.env.EDITOR_HOSTS?.split(",") ?? hosts;
+  assert(selected.every(host => hosts.includes(host)), "unknown DiagramView host");
+  await editorGestureParity(selected, out, requested.length > 1 ? requested.slice(1).map(Number) : undefined);
+} else {
 const widths = requested.length ? requested : [1440, 1024, 390, 320];
 let steps = 0;
 for (const width of widths) for (const locale of ["en", "fr"]) for (const theme of ["light", "dark"]) {
@@ -23,3 +29,4 @@ for (const width of widths) for (const locale of ["en", "fr"]) for (const theme 
   steps += reference.length;
 }
 console.log(steps, "frames matched across all five hosts");
+}

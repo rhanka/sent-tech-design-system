@@ -1,8 +1,8 @@
 {
   "componentId": "confirm-dialog",
   "contractSource": "derived",
-  "digest": "sha256:2dd3fd4141a40677b64a1a50920648f990ef7780ac14e18030c2e5a9756dd31b",
-  "entryDigest": "sha256:9a259d472272a88eb298a2e58baae13687dd193af84244c5ff89e12418f5f1a2",
+  "digest": "sha256:2f6f7b97beb5768c5e094c56a5c35eebdfb9e46d3d91831440a5ae9472ce53dd",
+  "entryDigest": "sha256:1d79251a68508682ed68a58d77a8ed13c6bd12855b39c41e0d24ebd228044cb4",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

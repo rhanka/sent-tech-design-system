@@ -63,7 +63,7 @@ export function spaceEditableLinks(plan: LayoutPlan, input: LayoutInput, groupin
   for (const [at, length] of extraRows) rows.push({ at, length });
   if (!columns.some(cut => cut.length) && !rows.some(cut => cut.length)) return plan;
   const shift = (value: number, gaps: Insertion[]) => value + gaps.reduce((sum, cut) => sum + (cut.at < value ? cut.length : 0), 0);
-  const point = ({ x, y }: Vec) => ({ x: shift(x, columns), y: shift(y, rows) });
+  const point = (p: Vec) => ({ ...p, x: shift(p.x, columns), y: shift(p.y, rows) });
   const rect = (box: Rect) => {
     const start = point(box), end = point({ x: box.x + box.width, y: box.y + box.height });
     return { ...start, width: end.x - start.x, height: end.y - start.y };

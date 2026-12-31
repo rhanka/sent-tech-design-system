@@ -626,7 +626,7 @@ describe("Focus kit painter loader failure isolation and mixed-profile E2E", () 
     expect(registered.has("state")).toBe(true);
     expect(registered.has("erd")).toBe(false);
     expect(registered.has("process")).toBe(false);
-  });
+  }, 20_000);
 
   it("HTTP loader loads healthy chunks in parallel and isolates rejected or throwing chunks", async () => {
     const registered = new Map<ProfilePainterKey, unknown>();

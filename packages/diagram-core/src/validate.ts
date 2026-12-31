@@ -25,7 +25,6 @@ import {
   validateAttributeValue,
   type AttributeSchema,
   type AttributeValue,
-  type ReferenceSchema,
   type ScalarSchema,
   type StructAttributeValue,
   type StructSchema,
@@ -102,7 +101,10 @@ import {
   representativeOf,
 } from "./fold.js";
 import type { DiagramState } from "./state.js";
-import type { SummaryDefinition, ViewDocument } from "./view.js";
+import type { Geometry, SummaryDefinition, ViewDocument } from "./view.js";
+
+// The standalone Focus reader has no editable BPMN references or DI geometry.
+declare const __ST_FOCUS_DOSSIER__: boolean;
 
 export interface ValidationOptions {
   readonly registry: ProfileRegistry;
@@ -204,7 +206,7 @@ function validateFieldValue(
     if (context !== undefined) {
       const slot: ScalarSchema | undefined =
         schema.kind === "collection" ? (schema.item as ScalarSchema) : (schema as ScalarSchema);
-      diagnostics.push(...checkReferenceTargetType(document, context, slot, found.raw, location));
+      diagnostics.push(...checkReferenceTargetType(document, context, slot, found.refKind, found.raw, location));
     }
   }
   for (const found of externalReferencesOf(schema, value)) {
@@ -300,12 +302,32 @@ function checkReferenceTargetType(
   document: SemanticDocument,
   context: AttributeContext,
   slot: ScalarSchema | undefined,
+  kind: RefKind,
   raw: string,
   location: string,
 ): readonly Diagnostic[] {
-  if (slot?.kind !== "reference" || slot.refKind !== "entity") return [];
-  const targetTypes = (slot as ReferenceSchema).targetTypes;
-  if (targetTypes === undefined || targetTypes.length === 0) return [];
+  if (slot?.kind !== "reference") return [];
+  const targetTypes = slot.targetTypes;
+  if ((typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) && kind === "relation") {
+    const allowedTypes = slot.refKind === "entity-or-relation" ? slot.relationTargetTypes : targetTypes;
+    const target = document.relations[raw];
+    if (target === undefined) return [];
+    const sameOwner = target.profile === context.owner.id;
+    const allowed = allowedTypes === undefined || allowedTypes.length === 0
+      ? slot.refKind === "relation"
+      : allowedTypes.includes(relationBaseType(document, context.owner, target));
+    if (sameOwner && allowed) return [];
+    return [diagnostic({
+      code: "reference-target-type",
+      path: location,
+      message: sameOwner
+        ? `reference target ${raw} has type ${target.type}; allowed types are ${allowedTypes?.join(", ")}`
+        : `reference target ${raw} belongs to profile ${target.profile}; expected ${context.owner.id}`,
+      refs: [raw],
+      details: { seenType: target.type, allowed: allowedTypes?.join(",") ?? "", targetProfile: target.profile, profile: context.owner.id },
+    })];
+  }
+  if (kind !== "entity" || targetTypes === undefined || targetTypes.length === 0) return [];
   const target = document.entities[raw];
   if (target === undefined) return [];
   const targetProfile = context.registry.get(target.profile);
@@ -686,6 +708,20 @@ function validateRelation(
       }
     }
 
+    if ((typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) && seenKind === "relation" && role.relationTypes !== undefined) {
+      const target = document.relations[endpoint.target] as Relation;
+      const targetType = relationBaseType(document, profile.profile, target);
+      if (!role.relationTypes.includes(targetType)) {
+        diagnostics.push(diagnostic({
+          code: "endpoint-target-not-allowed",
+          path: `${endpointPath}.target`,
+          message: `role ${endpoint.role} accepts relation types ${role.relationTypes.join(", ")}; ${target.id} is ${target.type}`,
+          refs: [target.id],
+          details: { seenType: target.type, allowed: role.relationTypes.join(",") },
+        }));
+      }
+    }
+
     if (seenKind === "entity" && role.entityTypes !== undefined) {
       const target = document.entities[endpoint.target] as Entity;
       // A new-format role is satisfied iff the target's resolved chain contains
@@ -719,6 +755,50 @@ function validateRelation(
           details: { role: role.role, seen: count, min: role.cardinality.min, max: role.cardinality.max },
         }),
       );
+    }
+  }
+
+  if ((typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) && diagnostics.length === 0) {
+    if (declared.sameParent !== undefined) {
+      const [firstRole, secondRole] = declared.sameParent.roles;
+      const first = relation.endpoints.find((endpoint) => endpoint.role === firstRole)?.target;
+      const second = relation.endpoints.find((endpoint) => endpoint.role === secondRole)?.target;
+      if (first !== undefined && second !== undefined) {
+        const index = indexHierarchy(document, profile.profile, declared.sameParent.hierarchyId);
+        const firstParents = (index?.childToParents.get(first) ?? []).filter((parent) => document.entities[parent] !== undefined);
+        const secondParents = (index?.childToParents.get(second) ?? []).filter((parent) => document.entities[parent] !== undefined);
+        if (firstParents.length > 0 && secondParents.length > 0 && !firstParents.some((parent) => secondParents.includes(parent))) {
+          const firstParent = firstParents[0] as string;
+          const secondParent = secondParents[0] as string;
+          diagnostics.push(
+            diagnostic({
+              code: "endpoint-target-not-allowed",
+              path: `${path}.endpoints`,
+              message: `relation ${relation.id} connects ${first} in ${firstParent} to ${second} in ${secondParent}; roles ${firstRole} and ${secondRole} must share one ${declared.sameParent.hierarchyId} parent`,
+              refs: [relation.id, first, second],
+              details: { hierarchy: declared.sameParent.hierarchyId, firstParent, secondParent },
+            }),
+          );
+        }
+      }
+    }
+    if (declared.matchEndpoint !== undefined) {
+      const { role, relationRole, targetRole } = declared.matchEndpoint;
+      const expected = relation.endpoints.find((endpoint) => endpoint.role === role)?.target;
+      const linkRef = relation.endpoints.find((endpoint) => endpoint.role === relationRole)?.target;
+      const targetRelation = linkRef !== undefined ? document.relations[linkRef] : undefined;
+      const actual = targetRelation?.endpoints.find((endpoint) => endpoint.role === targetRole)?.target;
+      if (expected !== undefined && targetRelation !== undefined && actual !== undefined && actual !== expected) {
+        diagnostics.push(
+          diagnostic({
+            code: "endpoint-target-not-allowed",
+            path: `${path}.endpoints`,
+            message: `role ${role} (${expected}) does not match ${targetRelation.id} ${targetRole} (${actual})`,
+            refs: [relation.id, expected, targetRelation.id],
+            details: { role, expected, actual, targetRole },
+          }),
+        );
+      }
     }
   }
 
@@ -1935,7 +2015,7 @@ function validateDocumentCore(
       }
       const baseNames = new Set((base.attributes ?? []).map((attribute) => attribute.name));
       for (const attribute of definition.attributes) {
-        diagnostics.push(...qualifyAttributeSchema(attribute, `${path}.attributes.${attribute.name}`));
+        diagnostics.push(...qualifyAttributeSchema(attribute, `${path}.attributes.${attribute.name}`, profile.profile));
         if (relationBase !== undefined && attribute.required === true) diagnostics.push(diagnostic({ code: "type-definition-conflict", path: `${path}.attributes.${attribute.name}`, message: "refinements add optional attributes only" }));
         if (baseNames.has(attribute.name)) {
           diagnostics.push(
@@ -1963,7 +2043,7 @@ function validateDocumentCore(
       continue;
     }
     definition.attributes.forEach((schema, schemaIndex) => {
-      diagnostics.push(...qualifyAttributeSchema(schema, `${path}.attributes[${schemaIndex}]`));
+      diagnostics.push(...qualifyAttributeSchema(schema, `${path}.attributes[${schemaIndex}]`, profile.profile));
     });
   }
 
@@ -2050,6 +2130,32 @@ function validateDocumentCore(
     diagnostics.push(...validateGlobalIdSpace({ document, views: {} }));
   }
 
+  return diagnostics;
+}
+
+function validateLabelBounds(value: Geometry | undefined, path: string): readonly Diagnostic[] {
+  if (value === undefined) return [];
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return [diagnostic({ code: "attribute-type-mismatch", path, message: "Expected a label box" })];
+  }
+  const diagnostics: Diagnostic[] = [
+    ...finiteNumbers(
+      [["x", value.x], ["y", value.y], ["width", value.width], ["height", value.height]],
+      path,
+    ),
+  ];
+  for (const [name, extent] of [["width", value.width], ["height", value.height]] as const) {
+    if (Number.isFinite(extent) && extent < 0) {
+      diagnostics.push(
+        diagnostic({
+          code: "limit-exceeded",
+          path: `${path}.${name}`,
+          message: `${name} ${extent} must be non-negative`,
+          details: { [name]: extent, min: 0 },
+        }),
+      );
+    }
+  }
   return diagnostics;
 }
 
@@ -2268,6 +2374,19 @@ export function validateView(
         `${path}.geometry`,
       ),
     );
+    if (typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) {
+      diagnostics.push(...validateLabelBounds(occurrence.labelBounds, `${path}.labelBounds`));
+      if (occurrence.orientation !== undefined && occurrence.orientation !== "horizontal" && occurrence.orientation !== "vertical") {
+        diagnostics.push(diagnostic({
+          code: "enum-value-not-allowed", path: `${path}.orientation`, message: "Expected horizontal or vertical",
+        }));
+      }
+      if (occurrence.expanded !== undefined && typeof occurrence.expanded !== "boolean") {
+        diagnostics.push(diagnostic({
+          code: "attribute-type-mismatch", path: `${path}.expanded`, message: "Expected a boolean",
+        }));
+      }
+    }
     if (occurrence.group !== undefined && view.groups[occurrence.group] === undefined) {
       diagnostics.push(
         diagnostic({
@@ -2330,6 +2449,9 @@ export function validateView(
     const path = `relationOccurrences.${key}`;
     diagnostics.push(...keyMatchesId(key, occurrence.id, "occurrence", path));
     noteOccurrence(occurrence.id, path);
+    if (typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) {
+      diagnostics.push(...validateLabelBounds(occurrence.labelBounds, `${path}.labelBounds`));
+    }
     const relationResolution = resolveReference(document, occurrence.relation, "relation", `${path}.relation`);
     diagnostics.push(...relationResolution);
     const relation = relationResolution.length === 0 ? (document.relations[occurrence.relation] as Relation) : undefined;
@@ -2472,6 +2594,7 @@ export function validateView(
         "relation",
         "endpoints",
         "label",
+        "labelBounds",
         "waypoints",
         "strokeWeight",
         "strokeStyle",

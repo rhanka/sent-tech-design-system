@@ -83,7 +83,16 @@
 
   :global(.st-confirm-dialog__content) {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     text-align: center;
+  }
+
+  :global(.st-confirm-dialog__message p) {
+    margin: 0;
+  }
+
+  :global(.st-confirm-dialog__message p + p) {
+    margin-top: var(--st-spacing-2, 0.5rem);
   }
 
   :global(.st-confirm-dialog__icon) {

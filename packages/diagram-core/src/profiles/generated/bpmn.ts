@@ -25,6 +25,8 @@
  * THE SOFTWARE.
  */
 import type { Profile } from "../../profile.js";
+import { createEditableBpmnProfile } from "../bpmn3.js";
+export { BPMN3_PROFILE_ID } from "../bpmn3.js";
 
 export const BPMN2_PROFILE_ID = "bpmn@2" as const;
 export const bpmn2Profile: Profile = {
@@ -171,3 +173,18 @@ export const bpmn2Profile: Profile = {
   portTypes: [], relationTypes: [], constraints: [], limits: {},
   notes: ["Read-only semantic catalogue. DI, ownership, lexical values and extensions stay in the import document. No execution or migration."],
 };
+
+export const bpmn3Profile: Profile = /* @__PURE__ */ createEditableBpmnProfile(bpmn2Profile);
+
+export const bpmnDescriptorVirtualProperties = [
+  {"owner":"DataInput","name":"inputSetRef","type":"InputSet"},
+  {"owner":"DataInput","name":"inputSetWithOptional","type":"InputSet"},
+  {"owner":"DataInput","name":"inputSetWithWhileExecuting","type":"InputSet"},
+  {"owner":"DataOutput","name":"outputSetRef","type":"OutputSet"},
+  {"owner":"DataOutput","name":"outputSetWithOptional","type":"OutputSet"},
+  {"owner":"DataOutput","name":"outputSetWithWhileExecuting","type":"OutputSet"},
+  {"owner":"FlowNode","name":"lanes","type":"Lane"},
+  {"owner":"InteractionNode","name":"incomingConversationLinks","type":"ConversationLink"},
+  {"owner":"InteractionNode","name":"outgoingConversationLinks","type":"ConversationLink"},
+  {"owner":"CategoryValue","name":"categorizedFlowElements","type":"FlowElement"},
+] as const;

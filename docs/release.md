@@ -30,6 +30,15 @@ Sent Tech Design System releases public npm packages from this private workspace
 
 The release model follows Engram: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
+### BPMN editing, Diagram Core 0.25.0 and Diagram Canvas 0.40.0
+
+Not published. Both tags need the owner's approval. The component packages pin Diagram Canvas 0.40.0 and need a new version before their next release.
+
+| Order | Tag | Workflow | Required on npm before publishing |
+| --- | --- | --- | --- |
+| 1 | `diagram-core-v0.25.0` | `diagram-core-publish.yml` | No new prerequisite. |
+| 2 | `diagram-canvas-v0.40.0` | `diagram-canvas-publish.yml` | Diagram Core 0.25.0 |
+
 ### Svelte 0.78.0, Diagram Canvas 0.39.0 and badge colours
 
 This group ships the Svelte package and the dependencies needed for its badge colours and DiagramView. The other framework and Elements versions keep their existing release lines.

@@ -1,5 +1,6 @@
 import type { PortOccurrence } from "@sentropic/diagram-core";
 import type { LayoutInput, LayoutPlan, Link, Rect, Vec } from "../model.js";
+import { authoredBend } from "../model.js";
 
 /** A port is a fraction of its owner's measured side, in world units. */
 export function portPoint(box: Rect, { side, anchor }: Pick<PortOccurrence, "side" | "anchor">, offset = 0): Vec {
@@ -36,7 +37,7 @@ export function authoredRoute(a: Rect, b: Rect, { fromPort, toPort, bends }: Non
   const s = portPoint(a, start, 22), t = portPoint(b, end, 22);
   const horizontal = (side: string) => side === "east" || side === "west";
   const via: Vec[] = [];
-  if (bends?.length) via.push(...bends);
+  if (bends?.length) via.push(...bends.map((point, index) => ({ ...point, [authoredBend]: index })));
   else if (horizontal(start.side) !== horizontal(end.side)) via.push(horizontal(start.side) ? { x: t.x, y: s.y } : { x: s.x, y: t.y });
   else if (horizontal(start.side)) {
     const x = (s.x + t.x) / 2;

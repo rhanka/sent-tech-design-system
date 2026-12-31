@@ -2,6 +2,8 @@
    capture owner and never moves to a different parent. */
 .st-diagramView-stage[data-editing] {
   position: relative;
+  min-height: 44px;
+  touch-action: var(--st-view-touch, pan-y);
 }
 .st-diagramView:has([data-action="connect"] [aria-pressed="true"]) .st-diagramView-stage { touch-action: none }
 .st-diagramView-stage .st-diagramView-handle {
@@ -33,6 +35,123 @@
   background: var(--st-semantic-feedback-info, currentColor);
   border: 2px solid var(--st-semantic-surface-default);
   box-shadow: 0 0 0 2px var(--st-semantic-feedback-info, currentColor);
+}
+.st-diagramView-handle:is([data-kind="bend"], [data-kind="segment"], [data-kind="name"], [data-kind="source"], [data-kind="target"], [data-kind="resize"]) {
+  pointer-events: none;
+  outline: none;
+}
+.st-diagramView-stage:has([data-kind="resize"]) [data-card][aria-current="true"] { outline: none }
+.st-diagramView-stage:has([data-chosen-link="true"], [data-name-card], [data-kind="resize"]) { touch-action: none }
+.st-diagramView-handle:is([data-kind="bend"], [data-kind="segment"], [data-kind="source"], [data-kind="target"], [data-kind="resize"])::before {
+  content: "";
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--st-semantic-feedback-info);
+  background: var(--st-semantic-surface-default);
+  translate: var(--st-link-handle-x, 0px) var(--st-link-handle-y, 0px);
+}
+.st-diagramView-handle:is([data-kind="bend"], [data-kind="resize"])::before { background: var(--st-semantic-feedback-info) }
+.st-diagramView-handle[data-kind="segment"]::before {
+  width: 5px;
+  height: 5px;
+  border: 0;
+  background: color-mix(in srgb, var(--st-semantic-feedback-info) 65%, var(--st-semantic-surface-default));
+}
+.st-diagramView-handle:focus-visible::before {
+  outline: 2px solid var(--st-component-iconButton-focusRing, var(--st-semantic-border-interactive));
+  outline-offset: 2px;
+}
+.st-diagramView-stage:has([data-kind="name"]:focus-visible) [data-name-focus] > rect {
+  stroke: var(--st-component-iconButton-focusRing, var(--st-semantic-border-interactive));
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.st-diagramView-stage:has([data-kind="name"]:focus-visible) :is([data-name-focus]:not(:has(> rect)), [data-name-card] [data-slot="title"]) {
+  outline: 2px solid var(--st-component-iconButton-focusRing, var(--st-semantic-border-interactive));
+  border-radius: 999px;
+}
+.st-diagramView-stage [data-link-hit] {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 12px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: stroke;
+}
+.st-diagramView-stage [data-gesture-preview] {
+  pointer-events: none;
+  fill: none;
+  stroke: var(--st-semantic-feedback-info);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.st-diagramView-stage [data-gesture-preview="reconnect"] { stroke-dasharray: 5 3 }
+.st-diagramView-stage [data-reconnect-target]:is(:focus-visible, [aria-current="true"]) { outline: none }
+.st-diagramView-stage [data-reconnect-outline] {
+  pointer-events: none;
+  fill: none;
+  stroke: var(--st-semantic-feedback-info);
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+.st-diagramView-reconnectNotice {
+  position: absolute;
+  z-index: 3;
+  width: max-content;
+  max-width: min(15rem, 100%);
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border-radius: var(--st-radius-sm, 4px);
+  color: var(--st-semantic-feedback-error);
+  background: var(--st-semantic-surface-raised);
+  border: 1px solid currentColor;
+  font: 500 .8125rem/1.4 var(--st-font-sans, system-ui, sans-serif);
+  pointer-events: none;
+}
+.st-diagramView-reconnectNotice:empty { clip-path: inset(50%); width: 1px; height: 1px; padding: 0; border: 0 }
+@media (max-width: 600px) {
+  .st-diagramView-reconnectNotice { max-width: min(208px, 100%) }
+}
+.st-diagramView-inlineName {
+  box-sizing: border-box;
+  position: absolute;
+  z-index: 2;
+  resize: none;
+  padding: 0;
+  border: 0;
+  outline: 2px solid var(--st-component-iconButton-focusRing, var(--st-semantic-border-interactive));
+  outline-offset: -2px;
+  border-radius: 999px;
+  text-align: center;
+  background: var(--st-semantic-surface-default);
+  color: var(--st-semantic-text-primary);
+  overflow: hidden;
+}
+.st-diagramView-inlineName[data-vertical] { transform: rotate(-90deg) }
+.st-diagramView-deleteChoices {
+  box-sizing: border-box;
+  display: grid;
+  width: fit-content;
+  max-width: 100%;
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0 auto;
+  border: 0;
+  text-align: start;
+}
+.st-diagramView-deleteChoices + [role="note"] {
+  margin-block-start: var(--st-spacing-3, 12px);
+}
+.st-diagramView-deleteChoices label {
+  display: flex;
+  align-items: center;
+  gap: var(--st-spacing-2, 8px);
+  min-height: 44px;
+}
+.st-diagramView-deleteChoices input {
+  margin: 0;
+  flex-shrink: 0;
 }
 .st-diagramView-panel {
   display: contents;
@@ -87,7 +206,7 @@
   justify-content: space-between;
   color: var(--st-semantic-text-secondary);
 }
-.st-diagramView-panel [role="alert"] {
+.st-diagramView-inspector [role="alert"] {
   color: var(--st-semantic-feedback-error, currentColor);
   margin-block-start: var(--view-gap);
 }
@@ -158,7 +277,7 @@
 @media print {
   .st-diagramView:has(.st-diagramView-edit) { display: block }
   .st-diagramView-panel, .st-diagramView-stage .st-diagramView-handle, .st-diagramView .st-diagramView-controls:has(.st-diagramView-edit),
-  .st-diagramView-controls { display: none }
+  .st-diagramView-controls, .st-diagramView-inlineName, [data-gesture-preview], .st-diagramView-reconnectNotice { display: none }
   .st-diagramView .st-diagramView-stage, .st-diagramView:has(.st-diagramView-edit) > .st-diagramView-stage { overflow: visible; max-height: none }
   .st-diagramView-stage > svg { max-width: 100%; min-width: 0 }
   .st-diagramView-stage :is([tabindex], [aria-current]) { outline: none !important }

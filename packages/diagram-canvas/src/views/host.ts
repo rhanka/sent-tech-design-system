@@ -62,7 +62,8 @@ export function isBpmnView(scene: DiagramViewProps["scene"], notation?: ViewOpti
 export function matchesView(scene: DiagramViewProps["scene"], b: import("../editor/controller.js").ViewBinding) {
   if (typeof scene === "string" || "positions" in scene || !("document" in scene) || !scene.view || !scene.authored) return false;
   const p = b.project, v = scene.view;
-  if ((b.profile !== "generic@2" && b.profile !== "archimate@2") ||
+  const bpmn = b.profile === "bpmn@3" && "bpmnViews" in p && !!p.bpmnViews?.[v.viewId] && !!scene.bpmn;
+  if ((!bpmn && b.profile !== "generic@2" && b.profile !== "archimate@2") ||
       p.profile !== b.profile || p.document.profileRefs.length !== 1 || p.document.profileRefs[0] !== b.profile ||
       p.projectId !== b.projectId || b.documentId !== p.document.documentId || v.semanticDocumentId !== b.documentId ||
       p.document !== scene.document || b.activeViewId !== v.viewId || p.views[v.viewId] !== v ||
@@ -76,6 +77,7 @@ export function matchesView(scene: DiagramViewProps["scene"], b: import("../edit
     const choice = scene.authored.choice;
     if (!settings || (choice && (choice.layout !== settings.layout || choice.notation !== settings.notation))) return false;
   }
+  if (bpmn) return true;
   for (const link of Object.values(v.relationOccurrences)) {
     if (!p.document.relations[link.relation] || link.endpoints.some(end => end.semanticTarget ||
         !(v.entityOccurrences[end.occurrence] || v.portOccurrences[end.occurrence]))) return false;
@@ -130,6 +132,10 @@ function importInfo(file: BpmnFile, labels: ReturnType<typeof viewLabels>) {
   return { file, ...(chooser && { chooser }), ...(text && { notes: { summary: labels.importNotes, text } }) };
 }
 
+function isBpmnFile(source: ViewSource): source is BpmnFile {
+  return "xml" in source && "diagrams" in source;
+}
+
 export function drawing(source: ViewSource, options: ViewOptions, selected?: string | null, summary = false, fit = true, editing = false, portrait?: { layout: Layout | undefined; needed: boolean }): ViewPlan {
   const { graph, selected: notation, labels, file, opening, id, finish, phone, choice, editable } = prepareView(source, options, editing, 288);
   if (summary) {
@@ -155,7 +161,9 @@ export function drawing(source: ViewSource, options: ViewOptions, selected?: str
   const children = plan.root.children?.map(shape => {
     const key = shape.attrs["data-card"];
     if (typeof key !== "string" || !names.has(key)) return shape;
-    return { ...shape, attrs: { ...shape.attrs, role: "group", tabindex: 0, "aria-label": names.get(key),
+    const name = names.get(key);
+    const reason = shape.attrs["data-locked"] === "true" ? shape.attrs["aria-label"] : undefined;
+    return { ...shape, attrs: { ...shape.attrs, role: "group", tabindex: 0, "aria-label": reason ? `${name} · ${reason}` : name,
       "aria-current": String(key === selected) } };
   });
   return { ...plan, root: { ...plan.root, attrs: { ...plan.root.attrs, role: "group" }, children: children ?? [] } };
@@ -172,7 +180,7 @@ export interface Surface {
   releasePointerCapture(id: number): void;
   style: { setProperty(key: string, value: string): void };
 }
-export interface PointerSample { clientX: number; clientY: number; pointerId: number; target?: unknown; pointerType?: string }
+export interface PointerSample { clientX: number; clientY: number; pointerId: number; target?: unknown; pointerType?: string; shiftKey?: boolean }
 export interface Target {
   closest(selector: string): { getAttribute(key: string): string | null } | null;
 }
@@ -261,7 +269,7 @@ export class DiagramViewHost {
         binding.project === saved.binding.project && binding.baseDigest === saved.binding.baseDigest))) return saved;
   }
 
-  async edit(stage: EditorSurface, loadPanel: () => Promise<void>) {
+  async edit(stage: EditorSurface, loadPanel: () => Promise<void>, schedule?: (callback: () => void, delay: number) => () => void) {
     if (this.tools) return this.tools.done();
     if (this.pending) {
       this.pending = undefined;
@@ -282,7 +290,7 @@ export class DiagramViewHost {
       if (!isCurrent()) return;
       const saved = this.savedFor(frame.props);
       session = await entry.openTools(entry, capability, {
-        stage, frame: () => this.current!, isCurrent, refresh: this.invalidate,
+        stage, frame: () => this.current!, isCurrent, refresh: this.invalidate, schedule,
         zoom: factor => this.command(stage, "in", factor),
         error: message => { diagnostic = message; },
         snapshot: (snapshot, scene) => {
@@ -349,7 +357,7 @@ export class DiagramViewHost {
       const source = editor?.scene ?? this.savedFor(props)?.scene
         ?? (cached && (index === undefined || index === cached.diagramIndex) ? cached
         : typeof props.scene === "string" ? readBpmn(props.scene, index)
-        : "positions" in props.scene && index !== undefined ? readBpmn(props.scene.xml, index) : props.scene);
+        : isBpmnFile(props.scene) && index !== undefined ? readBpmn(props.scene.xml, index) : props.scene);
       const collapsed = editor?.collapsed ?? props.collapsed ?? (same && props.scene !== this.echo ? this.folds : undefined)
         ?? ("closed" in source ? source.closed : undefined) ?? [];
       const choice = "document" in source && source.authored?.choice;
@@ -367,6 +375,8 @@ export class DiagramViewHost {
         const { width, height, root } = this.current.plan;
         plan = { ...plan, width, height, root: { ...plan.root, attrs: root.attrs } };
       }
+      const panel = editor?.panel(plan);
+      if (editor && panel) plan = editor.decorate(plan);
       const controls: Control[] = [];
       const camera: CameraControl[] = [];
       const add = (action: CameraControl["action"], label: string, icon: CameraControl["icon"], text = label) => {
@@ -383,13 +393,13 @@ export class DiagramViewHost {
       }
       for (const { label } of plan.commands) controls.push({ action: "layout", label, text: label });
       const frame: ViewFrame = { title, props, plan, controls, collapsed, summary,
-        ...(portrait.needed && !portrait.layout && { loadPortrait: true }), ...("positions" in source && importInfo(source, labels)) };
+        ...(portrait.needed && !portrait.layout && { loadPortrait: true }), ...(isBpmnFile(source) && importInfo(source, labels)) };
       const fr = props.locale?.toLowerCase().startsWith("fr");
       if (capability) {
         const loading = !!this.pending && this.pending.props.scene === props.scene;
         const label = editor ? labels.done : loading ? (fr ? "Annuler" : "Cancel") : labels.edit;
         frame.edit = { label, loading, camera };
-        if (editor) frame.panel = editor.panel(plan);
+        if (panel) frame.panel = panel;
         else if (loading) frame.notice = fr ? "Chargement de l’éditeur…" : "Loading editor…";
         else if (same && this.notice) frame.notice = this.notice;
       } else if (props.editing) {
@@ -563,8 +573,10 @@ export class DiagramViewHost {
     if (typeof this.scale === "number") this.scale = clampZoom(this.scale, range);
     const zoom = this.scale === "fit" ? range.minZoom : this.scale ?? range.opening;
     const pinned = this.scale !== undefined || range.maxZoom < plan.maxDisplayScale;
+    const editing = Boolean(this.tools || this.current?.panel);
     surface.style.setProperty("--st-view-width", pinned ? zoom * plan.width + "px" : "");
     surface.style.setProperty("--st-view-limit", this.scale === undefined ? "" : "100dvh");
+    surface.style.setProperty("--st-view-touch", editing && this.scale !== undefined ? "none" : "");
     surface.style.setProperty("--st-diagram-zoom", String(zoom));
     this.scroll();
   }
@@ -613,10 +625,10 @@ export class DiagramViewHost {
     if (narrow(surface.clientWidth)) this.invalidate();
   }
 
-  activate(surface: Surface, target: Target, event: { preventDefault(): void; shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }, key?: string) {
+  activate(surface: Surface, target: Target, event: { preventDefault(): void; detail?: number; shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }, key?: string) {
     const frame = this.current;
     if (!frame?.plan || frame.error || (!key && this.moved)) return;
-    if (this.tools?.activate(target, event, key)) return event.preventDefault();
+    if (this.tools?.activate(target, event, key ?? (event.detail === 2 ? "DoubleClick" : undefined))) return event.preventDefault();
     if (key && key !== "Enter" && key !== " ") {
       const action = shortcuts.get(key);
       if (action) {
@@ -653,6 +665,9 @@ export class DiagramViewHost {
 
   down(surface: Surface, event: PointerSample & { button: number; pointerType: string }) {
     if (this.touches.size === 0) this.moved = false;
+    const stage = surface as Surface & { matches?(selector: string): boolean; blur?(): void };
+    // A touch on the SVG can leave the stage's earlier keyboard focus intact.
+    if (stage.matches?.(":focus-visible")) stage.blur?.();
     if (this.tools?.down(event)) return;
     if (event.pointerType === "touch") {
       this.touches.set(event.pointerId, event);

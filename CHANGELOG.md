@@ -7,6 +7,12 @@
   - Host port, geometry projection and localized labels (`selectionPort`, `geometrySource`, `locate`, `tableIndex`, `resolveItem`, `toggleElement`, `describe`, `describeItem`, `hoverLabel`, `roleLabel`, `limitedLabel`, and their types).
   - Child-frame survey and capture primitives (`survey`, `capture`, `measurement`, `brief`, `attach`, `detach`, `consume`, `method`, `rectOf`, `stringify`, `setTimeout`, `clearTimeout`), keeping interactive controls inside focus documents working while a click or text selection tool is armed.
 
+## Unreleased — BPMN editing, Diagram Core 0.25.0 and Diagram Canvas 0.40.0
+
+- Diagram Core 0.25.0 adds the `bpmn@3` profile and its model rules.
+- Diagram Canvas 0.40.0 adds BPMN editing in the diagram view, with BPMN file import and export, and depends on Diagram Core 0.25.0.
+- The diagram deletion questions of the five component packages use `ConfirmDialog`. Those packages are versioned at their own release.
+
 ## Svelte 0.78.0, Diagram Canvas 0.39.0 and badge colours
 
 - Svelte adds bilingual ConfirmDialog with safe initial focus, keyboard confirmation, and a busy state that prevents repeated confirmation. Alerts, empty states, notifications, toasts, modal actions and chat actions use aligned layouts on narrow screens. Chat restores visible focus indicators, and MenuPopover fits menus near viewport edges.

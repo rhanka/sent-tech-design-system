@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { entityRef, occurrenceRef, relationRef, text } from "@sentropic/diagram-core";
-import { readJournal } from "../../src/editor/core/index.js";
-import { context, kinds } from "../../src/editor/actions.js";
+import { entityRef, occurrenceRef, pinOccurrence, relationRef, text } from "@sentropic/diagram-core";
+import { migrateProject, readJournal, validateV2 } from "../../src/editor/core/index.js";
+import { context, execute, kinds } from "../../src/editor/actions.js";
+import { archimatePack } from "../../src/editor/packs/archimate/index.js";
+import { bendAction, linkHandles } from "../../src/editor/link-gestures.js";
 import { setup } from "./session-fixture.js";
 import { archimateDrawing, atlasDrawing } from "./action-fixture.js";
 
@@ -48,6 +50,94 @@ async function openArchiMatePairWithUndrawnAssignment() {
 }
 
 describe("DiagramView pack actions", () => {
+  it("keeps the pinned origin when resizing a retained frame from the right", async () => {
+    const { project, viewId, groupOcc } = atlasDrawing();
+    const placement = pinOccurrence(project.placements[viewId]!, project.views[viewId]!, groupOcc, 8, 12, { w: 880, h: 520 });
+    const editor = await setup({ ...project, placements: { ...project.placements, [viewId]: placement } }).open();
+    expect(editor.perform({ kind: "resize", id: groupOcc, edge: "e", delta: { x: 48, y: 0 }, fixedRatio: false }))
+      .toMatchObject({ status: "accepted" });
+    expect(editor.snapshot().project.placements[viewId]!.locks[groupOcc]).toEqual({
+      occurrence: groupOcc, x: 8, y: 12, w: 928, h: 520,
+    });
+  });
+
+  it("reparents the contents of a deleted group and restores all occurrences on undo", async () => {
+    const { project, viewId, childOcc, groupOcc, grandchildOcc } = atlasDrawing();
+    const editor = await setup(project).open();
+    const before = editor.snapshot().project;
+    const original = before.views[viewId]!;
+    expect(editor.previewDeletion(childOcc)).toMatchObject({ status: "ready", hasContents: true });
+    expect(editor.perform({ kind: "delete-model", id: childOcc, contents: "keep" })).toMatchObject({ status: "accepted" });
+    const deleted = editor.snapshot().project;
+    const view = deleted.views[viewId]!;
+    expect(deleted.document.entities[original.entityOccurrences[childOcc]!.entity]).toBeUndefined();
+    expect(view.entityOccurrences[childOcc]).toBeUndefined();
+    expect(view.entityOccurrences[grandchildOcc]!.geometry).toEqual(original.entityOccurrences[grandchildOcc]!.geometry);
+    expect(view.groups[view.entityOccurrences[grandchildOcc]!.group!]?.occurrence).toBe(groupOcc);
+    expect(deleted.placements[viewId]!.locks[grandchildOcc]).toEqual(before.placements[viewId]!.locks[grandchildOcc]);
+    expect(editor.undo()).toMatchObject({ status: "accepted" });
+    expect(editor.snapshot().project).toEqual(before);
+  });
+
+  it("edits bends, reconnects one end and moves and renames the link in separate undo steps", async () => {
+    const { project, output, input, grandchildOcc, viewId } = atlasDrawing();
+    const session = await setup(project).open({ locale: "fr" });
+    expect(session.perform({ kind: "connect", type: "link", ends: [output, input], label: "Review" }).status).toBe("accepted");
+    const id = occurrenceRef("edit-1");
+    const original = session.snapshot();
+    const edge = () => session.snapshot().project.views[viewId]!.relationOccurrences[id]!;
+    const edit = (action: Parameters<typeof session.perform>[0]) => {
+      const before = session.snapshot();
+      expect(session.perform(action)).toMatchObject({ status: "accepted" });
+      const after = session.snapshot();
+      expect(after.sequence).toBe(before.sequence + 1);
+      expect(session.undo().status).toBe("accepted");
+      expect(session.snapshot().project).toEqual(before.project);
+      expect(session.redo().status).toBe("accepted");
+      expect(session.snapshot().project).toEqual(after.project);
+    };
+    edit({ kind: "route", id, points: [{ x: 800, y: 240 }] });
+    edit({ kind: "route", id, points: [{ x: 820, y: 220 }] });
+    expect(edge().waypoints).toEqual([{ x: 820, y: 220 }]);
+    const route = { id, from: output, to: input, points: [{ x: 770, y: 245 }, { x: 820, y: 220 }, { x: 870, y: 245 }] };
+    const bend = linkHandles(id, route, edge().waypoints, true, true).find(h => h.kind === "bend")!;
+    edit(bendAction(bend, { x: 820, y: 246 }, false, 7, false));
+    expect(edge().waypoints).toEqual([]);
+
+    const beforeRefusal = session.snapshot();
+    expect(session.perform({ kind: "reconnect", id, role: "source", to: input }))
+      .toMatchObject({ status: "refused", reason: { message: expect.stringMatching(/[éèà]|sortie/u) } });
+    expect(session.snapshot()).toEqual(beforeRefusal);
+    edit({ kind: "reconnect", id, role: "source", to: grandchildOcc });
+    expect(edge().waypoints).toEqual([]);
+    expect(edge().endpoints[0]!.occurrence).toBe(grandchildOcc);
+    expect(edge().endpoints[1]!.occurrence).toBe(input);
+    expect(edge().relation).toBe(original.project.views[viewId]!.relationOccurrences[id]!.relation);
+    expect(session.reconnectTargets(id, "target").find(o => o.occurrence === grandchildOcc)?.legal).toBe(false);
+
+    const bounds = { x: 15, y: -32, width: 68, height: 30 };
+    edit({ kind: "move-label", id, bounds });
+    expect(edge().labelBounds).toEqual(bounds);
+    edit({ kind: "move", ids: [grandchildOcc], delta: { x: 20, y: 0 } });
+    expect(edge().labelBounds).toEqual({ ...bounds, x: bounds.x + 10 });
+    edit({ kind: "rename", id, name: "Review\nrequest" });
+    expect(session.snapshot().project.document.relations[edge().relation]!.attributes.label).toEqual(text("Review\nrequest"));
+  });
+
+  it("drops only the bends inside the old endpoint when reconnecting", async () => {
+    const { project, viewId, output, input, grandchildOcc } = atlasDrawing();
+    const session = await setup(project).open();
+    expect(session.perform({ kind: "connect", type: "link", ends: [output, input] }).status).toBe("accepted");
+    const id = occurrenceRef("edit-1");
+    const view = project.views[viewId]!;
+    const old = view.entityOccurrences[view.portOccurrences[output]!.ownerOccurrence]!.geometry;
+    const atOldEnd = { x: old.x + old.width - 1, y: old.y + old.height / 2 };
+    const authored = { x: old.x + old.width + 120, y: old.y + old.height + 120 };
+    expect(session.perform({ kind: "route", id, points: [atOldEnd, authored] }).status).toBe("accepted");
+    expect(session.perform({ kind: "reconnect", id, role: "source", to: grandchildOcc }).status).toBe("accepted");
+    expect(session.snapshot().project.views[viewId]!.relationOccurrences[id]!.waypoints).toEqual([authored]);
+  });
+
   it("refuses an association if the pack omits the member row", async () => {
     const { project, viewId, copy } = atlasDrawing();
     const { open, input: { pack } } = setup(project);
@@ -191,5 +281,58 @@ describe("DiagramView pack actions", () => {
     expect(next.head.viewHeads[viewId]).not.toBe(before.head.viewHeads[viewId]);
     expect(next.head.viewHeads[second]).toBe(before.head.viewHeads[second]);
     expect(storage.writes).toBe(0);
+  });
+
+  it("removes an association listed before the relation occurrence it attaches to", () => {
+    const base = archimateDrawing();
+    const { profile } = base;
+    const view = Object.values(base.views)[0]!;
+    const actorEntity = entityRef("actor"), roleEntity = entityRef("role"), noteEntity = entityRef("note");
+    const actor = occurrenceRef("actor"), role = occurrenceRef("role"), note = occurrenceRef("note");
+    const flowRel = relationRef("z-flow"), assocRel = relationRef("a-assoc");
+    const flowOcc = occurrenceRef("z-flow"), assocOcc = occurrenceRef("a-assoc");
+    const businessActive = {
+      layer: { kind: "enum", value: "business" },
+      aspect: { kind: "enum", value: "active" },
+    } as const;
+    const project = migrateProject({
+      ...base,
+      document: {
+        ...base.document,
+        entities: {
+          [actorEntity]: { id: actorEntity, profile, type: "business-actor", attributes: { ...businessActive, name: text("Actor") } },
+          [roleEntity]: { id: roleEntity, profile, type: "business-role", attributes: { ...businessActive, name: text("Role") } },
+          [noteEntity]: { id: noteEntity, profile, type: "business-object", attributes: { layer: { kind: "enum", value: "business" }, aspect: { kind: "enum", value: "passive" }, name: text("Note") } },
+        },
+        relations: {
+          [assocRel]: { id: assocRel, profile, type: "association", attributes: {},
+            endpoints: [{ role: "source", target: noteEntity }, { role: "target", target: flowRel }] },
+          [flowRel]: { id: flowRel, profile, type: "assignment", attributes: {},
+            endpoints: [{ role: "source", target: actorEntity }, { role: "target", target: roleEntity }] },
+        },
+      },
+      views: {
+        [view.viewId]: {
+          ...view,
+          entityOccurrences: {
+            [actor]: { id: actor, entity: actorEntity, geometry: { x: 20, y: 60, width: 160, height: 96 } },
+            [role]: { id: role, entity: roleEntity, geometry: { x: 320, y: 60, width: 160, height: 96 } },
+            [note]: { id: note, entity: noteEntity, geometry: { x: 170, y: 220, width: 160, height: 96 } },
+          },
+          relationOccurrences: {
+            [assocOcc]: { id: assocOcc, relation: assocRel,
+              endpoints: [{ role: "source", occurrence: note }, { role: "target", occurrence: flowOcc }] },
+            [flowOcc]: { id: flowOcc, relation: flowRel,
+              endpoints: [{ role: "source", occurrence: actor }, { role: "target", occurrence: role }] },
+          },
+        },
+      },
+    });
+    const removed = execute(project, view.viewId, archimatePack, "editor", 1, { kind: "remove", id: actor });
+    validateV2(removed.project);
+    expect(removed.affected).toEqual(expect.arrayContaining([actor, flowOcc, assocOcc]));
+    expect(removed.project.views[view.viewId]!.relationOccurrences).toEqual({});
+    expect(removed.project.document.relations[assocRel]).toBeDefined();
+    expect(removed.project.document.relations[flowRel]).toBeDefined();
   });
 });

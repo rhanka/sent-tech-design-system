@@ -6233,7 +6233,16 @@ button.st-appChrome__drawerLink {
 
 .st-confirm-dialog__content {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   text-align: center;
+}
+
+.st-confirm-dialog__message p {
+  margin: 0;
+}
+
+.st-confirm-dialog__message p + p {
+  margin-top: var(--st-spacing-2, 0.5rem);
 }
 
 .st-confirm-dialog__icon {
@@ -13383,7 +13392,9 @@ a.st-iconButton {
 .st-modal__backdrop {
   align-items: center;
   background: var(--st-component-overlay-backdrop, var(--st-semantic-surface-overlay));
+  box-sizing: border-box;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   inset: 0;
   justify-items: center;
   padding: var(--st-spacing-4, 1rem);
@@ -13396,6 +13407,7 @@ a.st-iconButton {
   border: 1px solid var(--st-component-overlay-border, var(--st-semantic-border-subtle));
   border-radius: var(--st-component-overlay-radius, 0.5rem);
   box-shadow: var(--st-component-overlay-shadow, 0 18px 45px rgb(15 23 42 / 0.18));
+  box-sizing: border-box;
   color: var(--st-semantic-text-primary);
   display: grid;
   gap: var(--st-spacing-4, 1rem);
