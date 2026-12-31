@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { entityRef, occurrenceRef, relationRef, text } from "@sentropic/diagram-core";
+import { entityRef, occurrenceRef, pinOccurrence, relationRef, text } from "@sentropic/diagram-core";
 import { readJournal } from "../../src/editor/core/index.js";
 import { context, kinds } from "../../src/editor/actions.js";
 import { bendAction, linkHandles } from "../../src/editor/link-gestures.js";
@@ -49,6 +49,17 @@ async function openArchiMatePairWithUndrawnAssignment() {
 }
 
 describe("DiagramView pack actions", () => {
+  it("keeps the pinned origin when resizing a retained frame from the right", async () => {
+    const { project, viewId, groupOcc } = atlasDrawing();
+    const placement = pinOccurrence(project.placements[viewId]!, project.views[viewId]!, groupOcc, 8, 12, { w: 880, h: 520 });
+    const editor = await setup({ ...project, placements: { ...project.placements, [viewId]: placement } }).open();
+    expect(editor.perform({ kind: "resize", id: groupOcc, edge: "e", delta: { x: 48, y: 0 }, fixedRatio: false }))
+      .toMatchObject({ status: "accepted" });
+    expect(editor.snapshot().project.placements[viewId]!.locks[groupOcc]).toEqual({
+      occurrence: groupOcc, x: 8, y: 12, w: 928, h: 520,
+    });
+  });
+
   it("reparents the contents of a deleted group and restores all occurrences on undo", async () => {
     const { project, viewId, childOcc, groupOcc, grandchildOcc } = atlasDrawing();
     const editor = await setup(project).open();

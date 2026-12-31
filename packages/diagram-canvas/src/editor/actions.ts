@@ -464,11 +464,18 @@ function resize(p: EditorProjectV2, view: ViewDocument, a: Extract<ViewAction, {
   }
   const id = view.viewId, placement = p.placements[id] ??
     (!file && !retained ? createPlacement({ viewId: id, documentId: p.document.documentId }) : undefined);
-  const lock = placement?.locks[a.id] ?? (!file && !retained ? { occurrence: a.id } : undefined);
+  const previousLock = placement?.locks[a.id];
+  const pin = previousLock && retained ? {
+    x: previousLock.x + geometry.x - original.x, y: previousLock.y + geometry.y - original.y,
+    w: (previousLock.w ?? original.width) + geometry.width - original.width,
+    h: (previousLock.h ?? original.height) + geometry.height - original.height,
+  } : {
+    x: geometry.x, y: geometry.y, w: geometry.width, h: geometry.height,
+  };
   const project = advance({ ...retainArchitecture(p, view, new Set([a.id])),
     views: { ...p.views, [id]: { ...view, entityOccurrences, relationOccurrences } },
-    ...(lock && { placements: { ...p.placements, [id]: { ...placement!, locks: { ...placement!.locks,
-      [a.id]: { ...lock, x: geometry.x, y: geometry.y, w: geometry.width, h: geometry.height },
+    ...((previousLock || (!file && !retained)) && { placements: { ...p.placements, [id]: { ...placement!, locks: { ...placement!.locks,
+      [a.id]: { occurrence: a.id, ...pin },
     } } } }),
   }, id);
   return { project: markManual(project, id, [a.id]), affected: [...affected] };
