@@ -819,7 +819,7 @@ export class EditorTools {
         this.bridge.refresh();
         return true;
       }
-      if (key === "Delete" && gesture.kind === "bend") {
+      if ((key === "Delete" || key === "Backspace") && gesture.kind === "bend") {
         this.commitHandle(this.actionFor(gesture, gesture.at, true));
         return true;
       }
@@ -831,7 +831,7 @@ export class EditorTools {
           gesture.kind === "segment" ? gesture.occurrence + ":bend:" + gesture.index : gesture.id);
         return true;
       }
-      if (!key || key === " " || key === "Enter" || key === "Delete") return true;
+      if (!key || key === " " || key === "Enter" || key === "Delete" || key === "Backspace") return true;
     }
     if (key) {
       if (this.shortcut(key, mods)) return true;

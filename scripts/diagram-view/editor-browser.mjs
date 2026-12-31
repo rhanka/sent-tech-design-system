@@ -203,7 +203,15 @@ async function linkGestures(page, shot, width, lang, notation) {
   assert.equal(await sequence(), initial + 1, "insert bend is one edit");
   await capture("bend");
   await handles("bend").first().press("ArrowRight");
-  await handles("bend").first().press("Delete");
+  await handles("name").press("F2");
+  const editing = page.locator(`${stage} textarea`);
+  await editing.fill("AB");
+  await editing.press("End");
+  await editing.press("Backspace");
+  assert.equal(await editing.inputValue(), "A", "Backspace edits the field while it has focus");
+  assert.equal(await sequence(), initial + 2, "Backspace in a field leaves the bend alone");
+  await editing.press("Escape");
+  await handles("bend").first().press("Backspace");
   assert.equal(await sequence(), initial + 3, "move and delete are separate edits");
 
   const role = notation === "bpmn" ? "target" : "source";
