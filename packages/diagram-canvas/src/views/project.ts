@@ -1,7 +1,6 @@
-import { hashContent, type DiagramPlacement, type DiagramPresentation, type DiagramState, type Entity, type OccurrenceRef,
+import { type DiagramPlacement, type DiagramPresentation, type DiagramState, type Entity, type OccurrenceRef,
   type Relation, type SemanticDocument, type ViewDocument } from "@sentropic/diagram-core";
 import { stateTransitionLabel } from "../presentation/lifecycle.js";
-import { languageOf } from "../presentation/diagramSceneLabels.js";
 import type { Card, Graph, Link, Rect, Vec } from "./model.js";
 import type { LayoutId, NotationId } from "./index.js";
 import type { BpmnDrawing } from "./io/bpmn.js";
@@ -40,23 +39,6 @@ export function detachBpmnSource(project: BpmnProject): { project: BpmnProject; 
   } } };
 }
 
-/** Return the untouched source, checking embedded and host-provided payloads alike. */
-export function saveBpmnSource(project: BpmnProject, options: { readonly source?: string; readonly locale?: string } = {}): string {
-  const attachment = bpmnAttachment(project);
-  const source = options.source ?? attachment?.source;
-  const fr = languageOf(options.locale) === "fr";
-  if (!attachment || source === undefined) throw new Error(fr
-    ? "Le fichier BPMN original est manquant."
-    : "The original BPMN attachment is missing.");
-  if (hashContent(source) !== attachment.contentHash) throw new Error(fr
-    ? "La somme de contrôle du fichier BPMN original ne correspond pas."
-    : "The original BPMN attachment checksum does not match.");
-  if (project.document.revision !== 0 || Object.values(project.views).some(view => view.revision !== 0)) throw new Error(fr
-    ? "L’export BPMN prend en charge les projets intacts."
-    : "BPMN export supports untouched projects.");
-  return source;
-}
-
 /** Rebuild the reader's drawing from the saved view, even with detached XML. */
 export function sourceForBpmnView(project: BpmnProject, id: string): BpmnDrawing {
   const view = project.views[id], drawing = project.bpmnViews[id];
@@ -82,7 +64,12 @@ export function sourceForBpmnView(project: BpmnProject, id: string): BpmnDrawing
     if (placement.label) labels.set(placement.key, box(placement.label));
     if (placement.waypoints && placement.waypoints.length >= 2) routes.set(placement.key, placement.waypoints.map(scale));
   }
-  return { graph: drawing.graph, closed: [...closed], positions: {
+  const cards = drawing.graph.cards.map(card => {
+    const size = boxes.get(card.id);
+    if (!card.pins?.fileSize || !size) return card;
+    return { ...card, pins: { ...card.pins, fileSize: { width: size.width, height: size.height } } };
+  });
+  return { graph: { ...drawing.graph, cards }, closed: [...closed], positions: {
     boxes, labels, routes, drawingLinks: drawing.drawingLinks,
     ends: new Map(drawing.graph.links.map(link => [link.id, [link.from, link.to]])),
   } };

@@ -1,12 +1,13 @@
+import { languageOf } from "../../presentation/diagramSceneLabels.js";
 import {
   BPMN3_PROFILE_ID, bpmn3Profile, createDocument, createState, createView, documentRef, entityRef, hashContent,
-  isExportableLocalId, occurrenceRef, relationRef, viewRef,
+  isExportableLocalId, occurrenceRef, relationRef, serialiseState, viewRef,
   type AttributeSchema, type AttributeValue, type Entity, type Relation, type RelationEndpoint,
   type ScalarAttributeValue, type ScalarSchema, type EntityOccurrence, type RelationOccurrence,
 } from "@sentropic/diagram-core";
-import { BPMN_SOURCE_NAMESPACE, type BpmnProject, type BpmnSavedView } from "../project.js";
+import { BPMN_SOURCE_NAMESPACE, detachBpmnSource, type BpmnProject, type BpmnSavedView } from "../project.js";
 import { isBpmnModelElement, isBpmnModelNamespace, type BpmnElement } from "./bpmn-coverage.js";
-import { bpmnDrawingReader, type BpmnFile } from "./bpmn.js";
+import { bpmnDrawingReader, readBpmn, type BpmnFile } from "./bpmn.js";
 
 const entities = new Map(bpmn3Profile.entityTypes.map(type => [type.id, type]));
 const relations = new Map(bpmn3Profile.relationTypes.map(type => [type.id, type]));
@@ -75,7 +76,7 @@ function semanticModel(file: BpmnFile) {
   };
 
   function namespace(element: BpmnElement, prefix: string): string | undefined {
-    const key = "xmlns:" + prefix;
+    const key = prefix ? "xmlns:" + prefix : "xmlns";
     for (let at: BpmnElement | undefined = element; at;
       at = at.parent === undefined ? undefined : file.elements[at.parent]) {
       if (Object.hasOwn(at.attributes, key)) return at.attributes[key];
@@ -97,7 +98,7 @@ function semanticModel(file: BpmnFile) {
     });
     const qualified = explicit?.[1];
     const prefix = qualified?.includes(":") ? qualified.split(":")[0] : undefined;
-    const requested = qualified && (!prefix || isBpmnModelNamespace(namespace(element, prefix)))
+    const requested = qualified && isBpmnModelNamespace(namespace(element, prefix ?? ""))
       ? localName(qualified).replace(/^t(?=[A-Z])/u, "") : undefined;
     if (requested && entities.has(requested) && belongsTo(requested, expected ? [expected] : direct ? [direct] : [])) {
       return requested;
@@ -322,4 +323,23 @@ export function createBpmnProject(file: BpmnFile): BpmnProject {
     return { ...view, entityOccurrences, relationOccurrences };
   });
   return { ...createState(document, views), bpmnViews };
+}
+
+/** Return the untouched source, checking embedded and host-provided payloads alike. */
+export function saveBpmnSource(project: BpmnProject, options: { readonly source?: string; readonly locale?: string } = {}): string {
+  const { project: detached, source: embedded } = detachBpmnSource(project);
+  const attachment = detached.document.extensions.find(extension =>
+    extension.namespace === BPMN_SOURCE_NAMESPACE && extension.schemaVersion === "1" && extension.scope.kind === "document");
+  const source = options.source ?? embedded;
+  const fr = languageOf(options.locale) === "fr";
+  if (!attachment || source === undefined) throw new Error(fr
+    ? "Le fichier BPMN original est manquant."
+    : "The original BPMN attachment is missing.");
+  if (hashContent(source) !== attachment.contentHash) throw new Error(fr
+    ? "La somme de contrôle du fichier BPMN original ne correspond pas."
+    : "The original BPMN attachment checksum does not match.");
+  if (serialiseState(detached) !== serialiseState(detachBpmnSource(createBpmnProject(readBpmn(source))).project)) throw new Error(fr
+    ? "L’export BPMN prend en charge les projets intacts."
+    : "BPMN export supports untouched projects.");
+  return source;
 }

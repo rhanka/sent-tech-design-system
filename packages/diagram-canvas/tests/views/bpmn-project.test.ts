@@ -106,10 +106,13 @@ it("draws with saved occurrence positions while the original text is external", 
   const occurrence = Object.values(view.entityOccurrences).find(item => item.entity === "entity:t")!;
   const shifted: BpmnProject = { ...saved, views: { ...saved.views, [view.viewId]: {
     ...view, entityOccurrences: { ...view.entityOccurrences, [occurrence.id]: {
-      ...occurrence, geometry: { ...occurrence.geometry, x: 95.5 },
+      ...occurrence, geometry: { ...occurrence.geometry, x: 95.5, width: 100.5 },
     } },
   } } };
   expect(sourceForBpmnView(shifted, view.viewId).positions.boxes.get("t")?.x).toBe(95.5 * 2.2);
+  expect(sourceForBpmnView(shifted, view.viewId).graph.cards.find(card => card.id === "t")?.pins?.fileSize)
+    .toEqual({ width: 100.5 * 2.2, height: 60 * 2.2 });
+  expect(() => saveBpmnSource(shifted, { source: xml })).toThrow(/untouched projects/i);
   expect(sourceForBpmnView(shifted, other.viewId)).toEqual(sourceForBpmnView(saved, other.viewId));
 });
 
@@ -164,3 +167,37 @@ it.skipIf(!kit)("matches every readable MIWG and measurement-kit diagram after a
   }
 }, 500_000);
 
+
+it.each([
+  ["http://www.omg.org/spec/BPMN/20100524/MODEL", "FormalExpression"],
+  ["urn:example", "Expression"],
+])("resolves an unprefixed xsi:type against the in-scope default namespace (%s)", async (namespace, expected) => {
+  const project = await createBpmnProject(await readBpmn(`<b:definitions
+    xmlns:b="http://www.omg.org/spec/BPMN/20100524/MODEL"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="${namespace}">
+      <b:expression id="e" xsi:type="tFormalExpression">Ready</b:expression>
+    </b:definitions>`));
+  expect(project.document.entities["entity:e"]?.type).toBe(expected);
+});
+
+it("rejects a zero-revision semantic edit through the untouched export", async () => {
+  const project = await createBpmnProject(await readBpmn(xml));
+  const task = project.document.entities["entity:t"]!;
+  const changed = { ...project, document: { ...project.document, entities: {
+    ...project.document.entities, [task.id]: { ...task, attributes: { name: { kind: "text" as const, value: "Review" } } },
+  } } };
+  expect(() => saveBpmnSource(changed)).toThrow(/untouched projects/i);
+});
+
+it("reconstructs the authored fold of an editable subprocess", async () => {
+  const project = await createBpmnProject(await readBpmn(xml));
+  const view = Object.values(project.views)[0]!;
+  const sub = Object.values(view.entityOccurrences).find(item => item.entity === "entity:sub")!;
+  const closed = { ...project, views: { ...project.views, [view.viewId]: {
+    ...view, entityOccurrences: { ...view.entityOccurrences, [sub.id]: { ...sub, expanded: false } },
+  } } };
+  const drawing = sourceForBpmnView(closed, view.viewId);
+  expect(drawing.closed).toContain("sub");
+  expect(drawing.graph.cards.find(card => card.id === "sub")?.container).toBe(true);
+  expect(sourceForBpmnView(project, view.viewId).closed).not.toContain("sub");
+});
