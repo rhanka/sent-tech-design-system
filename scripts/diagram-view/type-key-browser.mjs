@@ -73,7 +73,7 @@ async function captureTypeKey(page, host, out) {
       }
       await show(locale, "atlas", ["garden"]);
       assert.deepEqual((await labels(keys.first())).map(item => item.type),
-        ["application-process", "business-actor", "business-process"]);
+        ["application-process", "business-actor", "business-process", "facility"]);
     }
   }
   await page.emulateMedia({ media: "print" });

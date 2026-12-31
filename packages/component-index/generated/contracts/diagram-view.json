@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-view",
   "contractSource": "derived",
-  "digest": "sha256:0dbe38e62801ee24a15f9bcb66479f7ff114e3c20a6b5818e323751fda87aa1c",
-  "entryDigest": "sha256:a4bb70c84ed49272df06596ba0c78c4d6989a6a78e3876edf36514bca0bdd051",
+  "digest": "sha256:dbb2962bb49a59bf94283e8c180971d25d2095601cac400bc82f1b187f226008",
+  "entryDigest": "sha256:756b63d00e7fbdd65004d0f90e83a2d504c0b155b24e79e4c86add01f7bad485",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -492,6 +492,22 @@
                   {
                     "additionalProperties": false,
                     "properties": {
+                      "kind": {
+                        "const": "archimate"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "name"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
                       "initials": {
                         "type": "string"
                       },
@@ -865,9 +881,9 @@
                       "notation": {
                         "enum": [
                           "bpmn",
+                          "archimate",
                           "simple",
-                          "atlas",
-                          "archimate"
+                          "atlas"
                         ]
                       }
                     },
@@ -897,6 +913,79 @@
               },
               "document": {
                 "$ref": "#/$defs/SemanticDocument"
+              },
+              "markers": {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "icon"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "archimate"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "initials": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "const": "avatar"
+                        }
+                      },
+                      "required": [
+                        "initials",
+                        "kind"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "number"
+                        },
+                        "value": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "value"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
+                "description": "Explicit markers keyed by occurrence ID, or entity ID when no view is supplied.",
+                "properties": {},
+                "type": "object"
               },
               "view": {
                 "$ref": "#/$defs/ViewDocument"
@@ -4251,9 +4340,9 @@
                   "notation": {
                     "enum": [
                       "bpmn",
+                      "archimate",
                       "simple",
-                      "atlas",
-                      "archimate"
+                      "atlas"
                     ]
                   }
                 },
@@ -4292,9 +4381,9 @@
               "notation": {
                 "enum": [
                   "bpmn",
+                  "archimate",
                   "simple",
-                  "atlas",
-                  "archimate"
+                  "atlas"
                 ]
               },
               "summary": {
@@ -4374,9 +4463,9 @@
           "notation": {
             "enum": [
               "bpmn",
+              "archimate",
               "simple",
-              "atlas",
-              "archimate"
+              "atlas"
             ]
           },
           "prefix": {
@@ -4406,6 +4495,10 @@
           },
           "title": {
             "type": "string"
+          },
+          "typeKey": {
+            "description": "Show a key for the visible ArchiMate type glyphs below the drawing.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -4456,6 +4549,12 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"$ref\":\"#/$defs/LegendPresentation\"}",
           "sourceType": "Readonly<Record<string, LegendPresentation>>"
+        },
+        {
+          "name": "DocumentSource.markers",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"icon\"},\"name\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"name\"]},{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"archimate\"},\"name\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"name\"]},{\"type\":\"object\",\"properties\":{\"initials\":{\"type\":\"string\"},\"kind\":{\"const\":\"avatar\"}},\"additionalProperties\":false,\"required\":[\"initials\",\"kind\"]},{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"number\"},\"value\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"value\"]}]}",
+          "sourceType": "Readonly<Record<string, Marker>>"
         },
         {
           "name": "EditorHead.viewHeads",
@@ -4772,7 +4871,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:4d653707352ecfb5d105476ea88001c32ff039485fd7ecb60e4774b9624943d2",
+        "declarationDigest": "sha256:627d95f3f7c857f4b52f1ac3f12c45f35e97a9cb7ae49128b834c4f53ed1b7de",
         "declarationPath": "packages/components-angular/dist/DiagramView.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DiagramViewProps",
@@ -5247,6 +5346,22 @@
                   {
                     "additionalProperties": false,
                     "properties": {
+                      "kind": {
+                        "const": "archimate"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "name"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
                       "initials": {
                         "type": "string"
                       },
@@ -5652,6 +5767,79 @@
               },
               "document": {
                 "$ref": "#/$defs/SemanticDocument"
+              },
+              "markers": {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "icon"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "archimate"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "initials": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "const": "avatar"
+                        }
+                      },
+                      "required": [
+                        "initials",
+                        "kind"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "number"
+                        },
+                        "value": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "value"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
+                "description": "Explicit markers keyed by occurrence ID, or entity ID when no view is supplied.",
+                "properties": {},
+                "type": "object"
               },
               "view": {
                 "$ref": "#/$defs/ViewDocument"
@@ -6331,7 +6519,12 @@
           },
           "Layout": {
             "additionalProperties": false,
-            "properties": {},
+            "properties": {
+              "phone": {
+                "const": true,
+                "description": "A two-up drawing with one 16:9 card size and labels seated on the connectors."
+              }
+            },
             "type": "object"
           },
           "LegendItem": {
@@ -9170,6 +9363,10 @@
           },
           "title": {
             "type": "string"
+          },
+          "typeKey": {
+            "description": "Show a key for the visible ArchiMate type glyphs below the drawing.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -9190,6 +9387,12 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{}",
           "sourceType": "Readonly<Record<string, unknown>>"
+        },
+        {
+          "name": "DocumentSource.markers",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"icon\"},\"name\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"name\"]},{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"archimate\"},\"name\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"name\"]},{\"type\":\"object\",\"properties\":{\"initials\":{\"type\":\"string\"},\"kind\":{\"const\":\"avatar\"}},\"additionalProperties\":false,\"required\":[\"initials\",\"kind\"]},{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"number\"},\"value\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"value\"]}]}",
+          "sourceType": "Readonly<Record<string, Marker>>"
         },
         {
           "name": "EditorHead.viewHeads",
@@ -9410,7 +9613,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:4bcea43c3339f57e160341e061e32e9ac46e57191df7d0c9ebff354333c9ffe0",
+        "declarationDigest": "sha256:36ca4299acaf14d452530baad8ae65e81cde9b237ec331ad4da98f7eb9cc194b",
         "declarationPath": "packages/diagram-canvas/dist/views/host.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DiagramViewProps",
@@ -9883,6 +10086,22 @@
                   {
                     "additionalProperties": false,
                     "properties": {
+                      "kind": {
+                        "const": "archimate"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "name"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
                       "initials": {
                         "type": "string"
                       },
@@ -10288,6 +10507,79 @@
               },
               "document": {
                 "$ref": "#/$defs/SemanticDocument"
+              },
+              "markers": {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "icon"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "archimate"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "initials": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "const": "avatar"
+                        }
+                      },
+                      "required": [
+                        "initials",
+                        "kind"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "number"
+                        },
+                        "value": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "value"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
+                "description": "Explicit markers keyed by occurrence ID, or entity ID when no view is supplied.",
+                "properties": {},
+                "type": "object"
               },
               "view": {
                 "$ref": "#/$defs/ViewDocument"
@@ -10967,7 +11259,12 @@
           },
           "Layout": {
             "additionalProperties": false,
-            "properties": {},
+            "properties": {
+              "phone": {
+                "const": true,
+                "description": "A two-up drawing with one 16:9 card size and labels seated on the connectors."
+              }
+            },
             "type": "object"
           },
           "LegendItem": {
@@ -13806,6 +14103,10 @@
           },
           "title": {
             "type": "string"
+          },
+          "typeKey": {
+            "description": "Show a key for the visible ArchiMate type glyphs below the drawing.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -13826,6 +14127,12 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{}",
           "sourceType": "Readonly<Record<string, unknown>>"
+        },
+        {
+          "name": "DocumentSource.markers",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"icon\"},\"name\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"name\"]},{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"archimate\"},\"name\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"name\"]},{\"type\":\"object\",\"properties\":{\"initials\":{\"type\":\"string\"},\"kind\":{\"const\":\"avatar\"}},\"additionalProperties\":false,\"required\":[\"initials\",\"kind\"]},{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"number\"},\"value\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"value\"]}]}",
+          "sourceType": "Readonly<Record<string, Marker>>"
         },
         {
           "name": "EditorHead.viewHeads",
@@ -14558,6 +14865,22 @@
                   {
                     "additionalProperties": false,
                     "properties": {
+                      "kind": {
+                        "const": "archimate"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "name"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
                       "initials": {
                         "type": "string"
                       },
@@ -14963,6 +15286,79 @@
               },
               "document": {
                 "$ref": "#/$defs/SemanticDocument"
+              },
+              "markers": {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "icon"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "archimate"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "initials": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "const": "avatar"
+                        }
+                      },
+                      "required": [
+                        "initials",
+                        "kind"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "number"
+                        },
+                        "value": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "value"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
+                "description": "Explicit markers keyed by occurrence ID, or entity ID when no view is supplied.",
+                "properties": {},
+                "type": "object"
               },
               "view": {
                 "$ref": "#/$defs/ViewDocument"
@@ -15642,7 +16038,12 @@
           },
           "Layout": {
             "additionalProperties": false,
-            "properties": {},
+            "properties": {
+              "phone": {
+                "const": true,
+                "description": "A two-up drawing with one 16:9 card size and labels seated on the connectors."
+              }
+            },
             "type": "object"
           },
           "LegendItem": {
@@ -18481,6 +18882,10 @@
           },
           "title": {
             "type": "string"
+          },
+          "typeKey": {
+            "description": "Show a key for the visible ArchiMate type glyphs below the drawing.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -18501,6 +18906,12 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{}",
           "sourceType": "Readonly<Record<string, unknown>>"
+        },
+        {
+          "name": "DocumentSource.markers",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"icon\"},\"name\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"name\"]},{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"archimate\"},\"name\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"name\"]},{\"type\":\"object\",\"properties\":{\"initials\":{\"type\":\"string\"},\"kind\":{\"const\":\"avatar\"}},\"additionalProperties\":false,\"required\":[\"initials\",\"kind\"]},{\"type\":\"object\",\"properties\":{\"kind\":{\"const\":\"number\"},\"value\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"kind\",\"value\"]}]}",
+          "sourceType": "Readonly<Record<string, Marker>>"
         },
         {
           "name": "EditorHead.viewHeads",
