@@ -4,7 +4,9 @@
   import Icon from '@sentropic/design-system-svelte/Icon.svelte'
   import IconButton from '@sentropic/design-system-svelte/IconButton.svelte'
   import Tooltip from '@sentropic/design-system-svelte/Tooltip.svelte'
+  import { hashContent } from '@sentropic/diagram-core'
   import { Moon, Sun } from '../../components-svelte/src/lib/lucide/index.js'
+  import { browserDossierStorage } from '../../components-svelte/src/lib/decision-dossier.ts'
   import Badge from '@sentropic/design-system-svelte/Badge.svelte'
   import { byteLength, listBlocks, proposalLimit } from '../host.mjs'
   import { hasHiddenCharacters } from '../declaration.mjs'
@@ -16,6 +18,127 @@
   setContext('dossier-figures', () => figures)
   const components = { DrawingIsland }
   const visuals = { diagram: DrawingIsland }
+  const browserStorage = browserDossierStorage()
+  const own = (record, key) => record && typeof record === 'object' && Object.hasOwn(record, key) ? record[key] : undefined
+  const digests = $derived(Object.fromEntries(contractDocument.questions.map(q => [
+    q.id,
+    hashContent(JSON.stringify([
+      q.question, q.shortTitle, q.body, q.recommendation, q.recommendedOptionId,
+      q.options.map(o => [o.id, o.label, o.body, o.consequence]),
+    ])),
+  ])))
+
+  function parseDraft(raw) {
+    if (raw === null) return { ok: true, locked: false }
+    if (typeof raw !== 'string') return { ok: false, locked: false }
+    try {
+      const data = JSON.parse(raw)
+      if (data && typeof data === 'object') {
+        if (data.version === 1) return { ok: true, locked: false, data }
+        return { ok: false, locked: typeof data.version === 'number' && data.version > 1 }
+      }
+    } catch {}
+    return { ok: false, locked: false }
+  }
+
+  function draftFields(data, checkDigest) {
+    const choices = {}
+    const comments = {}
+    for (const question of contractDocument.questions) {
+      const choice = own(data?.choices, question.id)
+      const valid = (!checkDigest || own(data?.digests, question.id) === digests[question.id]) &&
+        question.options.some(option => option.id === choice)
+      choices[question.id] = valid ? choice : null
+      const comment = own(data?.comments, question.id)
+      comments[question.id] = typeof comment === 'string' ? comment : ''
+    }
+    const general = own(data, 'generalComment')
+    return { choices, comments, generalComment: typeof general === 'string' ? general : '' }
+  }
+
+  function domFields() {
+    const root = document.getElementById('dossier')
+    if (!root) return draftFields(undefined, false)
+    const choices = Object.fromEntries(Array.from(root.querySelectorAll('[data-dossier-question]'), node => [
+      node.dataset.dossierQuestion,
+      node.querySelector('input[type=radio]:checked')?.value ?? null,
+    ]))
+    const notes = new Map(Array.from(root.querySelectorAll('[data-dossier-comment]'), node => [
+      node.dataset.dossierComment,
+      node.querySelector('textarea')?.value ?? '',
+    ]))
+    return draftFields({ choices, comments: Object.fromEntries(notes), generalComment: notes.get('') ?? '' }, false)
+  }
+
+  function mergeFields(stored, previous, next) {
+    const choices = {}
+    const comments = {}
+    for (const { id } of contractDocument.questions) {
+      const choice = next.choices[id] !== previous.choices[id] ? next.choices[id] : stored.choices[id]
+      if (choice !== null) choices[id] = choice
+      comments[id] = next.comments[id] !== previous.comments[id] ? next.comments[id] : stored.comments[id]
+    }
+    const generalComment = next.generalComment !== previous.generalComment ? next.generalComment : stored.generalComment
+    return { choices, comments, generalComment }
+  }
+
+  let base
+  let current
+  let storageFailed = false
+  let storageLocked = false
+  const emptyFields = () => draftFields(undefined, false)
+  const dirty = fields => JSON.stringify(fields ?? base ?? emptyFields()) !== JSON.stringify(base ?? emptyFields())
+
+  function preventUnload(event) {
+    if (readOnly || !storageFailed || !dirty(storageLocked ? domFields() : current)) return
+    event.preventDefault()
+    event.returnValue = ''
+  }
+
+  function syncBeforeUnload() {
+    if (typeof window === 'undefined') return
+    const watch = !readOnly && storageFailed && (storageLocked || dirty(current))
+    if (watch) window.addEventListener('beforeunload', preventUnload)
+    else window.removeEventListener('beforeunload', preventUnload)
+  }
+
+  const storage = {
+    load(key) {
+      base = current = emptyFields()
+      storageFailed = true
+      storageLocked = false
+      try {
+        const raw = browserStorage.load(key)
+        const parsed = parseDraft(raw)
+        base = current = draftFields(parsed.data, true)
+        storageFailed = !parsed.ok
+        storageLocked = parsed.locked
+        return parsed.data ? JSON.stringify({ version: 1, ...base }) : raw
+      } finally {
+        syncBeforeUnload()
+      }
+    },
+    save(key, value) {
+      if (readOnly) return
+      current = draftFields(JSON.parse(value), false)
+      storageFailed = true
+      try {
+        const existing = parseDraft(browserStorage.load(key))
+        if (existing.locked) {
+          storageLocked = true
+          throw new Error('Locked draft')
+        }
+        const merged = mergeFields(draftFields(existing.data, true), base ?? emptyFields(), current)
+        browserStorage.save(key, JSON.stringify({ version: 1, ...merged, digests }))
+        base = current
+        storageFailed = false
+      } finally {
+        syncBeforeUnload()
+      }
+    },
+  }
+
+  $effect(() => () => window.removeEventListener('beforeunload', preventUnload))
 
   function nativeVisual(visual) {
     if (visual.kind === 'diagram') return visual
@@ -171,7 +294,7 @@
     {@render themeButton('light', 'dark', fr ? 'Mode sombre' : 'Dark mode', Moon)}
     {@render themeButton('dark', 'light', fr ? 'Mode clair' : 'Light mode', Sun)}
   </nav>
-  <DecisionDossier document={nativeDocument} {locale} {labels} initialChoice="none" {components} {visuals} {anchorFor}
+  <DecisionDossier document={nativeDocument} {locale} {labels} {storage} initialChoice="none" {components} {visuals} {anchorFor}
     {blockAttributes} {blockAction} {readOnly} onAnswer={propose}
     proposeLabel={hosted ? (fr ? 'Proposer' : 'Propose') : undefined}
     answerStatus={hosted ? answerStatus : undefined} />
