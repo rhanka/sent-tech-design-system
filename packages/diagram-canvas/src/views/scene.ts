@@ -2,6 +2,7 @@
 import { cardDisplayScale, DEFAULT_EDGE_LABEL_SIZE, themedDisplayScale } from "../displayScale.js";
 import type { Card, CardPlan, CardSize, Graph, Insets, Layout, LayoutInput, LayoutPlan, Link, Outside, Rect, Size, Vec } from "./model.js";
 import type { NotationAdapter, Shape } from "./model.js";
+import { authoredBend } from "./model.js";
 import { viewLabels } from "./labels.js";
 import { languageOf } from "../presentation/diagramSceneLabels.js";
 import { isTable } from "./notations/rows.js";
@@ -10,6 +11,7 @@ import { group, textShape, cardShape, guideShape, labelShape } from "./shapes.js
 import { crosses, headBounds, overlaps, routeLinks, sidePortHeight } from "./links.js";
 import { spaceEditableLinks } from "./layouts/editable-spacing.js";
 import { labelSize, textWidth, wrapText } from "./text.js";
+import { nearestFree } from "./fileLabel.js";
 import { typeKeyLegend } from "./type-key.js";
 
 export interface SceneOptions {
@@ -33,6 +35,7 @@ export interface SceneFacts {
   readonly boxes: readonly { readonly id: string; readonly type: string; readonly rect: Rect; readonly outline: string; readonly headerSide?: "top" | "left"; readonly container: boolean; readonly folded: boolean; readonly toggle: boolean; /** Folded lane or closed pool, drawn over the whole width. */ readonly strip?: boolean; readonly parents: readonly string[]; readonly hung?: string | undefined }[];
   readonly links: readonly { readonly id: string; readonly from: string; readonly to: string; readonly points: readonly Vec[];
     readonly originals?: readonly string[]; readonly member?: number; readonly headBoxes?: readonly Rect[];
+    readonly bendIndices?: readonly number[];
     readonly joined?: boolean; readonly label?: { readonly fallback?: true; readonly box: Rect; readonly lines: readonly string[]; readonly text: string } | undefined }[];
   readonly texts: readonly { readonly id: string; readonly box: Rect; readonly side: string }[];
   /** Horizontal text of the open containers. */
@@ -253,7 +256,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
       return { owner: item.id, rect: { x, y: box.y + line.y - size, width, height: size * 1.3 } };
     });
   });
-  const { routes: routed, repaired, arrows } = routeLinks({
+  const { routes, repaired, arrows } = routeLinks({
     adapter, plan, links: visible, text, headers, onConnector: layout.phone || options.editable === true, contiguous: adapter.gap === 0,
     nodes: drawn.map((item) => { const rect = plan.boxes.get(item.id)!, { outline } = plans.get(item.id)!; return { id: item.id, rect, outline, open: isOpen(item), parents: parentsOf(item.id), parent: item.parent, strip: !isOpen(item) && stretched(item), band: BAND.has(item.type), halo: outline !== "rect" && rect.width < 60 ? 24 : 0 }; }),
     titles,
@@ -265,6 +268,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
     }),
     hung: [...hung].flatMap(([host, boxes]) => { const box = plan.boxes.get(host)!; return [...boxes.values()].map((part) => ({ host, rect: { ...part, x: part.x + box.x, y: part.y + box.y } })); }),
   });
+  const routed = new Map(routes);
 
   // ---- a link that goes around the last column stays inside the bands
   if (plan.grow && plan.grow.length > 0) {
@@ -314,6 +318,23 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
     texts.push({ id, side: best.side, title: best.title, anchor: best.anchor, box: { x: best.x, y: best.y, width: best.title.width, height: best.title.height } });
   }
 
+  // Keep authored names clear of the drawing without changing their font.
+  const labelObstacles = [...leaves, ...headers, ...texts.map(text => text.box)];
+  if (visible.some(link => link.authored?.labelBounds)) {
+    for (const arrow of arrows.values()) labelObstacles.push(...arrow.heads.flatMap(headBounds));
+  }
+  for (const link of visible) {
+    const anchor = link.authored?.labelBounds;
+    const route = routed.get(link.id);
+    if (!anchor || !route?.label) continue;
+    const { width, height } = route.label.box;
+    const box = nearestFree({ width, height,
+      x: anchor.x + (anchor.width - width) / 2,
+      y: anchor.y + (anchor.height - height) / 2 }, labelObstacles);
+    routed.set(link.id, { ...route, label: { box, lines: route.label.lines } });
+    labelObstacles.push(box);
+  }
+
   // ---- paint
   const visibleTypes = options.typeKey && new Set<string>();
   const paintCard = (item: Card, cardPlan: CardPlan, rect: Rect, toggle?: ReturnType<typeof toggleFor>) => {
@@ -324,15 +345,21 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
     return cardShape(cardPlan, rect, item.id, options.prefix, toggle);
   };
   const nested = (item: Card) => parentsOf(item.id).length;
+  const locked = (shape: Shape, reason: Card["lockReason"]): Shape => reason ? {
+    ...shape,
+    attrs: { ...shape.attrs, "data-locked": "true", "aria-disabled": "true", "aria-label": labels.lockedBpmn(reason) },
+    children: [{ tag: "title", attrs: {}, content: labels.lockedBpmn(reason) }, ...(shape.children ?? [])],
+  } : shape;
+  const lockedLinks = new Map(visible.filter(link => link.lockReason).map(link => [link.id, link.lockReason]));
   const shapesFor = (item: Card): Shape[] => {
     const rect = plan.boxes.get(item.id)!, boxes = hung.get(item.id);
     const base = plans.get(item.id)!;
     const final = adapter.finish?.(item, rect, base, drawn, plan.boxes) ?? base;
-    const body = paintCard(item, final, rect, toggleFor(item));
+    const body = locked(paintCard(item, final, rect, toggleFor(item)), item.lockReason);
     if (!boxes) return [body];
     return [body, ...attached.get(item.id)!.map(part => {
       const at = boxes.get(part.id)!;
-      return paintCard(part, adapter.plan(part, at, { headerSide: "top" }), { ...at, x: rect.x + at.x, y: rect.y + at.y });
+      return locked(paintCard(part, adapter.plan(part, at, { headerSide: "top" }), { ...at, x: rect.x + at.x, y: rect.y + at.y }), part.lockReason);
     })];
   };
   const back = plan.guides.filter((guide) => guide.role === "band");
@@ -341,7 +368,7 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
     ...back.map(guideShape),
     ...open.sort((a, b) => nested(a) - nested(b)).flatMap(shapesFor),
     ...front.map(guideShape),
-    ...[...arrows].filter(([, a]) => a.shaft.length).map(([id, a]) => group({ "data-link": id }, a.shaft)),
+    ...[...arrows].filter(([, a]) => a.shaft.length).map(([id, a]) => locked(group({ "data-link": id }, a.shaft), lockedLinks.get(id))),
     ...[...arrows].filter(([, a]) => a.heads.length).map(([id, a]) => group({ "data-head": id }, a.heads)),
     ...drawn.filter(item => !isOpen(item)).flatMap(shapesFor),
     ...texts.map(({ id, box, title, anchor, side }) => group({ "data-outside": id, "font-size": title.size, "font-weight": title.weight, fill: title.ink, "text-anchor": anchor },
@@ -421,7 +448,11 @@ export function planScene(source: Graph, options: SceneOptions): ViewPlan {
       ],
       links: visible.filter((link) => routed.has(link.id)).map((link) => {
         const route = routed.get(link.id)!;
-        return { id: link.id, from: link.from, to: link.to, points: route.points,
+        const markedBends = route.points.some(point => point[authoredBend] !== undefined);
+        const bendIndices = options.editable && markedBends ? route.points.map(point => point[authoredBend] ?? -1) : undefined;
+        const points = markedBends ? route.points.map(({ x, y }) => ({ x, y })) : route.points;
+        return { id: link.id, from: link.from, to: link.to, points,
+          ...(bendIndices && { bendIndices }),
           ...(link.authored && { originals: link.authored.originals,
             headBoxes: arrows.get(link.id)?.heads.flatMap(shape => headBounds(shape)) ?? [],
             ...(link.authored.member !== undefined && { member: link.authored.member }) }),

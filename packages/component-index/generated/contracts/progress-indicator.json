@@ -1,7 +1,7 @@
 {
   "componentId": "progress-indicator",
   "contractSource": "derived",
-  "digest": "sha256:2b55f341a76fa6a17dc30f71a567ad73f4c37ebbb2e4f239bf898266e6799eb5",
+  "digest": "sha256:e3d11d1e7e0b1670d316cef15ca29357538aa1864fdca6603fbebcaf320fdf87",
   "entryDigest": "sha256:f0d49df4c65631c44ce1b18587d0cf8cf0ab6a3085bdabd49590f0d4611e03a9",
   "format": "component-contract/v1",
   "frameworks": {
@@ -26,10 +26,10 @@
                 "enum": [
                   "disabled",
                   "invalid",
+                  "incomplete",
                   "complete",
                   "current",
-                  "upcoming",
-                  "incomplete"
+                  "upcoming"
                 ]
               },
               "value": {
@@ -131,10 +131,10 @@
                 "enum": [
                   "disabled",
                   "complete",
+                  "incomplete",
                   "current",
                   "upcoming",
-                  "invalid",
-                  "incomplete"
+                  "invalid"
                 ]
               },
               "value": {
@@ -314,9 +314,9 @@
                   "disabled",
                   "invalid",
                   "complete",
+                  "incomplete",
                   "current",
-                  "upcoming",
-                  "incomplete"
+                  "upcoming"
                 ]
               },
               "value": {

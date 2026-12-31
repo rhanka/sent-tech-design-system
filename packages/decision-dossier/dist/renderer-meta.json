@@ -4,11 +4,11 @@
   "dsVersions": {
     "@sentropic/design-system-svelte": "0.78.0",
     "@sentropic/design-system-themes": "0.23.4",
-    "@sentropic/diagram-canvas": "0.39.0",
-    "@sentropic/diagram-core": "0.24.0"
+    "@sentropic/diagram-canvas": "0.40.0",
+    "@sentropic/diagram-core": "0.25.0"
   },
   "scriptDigest": "b65ef366ff1ac382520ee0d5fefab5e9a4c14b97329ddd0add0edf098d5c54dc",
-  "styleDigest": "2246358ca4cf6329ecebc75c1862fae1bc5b6ef68b26363fadb3b2f11868e266",
-  "interactionsDigest": "394325b254c4844293f06f600cfc7c2c37192ca16c8c29616e61b754e9704dc7",
-  "interactionsSize": 1357877
+  "styleDigest": "946cb7a5ed5748805f2b23a99b395952b1db9e0293ae70d734e72ae823641fdd",
+  "interactionsDigest": "2d8983ee83c7e6a5bf4300d4578d3de2b72a304df6f1e21eca29e6039819bf60",
+  "interactionsSize": 1411822
 }

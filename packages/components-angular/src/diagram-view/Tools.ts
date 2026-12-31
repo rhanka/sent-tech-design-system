@@ -8,10 +8,11 @@ import { Button } from "../Button.js";
 import { Icon } from "../Icon.js";
 import { IconButton } from "../IconButton.js";
 import { Tooltip } from "../Tooltip.js";
+import { ConfirmDialog } from "../ConfirmDialog.js";
 
 @Component({
   standalone: true,
-  imports: [NgTemplateOutlet, TextInput, Select, Button, Icon, IconButton, Tooltip],
+  imports: [NgTemplateOutlet, TextInput, Select, Button, Icon, IconButton, Tooltip, ConfirmDialog],
   styles: [":host { display: contents; }"],
   template: `
     <ng-template #action let-b>
@@ -29,6 +30,24 @@ import { Tooltip } from "../Tooltip.js";
       </span>
     </ng-template>
     <section class="st-diagramView-panel" [attr.aria-label]="panel.label" (keydown)="panel.key($event)">
+      @if (panel.deletion; as dialog) {
+        <st-confirm-dialog [open]="true" [title]="dialog.title" tone="danger" [locale]="dialog.locale"
+          [error]="dialog.error" (confirm)="dialog.apply()" (cancel)="dialog.dismiss()">
+          @if (dialog.choices.length) {
+            <fieldset class="st-diagramView-deleteChoices" [attr.aria-label]="dialog.title">
+              @for (choice of dialog.choices; track choice.value) {
+                <label><input type="radio" [name]="dialog.group" [checked]="dialog.value === choice.value"
+                  (change)="dialog.pick(choice.value)" />{{choice.label}}</label>
+              }
+            </fieldset>
+          }
+          @if (dialog.warnings.length) {
+            <div role="note" aria-live="polite">
+              @for (warning of dialog.warnings; track warning) { <p>{{warning}}</p> }
+            </div>
+          }
+        </st-confirm-dialog>
+      }
       <ng-container *ngTemplateOutlet="action; context: { $implicit: panel.save }" />
       <div class="st-diagramView-tools">
         <div>

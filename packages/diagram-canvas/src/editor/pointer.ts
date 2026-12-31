@@ -47,7 +47,9 @@ export class PointerInput {
     return suppress;
   }
 
-  down(e: PointerSample & { button: number; preventDefault?(): void }) {
+  get pinching() { return this.touches.size > 1; }
+
+  down(e: PointerSample & { button: number; preventDefault?(): void }, handle = false) {
     if (e.button !== 0) return false;
     this.suppress = false;
     const start = this.point(e), pointerId = e.pointerId;
@@ -56,12 +58,13 @@ export class PointerInput {
       // the synthetic mouse press so it cannot steal the restored card focus.
       e.preventDefault?.();
       this.touches.set(pointerId, start);
-      if (this.touches.size > 1) {
+      if (this.pinching) {
         this.abort();
         this.suppress = true;
         return true;
       }
     }
+    if (handle) return true;
     const target = e.target as Target;
     const part = target.closest("[data-handle]")?.getAttribute("data-handle");
     const card = target.closest("[data-card]")?.getAttribute("data-card");
@@ -71,6 +74,10 @@ export class PointerInput {
     if (!from || (!type && !this.editor.can("move"))) return false;
     this.drag = { start, pointerId, from, type, started: false };
     return true;
+  }
+
+  trackHandle(e: PointerSample) {
+    if (this.touches.has(e.pointerId)) this.touches.set(e.pointerId, this.point(e));
   }
 
   move(e: PointerSample) {

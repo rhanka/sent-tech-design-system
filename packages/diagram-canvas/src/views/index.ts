@@ -11,6 +11,8 @@ export type { ViewPlan, SceneFacts } from "./scene.js";
 export type { ViewLabels, DocumentSource };
 export { projectGraph };
 export { sourceForView } from "./project.js";
+export { bpmnEditorProject, detachBpmnSource, sourceForBpmnView, type BpmnProject } from "./project.js";
+export { saveBpmnSource } from "./io/bpmn-project.js";
 export { serializeView } from "../presentation/renderSceneSvg.js";
 
 const layouts = {
@@ -38,6 +40,9 @@ export type { BpmnFile, DataAssociation } from "./io/bpmn.js";
 export type { BpmnTokens } from "./notations/tokens.js";
 export type { BpmnDiagram, BpmnDiagnostic, BpmnOccurrence, BpmnElement } from "./io/bpmn-coverage.js";
 export async function readBpmn(xml: string, diagramIndex = 0) { return (await import("./io/bpmn.js")).readBpmn(xml, diagramIndex); }
+export async function createBpmnProject(file: import("./io/bpmn.js").BpmnFile) {
+  return (await import("./io/bpmn-project.js")).createBpmnProject(file);
+}
 export interface ViewOptions {
   /** Reference token for static output. A lower theme value can reduce the ceiling. */
   readonly maxDisplayScale?: number;

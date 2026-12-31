@@ -16,6 +16,8 @@
 import { type Diagnostic, diagnostic } from "./diagnostics.js";
 import { isExportableLocalId, type RefKind, refKindOf } from "./refs.js";
 
+declare const __ST_FOCUS_DOSSIER__: boolean;
+
 export type ScalarAttributeKind = "text" | "boolean" | "date" | "quantity" | "enum" | "reference" | "external-reference";
 export type AttributeKind = ScalarAttributeKind | "collection" | "struct";
 
@@ -78,12 +80,14 @@ export type QuantitySchema = {
 
 export type ReferenceSchema = {
   readonly kind: "reference";
-  readonly refKind: RefKind;
-  /** K2 target types: the referenced entity's resolved chain must contain one. */
+  /** Allowed entity families, or allowed relation types for a relation-only slot. */
   readonly targetTypes?: readonly string[];
   /** K3: when true, an `external-reference` QName value is also accepted here. */
   readonly allowExternal?: boolean;
-};
+} & (
+  | { readonly refKind: RefKind }
+  | { readonly refKind: "entity-or-relation"; readonly relationTargetTypes: readonly string[] }
+);
 
 export type ExternalReferenceSchema = { readonly kind: "external-reference" };
 
@@ -321,12 +325,14 @@ function validateScalar(
           }),
         ];
       }
-      if (seen !== schema.refKind) {
+      const mixed = (typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) && schema.refKind === "entity-or-relation";
+      const accepted = mixed ? seen === "entity" || seen === "relation" : seen === schema.refKind;
+      if (!accepted) {
         return [
           diagnostic({
             code: "reference-type-mismatch",
             path,
-            message: `expected a ${schema.refKind} reference, got a ${seen} reference`,
+            message: `expected a ${mixed ? "entity or relation" : schema.refKind} reference, got a ${seen} reference`,
             refs: [raw],
             details: { expectedKind: schema.refKind, seenKind: seen },
           }),
@@ -469,17 +475,26 @@ export function referencesOf(
   schema: AttributeSchema,
   value: AttributeValue,
 ): readonly { readonly raw: string; readonly refKind: RefKind; readonly index?: number }[] {
+  const slot = schema.kind === "collection" ? schema.item : schema;
+  if (slot?.kind !== "reference") return [];
+  const found: { raw: string; refKind: RefKind; index?: number }[] = [];
+  const add = (item: ScalarAttributeValue, index?: number) => {
+    if (item.kind !== "reference") return;
+    let refKind: RefKind | undefined;
+    if (slot.refKind === "entity-or-relation") {
+      if (typeof __ST_FOCUS_DOSSIER__ !== "undefined" && __ST_FOCUS_DOSSIER__) return;
+      const kind = refKindOf(item.value);
+      if (kind !== "entity" && kind !== "relation") return;
+      refKind = kind;
+    } else refKind = slot.refKind;
+    if (refKind !== undefined) found.push(index === undefined ? { raw: item.value, refKind } : { raw: item.value, refKind, index });
+  };
   if (schema.kind === "collection") {
-    if (value.kind !== "collection" || !Array.isArray(value.items) || schema.item?.kind !== "reference") return [];
-    const refKind = schema.item.refKind;
-    const found: { readonly raw: string; readonly refKind: RefKind; readonly index: number }[] = [];
-    value.items.forEach((item, index) => {
-      if (item.kind === "reference") found.push({ raw: item.value, refKind, index });
-    });
-    return found;
+    if (value.kind === "collection" && Array.isArray(value.items)) value.items.forEach(add);
+  } else if (value.kind === "reference") {
+    add(value);
   }
-  if (schema.kind !== "reference" || value.kind !== "reference") return [];
-  return [{ raw: value.value, refKind: schema.refKind }];
+  return found;
 }
 
 /** Every external-reference a value carries, with collection indices when applicable. */

@@ -8,8 +8,11 @@ const card = (id: string, parent?: string) => ({ id, parent, type: "task", title
 const edge = { id: "edge", type: "flow", from: "a", to: "b" };
 
 it("refuses oversized UTF-8, XML structures, and excessively large DI by name", async () => {
+  const bytesOverLimit = 8 * 1024 * 1024 + 1;
   const cases = {
-    bytes: "é".repeat(1048576),
+    // Each é occupies two UTF-8 bytes, and the definitions wrapper is ASCII.
+    bytes: "é".repeat((bytesOverLimit - xml("").length) / 2),
+    // The definitions wrapper counts as the 12,001st element.
     elements: "<x/>".repeat(12000),
     xmlDepth: "<subProcess>".repeat(64) + "</subProcess>".repeat(64),
     attributesPerElement: "<x " + Array.from({ length: 65 }, (_, i) => `a${i}=""`).join(" ") + "/>",

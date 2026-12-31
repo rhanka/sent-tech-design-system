@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { defaultProfileRegistry, validateDocument, type SemanticDocument } from "@sentropic/diagram-core";
 import { expect, it } from "vitest";
 import { planView, readBpmn, serializeView } from "../../src/views/index.js";
 import { DiagramViewHost } from "../../src/views/host.js";
@@ -25,6 +27,25 @@ const shape = (id: string, x: number) => `<BPMNShape id="s${x}" bpmnElement="${i
   <BPMNLabel><Bounds x="${x}" y="20" width="80" height="20"/></BPMNLabel></BPMNShape>`;
 const plane = (id: string, body: string) => `<BPMNDiagram id="d${id}" name="Sheet ${id}">
   <BPMNPlane id="${id}" bpmnElement="p">${body}</BPMNPlane></BPMNDiagram>`;
+
+// V.Unbound, V.PlaneCollision, V.ShortRoute
+it("shows repeated drawings and unsupported geometry without blocking the file", async () => {
+  const xml = `<definitions><process id="p"><task id="a" name="Review"/></process>
+    ${plane("one", shape("a", 10) + shape("a", 140) + `
+      <BPMNEdge bpmnElement="missing"><waypoint x="30" y="40"/><waypoint x="70" y="40"/></BPMNEdge>
+      <BPMNEdge id="short" bpmnElement="absent"/>`)}
+  </definitions>`;
+  const file = await readBpmn(xml);
+  expect(file.graph.cards.filter(card => card.title === "Review")).toHaveLength(2);
+  expect(file.diagrams[0]?.occurrences.filter(item => item.semantic === "a")).toHaveLength(2);
+  const svg = serializeView(await planView(file, { title: "Review", prefix: "locked-", locale: "fr" }));
+  expect(svg).toContain('data-link="missing" data-locked="true"');
+  expect(svg).toContain('data-card="absent"');
+  expect(svg).toContain("Géométrie BPMN incomplète");
+  const frame = new DiagramViewHost(() => {}).render({ scene: xml, prefix: "locked-", locale: "fr" });
+  const placeholder = frame.plan?.root.children?.find(node => node.attrs["data-card"] === "absent");
+  expect(placeholder?.attrs["aria-label"]).toContain("Géométrie BPMN incomplète");
+});
 
 // V.PlaneCollision
 it("keeps the same semantic key independent across named planes", async () => {
@@ -175,4 +196,32 @@ it("clears a task icon and a flow caption without moving either task or the rout
   expect(lines.map(n => n.content).join(" ")).toBe(name);
   expect(Number(lines[0]!.attrs.y) - Number(lines[0]!.attrs["font-size"])).toBeGreaterThan(46);
   expect(Number(lines.at(-1)!.attrs.y)).toBeLessThan(60 * 2.2);
+});
+
+// F.bpmndi.BPMNShape.isHorizontal, F.bpmndi.BPMNShape.isExpanded, V.Label
+it("reads the four XML boolean spellings and distinguishes absent drawing facts", async () => {
+  const xml = `<definitions><process id="p">
+    <subProcess id="a"/><subProcess id="b"/><subProcess id="c"/>
+    </process>${plane("one",
+      shape("a", 10).replace("<BPMNShape ", '<BPMNShape isHorizontal="true" isExpanded="1" ') +
+      shape("b", 140).replace("<BPMNShape ", '<BPMNShape isHorizontal="false" isExpanded="0" ') +
+      shape("c", 270),
+    )}</definitions>`;
+  const file = await readBpmn(xml);
+  const [a, b, c] = file.diagrams[0]!.occurrences;
+  expect(a).toMatchObject({ orientation: "horizontal", expanded: true, label: { x: 10, y: 20, width: 80, height: 20 } });
+  expect(b).toMatchObject({ orientation: "vertical", expanded: false });
+  expect(c).not.toHaveProperty("orientation");
+  expect(c).not.toHaveProperty("expanded");
+});
+
+it("reopens a saved BPMN skeleton with the same drawing", async () => {
+  const bytes = readFileSync(new URL("../../../diagram-core/fixtures/valid/bpmn-skeleton-document.json", import.meta.url), "utf8");
+  const { document }: { document: SemanticDocument } = JSON.parse(bytes);
+  expect(validateDocument(document, { registry: defaultProfileRegistry })).toEqual([]);
+  const options = { title: "Workflow", prefix: "saved-" };
+  const original = await planView({ document }, options);
+  const reopened = await planView({ document: JSON.parse(JSON.stringify(document)) }, options);
+  expect(reopened.facts.links).toHaveLength(3);
+  expect(serializeView(reopened)).toBe(serializeView(original));
 });

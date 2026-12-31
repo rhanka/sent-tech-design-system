@@ -9,7 +9,8 @@ import { drawArrows, path, RAISED, rect } from "./shared.js";
 import { resolveTokens, type BpmnTokens } from "./tokens.js";
 import { bandEdges } from "./bands.js";
 
-export const K = 2.2;
+import { BPMN_FILE_SCALE as K } from "../io/bpmn-coverage.js";
+export { K };
 const k = (n: number) => +(n * K).toFixed(2);
 /** The fold sign of the notation: the small box of a sub-process, on lanes and pools too. */
 const MARK = k(14);

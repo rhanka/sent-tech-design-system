@@ -2,11 +2,11 @@ import type { Card, Graph } from "./model.js";
 import { archimateMarkerNames, archimateMarkerPath } from "./archimate-types.js";
 
 /** Only the external XML reader applies these budgets. */
-const elements = 12000, bytes = 2 * 1024 * 1024;
+const elements = 12000, bytes = 8 * 1024 * 1024;
 export const viewLimits = {
   bytes, elements, attributesPerElement: 64,
   xmlDepth: 64, waypoints: elements, coordinate: 100000,
-  cards: elements, links: elements, containment: 64, labelLength: bytes,
+  cards: elements, links: elements, containment: 64, labelLength: 2 * 1024 * 1024,
 } as const;
 
 export class ViewLimitError extends Error {

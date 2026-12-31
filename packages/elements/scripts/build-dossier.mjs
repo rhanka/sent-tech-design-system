@@ -315,6 +315,14 @@ function verifyEmittedGraph(chunk, emittedPath, label, { forbidLazyPainters = fa
     throw new Error(`${label} includes unrelated Svelte components: ${outsideDossier.map(([id]) => id).join(", ")}`);
   }
   if (forbidLazyPainters) {
+    const editingModules = renderedModules.filter(([id]) =>
+      /\/diagram-canvas\/dist\/(?:editor\/|views\/io\/bpmn-(?:project|write)\.js$)/.test(normalizePath(id)));
+    if (editingModules.length > 0) {
+      throw new Error(`${label} includes diagram editing: ${editingModules.map(([id]) => id).join(", ")}`);
+    }
+    if (renderedModules.some(([id]) => normalizePath(id).endsWith("/diagram-core/dist/profiles/bpmn3.js"))) {
+      throw new Error(`${label} includes the editable BPMN profile`);
+    }
     if (renderedModules.some(([id]) => /[\\/]diagram-canvas[\\/]dist[\\/](?:layout|views[\\/]layouts)[\\/]dossierPortrait\.js$/.test(id))) {
       throw new Error("The Focus kit includes decision dossier portrait layout");
     }

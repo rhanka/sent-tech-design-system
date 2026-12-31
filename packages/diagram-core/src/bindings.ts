@@ -49,6 +49,8 @@ export interface ExecutorProfileBindings {
  * `uml@2 → legacy` row — so no @2 execution ever silently falls back to the
  * retained native checks.
  */
+declare const __ST_FOCUS_DOSSIER__: boolean;
+
 const IMPOSED_ADAPTERS: Readonly<Record<string, DeclarationAdapter>> = {
   "generic@1": LEGACY_CONSTRAINTS_ADAPTER,
   "archimate@1": LEGACY_CONSTRAINTS_ADAPTER,
@@ -58,6 +60,7 @@ const IMPOSED_ADAPTERS: Readonly<Record<string, DeclarationAdapter>> = {
   "lineage@1": SCOPED_CONSTRAINTS_ADAPTER,
   "generic@2": SCOPED_CONSTRAINTS_ADAPTER,
   "bpmn@2": SCOPED_CONSTRAINTS_ADAPTER,
+  ...(typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__ ? { "bpmn@3": SCOPED_CONSTRAINTS_ADAPTER } : {}),
   "archimate@2": SCOPED_CONSTRAINTS_ADAPTER,
   "uml@2": SCOPED_CONSTRAINTS_ADAPTER,
   "process@1": SCOPED_CONSTRAINTS_ADAPTER,

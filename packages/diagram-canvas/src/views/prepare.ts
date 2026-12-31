@@ -9,11 +9,12 @@ import { planScene, type ViewPlan } from "./scene.js";
 import type { Graph, Layout, LayoutInput, LayoutPlan, NotationAdapter, Shape } from "./model.js";
 import { textWidth } from "./text.js";
 import { fitEditableText } from "./editable-text.js";
-import type { ViewOptions, LayoutId, NotationId, BpmnFile } from "./index.js";
+import type { ViewOptions, LayoutId, NotationId } from "./index.js";
+import type { BpmnDrawing, BpmnFile } from "./io/bpmn.js";
 import { retained as placeRetained } from "./layouts/retained.js";
 import { applyManualPositions, flatLayout, spaceLanes } from "./layouts/view-choice.js";
 
-export type ViewSource = Graph | DocumentSource | BpmnFile;
+export type ViewSource = Graph | DocumentSource | BpmnDrawing | BpmnFile;
 
 function defaults(profiles: readonly string[]): { notation: NotationId; layout: LayoutId } {
   const profile = profiles[0] ?? "";
@@ -90,12 +91,12 @@ export class BpmnLayoutError extends Error {
 }
 
 export function prepareView(source: ViewSource, view: ViewOptions, editing = false, initialKeyWidth = 560) {
-  const file = "positions" in source ? source : undefined;
+  const file = "positions" in source ? source : "document" in source ? source.bpmn : undefined;
   const choice = "document" in source ? source.authored?.choice : undefined;
   const labels = viewLabels(view.locale, view.labels);
   const fallback = defaults("document" in source ? source.document.profileRefs : []);
   const selected = view.notation ?? choice?.notation ?? (file ? "bpmn" : fallback.notation);
-  const positioned = file && file.positions.boxes.size > 0;
+  const positioned = file && (file.positions.boxes.size > 0 || file.positions.drawingLinks.length > 0);
   const folded = new Set(view.collapsed ?? ("closed" in source ? source.closed : undefined));
   const opening = !!file && folded.size === file.closed.length && file.closed.every(id => folded.has(id));
   const fileLayout = positioned && selected === "bpmn";
@@ -106,7 +107,7 @@ export function prepareView(source: ViewSource, view: ViewOptions, editing = fal
   const retained = "document" in source && source.authored?.summary ? source.view : undefined;
   let graph: Graph = retained ? { cards: [{ id: "summary/" + retained.viewId, type: "node", title: view.title,
     subtitle: labels.members(Object.keys(retained.entityOccurrences).length) + " · " + labels.links(Object.keys(retained.relationOccurrences).length) }],
-    links: [] } : "document" in source ? projectGraph(source, editable, view.typeKey && selected !== "bpmn") : "graph" in source ? source.graph : source;
+    links: [] } : file?.graph ?? ("document" in source ? projectGraph(source, editable, view.typeKey && selected !== "bpmn") : "graph" in source ? source.graph : source);
   validate(graph);
   if (selected !== "bpmn" && graph.cards.some(card => card.marker?.kind === "archimate")) {
     graph = { ...graph, cards: graph.cards.map(card => card.marker?.kind === "archimate"

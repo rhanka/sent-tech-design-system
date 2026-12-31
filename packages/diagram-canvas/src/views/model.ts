@@ -1,6 +1,8 @@
 // The shared model. Plain data only: a host can serialise it, a worker can build it.
 
-export interface Vec { readonly x: number; readonly y: number }
+/** Identifies an authored waypoint while its route is laid out for painting. */
+export const authoredBend = Symbol("authoredBend");
+export interface Vec { readonly x: number; readonly y: number; readonly [authoredBend]?: number }
 export interface Size { readonly width: number; readonly height: number }
 export interface Rect extends Size { readonly x: number; readonly y: number }
 export type Side = "top" | "left";
@@ -16,6 +18,7 @@ export type Marker =
 export interface Card {
   readonly id: string;
   readonly type: string;
+  readonly lockReason?: BpmnLockReason;
   readonly kicker?: string | undefined;
   readonly title: string;
   readonly subtitle?: string | undefined;
@@ -50,6 +53,7 @@ export interface Card {
 export interface CardRow { readonly key?: string; readonly name: string; readonly type?: string; readonly section?: string }
 
 export interface Link {
+  readonly lockReason?: BpmnLockReason;
   readonly messageOrder?: number;
   readonly colour?: string | undefined;
   /** Cardinalities of an entity relationship. */
@@ -70,10 +74,13 @@ export interface Link {
     readonly fromPort?: import("@sentropic/diagram-core").PortOccurrence | undefined;
     readonly toPort?: import("@sentropic/diagram-core").PortOccurrence | undefined;
     readonly bends?: readonly Vec[] | undefined;
+    readonly labelBounds?: Rect | undefined;
     readonly member?: number;
     readonly relation?: import("@sentropic/diagram-core").Relation;
   };
 }
+
+export type BpmnLockReason = "unsupported" | "unresolved" | "drawing-only" | "incomplete";
 
 /** A named span of the content: phase of a process (ranks), phase of an exchange (messages). */
 export interface Phase { readonly label: string; readonly from: number; readonly to: number }
@@ -102,7 +109,7 @@ export interface Outside extends Size { readonly lines: readonly string[]; reado
 // ---- what a notation returns ---------------------------------------------------------------
 
 export type Attrs = Readonly<Record<string, string | number | undefined>>;
-export interface Shape { readonly tag: "svg" | "title" | "defs" | "linearGradient" | "stop" | "rect" | "path" | "circle" | "ellipse" | "polygon" | "polyline" | "line" | "g" | "text"; readonly attrs: Attrs; readonly children?: readonly Shape[]; readonly content?: string }
+export interface Shape { readonly tag: "svg" | "title" | "defs" | "mask" | "linearGradient" | "stop" | "rect" | "path" | "circle" | "ellipse" | "polygon" | "polyline" | "line" | "g" | "text"; readonly attrs: Attrs; readonly children?: readonly Shape[]; readonly content?: string }
 export interface TextLine {
   readonly slot: "kicker" | "title" | "subtitle" | "body" | "detail" | "footer" | "row" | "marker";
   readonly text: string; readonly x: number; readonly y: number; readonly size: number; readonly fill: string;

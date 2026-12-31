@@ -3,8 +3,10 @@ import type { OccurrenceRef, Point, ProfileId, ViewRef } from "@sentropic/diagra
 import type { ViewPlan } from "../views/index.js";
 import { viewParts, visibleFocus, worldPoint } from "./scene/view-parts.js";
 export { viewportFor, type SurfaceMetrics, type ViewPart } from "./scene/view-parts.js";
-import { drawing, isBpmnView, matchesView, sourceForView, type DiagramViewProps } from "../views/host.js";
+import { drawing, matchesView, sourceForView, type DiagramViewProps } from "../views/host.js";
 import { bpmnReadOnly } from "../views/labels.js";
+import { writeBpmn } from "../views/io/bpmn-write.js";
+export { bpmnEditorProject } from "../views/project.js";
 import {
   EDITOR_ACTIONS, checkPackProfile, type EditorAction, type EditorAttachInput, type EditorDecision,
   type EditorExitReason, type EditorHostBinding, type EditorPack, type EditorReason, type EditorSnapshot,
@@ -17,10 +19,12 @@ import {
 } from "./core/v2.js";
 import { archimatePack } from "./packs/archimate/index.js";
 import { r7Pack } from "./packs/r7/index.js";
+import { bpmnGestures, bpmnNameField } from "./packs/bpmn/gestures.js";
 import { localizedName, reason, refuse, Refusal } from "./messages.js";
-import { context, execute, kinds, permission, targets, type ViewAction } from "./actions.js";
+import { context, execute, kinds, permission, reconnectTargets, resizePreview, targets, type ViewAction } from "./actions.js";
 import { openTools } from "./tools.js";
 import { choices } from "./view-choices.js";
+import { deletionHasContents, type DeleteContents } from "./delete-model.js";
 export type { ToolPanel } from "./tools.js";
 export type { EditorExitReason };
 export type { ViewAction };
@@ -58,6 +62,7 @@ export interface ViewEditingCapability extends Pick<ViewAttachInput, "now" | "cl
 export type SaveResult = { readonly status: "saved"; readonly snapshot: ViewSnapshot } | Exclude<EditorDecision, { status: "accepted" }>;
 
 function packFor(profile: ProfileId): EditorPack {
+  if (profile === bpmnGestures.profile) return bpmnGestures;
   if (profile.startsWith("bpmn@")) throw new Error(bpmnReadOnly());
   if (profile === r7Pack.profile) return r7Pack;
   if (profile === archimatePack.profile) return archimatePack;
@@ -69,7 +74,7 @@ export function bundle(profile: ProfileId) {
 }
 
 function check(binding: ViewBinding, pack: EditorPack, scene: ViewAttachInput["scene"]) {
-  if (isBpmnView(scene) || binding.profile.startsWith("bpmn@")) refuse("bpmn");
+  if (binding.profile.startsWith("bpmn@") && binding.profile !== bpmnGestures.profile) refuse("bpmn");
   if (packFor(binding.profile) !== pack || binding.packVersion !== pack.version ||
       checkPackProfile({ pack, authorizedProfile: binding.profile, document: binding.project.document })) refuse("profile");
   if (!binding.actor.trim() || !binding.allowedActions.every(a => EDITOR_ACTIONS.includes(a)) ||
@@ -90,7 +95,7 @@ export class ViewController {
   private binding: ViewBinding;
   private boundDigest: string;
   private viewport: EditorViewportState;
-  private visibleBoxes: ViewPlan["facts"]["boxes"] | undefined;
+  private visiblePlan: ViewPlan | undefined;
   private locale: string | undefined;
   private transient: readonly OccurrenceRef[] | undefined;
   private transientSummary: boolean | undefined;
@@ -209,7 +214,7 @@ export class ViewController {
   }
 
   private commit(action: EditorAction, request: unknown,
-    run: () => { project: EditorProjectV2; affected: readonly string[] }): EditorDecision {
+    run: () => { project: EditorProjectV2; affected: readonly string[] }, previousNudge?: number): EditorDecision {
     let claimed: readonly string[] | undefined;
     try {
       this.guard(action);
@@ -233,12 +238,13 @@ export class ViewController {
         this.guard(action);
       }
       this.journal = appendChange(this.journal, project, this.input.pack.version, this.binding.actor,
-        action, [...new Set(affected)], request, time);
+        action, [...new Set(affected)], request, time,
+        previousNudge === this.head.sequence && this.journal.undo.length > 0);
       if (action === "fold" || action === "undo" || action === "redo") {
         this.transient = this.transientSummary = undefined;
       }
       const receipt = this.journal.audit.at(-1)!.receipt;
-      this.visibleBoxes = undefined;
+      this.visiblePlan = undefined;
       this.cancelGesture();
       this.notify();
       return { status: "accepted", receipt: { ...receipt } };
@@ -281,13 +287,68 @@ export class ViewController {
       .map(o => ({ ...o, reasons: o.reasons.map(this.localize) }));
   }
 
-  perform(action: ViewAction): EditorDecision {
+  perform(action: ViewAction, previousNudge?: number): EditorDecision {
     return this.commit(permission(action), action, () => {
+      if (action.kind === "delete-model" && !this.canDelete()) refuse("coverage");
+      if (this.project.bpmnViews && !["route", "rename", "move", "move-label", "reconnect", "resize", "delete-model"].includes(action.kind))
+        refuse("unsupported");
       const result = execute(this.project, this.viewId, this.input.pack, this.binding.actor, this.head.sequence + 1, action,
-        action.kind === "move" ? this.moving?.boxes ?? this.computedBoxes() : undefined);
+        action.kind === "move" ? this.moving?.boxes ?? this.computedBoxes() : undefined,
+        action.kind === "resize" ? this.visiblePlan ?? this.drawProject(this.project) : undefined);
+      if (result.project.bpmnViews) {
+        const warnings = this.bpmnWarnings(result.project);
+        if (warnings.length && !(action.kind === "delete-model" && action.acknowledgeWarnings))
+          refuse(action.kind === "delete-model" ? "delete-warnings" : "bpmn-write");
+      }
       if (action.kind === "set-layout" || action.kind === "set-notation") this.drawProject(result.project);
       return result;
-    });
+    }, previousNudge);
+  }
+
+  canDelete() { return this.binding.coverage === "complete" && this.can("remove"); }
+
+  previewResize(action: Extract<ViewAction, { kind: "resize" }>, plan: ViewPlan) {
+    if (!this.can("move")) return;
+    try { return resizePreview(this.project, this.viewId, action, plan); }
+    catch (error) { if (!(error instanceof Refusal)) throw error; }
+  }
+
+  private bpmnWarnings(project: EditorProjectV2) {
+    if (!project.bpmnViews) return [];
+    try {
+      return writeBpmn({ ...project, bpmnViews: project.bpmnViews }).warnings ?? [];
+    } catch { return refuse("bpmn-write"); }
+  }
+
+  previewDeletion(id: OccurrenceRef, contents: DeleteContents = "keep") {
+    let hasContents = false;
+    try {
+      this.guard("remove");
+      if (!this.canDelete()) refuse("coverage");
+      hasContents = deletionHasContents(this.project, this.project.views[this.viewId]!, id);
+      const candidate = execute(this.project, this.viewId, this.input.pack, this.binding.actor, this.head.sequence + 1,
+        { kind: "delete-model", id, contents }).project;
+      validate(candidate, this.viewId, this.input.pack);
+      return { status: "ready" as const, hasContents, warnings: this.bpmnWarnings(candidate) };
+    } catch (error) { return { ...this.failure(error), hasContents }; }
+  }
+
+  reconnectTargets(id: OccurrenceRef, role: "source" | "target") {
+    if (!this.can("connect")) return [];
+    return reconnectTargets(this.input.pack, context(this.project, this.viewId), id, role)
+      .map(option => ({ ...option, reasons: option.reasons.map(this.localize) }));
+  }
+
+  canRename(id: OccurrenceRef) {
+    if (!this.can("edit-label")) return false;
+    const view = this.project.views[this.viewId]!;
+    const card = view.entityOccurrences[id], edge = view.relationOccurrences[id];
+    const kind = card ? "entity" : "relation";
+    const type = card ? this.project.document.entities[card.entity]?.type : edge && this.project.document.relations[edge.relation]?.type;
+    if (!type) return false;
+    if (edge && this.project.profile === "archimate@2") return true;
+    const key = this.project.bpmnViews ? bpmnNameField(type) : card ? "name" : "label";
+    return this.input.pack.fields({ kind, type }).some(field => field.name === key);
   }
 
   viewChoices() { return choices(this.project, this.viewId, this.locale); }
@@ -300,11 +361,11 @@ export class ViewController {
       undefined, false, true, true);
   }
 
-  updateDrawing(plan: ViewPlan) { this.visibleBoxes = plan.facts.boxes; }
+  updateDrawing(plan: ViewPlan) { this.visiblePlan = plan; }
 
   private computedBoxes() {
-    if (this.project.settings[this.viewId]!.layout === "architecture") return;
-    const visible = this.visibleBoxes ?? this.drawProject(this.project).facts.boxes;
+    if (this.project.bpmnViews || this.project.settings[this.viewId]!.layout === "architecture") return;
+    const visible = (this.visiblePlan ?? this.drawProject(this.project)).facts.boxes;
     // Use the expanded plan only for descendants missing from the live drawing.
     const hidden = this.collapsed.length || this.summary ? this.drawProject(this.project, true).facts.boxes : [];
     return new Map([...hidden, ...visible].map(box => [box.id, box.rect]));
@@ -360,8 +421,8 @@ export class ViewController {
       const occ = view.relationOccurrences[key];
       if (!occ) return [];
       const relation = this.project.document.relations[occ.relation]!;
-      const label = relation.attributes.label;
-      const name = label?.kind === "text" ? label.value : "";
+      const label = relation.attributes[this.project.bpmnViews ? "name" : "label"];
+      const name = label?.kind === "text" ? label.value : occ.label;
       return [{ id: occ.id, relation: occ.relation, name: name || labels.get(relation.type) || this.name("link", "Link") }];
     });
   }

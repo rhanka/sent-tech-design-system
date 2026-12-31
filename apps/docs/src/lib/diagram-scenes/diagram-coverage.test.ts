@@ -62,6 +62,7 @@ const PENDING: Readonly<Record<string, PendingFamily>> = {
   "archimate@1": { reason: "superseded by archimate@2, which lot B documents", lot: "none (superseded)" },
   "bpmn@1": { reason: "BpmnCanvas on main still relies on bpmn-js/bpmn-moddle; a page would ship bpmn-js in the docs bundle (bpmn-js exit)", lot: "none yet" },
   "bpmn@2": { reason: "The DiagramView page draws process graphs in BPMN notation and describes BPMN XML input, but no page opens a BPMN file read as bpmn@2 yet.", lot: "none yet" },
+  "bpmn@3": { reason: "The DiagramView page demonstrates BPMN notation but does not open an editable BPMN project.", lot: "none yet" },
   "lineage@1": { reason: "The ontology explorer ships a static export. A live DiagramSceneFigure example for bands and optional levels is still pending.", lot: "none yet" },
   "process@1": {
     reason:
@@ -89,6 +90,7 @@ describe("diagram family documentation coverage", () => {
       "archimate@2",
       "bpmn@1",
       "bpmn@2",
+      "bpmn@3",
       "dataflow@1",
       "erd@1",
       "generic@1",
