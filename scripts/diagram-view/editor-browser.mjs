@@ -137,7 +137,7 @@ async function linkGestures(page, shot, width, lang, notation) {
   const handles = kind => page.locator(`[data-handle][data-kind="${kind}"]`);
   const snapshot = () => page.evaluate(() => editorTest.state.controller.snapshot());
   const sequence = async () => (await snapshot()).sequence;
-  const initial = await sequence();
+  let initial = await sequence();
   const frames = [];
   const capture = async step => {
     await idle(page);
@@ -160,7 +160,7 @@ async function linkGestures(page, shot, width, lang, notation) {
   assert.equal(endBox.height, 44);
   const shaft = link.locator("[data-link-hit]");
   await shaft.scrollIntoViewIfNeeded();
-  const [onShaft, bendAt] = await shaft.evaluate(el => {
+  const exposedShaft = () => shaft.evaluate(el => {
     const svg = el.ownerSVGElement, matrix = svg.getScreenCTM();
     const points = [...Array(el.points.numberOfItems)].map((_, i) => el.points.getItem(i));
     const center = point => new DOMPoint(point.x, point.y).matrixTransform(matrix);
@@ -184,9 +184,18 @@ async function linkGestures(page, shot, width, lang, notation) {
         controls.every(c => c.kind === "segment" || Math.abs(c.x - p.x) > 22 || Math.abs(c.y - p.y) > 22 ||
           Math.hypot(c.x - p.x, c.y - p.y) > midDistance);
     })?.point;
-    if (!at) throw Error("fixture has no exposed shaft to drag");
-    return [at, { x: at.x, y: at.y + 24 / matrix.a }];
+    return at && [at, { x: at.x, y: at.y + 24 / matrix.a }];
   });
+  let routeDrag = await exposedShaft();
+  if (!routeDrag && width < 600 && notation === "archimate") {
+    // At phone fit the name can fill the gap between the two cards.
+    await screenDrag(page, handles("name"), at => ({ ...at, y: at.y + 44 }), true);
+    assert.equal(await sequence(), initial + 1, "move the name to expose the shaft");
+    initial++;
+    routeDrag = await exposedShaft();
+  }
+  assert(routeDrag, "fixture has an exposed shaft to drag");
+  const [onShaft, bendAt] = routeDrag;
   await worldDrag(page, onShaft, bendAt, width < 600);
   await idle(page);
   assert.equal(await page.locator(stage).evaluate(el => getComputedStyle(el).outlineStyle), "none",
