@@ -3815,6 +3815,34 @@ function qi(e, t = "legacy-constraints@1", n) {
 			path: `${i}.relationTypes.${t.id}.hierarchy`,
 			message: `hierarchy ${o.id} names role ${e}, which the relation type does not declare`
 		}));
+		if (typeof __ST_FOCUS_DOSSIER__ > "u" || !__ST_FOCUS_DOSSIER__) {
+			if (t.sameParent !== void 0) {
+				let a = `${i}.relationTypes.${t.id}.sameParent`;
+				r.push(...Zi(e, t.sameParent.hierarchyId, a));
+				for (let e of t.sameParent.roles) n.has(e) || r.push(X({
+					code: "endpoint-role-unknown",
+					path: a,
+					message: `sameParent names role ${e}, which the relation type does not declare`
+				}));
+			}
+			if (t.matchEndpoint !== void 0) {
+				let a = `${i}.relationTypes.${t.id}.matchEndpoint`;
+				for (let e of [t.matchEndpoint.role, t.matchEndpoint.relationRole]) n.has(e) || r.push(X({
+					code: "endpoint-role-unknown",
+					path: a,
+					message: `matchEndpoint names role ${e}, which the relation type does not declare`
+				}));
+				let o = t.roles.find((e) => e.role === t.matchEndpoint.relationRole);
+				for (let n of o?.relationTypes ?? []) {
+					let i = la(e, n);
+					i !== void 0 && !i.roles.some((e) => e.role === t.matchEndpoint.targetRole) && r.push(X({
+						code: "endpoint-role-unknown",
+						path: a,
+						message: `matchEndpoint names target role ${t.matchEndpoint.targetRole}, which relation type ${n} does not declare`
+					}));
+				}
+			}
+		}
 	}
 	for (let [n, o] of e.constraints.entries()) o.kind === "acyclic-hierarchy" ? e.relationTypes.some((e) => e.hierarchy?.id === o.hierarchyId) || r.push(X({
 		code: "type-definition-conflict",
@@ -5391,7 +5419,13 @@ function Ya(e) {
 			attributes: e.attributes.filter((t) => !io[e.id]?.includes(t.name)).map((t) => a(e.id, t))
 		})),
 		relationTypes: [
-			s("SequenceFlow", [eo("source", ["FlowNode"]), eo("target", ["FlowNode"])]),
+			{
+				...s("SequenceFlow", [eo("source", ["FlowNode"]), eo("target", ["FlowNode"])]),
+				sameParent: {
+					hierarchyId: "flowContent",
+					roles: ["source", "target"]
+				}
+			},
 			s("MessageFlow", [eo("source", ["InteractionNode"]), eo("target", ["InteractionNode"])]),
 			s("ConversationLink", [eo("source", ["InteractionNode"]), eo("target", ["InteractionNode"])]),
 			s("Association", [no("source", ["BaseElement"], Qa), no("target", ["BaseElement"], Qa)]),
@@ -5401,7 +5435,13 @@ function Ya(e) {
 				id: "Content",
 				label: "Content",
 				direction: "directed",
-				roles: [eo("parent", ["FlowElementsContainer"]), no("child", ["FlowElement", "Artifact"], ["SequenceFlow", "Association"])]
+				roles: [eo("parent", ["FlowElementsContainer"]), no("child", ["FlowElement", "Artifact"], ["SequenceFlow", "Association"])],
+				hierarchy: {
+					id: "flowContent",
+					shape: "tree",
+					parentRole: "parent",
+					childRole: "child"
+				}
 			},
 			{
 				id: "ArtifactContent",
@@ -5430,7 +5470,12 @@ function Ya(e) {
 					"ComplexGateway",
 					"ExclusiveGateway",
 					"InclusiveGateway"
-				]), to("flow", ["SequenceFlow"])]
+				]), to("flow", ["SequenceFlow"])],
+				matchEndpoint: {
+					role: "owner",
+					relationRole: "flow",
+					targetRole: "source"
+				}
 			}
 		],
 		limits: { maxEndpointsPerRelation: 12002 },
@@ -12360,6 +12405,51 @@ function lu(e, t, n, r, i, a = Ai) {
 				max: e.cardinality.max
 			}
 		}));
+	}
+	if ((typeof __ST_FOCUS_DOSSIER__ > "u" || !__ST_FOCUS_DOSSIER__) && s.length === 0) {
+		if (l.sameParent !== void 0) {
+			let [t, r] = l.sameParent.roles, i = e.endpoints.find((e) => e.role === t)?.target, a = e.endpoints.find((e) => e.role === r)?.target;
+			if (i !== void 0 && a !== void 0) {
+				let u = gu(n, c.profile, l.sameParent.hierarchyId), d = (u?.childToParents.get(i) ?? []).filter((e) => n.entities[e] !== void 0), f = (u?.childToParents.get(a) ?? []).filter((e) => n.entities[e] !== void 0);
+				if (d.length > 0 && f.length > 0 && !d.some((e) => f.includes(e))) {
+					let n = d[0], c = f[0];
+					s.push(X({
+						code: "endpoint-target-not-allowed",
+						path: `${o}.endpoints`,
+						message: `relation ${e.id} connects ${i} in ${n} to ${a} in ${c}; roles ${t} and ${r} must share one ${l.sameParent.hierarchyId} parent`,
+						refs: [
+							e.id,
+							i,
+							a
+						],
+						details: {
+							hierarchy: l.sameParent.hierarchyId,
+							firstParent: n,
+							secondParent: c
+						}
+					}));
+				}
+			}
+		}
+		if (l.matchEndpoint !== void 0) {
+			let { role: t, relationRole: r, targetRole: i } = l.matchEndpoint, a = e.endpoints.find((e) => e.role === t)?.target, c = e.endpoints.find((e) => e.role === r)?.target, u = c === void 0 ? void 0 : n.relations[c], d = u?.endpoints.find((e) => e.role === i)?.target;
+			a !== void 0 && u !== void 0 && d !== void 0 && d !== a && s.push(X({
+				code: "endpoint-target-not-allowed",
+				path: `${o}.endpoints`,
+				message: `role ${t} (${a}) does not match ${u.id} ${i} (${d})`,
+				refs: [
+					e.id,
+					a,
+					u.id
+				],
+				details: {
+					role: t,
+					expected: a,
+					actual: d,
+					targetRole: i
+				}
+			}));
+		}
 	}
 	let f = a !== "legacy-constraints@1" && i !== void 0 ? {
 		owner: c.profile,
@@ -41506,7 +41596,7 @@ function LP(e) {
 	}
 	for (; l < e.length;) {
 		let t = i.at(-1);
-		if (e.startsWith("<!DOCTYPE", l)) throw Error("Unsupported XML DOCTYPE declaration");
+		if (e.startsWith("<!DOCTYPE", l)) throw Error("XML DOCTYPE declarations are rejected because DTDs and entity definitions are not processed");
 		if (e.startsWith("<!--", l)) {
 			u("-->", 4);
 			continue;
@@ -50431,7 +50521,7 @@ var xR = class {
 		let r = this.range(e, t);
 		typeof this.scale == "number" && (this.scale = B_(this.scale, r));
 		let i = this.scale === "fit" ? r.minZoom : this.scale ?? r.opening, a = this.scale !== void 0 || r.maxZoom < t.maxDisplayScale, o = !!(this.tools || this.current?.panel);
-		e.style.setProperty("--st-view-width", a ? i * t.width + "px" : ""), e.style.setProperty("--st-view-limit", this.scale === void 0 ? "" : "100dvh"), e.style.setProperty("--st-view-touch", o && typeof this.scale == "number" ? "none" : ""), e.style.setProperty("--st-diagram-zoom", String(i)), this.scroll();
+		e.style.setProperty("--st-view-width", a ? i * t.width + "px" : ""), e.style.setProperty("--st-view-limit", this.scale === void 0 ? "" : "100dvh"), e.style.setProperty("--st-view-touch", o && this.scale !== void 0 ? "none" : ""), e.style.setProperty("--st-diagram-zoom", String(i)), this.scroll();
 	}
 	scroll() {
 		this.tools?.measure();
