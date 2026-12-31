@@ -42,7 +42,7 @@
     "@preact/signals": "2.11.4",
     "@sentropic/design-system-preact": "0.4.0",
     "@sentropic/design-system-themes": "0.23.4",
-    "@sentropic/diagram-canvas": "0.39.0",
+    "@sentropic/diagram-canvas": "0.40.0",
     "preact": "10.29.8"
   },
   "peerDependencies": {
