@@ -28,7 +28,9 @@
     "./selection": {
       "types": "./dist/selection/index.d.ts",
       "import": "./dist/selection/index.js"
-    }
+    },
+    "./selection.js": "./dist/selection/index.js",
+    "./selection/frame.js": "./dist/selection/frame.js"
   },
   "files": [
     "dist",
