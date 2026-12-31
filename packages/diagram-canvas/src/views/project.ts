@@ -1,7 +1,92 @@
-import type { DiagramPlacement, DiagramPresentation, DiagramState, Entity, Relation, SemanticDocument, ViewDocument } from "@sentropic/diagram-core";
+import { hashContent, type DiagramPlacement, type DiagramPresentation, type DiagramState, type Entity, type OccurrenceRef,
+  type Relation, type SemanticDocument, type ViewDocument } from "@sentropic/diagram-core";
 import { stateTransitionLabel } from "../presentation/lifecycle.js";
-import type { Card, Graph, Link } from "./model.js";
+import { languageOf } from "../presentation/diagramSceneLabels.js";
+import type { Card, Graph, Link, Rect, Vec } from "./model.js";
 import type { LayoutId, NotationId } from "./index.js";
+import type { BpmnDrawing } from "./io/bpmn.js";
+import { BPMN_FILE_SCALE, type BpmnOccurrence } from "./io/bpmn-coverage.js";
+
+export const BPMN_SOURCE_NAMESPACE = "urn:sentropic:bpmn:source";
+
+/** Read-only presentation facts needed to reproduce the XML reader's drawing.
+ * Coordinates of model occurrences live in the corresponding ViewDocument. */
+export interface BpmnSavedView {
+  readonly name: string;
+  readonly graph: Graph;
+  readonly closed: readonly string[];
+  readonly drawingLinks: readonly Link[];
+  readonly placements: readonly (readonly [string, OccurrenceRef])[];
+  readonly bare: readonly (Pick<BpmnOccurrence, "key" | "expanded" | "orientation"> &
+    Partial<Pick<BpmnOccurrence, "bounds" | "label" | "waypoints">>)[];
+}
+
+export interface BpmnProject extends DiagramState {
+  readonly bpmnViews: Readonly<Record<string, BpmnSavedView>>;
+}
+
+function bpmnAttachment(project: BpmnProject) {
+  return project.document.extensions.find(extension =>
+    extension.namespace === BPMN_SOURCE_NAMESPACE && extension.schemaVersion === "1" && extension.scope.kind === "document");
+}
+
+/** Let a host persist the XML payload apart from the working project. */
+export function detachBpmnSource(project: BpmnProject): { project: BpmnProject; source: string | undefined } {
+  const attachment = bpmnAttachment(project);
+  if (!attachment) return { project, source: undefined };
+  const { source, ...descriptor } = attachment;
+  return { source, project: { ...project, document: { ...project.document,
+    extensions: project.document.extensions.map(extension => extension === attachment ? descriptor : extension),
+  } } };
+}
+
+/** Return the untouched source, checking embedded and host-provided payloads alike. */
+export function saveBpmnSource(project: BpmnProject, options: { readonly source?: string; readonly locale?: string } = {}): string {
+  const attachment = bpmnAttachment(project);
+  const source = options.source ?? attachment?.source;
+  const fr = languageOf(options.locale) === "fr";
+  if (!attachment || source === undefined) throw new Error(fr
+    ? "Le fichier BPMN original est manquant."
+    : "The original BPMN attachment is missing.");
+  if (hashContent(source) !== attachment.contentHash) throw new Error(fr
+    ? "La somme de contrôle du fichier BPMN original ne correspond pas."
+    : "The original BPMN attachment checksum does not match.");
+  if (project.document.revision !== 0 || Object.values(project.views).some(view => view.revision !== 0)) throw new Error(fr
+    ? "L’export BPMN prend en charge les projets intacts."
+    : "BPMN export supports untouched projects.");
+  return source;
+}
+
+/** Rebuild the reader's drawing from the saved view, even with detached XML. */
+export function sourceForBpmnView(project: BpmnProject, id: string): BpmnDrawing {
+  const view = project.views[id], drawing = project.bpmnViews[id];
+  if (!view || !drawing || view.viewId !== id || view.semanticDocumentId !== project.document.documentId)
+    throw new Error("Unknown BPMN project view");
+  const boxes = new Map<string, Rect>(), labels = new Map<string, Rect>(), routes = new Map<string, readonly Vec[]>();
+  const scale = ({ x, y }: Vec) => ({ x: x * BPMN_FILE_SCALE, y: y * BPMN_FILE_SCALE });
+  const box = (value: Rect) => ({ ...scale(value), width: value.width * BPMN_FILE_SCALE, height: value.height * BPMN_FILE_SCALE });
+  const closed = new Set(drawing.closed);
+  for (const [key, occurrence] of drawing.placements) {
+    const entity = view.entityOccurrences[occurrence], relation = view.relationOccurrences[occurrence];
+    if (entity) {
+      boxes.set(key, box(entity.geometry));
+      if (entity.expanded === false) closed.add(key);
+      else if (entity.expanded === true) closed.delete(key);
+    }
+    const label = entity?.labelBounds ?? relation?.labelBounds;
+    if (label) labels.set(key, box(label));
+    if (relation?.waypoints && relation.waypoints.length >= 2) routes.set(key, relation.waypoints.map(scale));
+  }
+  for (const placement of drawing.bare) {
+    if (placement.bounds) boxes.set(placement.key, box(placement.bounds));
+    if (placement.label) labels.set(placement.key, box(placement.label));
+    if (placement.waypoints && placement.waypoints.length >= 2) routes.set(placement.key, placement.waypoints.map(scale));
+  }
+  return { graph: drawing.graph, closed: [...closed], positions: {
+    boxes, labels, routes, drawingLinks: drawing.drawingLinks,
+    ends: new Map(drawing.graph.links.map(link => [link.id, [link.from, link.to]])),
+  } };
+}
 
 const attr = (item: Entity | Relation, key: string) => {
   const a = item.attributes[key];
