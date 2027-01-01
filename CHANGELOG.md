@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — dossier drawings on phones
+
+- Decision dossiers compose card drawings at phone width, in authored order, with text at reading size and foldable zones. `collapsed` sets the zones folded when the page opens.
+- `check` refuses unknown ids in `collapsed`, phone text below the reading floor and cards stacked where two fit across.
+- Context drawings come before the context text. Svelte `DecisionDossier` adds `contextVisualsFirst`, off by default.
+
 ## BPMN editing in the component packages
 
 - Svelte 0.79.0, React 0.44.0, Preact 0.5.0, Angular 0.44.0, Vue 0.70.0-next.1 and Elements 0.29.0 use Diagram Canvas 0.40.0, so their DiagramView edits BPMN drawings and imports and exports BPMN files.

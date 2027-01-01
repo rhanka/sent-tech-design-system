@@ -1,5 +1,5 @@
 import schema from './DecisionDossier.v2.json' with { type: 'json' }
-import { layoutDossierScene, parseDossierText, planView } from './dist/validation.mjs'
+import { foldableZones, layoutDossierScene, parseDossierText, phoneProblems, planView } from './dist/validation.mjs'
 import validateStructure from './dist/structure.mjs'
 import { embedImage } from './images.mjs'
 import { decisionDeclaration, declarationLimit, hasHiddenCharacters } from './declaration.mjs'
@@ -235,6 +235,29 @@ function validateSceneVisual(visual, path, report, member) {
   }
 }
 
+function checkPhone(visual, path, report, warn) {
+  const field = path + (visual.kind === 'diagram' ? '' : '/data')
+  const source = visual.kind === 'diagram' ? visual : visual.data
+  const variants = [visual, ...source.phoneScene ? [visual.kind === 'diagram' ? { ...visual, scene: visual.phoneScene }
+    : { ...visual, data: { ...visual.data, scene: visual.data.phoneScene } }] : []]
+  const zones = new Set(variants.flatMap(foldableZones))
+  const unknown = source.collapsed?.filter(id => !zones.has(id)) ?? []
+  if (unknown.length) {
+    report('semantic-invalid', field + '/collapsed', `Name only zones that contain cards. Unknown: ${unknown.join(', ')}. Available: ${[...zones].join(', ') || 'none'}.`)
+    return
+  }
+  try {
+    const { problems, small } = phoneProblems(visual, path.includes('/options/'))
+    for (const problem of problems) {
+      const [, code, message] = /^([\w-]+): ([\s\S]*)$/.exec(problem)
+      report(code, field + '/scene', `Correct the phone drawing. ${message}.`, 'diagram-core')
+    }
+    if (small) warn('phone-text-size', field + '/scene', `The smallest text of this notation is ${small.toFixed(1)} px on a 360 px screen. Shorten the drawing or use cards.`)
+  } catch (error) {
+    report('phone-drawing', field + '/scene', `Correct the drawing so it can be composed on a phone. ${error.message}`, 'diagram-core')
+  }
+}
+
 // This walk runs only after structural validation succeeds.
 function lengthAdvice(value, rule, path, warn) {
   if (rule.$ref) rule = schema.$defs[rule.$ref.split('/').at(-1)]
@@ -334,6 +357,7 @@ export async function prepare(input, { imageBaseDir } = {}) {
   }
   for (const [visual, path] of visuals(document)) {
     register(visual.id, path)
+    const refused = refusals.length
     if (visual.kind === 'diagram') {
       validateSceneVisual(visual, path, report, 'scene')
       if (visual.phoneScene) validateSceneVisual(visual, path, report, 'phoneScene')
@@ -360,6 +384,7 @@ export async function prepare(input, { imageBaseDir } = {}) {
         report('invalid-image', field, error.message)
       }
     }
+    if (visual.component !== 'Image' && refusals.length === refused) checkPhone(visual, path, report, warn)
   }
   if (Buffer.byteLength(JSON.stringify(envelope)) > envelopeLimit) {
     report('payload-too-large', '', `Reduce the envelope to fit the ${envelopeLimit}-byte JSON budget after embedding.`)

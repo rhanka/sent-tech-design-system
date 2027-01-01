@@ -12,7 +12,8 @@ export function inspectGeometry() {
     const svgBox = svg.getBoundingClientRect()
     const inset = Math.min(svgBox.left - stageBox.left, stageBox.right - svgBox.right,
       svgBox.top - stageBox.top, stageBox.bottom - svgBox.bottom)
-    if (inset < 7.5) failures.push(name + ' has less than 8 px of drawing inset')
+    // A phone composition carries its own margin inside the SVG.
+    if (inset < (svg.hasAttribute('data-phone-composed') ? -0.5 : 7.5)) failures.push(name + ' has less than 8 px of drawing inset')
     const painted = svg.getBBox()
     const blankBelow = (bounds.y + bounds.height - painted.y - painted.height) * svgBox.height / bounds.height
     if (blankBelow > 32) failures.push(name + ' reserves ' + Math.round(blankBelow) + ' px below the drawing')
@@ -43,7 +44,8 @@ export function inspectGeometry() {
       return { l: top.x, r: bottom.x, t: top.y, b: bottom.y }
     }
     const native = svg.querySelector('[data-scene-occurrence]') !== null
-    const paintedCards = [...svg.querySelectorAll(native
+    const composed = svg.hasAttribute('data-phone-composed')
+    const paintedCards = composed ? [...svg.querySelectorAll('.st-diagramCard > rect:first-of-type')].map(rect) : [...svg.querySelectorAll(native
       ? '[data-scene-kind=card] > :is(svg, .st-diagramArchimateCard)'
       : ':scope > [data-card]:not([data-container=open])')].map(card => {
       if (native && card.matches("svg")) return rect(card)
@@ -82,7 +84,7 @@ export function inspectGeometry() {
           Math.min(box.b, card.b) - Math.max(box.t, card.t) > 2)) failures.push(desc + ' overlaps a card')
       if (svg.querySelector('[data-scene-leader="' + key + '"], [data-label-leader="' + key + '"]')) continue
       let distance = Infinity
-      const routes = svg.querySelectorAll('[data-scene-edge="' + key + '"], [data-link="' + key +
+      const routes = svg.querySelectorAll('[data-scene-edge="' + key + '"], [data-scene-edge="' + key + '"] :is(path, polyline), [data-link="' + key +
         '"] > :is(path, polyline), [data-archimate-live-edge="' + key + '"] :is(path, polyline)')
       for (const route of routes) {
         if (!(route instanceof SVGGeometryElement)) continue

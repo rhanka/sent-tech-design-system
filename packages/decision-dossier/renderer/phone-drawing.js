@@ -1,13 +1,14 @@
 import { iconGroupFor, toggleGlyph, toggleStyle } from "../../diagram-canvas/src/presentation/renderCardSvg.ts"
 import { connectorDashPaint, LINK_STROKE } from "../../diagram-canvas/src/presentation/connectorStyle.ts"
+import { renderArchimateEdgeSvg } from "../../diagram-canvas/src/presentation/archimate-sparx.ts"
 import { getDiagramGlyph } from "../../diagram-canvas/src/presentation/registry.ts"
+import { phoneDiagnostics } from "./drawing-geometry.js"
 import { phoneModel } from "./phone-model.js"
 import { routeLinks } from "./phone-route.js"
 
 /** Drawing units equal CSS pixels at the narrowest supported stage, on a 360 px screen. */
 export const phoneWidth = { block: 332, option: 302 }
 export const phoneType = { title: 14.5, body: 13, kicker: 12.25, label: 12, legend: 12.5 }
-export const phoneFloor = { title: 14, body: 12, kicker: 12, label: 11, legend: 12 }
 
 const margin = 12
 const gutter = 30
@@ -136,20 +137,21 @@ export function phoneFrame(drawing, prefix, locale, { collapsed, selected, optio
   const width = option ? phoneWidth.option : phoneWidth.block
   const model = phoneModel(drawing, prefix, locale)
   const byId = new Map(model.nodes.map(node => [node.id, node]))
-  const containers = model.nodes.filter(node => node.zone && model.foldable.has(node.id)).map(node => node.id)
+  const children = new Map()
+  for (const node of model.nodes) children.set(node.parent, [...children.get(node.parent) ?? [], node])
+  const containers = model.nodes.filter(node => node.zone && model.foldable.has(node.id) && children.has(node.id)).map(node => node.id)
+  const foldable = new Set(containers)
   const folds = (collapsed ?? drawing.collapsed ?? []).filter(id => containers.includes(id))
   const folded = new Set(folds)
   const ancestors = id => { const chain = []; for (let at = byId.get(id)?.parent; at; at = byId.get(at)?.parent) chain.push(at); return chain }
   const visible = id => ancestors(id).findLast(parent => folded.has(parent)) ?? id
-  const children = new Map()
-  for (const node of model.nodes) children.set(node.parent, [...children.get(node.parent) ?? [], node])
 
   // Links to hidden cards end on the folded zone. Links that then join the same two boxes share one arrow.
   const merged = new Map()
   for (const link of model.links) {
     const from = visible(link.from), to = visible(link.to)
     if (from === to) continue
-    const key = [from, to, link.dash, link.plain].join("\n")
+    const key = [from, to, link.dash, link.plain, link.archimate?.type].join("\n")
     const group = merged.get(key)
     if (group) { if (link.label && !group.labels.includes(link.label)) group.labels.push(link.label) }
     else merged.set(key, { ...link, from, to, labels: link.label ? [link.label] : [] })
@@ -179,8 +181,12 @@ export function phoneFrame(drawing, prefix, locale, { collapsed, selected, optio
     const rows = []
     let pending
     for (const node of nodes) {
-      if (spansRow(node)) rows.push([node])
-      else if (pending) { rows.push([pending, node]); pending = undefined }
+      if (spansRow(node)) {
+        // Keep the authored order: a card before an open zone stays above it.
+        if (pending) rows.push([pending])
+        pending = undefined
+        rows.push([node])
+      } else if (pending) { rows.push([pending, node]); pending = undefined }
       else pending = node
     }
     if (pending) rows.push([pending])
@@ -195,7 +201,7 @@ export function phoneFrame(drawing, prefix, locale, { collapsed, selected, optio
       const placed = row.map((node, column) => {
         const left = x + column * (size + gutter)
         if (isOpen(node)) return placeZone(node, left, y, size, depth)
-        const { content, height } = face(node, size, node.zone && model.foldable.has(node.id))
+        const { content, height } = face(node, size, foldable.has(node.id))
         const box = { id: node.id, node, x: left, y, width: size, height, solid: true, depth, content, ancestors: ancestors(node.id) }
         boxes.push(box)
         return box
@@ -208,7 +214,7 @@ export function phoneFrame(drawing, prefix, locale, { collapsed, selected, optio
   }
   function placeZone(node, x, y, room, depth) {
     // Connectors run beside the header, so its text starts inside the margin.
-    const header = face(node, room, model.foldable.has(node.id), margin + 3)
+    const header = face(node, room, foldable.has(node.id), margin + 3)
     const box = { id: node.id, node, x, y, width: room, solid: false, depth, content: header.content, header: header.height, ancestors: ancestors(node.id) }
     boxes.push(box)
     walls.push({ x: x + margin, y: y + 4, width: room - 2 * margin, height: header.height - 8 })
@@ -250,10 +256,16 @@ export function phoneFrame(drawing, prefix, locale, { collapsed, selected, optio
         .sort((one, two) => Math.abs(one - 0.5) - Math.abs(two - 0.5))
       return places.map((at, rank) => ({ at, x: strict ? a.x + (b.x - a.x) * at - w / 2 : Math.min(width - 1 - w, Math.max(1, a.x + (b.x - a.x) * at - w / 2)), y: a.y + (b.y - a.y) * at - h / 2, width: w, height: h, score: rank * (strict ? 10 : 3) - length }))
     }).sort((a, b) => a.score - b.score)
-    return spots.find(box => box.x >= 1 && box.x + w <= width - 1 && box.y >= 1 &&
+    const inside = box => box.x >= 1 && box.x + w <= width - 1 && box.y >= 1 &&
       !solids.some(other => overlaps(box, other, tight ? 0 : 1)) && !placed.some(other => overlaps(box, other, tight ? 0 : 2)) &&
       (tight || ![...heads].some(([, head]) => overlaps(box, head, -3))) &&
-      (!strict || ![...lines].some(([id, segments]) => id !== link.id && segments.some(segment => overlaps(box, segment, 1)))))
+      (!strict || ![...lines].some(([id, segments]) => id !== link.id && segments.some(segment => overlaps(box, segment, 1))))
+    const free = spots.find(inside)
+    if (free || !tight) return free
+    // Every link keeps its number, on the spot that hides the least.
+    const shared = (a, b) => Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y))
+    const hidden = box => solids.reduce((sum, other) => sum + shared(box, other), 0) + 4 * placed.reduce((sum, other) => sum + shared(box, other), 0)
+    return spots.map(box => ({ box, hidden: hidden(box) })).sort((a, b) => a.hidden - b.hidden)[0].box
   }
   const labels = []
   const numbered = []
@@ -274,14 +286,12 @@ export function phoneFrame(drawing, prefix, locale, { collapsed, selected, optio
   numbered.forEach((item, index) => {
     const size = index > 8 ? 21 : 17
     const box = seat(item.link, size, 17, true) ?? seat(item.link, size, 17, false) ?? seat(item.link, size - 2, 16, false, true)
-    if (!box) { problems.push(`label-unplaced: ${item.link.id}`); return }
     placed.push(box)
     labels.push({ link: item.link, box, lines: [String(index + 1)], number: true })
   })
 
   const paintNode = box => {
     const { node } = box
-    const foldable = node.zone && model.foldable.has(node.id)
     const surface = box.depth % 2 ? "surface2" : "surface1"
     const zoneFill = `var(--st-component-diagramZone-${surface}, var(--st-semantic-surface-${box.depth % 2 ? "subtle" : "raised"}))`
     const fill = node.zone ? node.paint?.zoneSurface ?? zoneFill :
@@ -289,7 +299,7 @@ export function phoneFrame(drawing, prefix, locale, { collapsed, selected, optio
     const stroke = (box.solid ? node.paint?.border : node.paint?.zoneBorder) ?? `var(--st-component-diagram${box.solid ? "Card" : "Zone"}-border, var(--st-semantic-border-strong))`
     const accent = node.paint?.accent ?? stroke
     const label = (folded.has(node.id) ? fr ? "Déplier " : "Expand " : fr ? "Replier " : "Collapse ") + node.title
-    const toggle = foldable ? toggleGlyph({ collapsed: box.solid, label }, { x: box.width - toggleSize - (box.solid ? 3 : margin + 1), y: 5, size: toggleSize })
+    const toggle = foldable.has(node.id) ? toggleGlyph({ collapsed: box.solid, label }, { x: box.width - toggleSize - (box.solid ? 3 : margin + 1), y: 5, size: toggleSize })
       .replace('aria-hidden="true">', `role="button" tabindex="0" aria-expanded="${!box.solid}" aria-label="${escape(label)}">`)
       .replace('fill="transparent"/>', 'fill="var(--st-semantic-surface-raised)" stroke="var(--st-semantic-border-strong)"/>') : ""
     const identity = node.view
@@ -306,7 +316,9 @@ export function phoneFrame(drawing, prefix, locale, { collapsed, selected, optio
     const ux = (end.x - before.x) / length, uy = (end.y - before.y) / length
     const base = { x: end.x - ux * headLength, y: end.y - uy * headLength }
     const dash = link.dash === "dashed" || link.dash === "dotted" ? ` style="${connectorDashPaint(link.dash)}"` : ""
-    return `<g data-scene-edge="${escape(link.id)}"><path d="${shaft(link.plain ? points : [...points.slice(0, -1), base])}" fill="none" stroke="${LINK_STROKE}" stroke-width="1.6"${dash}/>` +
+    const name = model.view ? "data-link" : "data-scene-edge"
+    if (link.archimate) return `<g ${name}="${escape(link.id)}">${renderArchimateEdgeSvg({ occurrence: link.id, points, spec: link.archimate, radius: 5, ink: LINK_STROKE })}</g>`
+    return `<g ${name}="${escape(link.id)}"><path d="${shaft(link.plain ? points : [...points.slice(0, -1), base])}" fill="none" stroke="${LINK_STROKE}" stroke-width="1.6"${dash}/>` +
       (link.plain ? "" : `<path d="M${end.x} ${end.y}L${base.x - uy * 4} ${base.y + ux * 4}L${base.x + uy * 4} ${base.y - ux * 4}Z" fill="${LINK_STROKE}"/>`) + "</g>"
   }
   const labelInk = "var(--st-component-diagramScene-labelText, var(--st-semantic-text-primary))"
@@ -314,18 +326,18 @@ export function phoneFrame(drawing, prefix, locale, { collapsed, selected, optio
   const pill = (box, lines) => `<rect width="${box.width}" height="${box.height}" rx="${Math.min(8.5, box.height / 2)}" fill="${labelPaint}" stroke="${LINK_STROKE}"/>` +
     lines.map((line, index) => `<text class="st-diagramScene-label" x="${box.width / 2}" y="${12.6 + index * 14}" text-anchor="middle" font-size="${phoneType.label}" font-weight="500" fill="${labelInk}">${escape(line)}</text>`).join("")
   const paintedLabels = labels.map(({ link, box, lines, number }) =>
-    `<g data-scene-label="${escape(link.id)}"${number ? " data-label-number" : ""} transform="translate(${box.x} ${box.y})"><title>${escape(link.labels.join(", "))}</title>${pill(box, lines)}</g>`).join("")
+    `<g ${model.view ? "data-label" : "data-scene-label"}="${escape(link.id)}"${number ? " data-label-number" : ""} transform="translate(${box.x} ${box.y})"><title>${escape(link.labels.join(", "))}</title>${pill(box, lines)}</g>`).join("")
 
   let legend = ""
-  const row = (mark, text) => {
+  const row = (mark, text, id) => {
     const lines = wrap(text, width - 42, phoneType.legend)
-    legend += `<g transform="translate(8 ${height})">${mark}${lines.map((line, index) =>
+    legend += `<g${id ? ` data-legend-for="${escape(id)}"` : ""} transform="translate(8 ${height})">${mark}${lines.map((line, index) =>
       `<text class="st-diagramScene-legendText" x="27" y="${13 + index * lineHeight.legend}" font-size="${phoneType.legend}" fill="${labelInk}">${escape(line)}</text>`).join("")}</g>`
     height += lines.length * lineHeight.legend + 5
   }
   if (numbered.length || model.legend.length) height += 4
   numbered.forEach(({ link, text }, index) => row(pill({ width: 21, height: 17 }, [String(index + 1)]),
-    `${text}${fr ? " :" : ":"} ${byId.get(link.from).title} → ${byId.get(link.to).title}`))
+    `${text}${fr ? " :" : ":"} ${byId.get(link.from).title} → ${byId.get(link.to).title}`, link.id))
   for (const { text, swatch } of model.legend) row(`<rect width="21" height="16" fill="${escape(swatch?.fill ?? "none")}" stroke="${escape(swatch?.stroke ?? LINK_STROKE)}"/>`, text)
   height = Math.ceil(height + 2)
 
@@ -333,5 +345,6 @@ export function phoneFrame(drawing, prefix, locale, { collapsed, selected, optio
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" data-phone-composed role="group" font-family="var(--st-font-sans, system-ui, sans-serif)" text-rendering="geometricPrecision"><style>${toggleStyle}</style>` +
     open.map(paintNode).join("") + `<g data-scene-connectors="">${drawn.map(paintLink).join("")}</g>` +
     boxes.filter(box => box.solid).map(paintNode).join("") + paintedLabels + (legend && `<g data-phone-legend="">${legend}</g>`) + "</svg>"
-  return { svg, containers, collapsed: folds, problems, boxes, routes }
+  problems.push(...phoneDiagnostics(svg, boxes, width, width))
+  return { svg, containers, collapsed: folds, problems, composed: true }
 }

@@ -68,7 +68,7 @@ export function drawingFrame(drawing, prefix, locale, { collapsed, selected, opt
   if (drawing.kind !== "diagram") {
     const { controls, plan, error, collapsed: folds } = new DiagramViewHost(() => {}).render({
       scene: drawing.scene, layout: drawing.layout, notation: drawing.notation,
-      title: drawing.title, prefix, locale, collapsed: collapsed ?? drawing.collapsed, selected,
+      title: drawing.title, prefix, locale, collapsed: collapsed ?? drawing.collapsed?.filter(id => drawing.scene.cards.some(card => card.parent === id)), selected,
     })
     if (!plan) throw new Error(error)
     // The surrounding stage supplies the accessible name for this SVG.
@@ -100,7 +100,7 @@ export function drawingFrame(drawing, prefix, locale, { collapsed, selected, opt
 
 function nativeFrame(drawing, prefix, locale, collapsed, gap) {
   const { containers, collapsed: initial, ...input } = dossierSceneInput(drawing)
-  const folds = collapsed ?? initial
+  const folds = collapsed ?? initial.filter(id => containers.includes(id))
   const autoPortrait = drawing.portrait && (drawing.autoPortrait || input.hints?.composition === undefined)
   const archimate = input.document.profileRefs.includes("archimate@2")
   const inline = drawing.portrait && archimate

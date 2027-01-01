@@ -24,25 +24,7 @@ function distanceFromBox(box, points) {
   )
 }
 
-function columnsOf(cards) {
-  const edges = [...new Set(cards.flatMap(card => [card.y, card.y + card.height]))].sort((a, b) => a - b)
-  const sorted = [...cards].sort((a, b) => a.x + a.width - b.x - b.width)
-  let widest = 0
-  for (let index = 1; index < edges.length; index++) {
-    const y = (edges[index] + edges[index - 1]) / 2
-    let occupied = -Infinity
-    let across = 0
-    for (const card of sorted) {
-      if (y <= card.y + slack || y >= card.y + card.height - slack || card.x < occupied - slack) continue
-      occupied = card.x + card.width
-      across++
-    }
-    widest = Math.max(widest, across)
-  }
-  return widest
-}
-
-export function drawingDiagnostics(bounds, nodes, routes, labels, { inline = false, portrait = false } = {}) {
+export function drawingDiagnostics(bounds, nodes, routes, labels, { inline = false } = {}) {
   const problems = []
   const frames = new Map(nodes.filter(node => node.frame).map(node => [node.id, node.box]))
   for (const node of nodes) {
@@ -50,11 +32,6 @@ export function drawingDiagnostics(bounds, nodes, routes, labels, { inline = fal
     if (parent && !contains(parent, node.box)) {
       problems.push(`${node.frame ? "zone" : "card"}-outside-zone: ${node.id} leaves ${node.parent}`)
     }
-  }
-  if (portrait) {
-    const cards = nodes.filter(node => node.card).map(node => node.box)
-    const columns = columnsOf(cards)
-    if (cards.length > 1 && columns !== 2) problems.push(`portrait-columns: expected two cards across, found ${columns}`)
   }
   const byId = new Map(routes.map(route => [route.id, route.points]))
   for (const { id, box, leader } of labels) {
@@ -64,6 +41,41 @@ export function drawingDiagnostics(bounds, nodes, routes, labels, { inline = fal
     if (distance > (inline ? slack : labelDistanceLimit)) {
       problems.push(`label-detached: ${id} is ${distance.toFixed(1)} units from its line`)
     }
+  }
+  return problems
+}
+
+const floors = { title: 14, label: 11 }
+const readingFloor = 12
+
+/** Smallest text of each kind in CSS pixels, when the drawing fills a stage of this width. */
+export function textSizes(svg, stage) {
+  const width = Number(/viewBox="[^ ]+ [^ ]+ ([^ ]+)/.exec(svg)[1])
+  const sizes = new Map()
+  for (const [, attributes] of svg.matchAll(/<text([^>]*)>/g)) {
+    const size = Number(/font-size="([^"]+)"/.exec(attributes)?.[1]) * stage / width
+    const kind = /class="[^"]*-(\w+)"/.exec(attributes)?.[1] ?? "text"
+    if (size) sizes.set(kind, Math.min(size, sizes.get(kind) ?? Infinity))
+  }
+  return sizes
+}
+
+/** Refuse small text, and cards stacked one by one where two fit side by side. */
+export function phoneDiagnostics(svg, boxes, width, stage) {
+  const problems = []
+  for (const [kind, size] of textSizes(svg, stage)) {
+    const floor = floors[kind] ?? readingFloor
+    if (size < floor) problems.push(`phone-text-size: ${kind} text is ${size.toFixed(1)} px on a phone, below ${floor} px`)
+  }
+  const levels = new Map()
+  for (const box of boxes) levels.set(box.node.parent, [...levels.get(box.node.parent) ?? [], box])
+  for (const level of levels.values()) {
+    const left = Math.min(...level.map(box => box.x)), right = Math.max(...level.map(box => box.x + box.width))
+    const alone = box => box.solid && !level.some(other => other !== box && other.y < box.y + box.height && box.y < other.y + other.height)
+    // A single card next to an open zone keeps its authored place.
+    const stacked = level.filter((box, index) => alone(box) && [level[index - 1], level[index + 1]].some(other => other && alone(other)))
+    if (stacked.length) problems.push(`phone-columns: ${stacked.map(box => box.id).join(", ")} are stacked where two cards fit across`)
+    if (left < 0 || right > width) problems.push("phone-width: the drawing leaves the screen")
   }
   return problems
 }

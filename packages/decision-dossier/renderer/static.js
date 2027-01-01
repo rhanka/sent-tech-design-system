@@ -21,8 +21,11 @@ export function renderPage(envelope, settings) {
             const frame = drawingFrame(drawing, prefix, settings.locale, { option: options.has(block) })
             for (const problem of frame.problems) report(problem)
             if (frame.containers.length) {
-              const folded = drawingFrame(drawing, prefix, settings.locale, { collapsed: frame.containers, option: options.has(block) })
-              for (const problem of folded.problems) report("Folded drawing: " + problem)
+              const states = [["Folded", frame.containers], ...frame.collapsed.length ? [["Open", []]] : []]
+              for (const [name, collapsed] of states) {
+                const state = drawingFrame(drawing, prefix, settings.locale, { collapsed, option: options.has(block) })
+                for (const problem of state.problems) report(name + " drawing: " + problem)
+              }
             }
             variants.push({ variant, drawing, frame })
           } catch (error) {

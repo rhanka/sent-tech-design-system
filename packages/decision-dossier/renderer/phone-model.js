@@ -1,6 +1,7 @@
 import { DiagramViewHost } from "@sentropic/diagram-canvas/views/host"
 import { serializeView } from "@sentropic/diagram-canvas/views"
 import { dossierSceneInput } from "@sentropic/diagram-canvas/decision-dossier/scene"
+import { ARCHIMATE_RELATION_STYLES } from "../../diagram-canvas/src/presentation/archimate-sparx.ts"
 import { renderSceneSvg } from "../../diagram-canvas/src/presentation/renderSceneSvg.ts"
 
 // These notations draw time, tables or process shapes that two columns of cards cannot express.
@@ -12,7 +13,7 @@ export const isContainment = relation => relation.type === "contains" || relatio
 export const composesForPhone = drawing => drawing.kind !== "diagram" ||
   !drawing.scene.profileRefs.some(profile => notationProfiles.test(profile))
 
-/** Order boxes row by row, then from left to right, as the wide drawing reads. */
+/** Order boxes row by row, then from left to right, as the author's layout hints place them. */
 function readingOrder(nodes) {
   const sorted = [...nodes].sort((a, b) => a.rect.y - b.rect.y || a.rect.x - b.rect.x)
   const rows = []
@@ -23,7 +24,7 @@ function readingOrder(nodes) {
       row.limit = Math.min(row.limit, node.rect.y + node.rect.height / 2)
     } else rows.push({ items: [node], limit: node.rect.y + node.rect.height / 2 })
   }
-  return rows.flatMap(row => row.items.sort((a, b) => a.rect.x - b.rect.x)).map(node => node.id)
+  return rows.flatMap(row => row.items.sort((a, b) => a.rect.x - b.rect.x)).map(node => node.occurrence)
 }
 
 function sceneModel(drawing, locale) {
@@ -35,14 +36,16 @@ function sceneModel(drawing, locale) {
   const shown = new Set(nodes.map(node => node.occurrence))
   const styles = new Map(scene.edges.map(edge => [edge.occurrence, edge]))
   const relations = input.presentation.relations ?? {}
+  const declared = Object.keys(input.document.entities)
   return {
+    order: input.hints ? readingOrder(nodes) : [...nodes].sort((a, b) => declared.indexOf(a.entity) - declared.indexOf(b.entity)).map(node => node.occurrence),
     foldable: new Set(containers),
     legend: scene.nodes.filter(node => node.kind === "legend-key").map(node => ({ text: node.text, swatch: node.swatch })),
     nodes: nodes.map(node => {
       const text = node.presentation?.text ?? {}
       return {
         id: node.occurrence, entity: node.entity, parent: shown.has(parentOf(node.occurrence)) ? parentOf(node.occurrence) : undefined,
-        rect: node.rect, zone: node.kind === "zone", sceneKind: node.kind, title: text.title ?? node.text,
+        zone: node.kind === "zone", sceneKind: node.kind, title: text.title ?? node.text,
         kicker: text.kicker, body: [text.subtitle, text.body].filter(Boolean), detail: text.detail, footer: text.footer,
         icon: node.presentation?.icon ?? (node.kind === "zone" ? "cluster" : "base"),
         paint: node.tonePaint, tint: node.presentation?.surfaceTint === true, proposed: node.presentation?.proposed === true,
@@ -60,7 +63,7 @@ function sceneModel(drawing, locale) {
       const text = relation.attributes?.label
       return [{
         id: occurrence.id, from, to, label: authored?.label ?? occurrence.label ?? (text?.kind === "text" ? text.value : undefined),
-        dash: style?.strokeStyle ?? style?.archimate?.line, plain: style?.arrowhead === "none" && !style?.archimate,
+        dash: style?.strokeStyle, plain: style?.arrowhead === "none", archimate: style?.archimate,
       }]
     }),
   }
@@ -71,27 +74,29 @@ function viewModel(drawing, prefix, locale) {
     scene: drawing.scene, layout: drawing.layout, notation: drawing.notation, title: drawing.title, prefix, locale, collapsed: [],
   })
   if (!plan) throw new Error(error)
-  const rects = new Map(plan.facts.boxes.map(box => [box.id, box.rect]))
   const icons = new Map(serializeView({ root: plan.root }).split(/(?=data-card=")/).slice(1).map(part =>
     [/^data-card="([^"]*)"/.exec(part)[1], /data-icon="([^"]*)"/.exec(part)?.[1]]))
   const { cards, links } = drawing.scene
   const parents = new Set(cards.map(card => card.parent).filter(Boolean))
   return {
-    foldable: parents, legend: [],
+    view: true, order: cards.map(card => card.id), foldable: parents, legend: [],
     nodes: cards.map(card => ({
-      ...card, entity: card.id, view: true, rect: rects.get(card.id) ?? { x: 0, y: 0, width: 1, height: 1 }, zone: parents.has(card.id),
+      ...card, entity: card.id, view: true, zone: parents.has(card.id),
       body: [card.subtitle, card.body].filter(Boolean), icon: icons.get(card.id),
     })),
-    links: links.map(link => ({ ...link })),
+    links: links.map(({ id, from, to, label, type }) => {
+      const style = drawing.notation === "archimate" ? ARCHIMATE_RELATION_STYLES[type] : undefined
+      return { id, from, to, label, archimate: style && { type, style } }
+    }),
   }
 }
 
-/** Every card, zone and link of the open drawing, without its wide geometry. */
+/** Every card, zone and link of the open drawing in authored order, without its wide geometry. */
 export function phoneModel(drawing, prefix, locale) {
   let model = models.get(drawing)
   if (model) return model
   model = drawing.kind === "diagram" ? sceneModel(drawing, locale) : viewModel(drawing, prefix, locale)
-  const order = new Map(readingOrder(model.nodes).map((id, index) => [id, index]))
+  const order = new Map(model.order.map((id, index) => [id, index]))
   model.nodes.sort((a, b) => order.get(a.id) - order.get(b.id))
   models.set(drawing, model)
   return model

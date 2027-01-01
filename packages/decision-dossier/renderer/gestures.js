@@ -56,6 +56,15 @@ export function attachDrawings(root, dossier, locale) {
       syncZoom()
     }
 
+    const place = id => stage.querySelector(`[data-card="${CSS.escape(id)}"], [data-scene-occurrence="${CSS.escape(id)}"]`)
+
+    /** Keep the zone the reader tapped at the same height on the screen. */
+    function keepInPlace(id, top) {
+      const shift = () => (place(id)?.getBoundingClientRect().top ?? top) - top
+      if (stage.scrollHeight > stage.clientHeight) stage.scrollTop += shift()
+      if (Math.abs(shift()) > 0.5) window.scrollBy({ top: shift(), behavior: "instant" })
+    }
+
     function replaceDrawing(collapsed, focusId) {
       const error = figure.querySelector("[data-drawing-error]")
       let frame
@@ -64,11 +73,13 @@ export function attachDrawings(root, dossier, locale) {
       } catch {
         // Keep the last readable drawing if this fold arrangement is refused.
       }
-      if (!frame || frame.problems.length) {
+      // A phone composition always stays at reading size, so it can show any fold.
+      if (!frame || !frame.composed && frame.problems.length) {
         error.hidden = false
         return
       }
       error.hidden = true
+      const top = focusId && place(focusId)?.getBoundingClientRect().top
       stage.innerHTML = frame.svg
       figure.dataset.containers = JSON.stringify(frame.containers)
       figure.dataset.collapsed = JSON.stringify(frame.collapsed)
@@ -81,8 +92,8 @@ export function attachDrawings(root, dossier, locale) {
       }
       syncZoom()
       if (focusId) {
-        const id = CSS.escape(focusId)
-        stage.querySelector(`[data-card="${id}"] [data-toggle], [data-scene-occurrence="${id}"] [data-toggle]`)?.focus({ preventScroll: true })
+        place(focusId)?.querySelector("[data-toggle]")?.focus({ preventScroll: true })
+        if (top !== undefined) keepInPlace(focusId, top)
       }
     }
 
