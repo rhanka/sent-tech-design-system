@@ -56,10 +56,12 @@
   background: var(--st-component-carousel-control-background, var(--st-component-button-secondaryBackground, transparent));
   border: var(--st-component-button-anatomy-shape-borderWidth, 1px) solid var(--st-component-carousel-control-border, var(--st-component-button-secondaryBorder, currentColor));
   border-radius: 0;
+  cursor: pointer;
 }
 
 .st-carousel__controls button:disabled {
-  color: var(--st-semantic-text-muted);
+  color: var(--st-semantic-text-muted, GrayText);
+  cursor: default;
 }
 
 .st-carousel__track:focus-visible,
@@ -77,12 +79,6 @@
   flex-wrap: wrap;
   justify-content: center;
   min-inline-size: 44px;
-}
-
-.st-carousel__dots > div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
 }
 
 .st-carousel__dots button {

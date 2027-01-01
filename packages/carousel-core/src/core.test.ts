@@ -311,3 +311,34 @@ it('reports the current selection directly when the host switches to its fallbac
   paint(16);
   expect(previews).toHaveBeenLastCalledWith({ position: 2, velocity: 0, moving: false, settledIndex: 2 });
 });
+
+it('keeps the preview velocity when a smooth scroll is interrupted', () => {
+  const preview = vi.fn<(preview: CarouselPreview) => void>();
+  const { carousel, scroll, paint } = setup({ onPreview: preview });
+  paint(0);
+  carousel.next();
+  paint(16);
+  scroll(30);
+  paint(96);
+  const before = preview.mock.lastCall![0];
+  expect(before.velocity).toBeGreaterThan(0);
+  expect(carousel.position).toBe(0.3);
+
+  carousel.previous();
+  paint(96);
+  expect(preview.mock.lastCall![0]).toEqual(before);
+  paint(97);
+  expect(preview.mock.lastCall![0].position).toBeGreaterThan(before.position);
+  scroll(0, true);
+  paint(336);
+  expect(preview).toHaveBeenLastCalledWith({ position: 0, velocity: 0, moving: false, settledIndex: 0 });
+});
+
+it('reports an exact rest position after a fractional CSS scroll snap', () => {
+  const preview = vi.fn<(preview: CarouselPreview) => void>();
+  const { carousel, scroll, paint } = setup({ onPreview: preview }, { reduced: true });
+  scroll(299.6, true);
+  paint(0);
+  expect(carousel.position).toBe(3);
+  expect(preview).toHaveBeenLastCalledWith({ position: 3, velocity: 0, moving: false, settledIndex: 3 });
+});

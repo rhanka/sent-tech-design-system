@@ -50,6 +50,7 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
   let wrapped = 0;
   let turnOffset = 0;
   let discontinuity = false;
+  let previewDestination: number | undefined;
   let travel = previewTravel();
   let previousPreview: CarouselPreview | undefined;
   const instant = () => Boolean(reducedMotion?.matches || options.instant);
@@ -57,7 +58,11 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
   let touch: { id: number; x: number; y: number; from: number; position: number; grabbed: number; dragging: boolean } | undefined;
 
   const clamp = (value: number) => Math.max(0, Math.min(value, items.length - 1));
-  const position = () => clamp(direction * track.scrollLeft / step);
+  const position = () => {
+    const raw = clamp(direction * track.scrollLeft / step);
+    const slot = Math.round(raw);
+    return Math.abs(raw - slot) < Math.min(1 / step, 0.01) ? slot : raw;
+  };
   function reportPosition() {
     if (frame || destroyed) return;
     frame = view.requestAnimationFrame(now => {
@@ -75,7 +80,7 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
       if (!options.onPreview || destroyed) return;
       const calm = instant();
       turnOffset = calm ? 0 : turnOffset + turns * items.length;
-      const sample = travel(next + turnOffset, now, calm, snapped);
+      const sample = travel((previewDestination ?? next) + turnOffset, now, calm, snapped);
       const preview = {
         position: sample.place,
         velocity: sample.speed,
@@ -95,10 +100,10 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
   function settle(item: number) {
     target = undefined;
     selectedItem = items[item];
+    if (options.onPreview) reportPosition();
     if (item === index) return;
     index = item;
     options.onSettle?.(index);
-    if (options.onPreview) reportPosition();
   }
 
   function move(position: number, behavior: ScrollBehavior) {
@@ -112,11 +117,15 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
     if (destroyed || !Number.isInteger(item) || item < 0 || item >= items.length) return;
     clearTouch();
     if (how === 'instant' || instant() || Math.abs(position() - item) * step < 1) {
+      previewDestination = undefined;
       discontinuity ||= how === 'instant' && !instant();
       move(item, 'instant');
       settle(item);
     } else {
       target = item;
+      // The preview keeps its own velocity when the browser restarts smooth scrolling.
+      previewDestination = item;
+      discontinuity = true;
       move(item, 'smooth');
     }
   }
@@ -141,6 +150,7 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
     if (touch?.dragging) return;
     // The browser snaps again at the new size before anyone calls refresh: keep the item, not the old distance.
     if (Math.abs(measure() - step) > 0.5) return refresh();
+    previewDestination = undefined;
     settle(items.length ? Math.round(position()) : -1);
   }
 
@@ -204,6 +214,8 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
       }
       if (Math.abs(distance) < Math.max(10, vertical)) return;
       touch.position = position();
+      previewDestination = undefined;
+      discontinuity = true;
       touch.grabbed = distance;
       touch.dragging = true;
       track.setPointerCapture(event.pointerId);
@@ -242,6 +254,7 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
     if (destroyed) return;
     clearTouch();
     view.clearTimeout(timer);
+    previewDestination = undefined;
     const nextItems = Array.from(track.children);
     if (nextItems.length !== items.length || nextItems.some((item, i) => item !== items[i])) {
       wrapped = 0;
@@ -292,6 +305,7 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
       wrapped = 0;
       turnOffset = 0;
       travel = previewTravel();
+      previewDestination = undefined;
       go(item, 'instant');
     },
     syncMotion: changeMotion,

@@ -31,7 +31,7 @@ export function glide(from: Sample, to: number, elapsed: number, duration: numbe
   };
 }
 
-// Native scroll supplies ordinary movement. Bridge an instant move from the last painted position.
+// Bridge a navigation target from the current pose and velocity. Follow ordinary scroll samples between bridged moves.
 export function previewTravel() {
   let last = { value: 0, speed: 0 };
   let time: number | undefined;
@@ -41,7 +41,7 @@ export function previewTravel() {
     if (instant || time === undefined) bridge = undefined;
     else if (position !== target && (discontinuity || bridge || Math.abs(position - last.value) > 0.45)) {
       const from = bridge ? glide(bridge.from, target, now - bridge.at, bridge.duration) : last;
-      bridge = { from, at: now, duration: 240 };
+      bridge = { from, at: now, duration: 240 * Math.max(1, Math.abs(position - from.value)) };
     }
     target = position;
     const elapsed = bridge ? now - bridge.at : 0;
