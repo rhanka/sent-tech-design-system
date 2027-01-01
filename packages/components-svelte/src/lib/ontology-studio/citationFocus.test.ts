@@ -133,6 +133,20 @@ describe("citation focus (Svelte)", () => {
     expect(s.container.textContent).not.toContain("source:a#2");
   });
 
+  it("scrolls again when the same passage is reopened after the viewer closed", async () => {
+    const s = setup("fr");
+    await fireEvent.click(buttonByText(s.container, "docs/a.md")!);
+    await fireEvent.click(buttonByText(s.container, "Voir la source")!);
+    await vi.waitFor(() => expect(s.scrollIntoView).toHaveBeenCalledTimes(1));
+
+    const base = { focusId: "a", selection: { types: [], communities: [], entities: ["a", "b"] } };
+    await s.rerender({ props: { ...s.props, state: { ...base, source: null } } });
+    await s.rerender({
+      props: { ...s.props, state: { ...base, source: { owner: "a", id: "a#2", scope: "entity" } } },
+    });
+    await vi.waitFor(() => expect(s.scrollIntoView).toHaveBeenCalledTimes(2));
+  });
+
   it("follows a second cited owner: detail switches, its file opens and the passage scrolls", async () => {
     const s = setup();
     await vi.waitFor(() => expect(s.container.textContent).toContain("Alpha"));

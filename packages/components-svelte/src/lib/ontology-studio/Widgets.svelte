@@ -101,7 +101,13 @@
   let scrolledCiteKey: string | null = null;
   function scrollCurrent(node: HTMLElement, w: any) {
     const scroll = () => {
-      if (!w?.current || !node.isConnected || typeof node.scrollIntoView !== "function") return;
+      if (!w?.current || !node.isConnected || typeof node.scrollIntoView !== "function") {
+        // Viewer closed: forget the scrolled passage so reopening it
+        // scrolls again. While a source is open, non-current passages
+        // must not reset the key (they update alongside the current one).
+        if (!view.snapshot.model.state.source) scrolledCiteKey = null;
+        return;
+      }
       const key = w.citeKey ?? `${w.owner ?? ""}#${w.citeId ?? ""}`;
       if (scrolledCiteKey === key) return;
       scrolledCiteKey = key;
