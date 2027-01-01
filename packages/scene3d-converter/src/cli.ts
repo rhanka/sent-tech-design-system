@@ -8,6 +8,7 @@ import { buildManifest, type ManifestFileInput, type ManifestViewEntry } from ".
 import { encodeFlatIdPng, encodePngRgba } from "./png.js";
 import { rasterizeScene } from "./rasterizer.js";
 import { readGlb } from "./readers/gltf.js";
+import { verifyReplayBundle } from "./replay-bundle.js";
 import { parseStl } from "./readers/stl.js";
 import { parseUrdf, resolveUrdfMeshPath } from "./readers/urdf.js";
 import { simplifyGeometry } from "./simplify.js";
@@ -22,6 +23,7 @@ import type { CameraSpec, SceneIR } from "./ir.js";
  *   node dist/cli.js stl <file.stl> --out <dir> [--id <id>] [--licence <lic>] [--scale <s>] [--max-tris <n>] [--views]
  *   node dist/cli.js glb <file.glb> --out <dir> [--id <id>] [--licence <lic>] [--views]
  *   node dist/cli.js check <file.glb>
+ *   node dist/cli.js bundle <dir with scene.glb and trajectory.v1.json>
  */
 
 function argValue(args: string[], flag: string): string | undefined {
@@ -152,7 +154,7 @@ function writeAssetBundle(
 function main(): void {
   const [, , cmd, inputArg, ...rest] = process.argv;
   if (!cmd || !inputArg) {
-    console.error("Usage: st-gltf-convert <urdf|stl|glb|check> <input> [--out <dir>] [--id <id>] [--licence <lic>] [--max-tris <n>] [--scale <s>] [--views] [--width <w>] [--height <h>] [--explode]");
+    console.error("Usage: st-gltf-convert <urdf|stl|glb|check|bundle> <input> [--out <dir>] [--id <id>] [--licence <lic>] [--max-tris <n>] [--scale <s>] [--views] [--width <w>] [--height <h>] [--explode]");
     process.exit(1);
   }
 
@@ -160,6 +162,14 @@ function main(): void {
   if (cmd === "check") {
     const bytes = readFileSync(inputPath);
     const report = checkGlb(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+    console.log(JSON.stringify(report, null, 2));
+    process.exit(report.ok ? 0 : 1);
+  }
+
+  if (cmd === "bundle") {
+    const glb = readFileSync(join(inputPath, "scene.glb"));
+    const trajectory: unknown = JSON.parse(readFileSync(join(inputPath, "trajectory.v1.json"), "utf8"));
+    const report = verifyReplayBundle(new Uint8Array(glb.buffer, glb.byteOffset, glb.byteLength), trajectory);
     console.log(JSON.stringify(report, null, 2));
     process.exit(report.ok ? 0 : 1);
   }

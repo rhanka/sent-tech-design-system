@@ -1,18 +1,20 @@
 import { createHash } from "node:crypto";
 import { resolveOccurrenceIdentity, sha256Hex, type IdCrosswalk } from "./ids.js";
-import type {
-  InertialExtra,
-  JointExtra,
-  MaterialIR,
-  MeshGeometry,
-  MeshIR,
-  NamedView,
-  RegistrationExtra,
-  SceneIR,
-  SceneNodeIR,
+import {
+  ST_CONVENTIONS,
+  ST_CONVERSION_FORM,
+  ST_FORWARD_AXIS,
+  type InertialExtra,
+  type JointExtra,
+  type MaterialIR,
+  type MeshGeometry,
+  type MeshIR,
+  type NamedView,
+  type RegistrationExtra,
+  type SceneIR,
+  type SceneNodeIR,
 } from "./ir.js";
 import {
-  Z_UP_TO_Y_UP_QUAT,
   aabbCenter,
   aabbSize,
   emptyAabb,
@@ -24,13 +26,15 @@ import {
   mat4TransformNormal,
   mat4TransformPoint,
   mergeAabb,
+  mujocoQuatToGltf,
   quatFromUrdfRpy,
-  quatMultiply,
   rotateInertiaTensor,
   transformAabb,
   vec3Length,
   vec3Normalize,
   vec3Sub,
+  zUpToYUpInertia,
+  zUpToYUpPosition,
   type Aabb,
   type Mat4,
 } from "./math.js";
@@ -119,6 +123,25 @@ function transformGeometry(
     }
   }
   return { positions, normals, indices };
+}
+
+/**
+ * Convert the vertices and normals of one piece from Z-up to Y-up local axes.
+ * The conversion is a rotation, so triangle winding is unchanged.
+ */
+function zUpToYUpGeometry(geometry: MeshGeometry): MeshGeometry {
+  const convert = (src: Float32Array): Float32Array => {
+    const out = new Float32Array(src.length);
+    for (let i = 0; i < src.length; i += 3) {
+      out.set(zUpToYUpPosition([src[i]!, src[i + 1]!, src[i + 2]!]), i);
+    }
+    return out;
+  };
+  return {
+    positions: convert(geometry.positions),
+    normals: convert(geometry.normals),
+    indices: geometry.indices,
+  };
 }
 
 function mapUrdfJoint(joint: UrdfJoint): JointExtra | undefined {
@@ -236,7 +259,11 @@ export interface BuildFromUrdfOptions {
   loadMesh: (filename: string) => MeshGeometry | null;
   /** Optional simplification budget per mesh (for high-poly STL witnesses). */
   maxTrianglesPerMesh?: number;
-  /** Apply Z-up -> Y-up R_x(-pi/2) root rotation (§22.4.1). Default: true. */
+  /**
+   * Convert every piece from Z-up, forward +X to Y-up, forward +Z (§22.4.1). Default: true.
+   * Set to false only when the source is already Y-up and forward +Z: the writer declares those axes
+   * in every file.
+   */
   zUpToYUp?: boolean;
   /** Compute default hierarchical explode vectors (§5.3). Default: false. */
   computeExplode?: boolean;
@@ -246,6 +273,14 @@ export interface BuildFromUrdfOptions {
 
 /**
  * Convert a parsed UrdfModel into a scale-free st-gltf/1 SceneIR.
+ *
+ * Axes use the per-piece conversion: the root is identity, and each link has its pose, vertices,
+ * normals, joint axis and inertial values converted, so its local axes are Y-up, forward +Z.
+ * The earlier root-only rotation, which left all of these Z-up, is abandoned.
+ *
+ * Links stay nested as in the URDF, so node poses are relative to the parent link. A world pose
+ * must not be written to a nested node as is.
+ *
  * Visual origins and mesh scales are baked directly into vertex geometry so
  * identified instance nodes never carry non-unit scale (§5.1 rule 3).
  */
@@ -265,6 +300,7 @@ export function buildSceneFromUrdf(model: UrdfModel, options: BuildFromUrdfOptio
   };
   if (options.registration) scene.registration = options.registration;
 
+  const convertAxes = options.zUpToYUp ?? true;
   const materialIndexByKey = new Map<string, number>();
   const getMaterialIndex = (name: string | undefined, rgba: readonly [number, number, number, number] | undefined): number => {
     const resolvedRgba =
@@ -302,7 +338,6 @@ export function buildSceneFromUrdf(model: UrdfModel, options: BuildFromUrdfOptio
     linkName: string,
     parentPath: readonly string[],
     incomingJoint: UrdfJoint | undefined,
-    isRoot: boolean,
     active: Set<string>,
   ): SceneNodeIR => {
     const link = linksByName.get(linkName);
@@ -318,14 +353,15 @@ export function buildSceneFromUrdf(model: UrdfModel, options: BuildFromUrdfOptio
       options.crosswalk,
     );
 
-    const translation: [number, number, number] = incomingJoint
+    let translation: [number, number, number] = incomingJoint
       ? [incomingJoint.origin.xyz[0], incomingJoint.origin.xyz[1], incomingJoint.origin.xyz[2]]
       : [0, 0, 0];
     let rotation: [number, number, number, number] = incomingJoint
       ? quatFromUrdfRpy(incomingJoint.origin.rpy[0], incomingJoint.origin.rpy[1], incomingJoint.origin.rpy[2])
       : [0, 0, 0, 1];
-    if (isRoot && (options.zUpToYUp ?? true)) {
-      rotation = quatMultiply(Z_UP_TO_Y_UP_QUAT, rotation);
+    if (convertAxes) {
+      translation = zUpToYUpPosition(translation);
+      rotation = mujocoQuatToGltf([rotation[3], rotation[0], rotation[1], rotation[2]]);
     }
 
     const node: SceneNodeIR = {
@@ -342,10 +378,21 @@ export function buildSceneFromUrdf(model: UrdfModel, options: BuildFromUrdfOptio
     if (identity.anonymous) node.anonymous = true;
 
     const jointExtra = incomingJoint ? mapUrdfJoint(incomingJoint) : undefined;
-    if (jointExtra) node.joint = jointExtra;
+    if (jointExtra) {
+      if (convertAxes && (jointExtra.type === "hinge" || jointExtra.type === "slide")) {
+        jointExtra.axis = zUpToYUpPosition(jointExtra.axis);
+      }
+      node.joint = jointExtra;
+    }
 
     const inertialExtra = mapUrdfInertial(link);
-    if (inertialExtra) node.inertial = inertialExtra;
+    if (inertialExtra) {
+      if (convertAxes) {
+        inertialExtra.centreOfMass = zUpToYUpPosition(inertialExtra.centreOfMass);
+        if (inertialExtra.inertia) inertialExtra.inertia = zUpToYUpInertia(inertialExtra.inertia);
+      }
+      node.inertial = inertialExtra;
+    }
 
     // Collect visual parts for this link. If one visual -> attach directly;
     // if multiple visuals with different materials -> attach child occurrences so materials stay distinct;
@@ -384,7 +431,7 @@ export function buildSceneFromUrdf(model: UrdfModel, options: BuildFromUrdfOptio
       const matIdx = getMaterialIndex(vis.materialName, vis.materialRgba);
       resolvedVisuals.push({
         name: vis.name ?? `${linkName}_visual_${vIdx}`,
-        geometry: baked,
+        geometry: convertAxes ? zUpToYUpGeometry(baked) : baked,
         materialIndex: matIdx,
       });
     }
@@ -435,13 +482,13 @@ export function buildSceneFromUrdf(model: UrdfModel, options: BuildFromUrdfOptio
         scene.diagnostics.push(`Cycle detected at joint "${j.name}" -> "${j.child}"; skipped.`);
         continue;
       }
-      node.children.push(buildLinkNode(j.child, path, j, false, nextActive));
+      node.children.push(buildLinkNode(j.child, path, j, nextActive));
     }
 
     return node;
   };
 
-  scene.roots.push(buildLinkNode(model.rootLink, [], undefined, true, new Set()));
+  scene.roots.push(buildLinkNode(model.rootLink, [], undefined, new Set()));
 
   if (options.computeExplode) {
     computeHierarchicalExplodeVectors(scene);
@@ -460,8 +507,19 @@ export interface BuildFromGltfOptions {
   registration?: RegistrationExtra;
 }
 
-/** Normalize a read glTF asset into an st-gltf/1 SceneIR with path-derived ids & mesh reuse. */
+/**
+ * Normalize a read glTF asset into an st-gltf/1 SceneIR with path-derived ids & mesh reuse.
+ * Axes are kept as they are. An st-gltf/1 source without the current axis declaration is refused,
+ * because rewriting it would declare a conversion that was never applied.
+ */
 export function buildSceneFromGltf(asset: ReadGltfAsset, options: BuildFromGltfOptions): SceneIR {
+  const { stConventions, forwardAxis, conversionForm } = asset.assetExtras;
+  const declaresAxes = forwardAxis === ST_FORWARD_AXIS && conversionForm === ST_CONVERSION_FORM;
+  if (stConventions === ST_CONVENTIONS && !declaresAxes) {
+    throw new Error(
+      `${ST_CONVENTIONS} source must declare forwardAxis "${ST_FORWARD_AXIS}" and conversionForm "${ST_CONVERSION_FORM}"; convert it again from its original file`,
+    );
+  }
   const scene: SceneIR = {
     documentId: options.documentId,
     displayUnit: options.displayUnit ?? "m",
@@ -473,7 +531,9 @@ export function buildSceneFromGltf(asset: ReadGltfAsset, options: BuildFromGltfO
     roots: [],
     views: options.views ? [...options.views] : [],
     animations: [],
-    diagnostics: [],
+    diagnostics: declaresAxes
+      ? []
+      : ["Source glTF declares no forwardAxis/conversionForm; glTF axes (+Y up, +Z forward) assumed, unverified."],
   };
   if (options.registration) scene.registration = options.registration;
 

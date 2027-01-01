@@ -1,12 +1,14 @@
 import { createHash } from "node:crypto";
-import { ST_CONVENTIONS, isNumber6, isVec3 } from "./ir.js";
-import { mat4Determinant3, mat4ScaleFactors, vec3Length } from "./math.js";
+import { ST_CONVENTIONS, ST_CONVERSION_FORM, ST_FORWARD_AXIS, isNumber6, isQuat, isVec3 } from "./ir.js";
+import { Z_UP_TO_Y_UP_QUAT, mat4Determinant3, mat4ScaleFactors, quatNormalize, vec3Length } from "./math.js";
 
 /**
  * st-gltf/1 conventions & writer-invariants checker (§5.1, §5.2).
  * Fails closed on:
  * - invalid GLB header / truncated chunks / invalid JSON
- * - missing or wrong asset.extras.stConventions, units, upAxis, handedness
+ * - missing or wrong asset.extras.stConventions, forwardAxis, conversionForm
+ * - wrong asset.extras.units, upAxis, handedness
+ * - a root node with the abandoned root-only Z-up -> Y-up rotation, which contradicts "per-piece"
  * - unknown required extensions or any compressed-format extension (Draco, meshopt, KTX2, etc.)
  * - forbidden image MIME types (anything outside image/png, image/jpeg)
  * - missing or blank extras.occ / extras.item / extras.label, or duplicate extras.occ
@@ -332,6 +334,20 @@ export function checkGltf(
         "ASSET_AXIS",
         `Up axis must be "Y" / "+Y" (got ${JSON.stringify(assetExtras.upAxis)})`,
         "asset.extras.upAxis",
+      );
+    }
+    if (assetExtras.forwardAxis !== ST_FORWARD_AXIS) {
+      pushError(
+        "ASSET_FORWARD_AXIS",
+        `asset.extras.forwardAxis must be "${ST_FORWARD_AXIS}" (got ${JSON.stringify(assetExtras.forwardAxis)})`,
+        "asset.extras.forwardAxis",
+      );
+    }
+    if (assetExtras.conversionForm !== ST_CONVERSION_FORM) {
+      pushError(
+        "ASSET_CONVERSION_FORM",
+        `asset.extras.conversionForm must be "${ST_CONVERSION_FORM}" (got ${JSON.stringify(assetExtras.conversionForm)})`,
+        "asset.extras.conversionForm",
       );
     }
     if (assetExtras.handedness !== undefined && assetExtras.handedness !== "right") {
@@ -723,6 +739,19 @@ export function checkGltf(
 
     const parentIdx = parentOf.get(nodeIdx);
     const parentRaw = parentIdx !== undefined ? nodes[parentIdx] : undefined;
+
+    // A root carrying the change of basis itself means local axes were left Z-up.
+    if (parentIdx === undefined && isQuat(rawNode.rotation)) {
+      const q = quatNormalize(rawNode.rotation);
+      if (q.every((v, i) => Math.abs(v - Z_UP_TO_Y_UP_QUAT[i]!) <= 1e-5)) {
+        pushError(
+          "ROOT_ONLY_ROTATION",
+          `${nPath} is a root with the Z-up -> Y-up rotation; ${ST_CONVENTIONS} requires the "${ST_CONVERSION_FORM}" conversion`,
+          `${nPath}.rotation`,
+        );
+      }
+    }
+
     const parentExtras = isRecord(parentRaw) && isRecord(parentRaw.extras) ? parentRaw.extras : undefined;
     const parentIsIdentified = parentExtras !== undefined && isNonEmptyString(parentExtras.occ);
 
