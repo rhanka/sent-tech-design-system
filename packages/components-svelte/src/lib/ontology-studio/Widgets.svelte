@@ -17,6 +17,23 @@
   const propertiesLabel = (w: any) =>
     w.title ?? w.label ?? props.labels?.["Properties"] ??
     (props.locale === "fr" ? "Propriétés" : "Properties");
+  // Scroll the passage opened in the source viewer into view, once per
+  // citeKey (owner-scoped id); later renders of the same passage do not
+  // scroll again.
+  let scrolledCiteKey: string | null = null;
+  function scrollCurrent(node: HTMLElement, w: any) {
+    const scroll = () => {
+      if (!w?.current || !node.isConnected || typeof node.scrollIntoView !== "function") return;
+      const key = w.citeKey ?? `${w.owner ?? ""}#${w.citeId ?? ""}`;
+      if (scrolledCiteKey === key) return;
+      scrolledCiteKey = key;
+      node.scrollIntoView({ block: "nearest" });
+    };
+    const raf = typeof requestAnimationFrame === "function"
+      ? requestAnimationFrame : (fn: () => void) => setTimeout(fn, 0);
+    raf(scroll);
+    return { update(next: any) { w = next; scroll(); } };
+  }
 </script>
 
 {#snippet draw(w: any)}
@@ -87,6 +104,9 @@
       <div class="st-studio__markdown">{@html renderInlineMarkdown(w.label)}</div>
     {:else}
       <div class={"st-studio__" + w.kind} role={w.kind === "status" ? "status" : undefined}
+        data-cite-key={w.citeKey} data-cite-current={w.current ? "true" : undefined}
+        aria-current={w.current ? "true" : undefined}
+        use:scrollCurrent={w}
         style:padding-inline-start={w.indent ? w.indent + "rem" : undefined}>
         {w.label ?? ""}{#each w.children ?? [] as child}{@render draw(child)}{/each}
       </div>
