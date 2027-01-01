@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { checkStyles, composeStyles, coverage, styleBlocks } from "./build-styles.mjs";
+import { checkStyles, composeStyles, coverage, EXTERNAL_BASELINES, styleBlocks } from "./build-styles.mjs";
 
 const packageDir = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 
@@ -21,7 +21,20 @@ test("every composed component is a Svelte baseline with a style block or an imp
   // its rules is what an unstyled Accordion looks like in a consumer's browser.
   assert.ok(composed.includes("Accordion"), "the coverage drops Accordion, which the port exports");
   assert.ok(composed.includes("DataTable"), "the coverage drops DataTable, which the port exports");
+  assert.ok(composed.includes("Carousel"), "the coverage drops Carousel, which the port exports");
   for (const name of composed) {
+    // A component with an external baseline (Carousel: the carousel-core
+    // stylesheet its Svelte component carries no <style> block for) is
+    // checked against that file instead of a Svelte style block.
+    const external = EXTERNAL_BASELINES[name];
+    if (external !== undefined) {
+      assert.match(
+        readFileSync(external, "utf8"),
+        /\.st-carousel \{/,
+        `${name}'s external baseline carries no .st-carousel rule`,
+      );
+      continue;
+    }
     const source = readFileSync(
       resolve(packageDir, "..", "components-svelte", "src", "lib", `${name}.svelte`),
       "utf8",
