@@ -36,7 +36,7 @@ export interface CarouselProps extends CarouselPresentationOptions {
         }
         <div class="st-carousel__track" #track tabindex="0" role="group" [attr.aria-label]="label">
           @for (item of items; track item.id; let index = $index) {
-            <div class="st-carousel__item" role="group" [attr.aria-roledescription]="text.item"
+            <div class="st-carousel__item" [attr.data-carousel-id]="item.id" role="group" [attr.aria-roledescription]="text.item"
               [attr.aria-label]="name(index)" [attr.aria-hidden]="index !== active ? 'true' : null"
               [attr.aria-disabled]="isDisabled(index) ? 'true' : null">
               @if (!staged && item.image; as image) {

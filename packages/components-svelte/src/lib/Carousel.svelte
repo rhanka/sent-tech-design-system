@@ -86,7 +86,7 @@
     <!-- svelte-ignore a11y_no_noninteractive_tabindex (The track receives carousel navigation keys.) -->
     <div class="st-carousel__track" bind:this={track} tabindex="0" role="group" aria-label={label}>
       {#each items as item, at (item.id)}
-        <div class="st-carousel__item" role="group" aria-roledescription={labels.item}
+        <div class="st-carousel__item" data-carousel-id={item.id} role="group" aria-roledescription={labels.item}
           aria-label={name(at)} aria-hidden={at !== active || undefined} aria-disabled={isDisabled(at) || undefined}>
           {#if !staged && item.image}
             <img class="st-carousel__image" src={item.image.src} alt={item.image.alt} />

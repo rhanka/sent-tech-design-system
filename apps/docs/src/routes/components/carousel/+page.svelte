@@ -81,8 +81,8 @@
       <li>Angular · <code>st-carousel</code> · <code>background</code>, <code>details</code>, <code>item.content</code>, <code>onPreview</code></li>
     </ul>
     <p>{fr(
-      "Gardez la caméra fixe. Animez les objets et mélangez les couleurs de la scène à partir de preview.position. En boucle, cette position peut dépasser les bornes de la liste. Déclenchez les effets de sélection sur l’index stabilisé quand preview.moving devient false. Laissez les effets en cours se terminer sur leur objet.",
-      "Keep the camera fixed. Position objects and blend scene colours from preview.position. In a loop, that position can extend beyond the list bounds. Trigger selection effects on the settled index when preview.moving becomes false. Let effects in progress finish on their object."
+      "Gardez la caméra fixe. Animez les objets et mélangez les couleurs de la scène à partir de preview.position. En boucle, cette position peut dépasser les bornes de la liste. Gardez les identifiants des objets stables pour préserver la pose de l’objet sortant quand la liste change. Déclenchez les effets de sélection sur l’index stabilisé quand preview.moving devient false. Laissez les effets en cours se terminer sur leur objet.",
+      "Keep the camera fixed. Position objects and blend scene colours from preview.position. In a loop, that position can extend beyond the list bounds. Keep item IDs stable so the outgoing object keeps its pose when the list changes. Trigger selection effects on the settled index when preview.moving becomes false. Let effects in progress finish on their object."
     )}</p>
     <p>{fr(
       "Pour une scène limitée à un objet visible, utilisez glide pour conserver la pose et la vitesse au départ. Faites sortir l’objet et entrer le suivant en moins de 260 ms.",

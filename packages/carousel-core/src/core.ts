@@ -1,8 +1,8 @@
 // Adapted from STP Games. See NOTICE and LICENSE for attribution.
-import { previewTravel } from './pose.js';
+import { PreviewMotion } from './pose.js';
 
 export interface CarouselPreview {
-  /** Continuous logical position. It can exceed the list bounds when looping. */
+  /** Logical position, unwrapped in a loop and rebased if the outgoing item moves within the list. */
   position: number;
   /** Logical slots per millisecond. */
   velocity: number;
@@ -37,7 +37,8 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
   const reducedMotion = view.matchMedia?.('(prefers-reduced-motion: reduce)');
   const hasScrollEnd = 'onscrollend' in track;
   let items: Element[] = [];
-  let selectedItem: Element | undefined;
+  let identities: (string | Element)[] = [];
+  let anchor = -1;
   let index = -1;
   let target: number | undefined;
   let step = 1;
@@ -48,11 +49,10 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
   let padFrame = 0, padDirection = 0;
   let lastPosition = NaN;
   let wrapped = 0;
-  let turnOffset = 0;
-  let discontinuity = false;
-  let previewDestination: number | undefined;
-  let travel = previewTravel();
-  let previousPreview: CarouselPreview | undefined;
+  let turn = 0;
+  const motion = new PreviewMotion(0);
+  let lastReport: CarouselPreview | undefined;
+  let emitPreview = false;
   const instant = () => Boolean(reducedMotion?.matches || options.instant);
   let destroyed = false;
   let touch: { id: number; x: number; y: number; from: number; position: number; grabbed: number; dragging: boolean } | undefined;
@@ -63,44 +63,52 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
     const slot = Math.round(raw);
     return Math.abs(raw - slot) < Math.min(1 / step, 0.01) ? slot : raw;
   };
+  const retarget = (value: number) => motion.retarget(value, view.performance.now());
+  const logical = (value: number) => value + turn * items.length;
   function reportPosition() {
     if (frame || destroyed) return;
     frame = view.requestAnimationFrame(now => {
       frame = 0;
       const next = position();
       const turns = wrapped;
-      const snapped = discontinuity;
       wrapped = 0;
-      discontinuity = false;
       if (next !== lastPosition || turns) {
         lastPosition = next;
         if (turns) options.onPosition?.(next, turns);
         else options.onPosition?.(next);
       }
-      if (!options.onPreview || destroyed) return;
-      const calm = instant();
-      turnOffset = calm ? 0 : turnOffset + turns * items.length;
-      const sample = travel((previewDestination ?? next) + turnOffset, now, calm, snapped);
+      if (destroyed) return;
+      const calm = Boolean(reducedMotion?.matches);
+      if (calm) {
+        turn = 0;
+        retarget(target ?? position());
+      }
+      motion.advance(now, calm);
+      if (!motion.moving && target === undefined && !touch?.dragging) anchor = index;
       const preview = {
-        position: sample.place,
-        velocity: sample.speed,
-        moving: !calm && (sample.moving || sample.speed !== 0 || target !== undefined || !!touch?.dragging),
+        position: motion.position,
+        velocity: motion.velocity,
+        moving: !calm && (motion.moving || target !== undefined || !!touch?.dragging),
         settledIndex: index,
       };
-      if (!previousPreview || preview.position !== previousPreview.position ||
-          preview.velocity !== previousPreview.velocity || preview.moving !== previousPreview.moving ||
-          preview.settledIndex !== previousPreview.settledIndex) {
-        previousPreview = preview;
-        options.onPreview(preview);
+      if (emitPreview || !lastReport || preview.position !== lastReport.position ||
+          preview.velocity !== lastReport.velocity || preview.moving !== lastReport.moving ||
+          preview.settledIndex !== lastReport.settledIndex) {
+        emitPreview = false;
+        lastReport = preview;
+        options.onPreview?.(preview);
       }
-      if (sample.moving || sample.speed !== 0) reportPosition();
+      if (motion.moving) reportPosition();
     });
   }
 
   function settle(item: number) {
     target = undefined;
-    selectedItem = items[item];
-    if (options.onPreview) reportPosition();
+    reportPosition();
+    updateSelection(item);
+  }
+
+  function updateSelection(item: number) {
     if (item === index) return;
     index = item;
     options.onSettle?.(index);
@@ -116,16 +124,12 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
   function go(item: number, how: 'smooth' | 'instant' = 'smooth') {
     if (destroyed || !Number.isInteger(item) || item < 0 || item >= items.length) return;
     clearTouch();
+    retarget(logical(item));
     if (how === 'instant' || instant() || Math.abs(position() - item) * step < 1) {
-      previewDestination = undefined;
-      discontinuity ||= how === 'instant' && !instant();
       move(item, 'instant');
       settle(item);
     } else {
       target = item;
-      // The preview keeps its own velocity when the browser restarts smooth scrolling.
-      previewDestination = item;
-      discontinuity = true;
       move(item, 'smooth');
     }
   }
@@ -137,7 +141,9 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
   }
 
   function wrap(item: number) {
-    if (!instant()) wrapped += item < 0 ? -1 : 1;
+    const delta = item < 0 ? -1 : 1;
+    if (!reducedMotion?.matches) turn += delta;
+    if (!instant()) wrapped += delta;
     go(item < 0 ? items.length - 1 : 0, 'instant');
   }
 
@@ -150,22 +156,16 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
     if (touch?.dragging) return;
     // The browser snaps again at the new size before anyone calls refresh: keep the item, not the old distance.
     if (Math.abs(measure() - step) > 0.5) return refresh();
-    previewDestination = undefined;
+    retarget(logical(position()));
     settle(items.length ? Math.round(position()) : -1);
+    reportPosition();
   }
 
   function scroll() {
-    if (previewDestination !== undefined && previousPreview) {
-      // A manual scroll (scrollbar, keyboard) can move the track away from a programmatic glide.
-      // Past the travel re-bridge threshold, follow the real track instead of the stale destination.
-      const count = items.length;
-      const base = position() + turnOffset;
-      const candidate = count ? base + count * Math.round((previousPreview.position - base) / count) : base;
-      if (Math.abs(candidate - previousPreview.position) > 0.45) {
-        previewDestination = undefined;
-        discontinuity = true;
-      }
-    }
+    if (Math.abs(measure() - step) > 0.5) return refresh();
+    // Native smooth scrolling reports intermediate offsets without identifying
+    // their source. Follow the track after a pointer grab or after scrollend.
+    if (target === undefined) retarget(logical(position()));
     reportPosition();
     if (hasScrollEnd) return;
     view.clearTimeout(timer);
@@ -208,9 +208,20 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
     if (!padFrame) padFrame = view.requestAnimationFrame(readPad);
   }
 
+  function takeOverScroll() {
+    if (target === undefined) return;
+    target = undefined;
+    retarget(logical(position()));
+    reportPosition();
+  }
+
   function startTouch(event: PointerEvent) {
-    if (event.pointerType !== 'touch' || !event.isPrimary || items.length < 2) return;
-    touch = { id: event.pointerId, x: event.clientX, y: event.clientY, from: target ?? index,
+    if (event.pointerType !== 'touch') {
+      takeOverScroll();
+      return;
+    }
+    if (!event.isPrimary || items.length < 2) return;
+    touch = { id: event.pointerId, x: event.clientX, y: event.clientY, from: index,
       position: 0, grabbed: 0, dragging: false };
   }
 
@@ -225,8 +236,9 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
       }
       if (Math.abs(distance) < Math.max(10, vertical)) return;
       touch.position = position();
-      previewDestination = undefined;
-      discontinuity = true;
+      touch.from = Math.round(touch.position);
+      takeOverScroll();
+      retarget(logical(touch.position));
       touch.grabbed = distance;
       touch.dragging = true;
       track.setPointerCapture(event.pointerId);
@@ -236,7 +248,11 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
     }
     // Native touch momentum can pass an adjacent snap point on a fast flick.
     const progress = Math.max(-1, Math.min(1, (distance - touch.grabbed) / step));
-    if (!instant()) move(clamp(touch.position + progress), 'instant');
+    if (!instant()) {
+      const grabbed = clamp(touch.position + progress);
+      retarget(logical(grabbed));
+      move(grabbed, 'instant');
+    }
   }
 
   function clearTouch() {
@@ -265,38 +281,69 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
     if (destroyed) return;
     clearTouch();
     view.clearTimeout(timer);
-    previewDestination = undefined;
-    const nextItems = Array.from(track.children);
-    const recreated = nextItems.length !== items.length || nextItems.some((item, i) => item !== items[i]);
-    // Carry the unwrapped preview pose and velocity into the recreated travel, so a
-    // framework recreating slide nodes mid-transition does not snap the stage to rest.
-    const preserved = previousPreview ? { value: previousPreview.position, speed: previousPreview.velocity } : undefined;
-    if (recreated) {
-      wrapped = 0;
-      turnOffset = 0;
-      travel = previewTravel(preserved);
-    }
-    items = nextItems;
-    const { disabled } = options;
-    if (disabled) items.forEach((item, i) => item.setAttribute('aria-disabled', String(disabled(i))));
+    const previousItems = items;
+    const previousIdentities = identities;
+    const previousStep = step;
+    const previousDirection = direction;
+    items = Array.from(track.children);
+    identities = items.map(item => item.getAttribute('data-carousel-id') ?? item);
     direction = view.getComputedStyle(track).direction === 'rtl' ? -1 : 1;
     step = measure();
-    const retained = selectedItem ? items.indexOf(selectedItem) : -1;
-    const wanted = retained >= 0 ? retained : index >= 0 ? index : options.index ?? 0;
-    const item = items.length ? Math.round(clamp(wanted)) || 0 : -1;
-    if (recreated && preserved && items.length) {
-      // Keep the bounded rest item on the preserved turn, so the seeded bridge glides
-      // the short way (e.g. 4.26 → 5 on a wrap) instead of sweeping back to the bound.
-      turnOffset = Math.round((preserved.value - item) / items.length) * items.length;
+    const { disabled } = options;
+    if (disabled) items.forEach((item, i) => item.setAttribute('aria-disabled', String(disabled(i))));
+    const changed = items.length !== previousItems.length ||
+      items.some((item, i) => item !== previousItems[i] || identities[i] !== previousIdentities[i]);
+    // Bare tracks retain slot identity when all anonymous nodes are recreated.
+    const sameAnonymousSlots = changed && items.length === previousItems.length &&
+      previousIdentities.every(id => typeof id !== 'string' && !identities.includes(id)) &&
+      identities.every(id => typeof id !== 'string');
+    const retain = (at: number) => sameAnonymousSlots ? at : identities.indexOf(previousIdentities[at]);
+    const retained = retain(index);
+    const current = items.length ? Math.round(clamp(retained >= 0 ? retained : index >= 0 ? index : options.index ?? 0)) || 0 : -1;
+    const pending = target === undefined ? undefined : retain(target);
+    const destination = pending !== undefined && pending >= 0 ? pending : current;
+
+    if (changed) {
+      if (!items.length) turn = 0;
+      const retainedAnchor = retain(anchor);
+      const cycle = options.loop && previousItems.length
+        ? Math.round((motion.position - anchor) / previousItems.length) : 0;
+      if (anchor >= 0 && retainedAnchor >= 0) {
+        motion.translate(retainedAnchor - anchor + cycle * (items.length - previousItems.length));
+        anchor = retainedAnchor;
+      } else {
+        anchor = current;
+        // The outgoing object has no pose to retain once it leaves the list.
+        retarget(logical(Math.max(0, destination)));
+        motion.jump();
+      }
     }
-    move(Math.max(0, item), 'instant');
-    settle(item);
+
+    if (!changed && step === previousStep && direction === previousDirection) {
+      reportPosition();
+      return;
+    }
+
+    if (pending !== undefined && pending >= 0 && !instant()) {
+      if (Math.abs(position() - pending) * step < 1) {
+        go(pending, 'instant');
+        return;
+      }
+      target = pending;
+      retarget(logical(pending));
+      move(pending, 'smooth');
+      updateSelection(current);
+    } else {
+      const at = Math.max(0, destination);
+      retarget(logical(at));
+      move(at, 'instant');
+      settle(destination);
+    }
   }
 
   const changeMotion = () => {
     if (instant() && target !== undefined) go(target, 'instant');
-    // A remounted stage missed earlier samples: re-emit the current preview once.
-    previousPreview = undefined;
+    emitPreview = true;
     reportPosition();
   };
   reducedMotion?.addEventListener?.('change', changeMotion);
@@ -313,7 +360,9 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
   track.addEventListener('pointerup', endTouch);
   track.addEventListener('pointercancel', endTouch);
   track.addEventListener('lostpointercapture', endTouch);
+  // Seed the first frame from the initial selection, including an empty track.
   refresh();
+  motion.jump();
 
   return {
     go,
@@ -325,9 +374,7 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
     reset(item) {
       if (destroyed) return;
       wrapped = 0;
-      turnOffset = 0;
-      travel = previewTravel();
-      previewDestination = undefined;
+      turn = 0;
       go(item, 'instant');
     },
     syncMotion: changeMotion,

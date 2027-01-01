@@ -73,7 +73,7 @@ watch(calm, () => controller.value?.syncMotion(), { flush: "post" });
     <div class="st-carousel__stage" :data-stage="staged ? '3d' : '2d'">
       <div v-if="staged" class="st-carousel__background" aria-hidden="true"><slot name="background" /></div>
       <div class="st-carousel__track" ref="track" tabindex="0" role="group" :aria-label="props.label">
-        <div v-for="(item, index) in props.items" :key="item.id" class="st-carousel__item" role="group"
+        <div v-for="(item, index) in props.items" :key="item.id" class="st-carousel__item" :data-carousel-id="item.id" role="group"
           :aria-roledescription="labels.item" :aria-label="name(index)"
           :aria-hidden="index !== active || undefined" :aria-disabled="isDisabled(index) || undefined">
           <img v-if="!staged && item.image" class="st-carousel__image" :src="item.image.src" :alt="item.image.alt" />

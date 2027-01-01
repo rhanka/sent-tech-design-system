@@ -34,37 +34,75 @@ export function glide(from: Sample, to: number, elapsed: number, duration: numbe
   };
 }
 
-// Bridge a navigation target from the current pose and velocity. Follow ordinary scroll samples between bridged moves.
-// An initial sample seeds the first bridge, so a recreated travel() continues the outgoing pose and velocity.
-export function previewTravel(initial?: Sample) {
-  let last = initial ? { ...initial } : { value: 0, speed: 0 };
-  let time: number | undefined;
-  let target = last.value;
-  let seeded = initial !== undefined;
-  let bridge: { from: Sample; at: number; duration: number } | undefined;
-  return (position: number, now: number, instant: boolean, discontinuity = false) => {
-    if (instant) {
-      bridge = undefined;
-      seeded = false;
-    } else if (time === undefined) {
-      if (seeded) {
-        seeded = false;
-        if (position !== last.value || last.speed !== 0) {
-          bridge = { from: last, at: now, duration: 240 * Math.max(1, Math.abs(position - last.value)) };
-        }
-      }
-    } else if (position !== target && (discontinuity || bridge || Math.abs(position - last.value) > 0.45)) {
-      const from = bridge ? glide(bridge.from, target, now - bridge.at, bridge.duration) : last;
-      bridge = { from, at: now, duration: 240 * Math.max(1, Math.abs(position - from.value)) };
+// With T >= 240 * distance and T >= 220 ms, the cubic's derivative
+// stays within 0.012 slots/ms and its second derivative within 0.00035 slots/ms².
+export class PreviewMotion {
+  position: number;
+  velocity = 0;
+  target: number;
+  private time: number | undefined;
+  private segment: { from: Sample; to: number; at: number; duration: number } | undefined;
+
+  constructor(position: number) {
+    this.position = this.target = position;
+  }
+
+  get moving() {
+    return this.position !== this.target || this.velocity !== 0;
+  }
+
+  translate(delta: number) {
+    this.position += delta;
+    this.target += delta;
+    if (this.segment) {
+      this.segment.from.value += delta;
+      this.segment.to += delta;
     }
-    target = position;
-    const elapsed = bridge ? now - bridge.at : 0;
-    last = bridge ? glide(bridge.from, target, elapsed, bridge.duration) : {
-      value: position,
-      speed: !instant && time !== undefined && now > time ? (position - last.value) / (now - time) : 0,
-    };
-    if (bridge && elapsed >= bridge.duration) bridge = undefined;
-    time = now;
-    return { place: last.value, speed: last.speed, moving: bridge !== undefined };
+  }
+
+  retarget(target: number, now: number) {
+    if (this.target === target) return;
+    if (!this.moving) this.time = now;
+    this.target = target;
+  }
+
+  jump() {
+    this.position = this.target;
+    this.velocity = 0;
+    this.segment = undefined;
+  }
+
+  advance(now: number, instant: boolean) {
+    if (instant) this.jump();
+    else if (this.moving) {
+      if (this.segment?.to !== this.target) {
+        this.segment = {
+          from: { value: this.position, speed: this.velocity },
+          to: this.target,
+          at: this.time ?? now,
+          duration: Math.max(220, 240 * Math.abs(this.target - this.position)),
+        };
+      }
+      const { from, to, at, duration } = this.segment;
+      const sample = glide(from, to, now - at, duration);
+      this.position = sample.value;
+      this.velocity = sample.speed;
+      if (!this.moving) this.segment = undefined;
+    }
+    this.time = now;
+  }
+}
+
+// Compatibility helper for hosts sampling their own logical scroll position.
+export function previewTravel(initial?: Sample) {
+  let motion: PreviewMotion | undefined;
+  return (position: number, now: number, instant: boolean, _discontinuity = false) => {
+    if (!motion) {
+      motion = new PreviewMotion(initial?.value ?? position);
+      motion.velocity = initial?.speed ?? 0;
+    }
+    motion.retarget(position, now);
+    motion.advance(now, instant);
+    return { place: motion.position, speed: motion.velocity, moving: motion.moving };
   };
 }

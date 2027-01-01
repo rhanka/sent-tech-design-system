@@ -4,19 +4,28 @@ import { createCarousel } from './core.js';
 import type { CarouselOptions, CarouselPreview } from './core.js';
 import { previewTravel, slotPose } from './pose.js';
 
-function setup(options: CarouselOptions = {}, { rtl = false, reduced = false } = {}) {
+function pointer(track: EventTarget, type: string, x: number, pointerType = 'touch') {
+  track.dispatchEvent(Object.assign(new Event(type), {
+    pointerType, isPrimary: true, pointerId: 7, clientX: x, clientY: 0,
+  }));
+}
+
+function setup(options: CarouselOptions = {}, { rtl = false, reduced = false, count = 5 } = {}) {
   const positions = vi.fn<(position: number, wrapped?: number) => void>();
   const settles = vi.fn<(index: number) => void>();
   const frames = new Map<number, FrameRequestCallback>();
   let frame = 0;
+  let now = 0;
   let step = 100;
-  const children = Array.from({ length: 5 }, (_, item) => ({
+  const children = Array.from({ length: count }, (_, item) => ({
     getBoundingClientRect() { return { left: children.indexOf(this) * step * (rtl ? -1 : 1) }; },
     setAttribute: vi.fn<(name: string, value: string) => void>(),
     item,
+    getAttribute: () => String(item),
   }));
   const view = {
     clearTimeout, setTimeout,
+    performance: { now: () => now },
     matchMedia: () => ({ matches: reduced }),
     getComputedStyle: () => ({ direction: rtl ? 'rtl' : 'ltr' }),
     requestAnimationFrame(callback: FrameRequestCallback) { frames.set(++frame, callback); return frame; },
@@ -40,7 +49,8 @@ function setup(options: CarouselOptions = {}, { rtl = false, reduced = false } =
     get instant() { return options.instant; },
     onPosition: positions, onSettle: settles,
   });
-  function paint(now = 0) {
+  function paint(time = 0) {
+    now = time;
     const callbacks = [...frames.values()];
     frames.clear();
     callbacks.forEach((callback) => callback(now));
@@ -71,6 +81,7 @@ describe('createCarousel', () => {
     expect(carousel.index).toBe(2);
     expect(settles.mock.calls).toEqual([[2]]);
     expect(positions).toHaveBeenLastCalledWith(2);
+    paint(600);
     expect(frames.size).toBe(0);
   });
 
@@ -119,7 +130,7 @@ describe('createCarousel', () => {
     carousel.refresh();
     expect(track.scrollLeft).toBe(320);
     expect(settles.mock.calls).toEqual([[2]]);
-    children.unshift({ ...children[0], item: 5 });
+    children.unshift({ ...children[0], item: 5, getAttribute: () => "5" });
     carousel.refresh();
     expect(carousel.index).toBe(3);
     expect(track.scrollLeft).toBe(480);
@@ -227,11 +238,8 @@ it.each([60, 30])('grabs the visible pose and accepts a new choice during a drag
   carousel.next();
   scroll(42);
   paint();
-  const pointer = (type: string, x: number) => track.dispatchEvent(Object.assign(new Event(type), {
-    pointerType: 'touch', isPrimary: true, pointerId: 7, clientX: x, clientY: 0,
-  }));
-  pointer('pointerdown', 80);
-  pointer('pointermove', 68);
+  pointer(track, 'pointerdown', 80);
+  pointer(track, 'pointermove', 68);
   paint();
   expect(carousel.position).toBe(0.42);
 
@@ -240,10 +248,10 @@ it.each([60, 30])('grabs the visible pose and accepts a new choice during a drag
   let target = previous;
   positions.mockImplementation(at => { target = at; });
   for (let frame = 0; frame <= fps / 2; frame++) {
-    if (frame === 1) pointer('pointermove', 53);
+    if (frame === 1) pointer(track, 'pointermove', 53);
     if (frame === 2) {
       carousel.go(0, 'instant');
-      pointer('pointermove', 35);
+      pointer(track, 'pointermove', 35);
     }
     paint();
     const { place } = travel(target, frame * 1000 / fps, false);
@@ -270,7 +278,7 @@ it.each([false, true])('preserves the outgoing pose and velocity when retargetin
   const resting = lastPaint();
   if (loop) carousel.next();
   else carousel.go(1, 'instant');
-  paint(16);
+  paint(0);
   expect(pose(latest())).toEqual(pose(resting));
   expect(latest().velocity).toBe(resting.velocity);
   expect(latest().settledIndex).toBe(loop ? 0 : 1);
@@ -298,7 +306,7 @@ it.each([false, true])('preserves the outgoing pose and velocity when retargetin
   expect(latest()).toEqual({ position: slot, velocity: 0, moving: false, settledIndex: slot });
 });
 
-it('reports the current selection directly when the host switches to its fallback', () => {
+it('settles the track immediately while preserving the preview when the host switches to its fallback', () => {
   const previews = vi.fn<(preview: CarouselPreview) => void>();
   const options: CarouselOptions = { get instant() { return flat; }, onPreview: previews };
   let flat = false;
@@ -306,9 +314,13 @@ it('reports the current selection directly when the host switches to its fallbac
   const { carousel, paint } = setup(options);
   paint(0);
   carousel.go(2);
+  paint(80);
+  const before = previews.mock.lastCall![0];
   flat = true;
   carousel.syncMotion();
-  paint(16);
+  paint(80);
+  expect(previews).toHaveBeenLastCalledWith({ ...before, settledIndex: 2 });
+  paint(500);
   expect(previews).toHaveBeenLastCalledWith({ position: 2, velocity: 0, moving: false, settledIndex: 2 });
 });
 
@@ -354,11 +366,8 @@ it('carries the preview pose and velocity across refresh() when slide nodes are 
   expect(before.position).toBeLessThan(5);
 
   // Frameworks recreate slide nodes when item ids/keys change, then adapters refresh.
-  const fresh = Array.from({ length: 5 }, (_, at) => ({
-    getBoundingClientRect() { return { left: at * 100 }; },
-    setAttribute: vi.fn<(name: string, value: string) => void>(),
-  }));
-  children.splice(0, children.length, ...fresh);
+  children.splice(0, children.length, ...children.map(item => ({ ...item })));
+  carousel.syncMotion();
   carousel.refresh();
 
   paint(96);
@@ -374,7 +383,7 @@ it('carries the preview pose and velocity across refresh() when slide nodes are 
 
 it('re-bridges the preview to the real track when it is scrolled manually during a smooth go()', () => {
   const previews: CarouselPreview[] = [];
-  const { carousel, scroll, paint } = setup({
+  const { carousel, scroll, paint, track } = setup({
     onPreview: preview => previews.push(preview),
   });
   const latest = () => previews.at(-1)!;
@@ -386,18 +395,19 @@ it('re-bridges the preview to the real track when it is scrolled manually during
   const gliding = { ...latest() };
   expect(gliding.velocity).toBeGreaterThan(0);
 
+  pointer(track, 'pointerdown', 0, 'mouse');
   scroll(100);
   expect(carousel.position).toBe(1);
   paint(64);
   expect(latest().position).toBeLessThan(0.5);
   expect(latest().velocity).toBeGreaterThan(0);
 
-  paint(64 + 240);
+  paint(600);
   expect(latest().position).toBe(1);
   expect(latest().velocity).toBe(0);
 
   scroll(100, true);
-  paint(64 + 256);
+  paint(616);
   expect(latest()).toEqual({ position: 1, velocity: 0, moving: false, settledIndex: 1 });
 });
 
@@ -408,4 +418,208 @@ it('reports an exact rest position after a fractional CSS scroll snap', () => {
   paint(0);
   expect(carousel.position).toBe(3);
   expect(preview).toHaveBeenLastCalledWith({ position: 3, velocity: 0, moving: false, settledIndex: 3 });
+});
+
+it('keeps a backward two-item wrap when sync and node recreation precede the first frame', () => {
+  const preview = vi.fn<(preview: CarouselPreview) => void>();
+  const { carousel, children, paint } = setup({ loop: true, onPreview: preview }, { count: 2 });
+  paint();
+  carousel.previous();
+  carousel.syncMotion();
+  children.splice(0, 2, ...children.map(item => ({ ...item })));
+  carousel.refresh();
+  paint(16);
+  expect(preview.mock.lastCall![0].position).toBeLessThan(0);
+  paint(300);
+  expect(preview.mock.lastCall![0]).toEqual({ position: -1, velocity: 0, moving: false, settledIndex: 1 });
+});
+
+it('retains the non-loop destination through resize and recreation beyond half the list', () => {
+  const preview = vi.fn<(preview: CarouselPreview) => void>();
+  const { carousel, children, paint, resize, scroll } = setup({ onPreview: preview });
+  paint();
+  carousel.go(4);
+  paint(650);
+  scroll(280);
+  children.splice(0, 5, ...children.map(item => ({ ...item })));
+  carousel.refresh();
+  resize(120);
+  scroll(336);
+  paint(666);
+  expect(preview.mock.lastCall![0].position).toBeGreaterThan(2);
+  scroll(480, true);
+  paint(1100);
+  expect(preview.mock.lastCall![0]).toEqual({ position: 4, velocity: 0, moving: false, settledIndex: 4 });
+});
+
+it('uses the new measurements when a resize scroll precedes the observer', () => {
+  const preview = vi.fn<(preview: CarouselPreview) => void>();
+  const { carousel, paint, resize, scroll } = setup({ index: 2, onPreview: preview });
+  paint();
+  resize(120);
+  scroll(240);
+  paint(16);
+  carousel.refresh();
+  paint(32);
+  expect(preview.mock.calls).toEqual([[{ position: 2, velocity: 0, moving: false, settledIndex: 2 }]]);
+});
+
+it('keeps native smooth-scroll lag on course and eases a fractional scrollend', () => {
+  const preview = vi.fn<(preview: CarouselPreview) => void>();
+  const { carousel, paint, scroll } = setup({ onPreview: preview });
+  paint();
+  carousel.next();
+  paint(136);
+  scroll(4);
+  paint(256);
+  expect(preview.mock.lastCall![0].position).toBe(1);
+  scroll(70, true);
+  paint(272);
+  const current = preview.mock.lastCall![0];
+  expect(current.position).toBeGreaterThan(0.98);
+  expect(current.velocity).toBeLessThan(0);
+  paint(550);
+  expect(preview.mock.lastCall![0]).toEqual({ position: 0.7, velocity: 0, moving: false, settledIndex: 1 });
+});
+
+it('takes over on a small manual scroll and flicks relative to the grabbed item', () => {
+  const preview = vi.fn<(preview: CarouselPreview) => void>();
+  const { carousel, track, paint, scroll } = setup({ onPreview: preview });
+  paint();
+  carousel.go(2);
+  scroll(15);
+  pointer(track, 'pointerdown', 0, 'mouse');
+  scroll(30);
+  paint(250);
+  expect(preview.mock.lastCall![0].position).toBe(0.3);
+  carousel.go(2);
+  scroll(15);
+  pointer(track, 'pointerdown', 80);
+  pointer(track, 'pointermove', 65);
+  pointer(track, 'pointerup', 30);
+  expect(track.scrollTo).toHaveBeenLastCalledWith({ left: 100, behavior: 'smooth' });
+});
+
+it.each([
+  ['prepend during navigation', 1, false, 0, 0],
+  ['prepend at rest', 2, false, 0, 0],
+  ['append after a wrap', 4, true, 5, 0],
+  ['remove another item mid-wrap', 4, true, 2, 1],
+] as const)('preserves the surviving pose on %s', (scenario, index, loop, at, remove) => {
+  const preview = vi.fn<(preview: CarouselPreview) => void>();
+  const { carousel, children, paint } = setup({ index, loop, onPreview: preview });
+  const latest = () => preview.mock.lastCall![0];
+  paint();
+  const moving = scenario === 'prepend during navigation' || remove > 0;
+  if (moving || loop) carousel.next();
+  paint(moving ? 96 : 300);
+  const before = latest();
+  const slot = scenario === 'append after a wrap' ? 0 : index;
+  const item = children[slot];
+  const lap = scenario === 'append after a wrap' ? 1 : 0;
+  const offset = slot + lap * children.length - before.position;
+  if (remove) children.splice(at, remove);
+  else children.splice(at, 0, { ...item, getAttribute: () => 'new' });
+  carousel.refresh();
+  paint(moving ? 96 : 300);
+  const after = latest();
+  expect(children.indexOf(item) + lap * children.length - after.position).toBeCloseTo(offset, 12);
+  expect(after.velocity).toBe(before.velocity);
+});
+
+it.each([false, true])('bounds outgoing displacement and acceleration in random frame sequences (loop: %s)', loop => {
+  for (let seed = 1; seed <= 48; seed++) {
+    let randomState = seed;
+    const random = (limit: number) => {
+      randomState = (Math.imul(randomState, 1664525) + 1013904223) >>> 0;
+      return Math.floor(randomState / 2 ** 32 * limit);
+    };
+    let sample!: CarouselPreview;
+    const options: CarouselOptions = { loop, onPreview: preview => { sample = preview; } };
+    const { carousel, children, paint, track, scroll, resize } = setup(options);
+    let time = 100;
+    let width = 100;
+    let outgoing = 0;
+    let dragging = false;
+    paint(time);
+    for (let frame = 0; frame < 180; frame++) {
+      const before = sample;
+      const calm = options.instant;
+      const oldCount = children.length;
+      const oldSlot = children.findIndex(item => item.item === outgoing);
+      const lap = loop ? Math.round((before.position - oldSlot) / oldCount) : 0;
+      const offset = oldSlot + lap * oldCount - before.position;
+      const operation = random(13);
+      switch (operation) {
+        case 0: carousel.next(); dragging = false; break;
+        case 1: carousel.previous(); dragging = false; break;
+        case 2: carousel.go(random(children.length)); dragging = false; break;
+        case 3:
+          children.splice(0, children.length, ...children.map(item => ({ ...item })));
+          carousel.syncMotion();
+          carousel.refresh();
+          dragging = false;
+          break;
+        case 4:
+          if (children.length < 8) {
+            const item = seed * 1000 + frame;
+            children.splice(random(children.length + 1), 0, { ...children[0], item, getAttribute: () => String(item) });
+            carousel.refresh();
+            dragging = false;
+          }
+          break;
+        case 5:
+          if (children.length > 2) {
+            children.splice(random(children.length), 1);
+            carousel.refresh();
+            dragging = false;
+          }
+          break;
+        case 6:
+          width = 80 + random(160);
+          resize(width);
+          scroll(width * carousel.index);
+          dragging = false;
+          break;
+        case 7:
+          pointer(track, 'pointerdown', 0, 'mouse');
+          scroll(random(width * (children.length - 1)));
+          break;
+        case 8:
+          if (!dragging) {
+            pointer(track, 'pointerdown', 100);
+            pointer(track, 'pointermove', 80);
+            dragging = true;
+          }
+          pointer(track, 'pointermove', random(160));
+          break;
+        case 9:
+          pointer(track, 'pointerup', random(160));
+          dragging = false;
+          break;
+        case 10:
+          options.instant = !calm;
+          carousel.syncMotion();
+          break;
+        case 11: scroll(random(width * (children.length - 1)), true); break;
+      }
+      const elapsed = 4 + random(35);
+      time += elapsed;
+      paint(time);
+      const slot = children.findIndex(item => item.item === outgoing);
+      if (slot >= 0) {
+        const nextOffset = slot + lap * children.length - sample.position;
+        const displacement = nextOffset - offset;
+        const acceleration = 0.00035;
+        const context = `seed ${seed}, frame ${frame}, operation ${operation}`;
+        expect(Math.abs(sample.velocity), context).toBeLessThanOrEqual(0.012);
+        expect(Math.abs(sample.velocity - before.velocity), context).toBeLessThanOrEqual(acceleration * elapsed + 1e-9);
+        expect(Math.abs(displacement + before.velocity * elapsed), context)
+          .toBeLessThanOrEqual(acceleration * elapsed ** 2 / 2 + 1e-9);
+        expect(Math.abs(displacement), context).toBeLessThanOrEqual(0.012 * elapsed + 1e-9);
+      }
+      if (slot < 0 || !sample.moving) outgoing = children[sample.settledIndex].item;
+    }
+    carousel.destroy();
+  }
 });

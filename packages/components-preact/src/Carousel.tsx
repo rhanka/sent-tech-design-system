@@ -94,7 +94,7 @@ export function Carousel(props: CarouselProps) {
         {staged && <div className="st-carousel__background" aria-hidden="true">{background}</div>}
         <div className="st-carousel__track" ref={track} tabIndex={0} role="group" aria-label={label}>
           {items.map((item, index) => (
-            <div className="st-carousel__item" key={item.id} role="group"
+            <div className="st-carousel__item" key={item.id} data-carousel-id={item.id} role="group"
               aria-roledescription={labels.item} aria-label={name(index)}
               aria-hidden={index !== active || undefined}
               aria-disabled={Boolean(item.lockedReason || props.disabled?.(index)) || undefined}>
