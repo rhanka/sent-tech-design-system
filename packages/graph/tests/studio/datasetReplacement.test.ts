@@ -66,9 +66,32 @@ describe("B1 in-place dataset replacement", () => {
     expect(c.model.answer).toBeNull();
     const search = vi.fn(async (query: string) => ({ results: [{ id: "a", label: query }] }));
     c.update({ dataset: fullDatasetWith(search) });
+    await Promise.resolve(); await Promise.resolve();
+    // The search asked before the replacement re-runs on the new dataset.
+    expect(search).toHaveBeenCalledTimes(1);
+    expect(c.model.answer?.results).toEqual([{ id: "a", label: "alpha" }]);
     c.dispatch({ type: "search" });
     await Promise.resolve(); await Promise.resolve();
-    expect(search).toHaveBeenCalledTimes(1);
+    expect(search).toHaveBeenCalledTimes(2);
+    expect(c.model.answer?.results).toEqual([{ id: "a", label: "alpha" }]);
+    c.destroy();
+  });
+
+  it("shows a search asked before the replacement (same id+revision) on the new dataset without re-asking", async () => {
+    const emptySearch = vi.fn(async () => ({ results: [] as { id: string; label: string }[] }));
+    const c = createStudio({
+      dataset: { id: "demo", label: "Demo", revision: "same", scene: { nodes: [], edges: [], stats: {} } as StudioDataset["scene"], search: emptySearch as StudioDataset["search"] },
+    });
+    c.dispatch({ type: "question", value: "alpha" });
+    c.dispatch({ type: "search" });
+    await Promise.resolve(); await Promise.resolve();
+    expect(emptySearch).toHaveBeenCalledTimes(1);
+    expect(c.model.answer?.results).toEqual([]);
+
+    const freshSearch = vi.fn(async (query: string) => ({ results: [{ id: "a", label: query }] }));
+    c.update({ dataset: { ...fullDatasetWith(freshSearch as StudioDataset["search"]), revision: "same" } });
+    await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+    expect(freshSearch).toHaveBeenCalledTimes(1);
     expect(c.model.answer?.results).toEqual([{ id: "a", label: "alpha" }]);
     c.destroy();
   });
@@ -93,8 +116,11 @@ describe("B1 in-place dataset replacement", () => {
     c.update({ dataset: fullDatasetWith(freshSearch) });
     expect(staleSignal.aborted).toBe(true);
     release({ results: [{ id: "a", label: "stale" }] });
-    await Promise.resolve(); await Promise.resolve();
-    expect(c.model.answer ?? null).toBeNull();
+    await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+    // The asked search re-ran on the full dataset; the stale late answer
+    // never overwrites it.
+    expect(freshSearch).toHaveBeenCalledTimes(1);
+    expect(c.model.answer?.results).toEqual([{ id: "b", label: "fresh" }]);
     c.dispatch({ type: "search" });
     await Promise.resolve(); await Promise.resolve();
     expect(c.model.answer?.results).toEqual([{ id: "b", label: "fresh" }]);
@@ -189,11 +215,12 @@ describe("B1 in-place dataset replacement", () => {
     c.update({ dataset: { ...first, search: freshSearch as unknown as StudioDataset["search"] } });
     expect(signal.aborted).toBe(true);
     release({ results: [{ id: "a", label: "stale" }] });
-    await Promise.resolve(); await Promise.resolve();
-    expect(c.model.answer ?? null).toBeNull();
+    await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+    // Re-run on the new object; the stale late answer never overwrites it.
+    expect(c.model.answer?.results).toEqual([{ id: "b", label: "fresh" }]);
     c.dispatch({ type: "search" });
     await Promise.resolve(); await Promise.resolve();
-    expect(freshSearch).toHaveBeenCalledTimes(1);
+    expect(freshSearch).toHaveBeenCalledTimes(2);
     expect(c.model.answer?.results).toEqual([{ id: "b", label: "fresh" }]);
     c.destroy();
   });

@@ -43,6 +43,7 @@ export function initialize(ctx) {
   ctx.renderer = null;
   ctx.payload = null;
   ctx.camera = { x: 0, y: 0, zoom: 1 };
+  ctx.keepCameraCandidate = null;
   ctx.pixelRatio = 1;
   ctx.mounted = false;
   ctx.activeBackend = (WEBGL2_BACKEND);

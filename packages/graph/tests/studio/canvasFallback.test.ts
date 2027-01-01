@@ -769,7 +769,9 @@ describe("mountCanvas WebGL fallback", () => {
     ctx.handlePointerDown({ pointerId: 1, clientX: 5, clientY: 5 });
     ctx.handlePointerMove({ clientX: 45, clientY: 25 });
     ctx.handlePointerUp({});
-    const movedCamera = { x: 12, y: 34, zoom: 2 };
+    // Moved camera whose viewport still contains the window nodes: the
+    // keep-camera rule preserves it for the full scene.
+    const movedCamera = { x: 5020, y: 5000, zoom: 2 };
     ctx.camera = movedCamera;
     ctx.applyCamera();
     const savedState = view.controller.model.state;
@@ -793,6 +795,72 @@ describe("mountCanvas WebGL fallback", () => {
     expect(webgl.lastCamera).toEqual(movedCamera);
     expect(webgl.fitView.mock.calls.length).toBe(fitCalls);
     expect(webgl.lastGraph.nodeIds).toContain("fixture-c");
+  });
+
+  it("fits instead of keeping the empty-scene camera when the real dataset replaces the empty waiting one at the same id", () => {
+    const webgl = makeFakeRenderer(WEBGL2_BACKEND);
+    createGraphRendererMock.mockImplementation((canvas: FakeElement, opts: any) => {
+      canvas.getContext(opts.backend === WEBGL2_BACKEND ? "webgl2" : "2d");
+      return webgl;
+    });
+
+    const ctx = boot({ scene: { nodes: [], edges: [], stats: {} } });
+    // The empty waiting scene leaves the initial camera at the origin; the
+    // real nodes live around (5000, 5000), far outside that viewport.
+    ctx.camera = { x: 0, y: 0, zoom: 1 };
+    ctx.applyCamera();
+    const fitCalls = webgl.fitView.mock.calls.length;
+
+    const realDataset = {
+      id: "demo", label: "Demo", revision: "1",
+      graph: {
+        nodes: smallScene.nodes,
+        links: [{ source: "fixture-a", target: "fixture-b" }],
+      },
+    };
+    view.controller.update({ dataset: realDataset, state: view.controller.model.state });
+
+    expect(view.controller.model.dataset).toBe(realDataset);
+    expect(webgl.fitView.mock.calls.length).toBeGreaterThan(fitCalls);
+    expect(ctx.camera).not.toEqual({ x: 0, y: 0, zoom: 1 });
+    expect(webgl.lastCamera).toEqual(ctx.camera);
+    expect(webgl.lastGraph.nodeIds).toContain("fixture-a");
+  });
+
+  it.each([
+    ["moved camera outside the new nodes", { x: 0, y: 0, zoom: 1 }],
+    ["non-finite camera", { x: Number.NaN, y: 5000, zoom: 1 }],
+    ["zoom above the allowed bounds", { x: 5020, y: 5000, zoom: 1000 }],
+    ["zoom below the allowed bounds", { x: 5020, y: 5000, zoom: 0 }],
+  ])("fits on dataset replacement at the same id with a %s", (_label, camera) => {
+    const webgl = makeFakeRenderer(WEBGL2_BACKEND);
+    createGraphRendererMock.mockImplementation((canvas: FakeElement, opts: any) => {
+      canvas.getContext(opts.backend === WEBGL2_BACKEND ? "webgl2" : "2d");
+      return webgl;
+    });
+
+    const ctx = boot();
+    ctx.camera = camera;
+    ctx.applyCamera();
+    const fitCalls = webgl.fitView.mock.calls.length;
+
+    const fullDataset = {
+      id: "demo", label: "Demo", revision: "1",
+      graph: {
+        nodes: [
+          ...smallScene.nodes,
+          { id: "fixture-c", label: "Invented C", x: 5080, y: 5000 },
+        ],
+        links: [{ source: "fixture-b", target: "fixture-c" }],
+      },
+    };
+    view.controller.update({ dataset: fullDataset, state: view.controller.model.state });
+
+    expect(webgl.fitView.mock.calls.length).toBeGreaterThan(fitCalls);
+    expect(ctx.camera).not.toEqual(camera);
+    expect(Number.isFinite(ctx.camera.x)).toBe(true);
+    expect(Number.isFinite(ctx.camera.y)).toBe(true);
+    expect(Number.isFinite(ctx.camera.zoom)).toBe(true);
   });
 
   it("B4 restores the candidate node when the merge tween completes but patch.run fails", async () => {

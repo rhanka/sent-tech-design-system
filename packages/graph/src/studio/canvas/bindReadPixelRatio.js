@@ -28,6 +28,43 @@ export function fitZoomCap(style) {
   return cap;
 }
 
+/** Zoom bounds enforced by wheel zoom; a saved camera outside them is refit. */
+export const CAMERA_MIN_ZOOM = 0.05;
+export const CAMERA_MAX_ZOOM = 50;
+
+/**
+ * Whether a dataset replacement may keep the current camera instead of
+ * fitting the new scene. Keeps only when the previous scene had at least
+ * one node, the canvas had a size, the camera is finite with zoom inside
+ * the allowed bounds, and at least one new node lies inside the viewport
+ * that camera defines (camera x/y is the world centre; positions are the
+ * interleaved render-graph positions). Anything else must Fit.
+ */
+export function shouldKeepCameraOnDatasetChange({
+  camera,
+  previousNodeCount,
+  positions,
+  viewportWidth,
+  viewportHeight,
+  canvasHadSize,
+} = {}) {
+  if (!Number.isInteger(previousNodeCount) || previousNodeCount < 1) return false;
+  if (canvasHadSize === false) return false;
+  if (!camera || !Number.isFinite(camera.x) || !Number.isFinite(camera.y)) return false;
+  if (!Number.isFinite(camera.zoom) || camera.zoom < CAMERA_MIN_ZOOM || camera.zoom > CAMERA_MAX_ZOOM) return false;
+  if (!Number.isFinite(viewportWidth) || !Number.isFinite(viewportHeight)) return false;
+  if (viewportWidth <= 0 || viewportHeight <= 0 || !positions?.length) return false;
+  const halfWidth = viewportWidth / (2 * camera.zoom);
+  const halfHeight = viewportHeight / (2 * camera.zoom);
+  for (let i = 0; i + 1 < positions.length; i += 2) {
+    const x = positions[i];
+    const y = positions[i + 1];
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    if (Math.abs(x - camera.x) <= halfWidth && Math.abs(y - camera.y) <= halfHeight) return true;
+  }
+  return false;
+}
+
 export function bindReadPixelRatio(ctx) {
   let backendPending = false;
 

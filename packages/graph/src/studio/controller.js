@@ -18,6 +18,7 @@ export function createStudio(props) {
   const initial = { question: "", reviewQuery: "", checked: [], active: null, source: null };
   let state = normalizeViewerState({ ...initial, ...props.state });
   let answer, request, timer, metrics, disposed = false;
+  let askedQuestion = "";
   function loadDataset(ds) {
     currentDataset = ds;
     localQueue = null;
@@ -125,6 +126,7 @@ export function createStudio(props) {
   async function search() {
     request?.abort();
     const query = state.question.trim();
+    if (query) askedQuestion = query;
     const ds = currentDataset;
     if (!query || !ds?.search) { answer = null; return; }
     request = new AbortController();
@@ -252,6 +254,7 @@ export function createStudio(props) {
       // A replaced dataset (e.g. a window hydrated to the full graph) rebuilds
       // the projection in place; state carried in props survives below and the
       // canvas camera lives outside the controller, so both are kept.
+      let rerunAskedSearch = false;
       if (next.dataset && next.dataset !== previousDataset) {
         stop();
         patchActions.reset();
@@ -264,8 +267,13 @@ export function createStudio(props) {
         decisionRequest = decisionError = undefined;
         answer = undefined;
         loadDataset(next.dataset);
+        // A search already asked for the still-current question must show
+        // its answer on the new dataset, not vanish with the old answer:
+        // re-ask it below once any carried state has been merged.
+        rerunAskedSearch = !!askedQuestion;
       }
       if (next.state && next.state !== previousState) state = normalizeViewerState({ ...state, ...next.state });
+      if (rerunAskedSearch && state.question.trim() === askedQuestion) search();
       publish();
     },
     measure(next) { metrics = next; publish(); },

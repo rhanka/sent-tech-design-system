@@ -1,4 +1,5 @@
 // MIT · Adapted from GraphCanvas.svelte at faea9376c
+import { CAMERA_MAX_ZOOM, CAMERA_MIN_ZOOM } from "./bindReadPixelRatio.js";
 
 export function bindAnimateFitAndRender(ctx) {
   function animateFitAndRender() {
@@ -77,7 +78,7 @@ export function bindAnimateFitAndRender(ctx) {
     const worldX = ctx.camera.x + screenX / ctx.camera.zoom;
     const worldY = ctx.camera.y + screenY / ctx.camera.zoom;
     const factor = event.deltaY < 0 ? 1.12 : 1 / 1.12;
-    const nextZoom = Math.max(0.05, Math.min(50, ctx.camera.zoom * factor));
+    const nextZoom = Math.max(CAMERA_MIN_ZOOM, Math.min(CAMERA_MAX_ZOOM, ctx.camera.zoom * factor));
     ctx.camera = {
       zoom: nextZoom,
       x: worldX - screenX / nextZoom,

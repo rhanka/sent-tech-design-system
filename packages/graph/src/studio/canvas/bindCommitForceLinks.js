@@ -1,5 +1,6 @@
 // MIT · Adapted from GraphCanvas.svelte at faea9376c
 import { carryScenePositions, computeLayoutBuffer, LAYOUT_MODE_FORCE, morphPositions, resolveGroupFolds } from "../../scene/index.js";
+import { shouldKeepCameraOnDatasetChange } from "./bindReadPixelRatio.js";
 
 export function bindCommitForceLinks(ctx) {
   function commitForceLinks(event) {
@@ -114,7 +115,19 @@ export function bindCommitForceLinks(ctx) {
     }
     ctx.ensureRenderer();
     ctx.resizeCanvas();
-    ctx.applyPayloadNoFit();
+    // Same shared keep-camera rule as updateGraph for a carried scene.
+    const candidate = ctx.keepCameraCandidate;
+    if (candidate && !shouldKeepCameraOnDatasetChange({
+      ...candidate,
+      positions: graph?.positions,
+      viewportWidth: ctx.canvas?.width,
+      viewportHeight: ctx.canvas?.height,
+    })) {
+      ctx.applyPayload();
+    } else {
+      if (candidate) ctx.camera = { ...candidate.camera };
+      ctx.applyPayloadNoFit();
+    }
   }
 
   function collectGroupFolds(anchors) {

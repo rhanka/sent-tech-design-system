@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createStudioView, type StudioDataset } from "../../src/studio";
 import { bindScheduleResize } from "../../src/studio/canvas/bindScheduleResize.js";
-import { fitZoomCap, MAX_FIT_BOX_HEIGHT_PX, MAX_FIT_NODE_DIAMETER_PX } from "../../src/studio/canvas/bindReadPixelRatio.js";
+import { fitZoomCap, MAX_FIT_BOX_HEIGHT_PX, MAX_FIT_NODE_DIAMETER_PX, shouldKeepCameraOnDatasetChange } from "../../src/studio/canvas/bindReadPixelRatio.js";
 import { reviewProjection } from "../../src/studio/review.js";
 
 // Visual points 1, 4 and 5 from BRIEF-STUDIO-VISUEL (7 is covered in
@@ -13,6 +13,36 @@ function walk(node: any, out: any[] = []): any[] {
   if (Array.isArray(node.children)) for (const child of node.children) walk(child, out);
   return out;
 }
+
+describe("keep-camera rule on dataset replacement", () => {
+  const base = {
+    camera: { x: 5000, y: 5000, zoom: 1 },
+    previousNodeCount: 2,
+    positions: new Float32Array([5000, 5000, 5040, 5000]),
+    viewportWidth: 800,
+    viewportHeight: 600,
+    canvasHadSize: true,
+  };
+
+  it("keeps only a finite in-bounds camera with a previous node inside the new viewport", () => {
+    expect(shouldKeepCameraOnDatasetChange(base)).toBe(true);
+    expect(shouldKeepCameraOnDatasetChange({ ...base, previousNodeCount: 0 })).toBe(false);
+    expect(shouldKeepCameraOnDatasetChange({ ...base, camera: { x: 0, y: 0, zoom: 1 } })).toBe(false);
+    expect(shouldKeepCameraOnDatasetChange({ ...base, canvasHadSize: false })).toBe(false);
+    expect(shouldKeepCameraOnDatasetChange({ ...base, viewportWidth: 0 })).toBe(false);
+    expect(shouldKeepCameraOnDatasetChange({ ...base, positions: new Float32Array([]) })).toBe(false);
+  });
+
+  it("fits on non-finite or out-of-bounds zoom cameras", () => {
+    expect(shouldKeepCameraOnDatasetChange({ ...base, camera: { x: Number.NaN, y: 5000, zoom: 1 } })).toBe(false);
+    expect(shouldKeepCameraOnDatasetChange({ ...base, camera: { x: 5000, y: Infinity, zoom: 1 } })).toBe(false);
+    expect(shouldKeepCameraOnDatasetChange({ ...base, camera: { x: 5000, y: 5000, zoom: Number.NaN } })).toBe(false);
+    expect(shouldKeepCameraOnDatasetChange({ ...base, camera: { x: 5000, y: 5000, zoom: 0.049 } })).toBe(false);
+    expect(shouldKeepCameraOnDatasetChange({ ...base, camera: { x: 5000, y: 5000, zoom: 50.01 } })).toBe(false);
+    expect(shouldKeepCameraOnDatasetChange({ ...base, camera: { x: 5000, y: 5000, zoom: 0.05 } })).toBe(true);
+    expect(shouldKeepCameraOnDatasetChange({ ...base, camera: { x: 5000, y: 5000, zoom: 50 } })).toBe(true);
+  });
+});
 
 describe("point 1: names at the opening fit, bounded node size", () => {
   it("caps the fit zoom so box height and node diameter stay bounded on screen", () => {

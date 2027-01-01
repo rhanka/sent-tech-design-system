@@ -1,5 +1,6 @@
 // MIT · Adapted from GraphCanvas.svelte at faea9376c
 import { buildGraphRendererPayload } from "../../scene/index.js";
+import { shouldKeepCameraOnDatasetChange } from "./bindReadPixelRatio.js";
 
 export function bindHandlePointerUp(ctx) {
   function handlePointerUp(event) {
@@ -83,9 +84,19 @@ export function bindHandlePointerUp(ctx) {
     ctx.ensureRenderer();
     ctx.resizeCanvas();
     // Dataset replacement on a live canvas (window -> full) keeps the
-    // user's camera: mount sets keepCamera around sceneChanged.
-    if (ctx.keepCamera) ctx.applyPayloadNoFit();
-    else ctx.applyPayload();
+    // user's camera only when mount's candidate passes the shared rule
+    // (previous scene non-empty, a new node inside the kept viewport,
+    // finite in-bounds camera, canvas had a size); otherwise Fit.
+    const candidate = ctx.keepCameraCandidate;
+    if (candidate && shouldKeepCameraOnDatasetChange({
+      ...candidate,
+      positions: ctx.payload?.renderGraph?.positions,
+      viewportWidth: ctx.canvas?.width,
+      viewportHeight: ctx.canvas?.height,
+    })) {
+      ctx.camera = { ...candidate.camera };
+      ctx.applyPayloadNoFit();
+    } else ctx.applyPayload();
   }
 
   function captureForceBaseBuffer() {

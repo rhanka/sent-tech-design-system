@@ -1,5 +1,6 @@
 import { createLayoutClient } from "@sentropic/graph/layout-client";
 import { translate } from "../widgets.js";
+import { shouldKeepCameraOnDatasetChange } from "./bindReadPixelRatio.js";
 import { createContext } from "./context.js";
 import { bindMerge } from "./merge.js";
 import { readTheme } from "./theme.js";
@@ -200,6 +201,7 @@ export function mountCanvas(container, view) {
     if (current && current !== key) ui.cameras[current] = ctx.camera;
     const restore = current !== key && ui.cameras[key];
     current = key;
+    const previousScene = ctx.scene;
     ctx.scene = graph.scene;
     // Names stay visible in every view at the opening fit (graph included);
     // updateLabels still limits them by degree/eligibility and skips nodes
@@ -210,18 +212,42 @@ export function mountCanvas(container, view) {
     ctx.centerOnIds = m.comparison?.selectedIds ?? [];
     ctx.focusId = graph.focusId;
     if (ctx.mounted) {
-      // A live dataset replacement (window -> full) must not refit: keep the
-      // camera the user moved to instead of the fit target applyPayload sets.
-      const preservedCamera = datasetChanged ? { ...ctx.camera } : null;
-      ctx.keepCamera = !!preservedCamera;
+      // A live dataset replacement (window -> full) may keep the camera
+      // the user moved to, but only under the shared rule: the previous
+      // scene had a node, a new node sits inside that camera's viewport,
+      // the camera is finite with in-bounds zoom, and the canvas had a
+      // size. An empty waiting scene therefore always Fits the real one.
+      const rect = container.getBoundingClientRect?.();
+      const keepCandidate = datasetChanged ? {
+        camera: { ...ctx.camera },
+        previousNodeCount: previousScene?.nodes?.length ?? 0,
+        canvasHadSize: rect
+          ? rect.width > 0 && rect.height > 0
+          : (ctx.canvas?.width ?? 0) > 0 && (ctx.canvas?.height ?? 0) > 0,
+      } : null;
+      ctx.keepCameraCandidate = keepCandidate;
       try {
         ctx.sceneChanged();
       } finally {
-        ctx.keepCamera = false;
+        ctx.keepCameraCandidate = null;
       }
       ctx.selectionChanged();
       if (restore) { ctx.camera = restore; ctx.applyCamera(); }
-      else if (preservedCamera) { ctx.camera = preservedCamera; ctx.applyCamera(); }
+      else if (keepCandidate) {
+        const keep = shouldKeepCameraOnDatasetChange({
+          ...keepCandidate,
+          positions: ctx.payload?.renderGraph?.positions,
+          viewportWidth: ctx.canvas?.width,
+          viewportHeight: ctx.canvas?.height,
+        });
+        if (keep) { ctx.camera = { ...keepCandidate.camera }; ctx.applyCamera(); }
+        else if (ctx.camera.x === keepCandidate.camera.x
+          && ctx.camera.y === keepCandidate.camera.y
+          && ctx.camera.zoom === keepCandidate.camera.zoom) {
+          // Group-transition paths render without fitting; fit here.
+          ctx.fitAndRender();
+        }
+      }
       updateBadge();
     }
   }
