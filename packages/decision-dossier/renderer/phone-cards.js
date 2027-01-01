@@ -6,6 +6,7 @@ export const phoneFloors = { title: 14, text: 12, kicker: 12, link: 11 }
 
 const clean = value => typeof value === "string" ? value.trim() : ""
 const lines = values => values.map(clean).filter(Boolean)
+const localId = id => id.slice(id.indexOf(":") + 1)
 const attribute = (record, name) => {
   const value = record?.attributes?.[name]?.value
   return value === undefined || value === null ? "" : clean(String(value))
@@ -33,8 +34,8 @@ function ends(relation, pairs) {
   return pair?.map(role => byRole.get(role))
 }
 
-function relationLabel(relation) {
-  const label = ["label", "event", "name", "payload", "toRole"].map(name => attribute(relation, name)).find(Boolean)
+function relationLabel(relation, authored) {
+  const label = clean(authored) || ["label", "event", "name", "payload", "toRole"].map(name => attribute(relation, name)).find(Boolean)
   const guard = attribute(relation, "guard")
   const cardinality = ["fromCardinality", "toCardinality"].map(name => attribute(relation, name)).filter(Boolean).join(" → ")
   return [label, guard && `[${guard}]`, cardinality && `(${cardinality})`].filter(Boolean).join(" ")
@@ -53,7 +54,7 @@ function authoredOrder(hints) {
 
 function sceneItems(visual) {
   const { scene } = visual
-  const { entities } = dossierSceneInput(visual).presentation
+  const { entities, relations: styles = {} } = dossierSceneInput(visual).presentation
   const hints = scene.extensions.find(({ namespace }) => namespace === "sentropic:ds-layout-hints")
   const order = authoredOrder(hints ? JSON.parse(hints.source) : {})
   const rank = id => order.get(id) ?? (Number(attribute(scene.entities[id], "order") || Infinity))
@@ -70,14 +71,14 @@ function sceneItems(visual) {
     if (!route) continue
     const [from, to] = route.map(target => scene.ports[target]?.owner ?? target)
     links.push({ id: relation.id, from, to, step: Number(attribute(relation, "step") || NaN),
-      label: [relationLabel(relation), attribute(scene.entities[relation.attributes.fragment?.value], "label")].filter(Boolean).join(" · ") })
+      label: [relationLabel(relation, (styles["occurrence:r." + localId(relation.id)] ?? styles[relation.id])?.label), attribute(scene.entities[relation.attributes.fragment?.value], "label")].filter(Boolean).join(" · ") })
   }
   if (links.length && links.every(link => Number.isFinite(link.step))) {
     links.sort((left, right) => left.step - right.step)
     links.forEach((link, index) => { link.label = `${index + 1}. ${link.label}`.trim() })
   }
   const items = Object.values(scene.entities).filter(({ type }) => !["legend", "legend-key", "fragment"].includes(type)).map(entity => {
-    const occurrence = "occurrence:e." + entity.id.slice(entity.id.indexOf(":") + 1)
+    const occurrence = "occurrence:e." + localId(entity.id)
     const text = entities[occurrence]?.text ?? {}
     const body = lines([text.subtitle, text.body, text.detail, text.footer])
     const fields = Object.values(scene.ports).filter(port => port.owner === entity.id && port.attributes?.dataType)

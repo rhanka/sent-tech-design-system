@@ -42,7 +42,8 @@ async function openPage(width, theme) {
   })
   await page.goto(url.href)
   await page.locator('#dossier[data-dossier-ready]').waitFor()
-  assert.equal(await page.locator('.st-diagramView:visible .st-diagramView-stage > svg').count(), 3)
+  assert.equal(await page.locator('.st-diagramView:visible .st-diagramView-stage > svg').count(), width <= 600 ? 0 : 3)
+  assert.equal(await page.locator('.dossier-phone-cards:visible').count(), width <= 600 ? 4 : 0)
   await page.evaluate(() => document.fonts.ready)
   const image = page.locator('[data-anchor-id="reserve-capture"] img')
   await image.evaluate(async img => {
@@ -105,7 +106,7 @@ async function inspectFigure(page, figure, drawing, folded, width, theme) {
     assert(link.length > 0, `Empty arrow · ${description}`)
     arrowsChecked++
   }
-  const key = `${drawing.notation}-${folded}-${width <= 600 ? 'phone' : 'wide'}`
+  const key = `${drawing.notation}-${folded}`
   const geometry = { placement: rendered.placement, arrows: rendered.arrows }
   if (dimensions.has(key)) assert.deepEqual(geometry, dimensions.get(key), `Layout changed · ${description}`)
   else dimensions.set(key, geometry)
@@ -123,6 +124,21 @@ try {
       const { page, context, errors } = await openPage(width, theme)
       try {
         assert.equal(await page.locator('html').evaluate(e => getComputedStyle(e).colorScheme), theme)
+        if (width <= 600) {
+          for (const { id, data } of allVisuals.filter(visual => visual.component === 'DiagramView')) {
+            const cards = page.locator(`[data-dossier-drawing="${id}"] .dossier-phone-cards:visible`)
+            assert.equal(await cards.locator('[data-phone-item]').count(), data.scene.cards.length)
+            assert.equal(await cards.locator('[data-phone-link]').count(), data.scene.links.length)
+          }
+          await page.locator('.dossier-phone-cards:visible').getByText('Float gauge', { exact: true }).waitFor()
+          assert(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), `Page overflow · ${width}`)
+          if (process.env.DOSSIER_TEST_OUTPUT && width === 390) {
+            await page.screenshot({ path: fileURLToPath(new URL(`${width}-${theme}-cards.png`, captures)), fullPage: true, animations: 'disabled' })
+          }
+          assert.deepEqual(errors, [])
+          console.log(`${width} px · ${theme} · cards`)
+          continue
+        }
         const native = page.locator(`[data-anchor-id="${nativeDiagram.id}"]`)
         const nativeFigure = native.locator('[data-dossier-drawing].st-diagramSceneFigure:visible')
         await nativeFigure.getByText('Float gauge', { exact: true }).waitFor()
@@ -145,7 +161,7 @@ try {
             assert.equal(await figure.locator('[data-card]').count(), drawing.scene.cards.filter(card => !folded || !card.parent).length)
             await inspectFigure(page, figure, drawing, folded, width, theme)
           }
-          if (process.env.DOSSIER_TEST_OUTPUT && [1440, 390].includes(width)) {
+          if (process.env.DOSSIER_TEST_OUTPUT && width === 1440) {
             const filename = `${width}-${theme}-${folded ? 'folded' : 'open'}.png`
             await page.evaluate(() => scrollTo(0, 0))
             await page.screenshot({ path: fileURLToPath(new URL(filename, captures)), fullPage: true, animations: 'disabled' })
@@ -164,7 +180,7 @@ try {
     }
   }
 
-  const { page, context, errors } = await openPage(390, 'light')
+  const { page, context, errors } = await openPage(768, 'light')
   try {
     const atlas = page.locator('.st-diagramView:visible').first()
     const abri = atlas.locator('[data-card="abri"]')
@@ -227,7 +243,7 @@ try {
       secondLine.setAttribute('y', String(Number(text.getAttribute('y')) + 22))
       text.after(secondLine)
     })
-    await assert.rejects(inspectFigure(page, atlas, drawings[0], false, 390, 'dark'), /Word break/)
+    await assert.rejects(inspectFigure(page, atlas, drawings[0], false, 768, 'dark'), /Word break/)
     console.log(`${labelsChecked} labels, ${arrowsChecked} arrows · keyboard folding, neighbours, zoom, theme and copy checked`)
   } finally {
     await context.close()

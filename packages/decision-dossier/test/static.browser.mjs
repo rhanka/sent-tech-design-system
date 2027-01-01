@@ -147,7 +147,7 @@ try {
               await page.screenshot({ path: join(output, filename), fullPage: true, animations: 'disabled' })
               if (name === 'v5' && colorScheme === 'light' && !javaScriptEnabled) {
                 for (const id of visualIds) {
-                  await page.locator('[data-dossier-drawing="' + id + '"]:visible .st-diagramView-stage').screenshot({
+                  await page.locator('[data-dossier-drawing="' + id + '"]:visible :is(.st-diagramView-stage, .dossier-phone-cards)').screenshot({
                     path: join(output, [name, width, id].join('-') + '.png'),
                   })
                 }
@@ -158,7 +158,7 @@ try {
       }
     }
     if (name === 'example') {
-      await withPage({ hasTouch: true, isMobile: true }, async (page, context) => {
+      await withPage({ viewport: { width: 768, height: 900 }, hasTouch: true, isMobile: true }, async (page, context) => {
         await page.goto(pathToFileURL(path).href)
         await page.locator('#dossier[data-dossier-ready]').waitFor()
         const figure = page.locator('[data-dossier-drawing]:visible').first()
@@ -180,7 +180,7 @@ try {
       })
     }
     if (name === 'v5') {
-      for (const width of [390, 1440]) {
+      for (const width of [768, 1440]) {
         await withPage({ viewport: { width, height: 900 } }, async page => {
           await page.goto(pathToFileURL(path).href)
           await page.locator('#dossier[data-dossier-ready]').waitFor()

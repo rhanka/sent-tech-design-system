@@ -4,10 +4,13 @@ export function inspectGeometry() {
   const diagrams = {}
   let labels = 0
   for (const drawing of drawings) {
+    if (drawing.dataset.variant === 'phone') {
+      inspectPhone(drawing)
+      continue
+    }
     const svg = drawing.querySelector('.st-diagramView-stage > svg')
     const name = drawing.dataset.dossierDrawing
     const bounds = svg.viewBox.baseVal
-    const phone = drawing.dataset.variant === 'phone'
     const stageBox = svg.parentElement.getBoundingClientRect()
     const svgBox = svg.getBoundingClientRect()
     const inset = Math.min(svgBox.left - stageBox.left, stageBox.right - svgBox.right,
@@ -32,7 +35,6 @@ export function inspectGeometry() {
       }
     }
     if (!/^100\s*%$/.test(controls.querySelector('span[data-drawing-zoom]').textContent)) failures.push(name + ' has no fit readout')
-    if (phone && svg.parentElement.scrollWidth > svg.parentElement.clientWidth + 1) failures.push(name + ' overflows its stage at fit')
     const toWorld = svg.getScreenCTM().inverse()
     diagrams[name] = drawing.dataset.variant + ' ' + svg.getAttribute('viewBox')
     const position = (node, x, y) => new DOMPoint(x, y).matrixTransform(node.getScreenCTM()).matrixTransform(toWorld)
@@ -53,23 +55,6 @@ export function inspectGeometry() {
       }).map(rect)
       return shapes.sort((a, b) => (b.r - b.l) * (b.b - b.t) - (a.r - a.l) * (a.b - a.t))[0] ?? rect(card)
     })
-    if (phone && paintedCards.length > 1) {
-      const edges = [...new Set(paintedCards.flatMap(card => [card.t, card.b]))].sort((a, b) => a - b)
-      const across = Math.max(...edges.slice(1).map((edge, index) => {
-        const y = (edge + edges[index]) / 2
-        const cards = paintedCards.filter(card => y > card.t + 1 && y < card.b - 1)
-          .sort((left, right) => left.r - right.r)
-        let right = -Infinity
-        let count = 0
-        for (const card of cards) {
-          if (card.l < right - 1) continue
-          right = card.r
-          count++
-        }
-        return count
-      }))
-      if (across !== 2) failures.push(name + ' shows ' + across + ' cards across')
-    }
     for (const label of svg.querySelectorAll('[data-label], [data-scene-label]')) {
       labels++
       const id = label.dataset.label ?? label.dataset.sceneLabel
@@ -95,6 +80,29 @@ export function inspectGeometry() {
         }
       }
       if (distance > 24) failures.push(desc + ' detached at ' + distance.toFixed(1) + ' units')
+    }
+  }
+  function inspectPhone(drawing) {
+    const name = drawing.dataset.dossierDrawing
+    const root = drawing.querySelector('.dossier-phone-cards')
+    const cards = [...root.querySelectorAll('.dossier-phone-card')].map(card => card.getBoundingClientRect())
+    diagrams[name] = 'phone ' + cards.length
+    labels += root.querySelectorAll('[data-phone-link]').length
+    const across = Math.max(...cards.map(a => cards.filter(b => Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2).length))
+    if (across !== Math.min(cards.length, 2)) failures.push(name + ' shows ' + across + ' cards across')
+    for (const [selector, floor] of [['strong', 14], ['span', 12], ['small', 12], ['li, li b', 11]]) {
+      for (const node of root.querySelectorAll(selector)) {
+        if (parseFloat(getComputedStyle(node).fontSize) < floor) failures.push(name + ' has ' + selector + ' text under ' + floor + ' px')
+      }
+    }
+    const frame = drawing.closest('.st-decisionDossier__card')?.getBoundingClientRect()
+    const box = root.getBoundingClientRect()
+    if (frame && (box.left < frame.left || box.right > frame.right)) failures.push(name + ' leaves the page card')
+    for (const node of [root, ...root.querySelectorAll('*')]) {
+      const style = getComputedStyle(node)
+      if (style.borderTopLeftRadius !== '0px' || style.borderBottomRightRadius !== '0px') failures.push(name + ' has rounded corners')
+      if (Math.max(...['Top', 'Right', 'Bottom', 'Left'].map(side => parseFloat(style['border' + side + 'Width']))) > 2) failures.push(name + ' has a thick border')
+      if (node.clientWidth && node.scrollWidth > node.clientWidth + 1) failures.push(name + ' cuts ' + node.textContent.slice(0, 30))
     }
   }
   return {

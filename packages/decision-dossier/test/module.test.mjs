@@ -392,6 +392,14 @@ test("phones get the drawing as cards, two across, with the link targets", async
   assert(verify(page).ok);
 });
 
+test("phone link lines use the label authored in the presentation", () => {
+  const visual = structuredClone(nativeDiagram);
+  const extension = visual.scene.extensions[0];
+  extension.source = JSON.stringify({ ...JSON.parse(extension.source), relations: { "relation:reading": { label: "Depth" } } });
+  const [, shed] = phoneCards(visual);
+  assert.deepEqual(shed.children[0].links, [{ id: "relation:reading", label: "Depth", target: "Rain tank" }]);
+});
+
 test("phone cards pair up, and a small or single-column view is refused", () => {
   const card = (id, parent) => ({ id, title: id, type: "node", parent });
   const visual = cards => ({ kind: "component", data: { scene: { cards, links: [] } } });
@@ -404,4 +412,18 @@ test("phone cards pair up, and a small or single-column view is refused", () => 
   assert.deepEqual(phoneProblems(phoneCards(visual([card("alone")]))), []);
   assert.deepEqual(phoneProblems(nodes, { title: 13, text: 11, kicker: 11, link: 10 }).map(problem => problem.code), Array(4).fill("phone-text-size"));
   assert.deepEqual(phoneProblems(single.map(node => ({ ...node, wide: true, children: [] }))).map(problem => problem.code), ["phone-columns"]);
+});
+
+test("phone cards number sequence messages in step order and keep participants in theirs", () => {
+  const participant = (id, order) => ({ id: "entity:" + id, profile: "sequence@1", type: "participant",
+    attributes: { name: { kind: "text", value: id }, order: { kind: "quantity", value: order, unit: "index" } } });
+  const message = (from, to, label, step) => ({ id: "relation:" + label, profile: "sequence@1", type: "message",
+    endpoints: [{ role: "from", target: "entity:" + from }, { role: "to", target: "entity:" + to }],
+    attributes: { label: { kind: "text", value: label }, kind: { kind: "enum", value: "sync" }, step: { kind: "quantity", value: step, unit: "index" } } });
+  const byId = records => Object.fromEntries(records.map(record => [record.id, record]));
+  const scene = { ...nativeDiagram.scene, profileRefs: ["sequence@1"], extensions: [],
+    entities: byId([participant("gateway", 1), participant("client", 0)]),
+    relations: byId([message("gateway", "client", "accepted", 1), message("client", "gateway", "order", 0)]) };
+  assert.deepEqual(phoneCards({ ...nativeDiagram, scene }).map(node => [node.title, node.links.map(link => link.label)]),
+    [["client", ["1. order"]], ["gateway", ["2. accepted"]]]);
 });

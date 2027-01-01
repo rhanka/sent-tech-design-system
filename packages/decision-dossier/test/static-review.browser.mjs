@@ -442,7 +442,7 @@ for (const [control, selector, key] of [
   })
 }
 
-for (const width of [320, 360, 390, 412]) {
+for (const width of [601, 768]) {
   test(`toolbar fits at ${width} px at maximum zoom with fallback fonts`, async () => {
     await withPage({ viewport: { width, height: 900 } }, async page => {
       await page.goto(examplePath)
@@ -471,14 +471,14 @@ for (const width of [320, 360, 390, 412]) {
           }
         }, family)
         assert.deepEqual(geometry, {
-          rows: 1, fits: true, fullButtons: true, visible: width > 320, uncutReadout: true,
+          rows: 1, fits: true, fullButtons: true, visible: true, uncutReadout: true,
         }, family)
       }
     })
   })
 }
 
-for (const { visual, rows, startsFirstColumn } of portraitCases) {
+for (const { visual, rows } of portraitCases) {
   test('portrait at 390 px: ' + visual.id, async () => {
     const input = structuredClone(example)
     input.root.document.context.visuals = [visual]
@@ -486,32 +486,19 @@ for (const { visual, rows, startsFirstColumn } of portraitCases) {
     await withPage({ javaScriptEnabled: false }, async page => {
       await page.goto(path)
       const figure = page.locator(`[data-dossier-drawing="${visual.id}"][data-variant=phone]`)
-      const { rowSizes, sizes, span, width, lastRowStartsLeft } = await figure.evaluate(drawing => {
-        const svg = drawing.querySelector('.st-diagramView-stage > svg')
-        const nodes = svg.querySelectorAll(drawing.classList.contains('st-diagramSceneFigure')
-          ? '[data-scene-kind=card] > :is(svg, .st-diagramArchimateCard)'
-          : ':scope > [data-card]:not([data-container=open])')
-        const cards = [...nodes].map(node => node.getBoundingClientRect()).sort((a, b) => a.top - b.top)
+      const { rowSizes, span, width } = await figure.evaluate(drawing => {
+        const cards = [...drawing.querySelectorAll('.dossier-phone-card')].map(node => node.getBoundingClientRect()).sort((a, b) => a.top - b.top)
         const rows = []
         for (const card of cards) {
           const row = rows.at(-1)
           if (row && card.top < row[0].top + row[0].height / 2) row.push(card)
           else rows.push([card])
         }
-        return {
-          rowSizes: rows.map(row => row.length),
-          sizes: cards.map(({ width, height }) => [Math.round(width), Math.round(height)]),
-          span: Math.max(0, ...rows.filter(row => row.length === 2)
-            .map(row => Math.max(...row.map(card => card.right)) - Math.min(...row.map(card => card.left)))),
-          width: innerWidth,
-          lastRowStartsLeft: rows.length > 1 && rows.at(-1)[0].left <
-            Math.min(...rows[0].map(card => card.left)) + cards[0].width / 2,
-        }
+        const spanOf = row => Math.max(...row.map(card => card.right)) - Math.min(...row.map(card => card.left))
+        return { rowSizes: rows.map(row => row.length), span: Math.min(...rows.map(spanOf)), width: innerWidth }
       })
       assert.deepEqual(rowSizes, rows)
-      assert.equal(new Set(sizes.map(String)).size, 1, 'cards keep the same size')
-      if (rows.includes(2)) assert(span >= width * 0.6, `two cards span only ${span}px of ${width}px`)
-      if (startsFirstColumn) assert(lastRowStartsLeft, 'Ash starts in the first column below North')
+      assert(span >= width * 0.75, `a row spans only ${span}px of ${width}px`)
     })
   })
 }
@@ -527,7 +514,7 @@ test('each visible drawing has a single accessible name', async () => {
 })
 
 for (const colorScheme of ['light', 'dark']) {
-  test(`drawing, toolbar, caption and disclosure share the card surface in ${colorScheme}`, async () => {
+  test(`phone cards, caption and disclosure share the card surface in ${colorScheme}`, async () => {
     await withPage({ colorScheme, javaScriptEnabled: false }, async page => {
       await page.goto(examplePath)
       const visual = page.locator('[data-dossier-visual=atlas]')
@@ -542,15 +529,14 @@ for (const colorScheme of ['light', 'dark']) {
         return {
           card: effectiveBackground(card),
           surfaces: Object.fromEntries(Object.entries({
-            figure, toolbar: figure.querySelector('.dossier-drawing-controls'),
-            stage: figure.querySelector('.st-diagramView-stage'), summary,
+            figure, cards: figure.querySelector('.dossier-phone-cards'), summary,
             caption: visual.querySelector('figcaption'),
           }).map(([name, node]) => [name, node && effectiveBackground(node)])),
           inset: summary.getBoundingClientRect().left - figure.getBoundingClientRect().left,
         }
       })
       assert.deepEqual(geometry.surfaces, {
-        figure: geometry.card, toolbar: geometry.card, stage: geometry.card,
+        figure: geometry.card, cards: geometry.card,
         summary: geometry.card, caption: geometry.card,
       })
       assert(geometry.inset >= 8, 'the disclosure needs an 8 px inset')

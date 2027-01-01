@@ -27,6 +27,7 @@ const previousStaticRenderers = [{
   styleDigest: '946cb7a5ed5748805f2b23a99b395952b1db9e0293ae70d734e72ae823641fdd',
   unpackedInteractionsDigest: '2d8983ee83c7e6a5bf4300d4578d3de2b72a304df6f1e21eca29e6039819bf60',
   interactionsSize: 1411822,
+  declared: true,
 }]
 
 function hasCurrentInteractions(interactions) {
@@ -113,7 +114,7 @@ export function verify(input) {
     hasCurrentInteractions(interactions.data)
   const previousRenderers = legacy ? [legacyRenderer] : previousStaticRenderers
   const encodedDigest = !currentRenderer && interactions ? digest(interactions.data) : undefined
-  const knownRenderer = currentRenderer || previousRenderers.some(renderer => {
+  const previousRenderer = currentRenderer ? undefined : previousRenderers.find(renderer => {
     if (scriptDigest !== renderer.scriptDigest || styleDigest !== renderer.styleDigest) return false
     if (!renderer.unpackedInteractionsDigest) return encodedDigest === renderer.interactionsDigest
     try {
@@ -123,7 +124,7 @@ export function verify(input) {
     }
   })
   if (fields.component !== metadata.component || !original.includes(nativeMount) || !source ||
-      !knownRenderer) {
+      !(currentRenderer || previousRenderer)) {
     return refuse('native-renderer-required', 'Rebuild with the native DecisionDossier renderer.')
   }
   let payload
@@ -139,7 +140,7 @@ export function verify(input) {
   const title = document?.title
   let declaration
   try {
-    declaration = currentRenderer ? declarationMeta(document) : ''
+    declaration = currentRenderer || previousRenderer.declared ? declarationMeta(document) : ''
   } catch {
     return refuse('source-digest-mismatch', 'Rebuild the HTML from its original DecisionDossier envelope.')
   }
