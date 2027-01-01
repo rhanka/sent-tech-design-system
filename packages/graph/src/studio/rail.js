@@ -207,7 +207,7 @@ export function rail(m, ui) {
         ...communities.map(c => facet(g.groupKeyForCommunity(c.key), c.key, c.count, 0,
           action(c.key, send("community", c.key), state.selection.communities.includes(c.key), c.key),
           null, g.colorForGroup(c.groupKey, ui.palette))),
-      ] : [text(t("No communities.", "Aucune communauté."), "muted")], !q),
+      ] : [text(t("No communities.", "Aucune communauté."), "muted")], !q && communities.length > 0),
     section(ui, q ? "matches" : "entities", t("Entities", "Entités") + " · " + matched, () =>
       matched ? grouped.map(grp => section(ui, `entity-type:${grp.type}`, `${grp.type} · ${grp.count}`, () => [
         ...grp.items.slice(0, limit).map(item => action(item.label, send("entity", item.id),

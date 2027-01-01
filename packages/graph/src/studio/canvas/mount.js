@@ -66,8 +66,8 @@ export function mountCanvas(container, view) {
       badge.dataset.error = "true";
     } else if (ctx.backendUnavailable && ctx.activeBackend !== "webgl") {
       badge.textContent = tr(
-        "WebGL2 unavailable — Canvas2D",
-        "WebGL2 indisponible — Canvas2D",
+        "Simplified display",
+        "Affichage simplifié",
       );
       badge.setAttribute("aria-live", "polite");
       badge.dataset.unavailable = "true";
@@ -201,7 +201,10 @@ export function mountCanvas(container, view) {
     const restore = current !== key && ui.cameras[key];
     current = key;
     ctx.scene = graph.scene;
-    ctx.labelMode = m.comparison ? "plain" : "none";
+    // Names stay visible in every view at the opening fit (graph included);
+    // updateLabels still limits them by degree/eligibility and skips nodes
+    // whose in-box renderer label already draws the name.
+    ctx.labelMode = "plain";
     ctx.groupTransition = graph.groupTransition;
     ctx.selectedIds = graph.selectedIds;
     ctx.centerOnIds = m.comparison?.selectedIds ?? [];

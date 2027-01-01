@@ -182,6 +182,10 @@ describe("inspector entity detail", () => {
       details: {},
       state: { focusId: "d", selection: { types: [], communities: [], entities: ["d"] } },
     });
+    // Empty relations section is folded; expanding it shows the empty state.
+    const relations = walk(right(isolated.view)).find(w => w.kind === "section" && w.label === "Relations · 0");
+    expect(relations?.expanded).toBe(false);
+    relations.run();
     expect(labels(right(isolated.view))).toContain("No relations.");
     expect(labels(right(isolated.view))).toContain("No citations recorded.");
     isolated.view.destroy();

@@ -219,17 +219,16 @@ describe("searchPanel", () => {
     expect(labels).toContain("Recherche locale · BM25 et PageRank personnalisé");
     expect(labels).not.toContain("SHOULD NOT APPEAR OFFLINE");
     expect(labels).toContain("Plus pertinent");
-    expect(labels).toContain("Entités pertinentes · 3");
+    expect(labels).toContain("Entités pertinentes · 2");
     expect(labels).toContain("Component · Core");
     expect(labels).toContain("Service · Edge");
     expect(labels).toContain("Score 12.3");
-    expect(labels).toContain("12.3");
     expect(labels).toContain("0.83");
     expect(labels).toContain("146");
 
     // Quote wins over excerpt and is rendered as plain text (never markdown)
     const quoteNodes = nodes.filter((n) => n.label === hostileQuote);
-    expect(quoteNodes.length).toBe(2); // hero + rank 1
+    expect(quoteNodes.length).toBe(1); // hero only: the best result is not repeated in the ranked list
     expect(quoteNodes.every((n) => n.kind === "text")).toBe(true);
     expect(labels).not.toContain("**fallback** description");
 
@@ -237,9 +236,9 @@ describe("searchPanel", () => {
     expect(nodes.some((n) => n.kind === "markdown" && n.label === "**Markdown** description")).toBe(true);
     expect(nodes.some((n) => n.kind === "markdown" && n.label === "*italic* after blank quote")).toBe(true);
 
-    // Ordering: hero (Plus pertinent / Alpha) precedes ranked list (1 Alpha, 2 Beta, 3 Gamma)
+    // Ordering: hero (Plus pertinent / Alpha) precedes ranked list (2 Beta, 3 Gamma)
     const heroIdx = labels.indexOf("Plus pertinent");
-    const listIdx = labels.indexOf("Entités pertinentes · 3");
+    const listIdx = labels.indexOf("Entités pertinentes · 2");
     const betaIdx = labels.indexOf("Beta");
     const gammaIdx = labels.indexOf("Gamma");
     expect(heroIdx).toBeGreaterThan(-1);

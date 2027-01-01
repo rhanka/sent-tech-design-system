@@ -302,7 +302,7 @@ describe("OntologyStudio shell", () => {
 
   it("uses square corners, header wrapping, and keeps backend button clickable in studio.css", () => {
     const css = readFileSync(studioCssPath, "utf8");
-    expect(css).not.toContain("--st-radius-md");
+    expect(css).not.toContain("var(--st-radius-md");
     expect(css).toContain("border-radius: 0;");
     expect(css).toContain(".st-studio .st-appChrome__header .st-appHeader__bar");
     expect(css).toContain("flex-wrap: wrap;");

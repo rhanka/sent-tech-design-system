@@ -459,7 +459,7 @@ describe("mountCanvas WebGL fallback", () => {
       expect(badge().tagName).toBe("BUTTON");
       expect(badge().type).toBe("button");
       expect(badge().style.pointerEvents).toBe("auto");
-      expect(badge().textContent).toBe("WebGL2 unavailable — Canvas2D");
+      expect(badge().textContent).toBe("Simplified display");
       expect(surface()).toBe(secondCanvas);
       expect(surface().isConnected).toBe(true);
     },
@@ -477,7 +477,7 @@ describe("mountCanvas WebGL fallback", () => {
 
     boot({ locale: "fr" });
 
-    expect(badge().textContent).toBe("WebGL2 indisponible — Canvas2D");
+    expect(badge().textContent).toBe("Affichage simplifié");
   });
 
   it.each(["pan", "drag"])(
@@ -634,7 +634,7 @@ describe("mountCanvas WebGL fallback", () => {
       expect(badge()).toBe(btn);
       expect(fakeDoc.activeElement).toBe(btn);
       expect(surface()).not.toBe(fallbackCanvas);
-      expect(btn.textContent).toBe(recovers ? "Render: WebGL2 (beta)" : "WebGL2 unavailable — Canvas2D");
+      expect(btn.textContent).toBe(recovers ? "Render: WebGL2 (beta)" : "Simplified display");
     },
   );
 

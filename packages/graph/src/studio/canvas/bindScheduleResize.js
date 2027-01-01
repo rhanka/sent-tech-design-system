@@ -71,7 +71,10 @@ export function bindScheduleResize(ctx) {
       const idx = ctx.payload.nodeIndexById?.get(id);
       if (!Number.isInteger(idx)) continue;
       const node = ctx.payload.nodeById?.get(id);
-      if (isBoxShape(node?.shape)) continue;
+      // Box-shaped nodes without an in-box renderer label still get their
+      // name here (above the glyph); when the renderer already draws the
+      // label inside the box, the HTML label would duplicate it.
+      if (isBoxShape(node?.shape) && ctx.payload.style?.nodeLabels?.[idx]) continue;
       const worldX = graph.positions[idx * 2] ?? 0;
       const worldY = graph.positions[idx * 2 + 1] ?? 0;
       const screen = ctx.worldToScreen(worldX, worldY);

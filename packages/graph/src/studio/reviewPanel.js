@@ -59,7 +59,7 @@ export function reportText(t, report) {
   ];
   const flatChanges = Array.isArray(report.changes) && report.changes.length
     && typeof report.changes[0] === "string" ? report.changes : null;
-  return block("stack", text(t("Patch report", "Rapport de correctif"), "heading"),
+  return block("stack", text(t("Result", "Résultat"), "heading"),
     text(t("Attempted", "Tentatives") + " · " + report.attempted.length
       + " · " + t("Successful", "Réussies") + " · " + report.successful.length
       + " · " + t("Failed", "Échouées") + " · " + report.failed.length
@@ -105,7 +105,7 @@ export function queuePanel(m, ui) {
       value => dispatch({ type: "reviewQuery", value })),
     total === 0 && text(t("No candidates available", "Aucun candidat disponible"), "status"),
     loaded > 0 && !filtered.length && text(t("No matching candidates", "Aucun candidat correspondant"), "status"),
-    entities.length && action(t("Select visible", "Sélectionner les lignes visibles") + " · " + picked.length,
+    entities.length && action(t("Select visible", "Sélectionner les lignes visibles") + " · " + entities.length,
       () => dispatch({ type: "selectAll" }), picked.length === entities.length),
     patch?.available && row(
       disabledAction(t("Accept selection", "Accepter la sélection") + " · " + visibleChecked,

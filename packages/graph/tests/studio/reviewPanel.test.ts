@@ -70,6 +70,18 @@ describe("reviewPanel actions (lot 10)", () => {
     }
   });
 
+  it("counts visible ROWS on select-visible, not the checked subset", async () => {
+    // One row visible, none checked: the label counts the visible row.
+    const { view } = setup({ state: { reviewQuery: "epsilon" } });
+    expect(button(view.snapshot.left, "Sélectionner les lignes visibles · 1")).toBeDefined();
+    expect(button(view.snapshot.left, "Sélectionner les lignes visibles · 0")).toBeUndefined();
+    view.destroy();
+
+    const all = setup();
+    expect(button(all.view.snapshot.left, "Sélectionner les lignes visibles · 3")).toBeDefined();
+    all.view.destroy();
+  });
+
   it("counts only visible checked rows after filtering", async () => {
     const { view, run } = setup({ state: { checked: ["r1", "r2", "r3"], reviewQuery: "alpha" } });
     expect(button(view.snapshot.left, "Accepter la sélection · 2")).toBeDefined();
@@ -169,7 +181,7 @@ describe("reviewPanel actions (lot 10)", () => {
     await click(view.snapshot.left, "Accepter la sélection · 2");
     expect(labels(view.snapshot.left)).toContain("Aucun candidat disponible");
     const right = labels(view.snapshot.right).join(" ");
-    expect(right).toContain("Rapport de correctif");
+    expect(right).toContain("Résultat");
     expect(right).toContain("r1");
     expect(right).toContain("r2");
     view.destroy();

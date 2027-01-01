@@ -1,6 +1,32 @@
 // MIT · Adapted from GraphCanvas.svelte at faea9376c
-import { createGraphRenderer, drawBoxLabels2D } from "../../index.js";
+import { BOX_BASE_HEIGHT_PX, BOX_SHAPE_CODE, createGraphRenderer, drawBoxLabels2D } from "../../index.js";
 import { CANVAS2D_BACKEND, WEBGL2_BACKEND, createBackendRenderer, isToggleShortcut, paintBoxTextOverlay as paintBoxOverlay, toggleBackend } from "../../scene/index.js";
+
+/** Largest on-screen node diameter (CSS px) allowed at the opening fit. */
+export const MAX_FIT_NODE_DIAMETER_PX = 56;
+/** Largest on-screen box height (CSS px) allowed at the opening fit. */
+export const MAX_FIT_BOX_HEIGHT_PX = 48;
+
+/**
+ * Zoom ceiling for the opening fit so glyphs stay bounded on screen
+ * whatever the node count: a tiny graph must not fit-zoom its nodes to
+ * hundreds of pixels. Non-box diameter is 2 × nodeSize × zoom (CSS px);
+ * box height is BOX_BASE_HEIGHT_PX × zoom.
+ */
+export function fitZoomCap(style) {
+  let cap = Infinity;
+  const sizes = style?.nodeSizes;
+  if (sizes?.length) {
+    let maxSize = 0;
+    for (const size of sizes) if (size > maxSize) maxSize = size;
+    if (maxSize > 0) cap = Math.min(cap, MAX_FIT_NODE_DIAMETER_PX / (2 * maxSize));
+  }
+  const shapes = style?.nodeShapes;
+  if (shapes?.length && [...shapes].includes(BOX_SHAPE_CODE)) {
+    cap = Math.min(cap, MAX_FIT_BOX_HEIGHT_PX / BOX_BASE_HEIGHT_PX);
+  }
+  return cap;
+}
 
 export function bindReadPixelRatio(ctx) {
   let backendPending = false;
@@ -198,6 +224,8 @@ export function bindReadPixelRatio(ctx) {
     const padding = Math.min(ctx.FIT_PADDING * ctx.pixelRatio, Math.floor(Math.min(viewportWidth, viewportHeight) / 3));
     ctx.renderer.fitView({ padding, viewportWidth, viewportHeight });
     let target = ctx.renderer.snapshot().camera;
+    const cap = fitZoomCap(ctx.payload?.style);
+    if (Number.isFinite(cap) && target.zoom > cap) target = { ...target, zoom: cap };
     if (ctx.centerOnIds?.length && ctx.payload) {
       const positions = ctx.payload.renderGraph.positions;
       let sx = 0, sy = 0, n = 0;

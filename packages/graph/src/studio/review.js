@@ -27,7 +27,18 @@ function preview(graph, active, picked, profile, metrics) {
     if (rest.id === rightId) return { ...rest, ...focal, fx: 360 + dx, fy: 280 };
     return rest;
   });
-  return { scene: attachReconLayout({ ...linked, nodes }), selectedIds: [leftId, rightId] };
+  const laidOut = attachReconLayout({ ...linked, nodes });
+  // Keep the pair's neighbours in frame: clamp every non-focal node into a
+  // box around the pair centre so no link runs off toward nothing and the
+  // opening fit contains the pair and its neighbours.
+  const centreX = 360, centreY = 280, maxDx = 260, maxDy = 170;
+  const kept = (laidOut.nodes ?? []).map(node => {
+    if (node.id === leftId || node.id === rightId) return node;
+    const x = Math.max(centreX - maxDx, Math.min(centreX + maxDx, node.x ?? centreX));
+    const y = Math.max(centreY - maxDy, Math.min(centreY + maxDy, node.y ?? centreY));
+    return { ...node, x, y, fx: x, fy: y };
+  });
+  return { scene: { ...laidOut, nodes: kept }, selectedIds: [leftId, rightId] };
 }
 
 export function reviewProjection(dataset, graph, index) {

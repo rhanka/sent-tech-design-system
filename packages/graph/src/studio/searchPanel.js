@@ -124,19 +124,22 @@ export function searchPanel(m, ui) {
         action(t("Open in graph", "Voir le graphe"), () => openEntity(best.id)))
     : null;
 
+  // The hero (best) result is shown once, above the ranked list: the list
+  // carries only the remaining results, numbered after it.
+  const rankedResults = best ? results.slice(1) : results;
   const ranked = showResults && !answer.refusal && results.length > 0
     ? (isOffline
-      ? [
-          text(t("Relevant entities", "Entités pertinentes") + " · " + results.length, "heading"),
-          ...results.map((r, i) => block("card",
+      ? (rankedResults.length ? [
+          text(t("Relevant entities", "Entités pertinentes") + " · " + rankedResults.length, "heading"),
+          ...rankedResults.map((r, i) => block("card",
             row(
-              text(String(i + 1), "muted"),
+              text(String(i + (best ? 2 : 1)), "muted"),
               action(r.label || r.id, () => openEntity(r.id), undefined, r.id),
               Number.isFinite(r.score) && text(formatScore(r.score), "muted")),
             metaOf(r) && text(metaOf(r), "muted"),
             bodyOf(r),
             action(t("Open in graph", "Voir le graphe"), () => openEntity(r.id)))),
-        ]
+        ] : [])
       : results.map((r, i) => block("card",
           text((i + 1) + ". " + (r.label || r.id), "heading"),
           bodyOf(r),

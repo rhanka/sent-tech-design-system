@@ -55,18 +55,19 @@ export function inspector(m, ui) {
     chosen > 0 && section(ui, "sel-types", t("Types", "Types") + " · " + selection.types.length, () =>
       selection.types.length
         ? selection.types.map(type => bucket(type, entitiesByType(graph, type), "type"))
-        : [text(t("No type selected.", "Aucun type sélectionné."), "muted")], true),
+        : [text(t("No type selected.", "Aucun type sélectionné."), "muted")], selection.types.length > 0),
     chosen > 0 && section(ui, "sel-communities", t("Communities", "Communautés") + " · " + selection.communities.length, () =>
       selection.communities.length
         ? selection.communities.map(name => bucket(name, entitiesByCommunity(graph, name), "community"))
-        : [text(t("No community selected.", "Aucune communauté sélectionnée."), "muted")], true),
+        : [text(t("No community selected.", "Aucune communauté sélectionnée."), "muted")], selection.communities.length > 0),
     chosen > 0 && section(ui, "sel-entities", t("Entities", "Entités") + " · " + selection.entities.length, () =>
       direct.length
         ? direct.map(e => entityRow(e.id, e.label, true))
-        : [text(t("No entity selected.", "Aucune entité sélectionnée."), "muted")], true),
+        : [text(t("No entity selected.", "Aucune entité sélectionnée."), "muted")], direct.length > 0),
     !entity && text(t("Select an entity to inspect it.", "Sélectionnez une entité pour afficher ses détails."), "muted"),
     entity && block("stack", text(nodeLabel(entity), "heading"),
-      text(entity.id, "muted"),
+      // No raw-id line under the heading: the label is the name, and the id
+      // itself stays available in the properties below.
       text([projected.type, projected.community, projected.status].filter(Boolean).join(" · "), "muted"),
       projected.confidence != null && text(t("Confidence", "Confiance") + " · " + String(projected.confidence), "muted"),
       projected.sourcePath && text(t("Source", "Source") + " · " + projected.sourcePath, "muted"),
@@ -92,7 +93,7 @@ export function inspector(m, ui) {
           ? relations.map(r => row(text(r.relation, "muted"),
               text(r.direction === "out" ? "→" : "←", "muted"),
               action(r.otherLabel, () => dispatch({ type: "open", value: r.otherId }))))
-          : [text(t("No relations.", "Aucune relation."), "muted")], true)));
+          : [text(t("No relations.", "Aucune relation."), "muted")], relations.length > 0)));
 }
 
 function gradeLabel(t, grade) {
