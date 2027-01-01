@@ -1,9 +1,10 @@
+import { contentDiagramDigest, digestProfile } from "@sentropic/diagram-core"
 import { DiagramViewHost } from "@sentropic/diagram-canvas/views/host"
 import { serializeView } from "@sentropic/diagram-canvas/views"
 import { dossierSceneInput } from "@sentropic/diagram-canvas/decision-dossier/scene"
 import { renderSceneSvg } from "../../diagram-canvas/src/presentation/renderSceneSvg.ts"
 import { getProfilePainter } from '@sentropic/diagram-canvas/profile-painters'
-import { connectorPath, parseConnectorPath, sceneLabelOptions, DEFAULT_EDGE_CORNER_RADIUS } from "@sentropic/diagram-canvas/diagramSceneModel"
+import { connectorPath, parseConnectorPath, sceneLabelOptions, shippedSceneRegistry, DEFAULT_EDGE_CORNER_RADIUS } from "@sentropic/diagram-canvas/diagramSceneModel"
 import { ARCHIMATE_CARD } from "../../diagram-canvas/src/layout/archimateGeometry.ts"
 import { FIXED_CARD_HEIGHT } from "../../diagram-canvas/src/layout/measure.ts"
 import { PHONE_MAX_WIDTH } from "../../diagram-canvas/src/layout/types.ts"
@@ -72,6 +73,32 @@ export function drawingFrame(drawing, prefix, locale, { collapsed, selected, spa
   return best.frame
 }
 
+// The page owns these profiles. Once nothing can change them, the engine digests them only once.
+const freeze = value => {
+  if (typeof value !== "object" || value === null || Object.isFrozen(value)) return
+  Object.freeze(value)
+  Object.values(value).forEach(freeze)
+}
+const profiles = shippedSceneRegistry.list().map(id => shippedSceneRegistry.get(id))
+profiles.forEach(freeze)
+
+/**
+ * While the page rests, digest the profiles one at a time and lay out one drawing
+ * as it stands. The first fold then finds its checks done and its code compiled.
+ */
+export function prepareFolds(layOut) {
+  const rest = window.requestIdleCallback ?? (run => setTimeout(run, 50))
+  const waiting = [...profiles]
+  const next = () => {
+    const profile = waiting.pop()
+    if (!profile) return layOut()
+    contentDiagramDigest(profile)
+    digestProfile(profile)
+    rest(next)
+  }
+  rest(next)
+}
+
 // Right-angle bends and arrowheads sized for the thin dashed links of page.css.
 const THIN_LINKS = { edgeCornerRadius: 0, linkStrokeWidth: 2.2 }
 
@@ -94,7 +121,7 @@ function nativeFrame(drawing, prefix, locale, collapsed, spacing) {
   const components = new Map()
   const { svg, scene, result } = renderSceneSvg({
     ...input, ...sceneLabelOptions(input.document.profileRefs, undefined, locale),
-    presentation, collapsed: folds, onRouteLabels: true, straightLinks: true, framedLabels: true, packOrientation: "rows",
+    presentation, collapsed: folds, straightLinks: true, framedLabels: true, packOrientation: "rows",
     metrics: { ...input.metrics, ...(spacing && spacingMetrics(spacing, archimate)), ...(thinLinks(drawing) && { ...THIN_LINKS, ...(drawing.portrait && { linkStrokeWidth: 3.5 }) }) },
     ...(autoPortrait && { targetWidth: 390, compactPortrait: true, phoneKeepsWideCards: true }),
   }, { title: drawing.title, onComponentLayout: (node, layout) => components.set(node.occurrence, layout.box) })
