@@ -1,5 +1,10 @@
+<script lang="ts">
+// Scroll-once key shared by every recursive Widget instance of a studio
+// tree (like the Svelte Widgets component instance).
+let scrolledCiteKey: string | null = null;
+</script>
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, ref } from "vue";
+import { onMounted, onUpdated, onBeforeUnmount, ref } from "vue";
 import { renderInlineMarkdown, type StudioProps, type StudioView } from "@sentropic/graph/studio";
 import { attachPart } from "@sentropic/graph/studio/canvas";
 import { shapeSvgPath } from "@sentropic/graph";
@@ -12,7 +17,25 @@ import Search from "../Search.vue";
 defineOptions({ inheritAttrs: false });
 const props = defineProps<{ w: any; view: StudioView; host: StudioProps }>();
 const target = ref<HTMLElement>();
+const citeEl = ref<HTMLElement>();
 let dispose: (() => void) | undefined;
+// Scroll the passage opened in the source viewer into view, once per
+// citeKey (owner-scoped id); closing the viewer forgets the key so
+// reopening the same passage scrolls again.
+function maybeScroll() {
+  const w = props.w;
+  const el = citeEl.value;
+  if (!w?.current || !el?.isConnected || typeof el.scrollIntoView !== "function") {
+    if (!props.view.snapshot.model.state.source) scrolledCiteKey = null;
+    return;
+  }
+  const key = w.citeKey ?? `${w.owner ?? ""}#${w.citeId ?? ""}`;
+  if (scrolledCiteKey === key) return;
+  scrolledCiteKey = key;
+  const raf = typeof requestAnimationFrame === "function"
+    ? requestAnimationFrame : (fn: () => void) => setTimeout(fn, 0);
+  raf(() => { if (el.isConnected) el.scrollIntoView({ block: "nearest" }); });
+}
 // Type glyph paint: hollow/box swatches are outline-only (no fill);
 // a bold border doubles the outline stroke width.
 function glyph(w: any) {
@@ -32,8 +55,12 @@ function onCommitChange(event: Event) {
   if (w?.commit) w.commit(Number((event.target as HTMLInputElement).value));
 }
 onMounted(() => {
-  if (target.value) dispose = attachPart(target.value, props.w.kind, props.view, props.host);
+  if (target.value && ["canvas", "source", "citations"].includes(props.w.kind)) {
+    dispose = attachPart(target.value, props.w.kind, props.view, props.host);
+  }
+  maybeScroll();
 });
+onUpdated(() => maybeScroll());
 onBeforeUnmount(() => dispose?.());
 </script>
 
@@ -80,12 +107,23 @@ onBeforeUnmount(() => dispose?.());
       :aria-label="view.snapshot.graphLabel" />
     <div v-else-if="w.kind === 'source' || (w.kind === 'citations' && host.renderCitations)"
       ref="target" :class="'st-studio__' + w.kind" role="region" aria-label="Citations" />
+    <dl v-else-if="w.kind === 'properties'" class="st-studio__properties">
+      <div v-for="(row,i) in w.rows" :key="i"><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></div>
+    </dl>
     <h3 v-else-if="w.kind === 'heading'" class="st-studio__heading">{{ w.label }}</h3>
     <div v-else-if="w.kind === 'markdown'" class="st-studio__markdown" v-html="renderInlineMarkdown(w.label)" />
-    <div v-else :class="'st-studio__' + w.kind" :role="w.kind === 'status' ? 'status' : undefined"
+    <div v-else ref="citeEl" :class="'st-studio__' + w.kind" :role="w.kind === 'status' ? 'status' : undefined"
+      :data-cite-key="w.citeKey" :data-cite-current="w.current ? 'true' : undefined"
+      :aria-current="w.current ? 'true' : undefined"
       :style="{ paddingInlineStart: w.indent ? w.indent + 'rem' : undefined }">
       {{ w.label ?? "" }}
       <Widget v-for="(child,i) in w.children" :key="child.kind + (child.owner ?? i)" :w="child" :view="view" :host="host" />
     </div>
   </template>
 </template>
+
+<style scoped>
+.st-studio__properties dd {
+  white-space: pre-line;
+}
+</style>
