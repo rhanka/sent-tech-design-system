@@ -111,7 +111,7 @@
     "@sentropic/bpmn-canvas": "0.3.0",
     "@sentropic/dataviz-core": "0.5.1",
     "@sentropic/design-system-citation-core": "0.2.0",
-    "@sentropic/design-system-review-core": "0.2.1",
+    "@sentropic/design-system-review-core": "0.4.0",
     "@sentropic/design-system-svelte": "0.78.0",
     "@sentropic/diagram-canvas": "0.40.0",
     "@sentropic/focus": "0.6.0",

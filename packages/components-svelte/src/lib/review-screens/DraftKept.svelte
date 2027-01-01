@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { Button } from '@sentropic/design-system-svelte';
-  import { translate } from '../locale.ts';
+  import Button from '../Button.svelte';
+  import { useLocale } from './locale.js';
 
   let { draftKey, open, disabled = false }: { draftKey: string; open: () => void; disabled?: boolean } = $props();
+  const { translate } = useLocale();
 </script>
 
 <div class="kept">

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Comment screens of Pages in Svelte
+
+- `@sentropic/design-system-svelte` exports the comment screens of Pages: `ReviewCapture` (selection tools, overlay and draft dialog) and `ReviewPanel` (list, threads and replies), with `createDraftStore`, `approveCommentContext`, `hiddenCharactersMessage` and their types. Their stylesheet is also available as `@sentropic/design-system-svelte/review-screens.css`. The layout, labels and button order are those of Pages.
+- The host passes `locale`, `createRetryKey` and `hasHiddenCharacters` to `ReviewCapture`.
+- The panel can show up to three tabs: Questions, References and Comments. The host supplies the content of the first two with the `questions` and `references` snippets of `ReviewCapture`. With comments only, there is no tab bar.
+- Svelte and Elements pin `@sentropic/design-system-review-core` `0.4.0`, whose `./selection` entry supplies the selection engine. Review Core 0.4.0 must be published before them.
+
 ## Unreleased — review-core 0.4.0 (selection engine)
 
 - `@sentropic/design-system-review-core` (`0.3.0` → `0.4.0`) adds the `./selection` subpath export carrying the Pages portable selection engine with zero runtime dependencies and no `@sentropic/design-system-svelte` cycle:

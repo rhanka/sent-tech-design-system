@@ -1,21 +1,24 @@
 <script lang="ts">
   import { getContext, tick, untrack } from 'svelte';
-  import { Button, CommentComposer, IconButton, resolveReviewLabels, type ThreadPanelProps } from '@sentropic/design-system-svelte';
+  import Button from '../Button.svelte';
+  import CommentComposer from '../CommentComposer.svelte';
+  import IconButton from '../IconButton.svelte';
+  import { resolveReviewLabels } from '../review-labels.js';
+  import type { ThreadPanelProps } from '../ThreadPanel.svelte';
   import { canEditOrDeleteComment, type ReviewThread } from '@sentropic/design-system-review-core';
-  import { ArrowLeft, CheckCheck, CircleAlert, Pencil, Trash, Undo2, X } from '@lucide/svelte';
-  import type { ReviewAnchor } from '../../../../core/src/review/anchor.ts';
-  import { locale, translate } from '../locale.ts';
-  import { CommentsRequestError } from '../reader-comments.ts';
-  import { describeItem, limitedLabel } from './labels.ts';
-  import { cycle } from './focus.ts';
+  import { ArrowLeft, CheckCheck, CircleAlert, Pencil, Trash, Undo2, X } from '../lucide/index.js';
+  import { useLocale } from './locale.js';
+  import { describeItem, limitedLabel, type ReviewAnchor } from '@sentropic/design-system-review-core/selection';
+  import { cycle } from './focus.js';
   import Byline from './Byline.svelte';
-  import DialogActions from '../DialogActions.svelte';
+  import DialogActions from './DialogActions.svelte';
   import Thumbnail from './Thumbnail.svelte';
   import Origin from './Origin.svelte';
   import {
     approveCommentContext, commentAgentLabel, commentApprovalLabels, commentOriginContext, type ApproveComment, type CommentOriginView,
-  } from '../comment-labels.ts';
+  } from './comment-labels.js';
 
+  const { locale, translate } = useLocale();
   const commentOrigin = getContext<CommentOriginView | undefined>(commentOriginContext);
   const approvalAction = getContext<(() => ApproveComment | undefined) | undefined>(approveCommentContext);
   const approvalId = $props.id();
@@ -29,6 +32,7 @@
     getDraftBody: (key: string) => string;
     setDraft: (key: string, text: string) => void;
     clearDraft: (key: string) => void;
+    hasHiddenCharacters: (cause: unknown) => boolean;
   } | undefined>('pages-panel');
   const draftKey = $derived(review?.threadDraftKey(thread.threadId) ?? '');
   const saved = $derived(lookup(thread.threadId));
@@ -59,7 +63,7 @@
       if (outcome === 'approved') notice = commentApprovalLabels($locale, createdAt).approved;
       else approvalAlert = { id, outcome };
     } catch (cause) {
-      approvalAlert = { id, outcome: cause instanceof CommentsRequestError && cause.code === 'hidden_characters'
+      approvalAlert = { id, outcome: review?.hasHiddenCharacters(cause)
         ? 'hiddenCharacters' : 'failed' };
       return;
     } finally {
@@ -206,7 +210,7 @@
           }}>
             <div class="confirm-title"><Trash size={16} aria-hidden="true" /><span>{title}</span></div>
             <div class="controls">
-              <DialogActions size="sm" danger {busy} onaccept={() => remove(message.id)} ondismiss={cancel} />
+              <DialogActions danger {busy} onaccept={() => remove(message.id)} ondismiss={cancel} />
             </div>
           </div>
         {:else if mine && !closed && !editing && !deleting && approvalDismissed !== message.id && approvalAction?.() &&
@@ -220,7 +224,7 @@
               <span id={helpId} role="alert"><CircleAlert size={14} aria-hidden="true"/><span>{copy[alert]}</span></span>
             {/if}
             <div class="controls">
-              <DialogActions size="sm" {busy} acceptLabel={copy.name} acceptBusy={approving === message.id}
+              <DialogActions {busy} acceptLabel={copy.name} acceptBusy={approving === message.id}
                 acceptDescribedBy={alert ? helpId : undefined}
                 onaccept={event => approve(message.id, revision, message.body, message.createdAt, event.currentTarget)}
                 ondismiss={() => { approvalDismissed = message.id; }} />

@@ -1,6 +1,4 @@
-import type { CommentApproval, CommentOrigin } from '../../../core/src/review/origin.ts';
-import type { ReaderRow } from './reader-comments.ts';
-import type { ReaderFollowState } from './reader-follow.ts';
+import type { CommentApproval, CommentOrigin, ReaderFollowState, ReaderRow } from './types.js';
 
 export const commentOriginContext = Symbol('comment-origin');
 export type CommentOriginView = (id: string) => ReaderRow | undefined;

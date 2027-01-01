@@ -1,25 +1,12 @@
-<script lang="ts">
-  import { tick, setContext, type Snippet } from 'svelte';
-  import { decodeAnchor, encodeAnchor, groupCommentsIntoThreads, tryEncodeAnchor, type CollaborationActor } from '@sentropic/design-system-review-core';
-  import type { CommentLayerFrameSource } from '@sentropic/design-system-svelte';
-  import type { ElementRef, ReviewAnchor } from '../../../../core/src/review/anchor.ts';
-  import { resolveItem } from './blocks.js';
-  import { createRetryKey, type ReaderRow, type ReaderPost } from '../reader-comments.ts';
-  import { locale, translate } from '../locale.ts';
-  import type { ReaderFollowState } from '../reader-follow.ts';
-  import { commentOriginContext, type CommentOriginView } from '../comment-labels.ts';
-  import { selectionPort, type Box, type Item, type Pick, type SelectionPort, type Tool } from './port.ts';
-  import { geometrySource, locate, refreshedNear, tableIndex } from './geometry.ts';
-  import { describe, hoverLabel } from './labels.ts';
-  import Toolbar from './Toolbar.svelte';
-  import Overlay from './Overlay.svelte';
-  import Draft from './Draft.svelte';
-  import { submitTouch } from './submit-touch.ts';
-  import { pageDraftKey, placeDraftKey, threadDraftKey, type DraftStore, type OrphanDraft, type ParkedDraft } from './drafts.ts';
+<script lang="ts" module>
+  import type { Snippet } from 'svelte';
+  import type { CollaborationActor } from '@sentropic/design-system-review-core';
+  import type { CommentLayerFrameSource } from '../comment-frame-source.js';
+  import type { DraftStore, OrphanDraft, ParkedDraft } from './drafts.js';
+  import type { ReaderFollowState, ReaderPost, ReaderRow, ReviewScreenLocale } from './types.js';
 
-  // `drafts`, `parked`, `orphans` and `focusKey` belong to the Reader: this
-  // component is unmounted by every republication, the Reader is not.
-  let { frame, origin, source, comments, author, canWrite, pageOnly, onReady, pageId, post, children, panelOpen, drafts, keptDraftVersion, retries, parked = $bindable(), orphans = $bindable([] as OrphanDraft[]), focusKey = $bindable(), writing, activeId = $bindable(), closePanel, rememberPin, startLegacyCapture, follow, setFollowStopped }: {
+  export type ReviewCaptureProps = {
+    locale: ReviewScreenLocale;
     onReady: () => void;
     pageOnly: boolean;
     rememberPin: (pin: HTMLElement) => void;
@@ -27,12 +14,40 @@
     comments: ReaderRow[]; author: CollaborationActor; canWrite: boolean;
     pageId: string; post: (payload: ReaderPost) => Promise<void>; panelOpen: boolean;
     drafts: DraftStore; keptDraftVersion: number; retries: Map<string, object>; parked?: ParkedDraft; orphans?: OrphanDraft[]; focusKey?: string; writing: number;
+    /** The key of `retries` for a draft key. The host writes that map when it posts. */
+    createRetryKey: (draftKey: string) => string;
+    /** Whether a refused approval means that the text contains invisible characters. */
+    hasHiddenCharacters: (cause: unknown) => boolean;
     activeId: string | null;
     follow: ReaderFollowState | null;
     setFollowStopped: (stopped: boolean) => Promise<void>;
     closePanel: () => void; startLegacyCapture: () => void;
+    /** Content of the Questions tab of the panel. Without it there is no such tab. */
+    questions?: Snippet;
+    /** Content of the References tab of the panel. Without it there is no such tab. */
+    references?: Snippet;
     children: Snippet<[CommentLayerFrameSource | null, Snippet]>;
-  } = $props();
+  };
+</script>
+
+<script lang="ts">
+  import './review.css';
+  import { tick, setContext } from 'svelte';
+  import { decodeAnchor, encodeAnchor, groupCommentsIntoThreads, tryEncodeAnchor } from '@sentropic/design-system-review-core';
+  import { describe, geometrySource, hoverLabel, locate, refreshedNear, resolveItem, selectionPort, tableIndex,
+    type Box, type ElementRef, type Item, type Pick, type ReviewAnchor, type SelectionPort, type Tool } from '@sentropic/design-system-review-core/selection';
+  import { provideLocale } from './locale.js';
+  import { commentOriginContext, type CommentOriginView } from './comment-labels.js';
+  import Toolbar from './Toolbar.svelte';
+  import Overlay from './Overlay.svelte';
+  import Draft from './Draft.svelte';
+  import { submitTouch } from './submit-touch.js';
+  import { pageDraftKey, placeDraftKey, threadDraftKey } from './drafts.js';
+
+  // `drafts`, `parked`, `orphans` and `focusKey` belong to the host: this
+  // component is unmounted by every republication, the host is not.
+  let { locale: language, frame, origin, source, comments, author, canWrite, pageOnly, onReady, pageId, post, children, panelOpen, drafts, keptDraftVersion, retries, createRetryKey, hasHiddenCharacters, parked = $bindable(), orphans = $bindable([] as OrphanDraft[]), focusKey = $bindable(), writing, activeId = $bindable(), closePanel, rememberPin, startLegacyCapture, follow, setFollowStopped, questions, references }: ReviewCaptureProps = $props();
+  const { locale, translate } = provideLocale(() => language);
   let port = $state.raw<SelectionPort>();
   let tool = $state<Tool>();
   let pick = $state.raw<Pick>();
@@ -135,6 +150,9 @@
     get follow() { return follow; },
     setFollowStopped: (stopped: boolean) => setFollowStopped(stopped),
     get canWrite() { return canWrite; },
+    get questions() { return questions; },
+    get references() { return references; },
+    hasHiddenCharacters: (cause: unknown) => hasHiddenCharacters(cause),
     submitPage: async (body: string) => {
       if (!canWrite || !source) throw new Error('Disconnected');
       // The element codec resolves :scope without an aid to the publication root.

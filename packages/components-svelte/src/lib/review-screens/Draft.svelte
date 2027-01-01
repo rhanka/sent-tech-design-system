@@ -1,15 +1,15 @@
 <script lang="ts">
-  import { Button, CommentComposer, IconButton, REVIEW_LABELS_FR } from '@sentropic/design-system-svelte';
+  import Button from '../Button.svelte';
+  import CommentComposer from '../CommentComposer.svelte';
+  import IconButton from '../IconButton.svelte';
+  import { REVIEW_LABELS_FR } from '../review-labels.js';
   import { onMount, tick, untrack } from 'svelte';
   import type { CollaborationActor } from '@sentropic/design-system-review-core';
-  import { X } from '@lucide/svelte';
-  import { locale, translate } from '../locale.ts';
-  import { encodePin, validAnchor, type ElementRef, type ReviewAnchor } from '../../../../core/src/review/anchor.ts';
-  import type { Item, Pick } from './port.ts';
-  import { locate } from './geometry.ts';
-  import { describe, describeItem, roleLabel } from './labels.ts';
-  import { toggleElement } from './shapes.js';
-  import { cycle } from './focus.ts';
+  import { X } from '../lucide/index.js';
+  import { useLocale } from './locale.js';
+  import { describe, describeItem, encodePin, locate, roleLabel, toggleElement, validAnchor,
+    type ElementRef, type Item, type Pick } from '@sentropic/design-system-review-core/selection';
+  import { cycle } from './focus.js';
   import Thumbnail from './Thumbnail.svelte';
   import DraftKept from './DraftKept.svelte';
 
@@ -20,6 +20,7 @@
     draftKey?: string; initialBody?: string; onDraftChange?: (body: string) => void; kept?: boolean;
     resumeDraft: (key: string) => void;
   } = $props();
+  const { locale, translate } = useLocale();
   const title = $derived($translate('Nouveau commentaire','New comment'));
   const cancel = $derived($translate('Annuler','Cancel'));
   const anchor = $derived(pick.anchor);

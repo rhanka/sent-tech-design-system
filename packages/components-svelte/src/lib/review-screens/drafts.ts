@@ -1,5 +1,4 @@
-import type { ElementRef, ReviewAnchor } from '../../../../core/src/review/anchor.ts';
-import type { Box } from './port.ts';
+import type { Box, ElementRef, ReviewAnchor } from '@sentropic/design-system-review-core/selection';
 
 export type DraftAnchor = Pick<ReviewAnchor, 'kind' | 'container' | 'elements' | 'quote'>;
 
@@ -32,7 +31,6 @@ export interface DraftStore {
   clearAll(): void;
   has(key: string): boolean;
   hasText(): boolean;
-  hasText(): boolean;
   markKept(): void;
   isKept(key: string): boolean;
   resume(key: string): boolean;
@@ -48,7 +46,6 @@ export function createDraftStore(): DraftStore {
     clear,
     clearAll: () => { drafts.clear(); kept.clear(); },
     has: (key) => drafts.has(key),
-    hasText: () => drafts.size > 0,
     hasText: () => [...drafts.values()].some((text) => text.trim() !== ''),
     markKept: () => { for (const key of drafts.keys()) kept.add(key); },
     isKept: (key) => kept.has(key),

@@ -1,14 +1,12 @@
 <script lang="ts">
-  import type { ReviewAnchor } from '../../../../core/src/review/anchor.ts';
-  import { translate } from '../locale.ts';
-  import type { Item, Pick } from './port.ts';
-  import { locate } from './geometry.ts';
-  import { hoverLabel } from './labels.ts';
+  import { useLocale } from './locale.js';
+  import { hoverLabel, locate, type Item, type Pick, type ReviewAnchor } from '@sentropic/design-system-review-core/selection';
 
   let { items, hover, pick, active, widen }: {
     widen: () => void;
     items: Item[]; hover?: Item; pick?: Pick; active?: ReviewAnchor;
   } = $props();
+  const { translate } = useLocale();
   const selected = $derived(pick?.anchor ?? active);
   const where = $derived(selected && locate(items,selected));
   const outline = $derived(hover?.box ?? (!where?.points && where?.box));

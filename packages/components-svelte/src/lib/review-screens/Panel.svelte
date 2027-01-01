@@ -1,17 +1,25 @@
 <script lang="ts">
-  import { getContext, tick, untrack } from 'svelte';
-  import { Button, CommentComposer, IconButton, Menu, MenuPopover, Tabs, Tooltip, type ThreadPanelProps } from '@sentropic/design-system-svelte';
+  import { getContext, tick, untrack, type Snippet } from 'svelte';
+  import Button from '../Button.svelte';
+  import CommentComposer from '../CommentComposer.svelte';
+  import IconButton from '../IconButton.svelte';
+  import Menu from '../Menu.svelte';
+  import MenuPopover from '../MenuPopover.svelte';
+  import Tabs from '../Tabs.svelte';
+  import Tooltip from '../Tooltip.svelte';
+  import type { ThreadPanelProps } from '../ThreadPanel.svelte';
   import type { ReviewThread } from '@sentropic/design-system-review-core';
-  import { Bot, CircleDashed, Clock, MessageSquare, Pause, Play, X } from '@lucide/svelte';
-  import { locale, translate } from '../locale.ts';
+  import { Bot, CircleDashed, Clock, MessageSquare, Pause, Play, X } from '../lucide/index.js';
+  import { useLocale } from './locale.js';
   import Byline from './Byline.svelte';
   import DraftKept from './DraftKept.svelte';
   import Origin from './Origin.svelte';
-  import { commentAgentLabel, commentOriginContext, followActionFailed, followView, type CommentOriginView, type FollowActionKind } from '../comment-labels.ts';
-  import type { ReaderFollowState } from '../reader-follow.ts';
+  import { commentAgentLabel, commentOriginContext, followActionFailed, followView, type CommentOriginView, type FollowActionKind } from './comment-labels.js';
+  import type { ReaderFollowState } from './types.js';
   import ReviewThreadView from './ThreadDetail.svelte';
 
   let props: ThreadPanelProps = $props();
+  const { locale, translate } = useLocale();
   const commentOrigin = getContext<CommentOriginView | undefined>(commentOriginContext);
   const review = getContext<{
     pageLabel: string;
@@ -37,7 +45,35 @@
     setFollowStopped?: (stopped: boolean) => Promise<void>;
     focusKey?: string;
     clearFocus: () => void;
+    questions?: Snippet;
+    references?: Snippet;
   }>('pages-panel');
+  // One pane, one to three tabs: a tab exists only when the host gives its content.
+  const panes = $derived([
+    ...(review.questions ? [{ value:'questions', content:'', label:$translate('Questions','Questions') }] : []),
+    ...(review.references ? [{ value:'references', content:'', label:$translate('Références','References') }] : []),
+    { value:'comments', content:'', label:$translate('Commentaires','Comments') },
+  ]);
+  const tabbed = $derived(panes.length > 1);
+  let chosen = $state('comments');
+  const pane = $derived(panes.find(entry => entry.value === chosen) ?? panes[panes.length - 1]);
+  const onComments = $derived(pane.value === 'comments');
+  let commentsPane = $state<HTMLElement>();
+  $effect(() => {
+    // A thread opened from its pin, or a draft to return to, is in the comments.
+    if (props.activeThreadId || review.focusKey) chosen = 'comments';
+  });
+  function paneKeydown(event: KeyboardEvent & { currentTarget: HTMLElement }) {
+    const stops = [...event.currentTarget.querySelectorAll<HTMLElement>('[role=tab]')];
+    const at = stops.indexOf(event.target as HTMLElement);
+    const to = event.key === 'ArrowLeft' ? at - 1 : event.key === 'ArrowRight' ? at + 1 :
+      event.key === 'Home' ? 0 : event.key === 'End' ? stops.length - 1 : undefined;
+    if (at < 0 || to === undefined) return;
+    event.preventDefault();
+    const next = stops[(to + stops.length) % stops.length];
+    next.click();
+    next.focus({ preventScroll:true });
+  }
   let closed = $state(false);
   let pageDraft = $state<string | undefined>(untrack(() => {
     const stored = review.getDraftBody(review.pageDraftKey);
@@ -133,6 +169,7 @@
   $effect(() => {
     if (!props.open || active || !review.canWrite) return;
     return review.registerPage(async () => {
+      chosen = 'comments';
       closed = false;
       pageDraft ??= '';
       await tick();
@@ -149,7 +186,7 @@
   function escape(event: KeyboardEvent) {
     if (review.writing || !panel?.contains(event.target as Node) || event.key !== 'Escape' || event.defaultPrevented) return;
     event.preventDefault();
-    if (active) select();
+    if (active && onComments) select();
     else props.onClose?.();
   }
   $effect(() => {
@@ -160,7 +197,7 @@
     if (!props.open) return;
     void tick().then(() => {
       if (document.activeElement?.closest?.('input, textarea, select, [contenteditable], [role=dialog]')) return;
-      panel?.querySelector<HTMLElement>(id ? '.bar button' : '[aria-selected=true]')?.focus({ preventScroll:true });
+      (onComments ? commentsPane : panel)?.querySelector<HTMLElement>(id && onComments ? '.bar button' : '[aria-selected=true]')?.focus({ preventScroll:true });
     });
     return () => review.hover();
   });
@@ -170,7 +207,7 @@
 {#if props.open}
   <aside bind:this={panel} class="st-review-panel" aria-label={props.labels?.panelTitle} tabindex="-1">
     <header>
-      <h2>{active ? $translate('Fil nº ','Thread ')+review.number(active.threadId) : props.labels?.panelTitle}</h2>
+      <h2>{!onComments ? pane.label : active ? $translate('Fil nº ','Thread ')+review.number(active.threadId) : props.labels?.panelTitle}</h2>
       <div class="head-actions">
         {#if follow}
           {@const FollowIcon = followIcons[follow.icon]}
@@ -198,6 +235,20 @@
     {#if followError}
       <p class="follow-note" role="alert">{followActionFailed[$locale]}</p>
     {/if}
+    {#if tabbed}
+      <div class="panes">
+        <Tabs label={props.labels?.panelTitle} items={panes} controlled activeValue={pane.value}
+          onchange={value => { chosen = value; }} onkeydown={paneKeydown}/>
+      </div>
+      {#if review.questions}
+        <div class="scroll" role="tabpanel" aria-label={$translate('Questions','Questions')} hidden={pane.value !== 'questions'}>{@render review.questions()}</div>
+      {/if}
+      {#if review.references}
+        <div class="scroll" role="tabpanel" aria-label={$translate('Références','References')} hidden={pane.value !== 'references'}>{@render review.references()}</div>
+      {/if}
+    {/if}
+    <div bind:this={commentsPane} class="comments" class:tabbed role={tabbed ? 'tabpanel' : undefined}
+      aria-label={tabbed ? $translate('Commentaires','Comments') : undefined} hidden={!onComments}>
     {#if review.canWrite && keptKey}
       {@const key = keptKey}
       <DraftKept draftKey={key} open={() => openKeptDraft(key)} disabled={review.writing}/>
@@ -261,6 +312,7 @@
         </div>
       {/if}
     {/if}
+    </div>
   </aside>
 {/if}
 
@@ -274,11 +326,19 @@
   :global(.follow-tip-hidden .st-tooltip__content) {visibility:hidden}
   .follow-note {padding:0 14px 8px; color:var(--muted); text-align:center; overflow-wrap:anywhere}
   button.summary {font-family:inherit}
+  /* Without a tab bar, the comments lay out as direct children of the panel. */
+  .comments {display:contents}
+  .comments.tabbed {display:flex; flex-direction:column; flex:1; min-height:0}
+  .comments[hidden] {display:none}
+  .panes {padding-inline:10px;
+    --st-component-tabs-tabPaddingBlock:10px; --st-component-tabs-tabPaddingInline:5px; --st-spacing-4:0px}
+  /* The panels below stay in the page, so the bar's own panel is unused. */
+  .panes :global(.st-tabs__panel) {display:none}
   .tabs {display:flex; align-items:center; justify-content:space-between; padding-inline:10px;
     --st-component-tabs-tabPaddingBlock:10px; --st-component-tabs-tabPaddingInline:5px; --st-spacing-4:0px}
   .scroll {flex:1; min-height:0; overflow:auto; overscroll-behavior:contain}
   @media(max-width:47.999rem){
-    aside > .review-entry :global(textarea.st-review-composer__textarea) {min-height:44px}
+    .comments > .review-entry :global(textarea.st-review-composer__textarea) {min-height:44px}
   }
   button.summary {background:none; display:flex; width:100%; text-align:left; gap:10px; font-size:12px; line-height:1.5;
     color:inherit; border:0; padding:14px; align-items:flex-start; border-bottom:1px solid var(--line); cursor:pointer}

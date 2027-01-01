@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { submitTouch } from '../shell/svelte/src/selection/submit-touch.ts';
+import { onTestFinished, test } from 'vitest';
+import { submitTouch } from './submit-touch.js';
 
 // closest() really matches the selector (tag, classes, :enabled,
 // descendant combinators), so a selector matching nothing here fails.
@@ -52,10 +52,10 @@ function composer(wrapperClass: string, withSendWrapper = true) {
   return { root, button, icon: new FakeElement('svg', [], button) };
 }
 
-test('a completed tap can submit without a compatibility click, exactly once', t => {
+test('a completed tap can submit without a compatibility click, exactly once', () => {
   const original = Object.getOwnPropertyDescriptor(globalThis, 'Element');
   Object.defineProperty(globalThis, 'Element', { value: FakeElement, configurable: true });
-  t.after(() => {
+  onTestFinished(() => {
     if (original) Object.defineProperty(globalThis, 'Element', original);
     else Reflect.deleteProperty(globalThis, 'Element');
   });

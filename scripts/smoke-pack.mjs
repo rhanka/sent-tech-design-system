@@ -245,6 +245,9 @@ const packages = [
       "dist/rich-text-editor/rich-text-editor.css",
       ...["CommentLayer", "ThreadPanel", "CommentPin", "CommentComposer", "CommentThread", "CommentAuthorship", "ReviewModeToggle", "OrphanList"]
         .flatMap((name) => [`dist/${name}.svelte`, `dist/${name}.svelte.d.ts`]),
+      ...["ReviewCapture", "Panel"]
+        .flatMap((name) => [`dist/review-screens/${name}.svelte`, `dist/review-screens/${name}.svelte.d.ts`]),
+      "dist/review-screens/review.css",
     ],
     absentFiles: [
       "dist/rich-text-editor.js",

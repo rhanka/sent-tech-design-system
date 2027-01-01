@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { Avatar } from '@sentropic/design-system-svelte';
+  import Avatar from '../Avatar.svelte';
   import type { ReviewComment } from '@sentropic/design-system-review-core';
-  import { locale, translate } from '../locale.ts';
+  import { useLocale } from './locale.js';
 
   let { message, mine, hideEdited = false, agentLabel }: {
     message: ReviewComment; mine: boolean; hideEdited?: boolean; agentLabel?: string;
   } = $props();
+  const { locale, translate } = useLocale();
   const name = $derived(message.authorship.author.displayLabel);
   const date = $derived(new Date(message.createdAt));
   const today = $derived(date.toDateString() === new Date().toDateString());

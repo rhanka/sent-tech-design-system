@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { createDraftStore, pageDraftKey, placeDraftKey, threadDraftKey } from '../shell/svelte/src/selection/drafts.ts';
-import type { ReviewAnchor } from '../core/src/review/anchor.ts';
+import { test } from 'vitest';
+import { createDraftStore, pageDraftKey, placeDraftKey, threadDraftKey } from './drafts.js';
+import type { ReviewAnchor } from '@sentropic/design-system-review-core/selection';
 
 const block = (path: string, version = 'release-1'): ReviewAnchor => ({
   kind: 'block',

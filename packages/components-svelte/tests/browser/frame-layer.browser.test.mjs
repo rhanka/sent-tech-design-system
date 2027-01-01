@@ -2,7 +2,7 @@
  * Two-origin browser witness for the Pages pinned-comments bridge PR 2.
  *
  * The parent page runs the installed `@sentropic/design-system-svelte@0.78.0`
- * archive (with its exact `@sentropic/design-system-review-core@0.2.1` pin)
+ * archive (with its exact `@sentropic/design-system-review-core@0.4.0` pin)
  * under a strict parent CSP (`script-src 'self'; style-src 'self'`, no
  * `unsafe-inline`): the `CommentLayer` virtual frame source drives pins from
  * child viewport geometry through SVG geometry attributes and external
@@ -56,7 +56,7 @@ function needDist() {
     }
   }
   // Check that the checkout archives will include their main entry points.
-  for (const workspace of ["graph", "diagram-core", "diagram-canvas", "themes", "tokens"]) {
+  for (const workspace of ["review-core", "graph", "diagram-core", "diagram-canvas", "themes", "tokens"]) {
     try {
       readFileSync(path.join(REPO_ROOT, "packages", workspace, "dist", "index.js"));
     } catch {
@@ -185,10 +185,10 @@ async function main() {
       cwd: REPO_ROOT,
       encoding: "utf8",
     });
-  // Review-core is deliberately not packed: the workspace is 0.3.0, but
-  // Svelte pins exactly 0.2.1, which is published, so it comes from npm.
-  // Canvas needs the checkout's Diagram Core, which has yet to be published.
+  // Svelte pins the workspace's review-core and Canvas needs the checkout's
+  // Diagram Core. Both may have yet to be published, so they are packed too.
   // Rich-text 0.1.1 resolves from npm.
+  pack("packages/review-core");
   pack("packages/graph");
   pack("packages/diagram-core");
   pack("packages/diagram-canvas");
@@ -196,24 +196,25 @@ async function main() {
   pack("packages/tokens");
   pack("packages/components-svelte");
   const svelteTgz = readdirSync(work).find((name) => name.startsWith("sentropic-design-system-svelte-"));
+  const coreTgz = readdirSync(work).find((name) => name.startsWith("sentropic-design-system-review-core-"));
   const graphTgz = readdirSync(work).find((name) => name.startsWith("sentropic-graph-"));
   const diagramCoreTgz = readdirSync(work).find((name) => name.startsWith("sentropic-diagram-core-"));
   const canvasTgz = readdirSync(work).find((name) => name.startsWith("sentropic-diagram-canvas-"));
   const themesTgz = readdirSync(work).find((name) => name.startsWith("sentropic-design-system-themes-"));
   const tokensTgz = readdirSync(work).find((name) => name.startsWith("sentropic-design-system-tokens-"));
-  if (!svelteTgz || !graphTgz || !diagramCoreTgz || !canvasTgz || !themesTgz || !tokensTgz) {
+  if (!svelteTgz || !coreTgz || !graphTgz || !diagramCoreTgz || !canvasTgz || !themesTgz || !tokensTgz) {
     fail("pack", "workspace tarballs missing");
     process.exitCode = 1;
     return;
   }
-  ok(`packed ${svelteTgz}, ${graphTgz}, ${diagramCoreTgz}, ${canvasTgz}, ${themesTgz} and ${tokensTgz}`);
+  ok(`packed ${svelteTgz}, ${coreTgz}, ${graphTgz}, ${diagramCoreTgz}, ${canvasTgz}, ${themesTgz} and ${tokensTgz}`);
 
   const host = mkdtempSync(path.join(tmpdir(), "frame-layer-host-"));
   const tools = ["svelte", "vite", "@sveltejs/vite-plugin-svelte", "jsdom", "typescript"];
   const dependencies = Object.fromEntries(tools.map((name) => [name, toolVersion(name)]));
   const core = "@sentropic/design-system-review-core";
   const components = "@sentropic/design-system-svelte";
-  dependencies[core] = "0.2.1";
+  dependencies[core] = `file:${path.join(work, coreTgz)}`;
   dependencies[components] = `file:${path.join(work, svelteTgz)}`;
   dependencies["@sentropic/graph"] = `file:${path.join(work, graphTgz)}`;
   dependencies["@sentropic/diagram-core"] = `file:${path.join(work, diagramCoreTgz)}`;
@@ -227,7 +228,7 @@ async function main() {
   });
   ok("installed workspace archives in an isolated host");
 
-  // 2. One effective review-core version: exact pin 0.2.1, no nested copy.
+  // 2. One effective review-core version: exact pin 0.4.0, no nested copy.
   const installed = readJson(path.join(host, "package-lock.json")).packages;
   const canvas = "@sentropic/diagram-canvas";
   const diagramCore = "@sentropic/diagram-core";
@@ -244,8 +245,8 @@ async function main() {
   }
   const installedCore = installed[`node_modules/${core}`];
   const installedSvelte = installed[`node_modules/${components}`];
-  if (installedCore?.version !== "0.2.1") fail("core-version", `expected 0.2.1, got ${installedCore?.version}`);
-  else ok("one effective review-core version (0.2.1)");
+  if (installedCore?.version !== "0.4.0") fail("core-version", `expected 0.4.0, got ${installedCore?.version}`);
+  else ok("one effective review-core version (0.4.0)");
   if (installedSvelte?.version !== "0.78.0") fail("svelte-version", `expected 0.78.0, got ${installedSvelte?.version}`);
   else ok("installed svelte archive is 0.78.0");
   if (installed[`node_modules/${components}/node_modules/${core}`] !== undefined) {
@@ -254,10 +255,10 @@ async function main() {
     ok("no nested review-core copy under the svelte package");
   }
   const svelteManifest = readJson(path.join(host, "node_modules", components, "package.json"));
-  if (svelteManifest.dependencies?.[core] !== "0.2.1") {
-    fail("core-version", `svelte pin is ${svelteManifest.dependencies?.[core]}, want exact 0.2.1`);
+  if (svelteManifest.dependencies?.[core] !== "0.4.0") {
+    fail("core-version", `svelte pin is ${svelteManifest.dependencies?.[core]}, want exact 0.4.0`);
   } else {
-    ok("svelte pins exact review-core 0.2.1");
+    ok("svelte pins exact review-core 0.4.0");
   }
 
   // 3. Installed archives in SSR and client builds with a single core graph.

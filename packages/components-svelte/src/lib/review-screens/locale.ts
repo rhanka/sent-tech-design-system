@@ -1,23 +1,21 @@
-import { derived, writable } from 'svelte/store';
+import { getContext, setContext } from 'svelte';
+import { derived, toStore, type Readable } from 'svelte/store';
+import type { ReviewScreenLocale } from './types.js';
 
-import type { HeaderLocale as Locale } from '@sentropic/site-header';
-
-function browserLocale(): Locale {
-  for (const language of navigator.languages) {
-    const primary = language.toLowerCase().split('-')[0];
-    if (primary === 'fr' || primary === 'en') return primary;
-  }
-  return 'fr';
+interface ScreenLocale {
+  locale: Readable<ReviewScreenLocale>;
+  translate: Readable<(fr: string, en: string) => string>;
 }
 
-let saved: string | null = null;
-try { saved = localStorage.getItem('locale'); } catch { /* use the default */ }
-const preference = writable<Locale | undefined>(saved === 'en' || saved === 'fr' ? saved : undefined);
-export const languagePreference = { subscribe: preference.subscribe };
-export const locale = derived(languagePreference, (current) => current ?? browserLocale());
-export const translate = derived(locale, (current) => (fr: string, en: string) => current === 'fr' ? fr : en);
+const localeContext = Symbol('review-screens-locale');
 
-export function setLocale(next?: Locale) {
-  preference.set(next);
-  try { localStorage.setItem('locale', next ?? 'browser'); } catch { /* this visit only */ }
+/** The host owns the language: every screen below ReviewCapture follows its `locale`. */
+export function provideLocale(read: () => ReviewScreenLocale): ScreenLocale {
+  const locale = toStore(read);
+  const translate = derived(locale, (current) => (fr: string, en: string) => current === 'fr' ? fr : en);
+  return setContext<ScreenLocale>(localeContext, { locale, translate });
+}
+
+export function useLocale(): ScreenLocale {
+  return getContext<ScreenLocale>(localeContext);
 }

@@ -1,10 +1,8 @@
 <script lang="ts">
-  import { MousePointer2, Highlighter, Lasso, SquareDashed } from '@lucide/svelte';
+  import { MousePointer2, Highlighter, Lasso, SquareDashed } from '../lucide/index.js';
   import { MediaQuery } from 'svelte/reactivity';
-  import { translate } from '../locale.ts';
-  import type { Tool } from './port.ts';
-
-  import { limitedLabel } from './labels.ts';
+  import { useLocale } from './locale.js';
+  import { limitedLabel, type Tool } from '@sentropic/design-system-review-core/selection';
 
   let { tool, change, invalid, drafting, limited, loading = false, pageLabel, onPage }: {
     pageLabel?: string;
@@ -13,6 +11,7 @@
     limited: boolean;
     tool?: Tool; change: (tool: Tool) => void; invalid: boolean; drafting: boolean;
   } = $props();
+  const { translate } = useLocale();
   const tools = $derived([
     ['block', MousePointer2, $translate('Bloc','Block')],
     ['text', Highlighter, $translate('Texte','Text')],

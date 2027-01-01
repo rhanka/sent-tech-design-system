@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { Bot, CircleCheck, CircleDashed } from '@lucide/svelte';
-  import type { ReaderRow } from '../reader-comments.ts';
-  import { commentOriginLabel } from '../comment-labels.ts';
-  import { locale } from '../locale.ts';
+  import { Bot, CircleCheck, CircleDashed } from '../lucide/index.js';
+  import type { ReaderRow } from './types.js';
+  import { commentOriginLabel } from './comment-labels.js';
+  import { useLocale } from './locale.js';
 
   let { row, actorId, brief = false }: { row?: ReaderRow; actorId: string; brief?: boolean } = $props();
+  const { locale } = useLocale();
   const label = $derived(commentOriginLabel(row?.origin, row?.approval,
     row?.authorship.author.displayLabel ?? '', actorId, $locale));
   const Icon = $derived(row?.origin === 'ai' ? Bot : row?.approval ? CircleCheck : CircleDashed);

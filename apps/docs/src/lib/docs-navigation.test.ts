@@ -64,7 +64,9 @@ describe("docs navigation model", () => {
           name !== "CommentPin" &&
           name !== "CommentThread" &&
           name !== "OrphanList" &&
+          name !== "ReviewCapture" &&
           name !== "ReviewModeToggle" &&
+          name !== "ReviewPanel" &&
           name !== "ThreadPanel" &&
           // Survey kit (S-1..S-4) — entrées catalogue / documentation livrées en S-5
           name !== "LikertScale" &&
