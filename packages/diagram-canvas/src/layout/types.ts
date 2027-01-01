@@ -310,6 +310,8 @@ export interface LayoutOptions {
   readonly equalCards?: "drawing" | "visible";
   /** Opt-in: pack every automatic level this way instead of by shape alone. `"rows"` keeps the source order readable line by line. */
   readonly packOrientation?: LevelOrientation;
+  /** Opt-in (default off): a card beside an open zone starts level with the cards inside that zone. */
+  readonly levelCards?: boolean;
   /** Opt-in (default off): a link whose two ends face each other with a small offset is drawn straight. */
   readonly straightLinks?: boolean;
   /** Text of each container once folded, generated summary included. `equalCards: "drawing"` measures it while the container is open. */

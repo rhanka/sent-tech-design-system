@@ -9,7 +9,7 @@ import { ARCHIMATE_CARD } from "../../diagram-canvas/src/layout/archimateGeometr
 import { FIXED_CARD_HEIGHT } from "../../diagram-canvas/src/layout/measure.ts"
 import { PHONE_MAX_WIDTH } from "../../diagram-canvas/src/layout/types.ts"
 import { portraitArchitecture } from "../../diagram-canvas/src/views/layouts/dossierPortrait.ts"
-import { drawingDiagnostics, drawingShape } from "./drawing-geometry.js"
+import { drawingDiagnostics, drawingShape, frameKinds } from "./drawing-geometry.js"
 import { frameCost, onRuler, spacingMetrics, spacings, wideHints } from "./drawing-spacing.js"
 
 export function drawingVariant(visual, variant) {
@@ -122,7 +122,7 @@ function nativeFrame(drawing, prefix, locale, collapsed, spacing) {
   const components = new Map()
   const { svg, scene, result } = renderSceneSvg({
     ...input, ...sceneLabelOptions(input.document.profileRefs, undefined, locale),
-    presentation, collapsed: folds, straightLinks: true, framedLabels: true, packOrientation: "rows",
+    presentation, collapsed: folds, straightLinks: true, levelCards: archimate, framedLabels: true, packOrientation: "rows",
     metrics: { ...input.metrics, ...(spacing && spacingMetrics(spacing, archimate)), ...(thinLinks(drawing) && THIN_LINKS) },
     ...(autoPortrait && { targetWidth: 390, compactPortrait: true, phoneKeepsWideCards: true }),
   }, { title: drawing.title, onComponentLayout: (node, layout) => components.set(node.occurrence, layout.box) })
@@ -137,7 +137,7 @@ function nativeFrame(drawing, prefix, locale, collapsed, spacing) {
     (_, attribute, id) => attribute + prefix + "-" + id)
   const westShift = (autoPortrait ? 390 : input.targetWidth) <= PHONE_MAX_WIDTH ? Math.max(0, -(scene.bounds?.x ?? 0)) : 0
   const radius = thinLinks(drawing) ? THIN_LINKS.edgeCornerRadius : input.metrics?.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS
-  const nodes = scene.nodes.map(node => {
+  const nodes = frameKinds(scene.nodes.map(node => {
     const id = node.occurrence
     const occurrence = result.view.entityOccurrences[id]
     const parent = result.view.groups[occurrence?.group]?.occurrence
@@ -145,7 +145,7 @@ function nativeFrame(drawing, prefix, locale, collapsed, spacing) {
     const box = component ? { ...node.rect, width: Math.max(component.width, node.rect.width),
       height: Math.max(component.height, node.rect.height) } : node.rect
     return { id, parent, box, frame: node.kind === "zone" && !node.collapsed, card: node.kind === "card" }
-  })
+  }))
   const routes = scene.edges.map(edge => ({
     id: edge.occurrence,
     points: edge.r7 && !edge.archimate ? parseConnectorPath(connectorPath(edge.points, radius, edge.head?.pullbackWorld)) : edge.points,

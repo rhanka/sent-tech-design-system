@@ -2281,6 +2281,13 @@ function layoutMeasuredPass(
       }
     };
 
+    const headerOffsetOf = (entity: EntityRef): number => {
+      if (kinds.get(entity) !== "container-expanded") return 0;
+      const zg = anatomyZoneGeometry(occurrenceAnatomy(representativeOf(entity)));
+      const outer = outerWidths.get(entity) ?? headerFloorOf(entity);
+      return zg.headerInset + headerHeightOf(entity, outer) + contentInset;
+    };
+
     const sizeRun = (run: Run, chromeWidth: number, chromeHeight: number): { width: number; height: number } => {
       const boxes: PackBox[] = run.items.map((item) => ("entity" in item ? sizeBox(item.entity) : sizeRun(item.run, 0, 0)));
       if (run.stretch) {
@@ -2431,7 +2438,7 @@ function layoutMeasuredPass(
         const item = run.items[slot]!;
         return "run" in item ? item.gapAfter : undefined;
       };
-      const seated = (twoUpPortrait ? seatPortraitShelves : seatShelves)(
+      const { positions: seats, width, height } = (twoUpPortrait ? seatPortraitShelves : seatShelves)(
         boxes,
         shelves,
         orientation,
@@ -2468,8 +2475,21 @@ function layoutMeasuredPass(
         },
         options.equalCards !== undefined,
       );
-      packedRuns.set(run.key, { run, rows, shelves, boxes, positions: seated.positions, width: seated.width, alongBase, acrossBase });
-      return { width: seated.width, height: seated.height };
+      const positions = [...seats];
+      if (options.levelCards === true && rows) for (const shelf of shelves) {
+        const open = shelf.flatMap((slot) => {
+          const item = run.items[slot]!;
+          return "entity" in item ? [item.entity] : [];
+        });
+        const level = Math.max(0, ...open.map(headerOffsetOf));
+        const thickness = Math.max(...shelf.map((slot) => boxes[slot]!.height));
+        for (const slot of shelf) {
+          const { x, y } = positions[slot]!;
+          if (!itemHasZone(run.items[slot]!) && level + boxes[slot]!.height <= thickness) positions[slot] = { x, y: y + level };
+        }
+      }
+      packedRuns.set(run.key, { run, rows, shelves, boxes, positions, width, alongBase, acrossBase });
+      return { width, height };
     };
     const legendKeyCardWidth = (id: EntityRef): number => {
       const parent = graph.nodes.get(id)?.parent;
@@ -2487,12 +2507,6 @@ function layoutMeasuredPass(
     ): GridLayoutResult => {
       const hostWiden = widenForScope(gridRunKey);
       const isRootGrid = gridScope === "root";
-      const headerOffsetOf = (entity: EntityRef): number => {
-        if (kinds.get(entity) !== "container-expanded") return 0;
-        const zg = anatomyZoneGeometry(occurrenceAnatomy(representativeOf(entity)));
-        const outer = outerWidths.get(entity) ?? headerFloorOf(entity);
-        return zg.headerInset + headerHeightOf(entity, outer) + contentInset;
-      };
       if (!Array.isArray(hostGrid.stage_columns)) {
         return layoutGridScope({
           scope: gridScope,
@@ -2505,7 +2519,7 @@ function layoutMeasuredPass(
           rowGaps,
           zoneGutter,
           widen: hostWiden,
-          alignCards: options.equalCards !== undefined,
+          alignCards: options.levelCards === true ? "level" : options.equalCards !== undefined,
           headerOffsetOf,
           ...(isRootGrid && sigmaColsMap !== undefined ? { sigmaCols: sigmaColsMap } : {}),
           ...(isRootGrid && sigmaBandsMap !== undefined ? { sigmaBands: sigmaBandsMap } : {}),
@@ -2626,7 +2640,7 @@ function layoutMeasuredPass(
         rowGaps,
         zoneGutter,
         widen: hostWiden,
-        alignCards: options.equalCards !== undefined,
+        alignCards: options.levelCards === true ? "level" : options.equalCards !== undefined,
         headerOffsetOf,
         ...(isRootGrid && sigmaColsMap !== undefined ? { sigmaCols: sigmaColsMap } : {}),
         ...(isRootGrid && sigmaBandsMap !== undefined ? { sigmaBands: sigmaBandsMap } : {}),

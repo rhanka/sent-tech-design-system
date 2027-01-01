@@ -224,7 +224,7 @@ export interface GridLayoutInput {
   readonly zoneGutter: number;
   readonly widen?: ReadonlyMap<string, number> | undefined;
   /** Put cards at the top of their row and keep one set of column starts across bands (`equalCards`). */
-  readonly alignCards?: boolean | undefined;
+  readonly alignCards?: CardAlignment;
   /** Optional plan slack per root track id (H2.6). */
   readonly sigmaCols?: ReadonlyMap<string, number> | undefined;
   readonly sigmaBands?: ReadonlyMap<string, number> | undefined;
@@ -328,8 +328,21 @@ export function distributeWholeExcess(sizes: number[], start: number, end: numbe
   }
 }
 
+/** `"level"`: a card beside an open zone also starts level with the cards inside that zone. */
+type CardAlignment = boolean | "level" | undefined;
+
+/** How far below the top of its row a card starts, to stand level with the cards of the open zones beside it. */
+function levelOffset(
+  row: readonly { readonly entity: EntityRef; readonly isExpanded: boolean }[],
+  args: { readonly alignCards?: CardAlignment; readonly headerOffsetOf?: ((entity: EntityRef) => number) | undefined },
+): number {
+  const { alignCards, headerOffsetOf } = args;
+  if (alignCards !== "level" || headerOffsetOf === undefined) return 0;
+  return Math.max(0, ...row.filter((item) => item.isExpanded).map((item) => headerOffsetOf(item.entity)));
+}
+
 /** Cards of an aligned grid sit at the top of their row unless the author chose otherwise. */
-const cardAlign = (authored: LayoutCellAlign | undefined, expandedContainer: boolean, alignCards: boolean | undefined) =>
+const cardAlign = (authored: LayoutCellAlign | undefined, expandedContainer: boolean, alignCards: CardAlignment) =>
   effectiveAlign(authored ?? (alignCards && !expandedContainer ? "start" : undefined), expandedContainer);
 
 function effectiveAlign(
@@ -837,7 +850,7 @@ function lastActiveBandAtOrBefore(
 }
 
 function layoutStagedGrid(args: {
-  readonly alignCards: boolean | undefined;
+  readonly alignCards: CardAlignment;
   readonly exteriorGutter: GridLayoutInput["exteriorGutter"];
   readonly scope: string;
   readonly runKey: string;
@@ -1222,7 +1235,10 @@ function layoutStagedGrid(args: {
     const justify = effectiveAlign(c.cell?.justify, c.isExpanded, spansColumns);
     const align = cardAlign(c.cell?.align, c.isExpanded, args.alignCards);
     const alignedX = alignWithin(slotX, slotW, c.width, justify, c.isExpanded);
-    const alignedY = alignWithin(slotY, slotH, c.height, align, c.isExpanded);
+    const level = c.isExpanded || c.cell?.align !== undefined ? 0
+      : levelOffset(finalCells.filter((other) => other.bandStart === c.bandStart), args);
+    const shift = level + c.height <= slotH ? level : 0;
+    const alignedY = alignWithin(slotY + shift, slotH - shift, c.height, align, c.isExpanded);
     placements.push({
       entity: c.entity,
       relX: clean(alignedX.pos),
@@ -1521,7 +1537,7 @@ function layoutStagedGrid(args: {
 }
 
 function layoutUnstagedGrid(args: {
-  readonly alignCards: boolean | undefined;
+  readonly alignCards: CardAlignment;
   readonly scope: string;
   readonly runKey: string;
   readonly grid: LayoutGrid;
@@ -1772,10 +1788,12 @@ function layoutUnstagedGrid(args: {
       });
     }
     let cursorItemX = 0;
+    const level = levelOffset(band.items, args);
     band.items.forEach((item, idx) => {
       const w = itemWidths[idx]!;
       const relX = cursorItemX;
-      const alignedY = alignWithin(by, bandHeight, item.height, item.align, item.isExpanded);
+      const shift = !item.isExpanded && item.align === "start" && level + item.height <= bandHeight ? level : 0;
+      const alignedY = alignWithin(by + shift, bandHeight - shift, item.height, item.align, item.isExpanded);
       placements.push({
         entity: item.entity,
         relX: clean(mainOriginX + relX),
