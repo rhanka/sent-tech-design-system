@@ -4,6 +4,6 @@
   let props: StudioProps = $props();
 </script>
 
-{#key props.dataset}
+{#key props.dataset.id}
   <Root {...props} part="GraphViewer" />
 {/key}

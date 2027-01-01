@@ -6,26 +6,31 @@ import { setEntityState, resetVisibility } from "./visibility.js";
 import { graphProjection } from "./projection.js";
 import { createDownload } from "./download.js";
 import { reviewProjection } from "./review.js";
+import { isSyntheticNode, syntheticGroupKey, levelStateFor, allCommunitiesGrouped } from "./facets.js";
 
 /** @param {import('./types').StudioProps} props */
 export function createStudio(props) {
   const { dataset } = props;
-  const graph = dataset.graph ?? dataset.scene ?? { nodes: [] };
-  const index = g.indexNodes(graph);
-  const project = graphProjection(dataset, graph);
-  const review = reviewProjection(dataset, graph, index);
-  const types = g.groupCounts(graph, g.nodeType, dataset.typeCounts);
-  const tree = g.buildOntologyTree(types, dataset.taxonomy, g.buildForestList(dataset.forests), dataset.profile?.rootOrder);
-  const communities = g.communityStats(graph).live;
+  let graph, index, project, review, types, tree, communities, stale;
   const listeners = new Set();
   const initial = { question: "", reviewQuery: "", checked: [], active: null, source: null };
   let state = normalizeViewerState({ ...initial, ...props.state });
   let answer, request, timer, metrics, disposed = false;
+  function loadDataset(ds) {
+    graph = ds.graph ?? ds.scene ?? { nodes: [] };
+    index = g.indexNodes(graph);
+    project = graphProjection(ds, graph);
+    review = reviewProjection(ds, graph, index);
+    types = g.groupCounts(graph, g.nodeType, ds.typeCounts);
+    tree = g.buildOntologyTree(types, ds.taxonomy, g.buildForestList(ds.forests), ds.profile?.rootOrder);
+    communities = g.communityStats(graph).live;
+    stale = !!ds.queue?.stale;
+  }
+  loadDataset(dataset);
   const download = createDownload(props.download, publish);
   let model;
   let reviewHost = props.review;
   let decisionRequest, decisionError;
-  let stale = !!dataset.queue?.stale;
 
   function canDecide() {
     return reviewHost?.authorized && typeof reviewHost.decide === "function" && !stale && !decisionRequest;
@@ -109,7 +114,15 @@ export function createStudio(props) {
     if (Object.hasOwn(actions, type)) state = actions[type](state, value);
     else switch (type) {
       case "entity":
-      case "open":
+      case "open": {
+        // A synthetic fold node toggles its group BEFORE any entity lookup:
+        // fabricated ids (class/community/type folds) are never selected.
+        const displayed = model.graphView.scene.nodes.find(n => n.id === value);
+        if (displayed && isSyntheticNode(displayed)) {
+          const key = syntheticGroupKey(displayed);
+          if (key) state = group.toggleGroupItem(state, key);
+          break;
+        }
         if (!index.has(value)) {
           const members = [...model.graphView.anchors].filter(([, parent]) => parent === value).map(([id]) => id);
           if (members.length) state = select.toggleEntitySet(state, members);
@@ -118,19 +131,37 @@ export function createStudio(props) {
         state = type === "open"
           ? select.setActiveView(select.focusEntity(state, value), "workspace") : select.toggleEntity(state, value);
         break;
+      }
       case "view": stop(); state = { ...select.setActiveView(state, value), source: null }; break;
       case "time": stop(); state = select.setTimeCursor(state, value); break;
       case "play": play(); break;
       case "weak": state = select.setShowWeakLinks(state, !state.options.showWeakLinks); break;
       case "visibility": state = setEntityState(state, intent.key, value); break;
-      case "level":
-        state = value < 0 ? group.clearOntologyGrouping(state) : group.groupOntologyLevel(state, value,
-          g.classIdsAtLevel(dataset.taxonomy, value), types.map(t => t.key));
+      case "level": {
+        if (value < 0) { state = group.clearOntologyGrouping(state); break; }
+        // Tri-state bulk: repeated "all" clears the ontology scope; none and
+        // partial both group the whole level (taxonomy members at type level).
+        if (levelStateFor(state, dataset.taxonomy, value).state === "all") {
+          state = group.clearOntologyGrouping(state);
+          break;
+        }
+        const members = value === 2
+          ? (g.typeNamesInTaxonomy(dataset.taxonomy).length ? g.typeNamesInTaxonomy(dataset.taxonomy) : types.map(t => t.key))
+          : g.classIdsAtLevel(dataset.taxonomy, value);
+        state = group.groupOntologyLevel(state, value, value === 2 ? [] : members, value === 2 ? members : []);
         break;
-      case "focus": state = select.setFocus(state, value); break;
+      }
+      case "focus": {
+        const displayed = value ? model.graphView.scene.nodes.find(n => n.id === value) : null;
+        if (displayed && isSyntheticNode(displayed)) {
+          const key = syntheticGroupKey(displayed);
+          if (key) state = group.toggleGroupItem(state, key);
+        } else state = select.setFocus(state, value);
+        break;
+      }
       case "clearCommunities": state = group.clearCommunityGrouping(state); break;
       case "communities":
-        state = group.hasCommunityGrouping(state) ? group.clearCommunityGrouping(state)
+        state = allCommunitiesGrouped(state, communities.map(c => c.key)) ? group.clearCommunityGrouping(state)
           : group.groupAllCommunities(state, communities.map(c => c.key));
         break;
       case "check": state = { ...state, checked: select.toggleIn(state.checked, value) }; break;
@@ -150,7 +181,14 @@ export function createStudio(props) {
       case "active": case "question": case "reviewQuery":
         state = { ...state, [type]: value }; break;
     }
-    if ((type !== "source" && before.focusId !== state.focusId) || type === "clear" || type === "open") state = { ...state, source: null };
+    // Inspecting another selected entity keeps the open source; it closes
+    // only when its owner leaves the selection, on clear, on a view change
+    // (the view case nulls it, and open from another view does too) or on an
+    // explicit source close.
+    if (state.source && before.source && !state.selection.entities.includes(state.source.owner)) {
+      state = { ...state, source: null };
+    }
+    if (type === "open" && before.activeView !== "workspace" && state.source) state = { ...state, source: null };
     props.onIntent?.(intent, state);
     publish();
   }
@@ -165,9 +203,18 @@ export function createStudio(props) {
         decisionRequest = decisionError = undefined;
       }
       const previousState = props.state;
+      const previousDataset = props.dataset;
       download.update(next.download);
       reviewHost = next.review;
       props = next;
+      // A replaced dataset (e.g. a window hydrated to the full graph) rebuilds
+      // the projection in place; state carried in props survives below and the
+      // canvas camera lives outside the controller, so both are kept.
+      if (next.dataset && next.dataset !== previousDataset) {
+        stop();
+        answer = undefined;
+        loadDataset(next.dataset);
+      }
       if (next.state && next.state !== previousState) state = normalizeViewerState({ ...state, ...next.state });
       publish();
     },
