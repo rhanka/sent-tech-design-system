@@ -314,6 +314,12 @@ export interface LayoutOptions {
   readonly levelCards?: boolean;
   /** Opt-in (default off): a link whose two ends face each other with a small offset is drawn straight. */
   readonly straightLinks?: boolean;
+  /**
+   * @internal What one layout of a drawing leaves for the next one when only the
+   * fold state changes. The host owns the object and keeps the document, the
+   * presentation and every other option the same.
+   */
+  readonly reuse?: LayoutReuse;
   /** Text of each container once folded, generated summary included. `equalCards: "drawing"` measures it while the container is open. */
   readonly foldedText?: Readonly<Record<string, DiagramPresentation["entities"][string]["text"]>>;
   /** Effective host readability floor for automatic portrait packing. */
@@ -466,6 +472,18 @@ export interface LayoutRefusal {
   readonly path: string;
   readonly message: string;
   readonly refs?: readonly string[];
+}
+
+export interface LayoutReuse {
+  /** The host already refused an invalid document: do not check it again. */
+  readonly validated: boolean;
+  graph?: import("./graph.js").LayoutGraph;
+  /** The box shared by every card of the drawing. Only `equalCards: "drawing"` chooses it for all fold states. */
+  cardFit?: CardFit;
+  /** The composition plan, which no fold changes, with the width and the spacing it was made for. */
+  plan?: { readonly key: string; readonly plan: import("./plan.js").NominalCompositionPlan };
+  /** The built-in text measurer, with the texts it already wrapped. */
+  measure?: import("../presentation/diagramCardModel.js").CardLineMeasure;
 }
 
 export type LayoutResult =

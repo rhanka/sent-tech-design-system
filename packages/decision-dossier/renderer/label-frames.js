@@ -32,11 +32,16 @@ const boxOf = (node, toDrawing) => {
   return { x: box.x * a + e, y: box.y * d + f, width: box.width * a, height: box.height * d }
 }
 
+/** Painted width at which the labels of a drawing were fitted last. */
+const fittedAt = new WeakMap()
+
 /** Fit every link label of a mounted drawing to the font the reader's browser paints. */
 export function fitLabelFrames(svg) {
   const matrix = svg.getScreenCTM()
   const labels = [...svg.querySelectorAll("[data-scene-label]")]
-  if (!matrix || !labels.length || !svg.getBoundingClientRect().width) return
+  const painted = svg.getBoundingClientRect().width
+  if (!matrix || !labels.length || !painted || fittedAt.get(svg) === painted) return
+  fittedAt.set(svg, painted)
   const toDrawing = matrix.inverse()
   const items = labels.flatMap(label => {
     const frame = label.querySelector("rect")
@@ -62,11 +67,15 @@ export function fitLabelFrames(svg) {
     return frame ? [[frame, boxOf(frame, toDrawing)]] : []
   }))
   const bounds = svg.viewBox.baseVal
-  for (const { label, frame, lines } of items) {
+  // Read every painted size before the first change: each change makes the next read lay the page out again.
+  const measured = items.map(({ label, frame, lines }) => ({
+    frame, lines, text: Math.max(...lines.map(line => line.getBBox().width)),
+    stroke: parseFloat(getComputedStyle(frame).strokeWidth) || 0, size: parseFloat(getComputedStyle(label).fontSize),
+  }))
+  for (const { frame, lines, text, stroke, size } of measured) {
     const box = frames.get(frame)
-    const widths = lines.map(line => line.getBBox().width)
-    const fitted = labelFrame(box, { width: Math.max(...widths) }, {
-      bounds, stroke: parseFloat(getComputedStyle(frame).strokeWidth) || 0,
+    const fitted = labelFrame(box, { width: text }, {
+      bounds, stroke,
       obstacles: [...cards, ...[...frames].filter(([other]) => other !== frame).map(([, other]) => other)],
     })
     if (fitted.width === box.width && fitted.scale === 1) continue
@@ -74,7 +83,6 @@ export function fitLabelFrames(svg) {
     const x = Number(frame.dataset.x) + shift
     frame.setAttribute("x", x)
     frame.setAttribute("width", fitted.width)
-    const size = parseFloat(getComputedStyle(label).fontSize)
     for (const line of lines) {
       line.setAttribute("x", x + fitted.width / 2)
       if (fitted.scale < 1) line.setAttribute("font-size", size * fitted.scale)

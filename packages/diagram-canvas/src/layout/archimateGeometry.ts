@@ -29,7 +29,7 @@ export const ARCHIMATE_HEADER_ROW = 44;
  * the spacing audit all read THESE numbers, so the box the drawing paints, the box a route goes
  * round and the box the audit checks against are one and the same.
  */
-export const ARCHIMATE_ZONE_TAB = Object.freeze({ kickerSize: 18, titleSize: 26, padding: 26, tab: 54, twoLines: 66 });
+export const ARCHIMATE_ZONE_TAB = Object.freeze({ kickerSize: 18, titleSize: 26, padding: 26, tab: 54, twoLines: 66, subtitleLine: 22 });
 export const ARCHIMATE_MAX_DISPLAY_SCALE = cardDisplayScale(ARCHIMATE_CARD.width, ARCHIMATE_CARD.height, ARCHIMATE_ZONE_TAB.titleSize);
 /** Readability floor: keep the 18 unit kicker at or above 12 CSS px. */
 export const ARCHIMATE_MIN_READABLE_SCALE = 2 / 3;

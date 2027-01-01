@@ -32,10 +32,21 @@ import {
   type CheckedRoute,
   type Rect,
 } from "../../src/index.js";
+import { frameCrossings } from "../../src/layout/routeSpacing.js";
 import { layoutScene } from "../../src/presentation/diagramSceneModel.js";
 import { measure } from "./fixtures.js";
 import { hCondInput } from "./dc2a/h-cond.js";
 import { pinnedMeasurer } from "./dc2a/scenes.js";
+
+it("counts how often a route goes through the frame of a zone", () => {
+  const frame = { x: 0, y: 0, width: 100, height: 100 };
+  const crossings = (...points: [number, number][]) => frameCrossings(points.map(([x, y]) => ({ x, y })), frame);
+  expect(crossings([50, 50], [150, 50])).toBe(1);
+  expect(crossings([-50, 50], [150, 50])).toBe(2);
+  expect(crossings([50, 50], [50, 150], [80, 150], [80, -50])).toBe(3);
+  expect(crossings([-50, 0], [150, 0], [150, 100], [-50, 100])).toBe(0);
+  expect(crossings([20, 50], [80, 50])).toBe(0);
+});
 
 it("counts coincident straight routes even when both endpoints share ports (REQ-R7-13)", () => {
   const route = {

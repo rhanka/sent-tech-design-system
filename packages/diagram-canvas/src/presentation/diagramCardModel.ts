@@ -593,6 +593,17 @@ export function sceneCardMeasure(measure: CardLineMeasure): CardLineMeasure {
   return measure.edgeLabel === undefined ? wrapped : Object.assign(wrapped, { edgeLabel: measure.edgeLabel });
 }
 
+/** The same measurer, which wraps each text only once per role and width. Its answer must not depend on the line allocation. */
+export function rememberedCardMeasure(measure: CardLineMeasure): CardLineMeasure {
+  const known = new Map<string, CardMeasuredText>();
+  return Object.assign(((text, role, availableWidth, allocatedLines) => {
+    const key = `${role}|${availableWidth}|${text}`;
+    let measured = known.get(key);
+    if (measured === undefined) known.set(key, measured = measure(text, role, availableWidth, allocatedLines));
+    return measured;
+  }) as CardLineMeasure, measure);
+}
+
 /**
  * Pinned per-character advances at 1 px (data, not code).
  *

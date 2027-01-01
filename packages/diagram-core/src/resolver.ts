@@ -93,8 +93,11 @@ class ProfileConflictThrown {
   ) {}
 }
 
-interface CachedProfileDigest {
-  readonly digest: string;
+interface CachedProfile {
+  /** Every type already resolved in this profile. */
+  readonly types: Map<string, TypeResolution>;
+  /** Whether these are the declaration bytes of the shipped generic@2 profile. */
+  readonly shippedGeneric2: boolean;
   readonly id: ProfileId;
   readonly version: number;
   readonly name: string;
@@ -112,7 +115,7 @@ interface CachedProfileDigest {
   readonly notesLength: number;
 }
 
-function sameProfileShape(cached: CachedProfileDigest, profile: Profile): boolean {
+function sameProfileShape(cached: CachedProfile, profile: Profile): boolean {
   return (
     cached.id === profile.id &&
     cached.version === profile.version &&
@@ -134,17 +137,15 @@ function sameProfileShape(cached: CachedProfileDigest, profile: Profile): boolea
 
 export function createTypeResolver(document: SemanticDocument, registry?: ProfileRegistry): TypeResolver {
   let revision = document.revision;
-  let cache = new Map<string, TypeResolution>();
-  let profileDigests = new Map<Profile, CachedProfileDigest>();
+  let profiles = new Map<Profile, CachedProfile>();
 
-  const memoisedDigestOf = (profile: Profile): string => {
-    const cached = profileDigests.get(profile);
-    if (cached !== undefined && sameProfileShape(cached, profile)) {
-      return cached.digest;
-    }
-    const digest = digestProfile(profile);
-    profileDigests.set(profile, {
-      digest,
+  const cachedProfile = (profile: Profile): CachedProfile => {
+    const known = profiles.get(profile);
+    if (known !== undefined && sameProfileShape(known, profile)) return known;
+    const cached: CachedProfile = {
+      types: new Map(),
+      // Only a profile with this id can match, so the others are never hashed.
+      shippedGeneric2: profile.id === generic2Profile.id && digestProfile(profile) === GENERIC2_RESOLUTION_DIGEST,
       id: profile.id,
       version: profile.version,
       name: profile.name,
@@ -160,8 +161,9 @@ export function createTypeResolver(document: SemanticDocument, registry?: Profil
       limits: profile.limits,
       notes: profile.notes,
       notesLength: profile.notes.length,
-    });
-    return digest;
+    };
+    profiles.set(profile, cached);
+    return cached;
   };
 
   const nodeOf = (rootProfile: Profile, currentOwner: Profile, id: string): ChainNode | undefined => {
@@ -177,7 +179,7 @@ export function createTypeResolver(document: SemanticDocument, registry?: Profil
     return undefined;
   };
 
-  const resolveInto = (profile: Profile, typeId: string, profileDigest: string): TypeResolution => {
+  const resolveInto = (profile: Profile, typeId: string, shippedGeneric2: boolean): TypeResolution => {
     const rootNode = nodeOf(profile, profile, typeId);
     if (rootNode === undefined) {
       return {
@@ -250,7 +252,7 @@ export function createTypeResolver(document: SemanticDocument, registry?: Profil
           throw new ProfileConflictThrown(node.decl.id, name);
         });
       }
-      if (node.kind === "profile" && node.decl.id === "container" && profileDigest === GENERIC2_RESOLUTION_DIGEST) {
+      if (node.kind === "profile" && node.decl.id === "container" && shippedGeneric2) {
         containerTextDefaults.add("kicker");
         containerTextDefaults.add("description");
       }
@@ -398,19 +400,16 @@ export function createTypeResolver(document: SemanticDocument, registry?: Profil
     resolve: (profile: Profile, typeId: string): TypeResolution => {
       if (document.revision !== revision) {
         revision = document.revision;
-        cache = new Map<string, TypeResolution>();
-        profileDigests = new Map<Profile, CachedProfileDigest>();
+        profiles = new Map<Profile, CachedProfile>();
       }
-      // The entry is keyed by the immutable profile identity (id, version and
-      // declaration bytes), never by the id alone: two same-id profiles with
-      // different contents resolve from their own entries. Revision scoping
-      // below is retained unchanged.
-      const profileDigest = memoisedDigestOf(profile);
-      const key = `${profile.id}::${profileDigest}::${typeId}`;
-      const cached = cache.get(key);
+      // The entry belongs to one profile object and its declared shape, never
+      // to the id alone: two same-id profiles with different contents resolve
+      // from their own entries. Revision scoping is unchanged.
+      const { types, shippedGeneric2 } = cachedProfile(profile);
+      const cached = types.get(typeId);
       if (cached !== undefined) return cached;
-      const resolution = resolveInto(profile, typeId, profileDigest);
-      cache.set(key, resolution);
+      const resolution = resolveInto(profile, typeId, shippedGeneric2);
+      types.set(typeId, resolution);
       return resolution;
     },
   };

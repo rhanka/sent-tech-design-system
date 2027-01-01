@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { gunzipSync } from 'node:zlib'
+import { gunzipSync, gzipSync } from 'node:zlib'
 import { check, prepare, visuals } from './check.mjs'
 import { dataTag, defaultSettings, digest, digestInteractions, formatVersion, interactionsTag, jsonForHtml, manifestTag, metadata, nativeMountEnd,
   pageBody, pageEnd, pageHead, pageLimit, scriptEnd, scriptTag, settingValues, styleEnd, styleTag } from './page.mjs'
@@ -52,7 +52,7 @@ export async function buildResult(input, options = {}) {
   const { result, envelope } = await prepare(input, { imageBaseDir })
   if (!result.ok) throw new DossierError(result)
   renderer ??= readRenderer()
-  const { markup, problems } = renderPage(envelope, settings)
+  const { markup, problems, folds } = renderPage(envelope, settings)
   if (problems.length) {
     const paths = new Map(Array.from(visuals(envelope.root.document), ([visual, path]) => [visual.id, path]))
     const refusals = problems.map(({ id, variant, message }) => ({
@@ -62,9 +62,15 @@ export async function buildResult(input, options = {}) {
     throw new DossierError({ ...result, ok: false, refusals })
   }
   const document = envelope.root.document
-  const html = pageHead(document.title, settings, declarationMeta(document)) +
+  // Stored fold states only save time: a page too large with them is built without.
+  const packed = Object.fromEntries(Object.entries(folds).map(([prefix, states]) =>
+    [prefix, gzipSync(JSON.stringify(states), { level: 9 }).toString('base64')]))
+  const page = data => pageHead(document.title, settings, declarationMeta(document)) +
     styleTag + renderer.style + styleEnd + pageBody + markup + nativeMountEnd +
-    dataTag + jsonForHtml({ envelope, settings }) + scriptEnd + interactionsTag + renderer.interactions + scriptEnd + scriptTag + renderer.script + scriptEnd
+    dataTag + jsonForHtml(data) + scriptEnd + interactionsTag + renderer.interactions + scriptEnd + scriptTag + renderer.script + scriptEnd
+  const full = page({ envelope, settings, folds: packed })
+  // The manifest takes the last thousand bytes.
+  const html = Buffer.byteLength(full) < pageLimit - 1000 ? full : page({ envelope, settings })
   const manifest = {
     formatVersion, moduleVersion: metadata.moduleVersion, dsVersions: metadata.dsVersions,
     component: metadata.component, contentDigest: digest(html + pageEnd), sourceDigest: digest(JSON.stringify(envelope)),

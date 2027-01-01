@@ -1,15 +1,15 @@
-import { contentDiagramDigest, digestProfile } from "@sentropic/diagram-core"
 import { DiagramViewHost } from "@sentropic/diagram-canvas/views/host"
 import { serializeView } from "@sentropic/diagram-canvas/views"
 import { dossierSceneInput } from "@sentropic/diagram-canvas/decision-dossier/scene"
 import { renderSceneSvg } from "../../diagram-canvas/src/presentation/renderSceneSvg.ts"
 import { getProfilePainter } from '@sentropic/diagram-canvas/profile-painters'
-import { connectorPath, parseConnectorPath, sceneLabelOptions, shippedSceneRegistry, DEFAULT_EDGE_CORNER_RADIUS } from "@sentropic/diagram-canvas/diagramSceneModel"
+import { connectorPath, parseConnectorPath, sceneLabelOptions, DEFAULT_EDGE_CORNER_RADIUS } from "@sentropic/diagram-canvas/diagramSceneModel"
 import { ARCHIMATE_CARD } from "../../diagram-canvas/src/layout/archimateGeometry.ts"
 import { FIXED_CARD_HEIGHT } from "../../diagram-canvas/src/layout/measure.ts"
 import { PHONE_MAX_WIDTH } from "../../diagram-canvas/src/layout/types.ts"
 import { portraitArchitecture } from "../../diagram-canvas/src/views/layouts/dossierPortrait.ts"
 import { drawingDiagnostics, drawingShape, frameKinds } from "./drawing-geometry.js"
+import { foldsToExpand } from "./fold-states.js"
 import { frameCost, onRuler, spacingMetrics, spacings, wideHints } from "./drawing-spacing.js"
 
 export function drawingVariant(visual, variant) {
@@ -18,18 +18,16 @@ export function drawingVariant(visual, variant) {
   return { ...wide, scene: phoneScene ?? wide.scene, portrait: true, autoPortrait: !phoneScene }
 }
 
-export function foldsToExpand(drawing, containers, collapsed) {
-  return drawing.kind === "diagram"
-    ? containers.every(id => collapsed.includes(id))
-    : collapsed.some(id => containers.includes(id))
-}
-
 function boundsOf(svg, shiftX = 0) {
   const [x, y, width, height] = /^<svg[^>]+viewBox="([^"]+)"/.exec(svg)[1].split(/\s+/).map(Number)
   return { x: x - shiftX, y, width, height }
 }
 
-export function drawingFrame(drawing, prefix, locale, { collapsed, selected, spacing } = {}) {
+/**
+ * `reuse` keeps what one layout of this drawing leaves for the next fold. A page
+ * passes `{ validated: true }`: its build already refused an invalid drawing.
+ */
+export function drawingFrame(drawing, prefix, locale, { collapsed, selected, spacing, reuse = { validated: false } } = {}) {
   if (drawing.kind !== "diagram") {
     const { controls, plan, error, collapsed: folds } = new DiagramViewHost(() => {}).render({
       scene: drawing.scene, layout: drawing.layout, notation: drawing.notation,
@@ -51,17 +49,17 @@ export function drawingFrame(drawing, prefix, locale, { collapsed, selected, spa
 
   // A fold keeps the spacing chosen for the drawing, unless it breaks a link label.
   if (spacing) {
-    const frame = nativeFrame(drawing, prefix, locale, collapsed, spacing)
+    const frame = nativeFrame(drawing, prefix, locale, collapsed, reuse, spacing)
     if (!frame.problems.length) return frame
   }
   const archimate = drawing.scene.profileRefs.includes("archimate@2")
-  if (!archimate && !drawing.scene.profileRefs.includes("generic@2")) return nativeFrame(drawing, prefix, locale, collapsed)
+  if (!archimate && !drawing.scene.profileRefs.includes("generic@2")) return nativeFrame(drawing, prefix, locale, collapsed, reuse)
   const ruler = !drawing.portrait && onRuler(dossierSceneInput(drawing).hints)
   let best
   let refusal
   for (const candidate of spacings({ archimate, ruler, cardHeight: archimate ? ARCHIMATE_CARD.height : FIXED_CARD_HEIGHT })) {
     try {
-      const frame = nativeFrame(drawing, prefix, locale, collapsed, candidate)
+      const frame = nativeFrame(drawing, prefix, locale, collapsed, reuse, candidate)
       const cost = frameCost(frame, !drawing.portrait)
       if (!best || cost < best.cost) best = { frame, cost }
       if (cost === 0) break
@@ -72,32 +70,6 @@ export function drawingFrame(drawing, prefix, locale, { collapsed, selected, spa
   }
   if (!best) throw refusal
   return best.frame
-}
-
-// The page owns these profiles. Once nothing can change them, the engine digests them only once.
-const freeze = value => {
-  if (typeof value !== "object" || value === null || Object.isFrozen(value)) return
-  Object.freeze(value)
-  Object.values(value).forEach(freeze)
-}
-const profiles = shippedSceneRegistry.list().map(id => shippedSceneRegistry.get(id))
-profiles.forEach(freeze)
-
-/**
- * While the page rests, digest the profiles one at a time and lay out one drawing
- * as it stands. The first fold then finds its checks done and its code compiled.
- */
-export function prepareFolds(layOut) {
-  const rest = window.requestIdleCallback ?? (run => setTimeout(run, 50))
-  const waiting = [...profiles]
-  const next = () => {
-    const profile = waiting.pop()
-    if (!profile) return layOut()
-    contentDiagramDigest(profile)
-    digestProfile(profile)
-    rest(next)
-  }
-  rest(next)
 }
 
 // The dashes of page.css need right-angle bends.
@@ -112,7 +84,7 @@ function emptyGroupings({ entities, relations }) {
   return Object.values(entities).filter(({ id, type }) => type === "grouping" && !parents.has(id)).map(({ id }) => id.replace("entity:", "occurrence:e."))
 }
 
-function nativeFrame(drawing, prefix, locale, collapsed, spacing) {
+function nativeFrame(drawing, prefix, locale, collapsed, reuse, spacing) {
   const { containers: zones, collapsed: initial, ...authored } = dossierSceneInput(drawing)
   const hints = drawing.portrait ? authored.hints : wideHints(authored.hints)
   const input = { ...authored, ...(hints && { hints }) }
@@ -132,7 +104,7 @@ function nativeFrame(drawing, prefix, locale, collapsed, spacing) {
   const components = new Map()
   const { svg, scene, result } = renderSceneSvg({
     ...input, ...sceneLabelOptions(input.document.profileRefs, undefined, locale),
-    presentation: closed, collapsed: [...folds, ...empty], straightLinks: true, levelCards: archimate, framedLabels: true, packOrientation: "rows",
+    presentation: closed, collapsed: [...folds, ...empty], reuse, straightLinks: true, levelCards: archimate, framedLabels: true, packOrientation: "rows",
     metrics: { ...input.metrics, ...(spacing && spacingMetrics(spacing, archimate)), ...(thinLinks(drawing) && THIN_LINKS) },
     ...(autoPortrait && { targetWidth: 390, compactPortrait: true, phoneKeepsWideCards: true }),
   }, { title: drawing.title, onComponentLayout: (node, layout) => components.set(node.occurrence, layout.box) })
