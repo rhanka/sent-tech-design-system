@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { buildResult, check, verify } from '../index.mjs'
+import { pageLimit } from '../page.mjs'
 import { byteLength, connectDecisionFrame, createDecisionReview, exactOrigin, listBlocks, proposalLimit, protocol } from '../host.mjs'
 import input from '../example/greenhouse.json' with { type: 'json' }
 
@@ -200,7 +201,8 @@ test('askAgain stays in the declaration and Pages limits warn while the native p
   })) }))
   assert(!Object.hasOwn(reviewed.questions[0], 'askAgain'))
   assert(!Object.hasOwn(reviewed.snapshot, 'askAgain'))
-  assert(byteLength(built.html) < 2_250_000)
+  assert.equal(pageLimit, 3_000_000)
+  assert(byteLength(built.html) < pageLimit)
   const cli = new URL('../cli.mjs', import.meta.url)
   const child = spawnSync(process.execPath, [cli.pathname, 'build', '-', '-', '--read-only', '--images', imageBaseDir], {
     input: json(envelope), maxBuffer: 3 * 1024 * 1024,

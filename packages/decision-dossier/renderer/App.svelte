@@ -295,7 +295,7 @@
     {@render themeButton('dark', 'light', fr ? 'Mode clair' : 'Light mode', Sun)}
   </nav>
   <DecisionDossier document={nativeDocument} {locale} {labels} {storage} initialChoice="none" {components} {visuals} {anchorFor}
-    {blockAttributes} {blockAction} {readOnly} onAnswer={propose}
+    {blockAttributes} {blockAction} {readOnly} contextVisualsFirst onAnswer={propose}
     proposeLabel={hosted ? (fr ? 'Proposer' : 'Propose') : undefined}
     answerStatus={hosted ? answerStatus : undefined} />
 </main>
