@@ -540,6 +540,20 @@ test('opening one zone keeps the others folded, its place on the screen and the 
   })
 })
 
+test('fold controls answer with scripts and stay out of the page without them', async () => {
+  const nested = JSON.parse(await readFile(new URL('./fixtures/nested-zones.json', import.meta.url), 'utf8'))
+  const path = await writePage(nested, 'nested-zones-controls')
+  for (const javaScriptEnabled of [false, true]) await withPage({ javaScriptEnabled }, async page => {
+    await page.goto(path)
+    if (javaScriptEnabled) await page.locator('#dossier[data-dossier-ready]').waitFor()
+    const figure = page.locator('[data-dossier-drawing][data-variant=phone]')
+    const count = javaScriptEnabled ? 2 : 0
+    assert.equal(await figure.locator('[data-toggle][role=button][tabindex="0"][aria-expanded=false]').count(), count)
+    assert.equal(await figure.locator('[data-toggle]:not([aria-hidden])').count(), count)
+    assert.equal(await figure.locator('[data-drawing-action=fold]').isEnabled(), javaScriptEnabled)
+  })
+})
+
 test('each visible drawing has a single accessible name', async () => {
   await withPage({ javaScriptEnabled: false }, async page => {
     await page.goto(examplePath)

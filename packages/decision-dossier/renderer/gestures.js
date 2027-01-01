@@ -2,6 +2,7 @@ import { flushSync, mount } from "svelte"
 import { dossierLabels } from "@sentropic/diagram-canvas/decision-dossier"
 import NativeDiagram from "../../components-svelte/src/lib/DecisionDossierDiagram.svelte"
 import { drawingFrame, drawingVariant, foldsToExpand, toggleFold } from "./drawing.js"
+import { restoreControls } from "./live-controls.js"
 
 const shortcuts = new Map([["+", "in"], ["=", "in"], ["-", "out"], ["0", "fit"], ["1", "actual"]])
 const activation = new Set(["Enter", " "])
@@ -19,6 +20,8 @@ export function attachDrawings(root, dossier, locale) {
     const prefix = "dossier-drawing-" + visual.id + "-" + figure.dataset.variant
     const stage = figure.querySelector(".st-diagramView-stage")
     const svg = () => stage.firstElementChild
+    restoreControls(stage)
+    figure.querySelector("[data-drawing-action=fold]")?.removeAttribute("disabled")
     const readout = figure.querySelector("[data-drawing-zoom]")
     const option = !!figure.closest("[data-dossier-option]")
     let selected
@@ -73,7 +76,7 @@ export function attachDrawings(root, dossier, locale) {
       } catch {
         // Keep the last readable drawing if this fold arrangement is refused.
       }
-      // A phone composition always stays at reading size, so it can show any fold.
+      // A phone composition stays at reading size and lists any link it cannot draw, so it can show any fold.
       if (!frame || !frame.composed && frame.problems.length) {
         error.hidden = false
         return

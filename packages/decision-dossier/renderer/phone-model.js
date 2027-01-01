@@ -13,18 +13,12 @@ export const isContainment = relation => relation.type === "contains" || relatio
 export const composesForPhone = drawing => drawing.kind !== "diagram" ||
   !drawing.scene.profileRefs.some(profile => notationProfiles.test(profile))
 
-/** Order boxes row by row, then from left to right, as the author's layout hints place them. */
-function readingOrder(nodes) {
-  const sorted = [...nodes].sort((a, b) => a.rect.y - b.rect.y || a.rect.x - b.rect.x)
-  const rows = []
-  for (const node of sorted) {
-    const row = rows.at(-1)
-    if (row && node.rect.y < row.limit) {
-      row.items.push(node)
-      row.limit = Math.min(row.limit, node.rect.y + node.rect.height / 2)
-    } else rows.push({ items: [node], limit: node.rect.y + node.rect.height / 2 })
-  }
-  return rows.flatMap(row => row.items.sort((a, b) => a.rect.x - b.rect.x)).map(node => node.occurrence)
+/** Entities in the order the author lists them: layout hints first, then the document. */
+function authoredOrder(hints, declared) {
+  const leaves = items => (items ?? []).flatMap(item => typeof item === "string" ? [item] : leaves(item.items))
+  const grids = Object.values(hints?.composition?.grids ?? {}).flatMap(grid =>
+    [...grid.transverse_bands, ...grid.peripheral_columns ?? []].flatMap(({ items }) => items))
+  return [...new Set([...hints?.rootOrder ?? [], ...Object.values(hints?.ordering ?? {}).flat(), ...leaves(hints?.grouping), ...grids, ...declared])]
 }
 
 function sceneModel(drawing, locale) {
@@ -36,9 +30,11 @@ function sceneModel(drawing, locale) {
   const shown = new Set(nodes.map(node => node.occurrence))
   const styles = new Map(scene.edges.map(edge => [edge.occurrence, edge]))
   const relations = input.presentation.relations ?? {}
-  const declared = Object.keys(input.document.entities)
+  const rank = new Map(authoredOrder(input.hints, Object.keys(input.document.entities)).map((id, index) => [id, index]))
+  const problems = []
   return {
-    order: input.hints ? readingOrder(nodes) : [...nodes].sort((a, b) => declared.indexOf(a.entity) - declared.indexOf(b.entity)).map(node => node.occurrence),
+    problems,
+    order: [...nodes].sort((a, b) => rank.get(a.entity) - rank.get(b.entity)).map(node => node.occurrence),
     foldable: new Set(containers),
     legend: scene.nodes.filter(node => node.kind === "legend-key").map(node => ({ text: node.text, swatch: node.swatch })),
     nodes: nodes.map(node => {
@@ -57,7 +53,11 @@ function sceneModel(drawing, locale) {
       const owner = end => view.portOccurrences?.[end.occurrence]?.ownerOccurrence ?? end.occurrence
       const end = (role, index) => owner(occurrence.endpoints.find(item => item.role === role) ?? occurrence.endpoints[index])
       const from = end("source", 0), to = end("target", 1)
-      if (!shown.has(from) || !shown.has(to)) return []
+      const missing = [from, to].filter(id => !shown.has(id))
+      if (missing.length) {
+        problems.push(`link-endpoint: ${occurrence.id} ends on ${missing.join(" and ")}, which the phone drawing does not show`)
+        return []
+      }
       const style = styles.get(occurrence.id)
       const authored = relations[occurrence.id] ?? relations[occurrence.relation]
       const text = relation.attributes?.label
@@ -79,7 +79,7 @@ function viewModel(drawing, prefix, locale) {
   const { cards, links } = drawing.scene
   const parents = new Set(cards.map(card => card.parent).filter(Boolean))
   return {
-    view: true, order: cards.map(card => card.id), foldable: parents, legend: [],
+    view: true, problems: [], order: cards.map(card => card.id), foldable: parents, legend: [],
     nodes: cards.map(card => ({
       ...card, entity: card.id, view: true, zone: parents.has(card.id),
       body: [card.subtitle, card.body].filter(Boolean), icon: icons.get(card.id),

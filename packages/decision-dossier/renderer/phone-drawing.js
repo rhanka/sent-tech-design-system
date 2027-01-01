@@ -60,7 +60,7 @@ const printed = (lines, { x, y, size, weight = 400, fill = ink, kind, role = "ca
   `<text class="st-diagram${role === "zone" ? "Zone" : "Card"}-${kind}" x="${x}" y="${y + index * lineHeight[kind === "title" || kind === "kicker" ? kind : "body"]}"${anchor ? ` text-anchor="${anchor}"` : ""} font-size="${size}" font-weight="${weight}" fill="${fill}"${upper ? ' letter-spacing="0.04em" style="text-transform:uppercase"' : ""}>${escape(line)}</text>`).join("")
 
 /** Lay out the text of a card, a folded zone or an open zone's header. */
-function face(node, width, foldable, left = inset.left) {
+function face(node, width, foldable, left = inset.left, below = inset.bottom) {
   const room = width - left - inset.right
   const parts = []
   const role = node.zone ? "zone" : "card"
@@ -71,18 +71,19 @@ function face(node, width, foldable, left = inset.left) {
   const spacing = phoneType.kicker * 0.04
   const aside = width - kickerLeft - inset.right - (foldable ? toggleSize + 8 : 0)
   const kicker = kickerText ? wrap(kickerText, aside, phoneType.kicker, 400, spacing) : []
-  const beside = kicker.length === 1 && !kicker[0].endsWith("-")
+  // One or two whole lines sit beside the icon. A longer kicker goes under it.
+  const beside = (kicker.length === 1 || kicker.length === 2 && icon) && !kicker.some(line => line.endsWith("-") && !kickerText.includes(line))
   let y = inset.top
   const wideTitle = !kicker.length || !beside
   if (icon || foldable || beside) {
     parts.push(icon)
-    if (beside) parts.push(printed(kicker, { x: kickerLeft, y: y + 14.5, size: phoneType.kicker, fill: secondary, kind: "kicker", role, upper: true }))
+    if (beside) parts.push(printed(kicker, { x: kickerLeft, y: y + (kicker.length > 1 ? 9 : 14.5), size: phoneType.kicker, fill: secondary, kind: "kicker", role, upper: true }))
     const title = wrap(node.title, aside, phoneType.title, 700)
     if (wideTitle && !kicker.length && title.length === 1 && !title[0].endsWith("-")) {
       parts.push(printed(title, { x: kickerLeft, y: y + 15.5, size: phoneType.title, weight: 700, kind: "title", role }))
       y += iconSize + 2
     } else {
-      y += iconSize
+      y += beside && kicker.length > 1 ? iconSize + 4 : iconSize
       if (kicker.length && !beside) {
         const lines = wrap(kickerText, room, phoneType.kicker, 400, spacing)
         parts.push(printed(lines, { x: left, y: y + 12, size: phoneType.kicker, fill: secondary, kind: "kicker", role, upper: true }))
@@ -113,7 +114,7 @@ function face(node, width, foldable, left = inset.left) {
       printed(lines, { x: left, y: y + 20, size: phoneType.body, kind: "footer", role }))
     y += lines.length * lineHeight.body + 8
   }
-  return { content: parts.join(""), height: Math.ceil(y + inset.bottom) }
+  return { content: parts.join(""), height: Math.ceil(y + below) }
 }
 
 const overlaps = (a, b, pad = 0) => a.x < b.x + b.width + pad && a.x + a.width > b.x - pad && a.y < b.y + b.height + pad && a.y + a.height > b.y - pad
@@ -131,8 +132,21 @@ function shaft(points, radius = 5) {
   return path + `L${points.at(-1).x} ${points.at(-1).y}`
 }
 
+// A link or a number without room gets another attempt with wider gaps between the rows.
+const spreads = [1, 1.6, 2.4, 3.5]
+
 /** Compose the drawing at phone width: two cards across, text at reading size, links on free tracks. */
-export function phoneFrame(drawing, prefix, locale, { collapsed, selected, option = false } = {}) {
+export function phoneFrame(drawing, prefix, locale, options = {}) {
+  let best
+  for (const spread of spreads) {
+    const { lost, ...frame } = compose(drawing, prefix, locale, options, spread)
+    if (!best || lost < best.lost) best = { lost, frame }
+    if (!lost) break
+  }
+  return best.frame
+}
+
+function compose(drawing, prefix, locale, { collapsed, selected, option = false }, spread) {
   const fr = locale === "fr"
   const width = option ? phoneWidth.option : phoneWidth.block
   const model = phoneModel(drawing, prefix, locale)
@@ -150,7 +164,8 @@ export function phoneFrame(drawing, prefix, locale, { collapsed, selected, optio
   const merged = new Map()
   for (const link of model.links) {
     const from = visible(link.from), to = visible(link.to)
-    if (from === to) continue
+    // A link inside a folded zone is hidden with its cards. A link from a card to itself stays.
+    if (from === to && (link.from !== link.to || from !== link.from)) continue
     const key = [from, to, link.dash, link.plain, link.archimate?.type].join("\n")
     const group = merged.get(key)
     if (group) { if (link.label && !group.labels.includes(link.label)) group.labels.push(link.label) }
@@ -168,7 +183,7 @@ export function phoneFrame(drawing, prefix, locale, { collapsed, selected, optio
     const within = id => near.has(id) || ancestors(id).some(parent => near.has(parent))
     const busy = links.filter(link => within(link.from) !== within(link.to) || above.some(node => node.id === link.from || ancestors(link.from).includes(node.id)) !==
       above.some(node => node.id === link.to || ancestors(link.to).includes(node.id))).length
-    return 31 + Math.min(6, Math.max(0, busy - 1)) * 6
+    return Math.round((31 + Math.min(6, Math.max(0, busy - 1)) * 6) * spread)
   }
   const addRowTracks = (top, bottom) => {
     if (bottom - top < 16) { tracks.y.push((top + bottom) / 2); return }
@@ -206,7 +221,9 @@ export function phoneFrame(drawing, prefix, locale, { collapsed, selected, optio
         boxes.push(box)
         return box
       })
-      const height = Math.max(...placed.map(box => box.height))
+      // Several links between two neighbours need height for one number each.
+      const between = row.length === 2 ? links.filter(link => row.every(node => node.id === link.from || node.id === link.to) && link.from !== link.to).length : 0
+      const height = Math.max(between > 1 && spread > 1 ? Math.round(48 * spread) : 0, ...placed.map(box => box.height))
       for (const box of placed) box.height = height
       y += height
     })
@@ -214,13 +231,16 @@ export function phoneFrame(drawing, prefix, locale, { collapsed, selected, optio
   }
   function placeZone(node, x, y, room, depth) {
     // Connectors run beside the header, so its text starts inside the margin.
-    const header = face(node, room, foldable.has(node.id), margin + 3)
+    const header = face(node, room, foldable.has(node.id), margin + 3, 1)
     const box = { id: node.id, node, x, y, width: room, solid: false, depth, content: header.content, header: header.height, ancestors: ancestors(node.id) }
     boxes.push(box)
     walls.push({ x: x + margin, y: y + 4, width: room - 2 * margin, height: header.height - 8 })
-    const top = y + header.height + 20
+    const inner = children.get(node.id)
+    const first = new Set(inner.slice(0, 2).map(child => child.id))
+    const entering = links.filter(link => first.has(link.from) !== first.has(link.to)).length
+    const top = y + header.height + Math.round((entering > 1 ? 20 : 14) * spread)
     addRowTracks(y + header.height - 2, top)
-    const bottom = place(children.get(node.id), x + margin, top, room - 2 * margin, depth + 1)
+    const bottom = place(inner, x + margin, top, room - 2 * margin, depth + 1)
     tracks.y.push(bottom + 8.5)
     box.height = bottom + 14 - y
     return box
@@ -231,14 +251,12 @@ export function phoneFrame(drawing, prefix, locale, { collapsed, selected, optio
   let height = bottom + margin + 2
 
   const routes = routeLinks(links, boxes, walls, tracks)
-  const problems = []
+  const problems = [...model.problems]
+  let lost = 0
   const solids = [...boxes.filter(box => box.solid), ...boxes.filter(box => !box.solid).map(box => ({ ...box, height: box.header }))]
   const placed = []
-  const drawn = links.filter(link => {
-    if (routes.get(link.id)) return true
-    problems.push(`link-unrouted: ${link.id} has no free path`)
-    return false
-  })
+  const drawn = links.filter(link => routes.get(link.id))
+  const undrawn = links.filter(link => !routes.get(link.id))
   const lines = new Map(drawn.map(link => [link.id, segmentsOf(routes.get(link.id)).map(segmentBox)]))
   const heads = new Map(drawn.filter(link => !link.plain).map(link => {
     const { x, y } = routes.get(link.id).at(-1)
@@ -260,12 +278,7 @@ export function phoneFrame(drawing, prefix, locale, { collapsed, selected, optio
       !solids.some(other => overlaps(box, other, tight ? 0 : 1)) && !placed.some(other => overlaps(box, other, tight ? 0 : 2)) &&
       (tight || ![...heads].some(([, head]) => overlaps(box, head, -3))) &&
       (!strict || ![...lines].some(([id, segments]) => id !== link.id && segments.some(segment => overlaps(box, segment, 1))))
-    const free = spots.find(inside)
-    if (free || !tight) return free
-    // Every link keeps its number, on the spot that hides the least.
-    const shared = (a, b) => Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y))
-    const hidden = box => solids.reduce((sum, other) => sum + shared(box, other), 0) + 4 * placed.reduce((sum, other) => sum + shared(box, other), 0)
-    return spots.map(box => ({ box, hidden: hidden(box) })).sort((a, b) => a.hidden - b.hidden)[0].box
+    return spots.find(inside)
   }
   const labels = []
   const numbered = []
@@ -286,9 +299,21 @@ export function phoneFrame(drawing, prefix, locale, { collapsed, selected, optio
   numbered.forEach((item, index) => {
     const size = index > 8 ? 21 : 17
     const box = seat(item.link, size, 17, true) ?? seat(item.link, size, 17, false) ?? seat(item.link, size - 2, 16, false, true)
+    if (!box) {
+      // The legend still lists the link. Its number never covers a card.
+      lost++
+      problems.push(`label-unseated: ${item.link.id} has no free spot for its number`)
+      return
+    }
     placed.push(box)
     labels.push({ link: item.link, box, lines: [String(index + 1)], number: true })
   })
+
+  for (const link of undrawn) {
+    lost++
+    problems.push(`link-unrouted: ${link.id} has no free path`)
+    numbered.push({ link, text: link.labels.join(", "), undrawn: true })
+  }
 
   const paintNode = box => {
     const { node } = box
@@ -330,14 +355,14 @@ export function phoneFrame(drawing, prefix, locale, { collapsed, selected, optio
 
   let legend = ""
   const row = (mark, text, id) => {
-    const lines = wrap(text, width - 42, phoneType.legend)
-    legend += `<g${id ? ` data-legend-for="${escape(id)}"` : ""} transform="translate(8 ${height})">${mark}${lines.map((line, index) =>
+    const lines = wrap(text, width - 2 * margin - 27, phoneType.legend)
+    legend += `<g${id ? ` data-legend-for="${escape(id)}"` : ""} transform="translate(${margin} ${height})">${mark}${lines.map((line, index) =>
       `<text class="st-diagramScene-legendText" x="27" y="${13 + index * lineHeight.legend}" font-size="${phoneType.legend}" fill="${labelInk}">${escape(line)}</text>`).join("")}</g>`
     height += lines.length * lineHeight.legend + 5
   }
   if (numbered.length || model.legend.length) height += 4
-  numbered.forEach(({ link, text }, index) => row(pill({ width: 21, height: 17 }, [String(index + 1)]),
-    `${text}${fr ? " :" : ":"} ${byId.get(link.from).title} → ${byId.get(link.to).title}`, link.id))
+  numbered.forEach(({ link, text, undrawn }, index) => row(pill({ width: 21, height: 17 }, [String(index + 1)]),
+    `${text && text + (fr ? " : " : ": ")}${byId.get(link.from).title} → ${byId.get(link.to).title}${undrawn ? fr ? " (non tracé)" : " (not drawn)" : ""}`, link.id))
   for (const { text, swatch } of model.legend) row(`<rect width="21" height="16" fill="${escape(swatch?.fill ?? "none")}" stroke="${escape(swatch?.stroke ?? LINK_STROKE)}"/>`, text)
   height = Math.ceil(height + 2)
 
@@ -346,5 +371,5 @@ export function phoneFrame(drawing, prefix, locale, { collapsed, selected, optio
     open.map(paintNode).join("") + `<g data-scene-connectors="">${drawn.map(paintLink).join("")}</g>` +
     boxes.filter(box => box.solid).map(paintNode).join("") + paintedLabels + (legend && `<g data-phone-legend="">${legend}</g>`) + "</svg>"
   problems.push(...phoneDiagnostics(svg, boxes, width, width))
-  return { svg, containers, collapsed: folds, problems, composed: true }
+  return { svg, containers, collapsed: folds, problems, composed: true, lost }
 }

@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { hashContent } from '@sentropic/diagram-core'
 import { build, check } from '../index.mjs'
-import { foldableZones, phoneDiagnostics, phoneProblems } from '../dist/validation.mjs'
+import { drawingFrame, drawingVariant, foldableZones, foldStates, phoneDiagnostics, phoneProblems } from '../dist/validation.mjs'
 
 const read = name => JSON.parse(readFileSync(new URL('./fixtures/' + name, import.meta.url)))
 const nested = (edit = () => {}) => {
@@ -93,10 +94,157 @@ test('long words, many links and deep zones stay above the reading floor in a bl
       attributes: { label: { kind: 'text', value: 'approvisionnement hebdomadaire contrôlé' } } }
   }).root.document.context.visuals
   assert.equal(foldableZones(visual).length, 5)
-  for (const option of [false, true]) assert.deepEqual(phoneProblems(visual, option), { problems: [] })
+  for (const option of [false, true]) assert.deepEqual(phoneProblems(visual, option), { problems: [], unchecked: undefined })
 })
 
 test('the context drawing comes before the context text', async () => {
   const page = await build(nested())
   assert(page.indexOf('data-dossier-drawing="orchard"') < page.indexOf('Le verger doit choisir son organisation'))
+})
+
+const view = (cards, links, data = {}) => ({ id: 'plan', kind: 'component', component: 'DiagramView',
+  data: { notation: 'simple', layout: 'architecture', title: 'Plan', textAlternative: 'Plan', scene: { cards, links }, ...data } })
+const placeOf = tag => /translate\(([\d.]+) ([\d.]+)\)/.exec(tag).slice(1).map(Number)
+const rectangles = (svg, pattern) => [...svg.matchAll(pattern)].map(match => {
+  const [x, y] = placeOf(match[0])
+  return { x, y, width: Number(match[1]), height: Number(match[2]) }
+})
+const cardsOf = svg => rectangles(svg, /<g class="st-diagramCard"[^>]*><rect[^>]* width="([\d.]+)" height="([\d.]+)"/g)
+const labelsOf = svg => rectangles(svg, /<g data-(?:scene-)?label="[^>]*><title>[^<]*<\/title><rect width="([\d.]+)" height="([\d.]+)"/g)
+const cross = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+const statesOf = visual => {
+  const drawing = drawingVariant(visual, 'phone')
+  const start = drawingFrame(drawing, 'test', 'en')
+  const walk = foldStates(drawing, start.containers, start.collapsed)
+  return { ...walk, frames: walk.states.map(({ collapsed }) => drawingFrame(drawing, 'test', 'en', { collapsed })) }
+}
+
+test('every fold state a reader can reach shows all its links and covers no card', () => {
+  const visual = nested().root.document.context.visuals[0]
+  const { states, complete, frames } = statesOf(visual)
+  // Orchard: folded, or open with two inner zones. Press: folded, or open with one inner zone.
+  assert.equal(states.length, (1 + 2 * 2) * (1 + 2))
+  assert(complete)
+  const parents = new Map(Object.values(visual.scene.relations).filter(({ type }) => /contain/i.test(type)).map(({ endpoints }) => {
+    const end = role => 'occurrence:e.' + endpoints.find(item => item.role === role).target.slice('entity:'.length)
+    return [end('child'), end('parent')]
+  }))
+  const links = Object.values(visual.scene.relations).filter(({ type }) => !/contain/i.test(type))
+  for (const [index, { svg, problems }] of frames.entries()) {
+    const open = new Set(states[index].open)
+    const visible = entity => {
+      const chain = []
+      for (let id = occurrence(entity.slice('entity:'.length)); id; id = parents.get(id)) chain.unshift(id)
+      return chain.find((id, depth) => depth === chain.length - 1 || !open.has(id))
+    }
+    const expected = new Set(links.map(({ endpoints }) => endpoints.map(end => visible(end.target)).join()).filter(pair => new Set(pair.split(',')).size > 1))
+    assert.deepEqual(problems, [])
+    assert.equal(svg.match(/data-scene-edge=/g)?.length ?? 0, expected.size, 'open: ' + [...open])
+    assert(labelsOf(svg).length > 0)
+    for (const label of labelsOf(svg)) assert(!cardsOf(svg).some(card => cross(label, card)), 'open: ' + [...open])
+  }
+})
+
+test('the walk over the fold states stops at its limit and says so', () => {
+  const cards = Array.from({ length: 5 }, (_, index) => [{ id: 'z' + index, title: 'Zone' }, { id: 'c' + index, title: 'Card', parent: 'z' + index }]).flat()
+  const drawing = drawingVariant(view(cards, []), 'phone')
+  const containers = ['z0', 'z1', 'z2', 'z3', 'z4']
+  assert.deepEqual([foldStates(drawing, containers, [], 32)].map(({ states, complete }) => [states.length, complete]), [[32, true]])
+  assert.deepEqual([foldStates(drawing, containers, [], 10)].map(({ states, complete }) => [states.length, complete]), [[10, false]])
+})
+
+test('links both ways between two small neighbours keep a number each', () => {
+  const links = ['a b', 'b a', 'a b'].map((ends, index) => ({ id: 'l' + index, from: ends[0], to: ends[2], label: 'daily exchange ' + index }))
+  const { frames: [{ svg, problems }] } = statesOf(view([{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }], links))
+  assert.deepEqual(problems, [])
+  for (const label of labelsOf(svg)) assert(!cardsOf(svg).some(card => cross(label, card)))
+  for (const { label } of links) assert(svg.includes(label))
+})
+
+test('a link from a card to itself stays visible', () => {
+  const { frames: [{ svg, problems }] } = statesOf(view([{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }], [{ id: 'again', from: 'a', to: 'a', label: 'retry' }]))
+  assert.deepEqual(problems, [])
+  assert.match(svg, /data-link="again"/)
+})
+
+const exchanges = (ids, types) => ids.flatMap(from => ids.filter(to => to !== from).flatMap(to => types.map(type =>
+  ({ id: [from, to, type].join('-'), from, to, type, label: 'exchange ' + [from, to, type].join(' ') }))))
+
+test('a crowded drawing keeps every link, with more height', () => {
+  const ids = ['a', 'b', 'c', 'd', 'e', 'f']
+  const links = exchanges(ids, [undefined])
+  const { frames: [{ svg, problems }] } = statesOf(view(ids.map(id => ({ id, title: id.toUpperCase() })), links))
+  assert.deepEqual(problems, [])
+  assert.equal(svg.match(/data-link=/g).length, links.length)
+  for (const label of labelsOf(svg)) assert(!cardsOf(svg).some(card => cross(label, card)))
+  for (const { label } of links) assert(svg.includes(label), label)
+})
+
+test('check refuses a fold state without room for a number, names it, and the legend still lists the link', async () => {
+  const input = JSON.parse(readFileSync(new URL('../example/greenhouse.json', import.meta.url)))
+  const types = ['association', 'serving', 'flow', 'triggering', 'assignment', 'realization', 'access', 'influence', 'composition', 'aggregation', 'specialization']
+  const links = exchanges(['a', 'b'], types)
+  const card = id => ({ id, title: id.toUpperCase(), type: 'application-component', parent: 'z' })
+  const visual = view([{ id: 'z', title: 'Zone', type: 'grouping', container: true }, card('a'), card('b')], links,
+    { notation: 'archimate', collapsed: ['z'] })
+  input.root.document.context.visuals = [visual]
+  const { ok, refusals } = await check(input, { imageBaseDir: new URL('../example/', import.meta.url).pathname })
+  assert.equal(ok, false)
+  const refusal = refusals.find(({ code }) => code === 'label-unseated' || code === 'link-unrouted')
+  assert.match(refusal.message, /when these zones are open: z/)
+  const { states, frames } = statesOf(visual)
+  const { svg } = frames[states.findIndex(({ open }) => open.length)]
+  for (const label of labelsOf(svg)) assert(!cardsOf(svg).some(card => cross(label, card)))
+  for (const { label } of links) assert(svg.includes(label), label)
+})
+
+test('check reports a link whose end the phone drawing does not show', async () => {
+  const { refusals } = await check(nested(({ scene }) => {
+    const extension = scene.extensions.find(({ namespace }) => namespace === 'sentropic:diagram-presentation')
+    const presentation = JSON.parse(extension.source)
+    presentation.entities['entity:marche'] = { form: 'legend', text: { title: 'Légende' } }
+    extension.source = JSON.stringify(presentation)
+    extension.contentHash = hashContent(extension.source)
+  }))
+  assert(refusals.length)
+  for (const { code, message } of refusals) {
+    assert.equal(code, 'link-endpoint')
+    assert.match(message, /occurrence:e\.marche/)
+  }
+})
+
+test('the phone follows the authored order, not the place on the wide canvas', async () => {
+  const visual = nested().root.document.context.visuals[0]
+  const extension = visual.scene.extensions.find(({ namespace }) => namespace === 'sentropic:ds-layout-hints')
+  const order = ['registre', 'marche', 'pressoir', 'verger']
+  const hints = { ...extension && JSON.parse(extension.source), rootOrder: order.map(id => 'entity:' + id) }
+  const { scene, collapsed, ...rest } = visual
+  const { extensions, ...plain } = scene
+  const zones = foldableZones(visual)
+  const frameFor = extra => drawingFrame(drawingVariant({ ...rest, collapsed: zones, scene: { ...plain, extensions: extensions.filter(item => item !== extension) }, ...extra }, 'phone'), 'test', 'en')
+  assert.deepEqual(inOrder(frameFor({}).svg), Object.keys(scene.entities).map(id => id.slice('entity:'.length)).filter(id => order.includes(id)))
+  assert.deepEqual(inOrder(frameFor({ hints: { rootOrder: hints.rootOrder } }).svg), order)
+})
+
+test('without scripts the page holds no dead fold control', async () => {
+  const page = await build(nested())
+  const controls = [...page.matchAll(/<g[^>]*data-toggle="true"[^>]*>/g)].map(match => match[0])
+  assert.equal(controls.length, 4, 'two folded zones in each variant')
+  for (const control of controls) assert(!/ (role|tabindex|aria-expanded)=/.test(control), control)
+  for (const [button] of page.matchAll(/<button[^>]*data-drawing-action="fold"[^>]*>/g)) assert.match(button, / disabled/)
+})
+
+test('headers, kickers and the legend keep their margins', () => {
+  const kicker = 'à créer demain'
+  const cards = [{ id: 'z', title: 'Zone' }, { id: 'a', title: 'A', kicker, type: 'service', parent: 'z' }, { id: 'b', title: 'B', parent: 'z' }]
+  const links = [0, 1, 2].map(index => ({ id: 'l' + index, from: index % 2 ? 'b' : 'a', to: index % 2 ? 'a' : 'b', label: 'a long label that needs the legend ' + index }))
+  const { frames } = statesOf(view(cards, links, { collapsed: [] }))
+  const { svg } = frames[0]
+  const zone = rectangles(svg, /<g class="st-diagramZone"[^>]*><rect[^>]* width="([\d.]+)" height="([\d.]+)"/g)[0]
+  const title = Number(/class="st-diagramZone-title" x="[^"]*" y="([^"]+)"/.exec(svg)[1])
+  const gap = Math.min(...cardsOf(svg).map(card => card.y)) - zone.y - title
+  assert(gap > 12 && gap <= 32, 'gap ' + gap)
+  const rows = [...svg.matchAll(/<g data-legend-for="[^"]*" transform="translate\(([\d.]+)/g)]
+  assert(rows.length)
+  for (const [, x] of rows) assert(Number(x) >= 12)
 })

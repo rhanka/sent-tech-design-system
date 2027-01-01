@@ -247,11 +247,12 @@ function checkPhone(visual, path, report, warn) {
     return
   }
   try {
-    const { problems, small } = phoneProblems(visual, path.includes('/options/'))
+    const { problems, small, unchecked } = phoneProblems(visual, path.includes('/options/'))
     for (const problem of problems) {
       const [, code, message] = /^([\w-]+): ([\s\S]*)$/.exec(problem)
       report(code, field + '/scene', `Correct the phone drawing. ${message}.`, 'diagram-core')
     }
+    if (unchecked) warn('phone-fold-states', field + '/scene', `This drawing has more ways to fold its zones than the ${unchecked} that check composes on a phone. The others list any link they cannot draw under the drawing.`)
     if (small) warn('phone-text-size', field + '/scene', `The smallest text of this notation is ${small.toFixed(1)} px on a 360 px screen. Shorten the drawing or use cards.`)
   } catch (error) {
     report('phone-drawing', field + '/scene', `Correct the drawing so it can be composed on a phone. ${error.message}`, 'diagram-core')

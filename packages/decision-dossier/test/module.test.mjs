@@ -245,6 +245,8 @@ test("drawing counts above the old caps warn and the measured ceilings still ref
   assert(accepted.ok, JSON.stringify(accepted));
   assert.deepEqual(accepted.warnings.map(entry => [entry.code, entry.path.split("/").at(-1)]), [
     ["drawing-size-advice", "cards"], ["drawing-size-advice", "links"],
+    // Twelve independent zones fold in 4,096 ways, above the bound of the phone check.
+    ["phone-fold-states", "scene"],
   ]);
   for (const field of ["cards", "links"]) {
     const excessive = structuredClone(input);

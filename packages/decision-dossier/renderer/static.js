@@ -2,6 +2,7 @@ import { render } from "svelte/server"
 import App from "./App.svelte"
 import Figures from "./Figures.svelte"
 import { drawingFrame, drawingVariant } from "./drawing.js"
+import { withoutControls } from "./live-controls.js"
 
 export function renderPage(envelope, settings) {
   const dossier = envelope.root.document
@@ -20,14 +21,15 @@ export function renderPage(envelope, settings) {
           try {
             const frame = drawingFrame(drawing, prefix, settings.locale, { option: options.has(block) })
             for (const problem of frame.problems) report(problem)
-            if (frame.containers.length) {
+            // Check has already walked the fold states of a phone composition.
+            if (frame.containers.length && !frame.composed) {
               const states = [["Folded", frame.containers], ...frame.collapsed.length ? [["Open", []]] : []]
               for (const [name, collapsed] of states) {
                 const state = drawingFrame(drawing, prefix, settings.locale, { collapsed, option: options.has(block) })
                 for (const problem of state.problems) report(name + " drawing: " + problem)
               }
             }
-            variants.push({ variant, drawing, frame })
+            variants.push({ variant, drawing, frame: { ...frame, svg: withoutControls(frame.svg) } })
           } catch (error) {
             report(error.message)
           }

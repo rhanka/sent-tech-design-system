@@ -47,6 +47,39 @@ export function toggleFold(drawing, containers, collapsed, id) {
   return [...next]
 }
 
+/** Fold arrangements the phone check composes at most, for one drawing. */
+export const foldStateLimit = 600
+
+/**
+ * Walk the fold arrangements a reader can reach, tap by tap, from the starting, folded and open drawings.
+ * Zones inside a folded zone are hidden, so only the visible open zones tell two arrangements apart.
+ */
+export function foldStates(drawing, containers, start, limit = foldStateLimit) {
+  const parents = foldParents(drawing)
+  const open = collapsed => containers.filter(id => {
+    for (let at = id; at; at = parents.get(at)) if (collapsed.includes(at)) return false
+    return true
+  })
+  const seen = new Set()
+  const states = []
+  const add = collapsed => {
+    const zones = open(collapsed)
+    const key = zones.join("\n")
+    if (seen.has(key)) return
+    seen.add(key)
+    states.push({ collapsed, open: zones })
+  }
+  for (const collapsed of [start, containers, []]) add(collapsed)
+  for (let index = 0; index < states.length && states.length <= limit; index++) {
+    const { collapsed } = states[index]
+    for (const id of containers) {
+      const parent = parents.get(id)
+      if (!parent || states[index].open.includes(parent)) add(toggleFold(drawing, containers, collapsed, id))
+    }
+  }
+  return { states: states.slice(0, limit), complete: states.length <= limit }
+}
+
 const control = (fr, action, en, french, text) => ({ action, label: fr ? french : en, text: text ?? (fr ? french : en) })
 function frameControls(drawing, containers, folds, fr) {
   return [

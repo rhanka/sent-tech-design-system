@@ -66,6 +66,9 @@ main nav .st-tooltip:is(.theme-light, .theme-dark) .st-tooltip__content {
 [data-dossier-drawing] .st-diagramView-stage > svg { width: var(--st-view-width, auto); touch-action: inherit; }
 [data-dossier-drawing] .st-diagramView-stage [data-toggle] > rect.hit { width: 44px; height: 44px; }
 [data-dossier-drawing] .st-diagramView-stage [data-scene-occurrence] [data-toggle] { cursor: pointer; }
+@media (scripting: none) {
+  [data-dossier-drawing] .st-diagramView-stage [data-toggle] { display: none; }
+}
 [data-dossier-drawing][data-variant="phone"] { display: none; }
 @media (max-width: 600px) {
   [data-dossier-drawing][data-variant="wide"] { display: none; }

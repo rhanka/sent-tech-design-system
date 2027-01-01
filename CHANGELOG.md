@@ -3,7 +3,7 @@
 ## Unreleased — dossier drawings on phones
 
 - Decision dossiers compose card drawings at phone width, in authored order, with text at reading size and foldable zones. `collapsed` sets the zones folded when the page opens.
-- `check` refuses unknown ids in `collapsed`, phone text below the reading floor and cards stacked where two fit across.
+- `check` refuses unknown ids in `collapsed`, phone text below the reading floor, cards stacked where two fit across, and any link lost in a fold state a reader can reach (600 states per drawing at most). Link numbers never cover a card.
 - Context drawings come before the context text. Svelte `DecisionDossier` adds `contextVisualsFirst`, off by default.
 
 ## BPMN editing in the component packages
