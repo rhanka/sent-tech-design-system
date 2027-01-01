@@ -2,6 +2,12 @@ import { distanceToPolyline, polylineIntersectsRect } from "../../diagram-canvas
 
 const labelDistanceLimit = 24
 const slack = 0.5
+/** Room between the rows of a drawing, in card heights. */
+export const CARD_GAP_LIMIT = 0.6
+/** Width over height of a drawing on a wide screen, around 16:9. */
+export const WIDE_RATIO = [1.3, 2.4]
+/** Free room around a link label: one line of its own text. */
+const labelRoom = 18
 
 function contains(outer, inner) {
   return inner.x >= outer.x - slack && inner.y >= outer.y - slack &&
@@ -66,4 +72,34 @@ export function drawingDiagnostics(bounds, nodes, routes, labels, { inline = fal
     }
   }
   return problems
+}
+
+const grow = (box, by) => ({ x: box.x - by, y: box.y - by, width: box.width + 2 * by, height: box.height + 2 * by })
+const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+
+/** Shape of a laid-out drawing: its ratio, the largest gap between rows, and the labels too close to something else. */
+export function drawingShape(nodes, routes, labels) {
+  const cards = nodes.filter(node => !node.frame).map(node => node.box)
+  const left = Math.min(...nodes.map(({ box }) => box.x))
+  const top = Math.min(...nodes.map(({ box }) => box.y))
+  const width = Math.max(...nodes.map(({ box }) => box.x + box.width)) - left
+  const height = Math.max(...nodes.map(({ box }) => box.y + box.height)) - top
+  const rows = []
+  for (const card of [...cards].sort((a, b) => a.y - b.y)) {
+    const row = rows.find(row => card.y < row.y + row.height / 2 && card.y + card.height > row.y + row.height / 2)
+    if (row) row.height = Math.max(row.height, card.height)
+    else rows.push({ y: card.y, height: card.height })
+  }
+  const tall = cards.map(card => card.height).sort((a, b) => a - b)[cards.length >> 1] ?? 1
+  const gap = Math.max(0, ...rows.slice(1).map((row, index) => row.y - rows[index].y - rows[index].height)) / tall
+  const crowded = labels.flatMap(({ id, box }) => {
+    const room = grow(box, labelRoom - slack)
+    const near = []
+    if (cards.some(card => overlaps(room, card))) near.push(id + " is less than one line from a card")
+    for (const route of routes) {
+      if (route.id !== id && polylineIntersectsRect(route.points, room)) near.push(id + " is less than one line from " + route.id)
+    }
+    return near
+  })
+  return { cards: cards.length, ratio: width / height, gap, crowded }
 }

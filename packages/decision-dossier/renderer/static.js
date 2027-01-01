@@ -20,7 +20,7 @@ export function renderPage(envelope, settings) {
             const frame = drawingFrame(drawing, prefix, settings.locale)
             for (const problem of frame.problems) report(problem)
             if (frame.containers.length) {
-              const folded = drawingFrame(drawing, prefix, settings.locale, { collapsed: frame.containers })
+              const folded = drawingFrame(drawing, prefix, settings.locale, { collapsed: frame.containers, spacing: frame.spacing })
               for (const problem of folded.problems) report("Folded drawing: " + problem)
             }
             variants.push({ variant, drawing, frame })

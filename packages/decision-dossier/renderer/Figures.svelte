@@ -17,6 +17,7 @@
     data-dossier-drawing={visual.id}
     data-variant={variant}
     data-containers={JSON.stringify(frame.containers)} data-collapsed={JSON.stringify(frame.collapsed)}
+    data-spacing={frame.spacing && JSON.stringify(frame.spacing)}
     data-view-all={drawing.kind === "diagram" ? "true" : undefined}>
     <div class="st-diagramView-controls dossier-drawing-controls" role="group" aria-label={'Zoom ' + percentage.format(1)}>
       {#each frame.controls.filter(control => control.action in icons || control.action === "fold") as { action, label } (action)}

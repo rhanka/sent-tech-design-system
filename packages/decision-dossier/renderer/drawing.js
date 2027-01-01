@@ -4,10 +4,11 @@ import { dossierSceneInput } from "@sentropic/diagram-canvas/decision-dossier/sc
 import { renderSceneSvg } from "../../diagram-canvas/src/presentation/renderSceneSvg.ts"
 import { getProfilePainter } from '@sentropic/diagram-canvas/profile-painters'
 import { connectorPath, parseConnectorPath, sceneLabelOptions, DEFAULT_EDGE_CORNER_RADIUS } from "@sentropic/diagram-canvas/diagramSceneModel"
-import { ARCHIMATE_GAP } from "../../diagram-canvas/src/layout/archimateGeometry.ts"
+import { ARCHIMATE_CARD } from "../../diagram-canvas/src/layout/archimateGeometry.ts"
 import { PHONE_MAX_WIDTH } from "../../diagram-canvas/src/layout/types.ts"
 import { portraitArchitecture } from "../../diagram-canvas/src/views/layouts/dossierPortrait.ts"
-import { drawingDiagnostics } from "./drawing-geometry.js"
+import { drawingDiagnostics, drawingShape } from "./drawing-geometry.js"
+import { frameCost, spacingMetrics, spacings, wideHints } from "./drawing-spacing.js"
 
 export function drawingVariant(visual, variant) {
   const { phoneScene, ...wide } = visual.kind === "diagram" ? visual : visual.data
@@ -26,7 +27,7 @@ function boundsOf(svg, shiftX = 0) {
   return { x: x - shiftX, y, width, height }
 }
 
-export function drawingFrame(drawing, prefix, locale, { collapsed, selected } = {}) {
+export function drawingFrame(drawing, prefix, locale, { collapsed, selected, spacing } = {}) {
   if (drawing.kind !== "diagram") {
     const { controls, plan, error, collapsed: folds } = new DiagramViewHost(() => {}).render({
       scene: drawing.scene, layout: drawing.layout, notation: drawing.notation,
@@ -46,23 +47,34 @@ export function drawingFrame(drawing, prefix, locale, { collapsed, selected } = 
     return { svg, legend, controls, problems, containers: plan.containers, collapsed: folds }
   }
 
-  const first = nativeFrame(drawing, prefix, locale, collapsed)
-  if (!drawing.scene.profileRefs.includes("archimate@2") || !first.problems.length) return first
-  // Give the same layout and router room to seat captions on their shafts.
-  // Card geometry and authored order stay fixed across the spacing attempts.
-  for (const factor of [1.5, 2, 3, 4]) {
+  // A fold keeps the spacing chosen for the drawing, unless it breaks a link label.
+  if (spacing) {
+    const frame = nativeFrame(drawing, prefix, locale, collapsed, spacing)
+    if (!frame.problems.length) return frame
+  }
+  const archimate = drawing.scene.profileRefs.includes("archimate@2")
+  if (!archimate && !drawing.scene.profileRefs.includes("generic@2")) return nativeFrame(drawing, prefix, locale, collapsed)
+  let best
+  let refusal
+  for (const candidate of spacings({ archimate, cardHeight: ARCHIMATE_CARD.height })) {
     try {
-      const frame = nativeFrame(drawing, prefix, locale, collapsed, ARCHIMATE_GAP * factor)
-      if (!frame.problems.length) return frame
-    } catch {
-      // A spacing variant can itself be refused by the layout engine.
+      const frame = nativeFrame(drawing, prefix, locale, collapsed, candidate)
+      const cost = frameCost(frame, !drawing.portrait)
+      if (!best || cost < best.cost) best = { frame, cost }
+      if (cost === 0) break
+    } catch (error) {
+      // A spacing can itself be refused by the layout engine.
+      refusal ??= error
     }
   }
-  return first
+  if (!best) throw refusal
+  return best.frame
 }
 
-function nativeFrame(drawing, prefix, locale, collapsed, gap) {
-  const { containers, collapsed: initial, ...input } = dossierSceneInput(drawing)
+function nativeFrame(drawing, prefix, locale, collapsed, spacing) {
+  const { containers, collapsed: initial, ...authored } = dossierSceneInput(drawing)
+  const hints = drawing.portrait ? authored.hints : wideHints(authored.hints)
+  const input = { ...authored, ...(hints && { hints }) }
   const folds = collapsed ?? initial
   const autoPortrait = drawing.portrait && (drawing.autoPortrait || input.hints?.composition === undefined)
   const archimate = input.document.profileRefs.includes("archimate@2")
@@ -75,8 +87,8 @@ function nativeFrame(drawing, prefix, locale, collapsed, gap) {
   const components = new Map()
   const { svg, scene, result } = renderSceneSvg({
     ...input, ...sceneLabelOptions(input.document.profileRefs, undefined, locale),
-    presentation, collapsed: folds, onRouteLabels: true,
-    ...(gap && { metrics: { ...input.metrics, rowGapInline: gap, rowGapBlock: gap, zoneGutter: gap, gapMax: gap * 2 } }),
+    presentation, collapsed: folds, onRouteLabels: true, straightLinks: true,
+    ...(spacing && { metrics: { ...input.metrics, ...spacingMetrics(spacing, archimate) } }),
     ...(autoPortrait && { targetWidth: 390, compactPortrait: true, phoneKeepsWideCards: true }),
   }, { title: drawing.title, onComponentLayout: (node, layout) => components.set(node.occurrence, layout.box) })
   // The standalone printer has document-local IDs. Inline figures share a document.
@@ -90,7 +102,7 @@ function nativeFrame(drawing, prefix, locale, collapsed, gap) {
     (_, attribute, id) => attribute + prefix + "-" + id)
   const westShift = (autoPortrait ? 390 : input.targetWidth) <= PHONE_MAX_WIDTH ? Math.max(0, -(scene.bounds?.x ?? 0)) : 0
   const radius = input.metrics?.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS
-  const problems = drawingDiagnostics(boundsOf(group, westShift), scene.nodes.map(node => {
+  const nodes = scene.nodes.map(node => {
     const id = node.occurrence
     const occurrence = result.view.entityOccurrences[id]
     const parent = result.view.groups[occurrence?.group]?.occurrence
@@ -98,16 +110,20 @@ function nativeFrame(drawing, prefix, locale, collapsed, gap) {
     const box = component ? { ...node.rect, width: Math.max(component.width, node.rect.width),
       height: Math.max(component.height, node.rect.height) } : node.rect
     return { id, parent, box, frame: node.kind === "zone" && !node.collapsed, card: node.kind === "card" }
-  }), scene.edges.map(edge => ({
+  })
+  const routes = scene.edges.map(edge => ({
     id: edge.occurrence,
     points: edge.r7 && !edge.archimate ? parseConnectorPath(connectorPath(edge.points, radius, edge.head?.pullbackWorld)) : edge.points,
-  })), scene.labels.map(label => ({ id: label.occurrence, box: label.box, leader: label.erdPill ? undefined : label.leader })),
-  { inline, portrait: drawing.portrait && collapsed === undefined })
+  }))
+  const labels = scene.labels.map(label => ({ id: label.occurrence, box: label.box, leader: label.erdPill ? undefined : label.leader }))
+  const problems = drawingDiagnostics(boundsOf(group, westShift), nodes, routes, labels,
+    { inline, portrait: drawing.portrait && collapsed === undefined })
   const fr = locale === "fr"
   const folded = foldsToExpand(drawing, containers, folds)
   const control = (action, en, french, text) => ({ action, label: fr ? french : en, text: text ?? (fr ? french : en) })
   return {
-    svg: group, containers, collapsed: folds, problems,
+    svg: group, containers, collapsed: folds, problems, spacing,
+    shape: drawingShape(nodes, routes, labels),
     controls: [
       control("out", "Zoom out", "Dézoomer", "−"),
       control("in", "Zoom in", "Zoomer", "+"),

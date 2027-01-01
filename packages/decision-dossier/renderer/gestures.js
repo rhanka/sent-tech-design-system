@@ -61,7 +61,9 @@ export function attachDrawings(root, dossier, locale) {
       const error = figure.querySelector("[data-drawing-error]")
       let frame
       try {
-        frame = drawingFrame(drawing, prefix, locale, { collapsed, selected })
+        frame = drawingFrame(drawing, prefix, locale, {
+          collapsed, selected, spacing: figure.dataset.spacing && JSON.parse(figure.dataset.spacing),
+        })
       } catch {
         // Keep the last readable drawing if this fold arrangement is refused.
       }
