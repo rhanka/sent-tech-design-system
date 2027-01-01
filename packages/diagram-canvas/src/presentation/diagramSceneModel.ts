@@ -546,7 +546,7 @@ export interface SceneLayoutInput extends ScenePresentationLabels {
   readonly onRouteLabels?: boolean;
   readonly previousOrientation?: SceneOrientations;
   /** Opt-in: one box and one set of type sizes for all cards and folded containers; default off. */
-  readonly equalCards?: LayoutOptions["equalCards"];
+  readonly equalCards?: NonNullable<LayoutOptions["equalCards"]>;
   /** Opt-in: no double bend on a link whose two ends almost line up; default off. */
   readonly straightLinks?: boolean;
 }
