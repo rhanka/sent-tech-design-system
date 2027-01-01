@@ -49,16 +49,22 @@ function onRuler(visual, id) {
   return drawing;
 }
 
-/** Puts the first component in an ArchiMate grouping, beside the second and above the third. */
-function inZone(drawing, [inside, beside, below]) {
+/** Adds an ArchiMate grouping. */
+function withZone(drawing, name, text) {
   const { scene } = drawing;
-  scene.entities["entity:zone"] = { id: "entity:zone", profile: "archimate@2", type: "grouping", attributes: { name: { kind: "text", value: "Sensors" } } };
-  scene.relations["relation:zone"] = { id: "relation:zone", profile: "archimate@2", type: "groupingContainment", attributes: {},
-    endpoints: [{ role: "parent", target: "entity:zone" }, { role: "child", target: "entity:" + inside }] };
+  scene.entities["entity:" + name] = { id: "entity:" + name, profile: "archimate@2", type: "grouping", attributes: { name: { kind: "text", value: text.title } } };
   const presentation = JSON.parse(scene.extensions[0].source);
-  presentation.entities["entity:zone"] = { form: "container", text: { kicker: "Zone", title: "Sensors" } };
+  presentation.entities["entity:" + name] = { form: "container", text: { kicker: "Zone", ...text } };
   const source = JSON.stringify(presentation);
   scene.extensions[0] = { ...scene.extensions[0], source, contentHash: hashContent(source) };
+  return drawing;
+}
+
+/** Puts the first component in a grouping, beside the second and above the third. */
+function inZone(drawing, [inside, beside, below]) {
+  const { scene } = withZone(drawing, "zone", { title: "Sensors" });
+  scene.relations["relation:zone"] = { id: "relation:zone", profile: "archimate@2", type: "groupingContainment", attributes: {},
+    endpoints: [{ role: "parent", target: "entity:zone" }, { role: "child", target: "entity:" + inside }] };
   withGrid(scene, { transverse_bands: [{ id: "top", items: ["entity:zone", "entity:" + beside] }, { id: "low", items: ["entity:" + below] }] });
   return drawing;
 }
@@ -83,6 +89,8 @@ export function labelledLinks() {
   ];
   input.root.document.context.visuals.push(onRuler(input.root.document.context.visuals[0], "garden-ruler"),
     inZone(linkedDrawing("garden-zone", "archimate@2", [["gauge", "Gauge"], ["screen", "Screen"], ["valve", "Valve"]],
-      [["gauge", "screen", "shows on"], ["valve", "gauge", "feeds"]]), ["gauge", "screen", "valve"]));
+      [["gauge", "screen", "shows on"], ["valve", "gauge", "feeds"]]), ["gauge", "screen", "valve"]),
+    withZone(linkedDrawing("garden-spare", "archimate@2", [["gauge", "Gauge"], ["screen", "Screen"], ["valve", "Valve"]],
+      [["gauge", "screen", "shows on"]]), "spare", { title: "Spares", body: "Nothing in stock" }));
   return input;
 }
