@@ -1,0 +1,662 @@
+{
+  "contract": "2.0",
+  "root": {
+    "id": "root",
+    "component": "DecisionDossier",
+    "document": {
+      "ref": "decision:orchard-press",
+      "round": "tour:1",
+      "title": "Organiser le pressoir du verger",
+      "subject": "Le jardin collectif doit choisir quand utiliser l’eau de pluie et comment suivre sa réserve.",
+      "context": {
+        "body": "Le verger doit choisir son organisation pour la saison.",
+        "visuals": [
+          {
+            "id": "orchard",
+            "kind": "diagram",
+            "title": "Du verger au marché",
+            "alt": "Les parcelles alimentent le pressoir, puis la cave et le marché.",
+            "collapsed": [
+              "occurrence:e.verger",
+              "occurrence:e.parcelles",
+              "occurrence:e.outils",
+              "occurrence:e.pressoir",
+              "occurrence:e.cave"
+            ],
+            "scene": {
+              "documentId": "document:orchard",
+              "schemaVersion": {
+                "major": 1,
+                "minor": 1
+              },
+              "revision": 0,
+              "profileRefs": [
+                "generic@2"
+              ],
+              "typeDefinitions": {},
+              "entities": {
+                "entity:verger": {
+                  "id": "entity:verger",
+                  "profile": "generic@2",
+                  "type": "container",
+                  "attributes": {
+                    "name": {
+                      "kind": "text",
+                      "value": "Verger communal"
+                    }
+                  }
+                },
+                "entity:parcelles": {
+                  "id": "entity:parcelles",
+                  "profile": "generic@2",
+                  "type": "container",
+                  "attributes": {
+                    "name": {
+                      "kind": "text",
+                      "value": "Parcelles"
+                    }
+                  }
+                },
+                "entity:nord": {
+                  "id": "entity:nord",
+                  "profile": "generic@2",
+                  "type": "node",
+                  "attributes": {
+                    "name": {
+                      "kind": "text",
+                      "value": "Parcelle nord"
+                    }
+                  }
+                },
+                "entity:sud": {
+                  "id": "entity:sud",
+                  "profile": "generic@2",
+                  "type": "node",
+                  "attributes": {
+                    "name": {
+                      "kind": "text",
+                      "value": "Parcelle sud"
+                    }
+                  }
+                },
+                "entity:haie": {
+                  "id": "entity:haie",
+                  "profile": "generic@2",
+                  "type": "node",
+                  "attributes": {
+                    "name": {
+                      "kind": "text",
+                      "value": "Haie brise-vent"
+                    }
+                  }
+                },
+                "entity:outils": {
+                  "id": "entity:outils",
+                  "profile": "generic@2",
+                  "type": "container",
+                  "attributes": {
+                    "name": {
+                      "kind": "text",
+                      "value": "Remise à outils"
+                    }
+                  }
+                },
+                "entity:echelle": {
+                  "id": "entity:echelle",
+                  "profile": "generic@2",
+                  "type": "node",
+                  "attributes": {
+                    "name": {
+                      "kind": "text",
+                      "value": "Échelles"
+                    }
+                  }
+                },
+                "entity:tablette": {
+                  "id": "entity:tablette",
+                  "profile": "generic@2",
+                  "type": "node",
+                  "attributes": {
+                    "name": {
+                      "kind": "text",
+                      "value": "Tablette de terrain"
+                    }
+                  }
+                },
+                "entity:pressoir": {
+                  "id": "entity:pressoir",
+                  "profile": "generic@2",
+                  "type": "container",
+                  "attributes": {
+                    "name": {
+                      "kind": "text",
+                      "value": "Pressoir"
+                    }
+                  }
+                },
+                "entity:tri": {
+                  "id": "entity:tri",
+                  "profile": "generic@2",
+                  "type": "node",
+                  "attributes": {
+                    "name": {
+                      "kind": "text",
+                      "value": "Table de tri"
+                    }
+                  }
+                },
+                "entity:presse": {
+                  "id": "entity:presse",
+                  "profile": "generic@2",
+                  "type": "node",
+                  "attributes": {
+                    "name": {
+                      "kind": "text",
+                      "value": "Presse"
+                    }
+                  }
+                },
+                "entity:cave": {
+                  "id": "entity:cave",
+                  "profile": "generic@2",
+                  "type": "container",
+                  "attributes": {
+                    "name": {
+                      "kind": "text",
+                      "value": "Cave"
+                    }
+                  }
+                },
+                "entity:cuves": {
+                  "id": "entity:cuves",
+                  "profile": "generic@2",
+                  "type": "node",
+                  "attributes": {
+                    "name": {
+                      "kind": "text",
+                      "value": "Cuves"
+                    }
+                  }
+                },
+                "entity:bouteilles": {
+                  "id": "entity:bouteilles",
+                  "profile": "generic@2",
+                  "type": "node",
+                  "attributes": {
+                    "name": {
+                      "kind": "text",
+                      "value": "Bouteilles"
+                    }
+                  }
+                },
+                "entity:registre": {
+                  "id": "entity:registre",
+                  "profile": "generic@2",
+                  "type": "node",
+                  "attributes": {
+                    "name": {
+                      "kind": "text",
+                      "value": "Registre des récoltes"
+                    }
+                  }
+                },
+                "entity:marche": {
+                  "id": "entity:marche",
+                  "profile": "generic@2",
+                  "type": "node",
+                  "attributes": {
+                    "name": {
+                      "kind": "text",
+                      "value": "Marché du samedi"
+                    }
+                  }
+                }
+              },
+              "relations": {
+                "relation:c-parcelles": {
+                  "id": "relation:c-parcelles",
+                  "profile": "generic@2",
+                  "type": "contains",
+                  "endpoints": [
+                    {
+                      "role": "parent",
+                      "target": "entity:verger"
+                    },
+                    {
+                      "role": "child",
+                      "target": "entity:parcelles"
+                    }
+                  ],
+                  "attributes": {}
+                },
+                "relation:c-nord": {
+                  "id": "relation:c-nord",
+                  "profile": "generic@2",
+                  "type": "contains",
+                  "endpoints": [
+                    {
+                      "role": "parent",
+                      "target": "entity:parcelles"
+                    },
+                    {
+                      "role": "child",
+                      "target": "entity:nord"
+                    }
+                  ],
+                  "attributes": {}
+                },
+                "relation:c-sud": {
+                  "id": "relation:c-sud",
+                  "profile": "generic@2",
+                  "type": "contains",
+                  "endpoints": [
+                    {
+                      "role": "parent",
+                      "target": "entity:parcelles"
+                    },
+                    {
+                      "role": "child",
+                      "target": "entity:sud"
+                    }
+                  ],
+                  "attributes": {}
+                },
+                "relation:c-haie": {
+                  "id": "relation:c-haie",
+                  "profile": "generic@2",
+                  "type": "contains",
+                  "endpoints": [
+                    {
+                      "role": "parent",
+                      "target": "entity:parcelles"
+                    },
+                    {
+                      "role": "child",
+                      "target": "entity:haie"
+                    }
+                  ],
+                  "attributes": {}
+                },
+                "relation:c-outils": {
+                  "id": "relation:c-outils",
+                  "profile": "generic@2",
+                  "type": "contains",
+                  "endpoints": [
+                    {
+                      "role": "parent",
+                      "target": "entity:verger"
+                    },
+                    {
+                      "role": "child",
+                      "target": "entity:outils"
+                    }
+                  ],
+                  "attributes": {}
+                },
+                "relation:c-echelle": {
+                  "id": "relation:c-echelle",
+                  "profile": "generic@2",
+                  "type": "contains",
+                  "endpoints": [
+                    {
+                      "role": "parent",
+                      "target": "entity:outils"
+                    },
+                    {
+                      "role": "child",
+                      "target": "entity:echelle"
+                    }
+                  ],
+                  "attributes": {}
+                },
+                "relation:c-tablette": {
+                  "id": "relation:c-tablette",
+                  "profile": "generic@2",
+                  "type": "contains",
+                  "endpoints": [
+                    {
+                      "role": "parent",
+                      "target": "entity:outils"
+                    },
+                    {
+                      "role": "child",
+                      "target": "entity:tablette"
+                    }
+                  ],
+                  "attributes": {}
+                },
+                "relation:c-tri": {
+                  "id": "relation:c-tri",
+                  "profile": "generic@2",
+                  "type": "contains",
+                  "endpoints": [
+                    {
+                      "role": "parent",
+                      "target": "entity:pressoir"
+                    },
+                    {
+                      "role": "child",
+                      "target": "entity:tri"
+                    }
+                  ],
+                  "attributes": {}
+                },
+                "relation:c-presse": {
+                  "id": "relation:c-presse",
+                  "profile": "generic@2",
+                  "type": "contains",
+                  "endpoints": [
+                    {
+                      "role": "parent",
+                      "target": "entity:pressoir"
+                    },
+                    {
+                      "role": "child",
+                      "target": "entity:presse"
+                    }
+                  ],
+                  "attributes": {}
+                },
+                "relation:c-cave": {
+                  "id": "relation:c-cave",
+                  "profile": "generic@2",
+                  "type": "contains",
+                  "endpoints": [
+                    {
+                      "role": "parent",
+                      "target": "entity:pressoir"
+                    },
+                    {
+                      "role": "child",
+                      "target": "entity:cave"
+                    }
+                  ],
+                  "attributes": {}
+                },
+                "relation:c-cuves": {
+                  "id": "relation:c-cuves",
+                  "profile": "generic@2",
+                  "type": "contains",
+                  "endpoints": [
+                    {
+                      "role": "parent",
+                      "target": "entity:cave"
+                    },
+                    {
+                      "role": "child",
+                      "target": "entity:cuves"
+                    }
+                  ],
+                  "attributes": {}
+                },
+                "relation:c-bouteilles": {
+                  "id": "relation:c-bouteilles",
+                  "profile": "generic@2",
+                  "type": "contains",
+                  "endpoints": [
+                    {
+                      "role": "parent",
+                      "target": "entity:cave"
+                    },
+                    {
+                      "role": "child",
+                      "target": "entity:bouteilles"
+                    }
+                  ],
+                  "attributes": {}
+                },
+                "relation:l1": {
+                  "id": "relation:l1",
+                  "profile": "generic@2",
+                  "type": "link",
+                  "endpoints": [
+                    {
+                      "role": "source",
+                      "target": "entity:nord"
+                    },
+                    {
+                      "role": "target",
+                      "target": "entity:tri"
+                    }
+                  ],
+                  "attributes": {
+                    "label": {
+                      "kind": "text",
+                      "value": "fruits"
+                    }
+                  }
+                },
+                "relation:l2": {
+                  "id": "relation:l2",
+                  "profile": "generic@2",
+                  "type": "link",
+                  "endpoints": [
+                    {
+                      "role": "source",
+                      "target": "entity:sud"
+                    },
+                    {
+                      "role": "target",
+                      "target": "entity:tri"
+                    }
+                  ],
+                  "attributes": {
+                    "label": {
+                      "kind": "text",
+                      "value": "fruits"
+                    }
+                  }
+                },
+                "relation:l3": {
+                  "id": "relation:l3",
+                  "profile": "generic@2",
+                  "type": "link",
+                  "endpoints": [
+                    {
+                      "role": "source",
+                      "target": "entity:tri"
+                    },
+                    {
+                      "role": "target",
+                      "target": "entity:presse"
+                    }
+                  ],
+                  "attributes": {
+                    "label": {
+                      "kind": "text",
+                      "value": "fruits sains"
+                    }
+                  }
+                },
+                "relation:l4": {
+                  "id": "relation:l4",
+                  "profile": "generic@2",
+                  "type": "link",
+                  "endpoints": [
+                    {
+                      "role": "source",
+                      "target": "entity:presse"
+                    },
+                    {
+                      "role": "target",
+                      "target": "entity:cuves"
+                    }
+                  ],
+                  "attributes": {
+                    "label": {
+                      "kind": "text",
+                      "value": "jus"
+                    }
+                  }
+                },
+                "relation:l5": {
+                  "id": "relation:l5",
+                  "profile": "generic@2",
+                  "type": "link",
+                  "endpoints": [
+                    {
+                      "role": "source",
+                      "target": "entity:cuves"
+                    },
+                    {
+                      "role": "target",
+                      "target": "entity:bouteilles"
+                    }
+                  ],
+                  "attributes": {
+                    "label": {
+                      "kind": "text",
+                      "value": "mise en bouteille"
+                    }
+                  }
+                },
+                "relation:l6": {
+                  "id": "relation:l6",
+                  "profile": "generic@2",
+                  "type": "link",
+                  "endpoints": [
+                    {
+                      "role": "source",
+                      "target": "entity:bouteilles"
+                    },
+                    {
+                      "role": "target",
+                      "target": "entity:marche"
+                    }
+                  ],
+                  "attributes": {
+                    "label": {
+                      "kind": "text",
+                      "value": "vente"
+                    }
+                  }
+                },
+                "relation:l7": {
+                  "id": "relation:l7",
+                  "profile": "generic@2",
+                  "type": "link",
+                  "endpoints": [
+                    {
+                      "role": "source",
+                      "target": "entity:tablette"
+                    },
+                    {
+                      "role": "target",
+                      "target": "entity:registre"
+                    }
+                  ],
+                  "attributes": {
+                    "label": {
+                      "kind": "text",
+                      "value": "comptage"
+                    }
+                  }
+                },
+                "relation:l8": {
+                  "id": "relation:l8",
+                  "profile": "generic@2",
+                  "type": "link",
+                  "endpoints": [
+                    {
+                      "role": "source",
+                      "target": "entity:tri"
+                    },
+                    {
+                      "role": "target",
+                      "target": "entity:registre"
+                    }
+                  ],
+                  "attributes": {
+                    "label": {
+                      "kind": "text",
+                      "value": "poids"
+                    }
+                  }
+                },
+                "relation:l9": {
+                  "id": "relation:l9",
+                  "profile": "generic@2",
+                  "type": "link",
+                  "endpoints": [
+                    {
+                      "role": "source",
+                      "target": "entity:registre"
+                    },
+                    {
+                      "role": "target",
+                      "target": "entity:marche"
+                    }
+                  ],
+                  "attributes": {
+                    "label": {
+                      "kind": "text",
+                      "value": "stock annoncé"
+                    }
+                  }
+                },
+                "relation:l10": {
+                  "id": "relation:l10",
+                  "profile": "generic@2",
+                  "type": "link",
+                  "endpoints": [
+                    {
+                      "role": "source",
+                      "target": "entity:echelle"
+                    },
+                    {
+                      "role": "target",
+                      "target": "entity:sud"
+                    }
+                  ],
+                  "attributes": {}
+                }
+              },
+              "ports": {},
+              "resources": {},
+              "extensions": [
+                {
+                  "namespace": "sentropic:diagram-presentation",
+                  "schemaVersion": "2",
+                  "scope": {
+                    "kind": "document"
+                  },
+                  "validation": "validated",
+                  "contentHash": "fnv1a64:d60bad3ceaa67862",
+                  "source": "{\"anatomy\":\"v2\",\"entities\":{\"entity:verger\":{\"form\":\"container\",\"text\":{\"kicker\":\"Domaine\",\"title\":\"Verger communal\",\"subtitle\":\"Arbres et récoltes\"}},\"entity:parcelles\":{\"form\":\"container\",\"text\":{\"kicker\":\"Terrain\",\"title\":\"Parcelles\",\"subtitle\":\"Deux versants\"}},\"entity:nord\":{\"form\":\"card\",\"text\":{\"kicker\":\"Versant\",\"title\":\"Parcelle nord\",\"body\":\"Poiriers anciens\"}},\"entity:sud\":{\"form\":\"card\",\"text\":{\"kicker\":\"Versant\",\"title\":\"Parcelle sud\",\"body\":\"Pommiers de garde\"}},\"entity:haie\":{\"form\":\"card\",\"text\":{\"kicker\":\"Bordure\",\"title\":\"Haie brise-vent\"}},\"entity:outils\":{\"form\":\"container\",\"text\":{\"kicker\":\"Matériel\",\"title\":\"Remise à outils\"}},\"entity:echelle\":{\"form\":\"card\",\"text\":{\"kicker\":\"Équipement\",\"title\":\"Échelles\"}},\"entity:tablette\":{\"form\":\"card\",\"text\":{\"kicker\":\"Relevés\",\"title\":\"Tablette de terrain\",\"body\":\"Comptage des fruits par arbre\"},\"icon\":\"api\"},\"entity:pressoir\":{\"form\":\"container\",\"text\":{\"kicker\":\"Atelier\",\"title\":\"Pressoir\",\"subtitle\":\"Du fruit au jus\"}},\"entity:tri\":{\"form\":\"card\",\"text\":{\"kicker\":\"Poste\",\"title\":\"Table de tri\",\"body\":\"Écarte les fruits abîmés\"}},\"entity:presse\":{\"form\":\"card\",\"text\":{\"kicker\":\"Poste\",\"title\":\"Presse\",\"body\":\"Lots de 80 kg\"}},\"entity:cave\":{\"form\":\"container\",\"text\":{\"kicker\":\"Stockage\",\"title\":\"Cave\"}},\"entity:cuves\":{\"form\":\"card\",\"text\":{\"kicker\":\"Réserve\",\"title\":\"Cuves\",\"body\":\"Jus en repos\"},\"icon\":\"db\"},\"entity:bouteilles\":{\"form\":\"card\",\"text\":{\"kicker\":\"Réserve\",\"title\":\"Bouteilles\",\"body\":\"Prêtes à vendre\"}},\"entity:registre\":{\"form\":\"card\",\"text\":{\"kicker\":\"Suivi\",\"title\":\"Registre des récoltes\",\"body\":\"Poids, date et parcelle\"},\"icon\":\"db\"},\"entity:marche\":{\"form\":\"card\",\"text\":{\"kicker\":\"Public\",\"title\":\"Marché du samedi\",\"body\":\"Vente directe\"},\"icon\":\"user\"}}}"
+                }
+              ]
+            }
+          }
+        ],
+        "id": "contexte",
+        "kind": "context"
+      },
+      "questions": [
+        {
+          "id": "horaire",
+          "question": "À quel moment faire la tournée ?",
+          "shortTitle": "Horaire de la tournée",
+          "body": "Le sol sèche plus vite les jours de soleil. Une personne peut passer chaque jour.",
+          "visuals": [],
+          "recommendedOptionId": "matin",
+          "recommendation": "Le matin, il reste du temps pour organiser un deuxième passage si le sol est déjà sec.",
+          "options": [
+            {
+              "id": "matin",
+              "label": "Passer le matin",
+              "consequence": "Les semis reçoivent de l’eau avant la chaleur. Il faut une relève tôt.",
+              "kind": "option"
+            },
+            {
+              "id": "soir",
+              "label": "Passer le soir",
+              "consequence": "La relève est plus facile à trouver. Les semis attendent la fin de la journée.",
+              "kind": "option"
+            }
+          ],
+          "kind": "question"
+        }
+      ]
+    }
+  }
+}

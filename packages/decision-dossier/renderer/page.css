@@ -71,6 +71,12 @@ main nav .st-tooltip:is(.theme-light, .theme-dark) .st-tooltip__content {
   [data-dossier-drawing][data-variant="wide"] { display: none; }
   [data-dossier-drawing][data-variant="phone"] { display: block; }
   [data-dossier-drawing][data-variant="phone"] .st-diagramView-stage > svg { width: var(--st-view-width, 100%); }
+  /* The phone drawing uses the padding of its card: every pixel goes to the text. */
+  [data-dossier-drawing][data-variant="phone"] .st-diagramView-stage:has(> [data-phone-composed]) {
+    border-inline-width: 0;
+    margin-inline: calc(-1 * clamp(0.875rem, 2.5vw, 1.5rem));
+    max-width: none;
+  }
 }
 [data-dossier-drawing]:fullscreen,
 [data-dossier-drawing][data-fullscreen-fallback] {

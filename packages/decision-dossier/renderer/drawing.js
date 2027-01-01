@@ -6,8 +6,9 @@ import { getProfilePainter } from '@sentropic/diagram-canvas/profile-painters'
 import { connectorPath, parseConnectorPath, sceneLabelOptions, DEFAULT_EDGE_CORNER_RADIUS } from "@sentropic/diagram-canvas/diagramSceneModel"
 import { ARCHIMATE_GAP } from "../../diagram-canvas/src/layout/archimateGeometry.ts"
 import { PHONE_MAX_WIDTH } from "../../diagram-canvas/src/layout/types.ts"
-import { portraitArchitecture } from "../../diagram-canvas/src/views/layouts/dossierPortrait.ts"
 import { drawingDiagnostics } from "./drawing-geometry.js"
+import { phoneFrame } from "./phone-drawing.js"
+import { composesForPhone, isContainment } from "./phone-model.js"
 
 export function drawingVariant(visual, variant) {
   const { phoneScene, ...wide } = visual.kind === "diagram" ? visual : visual.data
@@ -26,12 +27,48 @@ function boundsOf(svg, shiftX = 0) {
   return { x: x - shiftX, y, width, height }
 }
 
-export function drawingFrame(drawing, prefix, locale, { collapsed, selected } = {}) {
+/** The container around each foldable zone, so an opened zone can show its own zones folded. */
+export function foldParents(drawing) {
+  if (drawing.kind !== "diagram") return new Map(drawing.scene.cards.map(card => [card.id, card.parent]))
+  const occurrence = id => "occurrence:e." + id.slice(id.indexOf(":") + 1)
+  return new Map(Object.values(drawing.scene.relations).filter(isContainment).map(({ endpoints }) => {
+    const end = role => occurrence(endpoints.find(item => item.role === role).target)
+    return [end("child"), end("parent")]
+  }))
+}
+
+/** Open one zone with its inner zones still folded, or fold it again. */
+export function toggleFold(drawing, containers, collapsed, id) {
+  const next = new Set(collapsed)
+  if (!next.delete(id)) return [...next, id]
+  const parents = foldParents(drawing)
+  const inside = at => { for (let parent = parents.get(at); parent; parent = parents.get(parent)) if (parent === id) return true }
+  for (const container of containers) if (inside(container)) next.add(container)
+  return [...next]
+}
+
+const control = (fr, action, en, french, text) => ({ action, label: fr ? french : en, text: text ?? (fr ? french : en) })
+function frameControls(drawing, containers, folds, fr) {
+  return [
+    control(fr, "out", "Zoom out", "Dézoomer", "−"),
+    control(fr, "in", "Zoom in", "Zoomer", "+"),
+    control(fr, "fit", "Fit", "Ajuster"),
+    control(fr, "actual", "100%", "100 %"),
+    ...(containers.length ? [foldsToExpand(drawing, containers, folds)
+      ? control(fr, "fold", "Expand all", "Tout déplier")
+      : control(fr, "fold", "Collapse all", "Tout replier")] : []),
+  ]
+}
+
+export function drawingFrame(drawing, prefix, locale, { collapsed, selected, option } = {}) {
+  if (drawing.portrait && composesForPhone(drawing)) {
+    const frame = phoneFrame(drawing, prefix, locale, { collapsed, selected, option })
+    return { ...frame, controls: frameControls(drawing, frame.containers, frame.collapsed, locale === "fr") }
+  }
   if (drawing.kind !== "diagram") {
     const { controls, plan, error, collapsed: folds } = new DiagramViewHost(() => {}).render({
       scene: drawing.scene, layout: drawing.layout, notation: drawing.notation,
-      title: drawing.title, prefix, locale, collapsed, selected,
-      portraitLayout: drawing.portrait ? portraitArchitecture : undefined,
+      title: drawing.title, prefix, locale, collapsed: collapsed ?? drawing.collapsed, selected,
     })
     if (!plan) throw new Error(error)
     // The surrounding stage supplies the accessible name for this SVG.
@@ -42,7 +79,7 @@ export function drawingFrame(drawing, prefix, locale, { collapsed, selected } = 
     const { boxes, links } = plan.facts
     const problems = drawingDiagnostics(boundsOf(svg), boxes.map(box => ({
       id: box.id, box: box.rect, parent: box.parents[0], frame: box.container, card: !box.container && !box.hung,
-    })), links, links.flatMap(link => link.label ? [{ id: link.id, box: link.label.box }] : []), { portrait: drawing.portrait && collapsed === undefined })
+    })), links, links.flatMap(link => link.label ? [{ id: link.id, box: link.label.box }] : []))
     return { svg, legend, controls, problems, containers: plan.containers, collapsed: folds }
   }
 
@@ -102,21 +139,10 @@ function nativeFrame(drawing, prefix, locale, collapsed, gap) {
     id: edge.occurrence,
     points: edge.r7 && !edge.archimate ? parseConnectorPath(connectorPath(edge.points, radius, edge.head?.pullbackWorld)) : edge.points,
   })), scene.labels.map(label => ({ id: label.occurrence, box: label.box, leader: label.erdPill ? undefined : label.leader })),
-  { inline, portrait: drawing.portrait && collapsed === undefined })
-  const fr = locale === "fr"
-  const folded = foldsToExpand(drawing, containers, folds)
-  const control = (action, en, french, text) => ({ action, label: fr ? french : en, text: text ?? (fr ? french : en) })
+  { inline })
   return {
     svg: group, containers, collapsed: folds, problems,
-    controls: [
-      control("out", "Zoom out", "Dézoomer", "−"),
-      control("in", "Zoom in", "Zoomer", "+"),
-      control("fit", "Fit", "Ajuster"),
-      control("actual", "100%", "100 %"),
-      ...(containers.length ? [folded
-        ? control("fold", "Expand all", "Tout déplier")
-        : control("fold", "Collapse all", "Tout replier")] : []),
-    ],
+    controls: frameControls(drawing, containers, folds, locale === "fr"),
   }
 }
 

@@ -1,7 +1,7 @@
 import { flushSync, mount } from "svelte"
 import { dossierLabels } from "@sentropic/diagram-canvas/decision-dossier"
 import NativeDiagram from "../../components-svelte/src/lib/DecisionDossierDiagram.svelte"
-import { drawingFrame, drawingVariant, foldsToExpand } from "./drawing.js"
+import { drawingFrame, drawingVariant, foldsToExpand, toggleFold } from "./drawing.js"
 
 const shortcuts = new Map([["+", "in"], ["=", "in"], ["-", "out"], ["0", "fit"], ["1", "actual"]])
 const activation = new Set(["Enter", " "])
@@ -20,6 +20,7 @@ export function attachDrawings(root, dossier, locale) {
     const stage = figure.querySelector(".st-diagramView-stage")
     const svg = () => stage.firstElementChild
     const readout = figure.querySelector("[data-drawing-zoom]")
+    const option = !!figure.closest("[data-dossier-option]")
     let selected
     let zoom
     const pointers = new Map()
@@ -59,7 +60,7 @@ export function attachDrawings(root, dossier, locale) {
       const error = figure.querySelector("[data-drawing-error]")
       let frame
       try {
-        frame = drawingFrame(drawing, prefix, locale, { collapsed, selected })
+        frame = drawingFrame(drawing, prefix, locale, { collapsed, selected, option })
       } catch {
         // Keep the last readable drawing if this fold arrangement is refused.
       }
@@ -159,9 +160,7 @@ export function attachDrawings(root, dossier, locale) {
       if (toggle && card) {
         event.preventDefault()
         const id = card.dataset.card ?? card.dataset.sceneOccurrence
-        const next = new Set(JSON.parse(figure.dataset.collapsed))
-        if (!next.delete(id)) next.add(id)
-        replaceDrawing([...next], id)
+        replaceDrawing(toggleFold(drawing, JSON.parse(figure.dataset.containers), JSON.parse(figure.dataset.collapsed), id), id)
       } else if (card?.dataset.card) {
         event.preventDefault()
         choose(card.dataset.card)

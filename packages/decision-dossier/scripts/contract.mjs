@@ -62,6 +62,7 @@ export const schema = {
       height: { type: 'integer', minimum: 1, maximum: 4096 },
     }, ['src', 'alt']),
     drawingData: object({
+      collapsed: semantic.$defs.diagram.properties.collapsed,
       notation: { enum: ['simple', 'archimate', 'atlas'] },
       layout: { enum: ['workflow', 'architecture'] },
       scene: ref('scene'), phoneScene: { ...ref('scene'), description: 'Optional scene for viewports up to 600 CSS pixels.' }, title: text(120), textAlternative: text(1600),

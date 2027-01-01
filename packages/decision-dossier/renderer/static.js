@@ -8,6 +8,7 @@ export function renderPage(envelope, settings) {
   const blocks = [dossier.context, ...dossier.questions.flatMap(question => [question, ...question.options]), ...dossier.annexes ?? []]
   const figures = new Map()
   const problems = []
+  const options = new Set(dossier.questions.flatMap(question => question.options))
   for (const block of blocks) {
     for (const visual of block.visuals ?? []) {
       if (visual.kind === "diagram" || visual.component === "DiagramView") {
@@ -17,10 +18,10 @@ export function renderPage(envelope, settings) {
           const prefix = "dossier-drawing-" + visual.id + "-" + variant
           const report = message => problems.push({ id: visual.id, variant, message })
           try {
-            const frame = drawingFrame(drawing, prefix, settings.locale)
+            const frame = drawingFrame(drawing, prefix, settings.locale, { option: options.has(block) })
             for (const problem of frame.problems) report(problem)
             if (frame.containers.length) {
-              const folded = drawingFrame(drawing, prefix, settings.locale, { collapsed: frame.containers })
+              const folded = drawingFrame(drawing, prefix, settings.locale, { collapsed: frame.containers, option: options.has(block) })
               for (const problem of folded.problems) report("Folded drawing: " + problem)
             }
             variants.push({ variant, drawing, frame })
