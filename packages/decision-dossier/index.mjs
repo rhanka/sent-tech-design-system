@@ -70,7 +70,16 @@ export async function buildResult(input, options = {}) {
     dataTag + jsonForHtml(data) + scriptEnd + interactionsTag + renderer.interactions + scriptEnd + scriptTag + renderer.script + scriptEnd
   const full = page({ envelope, settings, folds: packed })
   // The manifest takes the last thousand bytes.
-  const html = Buffer.byteLength(full) < pageLimit - 1000 ? full : page({ envelope, settings })
+  const fullSize = Buffer.byteLength(full)
+  const omitFolds = fullSize >= pageLimit - 1000 && Object.keys(packed).length > 0
+  const html = omitFolds ? page({ envelope, settings }) : full
+  if (omitFolds) {
+    result.warnings.push({
+      code: 'fold-states-omitted', path: '/root/document', severity: 'warning', source: 'host',
+      message: `Omitted stored fold states because the page would reach ${fullSize} bytes before the manifest (page limit ${pageLimit} bytes). Folds may take longer.`,
+      detail: { blockId: 'document' },
+    })
+  }
   const manifest = {
     formatVersion, moduleVersion: metadata.moduleVersion, dsVersions: metadata.dsVersions,
     component: metadata.component, contentDigest: digest(html + pageEnd), sourceDigest: digest(JSON.stringify(envelope)),

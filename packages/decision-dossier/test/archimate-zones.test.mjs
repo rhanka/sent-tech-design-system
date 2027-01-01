@@ -27,6 +27,10 @@ test("open ArchiMate zones draw their subtitles on wide screens", () => {
   for (const { name, svg, open } of drawings) {
     const shown = [...svg.matchAll(/data-archimate-role="subtitle"[^>]*>([^<]+)</g)].map(match => match[1]);
     assert.deepEqual(shown.toSorted(), name.startsWith("wide") ? open.map(zone => subtitles.get(zone)).toSorted() : [], name);
+    // Each fixture grouping has a one-line title and a one-line subtitle.
+    // The phone painter removes the subtitle ink but keeps the tab geometry.
+    const heights = [...svg.matchAll(/data-archimate-tab="\d+x(\d+)"/g)].map(match => Number(match[1]));
+    assert.deepEqual(heights, open.map(() => 76), name);
   }
 });
 

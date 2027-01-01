@@ -12,6 +12,7 @@ const executablePath = process.env.PAGES_TEST_CHROMIUM
 assert(executablePath, 'Set PAGES_TEST_CHROMIUM to the Chromium executable.')
 const output = resolve(process.env.DOSSIER_TEST_OUTPUT ?? new URL('../../../tmp/decision-dossier/static/', import.meta.url).pathname)
 const path = join(output, 'nested-zones.html')
+const unpackedPath = join(output, 'nested-zones-without-folds.html')
 /** Longest time from a click to the painted drawing. The phone runs its page on a processor slowed four times. */
 const screens = [{ name: 'computer', width: 1280, rate: 1, limit: 100 }, { name: 'phone', width: 390, rate: 4, limit: 300 }]
 const trials = 3
@@ -19,7 +20,14 @@ let browser
 
 before(async () => {
   await mkdir(output, { recursive: true })
-  await writeFile(path, await build(nestedZones(), { locale: 'en', imageBaseDir: fileURLToPath(imageBaseDir) }))
+  const html = await build(nestedZones(), { locale: 'en', imageBaseDir: fileURLToPath(imageBaseDir) })
+  await writeFile(path, html)
+  await writeFile(unpackedPath, html.replace(/(<script id="dossier-data"[^>]*>)([^\n]+)(<\/script>)/, (_, open, json, close) => {
+    const data = JSON.parse(json)
+    assert(data.folds)
+    delete data.folds
+    return open + JSON.stringify(data) + close
+  }))
   browser = await chromium.launch({ executablePath })
 })
 after(async () => browser?.close())
@@ -75,11 +83,48 @@ for (const { name, width, rate, limit } of screens) for (const [id, zones] of Ob
         await page.close()
       }
     }
-    // The median of three fresh pages: one interruption of a shared machine is not a slow fold.
-    const painted = times.map(samples => Math.round(samples.sort((a, b) => a - b)[trials >> 1]))
-    context.diagnostic(zones.map((zone, index) => `${zone ?? 'all'} ${painted[index]} ms`).join(', '))
-    for (const [index, time] of painted.entries()) {
-      assert(time <= limit, `click ${index + 1} (${zones[index] ?? 'all'}) took ${time} ms, the limit is ${limit} ms`)
+    context.diagnostic(zones.map((zone, index) => `${zone ?? 'all'} ${times[index].map(time => time.toFixed(1)).join('/')} ms`).join(', '))
+    for (const [index, samples] of times.entries()) for (const [trial, time] of samples.entries()) {
+      assert(time <= limit, `trial ${trial + 1}, click ${index + 1} (${zones[index] ?? 'all'}) took ${time.toFixed(1)} ms, the limit is ${limit} ms`)
+    }
+  })
+}
+
+for (const failure of ['error', 'timeout']) {
+  test(`folds recover when the first worker fails by ${failure}`, async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, offline: true })
+    try {
+      await page.addInitScript(failure => {
+        const Worker = window.Worker
+        window.workerStarts = 0
+        window.Worker = class extends EventTarget {
+          constructor(url) {
+            super()
+            if (++window.workerStarts > 1) return new Worker(url)
+          }
+          postMessage() {
+            if (failure === 'error') queueMicrotask(() => this.dispatchEvent(new Event('error')))
+          }
+          terminate() {
+            window.firstWorkerTerminated = true
+          }
+        }
+        // Make the first click issue an urgent job before any warm-up.
+        window.IntersectionObserver = class { observe() {} disconnect() {} }
+      }, failure)
+      await page.goto(pathToFileURL(unpackedPath).href)
+      await page.locator('#dossier[data-dossier-ready]').waitFor()
+      const drawing = page.locator('[data-dossier-drawing="garden-map"]:visible')
+      const toggle = name => drawing.locator(`[data-scene-occurrence="occurrence:e.${name}"] [data-toggle]`)
+      await toggle('greenhouse').dispatchEvent('click')
+      await toggle('greenhouse').and(page.locator('[aria-expanded=true]')).waitFor({ timeout: 9000 })
+      assert(await page.evaluate(() => window.firstWorkerTerminated))
+      await toggle('shed').dispatchEvent('click')
+      await toggle('shed').and(page.locator('[aria-expanded=true]')).waitFor({ timeout: 9000 })
+      assert((await page.evaluate(() => window.workerStarts)) > 1, 'the next uncached fold can start a worker')
+      assert.equal(await drawing.locator('[aria-busy]').count(), 0)
+    } finally {
+      await page.close()
     }
   })
 }

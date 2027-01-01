@@ -411,6 +411,7 @@ export function buildLayoutKeyRecord(args: {
     ...(options.equalCards === undefined ? {} : { equalCards: options.equalCards }),
     ...(options.straightLinks === true ? { straightLinks: true } : {}),
     ...(options.levelCards === true ? { levelCards: true } : {}),
+    ...(options.dossierArchimate === true ? { dossierArchimate: true } : {}),
     ...(options.packOrientation === undefined ? {} : { packOrientation: options.packOrientation }),
     ...(options.foldedText === undefined ? {} : { foldedText: options.foldedText }),
     ...(args.includeTargetWidth ? { targetWidth: options.targetWidth } : {}),

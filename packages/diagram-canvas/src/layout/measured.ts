@@ -951,7 +951,9 @@ function layoutMeasuredPass(
           box = { ...box, width: side ?? ARCHIMATE_CARD.width, height: cardHeight, diagnostics: [] };
         } else if (expanded) {
           // The lines of a subtitle push the first row down.
-          const subtitle = queryZoneTab(archimateEntity.id, width ?? UNWRAPPED_PROBE_WIDTH, ARCHIMATE_ZONE_PADDING.top, true)?.subtitleHeight ?? 0;
+          const subtitle = options.dossierArchimate
+            ? queryZoneTab(archimateEntity.id, width ?? UNWRAPPED_PROBE_WIDTH, ARCHIMATE_ZONE_PADDING.top, true)?.subtitleHeight ?? 0
+            : 0;
           const floor = ARCHIMATE_ZONE_PADDING.top + subtitle - anatomyZoneGeometry(occurrenceAnatomy(id)).headerInset - metrics.containerPadding;
           box = { ...box, header: { ...box.header, height: floor }, diagnostics: [] };
         }
@@ -1420,13 +1422,14 @@ function layoutMeasuredPass(
     return getProfilePainter("archimate").archimateZoneTab({
       ...(hdr?.align ? { align: hdr.align } : {}), ...(hdr?.foldSide ? { foldSide: hdr.foldSide } : {}),
       ...(archimatePhone ? { phoneInset: true } : {}),
+      zoneSubtitle: options.dossierArchimate,
       document, entity: id, width, height, zone: true, measure: tabMeasure,
       text: { title: s.title ?? "", ...(s.kicker === undefined ? {} : { kicker: s.kicker }), ...(full ? { ...(s.subtitle === undefined ? {} : { subtitle: s.subtitle }), ...(s.detail === undefined ? {} : { detail: s.detail }), ...(s.body === undefined ? {} : { body: s.body }) } : {}) },
     });
   };
   const archimateTabFloor = (id: EntityRef): number => {
     if (!isArchimate || archimateEntityOf(document, id)?.type !== "grouping") return 0;
-    const t = queryZoneTab(id, UNWRAPPED_PROBE_WIDTH, ARCHIMATE_ZONE_PADDING.top, true);
+    const t = queryZoneTab(id, UNWRAPPED_PROBE_WIDTH, ARCHIMATE_ZONE_PADDING.top, options.dossierArchimate);
     // The toggleInset clearance before a right-side fold button is a phone
     // restack rule only; wide keeps the origin/main floor (t.width + toggleOff).
     return t ? Math.min(2 * ARCHIMATE_CARD.width, t.width + (presentation.entities[representativeOf(id)]?.foldSide === "left" ? 0 : toggleOff + (archimatePhone ? CARD_GEOMETRY.toggleInset : 0))) : 0;
@@ -4681,7 +4684,7 @@ function layoutMeasuredPass(
     // route, so nothing is reported out of habit and nothing escapes silently.
     const plainById = new Map(plainEdges.map((e) => [e.occurrence as unknown as RelationRef, e]));
     // A dossier drawing would rather widen: there a link goes round a zone that holds neither of its ends.
-    const clearOfFrames = options.straightLinks === true && isArchimate;
+    const clearOfFrames = options.dossierArchimate === true && isArchimate;
     const releaseCorridors = (
       baseRequests: typeof requests,
       baseOutcome: typeof routed,

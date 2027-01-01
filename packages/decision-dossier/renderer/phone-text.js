@@ -12,14 +12,22 @@ const widthOf = (text, role, size) =>
 const textSlot = /<text ((?:class="st-diagram(?:Card|Zone)-|data-archimate-role=")(kicker|title|body|detail|footer|subtitle)"[^>]*)>([^<]*)<\/text>/g
 
 /** Wrap within the existing slot width and card height, allowing room for both headings. */
-function headingLayout({ width, height }, headings, unit, top) {
+function headingLayout({ width, height }, headings, unit, top, toggleX) {
   const inset = 3 * unit
   const painted = new Map()
   let y = Math.max(inset, top)
   for (const { role, text, x, anchor } of headings) {
     const size = (role === "kicker" ? 9.02 : 10) * unit
-    const available = anchor === "middle" ? 2 * Math.min(x - inset, width - x - inset)
-      : anchor === "end" ? x - inset : width - x - inset
+    let left = inset, right = width - inset
+    if (role === "kicker" && toggleX !== undefined) {
+      // The hit rectangle is 44 units across, centered on the 32-unit slot.
+      const center = toggleX + CARD_GEOMETRY.toggleBoxSize / 2
+      if (center < width / 2) left = Math.max(left, center + 22 + inset)
+      else right = Math.min(right, center - 22 - inset)
+    }
+    const origin = Math.max(left, Math.min(right, x))
+    const available = anchor === "middle" ? 2 * Math.min(origin - left, right - origin)
+      : anchor === "end" ? origin - left : right - origin
     const lineHeight = 1.15 * size
     const reserve = role === "kicker" && headings.some(heading => heading.role === "title") ? 11.5 * unit : 0
     const maxLines = Math.max(1, Math.floor((height - inset - y - reserve) / lineHeight))
@@ -27,10 +35,15 @@ function headingLayout({ width, height }, headings, unit, top) {
     painted.set(role, lines.map(text => {
       const baseline = y + 0.84 * size
       y += lineHeight
-      return { text, baseline, size }
+      return { text, baseline, size, x: origin }
     }))
   }
   return painted
+}
+
+const translatedX = transform => {
+  const match = /^translate\(([-\d.]+)/.exec(transform ?? "")
+  return match ? Number(match[1]) : undefined
 }
 
 /** Rewrap the header in the existing card, preserving its icon, toggle and shell. */
@@ -50,16 +63,17 @@ function cardText(node, markup, unit) {
     const source = role === "title" ? node.presentation?.text.title ?? node.text : node.presentation?.text.kicker
     const text = source || matches.map(slot => slot[3]).join(" ")
       .replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", '"').replaceAll("&amp;", "&")
-    const style = attributes.replace(/ (?:y|font-size|text-anchor)="[^"]*"/g, "")
+    const style = attributes.replace(/ (?:x|y|font-size|text-anchor)="[^"]*"/g, "")
     return [{ role, x, anchor, text: archimate && role === "kicker" ? text.toUpperCase() : text, style }]
   })
-  const lines = headingLayout(node.rect, headings, unit, top)
+  const toggle = /data-toggle="true"[^>]* transform="([^"]+)"/.exec(markup)
+  const lines = headingLayout(node.rect, headings, unit, top, translatedX(toggle?.[1]))
   return markup.replace(textSlot, (_, attributes, role) => {
     const { style, anchor } = headings.find(heading => heading.role === role) ?? {}
     const text = lines.get(role) ?? []
     lines.delete(role)
-    return text.map(({ text, baseline, size }) =>
-      `<text ${style} y="${baseline}" font-size="${size}" text-anchor="${anchor}">${escape(text)}</text>`).join(" ")
+    return text.map(({ text, baseline, size, x }) =>
+      `<text ${style} x="${x}" y="${baseline}" font-size="${size}" text-anchor="${anchor}">${escape(text)}</text>`).join(" ")
   }).replace(/<line class="st-diagramCard-rule"[^>]*\/>/g, "")
 }
 
@@ -145,7 +159,9 @@ function placeLabels(scene, bounds, unit, key) {
         const start = points.find(point => ![...obstacles, ...placed].some(other => polylineIntersectsRect([point, clampToRect(point, box)], other)))
         if (!start) continue
         const end = clampToRect(start, box)
-        leader = { tag: "path", attrs: { d: `M${start.x} ${start.y}L${end.x} ${end.y}`, fill: "none",
+        const leaderAttribute = key === "data-scene-label" ? "data-scene-leader" : "data-label-leader"
+        leader = { tag: "path", attrs: { [leaderAttribute]: label.occurrence,
+          d: `M${start.x} ${start.y}L${end.x} ${end.y}`, fill: "none",
           stroke: "var(--st-semantic-text-secondary, #475569)", "stroke-width": unit } }
       }
       placed.push(box)
@@ -199,15 +215,17 @@ export function phoneViewText(plan, drawing) {
       return [{ role, text, x: first.attrs.x, anchor: first.attrs["text-anchor"], first }]
     })
     const first = headings[0]?.first
-    const lines = first ? headingLayout(rect, headings, unit, first.attrs.y - first.attrs["font-size"] * 0.8) : new Map()
+    const toggle = children.find(child => child.attrs["data-toggle"] === "true")
+    const lines = first ? headingLayout(rect, headings, unit, first.attrs.y - first.attrs["font-size"] * 0.8,
+      translatedX(toggle?.attrs.transform)) : new Map()
     return { ...shape, children: children.flatMap(child => {
       if (child.tag === "svg") return [rewriteCard(child, rect, card)]
       const role = child.attrs["data-slot"]
       if (child.tag !== "text" || !role) return [child]
       const slot = lines.get(role) ?? []
       lines.delete(role)
-      return slot.map(({ text, baseline, size }) =>
-        ({ ...child, attrs: { ...child.attrs, y: baseline, "font-size": size }, content: text }))
+      return slot.map(({ text, baseline, size, x }) =>
+        ({ ...child, attrs: { ...child.attrs, x, y: baseline, "font-size": size }, content: text }))
     }) }
   }
   const root = { ...plan.root, children: plan.root.children.map(shape => {

@@ -27025,7 +27025,7 @@ function mE(e, t, n, r, i) {
 	};
 }
 function hE(e, t, n) {
-	let { width: r, height: i, text: a, measure: o } = e, s = nD(o), c = lE(e) === "left", l = mE(n, t.type, r, i, c ? 0 : ag.toggleBoxSize), u = !n.grouping && e.align !== "left", d = c ? ag.toggleBoxSize + ag.toggleInset : 0, f = l?.x ?? kh(r).x - (e.phoneInset && n.grouping && !c ? ag.toggleInset : 0), p = Math.max(0, f - (u ? Math.max(d, r - f) : d) - qE.tabPadding), m = eD(t, a).toUpperCase(), h = tD(s("kicker", qE.tabKicker, !1)), g = NT(h, m, n.shape === "rect-split-band" ? r / 2 - qE.tabPadding : p, 1), _ = NT(s("title", qE.tabTitle, !0), a.title, p, qE.tabMaxTitleLines), v = Math.max(0, ..._.lines.map(s("title", qE.tabTitle, !0))), y = Math.max(0, ...g.lines.map(h)), b = e.layerLegend ? "" : a.subtitle?.trim() ?? "", x = b ? NT(s("body", qE.tabKicker, !1), b, p, qE.tabMaxSubtitleLines) : void 0, S = Math.max(0, ...(x?.lines ?? []).map(s("body", qE.tabKicker, !1))), C = Math.min(r, Math.ceil(Math.max(y, v, S)) + (u ? 0 : qE.tabPadding + (n.grouping && !e.phoneInset ? d : 0))), w = (l ? cv.top : _.lines.length > 1 ? qE.tabTwoLines : qE.tab) + (x?.lines.length ?? 0) * qE.tabSubtitleLineHeight, { overflow: T, report: E } = aE("zone-overflow", e.entity);
+	let { width: r, height: i, text: a, measure: o } = e, s = nD(o), c = lE(e) === "left", l = mE(n, t.type, r, i, c ? 0 : ag.toggleBoxSize), u = !n.grouping && e.align !== "left", d = c ? ag.toggleBoxSize + ag.toggleInset : 0, f = l?.x ?? kh(r).x - (e.phoneInset && n.grouping && !c ? ag.toggleInset : 0), p = Math.max(0, f - (u ? Math.max(d, r - f) : d) - qE.tabPadding), m = eD(t, a).toUpperCase(), h = tD(s("kicker", qE.tabKicker, !1)), g = NT(h, m, n.shape === "rect-split-band" ? r / 2 - qE.tabPadding : p, 1), _ = NT(s("title", qE.tabTitle, !0), a.title, p, qE.tabMaxTitleLines), v = Math.max(0, ..._.lines.map(s("title", qE.tabTitle, !0))), y = Math.max(0, ...g.lines.map(h)), b = e.zoneSubtitle && !e.layerLegend ? a.subtitle?.trim() ?? "" : "", x = b ? NT(s("body", qE.tabKicker, !1), b, p, qE.tabMaxSubtitleLines) : void 0, S = Math.max(0, ...(x?.lines ?? []).map(s("body", qE.tabKicker, !1))), C = Math.min(r, Math.ceil(Math.max(y, v, S)) + (u ? 0 : qE.tabPadding + (n.grouping && !e.phoneInset ? d : 0))), w = (l ? cv.top : _.lines.length > 1 ? qE.tabTwoLines : qE.tab) + (x?.lines.length ?? 0) * qE.tabSubtitleLineHeight, { overflow: T, report: E } = aE("zone-overflow", e.entity);
 	return E("kicker", m, g, qE.tabKicker, qE.tabKicker), E("title", a.title, _, qE.tabTitleLineHeight, qE.tabMaxTitleLines * qE.tabTitleLineHeight), x && E("body", b, x, qE.tabSubtitleLineHeight, qE.tabMaxSubtitleLines * qE.tabSubtitleLineHeight), {
 		icon: l && _.lines.length > 1 ? {
 			...l,
@@ -27653,7 +27653,8 @@ function ED(e, t, n) {
 		...t.presentation?.foldSide ? { foldSide: t.presentation.foldSide } : {},
 		zone: t.kind === "zone",
 		collapsed: t.collapsed,
-		...t.kind === "zone" && t.collapsed && !ND(e, t.entity) ? { empty: !0 } : {},
+		...t.dossierArchimate ? { zoneSubtitle: !0 } : {},
+		...t.dossierArchimate && t.kind === "zone" && t.collapsed && !ND(e, t.entity) ? { empty: !0 } : {},
 		measure: n
 	};
 }
@@ -32587,12 +32588,12 @@ function Xj(e, t, n, r, i) {
 						diagnostics: []
 					};
 				} else if (S) {
-					let e = je(y.id, r ?? 1e5, cv.top, !0)?.subtitleHeight ?? 0, t = cv.top + e - Zh(c(n)).headerInset - k.containerPadding;
+					let e = t.dossierArchimate ? je(y.id, r ?? 1e5, cv.top, !0)?.subtitleHeight ?? 0 : 0, i = cv.top + e - Zh(c(n)).headerInset - k.containerPadding;
 					v = {
 						...v,
 						header: {
 							...v.header,
-							height: t
+							height: i
 						},
 						diagnostics: []
 					};
@@ -32898,34 +32899,35 @@ function Xj(e, t, n, r, i) {
 			}).overflow;) _ = Math.min(e, _ + h);
 		}
 		return _;
-	}, ke = ag.toggleBoxSize + ag.toggleInset, Ae = Ih(l, !1), je = (t, n, r, i) => {
-		let o = q(t), s = rv(e, t), c = a.entities[o];
-		if (!iv(s, c?.fixedComponent)) return;
-		let l = Wj(e, a, o, t);
+	}, ke = ag.toggleBoxSize + ag.toggleInset, Ae = Ih(l, !1), je = (n, r, i, o) => {
+		let s = q(n), c = rv(e, n), l = a.entities[s];
+		if (!iv(c, l?.fixedComponent)) return;
+		let u = Wj(e, a, s, n);
 		return PO("archimate").archimateZoneTab({
-			...c?.align ? { align: c.align } : {},
-			...c?.foldSide ? { foldSide: c.foldSide } : {},
+			...l?.align ? { align: l.align } : {},
+			...l?.foldSide ? { foldSide: l.foldSide } : {},
 			...Ce ? { phoneInset: !0 } : {},
+			zoneSubtitle: t.dossierArchimate,
 			document: e,
-			entity: t,
-			width: n,
-			height: r,
+			entity: n,
+			width: r,
+			height: i,
 			zone: !0,
 			measure: Ae,
 			text: {
-				title: l.title ?? "",
-				...l.kicker === void 0 ? {} : { kicker: l.kicker },
-				...i ? {
-					...l.subtitle === void 0 ? {} : { subtitle: l.subtitle },
-					...l.detail === void 0 ? {} : { detail: l.detail },
-					...l.body === void 0 ? {} : { body: l.body }
+				title: u.title ?? "",
+				...u.kicker === void 0 ? {} : { kicker: u.kicker },
+				...o ? {
+					...u.subtitle === void 0 ? {} : { subtitle: u.subtitle },
+					...u.detail === void 0 ? {} : { detail: u.detail },
+					...u.body === void 0 ? {} : { body: u.body }
 				} : {}
 			}
 		});
-	}, Me = (t) => {
-		if (!xe || rv(e, t)?.type !== "grouping") return 0;
-		let n = je(t, By, cv.top, !0);
-		return n ? Math.min(2 * sv.width, n.width + (a.entities[q(t)]?.foldSide === "left" ? 0 : ke + (Ce ? ag.toggleInset : 0))) : 0;
+	}, Me = (n) => {
+		if (!xe || rv(e, n)?.type !== "grouping") return 0;
+		let r = je(n, By, cv.top, t.dossierArchimate);
+		return r ? Math.min(2 * sv.width, r.width + (a.entities[q(n)]?.foldSide === "left" ? 0 : ke + (Ce ? ag.toggleInset : 0))) : 0;
 	}, Ne = n === void 0, Pe = (e, t, n) => {
 		let r = n && Ne ? t : Math.max(e, t);
 		return Re ? Math.min(r, Math.max(ze, n && Ve() ? t : 0)) : r;
@@ -35108,7 +35110,7 @@ function Xj(e, t, n, r, i) {
 		}
 		let xr = C && !it && !jn && !Kn ? yA(Y, yr, rr, In, T, E, vr, br, S, S ? 2 * T : E, (e) => he.get(e) !== "leaf") : void 0;
 		xr && (vn.clear(), yn.clear(), tr(xr.docks), rr = Rn(In));
-		let Sr = xr ?? _r(rr), Cr = new Map(Nn.map((e) => [e.occurrence, e])), wr = t.straightLinks === !0 && xe, Tr = (e, t, n, r, i = !0) => {
+		let Sr = xr ?? _r(rr), Cr = new Map(Nn.map((e) => [e.occurrence, e])), wr = t.dossierArchimate === !0 && xe, Tr = (e, t, n, r, i = !0) => {
 			let a = $n(n), o = /* @__PURE__ */ new Map();
 			if (Wn) return {
 				requests: e,
@@ -37297,6 +37299,7 @@ function JM(e) {
 			reuse: e.reuse,
 			straightLinks: e.straightLinks,
 			levelCards: e.levelCards,
+			dossierArchimate: e.dossierArchimate,
 			packOrientation: e.packOrientation,
 			foldedText: n,
 			previousOrientation: e.previousOrientation,
@@ -37451,6 +37454,7 @@ function eN(e, t, n, r = 0, i = "all") {
 			entity: t.entity,
 			kind: g,
 			...r ? { fullSizeCard: !0 } : {},
+			...l.dossierArchimate && c?.profile === "archimate@2" ? { dossierArchimate: !0 } : {},
 			...P ? { columnRise: t.rect.y - P.rect.y - P.rect.height } : {},
 			...d === t.occurrence ? {} : { foldOccurrence: d },
 			collapsed: (g === "zone" || g === "erd" || g === "card" && l.foldableCards === !0) && p,
@@ -51344,28 +51348,38 @@ var HR = class {
 };
 NP(), yg(), IT(), jf();
 var UR = 320, WR = (e) => e.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;"), GR = (e, t, n) => Math.max(...Ph(e, t, Infinity).lineWidths) * n / ag[t].size, KR = /<text ((?:class="st-diagram(?:Card|Zone)-|data-archimate-role=")(kicker|title|body|detail|footer|subtitle)"[^>]*)>([^<]*)<\/text>/g;
-function qR({ width: e, height: t }, n, r, i) {
-	let a = 3 * r, o = /* @__PURE__ */ new Map(), s = Math.max(a, i);
-	for (let { role: i, text: c, x: l, anchor: u } of n) {
-		let d = (i === "kicker" ? 9.02 : 10) * r, f = u === "middle" ? 2 * Math.min(l - a, e - l - a) : u === "end" ? l - a : e - l - a, p = 1.15 * d, m = i === "kicker" && n.some((e) => e.role === "title") ? 11.5 * r : 0, h = NT((e) => GR(e, i, d), c, f, Math.max(1, Math.floor((t - a - s - m) / p))).lines;
-		o.set(i, h.map((e) => {
-			let t = s + .84 * d;
-			return s += p, {
+function qR({ width: e, height: t }, n, r, i, a) {
+	let o = 3 * r, s = /* @__PURE__ */ new Map(), c = Math.max(o, i);
+	for (let { role: i, text: l, x: u, anchor: d } of n) {
+		let f = (i === "kicker" ? 9.02 : 10) * r, p = o, m = e - o;
+		if (i === "kicker" && a !== void 0) {
+			let t = a + ag.toggleBoxSize / 2;
+			t < e / 2 ? p = Math.max(p, t + 22 + o) : m = Math.min(m, t - 22 - o);
+		}
+		let h = Math.max(p, Math.min(m, u)), g = d === "middle" ? 2 * Math.min(h - p, m - h) : d === "end" ? h - p : m - h, _ = 1.15 * f, v = i === "kicker" && n.some((e) => e.role === "title") ? 11.5 * r : 0, y = NT((e) => GR(e, i, f), l, g, Math.max(1, Math.floor((t - o - c - v) / _))).lines;
+		s.set(i, y.map((e) => {
+			let t = c + .84 * f;
+			return c += _, {
 				text: e,
 				baseline: t,
-				size: d
+				size: f,
+				x: h
 			};
 		}));
 	}
-	return o;
+	return s;
 }
-function JR(e, t, n) {
+var JR = (e) => {
+	let t = /^translate\(([-\d.]+)/.exec(e ?? "");
+	return t ? Number(t[1]) : void 0;
+};
+function YR(e, t, n) {
 	let r = [...t.matchAll(KR)];
 	if (!r.length) return t;
 	let i = e.kind === "zone" && !e.collapsed, a = r[0][1], o = Number(/\by="([^"]+)"/.exec(a)[1]) - Number(/font-size="([^"]+)"/.exec(a)[1]) * .8, s = ["kicker", "title"].flatMap((t) => {
 		let n = r.filter((e) => e[2] === t);
 		if (!n.length) return [];
-		let a = n[0][1], o = Number(/\bx="([^"]+)"/.exec(a)[1]), s = a.startsWith("data-archimate-role"), c = s && !i && o > e.rect.width / 4 ? "middle" : "start", l = (t === "title" ? e.presentation?.text.title ?? e.text : e.presentation?.text.kicker) || n.map((e) => e[3]).join(" ").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", "\"").replaceAll("&amp;", "&"), u = a.replace(/ (?:y|font-size|text-anchor)="[^"]*"/g, "");
+		let a = n[0][1], o = Number(/\bx="([^"]+)"/.exec(a)[1]), s = a.startsWith("data-archimate-role"), c = s && !i && o > e.rect.width / 4 ? "middle" : "start", l = (t === "title" ? e.presentation?.text.title ?? e.text : e.presentation?.text.kicker) || n.map((e) => e[3]).join(" ").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", "\"").replaceAll("&amp;", "&"), u = a.replace(/ (?:x|y|font-size|text-anchor)="[^"]*"/g, "");
 		return [{
 			role: t,
 			x: o,
@@ -51373,13 +51387,13 @@ function JR(e, t, n) {
 			text: s && t === "kicker" ? l.toUpperCase() : l,
 			style: u
 		}];
-	}), c = qR(e.rect, s, n, o);
+	}), c = /data-toggle="true"[^>]* transform="([^"]+)"/.exec(t), l = qR(e.rect, s, n, o, JR(c?.[1]));
 	return t.replace(KR, (e, t, n) => {
-		let { style: r, anchor: i } = s.find((e) => e.role === n) ?? {}, a = c.get(n) ?? [];
-		return c.delete(n), a.map(({ text: e, baseline: t, size: n }) => `<text ${r} y="${t}" font-size="${n}" text-anchor="${i}">${WR(e)}</text>`).join(" ");
+		let { style: r, anchor: i } = s.find((e) => e.role === n) ?? {}, a = l.get(n) ?? [];
+		return l.delete(n), a.map(({ text: e, baseline: t, size: n, x: a }) => `<text ${r} x="${a}" y="${t}" font-size="${n}" text-anchor="${i}">${WR(e)}</text>`).join(" ");
 	}).replace(/<line class="st-diagramCard-rule"[^>]*\/>/g, "");
 }
-function YR(e, t, n) {
+function XR(e, t, n) {
 	let r = e.title ?? e.lines.join(" "), i = [[r]], a = r.split(/\s+/);
 	for (let e = 1; e < a.length; e++) i.push([a.slice(0, e).join(" "), a.slice(e).join(" ")]);
 	return i.map((e) => ({
@@ -51388,7 +51402,7 @@ function YR(e, t, n) {
 		height: (e.length * 11 + 2.25) * n
 	}));
 }
-function XR(e, t) {
+function ZR(e, t) {
 	return e.slice(1).flatMap((n, r) => {
 		let i = e[r], a = Math.max(1, Math.ceil(Math.hypot(n.x - i.x, n.y - i.y) / t));
 		return Array.from({ length: a + 1 }, (e, t) => ({
@@ -51397,9 +51411,9 @@ function XR(e, t) {
 		}));
 	});
 }
-function ZR(e, t, n, r, i, a, o) {
-	let s = 4 * a, c = XR(t.points, s), l = bf(e.box), u = [];
-	for (let d of YR(e, o, a)) {
+function QR(e, t, n, r, i, a, o) {
+	let s = 4 * a, c = ZR(t.points, s), l = bf(e.box), u = [];
+	for (let d of XR(e, o, a)) {
 		let { width: e, height: o } = d, f = n.x + e / 2 + a, p = n.y + o / 2 + a, m = n.x + n.width - e / 2 - a, h = n.y + n.height - o / 2 - a, g = [l, ...c];
 		for (let e = f; e <= m; e += s) for (let t = p; t <= h; t += s) g.push({
 			x: e,
@@ -51427,7 +51441,7 @@ function ZR(e, t, n, r, i, a, o) {
 		route: c
 	};
 }
-function QR(e, t, n, r) {
+function $R(e, t, n, r) {
 	let i = 9.02 * n, a = e.nodes.flatMap(({ kind: e, rect: t, collapsed: r }) => {
 		if (e !== "zone" || r) return [t];
 		let { x: i, y: a, width: o, height: s } = t;
@@ -51461,20 +51475,21 @@ function QR(e, t, n, r) {
 		let s = o.get(r.occurrence);
 		return !s || s.points.length < 2 || r.bundle ? [] : [{
 			label: r,
-			...ZR(r, s, t, a, e.edges.filter((e) => e !== s), n, i)
+			...QR(r, s, t, a, e.edges.filter((e) => e !== s), n, i)
 		}];
 	}).sort((e, t) => e.candidates.length - t.candidates.length), c = [], l = /* @__PURE__ */ new Map();
 	for (let { label: e, candidates: t, route: o } of s) for (let { box: s, shape: u, onRoute: d } of t) {
 		if (c.some((e) => ff(vf(s, n), e))) continue;
 		let t;
 		if (!d) {
-			let e = bf(s), r = [...o].sort((t, n) => Math.hypot(t.x - e.x, t.y - e.y) - Math.hypot(n.x - e.x, n.y - e.y)).find((e) => ![...a, ...c].some((t) => Af([e, yf(e, s)], t)));
-			if (!r) continue;
-			let i = yf(r, s);
+			let i = bf(s), l = [...o].sort((e, t) => Math.hypot(e.x - i.x, e.y - i.y) - Math.hypot(t.x - i.x, t.y - i.y)).find((e) => ![...a, ...c].some((t) => Af([e, yf(e, s)], t)));
+			if (!l) continue;
+			let u = yf(l, s);
 			t = {
 				tag: "path",
 				attrs: {
-					d: `M${r.x} ${r.y}L${i.x} ${i.y}`,
+					[r === "data-scene-label" ? "data-scene-leader" : "data-label-leader"]: e.occurrence,
+					d: `M${l.x} ${l.y}L${u.x} ${u.y}`,
 					fill: "none",
 					stroke: "var(--st-semantic-text-secondary, #475569)",
 					"stroke-width": n
@@ -51524,15 +51539,15 @@ function QR(e, t, n, r) {
 	}
 	return l;
 }
-function $R(e, t) {
-	let n = t.width / UR, r = QR(e, t, n, "data-scene-label");
+function ez(e, t) {
+	let n = t.width / UR, r = $R(e, t, n, "data-scene-label");
 	return {
-		node: (e, t) => JR(e, t, n),
+		node: (e, t) => YR(e, t, n),
 		label: (e) => r.has(e) ? zF({ root: r.get(e) }) : void 0
 	};
 }
-function ez(e, t) {
-	let [n, r, i, a] = e.root.attrs.viewBox.split(" ").map(Number), o = i / UR, { boxes: s, links: c } = e.facts, l = QR({
+function tz(e, t) {
+	let [n, r, i, a] = e.root.attrs.viewBox.split(" ").map(Number), o = i / UR, { boxes: s, links: c } = e.facts, l = $R({
 		nodes: s.map((e) => ({
 			kind: e.container ? "zone" : "card",
 			rect: e.rect
@@ -51563,18 +51578,19 @@ function ez(e, t) {
 				anchor: i.attrs["text-anchor"],
 				first: i
 			}] : [];
-		}), a = i[0]?.first, s = a ? qR(t, i, o, a.attrs.y - a.attrs["font-size"] * .8) : /* @__PURE__ */ new Map();
+		}), a = i[0]?.first, s = r.find((e) => e.attrs["data-toggle"] === "true"), c = a ? qR(t, i, o, a.attrs.y - a.attrs["font-size"] * .8, JR(s?.attrs.transform)) : /* @__PURE__ */ new Map();
 		return {
 			...e,
 			children: r.flatMap((e) => {
 				if (e.tag === "svg") return [f(e, t, n)];
 				let r = e.attrs["data-slot"];
 				if (e.tag !== "text" || !r) return [e];
-				let i = s.get(r) ?? [];
-				return s.delete(r), i.map(({ text: t, baseline: n, size: r }) => ({
+				let i = c.get(r) ?? [];
+				return c.delete(r), i.map(({ text: t, baseline: n, size: r, x: i }) => ({
 					...e,
 					attrs: {
 						...e.attrs,
+						x: i,
 						y: n,
 						"font-size": r
 					},
@@ -51595,11 +51611,11 @@ function ez(e, t) {
 	};
 }
 jf();
-var tz = 24, nz = .5, rz = .6, iz = [1.3, 2.4];
-function az(e, t) {
-	return t.x >= e.x - nz && t.y >= e.y - nz && t.x + t.width <= e.x + e.width + nz && t.y + t.height <= e.y + e.height + nz;
-}
+var nz = 24, rz = .5, iz = .6, az = [1.3, 2.4];
 function oz(e, t) {
+	return t.x >= e.x - rz && t.y >= e.y - rz && t.x + t.width <= e.x + e.width + rz && t.y + t.height <= e.y + e.height + rz;
+}
+function sz(e, t) {
 	if (t.length < 2) return Infinity;
 	if (Af(t, e)) return 0;
 	let n = e.x + e.width, r = e.y + e.height, i = [
@@ -51622,40 +51638,40 @@ function oz(e, t) {
 	];
 	return Math.min(...i.map((e) => Sf(e, t)), ...t.map(({ x: t, y: i }) => Math.hypot(Math.max(e.x - t, t - n, 0), Math.max(e.y - i, i - r, 0))));
 }
-function sz(e) {
+function cz(e) {
 	let t = [...new Set(e.flatMap((e) => [e.y, e.y + e.height]))].sort((e, t) => e - t), n = [...e].sort((e, t) => e.x + e.width - t.x - t.width), r = 0;
 	for (let e = 1; e < t.length; e++) {
 		let i = (t[e] + t[e - 1]) / 2, a = -Infinity, o = 0;
-		for (let e of n) i <= e.y + nz || i >= e.y + e.height - nz || e.x < a - nz || (a = e.x + e.width, o++);
+		for (let e of n) i <= e.y + rz || i >= e.y + e.height - rz || e.x < a - rz || (a = e.x + e.width, o++);
 		r = Math.max(r, o);
 	}
 	return r;
 }
-function cz(e, t, n, r, { inline: i = !1, portrait: a = !1 } = {}) {
+function lz(e, t, n, r, { inline: i = !1, portrait: a = !1 } = {}) {
 	let o = [], s = new Map(t.filter((e) => e.frame).map((e) => [e.id, e.box]));
 	for (let e of t) {
 		let t = s.get(e.parent);
-		t && !az(t, e.box) && o.push(`${e.frame ? "zone" : "card"}-outside-zone: ${e.id} leaves ${e.parent}`);
+		t && !oz(t, e.box) && o.push(`${e.frame ? "zone" : "card"}-outside-zone: ${e.id} leaves ${e.parent}`);
 	}
 	if (a) {
-		let e = t.filter((e) => e.card).map((e) => e.box), n = sz(e);
+		let e = t.filter((e) => e.card).map((e) => e.box), n = cz(e);
 		e.length > 1 && n !== 2 && o.push(`portrait-columns: expected two cards across, found ${n}`);
 	}
 	let c = new Map(n.map((e) => [e.id, e.points]));
 	for (let { id: t, box: n, leader: a } of r) {
-		if (az(e, n) || o.push(`label-outside-drawing: ${t}`), a?.length >= 2 && !i) continue;
-		let r = oz(n, c.get(t) ?? []);
-		r > (i ? nz : tz) && o.push(`label-detached: ${t} is ${r.toFixed(1)} units from its line`);
+		if (oz(e, n) || o.push(`label-outside-drawing: ${t}`), a?.length >= 2 && !i) continue;
+		let r = sz(n, c.get(t) ?? []);
+		r > (i ? rz : nz) && o.push(`label-detached: ${t} is ${r.toFixed(1)} units from its line`);
 	}
 	return o;
 }
-var lz = (e, t) => ({
+var uz = (e, t) => ({
 	x: e.x - t,
 	y: e.y - t,
 	width: e.width + 2 * t,
 	height: e.height + 2 * t
-}), uz = (e, t) => e.x < t.x + t.width && t.x < e.x + e.width && e.y < t.y + t.height && t.y < e.y + e.height;
-function dz(e) {
+}), dz = (e, t) => e.x < t.x + t.width && t.x < e.x + e.width && e.y < t.y + t.height && t.y < e.y + e.height;
+function fz(e) {
 	let t = new Set(e.map((e) => e.parent));
 	return e.map((e) => t.has(e.id) ? {
 		...e,
@@ -51663,7 +51679,7 @@ function dz(e) {
 		card: !1
 	} : e);
 }
-function fz(e, t, n) {
+function pz(e, t, n) {
 	let r = e.filter((e) => !e.frame).map((e) => e.box), i = Math.min(...e.map(({ box: e }) => e.x)), a = Math.min(...e.map(({ box: e }) => e.y)), o = Math.max(...e.map(({ box: e }) => e.x + e.width)) - i, s = Math.max(...e.map(({ box: e }) => e.y + e.height)) - a, c = [];
 	for (let e of [...r].sort((e, t) => e.y - t.y)) {
 		let t = c.find((t) => e.y < t.y + t.height / 2 && e.y + e.height > t.y + t.height / 2);
@@ -51673,8 +51689,8 @@ function fz(e, t, n) {
 		});
 	}
 	let l = r.map((e) => e.height).sort((e, t) => e - t)[r.length >> 1] ?? 1, u = Math.max(0, ...c.slice(1).map((e, t) => e.y - c[t].y - c[t].height)) / l, d = n.flatMap(({ id: e, box: n }) => {
-		let i = lz(n, 17.5), a = [];
-		r.some((e) => uz(i, e)) && a.push(e + " is less than one line from a card");
+		let i = uz(n, 17.5), a = [];
+		r.some((e) => dz(i, e)) && a.push(e + " is less than one line from a card");
 		for (let n of t) n.id !== e && Af(n.points, i) && a.push(e + " is less than one line from " + n.id);
 		return a;
 	});
@@ -51685,21 +51701,21 @@ function fz(e, t, n) {
 		crowded: d
 	};
 }
-var pz = (e) => e.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;");
-function mz(e, t, n) {
+var mz = (e) => e.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;");
+function hz(e, t, n) {
 	return e.kind === "diagram" ? t.every((e) => n.includes(e)) : n.some((e) => t.includes(e));
 }
-var hz = (e, t) => e.map((e) => t.includes(e) ? "1" : "0").join("");
-function gz(e, t) {
+var gz = (e, t) => e.map((e) => t.includes(e) ? "1" : "0").join("");
+function _z(e, t) {
 	let n = new Set(e);
 	return n.delete(t) || n.add(t), [...n];
 }
-function _z(e, { svg: t, containers: n, collapsed: r }) {
+function vz(e, { svg: t, containers: n, collapsed: r }) {
 	if (!n.length) return [];
-	let i = n.filter((e) => t.includes(`="${pz(e)}"`));
-	return [mz(e, n, r) ? [] : n, ...i.map((e) => gz(r, e))];
+	let i = n.filter((e) => t.includes(`="${mz(e)}"`));
+	return [hz(e, n, r) ? [] : n, ...i.map((e) => _z(r, e))];
 }
-function vz(e) {
+function yz(e) {
 	let t = /* @__PURE__ */ new Map(), n = Object.fromEntries([...e].map(([e, n]) => [e, n && n.split(/(?=<)/).map((e) => (t.has(e) || t.set(e, t.size), t.get(e)))]));
 	return {
 		pieces: [...t.keys()],
@@ -51707,10 +51723,10 @@ function vz(e) {
 	};
 }
 mv(), _m();
-var yz = (e) => !e.stage_columns && !e.cells && !e.peripheral_columns?.length;
-function bz(e) {
+var bz = (e) => !e.stage_columns && !e.cells && !e.peripheral_columns?.length;
+function xz(e) {
 	let t = e?.composition?.grids;
-	if (!t || Object.keys(e.composition.stacks ?? {}).length || !Object.values(t).every(yz)) return e;
+	if (!t || Object.keys(e.composition.stacks ?? {}).length || !Object.values(t).every(bz)) return e;
 	let { composition: n, ...r } = e, i = Object.entries(t).map(([e, t]) => [e, t.transverse_bands.flatMap((e) => e.items)]), { root: a = [], ...o } = Object.fromEntries(i);
 	return {
 		...r,
@@ -51721,17 +51737,17 @@ function bz(e) {
 		}
 	};
 }
-var xz = {
+var Sz = {
 	columns: 226,
 	rows: 438,
 	gutter: 226
 };
-function Sz(e) {
+function Cz(e) {
 	let t = e?.composition?.grids.root, n = new Set(Object.values(t?.cells ?? {}).map((e) => e.column));
 	return Array.isArray(t?.stage_columns) && t.stage_columns.some((e) => !n.has(e));
 }
-function Cz({ archimate: e, cardHeight: t, ruler: n }) {
-	if (n) return [xz];
+function wz({ archimate: e, cardHeight: t, ruler: n }) {
+	if (n) return [Sz];
 	let r = e ? 72 : fm, i = [
 		1,
 		1.5,
@@ -51743,7 +51759,7 @@ function Cz({ archimate: e, cardHeight: t, ruler: n }) {
 	], a = (e) => i.flatMap((t) => e.map((e) => ({
 		columns: r * t,
 		...e
-	}))), o = Math.floor(t * rz), s = a([{ rows: r }, { rows: o - 1 }]);
+	}))), o = Math.floor(t * iz), s = a([{ rows: r }, { rows: o - 1 }]);
 	return e ? [...s, ...a([
 		{ rows: o - cv.bottom },
 		{ rows: 48 },
@@ -51753,7 +51769,7 @@ function Cz({ archimate: e, cardHeight: t, ruler: n }) {
 		}
 	])] : s;
 }
-function wz({ columns: e, rows: t, zones: n = t, gutter: r = Math.max(e, t) }, i) {
+function Tz({ columns: e, rows: t, zones: n = t, gutter: r = Math.max(e, t) }, i) {
 	return {
 		routeSpacing: 36,
 		rowGapInline: e,
@@ -51767,12 +51783,12 @@ function wz({ columns: e, rows: t, zones: n = t, gutter: r = Math.max(e, t) }, i
 		...i && { zoneGutterMin: Math.min(n, 72) }
 	};
 }
-function Tz({ problems: e, shape: t }, n) {
-	let { ratio: r, gap: i, cards: a, crowded: o } = t, [s, c] = iz, l = !n || a < 4 ? 0 : Math.max(0, s / r - 1, r / c - 1);
-	return e.length * 1e6 + l * 1e4 + o.length * 100 + Math.max(0, i - rz) * 10;
+function Ez({ problems: e, shape: t }, n) {
+	let { ratio: r, gap: i, cards: a, crowded: o } = t, [s, c] = az, l = !n || a < 4 ? 0 : Math.max(0, s / r - 1, r / c - 1);
+	return e.length * 1e6 + l * 1e4 + o.length * 100 + Math.max(0, i - iz) * 10;
 }
 IO(), mN(), mv(), Uy(), _m();
-function Ez(e, t) {
+function Dz(e, t) {
 	let { phoneScene: n, ...r } = e.kind === "diagram" ? e : e.data;
 	return t === "wide" ? r : {
 		...r,
@@ -51781,7 +51797,7 @@ function Ez(e, t) {
 		autoPortrait: !n
 	};
 }
-function Dz(e, t = 0) {
+function Oz(e, t = 0) {
 	let [n, r, i, a] = /^<svg[^>]+viewBox="([^"]+)"/.exec(e)[1].split(/\s+/).map(Number);
 	return {
 		x: n - t,
@@ -51790,7 +51806,7 @@ function Dz(e, t = 0) {
 		height: a
 	};
 }
-function Oz(e, t, n, { collapsed: r, selected: i, spacing: a, reuse: o = { validated: !1 } } = {}) {
+function kz(e, t, n, { collapsed: r, selected: i, spacing: a, reuse: o = { validated: !1 } } = {}) {
 	if (e.kind !== "diagram") {
 		let { controls: a, plan: o, error: s, collapsed: c } = new HR(() => {}).render({
 			scene: e.scene,
@@ -51804,7 +51820,7 @@ function Oz(e, t, n, { collapsed: r, selected: i, spacing: a, reuse: o = { valid
 			portraitLayout: e.portrait ? jP : void 0
 		});
 		if (!o) throw Error(s);
-		let { "aria-label": l, ...u } = o.root.attrs, d = e.portrait ? ez(o, e) : o, f = zF({ root: {
+		let { "aria-label": l, ...u } = o.root.attrs, d = e.portrait ? tz(o, e) : o, f = zF({ root: {
 			...d.root,
 			attrs: {
 				...u,
@@ -51819,7 +51835,7 @@ function Oz(e, t, n, { collapsed: r, selected: i, spacing: a, reuse: o = { valid
 			svg: f,
 			legend: p,
 			controls: a,
-			problems: cz(Dz(f), m.map((e) => ({
+			problems: lz(Oz(f), m.map((e) => ({
 				id: e.id,
 				box: e.rect,
 				parent: e.parents[0],
@@ -51834,18 +51850,18 @@ function Oz(e, t, n, { collapsed: r, selected: i, spacing: a, reuse: o = { valid
 		};
 	}
 	if (a) {
-		let i = Mz(e, t, n, r, o, a);
+		let i = Nz(e, t, n, r, o, a);
 		if (!i.problems.length) return i;
 	}
 	let s = e.scene.profileRefs.includes("archimate@2");
-	if (!s && !e.scene.profileRefs.includes("generic@2")) return Mz(e, t, n, r, o);
-	let c = !e.portrait && Sz(QL(e).hints), l, u;
-	for (let i of Cz({
+	if (!s && !e.scene.profileRefs.includes("generic@2")) return Nz(e, t, n, r, o);
+	let c = !e.portrait && Cz(QL(e).hints), l, u;
+	for (let i of wz({
 		archimate: s,
 		ruler: c,
 		cardHeight: s ? sv.height : 200
 	})) try {
-		let a = Mz(e, t, n, r, o, i), s = Tz(a, !e.portrait);
+		let a = Nz(e, t, n, r, o, i), s = Ez(a, !e.portrait);
 		if ((!l || s < l.cost) && (l = {
 			frame: a,
 			cost: s
@@ -51856,13 +51872,13 @@ function Oz(e, t, n, { collapsed: r, selected: i, spacing: a, reuse: o = { valid
 	if (!l) throw u;
 	return l.frame;
 }
-var kz = { edgeCornerRadius: 0 }, Az = (e) => e.kind === "diagram" && e.scene.profileRefs.includes("generic@2");
-function jz({ entities: e, relations: t }) {
+var Az = { edgeCornerRadius: 0 }, jz = (e) => e.kind === "diagram" && e.scene.profileRefs.includes("generic@2");
+function Mz({ entities: e, relations: t }) {
 	let n = new Set(Object.values(t).flatMap(({ endpoints: e }) => e.filter((e) => e.role === "parent").map((e) => e.target)));
 	return Object.values(e).filter(({ id: e, type: t }) => t === "grouping" && !n.has(e)).map(({ id: e }) => e.replace("entity:", "occurrence:e."));
 }
-function Mz(e, t, n, r, i, a) {
-	let { containers: o, collapsed: s, ...c } = QL(e), l = e.portrait ? c.hints : bz(c.hints), u = {
+function Nz(e, t, n, r, i, a) {
+	let { containers: o, collapsed: s, ...c } = QL(e), l = e.portrait ? c.hints : xz(c.hints), u = {
 		...c,
 		...l && { hints: l }
 	}, d = r ?? s, f = e.portrait && (e.autoPortrait || u.hints?.composition === void 0), p = u.document.profileRefs.includes("archimate@2"), m = e.portrait && p, h = u.presentation.relations, g = m && h ? {
@@ -51871,7 +51887,7 @@ function Mz(e, t, n, r, i, a) {
 			...t,
 			labelPlacement: "on-link"
 		}]))
-	} : u.presentation, _ = p ? jz(u.document) : [], v = o.filter((e) => !_.includes(e)), y = _.length ? {
+	} : u.presentation, _ = p ? Mz(u.document) : [], v = o.filter((e) => !_.includes(e)), y = _.length ? {
 		...g,
 		entities: {
 			...g.entities,
@@ -51887,13 +51903,14 @@ function Mz(e, t, n, r, i, a) {
 		collapsed: [...d, ..._],
 		reuse: i,
 		straightLinks: !0,
+		dossierArchimate: p,
 		levelCards: p,
 		framedLabels: !0,
 		packOrientation: "rows",
 		metrics: {
 			...u.metrics,
-			...a && wz(a, p),
-			...Az(e) && kz
+			...a && Tz(a, p),
+			...jz(e) && Az
 		},
 		...f && {
 			targetWidth: 390,
@@ -51902,9 +51919,9 @@ function Mz(e, t, n, r, i, a) {
 		}
 	}, {
 		title: e.title,
-		paint: e.portrait ? $R : void 0,
+		paint: e.portrait ? ez : void 0,
 		onComponentLayout: (e, t) => b.set(e.occurrence, t.box)
-	}), w = new Map(S.nodes.map((e) => [e.occurrence, e.kind])), T = x.replace(/ role="img" aria-label="[^"]*"/, " role=\"group\"").replace(/^(<svg[^>]*>)<title>[^<]*<\/title>/, "$1").replace(/(data-toggle="true" data-collapsed="(true|false)"[^>]+) aria-hidden="true">/g, (e, t, n) => t + " role=\"button\" tabindex=\"0\" aria-expanded=\"" + (n === "false") + "\">").replace(/<g data-scene-occurrence="([^"]+)"/g, (e, t) => w.has(t) ? e + ` data-scene-kind="${w.get(t)}"` : e).replace(/\b(id="|url\(#)(scene-arrow[\w-]*|scene-connector-mask)(?=["\)])/g, (e, n, r) => n + t + "-" + r), E = (f ? 390 : u.targetWidth) <= 390 ? Math.max(0, -(S.bounds?.x ?? 0)) : 0, D = Az(e) ? kz.edgeCornerRadius : u.metrics?.edgeCornerRadius ?? 16, O = dz(S.nodes.map((e) => {
+	}), w = new Map(S.nodes.map((e) => [e.occurrence, e.kind])), T = x.replace(/ role="img" aria-label="[^"]*"/, " role=\"group\"").replace(/^(<svg[^>]*>)<title>[^<]*<\/title>/, "$1").replace(/(data-toggle="true" data-collapsed="(true|false)"[^>]+) aria-hidden="true">/g, (e, t, n) => t + " role=\"button\" tabindex=\"0\" aria-expanded=\"" + (n === "false") + "\">").replace(/<g data-scene-occurrence="([^"]+)"/g, (e, t) => w.has(t) ? e + ` data-scene-kind="${w.get(t)}"` : e).replace(/\b(id="|url\(#)(scene-arrow[\w-]*|scene-connector-mask)(?=["\)])/g, (e, n, r) => n + t + "-" + r), E = (f ? 390 : u.targetWidth) <= 390 ? Math.max(0, -(S.bounds?.x ?? 0)) : 0, D = jz(e) ? Az.edgeCornerRadius : u.metrics?.edgeCornerRadius ?? 16, O = fz(S.nodes.map((e) => {
 		let t = e.occurrence, n = C.view.entityOccurrences[t], r = C.view.groups[n?.group]?.occurrence, i = b.get(t);
 		return {
 			id: t,
@@ -51924,10 +51941,10 @@ function Mz(e, t, n, r, i, a) {
 		id: e.occurrence,
 		box: e.box,
 		leader: e.erdPill ? void 0 : e.leader
-	})), j = cz(Dz(T, E), O, k, A, {
+	})), j = lz(Oz(T, E), O, k, A, {
 		inline: m,
 		portrait: e.portrait && r === void 0
-	}), M = n === "fr", N = mz(e, v, d), P = (e, t, n, r) => ({
+	}), M = n === "fr", N = hz(e, v, d), P = (e, t, n, r) => ({
 		action: e,
 		label: M ? n : t,
 		text: r ?? (M ? n : t)
@@ -51938,7 +51955,7 @@ function Mz(e, t, n, r, i, a) {
 		collapsed: d,
 		problems: j,
 		spacing: a,
-		shape: fz(O, k, A),
+		shape: pz(O, k, A),
 		controls: [
 			P("out", "Zoom out", "Dézoomer", "−"),
 			P("in", "Zoom in", "Zoomer", "+"),
@@ -51948,7 +51965,7 @@ function Mz(e, t, n, r, i, a) {
 		]
 	};
 }
-function Nz(e) {
+function Pz(e) {
 	if (e.profileRefs.includes("erd@1")) return PO("erd").renderErdTable(e);
 	if (e.profileRefs.includes("process@1")) return PO("process").renderProcessTable(e);
 	if (e.profileRefs.includes("dataflow@1")) return PO("process").renderDataFlowTable(e);
@@ -51959,7 +51976,7 @@ function Nz(e) {
 	}
 	return "";
 }
-function Pz(e, t) {
+function Fz(e, t) {
 	e.component((e) => {
 		let { visual: n, locale: r, variants: i } = t, a = de(() => r === "fr"), s = de(() => a() ? "Plein écran" : "Full screen"), c = {
 			out: "zoom-out",
@@ -51970,7 +51987,7 @@ function Pz(e, t) {
 		let u = q(i);
 		for (let t = 0, r = u.length; t < r; t++) {
 			let { variant: r, drawing: i, frame: d } = u[t];
-			e.push(`<div${se(m(i.kind === "diagram" ? "st-diagramSceneFigure" : "st-diagramView"))}${p("data-dossier-drawing", n.id)}${p("data-variant", r)}${p("data-containers", JSON.stringify(d.containers))}${p("data-collapsed", JSON.stringify(d.collapsed))}${p("data-spacing", d.spacing && JSON.stringify(d.spacing))}${p("data-thin-links", Az(i) ? "" : void 0)}${p("data-view-all", i.kind === "diagram" ? "true" : void 0)}><div class="st-diagramView-controls dossier-drawing-controls" role="group"${p("aria-label", "Zoom " + l().format(1))}><!--[-->`);
+			e.push(`<div${se(m(i.kind === "diagram" ? "st-diagramSceneFigure" : "st-diagramView"))}${p("data-dossier-drawing", n.id)}${p("data-variant", r)}${p("data-containers", JSON.stringify(d.containers))}${p("data-collapsed", JSON.stringify(d.collapsed))}${p("data-spacing", d.spacing && JSON.stringify(d.spacing))}${p("data-thin-links", jz(i) ? "" : void 0)}${p("data-view-all", i.kind === "diagram" ? "true" : void 0)}><div class="st-diagramView-controls dossier-drawing-controls" role="group"${p("aria-label", "Zoom " + l().format(1))}><!--[-->`);
 			let f = q(d.controls.filter((e) => e.action in c || e.action === "fold"));
 			for (let t = 0, n = f.length; t < n; t++) {
 				let { action: n, label: r } = f[t];
@@ -51981,7 +51998,7 @@ function Pz(e, t) {
 							variant: "secondary",
 							"data-drawing-action": n,
 							"aria-label": r,
-							"data-expand": n === "fold" && mz(i, d.containers, d.collapsed) ? "" : void 0,
+							"data-expand": n === "fold" && hz(i, d.containers, d.collapsed) ? "" : void 0,
 							children: (e) => {
 								n === "fold" ? (e.push("<!--[0-->"), lr(e, {
 									name: "fold-vertical",
@@ -52020,15 +52037,15 @@ function Pz(e, t) {
 					e.push(`<!---->${o(a() ? "Explorer les étapes" : "Explore steps")}`);
 				},
 				$$slots: { default: !0 }
-			})) : e.push("<!--[-1-->"), e.push(`<!--]--> <div class="st-diagramView-stage" role="region" tabindex="0"${p("aria-label", n.kind === "diagram" || n.caption === i.title ? a() ? "Schéma interactif" : "Interactive diagram" : i.title)}>${ne(d.svg)}</div> <p hidden="" role="status" data-drawing-error="">${o(a() ? "Ce pliage rend le schéma illisible." : "This fold would make the diagram unreadable.")}</p> `), d.legend ? (e.push("<!--[0-->"), e.push(`<details class="st-diagramView-legend" open=""><summary>${o(d.legend.title)}</summary> ${ne(d.legend.svg)}</details>`)) : e.push("<!--[-1-->"), e.push("<!--]--> "), i.notation === "atlas" ? (e.push("<!--[0-->"), e.push(`<div data-drawing-neighbours=""${p("aria-label", a() ? "Navigation entre les lieux" : "Navigate between places")}><p aria-live="polite">${o(a() ? "Choisissez un lieu dans le dessin pour voir son voisin." : "Choose a place in the drawing to see its neighbours.")}</p> <div data-neighbour-buttons=""></div></div>`)) : e.push("<!--[-1-->"), e.push(`<!--]--> <details class="dossier-drawing-text"><summary>${o(a() ? "Lire le schéma en texte" : "Read the diagram as text")}</summary> <p>${o(i.textAlternative ?? i.alt)}</p> `), i.kind === "diagram" ? (e.push("<!--[0-->"), e.push(`<div class="dossier-profile-table">${ne(Nz(i.scene))}</div>`)) : e.push("<!--[-1-->"), e.push("<!--]--></details></div>");
+			})) : e.push("<!--[-1-->"), e.push(`<!--]--> <div class="st-diagramView-stage" role="region" tabindex="0"${p("aria-label", n.kind === "diagram" || n.caption === i.title ? a() ? "Schéma interactif" : "Interactive diagram" : i.title)}>${ne(d.svg)}</div> <p hidden="" role="status" data-drawing-error="">${o(a() ? "Ce pliage rend le schéma illisible." : "This fold would make the diagram unreadable.")}</p> `), d.legend ? (e.push("<!--[0-->"), e.push(`<details class="st-diagramView-legend" open=""><summary>${o(d.legend.title)}</summary> ${ne(d.legend.svg)}</details>`)) : e.push("<!--[-1-->"), e.push("<!--]--> "), i.notation === "atlas" ? (e.push("<!--[0-->"), e.push(`<div data-drawing-neighbours=""${p("aria-label", a() ? "Navigation entre les lieux" : "Navigate between places")}><p aria-live="polite">${o(a() ? "Choisissez un lieu dans le dessin pour voir son voisin." : "Choose a place in the drawing to see its neighbours.")}</p> <div data-neighbour-buttons=""></div></div>`)) : e.push("<!--[-1-->"), e.push(`<!--]--> <details class="dossier-drawing-text"><summary>${o(a() ? "Lire le schéma en texte" : "Read the diagram as text")}</summary> <p>${o(i.textAlternative ?? i.alt)}</p> `), i.kind === "diagram" ? (e.push("<!--[0-->"), e.push(`<div class="dossier-profile-table">${ne(Pz(i.scene))}</div>`)) : e.push("<!--[-1-->"), e.push("<!--]--></details></div>");
 		}
 		e.push("<!--]-->");
 	});
 }
-function Fz(e, t, n, r, i) {
-	let { containers: a, spacing: o } = r, s = (e) => hz(a, e), c = /* @__PURE__ */ new Map([[s(r.collapsed), r.svg]]), l = (r) => {
+function Iz(e, t, n, r, i) {
+	let { containers: a, spacing: o } = r, s = (e) => gz(a, e), c = /* @__PURE__ */ new Map([[s(r.collapsed), r.svg]]), l = (r) => {
 		try {
-			let { svg: a, problems: s } = Oz(e, t, n, {
+			let { svg: a, problems: s } = kz(e, t, n, {
 				collapsed: r,
 				spacing: o,
 				reuse: i
@@ -52041,18 +52058,18 @@ function Fz(e, t, n, r, i) {
 	for (let t of [
 		[],
 		a,
-		..._z(e, r)
+		...vz(e, r)
 	]) c.has(s(t)) || c.set(s(t), l(t));
 	let { plan: u, cardFit: d } = i;
 	return {
-		...vz(c),
+		...yz(c),
 		fixed: {
 			plan: u,
 			cardFit: d
 		}
 	};
 }
-function Iz(e, t) {
+function Lz(e, t) {
 	let n = e.root.document, r = [
 		n.context,
 		...n.questions.flatMap((e) => [e, ...e.options]),
@@ -52061,22 +52078,22 @@ function Iz(e, t) {
 	for (let e of r) for (let n of e.visuals ?? []) if (n.kind === "diagram" || n.component === "DiagramView") {
 		let e = [];
 		for (let r of ["wide", "phone"]) {
-			let i = Ez(n, r), s = "dossier-drawing-" + n.id + "-" + r, c = (e) => a.push({
+			let i = Dz(n, r), s = "dossier-drawing-" + n.id + "-" + r, c = (e) => a.push({
 				id: n.id,
 				variant: r,
 				message: e
 			}), l = { validated: !1 };
 			try {
-				let n = Oz(i, s, t.locale, { reuse: l });
+				let n = kz(i, s, t.locale, { reuse: l });
 				for (let e of n.problems) c(e);
 				if (n.containers.length) {
-					let e = Oz(i, s, t.locale, {
+					let e = kz(i, s, t.locale, {
 						collapsed: n.containers,
 						spacing: n.spacing,
 						reuse: l
 					});
 					for (let t of e.problems) c("Folded drawing: " + t);
-					a.length || (o[s] = Fz(i, s, t.locale, n, l));
+					a.length || (o[s] = Iz(i, s, t.locale, n, l));
 				}
 				e.push({
 					variant: r,
@@ -52087,7 +52104,7 @@ function Iz(e, t) {
 				c(e.message);
 			}
 		}
-		i.set(n.id, "<div>" + ae(Pz, { props: {
+		i.set(n.id, "<div>" + ae(Fz, { props: {
 			visual: n,
 			variants: e,
 			locale: t.locale
@@ -52103,4 +52120,4 @@ function Iz(e, t) {
 		} }).body
 	};
 }
-export { Iz as renderPage };
+export { Lz as renderPage };

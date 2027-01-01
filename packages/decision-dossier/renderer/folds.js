@@ -24,53 +24,85 @@ export function serveFolds() {
   addEventListener("message", ({ data }) => postMessage(layOut(data)))
 }
 
+// A layout can take several seconds on a throttled phone. Bound the wait even if a worker stays silent.
+const WORKER_TIMEOUT = 5000
+
 /** One worker for the page, one layout at a time. What a reader waits for goes first. */
 export function foldWorker(script) {
   const queue = []
   let worker
   let current
+  let timer
+  let failed = false
 
-  function next() {
-    current = queue.shift()
-    if (!current) return
-    if (worker) worker.postMessage(current.job)
-    else {
-      // Without a worker only the drawing a reader asked for is worth blocking the page.
-      const { job, urgent, done } = current
-      done(urgent ? layOut(job) : undefined)
-      next()
-    }
-  }
-  function stop() {
-    worker?.terminate()
-    worker = undefined
-    if (current) queue.unshift(current)
+  function complete(svg) {
+    clearTimeout(timer)
+    const { done } = current
+    current = undefined
+    done(svg)
     next()
   }
+
+  function fail() {
+    worker?.terminate()
+    worker = undefined
+    failed = true
+    // Speculation is optional. Only a layout requested by the reader may run on this thread.
+    if (current) complete(current.urgent ? layOut(current.job) : undefined)
+  }
+
   function start() {
+    const url = URL.createObjectURL(new Blob([script], { type: "text/javascript" }))
     try {
-      const url = URL.createObjectURL(new Blob([script], { type: "text/javascript" }))
-      worker = new Worker(url)
-      worker.addEventListener("message", ({ data }) => {
-        URL.revokeObjectURL(url)
-        current.done(data)
-        next()
+      const active = new Worker(url)
+      worker = active
+      const revoke = () => URL.revokeObjectURL(url)
+      active.addEventListener("message", ({ data }) => {
+        revoke()
+        if (worker === active) complete(data)
       })
-      worker.addEventListener("error", stop)
-    } catch {
-      worker = undefined
+      const onError = () => {
+        revoke()
+        if (worker === active) fail()
+      }
+      active.addEventListener("error", onError)
+      active.addEventListener("messageerror", onError)
+      return revoke
+    } catch (error) {
+      URL.revokeObjectURL(url)
+      throw error
     }
   }
-  let started = false
-  return function run(job, urgent, done) {
-    if (!started) {
-      started = true
-      start()
+
+  function next() {
+    if (current) return
+    while (queue.length) {
+      current = queue.shift()
+      if (!failed || current.urgent) break
+      current.done(undefined)
+      current = undefined
     }
+    if (!current) return
+    let revoke
+    try {
+      if (!worker) revoke = start()
+      failed = false
+      timer = setTimeout(() => {
+        revoke?.()
+        fail()
+      }, WORKER_TIMEOUT)
+      worker.postMessage(current.job)
+    } catch {
+      revoke?.()
+      fail()
+    }
+  }
+
+  return function run(job, urgent, done) {
     const entry = { job, urgent, done }
     if (urgent) queue.unshift(entry)
     else queue.push(entry)
-    if (!current) next()
+    next()
   }
 }
 
@@ -103,6 +135,8 @@ export function foldStates({ drawing, prefix, locale, spacing, containers, packe
       entry.urgent = urgent
       waiting.set(key, entry)
       run({ prefix, drawing, locale, spacing, collapsed, fixed }, urgent, svg => {
+        // A failed speculative request must leave its promoted request waiting.
+        if (svg === undefined && !urgent && entry.urgent) return
         if (svg !== undefined) keep(key, svg)
         if (waiting.get(key) === entry) waiting.delete(key)
         for (const resolve of entry.listeners.splice(0)) resolve(svg)

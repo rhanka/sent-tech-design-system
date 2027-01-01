@@ -104,9 +104,11 @@ function nativeFrame(drawing, prefix, locale, collapsed, reuse, spacing) {
   const closed = empty.length ? { ...presentation, entities: { ...presentation.entities,
     ...Object.fromEntries(empty.map(id => [id, { ...presentation.entities[id], form: "container" }])) } } : presentation
   const components = new Map()
+  // Beside an open ArchiMate zone, align the card with the first card inside
+  // the zone. The frame and its header sit above that card row.
   const { svg, scene, result } = renderSceneSvg({
     ...input, ...sceneLabelOptions(input.document.profileRefs, undefined, locale),
-    presentation: closed, collapsed: [...folds, ...empty], reuse, straightLinks: true, levelCards: archimate, framedLabels: true, packOrientation: "rows",
+    presentation: closed, collapsed: [...folds, ...empty], reuse, straightLinks: true, dossierArchimate: archimate, levelCards: archimate, framedLabels: true, packOrientation: "rows",
     metrics: { ...input.metrics, ...(spacing && spacingMetrics(spacing, archimate)), ...(thinLinks(drawing) && THIN_LINKS) },
     ...(autoPortrait && { targetWidth: 390, compactPortrait: true, phoneKeepsWideCards: true }),
   }, { title: drawing.title, paint: drawing.portrait ? phoneDrawingText : undefined, onComponentLayout: (node, layout) => components.set(node.occurrence, layout.box) })

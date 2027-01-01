@@ -158,11 +158,8 @@ function toggleHits(rendered: RenderedScene): string[] {
 function assertSingleLineTabsWithoutOverflow(svg: string, expectedCount: number): void {
   const tabs = [...svg.matchAll(/data-archimate-tab="(\d+)x(\d+)"/g)];
   expect(tabs).toHaveLength(expectedCount);
-  for (const [index, m] of tabs.entries()) {
-    // One title line, then the lines of the subtitle.
-    const subtitles = svg.slice(m.index, tabs[index + 1]?.index).split('data-archimate-role="subtitle"').length - 1;
-    expect(Number(m[2])).toBe(ARCHIMATE_ZONE_TAB.tab + subtitles * ARCHIMATE_ZONE_TAB.subtitleLine);
-  }
+  for (const [, , height] of tabs) expect(Number(height)).toBe(ARCHIMATE_ZONE_TAB.tab);
+  expect(svg).not.toContain('data-archimate-role="subtitle"');
   expect(svg).not.toContain("data-archimate-truncated=");
 }
 

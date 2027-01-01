@@ -119,6 +119,7 @@ export interface ArchimateSparxNodeInput {
   readonly collapsed?: boolean;
   /** A folded frame with nothing inside: it has no toggle and keeps the dashes of its notation. */
   readonly empty?: boolean;
+  readonly zoneSubtitle?: boolean | undefined;
   readonly measure: CardLineMeasure;
   /** Opt into the 0.32.0 card typography and text placement. */
   readonly metrics?: ArchimateSparxMetrics;
@@ -432,7 +433,7 @@ function layoutZoneText(input: ArchimateSparxNodeInput, entity: Entity, visual: 
   const titleWidth = Math.max(0, ...titleFit.lines.map(px("title", g.tabTitle, true)));
   const kickerWidth = Math.max(0, ...kickerFit.lines.map(kickerWidthOf));
   // On a layer legend this text already names a colour.
-  const subtitle = input.layerLegend ? "" : text.subtitle?.trim() ?? "";
+  const subtitle = input.zoneSubtitle && !input.layerLegend ? text.subtitle?.trim() ?? "" : "";
   const subtitleFit = subtitle ? fitText(px("body", g.tabKicker, false), subtitle, inner, g.tabMaxSubtitleLines) : undefined;
   const subtitleWidth = Math.max(0, ...(subtitleFit?.lines ?? []).map(px("body", g.tabKicker, false)));
   // A centred typed heading has no painted tab. Only the ink needs

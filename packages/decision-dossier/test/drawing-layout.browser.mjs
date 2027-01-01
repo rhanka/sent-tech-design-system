@@ -6,7 +6,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
 import { build } from '../index.mjs'
 import { imageBaseDir } from './static-fixtures.mjs'
+import { hashContent } from '@sentropic/diagram-core'
 import { labelledLinks } from './fixtures/labelled-links.mjs'
+import { nestedZones } from './fixtures/nested-zones.mjs'
 
 const executablePath = process.env.PAGES_TEST_CHROMIUM
 assert(executablePath, 'Set PAGES_TEST_CHROMIUM to the Chromium executable.')
@@ -83,6 +85,17 @@ for (const width of [390, 1280]) for (const javaScriptEnabled of [true, false]) 
         const figure = page.locator(`[data-dossier-drawing="${id}"]:visible`)
         const { line, labels, links, across, gap, ratio } = await figure.evaluate(inspect)
         if (process.env.DOSSIER_TEST_OUTPUT && javaScriptEnabled) await figure.screenshot({ path: join(output, `${id}-${width}.png`) })
+        if (width === 1280 && id === 'garden-zone') {
+          const { frame, beside, inside, sizes } = await figure.evaluate(drawing => {
+            const node = id => drawing.querySelector(`[data-scene-occurrence="occurrence:e.${id}"]`)
+            const top = id => node(id).transform.baseVal.getItem(0).matrix.f
+            return { frame: top('zone'), beside: top('screen'), inside: top('gauge'),
+              sizes: [...drawing.querySelectorAll('[data-archimate-card]')].map(card => card.dataset.archimateCard) }
+          })
+          assert.equal(beside, inside, 'the card beside the frame starts at the first card row inside')
+          assert(inside > frame, 'the frame starts above its first card row')
+          assert.equal(new Set(sizes).size, 1, 'the cards have one size')
+        }
         assert.equal(labels.length, links.length)
         for (const label of labels) {
           assert.equal(label.radius, '3', label.id + ' has a straight frame')
@@ -148,6 +161,65 @@ for (const width of [390, 1280]) test(`authored places hold on a wide screen onl
       assert(Math.abs(x - reference[index][0]) < 0.06 && Math.abs(y - reference[index][1]) < 0.06,
         `card ${index} is at ${x.toFixed(2)}, ${y.toFixed(2)}`)
     })
+  } finally {
+    await page.close()
+  }
+})
+
+test('at 390 px each card kicker clears its fold button in folded and open drawings', async context => {
+  const input = nestedZones()
+  const generic = input.root.document.context.visuals[0].scene.extensions[0]
+  const presentation = JSON.parse(generic.source)
+  const surfaces = presentation.entities['entity:greenhouse']
+  Object.assign(surfaces, { anatomy: 'v2', align: 'left', icon: 'window' })
+  surfaces.text.kicker = 'SENTROPIC & TIERS'
+  generic.source = JSON.stringify(presentation)
+  generic.contentHash = hashContent(generic.source)
+  const phonePath = join(output, 'phone-kickers.html')
+  await writeFile(phonePath, await build(input, { locale: 'en', imageBaseDir: fileURLToPath(imageBaseDir) }))
+  const page = await browser.newPage({ viewport: { width: 390, height: 900 }, offline: true })
+  try {
+    await page.goto(pathToFileURL(phonePath).href)
+    await page.locator('#dossier[data-dossier-ready]').waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    const drawings = page.locator('[data-dossier-drawing][data-variant=phone]:visible')
+    let tested = 0
+    for (const drawing of await drawings.all()) {
+      const inspect = () => drawing.locator('[data-scene-occurrence], [data-card]').evaluateAll(cards =>
+        cards.map(card => {
+          const toggle = card.querySelector('[data-toggle] > rect.hit')
+          const kickers = [...card.querySelectorAll('text:is(.st-diagramCard-kicker, .st-diagramZone-kicker, [data-archimate-role=kicker], [data-slot=kicker])')]
+          const bounds = toggle?.getBoundingClientRect()
+          const gap = bounds && kickers.length ? Math.min(...kickers.map(kicker => {
+            const line = kicker.getBoundingClientRect()
+            return Math.max(bounds.left - line.right, line.left - bounds.right, bounds.top - line.bottom, line.top - bounds.bottom)
+          })) : undefined
+          const shell = card.querySelector('svg')
+          const size = card.querySelector('[data-archimate-card]')?.dataset.archimateCard ??
+            (shell && shell.getAttribute('width') + 'x' + shell.getAttribute('height'))
+          return { id: card.dataset.sceneOccurrence ?? card.dataset.card, gap, size, kicker: kickers.map(line => line.textContent).join(' ') }
+        }))
+      const label = await drawing.getAttribute('data-dossier-drawing')
+      const first = await inspect()
+      if (label === 'garden-map') {
+        const greenhouse = first.find(card => card.id === 'occurrence:e.greenhouse')
+        assert.equal(greenhouse.kicker, 'SENTROPIC & TIERS')
+        assert(greenhouse.gap > 0, 'SENTROPIC & TIERS clears the fold button')
+        context.diagnostic(`SENTROPIC & TIERS clears the fold hit area by ${greenhouse.gap.toFixed(2)} px; card ${greenhouse.size}`)
+      }
+      const fold = drawing.locator('[data-drawing-action=fold]')
+      if (await fold.count()) {
+        const before = await drawing.getAttribute('data-collapsed')
+        await fold.dispatchEvent('click')
+        await drawing.and(page.locator(`[data-collapsed]:not([data-collapsed=${JSON.stringify(before)}])`)).waitFor()
+      }
+      for (const card of [...first, ...await inspect()]) {
+        if (card.gap === undefined) continue
+        tested++
+        assert(card.gap > 0, `${label}/${card.id}: kicker ${JSON.stringify(card.kicker)} clears its fold button (${card.gap.toFixed(2)} px)`)
+      }
+    }
+    assert(tested > 0)
   } finally {
     await page.close()
   }

@@ -46,7 +46,8 @@ function nodeInput(document: SemanticDocument, node: SceneNodeModel, measure: Ca
     ...(node.presentation?.foldSide ? { foldSide: node.presentation.foldSide } : {}),
     zone: node.kind === "zone",
     collapsed: node.collapsed,
-    ...(node.kind === "zone" && node.collapsed && !holdsParts(document, node.entity) ? { empty: true } : {}),
+    ...(node.dossierArchimate ? { zoneSubtitle: true } : {}),
+    ...(node.dossierArchimate && node.kind === "zone" && node.collapsed && !holdsParts(document, node.entity) ? { empty: true } : {}),
     measure,
   };
 }

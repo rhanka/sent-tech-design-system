@@ -558,6 +558,8 @@ export interface SceneLayoutInput extends ScenePresentationLabels {
   readonly straightLinks?: boolean;
   /** Opt-in (default off): a card beside an open zone starts level with the cards inside that zone. */
   readonly levelCards?: boolean;
+  /** Show subtitles in open ArchiMate tabs and draw empty groupings as dashed cards. */
+  readonly dossierArchimate?: boolean;
 }
 
 /** The flow profiles share a connector painter and portrait glyph. */
@@ -631,6 +633,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
       reuse: input.reuse,
       straightLinks: input.straightLinks,
       levelCards: input.levelCards,
+      dossierArchimate: input.dossierArchimate,
       packOrientation: input.packOrientation,
       foldedText,
       previousOrientation: input.previousOrientation,
@@ -677,6 +680,7 @@ export interface SceneNodeModel {
   readonly z?: number;
   readonly presentation?: SceneEntityPresentation;
   readonly fullSizeCard?: true;
+  readonly dossierArchimate?: true;
   /** Distance up to the preceding band on this column grid. */
   readonly columnRise?: number;
   /** Text of a node with no card form (L-R12 label) or of a legend key. */
@@ -900,7 +904,7 @@ export interface SceneModel {
 
 const byCodeUnit = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
 
-type SceneResolveInput = Pick<SceneLayoutInput, "legacyConnectors" | "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "locale" | "hostLocale" | "legendMarks" | "legendLabels" | "palette" | "compactPortrait" | "foldableCards" | "onRouteLabels" | "framedLabels"> & ScenePresentationLabels;
+type SceneResolveInput = Pick<SceneLayoutInput, "legacyConnectors" | "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "locale" | "hostLocale" | "legendMarks" | "legendLabels" | "palette" | "compactPortrait" | "foldableCards" | "onRouteLabels" | "framedLabels" | "dossierArchimate"> & ScenePresentationLabels;
 
 export type PhoneLegendsBelowFrame = "none" | "links" | "roles" | "all";
 
@@ -1155,6 +1159,7 @@ export function resolveSceneAtZoom(
       entity: node.entity,
       kind,
       ...(fullSizeCard ? { fullSizeCard: true as const } : {}),
+      ...(input.dossierArchimate && entity?.profile === "archimate@2" ? { dossierArchimate: true as const } : {}),
       ...(previousBand ? { columnRise: node.rect.y - previousBand.rect.y - previousBand.rect.height } : {}),
       ...(foldOccurrence === node.occurrence ? {} : { foldOccurrence }),
       collapsed: (kind === "zone" || kind === "erd" || (kind === "card" && input.foldableCards === true)) && isCollapsed,

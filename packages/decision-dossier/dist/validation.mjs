@@ -24198,7 +24198,7 @@ function Ex(e, t, n, r, i) {
 	};
 }
 function Dx(e, t, n) {
-	let { width: r, height: i, text: a, measure: o } = e, s = mS(o), c = xx(e) === "left", l = Ex(n, t.type, r, i, c ? 0 : Fd.toggleBoxSize), u = !n.grouping && e.align !== "left", d = c ? Fd.toggleBoxSize + Fd.toggleInset : 0, f = l?.x ?? cd(r).x - (e.phoneInset && n.grouping && !c ? Fd.toggleInset : 0), p = Math.max(0, f - (u ? Math.max(d, r - f) : d) - aS.tabPadding), m = fS(t, a).toUpperCase(), h = pS(s("kicker", aS.tabKicker, !1)), g = Kb(h, m, n.shape === "rect-split-band" ? r / 2 - aS.tabPadding : p, 1), _ = Kb(s("title", aS.tabTitle, !0), a.title, p, aS.tabMaxTitleLines), v = Math.max(0, ..._.lines.map(s("title", aS.tabTitle, !0))), y = Math.max(0, ...g.lines.map(h)), b = e.layerLegend ? "" : a.subtitle?.trim() ?? "", x = b ? Kb(s("body", aS.tabKicker, !1), b, p, aS.tabMaxSubtitleLines) : void 0, S = Math.max(0, ...(x?.lines ?? []).map(s("body", aS.tabKicker, !1))), C = Math.min(r, Math.ceil(Math.max(y, v, S)) + (u ? 0 : aS.tabPadding + (n.grouping && !e.phoneInset ? d : 0))), w = (l ? Fp.top : _.lines.length > 1 ? aS.tabTwoLines : aS.tab) + (x?.lines.length ?? 0) * aS.tabSubtitleLineHeight, { overflow: T, report: E } = _x("zone-overflow", e.entity);
+	let { width: r, height: i, text: a, measure: o } = e, s = mS(o), c = xx(e) === "left", l = Ex(n, t.type, r, i, c ? 0 : Fd.toggleBoxSize), u = !n.grouping && e.align !== "left", d = c ? Fd.toggleBoxSize + Fd.toggleInset : 0, f = l?.x ?? cd(r).x - (e.phoneInset && n.grouping && !c ? Fd.toggleInset : 0), p = Math.max(0, f - (u ? Math.max(d, r - f) : d) - aS.tabPadding), m = fS(t, a).toUpperCase(), h = pS(s("kicker", aS.tabKicker, !1)), g = Kb(h, m, n.shape === "rect-split-band" ? r / 2 - aS.tabPadding : p, 1), _ = Kb(s("title", aS.tabTitle, !0), a.title, p, aS.tabMaxTitleLines), v = Math.max(0, ..._.lines.map(s("title", aS.tabTitle, !0))), y = Math.max(0, ...g.lines.map(h)), b = e.zoneSubtitle && !e.layerLegend ? a.subtitle?.trim() ?? "" : "", x = b ? Kb(s("body", aS.tabKicker, !1), b, p, aS.tabMaxSubtitleLines) : void 0, S = Math.max(0, ...(x?.lines ?? []).map(s("body", aS.tabKicker, !1))), C = Math.min(r, Math.ceil(Math.max(y, v, S)) + (u ? 0 : aS.tabPadding + (n.grouping && !e.phoneInset ? d : 0))), w = (l ? Fp.top : _.lines.length > 1 ? aS.tabTwoLines : aS.tab) + (x?.lines.length ?? 0) * aS.tabSubtitleLineHeight, { overflow: T, report: E } = _x("zone-overflow", e.entity);
 	return E("kicker", m, g, aS.tabKicker, aS.tabKicker), E("title", a.title, _, aS.tabTitleLineHeight, aS.tabMaxTitleLines * aS.tabTitleLineHeight), x && E("body", b, x, aS.tabSubtitleLineHeight, aS.tabMaxSubtitleLines * aS.tabSubtitleLineHeight), {
 		icon: l && _.lines.length > 1 ? {
 			...l,
@@ -24828,7 +24828,8 @@ function RS(e, t, n) {
 		...t.presentation?.foldSide ? { foldSide: t.presentation.foldSide } : {},
 		zone: t.kind === "zone",
 		collapsed: t.collapsed,
-		...t.kind === "zone" && t.collapsed && !GS(e, t.entity) ? { empty: !0 } : {},
+		...t.dossierArchimate ? { zoneSubtitle: !0 } : {},
+		...t.dossierArchimate && t.kind === "zone" && t.collapsed && !GS(e, t.entity) ? { empty: !0 } : {},
 		measure: n
 	};
 }
@@ -29807,12 +29808,12 @@ function sD(e, t, n, r, i) {
 						diagnostics: []
 					};
 				} else if (S) {
-					let e = Ie(y.id, r ?? 1e5, Fp.top, !0)?.subtitleHeight ?? 0, t = Fp.top + e - Dd(c(n)).headerInset - N.containerPadding;
+					let e = t.dossierArchimate ? Ie(y.id, r ?? 1e5, Fp.top, !0)?.subtitleHeight ?? 0 : 0, i = Fp.top + e - Dd(c(n)).headerInset - N.containerPadding;
 					v = {
 						...v,
 						header: {
 							...v.header,
-							height: t
+							height: i
 						},
 						diagnostics: []
 					};
@@ -30118,34 +30119,35 @@ function sD(e, t, n, r, i) {
 			}).overflow;) _ = Math.min(e, _ + h);
 		}
 		return _;
-	}, Pe = Fd.toggleBoxSize + Fd.toggleInset, Fe = md(l, !1), Ie = (t, n, r, i) => {
-		let o = q(t), s = jp(e, t), c = a.entities[o];
-		if (!Mp(s, c?.fixedComponent)) return;
-		let l = tD(e, a, o, t);
+	}, Pe = Fd.toggleBoxSize + Fd.toggleInset, Fe = md(l, !1), Ie = (n, r, i, o) => {
+		let s = q(n), c = jp(e, n), l = a.entities[s];
+		if (!Mp(c, l?.fixedComponent)) return;
+		let u = tD(e, a, s, n);
 		return GC("archimate").archimateZoneTab({
-			...c?.align ? { align: c.align } : {},
-			...c?.foldSide ? { foldSide: c.foldSide } : {},
+			...l?.align ? { align: l.align } : {},
+			...l?.foldSide ? { foldSide: l.foldSide } : {},
 			...Oe ? { phoneInset: !0 } : {},
+			zoneSubtitle: t.dossierArchimate,
 			document: e,
-			entity: t,
-			width: n,
-			height: r,
+			entity: n,
+			width: r,
+			height: i,
 			zone: !0,
 			measure: Fe,
 			text: {
-				title: l.title ?? "",
-				...l.kicker === void 0 ? {} : { kicker: l.kicker },
-				...i ? {
-					...l.subtitle === void 0 ? {} : { subtitle: l.subtitle },
-					...l.detail === void 0 ? {} : { detail: l.detail },
-					...l.body === void 0 ? {} : { body: l.body }
+				title: u.title ?? "",
+				...u.kicker === void 0 ? {} : { kicker: u.kicker },
+				...o ? {
+					...u.subtitle === void 0 ? {} : { subtitle: u.subtitle },
+					...u.detail === void 0 ? {} : { detail: u.detail },
+					...u.body === void 0 ? {} : { body: u.body }
 				} : {}
 			}
 		});
-	}, Le = (t) => {
-		if (!De || jp(e, t)?.type !== "grouping") return 0;
-		let n = Ie(t, oh, Fp.top, !0);
-		return n ? Math.min(2 * Pp.width, n.width + (a.entities[q(t)]?.foldSide === "left" ? 0 : Pe + (Oe ? Fd.toggleInset : 0))) : 0;
+	}, Le = (n) => {
+		if (!De || jp(e, n)?.type !== "grouping") return 0;
+		let r = Ie(n, oh, Fp.top, t.dossierArchimate);
+		return r ? Math.min(2 * Pp.width, r.width + (a.entities[q(n)]?.foldSide === "left" ? 0 : Pe + (Oe ? Fd.toggleInset : 0))) : 0;
 	}, Re = n === void 0, ze = (e, t, n) => {
 		let r = n && Re ? t : Math.max(e, t);
 		return Ue ? Math.min(r, Math.max(We, n && Ke() ? t : 0)) : r;
@@ -32328,7 +32330,7 @@ function sD(e, t, n, r, i) {
 		}
 		let Sr = T && !lt && !jn && !qn ? AT(Y, br, ir, Ln, O, k, yr, xr, w, w ? 2 * O : k, (e) => xe.get(e) !== "leaf") : void 0;
 		Sr && (vn.clear(), yn.clear(), nr(Sr.docks), ir = zn(Ln));
-		let Cr = Sr ?? vr(ir), wr = new Map(Pn.map((e) => [e.occurrence, e])), Tr = t.straightLinks === !0 && De, Er = (e, t, n, r, i = !0) => {
+		let Cr = Sr ?? vr(ir), wr = new Map(Pn.map((e) => [e.occurrence, e])), Tr = t.dossierArchimate === !0 && De, Er = (e, t, n, r, i = !0) => {
 			let a = er(n), o = /* @__PURE__ */ new Map();
 			if (Gn) return {
 				requests: e,
@@ -34224,6 +34226,7 @@ function WD(e) {
 			reuse: e.reuse,
 			straightLinks: e.straightLinks,
 			levelCards: e.levelCards,
+			dossierArchimate: e.dossierArchimate,
 			packOrientation: e.packOrientation,
 			foldedText: n,
 			previousOrientation: e.previousOrientation,
@@ -34366,6 +34369,7 @@ function qD(e, t, n, r = 0, i = "all") {
 			entity: t.entity,
 			kind: g,
 			...r ? { fullSizeCard: !0 } : {},
+			...l.dossierArchimate && c?.profile === "archimate@2" ? { dossierArchimate: !0 } : {},
 			...P ? { columnRise: t.rect.y - P.rect.y - P.rect.height } : {},
 			...d === t.occurrence ? {} : { foldOccurrence: d },
 			collapsed: (g === "zone" || g === "erd" || g === "card" && l.foldableCards === !0) && p,

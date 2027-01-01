@@ -312,6 +312,8 @@ export interface LayoutOptions {
   readonly packOrientation?: LevelOrientation;
   /** Opt-in (default off): a card beside an open zone starts level with the cards inside that zone. */
   readonly levelCards?: boolean;
+  /** Show subtitles in open ArchiMate tabs and draw empty groupings as dashed cards. */
+  readonly dossierArchimate?: boolean;
   /** Opt-in (default off): a link whose two ends face each other with a small offset is drawn straight. */
   readonly straightLinks?: boolean;
   /**
