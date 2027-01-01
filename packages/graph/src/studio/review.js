@@ -62,6 +62,6 @@ export function reviewProjection(dataset, graph, index) {
       key = signature;
       cached = preview(graph, active?.ambiguousGroup != null ? undefined : active, picked, dataset.profile, metrics);
     }
-    return { ...cached, groups, alternatives: [...alternatives], entities, filtered, active, label, picked };
+    return { ...cached, groups, alternatives: [...alternatives], entities, filtered, active, label, picked, page: dataset.queue ?? null };
   };
 }

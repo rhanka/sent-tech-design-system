@@ -36,7 +36,7 @@ function project(m, ui, part) {
   const switchPanel = value => { ui.gaps = value; drawer(null); };
   const left = hasGaps ? comparisonRail(m, ui, showGaps, switchPanel)
     : review ? queue(m, ui) : rail(m, ui);
-  const right = showGaps ? findingDetails(m, ui) : review ? compare(m) : inspector(m, ui);
+  const right = showGaps ? findingDetails(m, ui) : review ? compare(m, ui) : inspector(m, ui);
   const links = comparison?.active?.ambiguousGroup != null || (!comparison?.active && comparison?.alternatives.length);
   const main = showGaps ? gaps(m, ui) : search ? searchPanel(m, ui) : links ? linkCitations(m)
     : block("viewer", { kind: "canvas", model: comparison ?? graphView }, settings(m, ui));

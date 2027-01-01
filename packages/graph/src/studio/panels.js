@@ -3,6 +3,10 @@ import { entitiesByCommunity, entitiesByType, indexNodes, nodeLabel, nodeType, r
 import { citationGroups, citationsWidget, declaredCitationTotal, projectDetail } from "./detail.js";
 import { entityProperties } from "./entityProperties.js";
 export { searchPanel } from "./searchPanel.js";
+export { queuePanel, comparePanel } from "./reviewPanel.js";
+import { queuePanel, comparePanel } from "./reviewPanel.js";
+export const queue = queuePanel;
+export const compare = comparePanel;
 import { action, block, field, row, section, text, translate } from "./widgets.js";
 
 export function citations(m, entity, detail) {
@@ -91,37 +95,6 @@ export function inspector(m, ui) {
           : [text(t("No relations.", "Aucune relation."), "muted")], true)));
 }
 
-export function queue(m, ui) {
-  if (!m.comparison) return null;
-  const { active, filtered, entities, alternatives, groups, label, picked } = m.comparison;
-  const { state, dispatch } = m;
-  const t = translate(m);
-  const page = m.dataset.queue;
-  const title = t("Candidates", "Candidats");
-  if (!page) return block("stack", text(title, "heading"),
-    text(t("Candidate queue unavailable", "Liste de candidats indisponible"), "status"));
-  const loaded = page.items.length;
-  return block("stack", text(title + " · " + page.total, "heading"),
-    loaded < page.total && text(t("Partial list · ", "Liste partielle · ") + loaded +
-      t(" of ", " sur ") + page.total, "status"),
-    field(t("Filter candidates", "Filtrer les candidats"), state.reviewQuery,
-      value => dispatch({ type: "reviewQuery", value })),
-    page.total === 0 && text(t("No candidates available", "Aucun candidat disponible"), "status"),
-    loaded > 0 && !filtered.length && text(t("No matching candidates", "Aucun candidat correspondant"), "status"),
-    entities.length && action(t("Select visible", "Sélectionner les lignes visibles") + " · " + picked.length,
-      () => dispatch({ type: "selectAll" }), picked.length === entities.length),
-    alternatives.map(([name, rows]) => section(ui, "links:" + name,
-      t("Ambiguous · ", "Ambigu · ") + name, () => rows.map(r =>
-        action(r.leftId + " ↔ " + r.rightId, () => dispatch({ type: "active", value: r.rowId }),
-          r.rowId === active?.rowId)), true)),
-    groups.map(([name, rows]) => section(ui, "review:" + name, name + " · " + rows.length, () =>
-      rows.map(r => row(action(state.checked.includes(r.rowId) ? "✓" : "○",
-        () => dispatch({ type: "check", value: r.rowId }), state.checked.includes(r.rowId),
-        t("Preview ", "Aperçu ") + label(r.leftId)),
-        action(label(r.leftId) + " ↔ " + label(r.rightId), () => dispatch({ type: "active", value: r.rowId }),
-          r.rowId === active?.rowId))), true)));
-}
-
 function gradeLabel(t, grade) {
   switch (grade) {
     case "verified": return "✓ " + t("Verified", "Vérifié");
@@ -130,20 +103,6 @@ function gradeLabel(t, grade) {
     case null: case undefined: return t("Grade · Not supplied", "Niveau · Non fourni");
     default: return "— " + t("Unknown", "Inconnu");
   }
-}
-
-function evidence(t, r, locale) {
-  const unscored = t("Unscored", "Sans score");
-  const p = r.probability;
-  const probability = Number.isFinite(p) && p >= 0 && p <= 1
-    ? p.toLocaleString(locale ?? "en", { style: "percent", maximumFractionDigits: 10 })
-    : t("Not available", "Non disponible");
-  return block("card", text(gradeLabel(t, r.grade)),
-    r.tier && text(r.tier, "muted"),
-    text(t("Linkage score · ", "Score de rapprochement · ") + (Number.isFinite(r.score) ? r.score : unscored)),
-    text(t("Probability · ", "Probabilité · ") + probability),
-    (r.reasons ?? []).map(reason => text(reason)),
-    (r.observations ?? []).map(o => text(o.id + " · " + (Number.isFinite(o.score) ? o.score : unscored), "muted")));
 }
 
 export function linkCitations(m) {
@@ -156,27 +115,6 @@ export function linkCitations(m) {
       headers: [t("Left link", "Lien gauche"), t("Right link", "Lien droit"), t("Citation")],
       rows: r.evidence_refs.map(ref => [r.leftId, r.rightId, ref]) }
       : text(t("No citations supplied", "Aucune citation fournie"), "status"));
-}
-
-export function compare(m) {
-  const r = m.comparison?.active;
-  if (!r) return null;
-  const t = translate(m);
-  return block("stack", text(t("Comparison", "Comparaison"), "heading"),
-    m.decision.stale && text(t("Stale candidates", "Candidats périmés"), "status"),
-    m.decision.pending && text(t("Submitting review…", "Envoi en cours…"), "status"),
-    m.decision.error && text(m.decision.error === true ? t("Review failed", "Échec de la décision") : m.decision.error, "status"),
-    m.decision.submit && row(action(t("Accept", "Accepter"), () => m.decision.submit("accept")),
-      action(t("Reject", "Rejeter"), () => m.decision.submit("reject"))),
-    evidence(t, r, m.locale),
-    r.ambiguousGroup != null ? text(r.leftId + " ↔ " + r.rightId) : [r.leftId, r.rightId].map(id => {
-      const n = m.index.get(id);
-      return n ? block("card", action(nodeLabel(n), () => m.dispatch({ type: "open", value: id })),
-        text(nodeType(n), "muted"), text(n.description, "markdown"))
-        : text(t("Missing entity ", "Entité manquante ") + id);
-    }), r.shared_terms?.length && text(r.shared_terms.join(", ")),
-    r.ambiguousGroup == null && r.evidence_refs?.length > 0 &&
-      block("stack", text(t("Evidence", "Sources"), "heading"), r.evidence_refs.map(s => text(s, "muted"))));
 }
 
 export function gaps(m, ui) {
