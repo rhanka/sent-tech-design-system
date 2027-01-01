@@ -1,8 +1,8 @@
 {
   "componentId": "candlestick-chart",
   "contractSource": "derived",
-  "digest": "sha256:c255417318e93b22dc4d5ab982f4d6421dbfba5faded00878a1326344cc3f2fe",
-  "entryDigest": "sha256:037dd23e5389bd0d4fb43a3a038f8a0bf002218a66ef57497357e8c30b05fd3a",
+  "digest": "sha256:807570da904a36d62c7f0f7471251dbe0e6e6045641af4d8feff0a7b4b1911b2",
+  "entryDigest": "sha256:49110dfc1fab3e686ce2d43d6c1cf8914ae3ab476129bc9cd817ad95475e5e3e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -307,7 +307,7 @@
         "declarationPath": "packages/components-angular/dist/CandlestickChart.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "CandlestickChartProps",
-        "version": "0.43.0"
+        "version": "0.44.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -636,7 +636,7 @@
         "declarationPath": "packages/components-react/dist/CandlestickChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "CandlestickChartProps",
-        "version": "0.43.0"
+        "version": "0.44.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -955,7 +955,7 @@
         "declarationPath": "packages/components-svelte/dist/CandlestickChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "CandlestickChartProps",
-        "version": "0.78.0"
+        "version": "0.79.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -1287,7 +1287,7 @@
         "declarationPath": "packages/components-vue/dist/CandlestickChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "CandlestickChartProps",
-        "version": "0.70.0-next.0"
+        "version": "0.70.0-next.1"
       },
       "status": "partial",
       "unresolved": [],

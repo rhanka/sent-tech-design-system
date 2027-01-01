@@ -1,8 +1,8 @@
 {
   "componentId": "login-screen",
   "contractSource": "derived",
-  "digest": "sha256:c73aa97dac7d2eb0f90d3bc4c96e5de46dac38fcd480d162ef9b002474e19919",
-  "entryDigest": "sha256:050b3f44ce99ddb78be322ef0929d6a15073d59c6fc29569ba258d3bc2044592",
+  "digest": "sha256:161693dccd514bba01864543bcefce1ecac9aaffa00d7b01b5b9b286c7f112ff",
+  "entryDigest": "sha256:f6a0dedebcdbb9d0f44fa52f88cc15d3cc8081d303ff4df96ef95595b4b65bd2",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/LoginScreen.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "LoginScreenProps",
-        "version": "0.43.0"
+        "version": "0.44.0"
       },
       "status": "none",
       "unresolved": [],
@@ -43,7 +43,7 @@
         "declarationPath": "packages/components-react/dist/LoginScreen.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "LoginScreenProps",
-        "version": "0.43.0"
+        "version": "0.44.0"
       },
       "status": "none",
       "unresolved": [],
@@ -154,7 +154,7 @@
         "declarationPath": "packages/components-svelte/dist/LoginScreen.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LoginScreenProps",
-        "version": "0.78.0"
+        "version": "0.79.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -175,7 +175,7 @@
         "declarationPath": "packages/components-vue/dist/LoginScreen.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LoginScreenProps",
-        "version": "0.70.0-next.0"
+        "version": "0.70.0-next.1"
       },
       "status": "none",
       "unresolved": [],

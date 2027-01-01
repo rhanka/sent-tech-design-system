@@ -1,8 +1,8 @@
 {
   "componentId": "pane-sign",
   "contractSource": "derived",
-  "digest": "sha256:b40c0668989428b53c4342e01d22383b0c30d7565ce6a1a2431fcc0884dd41a9",
-  "entryDigest": "sha256:c076903beb6e8e0649b8bc2b24af7871f1964e83caeb0c7f38a2a21ee50b05f7",
+  "digest": "sha256:45d3dc9dd1991f139eb3326920b9798db247f9de4af2c11ea87faa4878892242",
+  "entryDigest": "sha256:bc5b84d897e30cfa0c65f60b172b154103e83a0589100cba20908d9278afb5f1",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/PaneSign.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "PaneSignProps",
-        "version": "0.43.0"
+        "version": "0.44.0"
       },
       "status": "none",
       "unresolved": [],
@@ -43,7 +43,7 @@
         "declarationPath": "packages/components-react/dist/PaneSign.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "PaneSignProps",
-        "version": "0.43.0"
+        "version": "0.44.0"
       },
       "status": "none",
       "unresolved": [],
@@ -140,7 +140,7 @@
         "declarationPath": "packages/components-svelte/dist/PaneSign.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "$$ComponentProps",
-        "version": "0.78.0"
+        "version": "0.79.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -238,7 +238,7 @@
         "declarationPath": "packages/components-vue/dist/PaneSign.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PaneSignProps",
-        "version": "0.70.0-next.0"
+        "version": "0.70.0-next.1"
       },
       "status": "complete",
       "unresolved": [],

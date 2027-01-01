@@ -9,14 +9,14 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ChatSessionList.svelte",
-      "version": "0.78.0"
+      "version": "0.79.0"
     }
   ],
   "description": {
     "en": "Side list of grouped sessions with agent, status and keyboard navigation.",
     "fr": "Liste latérale de sessions groupées, avec agent, statut et navigation clavier."
   },
-  "digest": "sha256:d0a8dbce435ecee5500501a79490d99ed24aec25e7f25e1a3795b895d0cd158d",
+  "digest": "sha256:def7c024aad2344090a4016391e00f499fa7c86e72065ec7d0e43e55d605842f",
   "displayName": "ChatSessionList",
   "format": "component-entry/v1",
   "frameworks": [

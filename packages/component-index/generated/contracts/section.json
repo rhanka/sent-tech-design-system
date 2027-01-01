@@ -1,8 +1,8 @@
 {
   "componentId": "section",
   "contractSource": "derived",
-  "digest": "sha256:0df97c3c7590635f6599c1a635f1a69480334a4fc006bde635b7b5687c27c39a",
-  "entryDigest": "sha256:fae0b48d61da8445d0a317d2325168e037a5152853cd1ff66eb29ee26800a3f6",
+  "digest": "sha256:72097563884f7f9650f75cea1dfa383d47261fdaf8641c7ef8a736fcd302359b",
+  "entryDigest": "sha256:c0dcf87708824ba209a0130b113edd4c9562419f52723799f1e5f999e55a79b5",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/Section.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "SectionProps",
-        "version": "0.43.0"
+        "version": "0.44.0"
       },
       "status": "none",
       "unresolved": [],
@@ -43,7 +43,7 @@
         "declarationPath": "packages/components-react/dist/Section.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SectionProps",
-        "version": "0.43.0"
+        "version": "0.44.0"
       },
       "status": "none",
       "unresolved": [],
@@ -135,7 +135,7 @@
         "declarationPath": "packages/components-svelte/dist/Section.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SectionProps",
-        "version": "0.78.0"
+        "version": "0.79.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -156,7 +156,7 @@
         "declarationPath": "packages/components-vue/dist/Section.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SectionProps",
-        "version": "0.70.0-next.0"
+        "version": "0.70.0-next.1"
       },
       "status": "none",
       "unresolved": [],
