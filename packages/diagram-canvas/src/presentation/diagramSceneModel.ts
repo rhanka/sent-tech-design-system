@@ -547,6 +547,8 @@ export interface SceneLayoutInput extends ScenePresentationLabels {
   readonly previousOrientation?: SceneOrientations;
   /** Opt-in: one box and one set of type sizes for all cards and folded containers; default off. */
   readonly equalCards?: LayoutOptions["equalCards"];
+  /** Opt-in: no double bend on a link whose two ends almost line up; default off. */
+  readonly straightLinks?: boolean;
 }
 
 /** The flow profiles share a connector painter and portrait glyph. */
@@ -617,6 +619,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
       compactPortrait: input.compactPortrait,
       foldableCards: input.foldableCards,
       equalCards: input.equalCards,
+      straightLinks: input.straightLinks,
       foldedText,
       previousOrientation: input.previousOrientation,
       reportSurfaceSame: input.reportSurfaceSame,

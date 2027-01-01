@@ -73,7 +73,7 @@ import {
   type ViewDocument,
 } from "@sentropic/diagram-core";
 
-import { dockEdges, sideToward, type Dock, type EdgeDocks } from "./dock.js";
+import { dockEdges, sideToward, SIDE_NORMAL, type Dock, type EdgeDocks } from "./dock.js";
 import { solveCombs, type CombEdgeCandidate, type SolvedCombPlan } from "./comb.js";
 import {
   findFirstEmptyRootCell,
@@ -1016,6 +1016,8 @@ function layoutMeasuredPass(
     cardY: hints.cardGapY ?? Math.min(baseGaps.maxY, baseGaps.cardY + routeSpacing),
   } : { ...baseGaps };
   let zoneGutter = resolveRowGaps(hints, metrics, zoneRule).zoneX;
+  // Packed levels can take a wider gutter between columns than between rows.
+  const zoneGutterX = (): number => Math.max(zoneGutter, metrics.zoneGutterInline ?? 0);
   {
     const refusals: LayoutRefusal[] = [...validateRowPack(rowPack)];
     // §3.7: a sibling-gap override above the axis cap refuses; it is never silently capped.
@@ -2296,7 +2298,7 @@ function layoutMeasuredPass(
       const zone = runHasZone(run);
       const levelCardX = nativeCardGapX.get(run.key) ?? rowGaps.cardX;
       const hasSiblingZones = zoneRule && run.items.filter(itemHasZone).length > 1;
-      const baseX = hasSiblingZones ? zoneGutter : zone ? rowGaps.zoneX : levelCardX;
+      const baseX = hasSiblingZones ? zoneGutterX() : zone ? rowGaps.zoneX : levelCardX;
       const baseY = hasSiblingZones ? zoneGutter : zone ? rowGaps.zoneY : rowGaps.cardY;
       const packOptions = {
         targetAspect: planCtx?.mode === "nominal-plan" && planCtx.tauOverride !== undefined ? planCtx.tauOverride : rowPack.targetAspect,
@@ -2437,7 +2439,7 @@ function layoutMeasuredPass(
           if (zoneRule) {
             const leftZone = itemHasZone(run.items[leftSlot]!);
             const rightZone = itemHasZone(run.items[rightSlot]!);
-            if (leftZone && rightZone) return zoneGutter;
+            if (leftZone && rightZone) return rows ? zoneGutterX() : zoneGutter;
             return Math.max(
               gapAfterOf(leftSlot) ?? (leftZone || rightZone ? zoneAlongBase : cardAlongBase),
               activeWiden?.get(`${run.key}|along|${String(slot)}`) ?? 0,
@@ -2456,7 +2458,7 @@ function layoutMeasuredPass(
             const nextShelf = shelves[shelf + 1]!;
             const currentZone = shelfHasZone(run, shelves[shelf]!);
             const nextZone = shelfHasZone(run, nextShelf);
-            if (currentZone && nextZone) return zoneGutter;
+            if (currentZone && nextZone) return rows ? zoneGutter : zoneGutterX();
             const base = currentZone || nextZone ? zoneAcrossBase : cardAcrossBase;
             return Math.max(gapAfterOf(last) ?? base, activeWiden?.get(`${run.key}|across|${String(shelf)}`) ?? 0);
           }
@@ -3878,7 +3880,7 @@ function layoutMeasuredPass(
             const acrossZone = zoneRule ? currentZone && nextZone : zone;
             const bordersZone = currentZone || nextZone;
             const base = zoneRule
-              ? (acrossZone ? zoneGutter : (gapAfter(shelf.at(-1)!) ?? (bordersZone ? zoneAcrossBase : cardAcrossBase)))
+              ? (acrossZone ? (rows ? zoneGutter : zoneGutterX()) : (gapAfter(shelf.at(-1)!) ?? (bordersZone ? zoneAcrossBase : cardAcrossBase)))
               : (gapAfter(shelf.at(-1)!) ?? packed.acrossBase);
             out.push({
               id: `${key}|across|${String(shelfIndex)}`,
@@ -3913,7 +3915,7 @@ function layoutMeasuredPass(
           const max = rows ? rowGaps.maxX : rowGaps.maxY;
           const baseFor = (slot: number, stripZone: boolean, bordersZone: boolean): number =>
             zoneRule
-              ? (stripZone ? zoneGutter : (gapAfter(slot) ?? (bordersZone ? zoneAlongBase : cardAlongBase)))
+              ? (stripZone ? (rows ? zoneGutterX() : zoneGutter) : (gapAfter(slot) ?? (bordersZone ? zoneAlongBase : cardAlongBase)))
               : (gapAfter(slot) ?? packed.alongBase);
           if (lane) {
             const laneZone = strips[0]!.zone;
@@ -4384,8 +4386,47 @@ function layoutMeasuredPass(
         if (alignS) pushUse(`${s.entity}|south`, x);
       }
     };
+    // Two docks that face each other a few units apart bend the link twice for
+    // nothing and leave no straight run for its label. Move one onto the other.
+    const straightenFacingDocks = (docksMap: Map<RelationRef, EdgeDocks>): void => {
+      const taken = new Map<string, { id: RelationRef; at: number }[]>();
+      const axisOf = (side: PortSide) => side === "north" || side === "south" ? "x" as const : "y" as const;
+      const faceOf = (dock: Dock) => `${dock.entity}|${dock.side}`;
+      for (const [id, docks] of docksMap) for (const dock of [docks.source, docks.target]) {
+        const face = taken.get(faceOf(dock)) ?? [];
+        face.push({ id, at: dock.point[axisOf(dock.side)] });
+        taken.set(faceOf(dock), face);
+      }
+      for (const edge of plainEdges) {
+        if (edge.source.port || edge.target.port) continue;
+        const id = edge.occurrence as unknown as RelationRef;
+        const docks = docksMap.get(id);
+        if (docks === undefined) continue;
+        const { source, target } = docks;
+        const axis = axisOf(source.side);
+        const [out, into] = [SIDE_NORMAL[source.side], SIDE_NORMAL[target.side]];
+        const facing = out.x === -into.x && out.y === -into.y
+          && (target.point.x - source.point.x) * out.x + (target.point.y - source.point.y) * out.y > 0;
+        const offset = Math.abs(source.point[axis] - target.point[axis]);
+        if (!facing || offset < 1e-4 || offset > 2 * routeSpacing) continue;
+        for (const [moved, kept] of [[target, source], [source, target]] as const) {
+          const at = kept.point[axis];
+          const box = rects.get(moved.entity);
+          if (box === undefined) continue;
+          const [lo, size] = axis === "x" ? [box.x, box.width] : [box.y, box.height];
+          if (at < lo + dockCornerInset || at > lo + size - dockCornerInset) continue;
+          const face = taken.get(faceOf(moved))!;
+          if (face.some((other) => other.id !== id && Math.abs(other.at - at) < routeSpacing - 1e-4)) continue;
+          const dock = { ...moved, point: { ...moved.point, [axis]: at } };
+          docksMap.set(id, moved === target ? { source, target: dock } : { source: dock, target });
+          face.find((other) => other.id === id)!.at = at;
+          break;
+        }
+      }
+    };
     adoptDocks(withFanHubDocks(finalDocks));
     alignNorthDocks(finalDocks);
+    if (options.straightLinks === true) straightenFacingDocks(finalDocks);
     let requests = buildRequests(finalDocks);
 
     // Lanes outside the drawing, over and under it, one label pitch apart:

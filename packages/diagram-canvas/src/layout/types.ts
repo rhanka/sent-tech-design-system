@@ -70,6 +70,8 @@ export interface LayoutMetrics {
   readonly zoneGutter?: number;
   /** Floor of `zoneGutter` (default 96). The archimate@2 notation lowers it to its 72 grid gap. */
   readonly zoneGutterMin?: number;
+  /** Wider gutter between the columns of sibling zones on packed levels, for link labels. Default: `zoneGutter`. */
+  readonly zoneGutterInline?: number;
   readonly gapMin?: number;
   readonly gapMinBlock?: number;
   readonly gapBase?: number;
@@ -306,6 +308,8 @@ export interface LayoutOptions {
    * cards on screen. Text that fits no shared box refuses the layout.
    */
   readonly equalCards?: "drawing" | "visible";
+  /** Opt-in (default off): a link whose two ends face each other with a small offset is drawn straight. */
+  readonly straightLinks?: boolean;
   /** Text of each container once folded, generated summary included. `equalCards: "drawing"` measures it while the container is open. */
   readonly foldedText?: Readonly<Record<string, DiagramPresentation["entities"][string]["text"]>>;
   /** Effective host readability floor for automatic portrait packing. */

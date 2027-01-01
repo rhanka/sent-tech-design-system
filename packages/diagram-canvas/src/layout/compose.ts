@@ -363,6 +363,11 @@ function alignWithin(
   return { pos: slotStart + slack / 2, size: naturalSize, stretched: false };
 }
 
+/** Gutter between two columns when one of them holds a zone. */
+function columnGutter(zoneGutter: number, rowGaps: ResolvedRowGaps): number {
+  return Math.max(zoneGutter, rowGaps.zoneGutterInline ?? 0);
+}
+
 function resolveBoundaryGap(
   boundaryId: string,
   hasZone: boolean,
@@ -811,7 +816,7 @@ function layoutTrailingBand(
     if (next !== undefined) {
       const z = item.isContainer || next.isContainer;
       const id = `${runKey}|along|__trailing__|${String(idx)}`;
-      const { gap, base } = resolveBoundaryGap(id, z, rowGaps.cardX, zoneGutter, rowGaps.maxX, widen);
+      const { gap, base } = resolveBoundaryGap(id, z, rowGaps.cardX, columnGutter(zoneGutter, rowGaps), rowGaps.maxX, widen);
       gaps.push({ id, startX: cursorX, gap, base, zone: z });
       cursorX += gap;
     }
@@ -996,7 +1001,7 @@ function layoutStagedGrid(args: {
     const right = allCols[i + 1]!;
     const z = left.hasContainer || right.hasContainer;
     const id = `${runKey}|along|${left.id}`;
-    const channel = left.hasContainer !== right.hasContainer ? args.exteriorGutter ?? zoneGutter : zoneGutter;
+    const channel = columnGutter(left.hasContainer !== right.hasContainer ? args.exteriorGutter ?? zoneGutter : zoneGutter, rowGaps);
     const { gap, base } = resolveBoundaryGap(id, z, rowGaps.cardX, channel, rowGaps.maxX, widen);
     colBoundaryInfo.push({ id, gap, base, zone: z });
   }
@@ -1614,7 +1619,7 @@ function layoutUnstagedGrid(args: {
       if (next !== undefined) {
         const z = item.isContainer || next.isContainer;
         const id = `${runKey}|along|${band.id}|${String(idx)}`;
-        const { gap, base } = resolveBoundaryGap(id, z, rowGaps.cardX, zoneGutter, rowGaps.maxX, widen);
+        const { gap, base } = resolveBoundaryGap(id, z, rowGaps.cardX, columnGutter(zoneGutter, rowGaps), rowGaps.maxX, widen);
         intraGaps.push({ id, startX: cursorX, gap, base, zone: z });
         cursorX += gap;
       }
@@ -1716,7 +1721,7 @@ function layoutUnstagedGrid(args: {
   for (let i = 0; i < allCols.length - 1; i += 1) {
     const z = allCols[i]!.hasContainer || allCols[i + 1]!.hasContainer;
     const id = `${runKey}|along|${allCols[i]!.id}`;
-    const { gap, base } = resolveBoundaryGap(id, z, rowGaps.cardX, zoneGutter, rowGaps.maxX, widen);
+    const { gap, base } = resolveBoundaryGap(id, z, rowGaps.cardX, columnGutter(zoneGutter, rowGaps), rowGaps.maxX, widen);
     colBoundaryInfo.push({ id, gap, base, zone: z });
   }
 
@@ -2404,7 +2409,7 @@ export function layoutStackScope(input: StackLayoutInput): StackLayoutResult {
         id,
         z,
         horizontal ? rowGaps.cardX : rowGaps.cardY,
-        zoneGutter,
+        horizontal ? columnGutter(zoneGutter, rowGaps) : zoneGutter,
         horizontal ? rowGaps.maxX : rowGaps.maxY,
         widen,
       );

@@ -364,6 +364,8 @@ export interface ResolvedRowGaps {
   readonly zoneY: number;
   readonly maxX: number;
   readonly maxY: number;
+  /** Wider gutter between the columns of sibling zones. */
+  readonly zoneGutterInline?: number;
 }
 
 /**
@@ -390,6 +392,7 @@ export function resolveRowGaps(
     zoneY: zoneGutter ?? hints?.zoneGapY ?? metrics.rowGapBlock ?? metrics.gapMinBlock ?? spacing.gapMinBlock,
     maxX: metrics.gapInlineMax ?? metrics.gapMax ?? DEFAULT_ROW_GAP_MAX,
     maxY: metrics.gapBlockMax ?? metrics.gapMax ?? DEFAULT_ROW_GAP_MAX,
+    ...(metrics.zoneGutterInline === undefined ? {} : { zoneGutterInline: metrics.zoneGutterInline }),
   };
 }
 

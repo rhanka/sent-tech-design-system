@@ -409,6 +409,7 @@ export function buildLayoutKeyRecord(args: {
     ...(options.compactPortrait === true ? { compactPortrait: true } : {}),
     ...(options.foldableCards === true ? { foldableCards: true } : {}),
     ...(options.equalCards === undefined ? {} : { equalCards: options.equalCards }),
+    ...(options.straightLinks === true ? { straightLinks: true } : {}),
     ...(options.foldedText === undefined ? {} : { foldedText: options.foldedText }),
     ...(args.includeTargetWidth ? { targetWidth: options.targetWidth } : {}),
     ...(args.includeTargetWidth && options.minReadableScale !== undefined
