@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/design-system-svelte",
-  "version": "0.79.0",
+  "version": "0.80.0",
   "license": "MIT",
   "type": "module",
   "publishConfig": {
@@ -56,6 +56,7 @@
       "import": "./dist/rich-text-editor/index.js"
     },
     "./rich-text-editor.css": "./dist/rich-text-editor/rich-text-editor.css",
+    "./review-screens.css": "./dist/review-screens/review.css",
     "./*.svelte": {
       "types": "./dist/*.svelte.d.ts",
       "svelte": "./dist/*.svelte",
@@ -86,7 +87,7 @@
     "!dist/flow-fixtures/**"
   ],
   "dependencies": {
-    "@sentropic/design-system-review-core": "0.2.1",
+    "@sentropic/design-system-review-core": "0.4.1",
     "@sentropic/design-system-rich-text": "0.1.1",
     "@sentropic/design-system-themes": "0.23.4",
     "@sentropic/diagram-canvas": "0.40.0",

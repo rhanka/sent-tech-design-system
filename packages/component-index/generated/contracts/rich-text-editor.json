@@ -1,8 +1,8 @@
 {
   "componentId": "rich-text-editor",
   "contractSource": "derived",
-  "digest": "sha256:ca962256d055ba16ca4888c50e8279ff27b6748d0be8e84ccdaa6426cc466ad2",
-  "entryDigest": "sha256:29520fea62f13fcbcd17ea3df85fe0ef336a2a44cf7471e60ba6dd0f49cf6e6d",
+  "digest": "sha256:7a281f8bec190ad25cd7e8db2d098dd9f12e260b3a6ed9211a4a710c13d647c3",
+  "entryDigest": "sha256:e67537ea2552e0d28bc5694271da1d3fed68c74acca115f7a07d529dd0cd3ecc",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -1708,7 +1708,7 @@
         "declarationPath": "packages/components-svelte/dist/rich-text-editor/RichTextEditor.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "RichTextEditorProps",
-        "version": "0.79.0"
+        "version": "0.80.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -3453,7 +3453,7 @@
         "declarationPath": "packages/components-vue/dist/rich-text-editor/RichTextEditor.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RichTextEditorProps",
-        "version": "0.70.0-next.1"
+        "version": "0.70.0-next.2"
       },
       "status": "partial",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "tile",
   "contractSource": "derived",
-  "digest": "sha256:7ef1d1cf3b052e0ec7ffe8e643dc4f55d0d0aa403e7d4f542f4688c7ab850583",
-  "entryDigest": "sha256:1e572bd9cc58e8093389080a07a2c36453321ec64ce26cfb8c8687744df45118",
+  "digest": "sha256:aa4aed66829da767bc6b986c5d721a1e59828dfa5d4cf0442742e61d40648241",
+  "entryDigest": "sha256:6326d071c8dfd2ad5610aac2598beeaeccbfcba4ab9ba706a93c24996b45afcf",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -228,7 +228,7 @@
         "declarationPath": "packages/components-svelte/dist/Tile.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TileProps",
-        "version": "0.79.0"
+        "version": "0.80.0"
       },
       "status": "partial",
       "unresolved": [
@@ -325,7 +325,7 @@
         "declarationPath": "packages/components-vue/dist/Tile.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TileProps",
-        "version": "0.70.0-next.1"
+        "version": "0.70.0-next.2"
       },
       "status": "complete",
       "unresolved": [],

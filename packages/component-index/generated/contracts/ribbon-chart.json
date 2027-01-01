@@ -1,8 +1,8 @@
 {
   "componentId": "ribbon-chart",
   "contractSource": "derived",
-  "digest": "sha256:14dfa85c23832bdb3883d861aa160c9f042baf016ac4967ae631d406d6029ae2",
-  "entryDigest": "sha256:eb84b38e0d7eb9423c26463479d79e3b62bad6c17963f326d5643ad85a003a1b",
+  "digest": "sha256:8b6e219b938d59aa74773f3521730b0fb500834b5e7707ed9672ad8307b520ff",
+  "entryDigest": "sha256:558c28457be69ca0776dc0a2f4c8c3e76a985555fc848bff6e6e3bde32495ad7",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -275,7 +275,7 @@
         "declarationPath": "packages/components-svelte/dist/RibbonChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "RibbonChartProps",
-        "version": "0.79.0"
+        "version": "0.80.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -367,7 +367,7 @@
         "declarationPath": "packages/components-vue/dist/RibbonChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RibbonChartProps",
-        "version": "0.70.0-next.1"
+        "version": "0.70.0-next.2"
       },
       "status": "complete",
       "unresolved": [],

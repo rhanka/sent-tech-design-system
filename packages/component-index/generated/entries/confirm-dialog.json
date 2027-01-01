@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ConfirmDialog.svelte",
-      "version": "0.79.0"
+      "version": "0.80.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ConfirmDialog.vue",
-      "version": "0.70.0-next.1"
+      "version": "0.70.0-next.2"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Confirmation dialog with bilingual actions.",
     "fr": "Dialogue de confirmation avec actions bilingues."
   },
-  "digest": "sha256:9caed08ab35df10997f177e9e04cdc7089c1b96dfd948686f5f67c592429100a",
+  "digest": "sha256:6ec2c6a5e70c7ef547429b7433a3801cf203f3ea017984abbb7f6944605aa33d",
   "displayName": "ConfirmDialog",
   "format": "component-entry/v1",
   "frameworks": [

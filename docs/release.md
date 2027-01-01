@@ -30,6 +30,17 @@ Sent Tech Design System releases public npm packages from this private workspace
 
 The release model follows Engram: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
+### Comment screens of Pages in Svelte
+
+Svelte gains the comment screens of Pages. Review Core 0.4.1 is published first.
+
+| Order | Tag | Workflow | Required on npm before publishing |
+| --- | --- | --- | --- |
+| 1 | `review-core-v0.4.1` | `review-core-publish.yml` | No new prerequisite. |
+| 2 | `svelte-v0.80.0` | `svelte-publish.yml` | Review Core 0.4.1 |
+| 3 | `elements-v0.30.0` | `elements-publish.yml` | Review Core 0.4.1 and Svelte 0.80.0 |
+| 4 | `vue-v0.70.0-next.2` on `next` | `vue-publish.yml` | The optional Elements 0.30.0 peer |
+
 ### BPMN editing in the component packages
 
 The six component packages move together to Diagram Canvas 0.40.0.

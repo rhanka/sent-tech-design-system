@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/diagram-view/DiagramView.svelte",
-      "version": "0.79.0"
+      "version": "0.80.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/DiagramView.ts",
-      "version": "0.70.0-next.1"
+      "version": "0.70.0-next.2"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Explore Atlas, ArchiMate, Simple and BPMN diagrams. With editing access, add, move and connect elements in Atlas and ArchiMate views.",
     "fr": "Explorez un diagramme Atlas, ArchiMate, Simple ou BPMN. Avec les droits de modification, ajoutez, déplacez et reliez des éléments dans les vues Atlas et ArchiMate."
   },
-  "digest": "sha256:ebc0abfd4bcc2a9e4cabca74ec72836a81db7ea932e5281f42597c5e0324108a",
+  "digest": "sha256:7fe66c6b66e4e495e4fad80db4174e0ae0c51b8f224e6f8a650a57f394bab151",
   "displayName": "DiagramView",
   "format": "component-entry/v1",
   "frameworks": [

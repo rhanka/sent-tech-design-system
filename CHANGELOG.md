@@ -1,5 +1,15 @@
 # Changelog
 
+## Comment screens of Pages in Svelte
+
+- Svelte 0.80.0, Elements 0.30.0 and Vue 0.70.0-next.2 use Review Core 0.4.1.
+- Review Core `0.4.1` can load its selection engine without `innerText`. The Svelte review panel defaults to French when mounted on its own and accepts only string values from tab changes.
+- The selection frame acknowledges each armed tool. `selectionPort` reports it through an optional `onArmed` callback, and the comment toolbar carries `data-armed="<kind>"` once its tool is acknowledged. A frame that never acknowledges works as before, without the attribute.
+- `@sentropic/design-system-svelte` exports the comment screens of Pages: `ReviewCapture` (selection tools, overlay and draft dialog) and `ReviewPanel` (list, threads and replies), with `createDraftStore`, `approveCommentContext`, `hiddenCharactersMessage` and their types. Their stylesheet is also available as `@sentropic/design-system-svelte/review-screens.css`. The layout, labels and button order are those of Pages.
+- The host passes `locale`, `createRetryKey` and `hasHiddenCharacters` to `ReviewCapture`.
+- The panel can show up to three tabs: Questions, References and Comments. The host supplies the content of the first two with the `questions` and `references` snippets of `ReviewCapture`. With comments only, there is no tab bar.
+- Svelte and Elements pin `@sentropic/design-system-review-core` `0.4.1`, whose `./selection` entry supplies the selection engine. Review Core 0.4.1 must be published before them.
+
 ## BPMN editing in the component packages
 
 - Svelte 0.79.0, React 0.44.0, Preact 0.5.0, Angular 0.44.0, Vue 0.70.0-next.1 and Elements 0.29.0 use Diagram Canvas 0.40.0, so their DiagramView edits BPMN drawings and imports and exports BPMN files.

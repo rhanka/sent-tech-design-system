@@ -1,8 +1,8 @@
 {
   "componentId": "sankey-chart",
   "contractSource": "derived",
-  "digest": "sha256:39ca7aa197c1de264dd33a8445f7a03d97cc7865346bb1acc13150dc298578c7",
-  "entryDigest": "sha256:40f28d5a34819539dae3b1c9eaf0b16d50bb6d47e15ff9146314e8c6cff0a76c",
+  "digest": "sha256:7580d7576efb8a35857a09d3a35c202f3cc16d53d1f02e10c39bda1b477f1e0e",
+  "entryDigest": "sha256:7cf6046668ff89768206e55989a0d01b767ec0bef54374b5bb812f462d774861",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -351,7 +351,7 @@
         "declarationPath": "packages/components-svelte/dist/SankeyChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SankeyChartProps",
-        "version": "0.79.0"
+        "version": "0.80.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -469,7 +469,7 @@
         "declarationPath": "packages/components-vue/dist/SankeyChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SankeyChartProps",
-        "version": "0.70.0-next.1"
+        "version": "0.70.0-next.2"
       },
       "status": "complete",
       "unresolved": [],

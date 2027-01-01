@@ -1,8 +1,8 @@
 {
   "componentId": "chat-session-list",
   "contractSource": "derived",
-  "digest": "sha256:1c9475395ca9c2957fc974b4e28852fa9f302d9bf3f34bf36681f8ec0bf972d4",
-  "entryDigest": "sha256:def7c024aad2344090a4016391e00f499fa7c86e72065ec7d0e43e55d605842f",
+  "digest": "sha256:af8e961fb2160b1ae7c575709f06f4398f57a6cbef87157fe17d090411f52a6d",
+  "entryDigest": "sha256:d44c8f25b4dd0d3f5b92d93fab185b45f9cb9d4f3e1e247ddbb5cb9da6fe23e2",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -304,7 +304,7 @@
         "declarationPath": "packages/components-svelte/dist/ChatSessionList.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatSessionListProps",
-        "version": "0.79.0"
+        "version": "0.80.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -325,7 +325,7 @@
         "declarationPath": "packages/components-vue/dist/ChatSessionList.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatSessionListProps",
-        "version": "0.70.0-next.1"
+        "version": "0.70.0-next.2"
       },
       "status": "none",
       "unresolved": [],

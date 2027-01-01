@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/CopyButton.svelte",
-      "version": "0.79.0"
+      "version": "0.80.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/CopyButton.vue",
-      "version": "0.70.0-next.1"
+      "version": "0.70.0-next.2"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Button dedicated to copying a value to the clipboard.",
     "fr": "Bouton dédié à la copie d’une valeur dans le presse-papier."
   },
-  "digest": "sha256:4637ecdfc05605fe82a12ac1b33d6a414c37de083adb6852eb94995822b7a2dd",
+  "digest": "sha256:932aa4e54c5a73a2c8eed3b75f7340b9b99f9c297f98e8dc1122bddd5b54e9bf",
   "displayName": "CopyButton",
   "format": "component-entry/v1",
   "frameworks": [

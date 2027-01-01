@@ -36,7 +36,9 @@ const REVIEW_KIT_SVELTE_ONLY = new Set([
   "CommentPin",
   "CommentThread",
   "OrphanList",
+  "ReviewCapture",
   "ReviewModeToggle",
+  "ReviewPanel",
   "ThreadPanel",
 ]);
 

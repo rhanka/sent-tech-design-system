@@ -1,8 +1,8 @@
 {
   "componentId": "confirm-dialog",
   "contractSource": "derived",
-  "digest": "sha256:405d8cecc24bdb90fcd9110fc87441ca94f70e65fe3aac2ac37d67078137fe86",
-  "entryDigest": "sha256:9caed08ab35df10997f177e9e04cdc7089c1b96dfd948686f5f67c592429100a",
+  "digest": "sha256:c51160df918028ee9098b9cdb9e03cae65d5947fbcf4b2f50794498943a2c780",
+  "entryDigest": "sha256:6ec2c6a5e70c7ef547429b7433a3801cf203f3ea017984abbb7f6944605aa33d",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -378,7 +378,7 @@
         "declarationPath": "packages/components-svelte/dist/ConfirmDialog.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ConfirmDialogProps",
-        "version": "0.79.0"
+        "version": "0.80.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -501,7 +501,7 @@
         "declarationPath": "packages/components-vue/dist/ConfirmDialog.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ConfirmDialogProps",
-        "version": "0.70.0-next.1"
+        "version": "0.70.0-next.2"
       },
       "status": "complete",
       "unresolved": [],

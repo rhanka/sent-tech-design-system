@@ -1,8 +1,8 @@
 {
   "componentId": "collapsible",
   "contractSource": "derived",
-  "digest": "sha256:9137836c4a6986f34adb75e8d14d2dddbdbc43075d4ebabb1cb4cbc3879c584d",
-  "entryDigest": "sha256:677172ebcfbbf149338096aa966828a157dd1ad6e27e47520d48e6c2393f087a",
+  "digest": "sha256:3df4d730f4a5579922b7fc15bcb9b71fed1e3f0cc8cc377bc60807240069e823",
+  "entryDigest": "sha256:d46c16a1d2dc7961816d50d7400861522563d038ca28f9bf502f22267c84ddc7",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -199,7 +199,7 @@
         "declarationPath": "packages/components-svelte/dist/Collapsible.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "CollapsibleProps",
-        "version": "0.79.0"
+        "version": "0.80.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -268,7 +268,7 @@
         "declarationPath": "packages/components-vue/dist/Collapsible.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "CollapsibleProps",
-        "version": "0.70.0-next.1"
+        "version": "0.70.0-next.2"
       },
       "status": "partial",
       "unresolved": [],

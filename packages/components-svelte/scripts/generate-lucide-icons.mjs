@@ -51,6 +51,8 @@ const NAMES = [
   "Square", "Star", "StarHalf", "Sun", "Target", "Terminal", "Trash", "Trash2", "TrendingUp",
   "TriangleAlert", "Unlink", "Upload", "User", "UserPlus", "UserRound", "Users", "Workflow",
   "Wrench", "X", "Zap",
+  // Comment screens (review-screens/)
+  "CheckCheck", "Highlighter", "Lasso", "MousePointer2", "Pause", "Play", "SquareDashed",
   "List", "Undo2", "Redo2", "Save", "Shapes", "ArrowRight", "ArrowDown", "Move", "ChevronUp", "ZoomOut", "ZoomIn", "FoldVertical", "UnfoldVertical",
   // Canonical names of glyphs our sources reach through a deprecated alias
   // (AlertCircle, CheckCircle2, ChevronDownCircle, FileIcon). Same component,

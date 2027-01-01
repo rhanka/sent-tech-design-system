@@ -235,7 +235,7 @@ for (const [name, file] of kitFiles) {
 }
 record("Focus kit K", `${kitBytes} bytes across ${kitFiles.size} files`);
 const { version: reviewCoreVersion } = JSON.parse(readFileSync(new URL("../package.json", REVIEW_CORE_ENTRY), "utf8"));
-assert(reviewCoreVersion === "0.2.1", "Focus parity uses review-core 0.2.1", reviewCoreVersion);
+assert(reviewCoreVersion === "0.4.1", "Focus parity uses review-core 0.4.1", reviewCoreVersion);
 
 // ---------------------------------------------------------------------------
 // Step 2 — the reference harness: the Svelte BarChart mounted in the LIGHT

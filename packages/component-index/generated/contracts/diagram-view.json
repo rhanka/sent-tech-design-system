@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-view",
   "contractSource": "derived",
-  "digest": "sha256:8599c2a66e370cb8925990a09a6659b1375fb93621cdcf7975b7a8c75c991e20",
-  "entryDigest": "sha256:ebc0abfd4bcc2a9e4cabca74ec72836a81db7ea932e5281f42597c5e0324108a",
+  "digest": "sha256:9307040278d9a3fb16551b663d5056b7d1dd5fd4449358415432a43c2fc8937f",
+  "entryDigest": "sha256:7fe66c6b66e4e495e4fad80db4174e0ae0c51b8f224e6f8a650a57f394bab151",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -15149,7 +15149,7 @@
         "declarationPath": "packages/components-svelte/dist/diagram-view/DiagramView.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramViewProps",
-        "version": "0.79.0"
+        "version": "0.80.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -20188,7 +20188,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramView.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramViewProps",
-        "version": "0.70.0-next.1"
+        "version": "0.70.0-next.2"
       },
       "status": "partial",
       "unresolved": [],

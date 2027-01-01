@@ -1,8 +1,8 @@
 {
   "componentId": "empty-state",
   "contractSource": "derived",
-  "digest": "sha256:675f0f2b3d950340b6624cdc1902673dff2fe877b4a58cf6629a0f6a7b54e760",
-  "entryDigest": "sha256:4558fc45c09ca16dbd359a77fc0820aedf63bf5c6519a9dd21cce9389cd874ad",
+  "digest": "sha256:cb806b705ba03dfa6c0bc8865e4b95b574286a06736e6fb12f169460ec9ae0e4",
+  "entryDigest": "sha256:7de6da3b94e6cd740762be482328ce6610d5a34accda3ef4564732aa4b3df0c9",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -158,7 +158,7 @@
         "declarationPath": "packages/components-svelte/dist/EmptyState.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "EmptyStateProps",
-        "version": "0.79.0"
+        "version": "0.80.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -230,7 +230,7 @@
         "declarationPath": "packages/components-vue/dist/EmptyState.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "EmptyStateProps",
-        "version": "0.70.0-next.1"
+        "version": "0.70.0-next.2"
       },
       "status": "complete",
       "unresolved": [],

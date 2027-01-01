@@ -1,8 +1,8 @@
 {
   "componentId": "login-screen",
   "contractSource": "derived",
-  "digest": "sha256:161693dccd514bba01864543bcefce1ecac9aaffa00d7b01b5b9b286c7f112ff",
-  "entryDigest": "sha256:f6a0dedebcdbb9d0f44fa52f88cc15d3cc8081d303ff4df96ef95595b4b65bd2",
+  "digest": "sha256:0543c6c6b68a3ff4d3337d2c86599c6baa87c66164112e570bc925a48fc35235",
+  "entryDigest": "sha256:6dcc9247cbf109712bf44d3f0c00f2f41f90730dd9cf125d6de016720fd71032",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -154,7 +154,7 @@
         "declarationPath": "packages/components-svelte/dist/LoginScreen.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LoginScreenProps",
-        "version": "0.79.0"
+        "version": "0.80.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -175,7 +175,7 @@
         "declarationPath": "packages/components-vue/dist/LoginScreen.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LoginScreenProps",
-        "version": "0.70.0-next.1"
+        "version": "0.70.0-next.2"
       },
       "status": "none",
       "unresolved": [],

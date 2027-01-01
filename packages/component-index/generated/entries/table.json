@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Table.svelte",
-      "version": "0.79.0"
+      "version": "0.80.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Table.vue",
-      "version": "0.70.0-next.1"
+      "version": "0.70.0-next.2"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Styled HTML table with columns/rows.",
     "fr": "Table HTML stylée colonnes/rows."
   },
-  "digest": "sha256:a7f860f463b5141c6c2768917fc4cf298e38fce90cb77ccac67674a6b3e0ee44",
+  "digest": "sha256:ce31a5b567f9e91bd4d8bc92b1ea2c18e0de38601d71ddaf7b6d2772dbc2f666",
   "displayName": "Table",
   "format": "component-entry/v1",
   "frameworks": [

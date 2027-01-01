@@ -817,6 +817,22 @@ export { default as OrphanList } from "./OrphanList.svelte";
 export type { OrphanListProps } from "./OrphanList.svelte";
 export { default as ThreadPanel } from "./ThreadPanel.svelte";
 export type { ThreadPanelProps } from "./ThreadPanel.svelte";
+// Comment screens of a published page (review-screens/)
+export { default as ReviewCapture } from "./review-screens/ReviewCapture.svelte";
+export type { ReviewCaptureProps } from "./review-screens/ReviewCapture.svelte";
+export { default as ReviewPanel } from "./review-screens/Panel.svelte";
+export { approveCommentContext, hiddenCharactersMessage } from "./review-screens/comment-labels.js";
+export type { ApproveComment } from "./review-screens/comment-labels.js";
+export { createDraftStore } from "./review-screens/drafts.js";
+export type { DraftStore, OrphanDraft, ParkedDraft } from "./review-screens/drafts.js";
+export type {
+  CommentApproval,
+  CommentOrigin,
+  ReaderFollowState,
+  ReaderPost,
+  ReaderRow,
+  ReviewScreenLocale,
+} from "./review-screens/types.js";
 export {
   defaultFormatAnchorLabel,
   defaultReviewLabels,

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ProgressIndicator.svelte",
-      "version": "0.79.0"
+      "version": "0.80.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ProgressIndicator.vue",
-      "version": "0.70.0-next.1"
+      "version": "0.70.0-next.2"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Step sequence with complete/current/upcoming status.",
     "fr": "Suite d’étapes avec statut complete/current/upcoming."
   },
-  "digest": "sha256:bd7f98b81e32f979ab218df6a8dcf703f263e5bc4e011fb1bbd3b2a19f4f330e",
+  "digest": "sha256:fe98353d0abbb4c1d025ed3236621e39cc7074f325041a6b20516f5af1296c85",
   "displayName": "ProgressIndicator",
   "format": "component-entry/v1",
   "frameworks": [

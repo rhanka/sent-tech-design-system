@@ -53,6 +53,7 @@ Each Svelte component bundles its own scoped CSS. Wrap your app or preview bound
 - `@sentropic/design-system-svelte/diagram-render`: diagram rendering helpers.
 - `@sentropic/design-system-svelte/rich-text-editor`: rich-text editor component.
 - `@sentropic/design-system-svelte/rich-text-editor.css`: stylesheet for the rich-text editor subpath.
+- `@sentropic/design-system-svelte/review-screens.css`: stylesheet of the comment screens. `ReviewCapture` already imports it; the subpath serves hosts that order their stylesheets themselves.
 
 The package includes declarations through `dist/index.d.ts` and marks `**/*.css` as side effects so bundlers preserve component and sub-entry stylesheets.
 

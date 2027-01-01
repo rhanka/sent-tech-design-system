@@ -1,8 +1,8 @@
 {
   "componentId": "heatmap-chart",
   "contractSource": "derived",
-  "digest": "sha256:6499e9288eef3dcb7464115680242b4faed35fc44ddbc4fa4e8a48cba48896f0",
-  "entryDigest": "sha256:03cf2c3baeb971568b0ba32b6d37aba408862ca629ef1f3e07d37da9f32e845c",
+  "digest": "sha256:fd1047b3e270d779867e0f7ad4cd1e0182a19325673fbcdff3feab014b969624",
+  "entryDigest": "sha256:e0f260ea12996acddf79fedf2f55fe7cb283b8907905993b1df16ce866a05743",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -274,7 +274,7 @@
         "declarationPath": "packages/components-svelte/dist/HeatmapChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "HeatmapChartProps",
-        "version": "0.79.0"
+        "version": "0.80.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -366,7 +366,7 @@
         "declarationPath": "packages/components-vue/dist/HeatmapChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HeatmapChartProps",
-        "version": "0.70.0-next.1"
+        "version": "0.70.0-next.2"
       },
       "status": "complete",
       "unresolved": [],

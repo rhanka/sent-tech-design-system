@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/PaneSign.svelte",
-      "version": "0.79.0"
+      "version": "0.80.0"
     },
     {
       "channel": "source",
@@ -17,14 +17,14 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/PaneSign.vue",
-      "version": "0.70.0-next.1"
+      "version": "0.70.0-next.2"
     }
   ],
   "description": {
     "en": "Activity or decision indicator with an accessible label and a compact mode.",
     "fr": "Signe d’activité ou de décision avec un libellé accessible et un mode compact."
   },
-  "digest": "sha256:bc5b84d897e30cfa0c65f60b172b154103e83a0589100cba20908d9278afb5f1",
+  "digest": "sha256:25f2b98de6d35a54e750fc2c31dcf35bc630ea3e6a18a01f9f6812700295e1e7",
   "displayName": "PaneSign",
   "format": "component-entry/v1",
   "frameworks": [
