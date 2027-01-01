@@ -6,10 +6,13 @@ export interface Pose {
 }
 
 export function slotPose(offset: number, spacing: number, yaw: number, turn: number, shrink: number): Pose {
+  const distance = Math.min(1, Math.abs(offset));
+  // Ease the scale at the centre and at the exit so its velocity stays continuous.
+  const falloff = distance * distance * (3 - 2 * distance);
   return {
     angle: yaw - offset * turn,
     place: offset * spacing,
-    size: 1 - shrink * Math.min(1, Math.abs(offset)),
+    size: 1 - shrink * falloff,
   };
 }
 
