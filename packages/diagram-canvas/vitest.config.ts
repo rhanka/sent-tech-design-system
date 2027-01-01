@@ -26,7 +26,7 @@ export default defineConfig({
     // fails if `document` or `window` exists, so a jsdom environment slipped in
     // here would turn that test red instead of hiding a DOM dependency.
     environment: "node",
-    // MAJ-1: the global timeout is back at 10 s; the measured-path budget
+    // MAJ-1: 30 s leaves room for slow shared runners; the measured-path budget
     // itself is gated by medians in tests/layout/performance.test.ts, not by
     // timeouts. Per-file explicit timeouts cover the 31-view sweeps.
     testTimeout: 30_000,

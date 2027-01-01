@@ -39,7 +39,7 @@ reference.
 
 ## Selection engine (`./selection`)
 
-`@sentropic/design-system-review-core/selection` (0.4.0) exposes the portable selection engine shared with Pages without adding runtime dependencies or side effects on import:
+`@sentropic/design-system-review-core/selection` (0.4.1) exposes the portable selection engine shared with Pages without adding runtime dependencies or side effects on import:
 
 - **Portable `pin:1:` anchors:** `ReviewAnchor`, `Covered`, `ElementRef`, `Point`, `encodePin`, `readPin`, `validAnchor`, and `elementRef` for block, text, rectangle, and lasso annotations.
 - **Host port, projection, and labels:** `selectionPort` (`SelectionPort`, `Tool`, `Pick`, `Item`, `Box`), `geometrySource` (`CommentLayerFrameSource`, `FrameSourceGeometry`, `FrameSourceGeometryListener`), `locate` (`Location`), `tableIndex`, `resolveItem`, `toggleElement`, and localized `describe`, `describeItem`, `hoverLabel`, `roleLabel`, and `limitedLabel`.
