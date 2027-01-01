@@ -105,6 +105,7 @@ export function measureSceneBox(
   } : undefined;
   return { width: layout.box.width, height: layout.box.height, header: measuredHeader,
     grewForTitle: card?.grewForTitle,
+    typeSizes: card && [card.kicker, card.title, card.body, card.footerLines].map((lines) => lines[0]?.size),
     bodyWidth: card?.bodyWidth ?? innerWidth,
     footerWidth, cardFooter, footerReserve, diagnostics: layout.diagnostics };
 }

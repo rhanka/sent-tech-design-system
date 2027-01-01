@@ -34,17 +34,22 @@ export async function measureGovernance(font) {
   for (const [name, measure] of Object.entries(measures)) {
     const measureLines = cardLineMeasurer(measure);
     for (const targetWidth of [1440, 390, 320]) for (const folded of [false, true]) {
-      const titles = [];
+      const titles = [], cards = [];
       const { scene } = renderSceneSvg({
         ...governance, registry, bindings, measureLines, targetWidth, collapsed: folded ? containers : [],
       }, {
         windowHeight: targetWidth < 900 ? 844 : 900,
         onComponentLayout(node, layout) {
           titles.push([node.occurrence, layout.title ?? layout.card?.title ?? layout.header.title]);
+          const card = layout.card ?? (layout.header ? undefined : layout);
+          if (card) cards.push({
+            entity: node.entity, width: card.box.width, height: card.box.height,
+            kicker: card.kicker[0]?.size, title: card.title[0]?.size, body: card.body[0]?.size, footer: card.footerLines[0]?.size,
+          });
         },
       });
       drawings.push({
-        name, targetWidth, folded, titles,
+        name, targetWidth, folded, titles, cards,
         boxes: scene.nodes.map(node => [node.occurrence, node.rect]),
         routes: scene.edges.map(edge => [edge.occurrence, edge.points]),
       });

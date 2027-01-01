@@ -127,14 +127,14 @@ export function anatomyCardGeometry(anatomy: DiagramAnatomy | undefined): typeof
  * containers and leaf cards alike. The first fit that holds the text of all
  * of them is used: text wraps inside the box and the box never grows.
  */
-export type CardFit = "v2" | "v1" | "v1-compact" | "v1-dense";
+export type CardFit = "v2" | "v2-compact" | "v1" | "v1-compact" | "v1-dense";
 
 /** Additive pin stamped by the layout, never authored (`AnatomyPinned` pattern). */
 export interface CardFitPinned {
   readonly cardFit?: CardFit;
 }
 
-export const cardFitAnatomy = (fit: CardFit): DiagramAnatomy => fit === "v2" ? "v2" : "v1";
+export const cardFitAnatomy = (fit: CardFit): DiagramAnatomy => fit === "v2" || fit === "v2-compact" ? "v2" : "v1";
 
 /**
  * Owner 02/12 — complete wrapper boxes. A folded container is a COMPLETE
@@ -1343,7 +1343,7 @@ function layoutCardAt(
   // or compact-to-full fallback. The icon, margins and toggle stay fixed.
   // Unconstrained compact zones keep their approved fallback to full size.
   const fixedFootprint = anatomy !== "v2" || props.preferAtomic || props.foldedWidth !== undefined;
-  if (complete && (fit ? fit === "v1-compact" || fit === "v1-dense"
+  if (complete && (fit ? fit !== "v1" && fit !== "v2"
     : fixedFootprint && props.footer && !props.legacyFooterCaption && g.height > base.height)) {
     const normal = base;
     base = {

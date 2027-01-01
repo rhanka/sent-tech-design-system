@@ -13697,7 +13697,7 @@ function xd(e, t, n, r, i = !1, a) {
 		...l,
 		...yd(e, t, n, m, h, p, l)
 	} : l, v = _(), y = n !== "v2" || e.preferAtomic || e.foldedWidth !== void 0;
-	if (g && (u ? u === "v1-compact" || u === "v1-dense" : y && e.footer && !e.legacyFooterCaption && v.height > l.height)) {
+	if (g && (u ? u !== "v1" && u !== "v2" : y && e.footer && !e.legacyFooterCaption && v.height > l.height)) {
 		let e = l;
 		l = {
 			...l,
@@ -14271,7 +14271,7 @@ var Ad, jd, Md, Nd, Pd, Fd, Id, Ld, Rd, zd, Bd, Vd, Hd, Ud, Wd = t((() => {
 			body: 2,
 			footer: 1
 		}
-	}, Nd = (e) => e === "v2" ? "v2" : "v1", Pd = {
+	}, Nd = (e) => e === "v2" || e === "v2-compact" ? "v2" : "v1", Pd = {
 		maxWidth: 920,
 		maxTitleWidth: 1600,
 		widthStep: 20,
@@ -29129,6 +29129,12 @@ function ME(e, t, n, r, i, a, o = !1, s, c = !1, l, u) {
 		height: b.box.height,
 		header: B,
 		grewForTitle: x?.grewForTitle,
+		typeSizes: x && [
+			x.kicker,
+			x.title,
+			x.body,
+			x.footerLines
+		].map((e) => e[0]?.size),
 		bodyWidth: x?.bodyWidth ?? H,
 		footerWidth: U,
 		cardFooter: W,
@@ -29985,37 +29991,6 @@ function QE(e, t, n, r, i) {
 		return n === "legend-key" ? "legend-key" : n === "legend" ? be(e) ? "legend-collapsed" : "legend-expanded" : n === "container" || t.kind === "container" ? be(e) ? "container-collapsed" : "container-expanded" : "leaf";
 	}, K = /* @__PURE__ */ new Map();
 	for (let e of ue.nodes.keys()) K.set(e, xe(e));
-	if (t.equalCards !== void 0 && !u) {
-		let n = [...ue.nodes.keys()].flatMap((n) => {
-			let r = he(n), i = a.entities[r], o = e.entities[G.entityOccurrences[r]?.entity], s = K.get(n) === "leaf";
-			return !i?.text.title || i.fixedComponent || i.bandLayer || o && Dp(o) || (s ? i.form !== "card" : i.form !== "container" && i.form !== "legend") || t.equalCards === "visible" && !(me(n) && (s || be(n))) ? [] : [{
-				id: r,
-				entry: i,
-				leaf: s,
-				profile: o?.profile
-			}];
-		}), r = (e) => n.filter(({ id: t, entry: n, leaf: r, profile: i }) => ME({
-			...n,
-			anatomy: c(t),
-			cardFit: e
-		}, t, void 0, !r, l, N.containerPadding, !1, void 0, !1, i).diagnostics.some(({ code: e, severity: t }) => e.endsWith("-overflow") && t !== "info")), i = n.some(({ id: e }) => c(e) !== "v2") ? [
-			"v1",
-			"v1-compact",
-			"v1-dense"
-		] : [
-			"v2",
-			"v1",
-			"v1-compact",
-			"v1-dense"
-		], o = i.find((e) => r(e).length === 0);
-		if (o === void 0) return eu(r(i.at(-1)).map(({ id: e, entry: t }) => ({
-			code: "card-text-overflow",
-			path: `presentation.entities.${e}`,
-			refs: [e],
-			message: `Shorten the text of the card "${t.text.title}". All cards of a drawing share one 460 × 200 box, and its text does not fit.`
-		})));
-		m = Object.fromEntries(n.map(({ id: e }) => [e, o]));
-	}
 	let Se = /* @__PURE__ */ new Set();
 	for (let e of ue.nodes.values()) {
 		let t = K.get(e.id);
@@ -30055,7 +30030,55 @@ function QE(e, t, n, r, i) {
 			width: n,
 			height: r
 		};
-	}), J = !(!De && Ee && t.hints?.keepStageColumns === !0) && Ee && $l(t.targetWidth), Oe = {}, ke = (e, t) => gE(e.stretch, t), Ae = (e) => {
+	});
+	if (!u) {
+		let n = [...ue.nodes.keys()].flatMap((n) => {
+			let r = he(n), i = a.entities[r], o = i && {
+				...i,
+				text: t.foldedText?.[r] ?? i.text
+			}, s = e.entities[G.entityOccurrences[r]?.entity], c = K.get(n) === "leaf";
+			return !o?.text.title || o.fixedComponent || o.bandLayer || s && Dp(s) || (c ? o.form !== "card" : o.form !== "container" && o.form !== "legend") || t.equalCards !== "drawing" && !(me(n) && (c || be(n))) ? [] : [{
+				id: r,
+				entry: o,
+				leaf: c,
+				profile: s?.profile
+			}];
+		}), r = (e) => n.filter(({ id: t, entry: n, leaf: r, profile: i }) => ME({
+			...n,
+			anatomy: c(t),
+			cardFit: e
+		}, t, void 0, !r, l, N.containerPadding, !1, void 0, !1, i).diagnostics.some(({ code: e, severity: t }) => e.endsWith("-overflow") && t !== "info")), i = t.equalCards === void 0 ? (() => {
+			if (n.every(({ leaf: e }) => e)) return [];
+			let e = n.map(({ id: e, leaf: t }) => y(e, void 0, !t)), t = ["v2", "v1"].find((t) => e.every(({ width: e, height: n }) => e === Qu(t).width && n === Qu(t).height));
+			return ![
+				0,
+				1,
+				2,
+				3
+			].some((t) => new Set(e.flatMap(({ typeSizes: e }) => e?.[t] ?? [])).size > 1) || t === void 0 ? [] : t === "v2" ? ["v2", "v2-compact"] : [
+				"v1",
+				"v1-compact",
+				"v1-dense"
+			];
+		})() : n.some(({ id: e }) => c(e) !== "v2") ? [
+			"v1",
+			"v1-compact",
+			"v1-dense"
+		] : [
+			"v2",
+			"v1",
+			"v1-compact",
+			"v1-dense"
+		], o = i.find((e) => r(e).length === 0);
+		if (o === void 0 && t.equalCards !== void 0) return eu(r(i.at(-1)).map(({ id: e, entry: t }) => ({
+			code: "card-text-overflow",
+			path: `presentation.entities.${e}`,
+			refs: [e],
+			message: `Shorten the text of the card "${t.text.title}". All cards of a drawing share one 460 × 200 box, and its text does not fit.`
+		})));
+		o !== void 0 && (m = Object.fromEntries(n.map(({ id: e }) => [e, o])));
+	}
+	let J = !(!De && Ee && t.hints?.keepStageColumns === !0) && Ee && $l(t.targetWidth), Oe = {}, ke = (e, t) => gE(e.stretch, t), Ae = (e) => {
 		let t = R, n = -1, r = (i, a, o) => {
 			let s = ke(i, o);
 			uE(i).includes(e) && a > n && (t = s, n = a);
@@ -33921,10 +33944,13 @@ function kD(e) {
 	let t = TD(e.document, e.presentation, e.iconBindings, e.strictIcons, e.view, e.resolveGlyph, {
 		...e,
 		collapsed: e.legacyConnectors ? [] : e.collapsed
-	}), n = qC(e.document, e.view, e.hints, e.presentation, e.legacyConnectors), r = (n || JC(t.presentation, e.view, e.document)) && Object.values(t.presentation.entities).some((e) => e.form === "legend"), i = e.hints?.composition !== void 0 || r, a = Tp(e.document, e.metrics), o = OD(e), s = Eh(e.legendTitle, o), c = DD(e.document, { hostLocale: e.hostLocale }), l = {
+	}), n = e.equalCards === "drawing" ? Object.fromEntries(Object.entries(TD(e.document, e.presentation, e.iconBindings, e.strictIcons, e.view, e.resolveGlyph, {
+		...e,
+		collapsed: Object.keys(e.presentation.entities)
+	}).presentation.entities).flatMap(([e, t]) => t.form === "container" ? [[e, t.text]] : [])) : void 0, r = qC(e.document, e.view, e.hints, e.presentation, e.legacyConnectors), i = (r || JC(t.presentation, e.view, e.document)) && Object.values(t.presentation.entities).some((e) => e.form === "legend"), a = e.hints?.composition !== void 0 || i, o = Tp(e.document, e.metrics), s = OD(e), c = Eh(e.legendTitle, s), l = DD(e.document, { hostLocale: e.hostLocale }), u = {
 		registry: e.registry,
 		...Ad && e.authoredGeometry !== void 0 ? { authoredGeometry: e.authoredGeometry } : {},
-		...n ? { architectureLinks: !0 } : {},
+		...r ? { architectureLinks: !0 } : {},
 		...nl({
 			flows: e.flows,
 			flowTokens: e.flowTokens,
@@ -33948,7 +33974,7 @@ function kD(e) {
 		collapsed: e.collapsed,
 		...nl({
 			hints: e.hints,
-			metrics: a
+			metrics: o
 		}),
 		rowPack: e.rowPack ?? {},
 		targetWidth: e.targetWidth ?? 1440,
@@ -33959,22 +33985,23 @@ function kD(e) {
 			compactPortrait: e.compactPortrait,
 			foldableCards: e.foldableCards,
 			equalCards: e.equalCards,
+			foldedText: n,
 			previousOrientation: e.previousOrientation,
 			reportSurfaceSame: e.reportSurfaceSame,
 			conventions: e.conventions,
 			legend: e.hints?.composition === void 0 ? void 0 : e.legend
 		}),
-		...i && nl({
-			legendTitle: s,
+		...a && nl({
+			legendTitle: c,
 			legendLabels: e.legendLabels,
-			legendLocale: o,
-			legendHostLocale: c,
+			legendLocale: s,
+			legendHostLocale: l,
 			legendMarks: e.legendMarks
 		})
-	}, u = e.cache === void 0 ? e.view === void 0 ? ZE(e.document, l) : tD(e.document, e.view, l) : e.view === void 0 ? e.cache.layout(e.document, l) : e.cache.layoutFolded(e.document, e.view, l);
-	return u.status !== "laid-out" || t.missing.length === 0 ? u : {
-		...u,
-		warnings: [...u.warnings, ...t.missing.map((e) => ({
+	}, d = e.cache === void 0 ? e.view === void 0 ? ZE(e.document, u) : tD(e.document, e.view, u) : e.view === void 0 ? e.cache.layout(e.document, u) : e.cache.layoutFolded(e.document, e.view, u);
+	return d.status !== "laid-out" || t.missing.length === 0 ? d : {
+		...d,
+		warnings: [...d.warnings, ...t.missing.map((e) => ({
 			code: "card-icon-missing",
 			refs: [e],
 			message: "No icon resolves for this component; strict mode displays unknown"

@@ -575,6 +575,11 @@ function legendInputLocale(input: Pick<SceneLayoutInput, "document" | "locale" |
 export function layoutScene(input: SceneLayoutInput): LayoutResult {
   const resolved = resolveScenePresentation(input.document, input.presentation, input.iconBindings, input.strictIcons, input.view, input.resolveGlyph,
     { ...input, collapsed: input.legacyConnectors ? [] : input.collapsed });
+  // A folded container writes a generated summary. Measure it in every state.
+  const foldedText = input.equalCards !== "drawing" ? undefined : Object.fromEntries(Object.entries(
+    resolveScenePresentation(input.document, input.presentation, input.iconBindings, input.strictIcons, input.view, input.resolveGlyph,
+      { ...input, collapsed: Object.keys(input.presentation.entities) as SceneOccurrenceRef[] }).presentation.entities)
+    .flatMap(([id, entry]) => entry.form === "container" ? [[id, entry.text]] : []));
   const architecture = architectureLinks(input.document, input.view, input.hints, input.presentation, input.legacyConnectors);
   const hasAuthoredLegend =
     (architecture || isR7ConnectorPresentation(resolved.presentation, input.view, input.document)) &&
@@ -612,6 +617,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
       compactPortrait: input.compactPortrait,
       foldableCards: input.foldableCards,
       equalCards: input.equalCards,
+      foldedText,
       previousOrientation: input.previousOrientation,
       reportSurfaceSame: input.reportSurfaceSame,
       conventions: input.conventions,

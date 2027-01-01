@@ -45,7 +45,7 @@ export interface DiagramCardProps extends DiagramCardData {
     /** One call per diagnostic the layout raises. */
     onDiagnostic?: (diagnostic: CardDiagnostic) => void;
 }
-const { autoSize = true, completeText, completeTitle, collapsed, height, entityId, kicker, title, body, detailCount, footer, legacyFooterCaption, icon, iconGlyph, tone, tonePaint, surfaceTint, proposed, toggle, align, bodyMode, anatomy, surface, complete, fixedSize, foldedWidth, measure, drawing, } = defineProps<DiagramCardProps>();
+const { autoSize = true, completeText, completeTitle, collapsed, height, entityId, kicker, title, body, detailCount, footer, legacyFooterCaption, icon, iconGlyph, tone, tonePaint, surfaceTint, proposed, toggle, align, bodyMode, anatomy, surface, complete, fixedSize, foldedWidth, cardFit, measure, drawing, } = defineProps<DiagramCardProps>();
 /** Owner addendum 1: a folded zone keeps its depth background. Only zone-collapsed cards carry `surface`. W1-12: switch toggle hover token only on surface2. */
 const surfaceStyle = computed(() => surface === undefined ? "" : `;--st-component-diagramCard-surface:var(--st-component-diagramZone-${surface}, var(--st-semantic-surface-${surface === "surface1" ? "raised" : "subtle"}))${surface === "surface2" ? ";--st-component-control-hoverBackground:var(--st-component-button-secondaryHoverBackground, var(--st-semantic-action-secondaryHover, var(--st-semantic-border-subtle)));--st-component-iconButton-hoverBackground:var(--st-component-button-secondaryHoverBackground, var(--st-semantic-action-secondaryHover, var(--st-semantic-border-subtle)))" : ""}`);
 const resolvedTonePaint = computed(() => tonePaint ?? resolveDirectDiagramTone(tone));
@@ -89,6 +89,7 @@ const layout = computed(() => layoutCard({
     ...(collapsed ? { collapsed: true } : {}),
     ...(fixedSize === undefined ? {} : { fixedSize }),
     ...(foldedWidth === undefined ? {} : { foldedWidth }),
+    ...(cardFit === undefined ? {} : { cardFit }),
 }, measure ?? defaultCardMeasure));
 const overflowSlot = computed(() => layout.value.diagnostics.find((diagnostic) => diagnostic.code === "card-overflow" && diagnostic.reason !== "fallback-v1" && diagnostic.reason !== "title-priority")?.slot);
 const unknownIcon = computed(() => layout.value.diagnostics.some((diagnostic) => diagnostic.code === "card-icon-unknown"));

@@ -94,7 +94,7 @@ describe("dossierSceneInput", () => {
     const plain = (title: string): Text => ({ title, body: "Pots and seeds" });
 
     it.each([
-      ["short text keeps the compact box", { shed: { title: "Shed" }, barn: { title: "Barn" }, pump: plain("Pump"), tank: plain("Tank") }, "352x154", undefined],
+      ["a generated zone summary brings short cards to the full box", { shed: { title: "Shed" }, barn: { title: "Barn" }, pump: plain("Pump"), tank: plain("Tank") }, "460x200", [22, 32, 24, 24]],
       ["a two-line zone title brings every card to the full box", { shed: full("Greenhouse workshop"), barn: full("Barn"), pump: full("Pump"), tank: full("Tank") }, "460x200", [18, 24, 20, 18]],
       ["a long description wraps without widening its zone", { shed: full("Shed", "Annotations, diagrams, decision records and interface parts ready for use"), pump: full("Pump"), tank: full("Tank") }, "460x200", undefined],
       ["a long path of one leaf card sets the type of all", { shed: full("Shed"), pump: { ...full("Pump", "Branch of the engine"), detail: "packages/cluster-mesh/src/engine-memory" }, tank: full("Tank") }, "460x200", undefined],

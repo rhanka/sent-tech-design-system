@@ -306,6 +306,8 @@ export interface LayoutOptions {
    * cards on screen. Text that fits no shared box refuses the layout.
    */
   readonly equalCards?: "drawing" | "visible";
+  /** Text of each container once folded, generated summary included. `equalCards: "drawing"` measures it while the container is open. */
+  readonly foldedText?: Readonly<Record<string, DiagramPresentation["entities"][string]["text"]>>;
   /** Effective host readability floor for automatic portrait packing. */
   readonly minReadableScale?: number;
   /** The view reference of the produced view. Defaults to `view:layout`. */

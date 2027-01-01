@@ -5,6 +5,7 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright';
 import { render, scenes } from './scenes.mjs';
 import { measure, inspectPaint } from './measure.mjs';
+import { assertEqualCards } from './geometry.mjs';
 
 const dir = 'docs/decisions/r7-converge-final';
 const record = process.argv[2] === '--record';
@@ -31,11 +32,12 @@ async function checkGovernance(page) {
     320: '4375e3c46340cde552bce73b', folded: 'fbf2731a6cda36e6c62d220f',
   };
   // Captured in this runner with Chromium's --font-render-hinting=none.
+  // The folded system and fallback digests include the shared card type sizes.
   const titles = {
     wide: ['acce2143071839bf94b01ad5', '11390d5675430624d3a95528'],
     inter: ['ce89b86e583876c46466c211', '11390d5675430624d3a95528'],
-    system: ['869742a298f028732a1610bf', '6445755e4afb056d4dc401db'],
-    fallback: ['bef6f99fec6a8105ce85a029', '6445755e4afb056d4dc401db'],
+    system: ['869742a298f028732a1610bf', '627cd6d919921ca00091a484'],
+    fallback: ['bef6f99fec6a8105ce85a029', '627cd6d919921ca00091a484'],
   };
   const digest = value => hash(JSON.stringify(value)).slice(0, 24);
   assert.equal(drawings.length, 24);
@@ -43,6 +45,7 @@ async function checkGovernance(page) {
     const { name, targetWidth, folded } = drawing;
     const key = folded ? 'folded' : targetWidth;
     const label = 'governance ' + name + ' ' + targetWidth + (folded ? ' folded' : ' open');
+    assertEqualCards(label, drawing.cards);
     assert.equal(digest(drawing.boxes), boxes[key], label + ' boxes');
     assert.equal(digest(drawing.titles), titles[name][Number(folded)], label + ' titles');
     assert.equal(digest(drawing.routes), routes[key], label + ' routes');

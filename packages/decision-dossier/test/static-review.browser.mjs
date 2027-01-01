@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
 import { build } from '../index.mjs'
 import { example, imageBaseDir } from './static-fixtures.mjs'
-import { foldedFamily } from './fixtures/folded-family.mjs'
+import { foldedFamily, unevenFamily } from './fixtures/folded-family.mjs'
 import { portraitCases } from './fixtures/portrait.mjs'
 
 const executablePath = process.env.PAGES_TEST_CHROMIUM
@@ -589,3 +589,71 @@ test('the explore drawing paints folded zones with the lines and type sizes of t
     })
   }
 })
+
+/** Differences between the visible cards of a drawing: box, type sizes, rows, columns, cut text. */
+function cardDefects(figure) {
+  return figure.evaluate(node => {
+    // The static drawing paints a folded zone in a zone element, the live one in a card.
+    const cards = [...node.querySelectorAll('svg.st-diagramCard, svg:has(> [data-collapsed="true"])')].filter(card => card.getBoundingClientRect().width).map(card => {
+      const owner = card.closest('[data-scene-occurrence]')
+      const { left, top, right, bottom, width, height } = card.getBoundingClientRect()
+      const type = slots => {
+        const line = slots.map(slot => card.querySelector('.st-diagramCard-' + slot)).find(Boolean)
+        return line && parseFloat(getComputedStyle(line).fontSize) * line.getScreenCTM().a
+      }
+      const id = owner.dataset.sceneOccurrence.replace('occurrence:e.', '')
+      return {
+        id, left, top, right, bottom, width, height, text: card.textContent,
+        level: /^(leaf3|shelf|rack|crate)$/.test(id) ? 'cellar' : /^leaf/.test(id) ? id : 'root',
+        kicker: type(['kicker']), title: type(['title']), body: type(['line', 'body']), footer: type(['footerLine', 'footer']),
+      }
+    })
+    const defects = cards.length > 2 ? [] : ['only ' + cards.length + ' cards']
+    for (const [index, one] of cards.entries()) {
+      if (one.text.includes('…')) defects.push('cut: ' + one.id)
+      for (const other of cards.slice(index + 1)) {
+        const pair = one.id + '/' + other.id
+        for (const slot of ['width', 'height', 'kicker', 'title', 'body', 'footer']) {
+          if (Math.abs(one[slot] - other[slot]) > (slot === 'width' || slot === 'height' ? 0.6 : 0.05)) defects.push(slot + ': ' + pair)
+        }
+        if (one.level !== other.level) continue
+        if (one.top < other.bottom && other.top < one.bottom && Math.abs(one.top - other.top) > 0.6) defects.push('row: ' + pair)
+        if (one.left < other.right && other.left < one.right && Math.abs(one.left - other.left) > 0.6) defects.push('column: ' + pair)
+      }
+    }
+    return defects
+  })
+}
+
+for (const width of [390, 1280]) {
+  test('cards of one drawing share one box, one set of type sizes and one grid at ' + width + ' px', async () => {
+    const path = await writePage(unevenFamily('uneven'), 'uneven')
+    await withPage({ viewport: { width, height: 900 } }, async page => {
+      await page.goto(path)
+      await page.locator('#dossier[data-dossier-ready]').waitFor()
+      const figure = page.locator('[data-dossier-drawing="uneven"]:visible')
+      const defects = {}
+      const check = async state => {
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+        const found = await cardDefects(figure)
+        if (found.length) defects[state] = found
+      }
+      const toggle = async (zone, open) => {
+        const control = figure.locator('[data-scene-occurrence="occurrence:e.zone' + zone + '"] [data-toggle]').first()
+        await control.dispatchEvent('click')
+        await figure.locator('[data-scene-occurrence="occurrence:e.leaf' + zone + '"]').waitFor({ state: open ? 'attached' : 'detached' })
+      }
+      await check('folded')
+      // A Gray code visits the fifteen other combinations one click at a time.
+      let open = 0
+      for (let step = 1; step < 16; step++) {
+        const zone = Math.log2(step & -step)
+        open ^= 1 << zone
+        await toggle(zone, Boolean(open & 1 << zone))
+        await check('open ' + [0, 1, 2, 3].filter(index => open & 1 << index).join('+'))
+      }
+      if (process.env.DOSSIER_TEST_OUTPUT) await figure.screenshot({ path: join(output, 'uneven-' + width + '.png') })
+      assert.deepEqual(defects, {})
+    })
+  })
+}

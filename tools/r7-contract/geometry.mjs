@@ -1,5 +1,17 @@
 import assert from 'node:assert/strict';
 
+// The digests lock what a drawing looks like, not that its cards match.
+// Cards of one level share a box and the type size of every slot they fill.
+// These scenes hold it across levels too, so compare all the visible cards.
+export function assertEqualCards(key, cards) {
+  const slots = ['width', 'height', 'kicker', 'title', 'body', 'footer'];
+  for (const slot of slots) {
+    const sizes = new Map(cards.filter(card => card[slot] !== undefined).map(card => [card[slot], card.entity]));
+    assert.ok(sizes.size <= 1, key + ' cards of one level are equal: ' + slot + ' '
+      + [...sizes].map(([size, entity]) => size + ' on ' + entity).join(', '));
+  }
+}
+
 // Independent of the gallery recorder. Pairs are [centred targets, maximum
 // route / Manhattan distance], measured separately at each width and fold.
 const references = {
