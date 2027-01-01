@@ -1,0 +1,30 @@
+{
+  "name": "@sentropic/design-system-carousel-core",
+  "version": "0.1.0",
+  "description": "Framework-independent carousel track, interaction and preview motion.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "publishConfig": { "access": "public" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rhanka/sent-tech-design-system.git",
+    "directory": "packages/carousel-core"
+  },
+  "sideEffects": ["**/*.css"],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+    "./styles.css": "./src/carousel.css"
+  },
+  "files": ["dist", "src/carousel.css", "NOTICE"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run src"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.11"
+  }
+}

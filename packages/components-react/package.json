@@ -18,6 +18,10 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
+    "./carousel": {
+      "types": "./dist/carousel/index.d.ts",
+      "import": "./dist/carousel/index.js"
+    },
     "./diagram-view": {
       "types": "./dist/diagram-view/index.d.ts",
       "import": "./dist/diagram-view/index.js"
@@ -39,6 +43,7 @@
     "test:dev-mount": "node ../../scripts/consumer-witness/dev-mount.mjs --framework react"
   },
   "dependencies": {
+    "@sentropic/design-system-carousel-core": "0.1.0",
     "@sentropic/design-system-themes": "0.23.4",
     "@sentropic/diagram-canvas": "0.40.0",
     "lucide-react": "^0.562.0"
