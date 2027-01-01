@@ -276,6 +276,107 @@ try {
     } finally {
       c.destroy();
     }
+
+    // New screens (lots 04-11): model picker, load/empty states, raw-field
+    // properties, offline search evidence, reconciliation patch actions.
+    const richDataset = {
+      id: "demo",
+      label: "Atelier",
+      revision: "2",
+      modelId: "m1",
+      graph: {
+        nodes: [
+          { id: "a", label: "Bouton", type: "Component", version: "2.1", status: "stable", x: 0, y: 0, attributes: { size: "compact" } },
+          { id: "b", label: "Taille", type: "Prop", x: 60, y: 20 },
+        ],
+        links: [{ source: "a", target: "b", relation: "expose" }],
+      },
+      queue: { total: 1, items: [{ rowId: "pair", leftId: "a", rightId: "b", score: 0.9 }] },
+      search: async () => ({
+        offline: true,
+        results: [{ id: "a", label: "Bouton", score: 3.5, type: "Component", community: "UI", quote: "Citation exacte", excerpt: "Résumé" }],
+        seeds: [{ id: "a", label: "Bouton", bm25: 1.25 }],
+      }),
+    };
+    const richState = { focusId: "a", selection: { types: [], communities: [], entities: ["a"] } };
+    const twoModels = {
+      items: [
+        { id: "m1", label: "Base", nodeCount: 2 },
+        { id: "m2", label: "Étendu", nodeCount: 12 },
+      ],
+      pending: false,
+      select: () => {},
+    };
+    const patchCalls = [];
+    const richPatch = {
+      authorized: true,
+      run: async (input) => {
+        patchCalls.push(input);
+        return { valid: true, stale: false };
+      },
+    };
+
+    const workspaceFr = show({ dataset: richDataset, models: twoModels, embedded: true, locale: "fr", state: { ...richState, activeView: "workspace" } });
+    for (const s of ["Modèle", "Base", "Étendu", "Propriétés", "compact", "2.1", "stable", "st-studio__properties"]) {
+      assert(workspaceFr.includes(s), `workspace FR (new screens) missing ${s}`);
+    }
+    const workspaceEn = show({ dataset: richDataset, embedded: true, locale: "en", state: { ...richState, activeView: "workspace" } });
+    assert(workspaceEn.includes("Model") || workspaceEn.includes("Properties"), "workspace EN missing English labels");
+    assert(workspaceEn.includes("Properties"), "workspace EN missing Properties heading");
+    assert(!workspaceEn.includes("Propriétés"), "workspace EN leaked French Properties heading");
+
+    const loadingHtml = show({ dataset: richDataset, load: "loading", embedded: true, locale: "fr", state: richState });
+    assert(loadingHtml.includes("Chargement du graphe de connaissances"), "loading state missing FR title");
+    const errorHtml = show({ dataset: richDataset, load: { error: "Boom chargé" }, embedded: true, locale: "fr", state: richState });
+    assert(errorHtml.includes("Boom chargé"), "error state missing host error text");
+    const emptyHtml = show({
+      dataset: { ...richDataset, revision: "empty", graph: { nodes: [], links: [] } },
+      embedded: true, locale: "fr", state: { ...richState, activeView: "workspace" },
+    });
+    assert(emptyHtml.includes("Aucun nœud à afficher"), "empty state missing FR title");
+
+    const answerHtml = show({ dataset: richDataset, indexSize: 12, embedded: true, locale: "fr", state: { ...richState, activeView: "answer" } });
+    assert(!answerHtml.includes("Index indisponible"), "answer with indexSize must not claim missing index");
+
+    const reconciliationHtml = show({ dataset: richDataset, patch: richPatch, embedded: true, locale: "fr", state: { ...richState, activeView: "reconciliation" } });
+    for (const s of ["Vérifier", "Accepter", "Rejeter"]) {
+      assert(reconciliationHtml.includes(s), `reconciliation (patch) missing ${s}`);
+    }
+
+    const canvasText = readFileSync(join(app, "node_modules/@sentropic/graph/dist/studio/canvas.js"), "utf8");
+    assert(canvasText.includes("easeMergeProgress"), "packed canvas missing merge preview easing");
+
+    const rich = createStudio({ dataset: richDataset, indexSize: 12, patch: richPatch });
+    try {
+      rich.dispatch({ type: "view", value: "answer" });
+      rich.dispatch({ type: "question", value: "Quelle taille ?" });
+      rich.dispatch({ type: "search" });
+      for (let i = 0; i < 10 && rich.model.answer?.results?.[0] == null; i++) await Promise.resolve();
+      const evidence = rich.model.answer;
+      assert.equal(evidence?.offline, true, "offline search must stay offline");
+      assert.equal(evidence?.results?.[0]?.quote, "Citation exacte", "evidence quote must win over excerpt");
+      assert.equal(evidence?.seeds?.[0]?.bm25, 1.25, "evidence seed bm25 missing");
+
+      rich.dispatch({ type: "view", value: "reconciliation" });
+      assert.equal(rich.model.patchActions.enabled, true, "patch actions must be enabled when authorized");
+      const preview = await rich.model.patchActions.run("validate", "accept");
+      assert.deepEqual(patchCalls, [{ rowId: "pair", stage: "validate", verdict: "accept" }]);
+      assert.deepEqual(preview.successful, ["pair"]);
+      assert.equal(rich.model.queue?.items?.length, 1, "preview must never mutate the queue");
+      const applied = await rich.model.patchActions.run("apply", "accept");
+      assert.deepEqual(applied.successful, ["pair"]);
+      assert.equal(rich.model.queue?.items?.length, 0, "apply must remove the accepted row locally");
+    } finally {
+      rich.destroy();
+    }
+
+    const denied = createStudio({ dataset: richDataset, patch: { authorized: false, run: richPatch.run } });
+    try {
+      denied.dispatch({ type: "view", value: "reconciliation" });
+      assert.equal(denied.model.patchActions.enabled, false, "patch actions must stay disabled without authority");
+    } finally {
+      denied.destroy();
+    }
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -290,7 +391,7 @@ try {
   }
 
   console.log(
-    `studio-consumer OK: browser=${browserStats.total} modules (graph=${browserStats.graphCount}, svelte=${browserStats.svelteCount}, css=${cssText.length}B), ssr=${ssrStats.total} modules, views=workspace/answer/reconciliation, foreign_graph_or_svelte=0, other_workspace_deps=[${[...externalSentropic].sort().join(",")}]`,
+    `studio-consumer OK: browser=${browserStats.total} modules (graph=${browserStats.graphCount}, svelte=${browserStats.svelteCount}, css=${cssText.length}B), ssr=${ssrStats.total} modules, views=workspace/answer/reconciliation+models/properties/load-empty/search-evidence/patch-actions, foreign_graph_or_svelte=0, other_workspace_deps=[${[...externalSentropic].sort().join(",")}]`,
   );
 } finally {
   rmSync(app, { recursive: true, force: true });

@@ -14,6 +14,8 @@
     const destroy = untrack(() => attachPart(element, kind, view, props));
     return { destroy };
   }
+  const commitSlider = (w: any, event: Event) =>
+    w.commit(Number((event.target as HTMLInputElement).value));
   const propertiesLabel = (w: any) =>
     w.title ?? w.label ?? props.labels?.["Properties"] ??
     (props.locale === "fr" ? "Propriétés" : "Properties");
@@ -151,7 +153,7 @@
       {#if w.commit}
         <!-- Native change (drag end) bubbles from the slider input to this
              enclosing element: commit once, after live input updates. -->
-        <div onchange={(event) => w.commit(Number((event.target as HTMLInputElement).value))}>
+        <div onchange={(event) => commitSlider(w, event)}>
           <Slider size="sm" label={w.label} value={w.value} min={w.min} max={w.max} step={w.step}
             disabled={w.disabled} onchange={w.run} />
         </div>
