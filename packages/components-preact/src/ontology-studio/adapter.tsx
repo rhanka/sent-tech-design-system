@@ -42,6 +42,9 @@ function Host({ view, kind, props }: { view: StudioView; kind: string; props: St
 }
 
 export function component(part: string) {
+  // Scroll-once key shared by every recursive draw of this studio part
+  // (like the Svelte Widgets component instance).
+  let scrolledCiteKey: string | null = null;
   function Studio(input: Props) {
     const dataset = useValue(input.dataset);
     const state = useValue(input.state);
@@ -60,6 +63,22 @@ export function component(part: string) {
       view.controller.update(props);
     }, [view, dataset, state, input.locale, input.labels, input.onIntent, input.review, input.review?.authorized, input.download, input.onInspectFinding, input.patch, input.patch?.authorized, input.details, input.indexSize, input.queueStatus, input.load, input.models, input.renderCitations, input.renderSource]);
     const page = view.snapshot;
+    // Scroll the passage opened in the source viewer into view, once per
+    // citeKey (owner-scoped id); closing the viewer forgets the key so
+    // reopening the same passage scrolls again.
+    const maybeScroll = (el: HTMLElement | null, w: any) => {
+      if (!el) return;
+      if (!w?.current || !el.isConnected || typeof el.scrollIntoView !== "function") {
+        if (!view.snapshot.model.state.source) scrolledCiteKey = null;
+        return;
+      }
+      const key = w.citeKey ?? `${w.owner ?? ""}#${w.citeId ?? ""}`;
+      if (scrolledCiteKey === key) return;
+      scrolledCiteKey = key;
+      const raf = typeof requestAnimationFrame === "function"
+        ? requestAnimationFrame : (fn: () => void) => setTimeout(fn, 0);
+      raf(() => { if (el.isConnected) el.scrollIntoView({ block: "nearest" }); });
+    };
     function draw(w: any, i = 0): ComponentChildren {
       if (!w) return null;
       const key = w.kind + i;
@@ -112,13 +131,22 @@ export function component(part: string) {
         case "citations":
           if (props.renderCitations) return <Host key={page.model.state.focusId} view={view} kind={w.kind} props={props} />;
           break;
+        case "properties":
+          return <dl key={key} className="st-studio__properties">
+            {w.rows?.map((row: any, j: number) => <div key={j}>
+              <dt>{row.label}</dt><dd style={{ whiteSpace: "pre-line" }}>{row.value}</dd>
+            </div>)}
+          </dl>;
         case "heading":
           return <h3 key={key} className="st-studio__heading">{w.label}</h3>;
         case "markdown":
           return <div key={key} className="st-studio__markdown"
             dangerouslySetInnerHTML={{ __html: renderInlineMarkdown(w.label) }} />;
       }
-      return <div key={key} className={"st-studio__" + w.kind} role={w.kind === "status" ? "status" : undefined}
+      return <div key={key} ref={(el: HTMLElement | null) => maybeScroll(el, w)}
+        className={"st-studio__" + w.kind} role={w.kind === "status" ? "status" : undefined}
+        data-cite-key={w.citeKey} data-cite-current={w.current ? "true" : undefined}
+        aria-current={w.current ? "true" : undefined}
         style={{ paddingInlineStart: w.indent ? w.indent + "rem" : undefined }}>
         {w.label ?? ""}{w.children?.map(draw)}
       </div>;
