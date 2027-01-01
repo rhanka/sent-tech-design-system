@@ -2,6 +2,7 @@
 import { entitiesByCommunity, entitiesByType, indexNodes, nodeLabel, nodeType, relationRowsFor } from "../scene/index.js";
 import { citationGroups, citationsWidget, declaredCitationTotal, projectDetail } from "./detail.js";
 import { entityProperties } from "./entityProperties.js";
+export { searchPanel } from "./searchPanel.js";
 import { action, block, field, row, section, text, translate } from "./widgets.js";
 
 export function citations(m, entity, detail) {
@@ -88,27 +89,6 @@ export function inspector(m, ui) {
               text(r.direction === "out" ? "→" : "←", "muted"),
               action(r.otherLabel, () => dispatch({ type: "open", value: r.otherId }))))
           : [text(t("No relations.", "Aucune relation."), "muted")], true)));
-}
-
-export function searchPanel(m) {
-  const { dataset, state, answer, dispatch } = m;
-  const t = translate(m);
-  const run = () => dispatch({ type: "search" });
-  return block("stack", text(t("Search", "Recherche"), "heading"),
-    !dataset.search ? block("card", text(t("No search index available.", "Index indisponible."), "status"),
-      text(t("Use Filter entities to find a name in the graph.", "Filtrez les entités pour trouver un nom dans le graphe."))) :
-      block("stack", field(t("Ask a question", "Poser une question"), state.question,
-        value => dispatch({ type: "question", value }), run), action(t("Search", "Rechercher"), run)),
-    answer?.pending && text(t("Searching…", "Recherche…"), "status"),
-    answer?.error && text(t("Search failed.", "Échec de la recherche."), "status"),
-    answer?.refusal && text(answer.refusal, "status"),
-    answer?.prose && text(answer.prose, "markdown"),
-    answer?.details && text(answer.details, "muted"),
-    answer?.results?.length === 0 && !answer.refusal && text(t("No results", "Aucun résultat"), "status"),
-    (answer?.results ?? []).map((r, i) => block("card",
-      text((i + 1) + ". " + r.label, "heading"), r.excerpt && text(r.excerpt, "markdown"),
-      Number.isFinite(r.score) && text(t("Score ") + r.score.toFixed(3), "muted"),
-      action(t("Open in graph", "Voir le graphe"), () => dispatch({ type: "open", value: r.id })))));
 }
 
 export function queue(m, ui) {

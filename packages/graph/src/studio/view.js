@@ -38,7 +38,7 @@ function project(m, ui, part) {
     : review ? queue(m, ui) : rail(m, ui);
   const right = showGaps ? findingDetails(m, ui) : review ? compare(m) : inspector(m, ui);
   const links = comparison?.active?.ambiguousGroup != null || (!comparison?.active && comparison?.alternatives.length);
-  const main = showGaps ? gaps(m, ui) : search ? searchPanel(m) : links ? linkCitations(m)
+  const main = showGaps ? gaps(m, ui) : search ? searchPanel(m, ui) : links ? linkCitations(m)
     : block("viewer", { kind: "canvas", model: comparison ?? graphView }, settings(m, ui));
   const leftLabel = hasGaps ? t("Comparison", "Comparaison") : review ? t("Candidates", "Candidats") : t("Explore", "Explorer");
   const rightLabel = showGaps ? t("Evidence", "Sources")
@@ -48,7 +48,7 @@ function project(m, ui, part) {
     m.downloadControls(m),
     block("mobile", action(leftLabel, () => drawer("left")), right && action(rightLabel, () => drawer("right"))));
   const parts = { GraphViewer: main, StudioRail: left, TimeScrub: timeScrub(m),
-    StudioSearch: searchPanel(m), ReconciliationView: review && block("comparison", left, main, right),
+    StudioSearch: searchPanel(m, ui), ReconciliationView: review && block("comparison", left, main, right),
     SelectionPanel: right, StudioInspector: right };
   return { left, main, right, header, part: parts[part], leftLabel, rightLabel, model: m, drawer: ui.drawer,
     close: () => drawer(null), graphLabel: views.workspace, title: t("Ontology Studio", "Studio d’ontologie") };
