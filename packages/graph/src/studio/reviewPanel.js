@@ -120,7 +120,9 @@ export function queuePanel(m, ui) {
       rows.map(r => row(action(state.checked.includes(r.rowId) ? "✓" : "○",
         () => dispatch({ type: "check", value: r.rowId }), state.checked.includes(r.rowId),
         t("Preview ", "Aperçu ") + label(r.leftId)),
-        action(label(r.leftId) + " ↔ " + label(r.rightId), () => dispatch({ type: "active", value: r.rowId }),
+        action(label(r.leftId) + " ↔ " + label(r.rightId)
+          + (Number.isFinite(r.score) ? " · " + r.score : ""),
+          () => dispatch({ type: "active", value: r.rowId }),
           r.rowId === active?.rowId))), true)));
 }
 
@@ -133,6 +135,13 @@ export function comparePanel(m, ui) {
   const page = m.queue ?? m.dataset?.queue ?? null;
   const stale = !!(page?.stale || m.decision?.stale);
   const busy = !!(patch?.pending || m.decision?.pending);
+  if (m.queueStatus === "loading") return block("stack", text(t("Comparison", "Comparaison"), "heading"),
+    text(t("Loading candidates…", "Chargement des candidats…"), "status"),
+    report && reportText(t, report));
+  if (m.queueStatus === "error") return block("stack", text(t("Comparison", "Comparaison"), "heading"),
+    text(t("Failed to load candidates", "Échec du chargement des candidats"), "status"),
+    text(t("Candidate queue unavailable", "Liste de candidats indisponible"), "muted"),
+    report && reportText(t, report));
   if (!r) return report ? block("stack", reportText(t, report)) : null;
   const ambiguous = r.ambiguousGroup != null;
   const roles = [t("Candidate", "Candidat"), t("Canonical", "Canonique")];
@@ -154,8 +163,11 @@ export function comparePanel(m, ui) {
     m.decision?.error && text(m.decision.error === true ? t("Review failed", "Échec de la décision") : m.decision.error, "status"),
     missing.length > 0 && text(
       missing.map(s => s.role + " “" + s.id + "”").join(" " + t("and", "et") + " ")
-      + t(" is not in the loaded graph — the pair can’t be shown in full. The reconciliation queue may be stale (regenerate candidates for the current graph).",
-        " n’est pas dans le graphe chargé — la paire ne peut pas être affichée en entier. La liste de rapprochement peut être périmée (régénérez les candidats pour le graphe actuel)."),
+      + (missing.length > 1
+        ? t(" are not in the loaded graph — the pair can’t be shown in full. The reconciliation queue may be stale (regenerate candidates for the current graph).",
+          " ne sont pas dans le graphe chargé — la paire ne peut pas être affichée en entier. La liste de rapprochement peut être périmée (régénérez les candidats pour le graphe actuel).")
+        : t(" is not in the loaded graph — the pair can’t be shown in full. The reconciliation queue may be stale (regenerate candidates for the current graph).",
+          " n’est pas dans le graphe chargé — la paire ne peut pas être affichée en entier. La liste de rapprochement peut être périmée (régénérez les candidats pour le graphe actuel).")),
       "status"),
     actions,
     report && reportText(t, report),

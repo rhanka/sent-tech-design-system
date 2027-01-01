@@ -121,6 +121,9 @@ describe("tooltipLines", () => {
     expect(tooltipLines(
       { edge: { sourceLabel: "Alpha", edge: {}, targetLabel: "Beta" } }, en))
       .toEqual(["Alpha", "edge", "Beta"]);
+    expect(tooltipLines(
+      { edge: { sourceLabel: "Alpha", edge: {}, targetLabel: "Beta" } }, fr))
+      .toEqual(["Alpha", "lien", "Beta"]);
   });
 
   it("keeps hostile labels as plain text lines", () => {

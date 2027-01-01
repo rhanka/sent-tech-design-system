@@ -13,7 +13,7 @@ export function tooltipLines({ node, edge } = {}, tr) {
       .filter(line => line != null && line !== "");
   }
   if (edge) {
-    return [edge.sourceLabel, edge.edge?.relation ?? edge.edge?.label ?? "edge", edge.targetLabel]
+    return [edge.sourceLabel, edge.edge?.relation ?? edge.edge?.label ?? tr("edge", "lien"), edge.targetLabel]
       .filter(line => line != null && line !== "");
   }
   return [];

@@ -116,6 +116,17 @@ function passageBlock(m, entity, passage) {
 export function citationsWidget(m, ui, entity, detail, groups = citationGroups(entity, detail)) {
   const t = translate(m);
   const currentId = m.state?.source?.owner === entity.id ? m.state.source.id : null;
+  // Reopening a passage (or jumping to another one) re-expands its file once,
+  // even if the user collapsed it earlier; a manual collapse while that same
+  // passage stays current is respected because ui.citedKey no longer changes.
+  if (ui && ui.sections) {
+    const citeKey = currentId !== null ? `${entity.id}#${currentId}` : null;
+    if (citeKey !== ui.citedKey) {
+      ui.citedKey = citeKey;
+      const group = citeKey && groups.find((g) => g.passages.some((p) => p.id === currentId));
+      if (group) ui.sections[`citations:${entity.id}:${group.file}`] = true;
+    }
+  }
   return block("stack",
     groups.length === 0
       ? text(t("No citations recorded.", "Aucune citation enregistrée."), "muted")

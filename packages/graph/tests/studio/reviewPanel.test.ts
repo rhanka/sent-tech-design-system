@@ -134,6 +134,31 @@ describe("reviewPanel actions (lot 10)", () => {
     view.destroy();
   });
 
+  it("non-blocking: queue rows carry the candidate score and comparePanel guards queueStatus", () => {
+    const { view } = setup();
+    const rowButton = widgets(view.snapshot.left).find((w: any) =>
+      w.kind === "button" && String(w.label).includes("Alpha") && String(w.label).includes("↔"));
+    expect(rowButton.label).toContain("0.9");
+    view.destroy();
+
+    const loading = setup({ queueStatus: "loading" });
+    expect(labels(loading.view.snapshot.right)).toContain("Chargement des candidats…");
+    expect(button(loading.view.snapshot.right, "Accepter")).toBeUndefined();
+    loading.view.destroy();
+
+    const errored = setup({ queueStatus: "error" });
+    expect(labels(errored.view.snapshot.right)).toContain("Échec du chargement des candidats");
+    expect(button(errored.view.snapshot.right, "Accepter")).toBeUndefined();
+    errored.view.destroy();
+  });
+
+  it("non-blocking: missing-side alert agrees when both sides are missing", () => {
+    const { view } = setup({}, { items: [{ rowId: "rm", leftId: "ghost1", rightId: "ghost2" }], total: 1 } as never);
+    const right = labels(view.snapshot.right).join(" ");
+    expect(right).toContain("ne sont pas dans le graphe");
+    view.destroy();
+  });
+
   it("shows the report after the last row disappears", async () => {
     const { view } = setup({ state: { active: "r3" } });
     await click(view.snapshot.right, "Accepter");

@@ -193,6 +193,20 @@ describe("absorbed descendants and leaf adornments", () => {
     view.destroy();
   });
 
+  it("dims rows under an active solo except the soloed row itself", () => {
+    const view = createStudioView({ dataset });
+    openSections(view, "ontology:class:Root", "ontology:class:SubA", "ontology:class:SubB");
+    view.controller.dispatch({ type: "visibility", key: "type:Widget", value: "solo" });
+    const soloed = stateButtons(view, "type:Widget")[0];
+    expect(soloed.mode).toBe("solo");
+    expect(soloed.dim).toBe(false);
+    const other = stateButtons(view, "type:Gadget")[0];
+    expect(other.dim).toBe(true);
+    const branch = all(view).find((w: any) => w.kind === "branch" && w.visibilityKey === "type:Gadget");
+    expect(branch.dim).toBe(true);
+    view.destroy();
+  });
+
   it("puts variant and isBox on leaf buttons from the profile", () => {
     const view = createStudioView({ dataset });
     openSections(view, "ontology:class:Root", "ontology:class:SubA");
@@ -345,6 +359,33 @@ describe("window counts and timed reset", () => {
     expect(muted).toContain("Bounded slice · 2 of 500 nodes · 1 link");
     expect(muted).toContain("1 of 2 nodes");
     view.destroy();
+  });
+
+  it("uses the singular for a single community group", () => {
+    const one = createStudioView({
+      dataset: {
+        id: "demo", label: "Demo", revision: "1",
+        graph: { nodes: [
+          { id: "a", label: "A", type: "Widget", community_name: "C1", x: 0, y: 0 },
+          { id: "b", label: "B", type: "Widget", community_name: "C1", x: 10, y: 0 },
+        ], links: [{ source: "a", target: "b" }] },
+      } as StudioDataset,
+    });
+    const muted = all(one).filter((w: any) => w.kind === "muted").map((w: any) => w.label);
+    expect(muted).toContain("1 group");
+    one.destroy();
+    const fr = createStudioView({
+      dataset: {
+        id: "demo", label: "Demo", revision: "1",
+        graph: { nodes: [
+          { id: "a", label: "A", type: "Widget", community_name: "C1", x: 0, y: 0 },
+          { id: "b", label: "B", type: "Widget", community_name: "C1", x: 10, y: 0 },
+        ], links: [{ source: "a", target: "b" }] },
+      } as StudioDataset,
+      locale: "fr",
+    });
+    expect(all(fr).filter((w: any) => w.kind === "muted").map((w: any) => w.label)).toContain("1 groupe");
+    fr.destroy();
   });
 
   it("shows ISO bounds and explicit all-dates state, Off disabled when no cursor", () => {

@@ -231,6 +231,19 @@ describe("inspector citations", () => {
     view.destroy();
   });
 
+  it("re-expands a collapsed citation file when its passage is reopened, but respects a manual collapse while current", () => {
+    const { view } = makeView("en", { renderSource: () => {} });
+    const fileA = () => sections(right(view), "citations:a:docs/a.md")[0];
+    view.controller.dispatch({ type: "source", value: { owner: "a", id: "a#2", scope: "entity" } });
+    expect(fileA().expanded).toBe(true);
+    fileA().run(); // manual collapse while a#2 is current: respected
+    expect(fileA().expanded).toBe(false);
+    view.controller.dispatch({ type: "source", value: null });
+    view.controller.dispatch({ type: "source", value: { owner: "a", id: "a#2", scope: "entity" } });
+    expect(fileA().expanded).toBe(true);
+    view.destroy();
+  });
+
   it("keeps raw properties and confidence when details update to a null description", () => {
     const { view, props } = makeView();
     view.controller.update({ ...props, details: { a: { description: null } } });

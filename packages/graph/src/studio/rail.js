@@ -71,7 +71,7 @@ export function rail(m, ui) {
     stateButton.disabled = disabled;
     stateButton.visibilityKey = key;
     stateButton.mode = mode;
-    stateButton.dim = soloActive(state);
+    stateButton.dim = soloActive(state) && mode !== "solo";
     stateButton.reveal = () => {
       if (disabled || ui.menu === key) return;
       ui.menu = key;
@@ -185,7 +185,8 @@ export function rail(m, ui) {
     field(t("Filter entities", "Filtrer les entités"), state.query, value => dispatch({ type: "query", value })),
     text(scope + count + nodeLabel + " · " + edges.length + linkLabel, "muted"),
     q && text(t(`${matched} of ${graph.nodes.length} nodes`, `${matched} sur ${graph.nodes.length} nœuds`), "muted"),
-    text(t(`${communities.length} groups`, `${communities.length} groupes`), "muted"),
+    text(communities.length === 1 ? t("1 group", "1 groupe")
+      : t(`${communities.length} groups`, `${communities.length} groupes`), "muted"),
     communityInfo.isolatedCount > 0 && text(t(
       `Isolated · ${communityInfo.isolatedCount} · degree-0, excluded from the count`,
       `Isolés · ${communityInfo.isolatedCount} · degré 0, exclus du compte`), "muted"),
