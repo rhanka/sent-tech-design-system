@@ -46699,12 +46699,13 @@ function IR(e, t, n, { collapsed: r, selected: i, option: a = !1 }, o) {
 			text: t
 		}), r && F.push(r);
 	}
-	H.forEach((e, t) => {
-		let n = t > 8 ? 21 : 17, r = B(e.link, n, 17, !0) ?? B(e.link, n, 17, !1) ?? B(e.link, n - 2, 16, !1, !0);
-		r ? (F.push(r), V.push({
+	let U = 0;
+	H.forEach((e) => {
+		let t = U > 8 ? 21 : 17, n = B(e.link, t, 17, !0) ?? B(e.link, t, 17, !1) ?? B(e.link, t - 2, 16, !1, !0);
+		n ? (U++, e.number = U, F.push(n), V.push({
 			link: e.link,
-			box: r,
-			lines: [String(t + 1)],
+			box: n,
+			lines: [String(U)],
 			number: !0
 		})) : (N++, M.push(`label-unseated: ${e.link.id} has no free spot for its number`));
 	});
@@ -46713,7 +46714,7 @@ function IR(e, t, n, { collapsed: r, selected: i, option: a = !1 }, o) {
 		text: e.labels.join(", "),
 		undrawn: !0
 	});
-	let U = (e) => {
+	let W = (e) => {
 		let { node: t } = e, n = `var(--st-component-diagramZone-${e.depth % 2 ? "surface2" : "surface1"}, var(--st-semantic-surface-${e.depth % 2 ? "subtle" : "raised"}))`, r = t.zone ? t.paint?.zoneSurface ?? n : t.tint && t.paint?.zoneSurface || "var(--st-component-diagramCard-surface, var(--st-semantic-surface-raised))", a = (e.solid ? t.paint?.border : t.paint?.zoneBorder) ?? `var(--st-component-diagram${e.solid ? "Card" : "Zone"}-border, var(--st-semantic-border-strong))`, o = t.paint?.accent ?? a, c = (h.has(t.id) ? s ? "Déplier " : "Expand " : s ? "Replier " : "Collapse ") + t.title, l = p.has(t.id) ? bg({
 			collapsed: e.solid,
 			label: c
@@ -46723,7 +46724,7 @@ function IR(e, t, n, { collapsed: r, selected: i, option: a = !1 }, o) {
 			size: xR
 		}).replace("aria-hidden=\"true\">", `role="button" tabindex="0" aria-expanded="${!e.solid}" aria-label="${TR(c)}">`).replace("fill=\"transparent\"/>", "fill=\"var(--st-semantic-surface-raised)\" stroke=\"var(--st-semantic-border-strong)\"/>") : "", u = t.view ? ` data-card="${TR(t.id)}"${t.zone ? ` data-container="${e.solid ? "folded" : "open"}"` : ""} role="group" tabindex="0" aria-label="${TR(t.title)}" aria-current="${i === t.id}"` : ` data-scene-occurrence="${TR(t.id)}" data-scene-kind="${t.sceneKind}" role="group" aria-label="${TR(t.title)}"`;
 		return `<g class="${e.solid ? "st-diagramCard" : "st-diagramZone"}" data-entity="${TR(t.entity)}"${u} transform="translate(${e.x} ${e.y})"><rect x="0.5" y="0.5" width="${e.width - 1}" height="${e.height - 1}" fill="${TR(r)}" stroke="${TR(a)}"${t.proposed ? " stroke-dasharray=\"4 5\"" : ""}/>` + (e.solid ? `<rect width="${vR}" height="${e.height}" fill="${TR(o)}"/>` : "") + e.content + l + "</g>";
-	}, W = (e) => {
+	}, ee = (e) => {
 		let t = j.get(e.id), n = t.at(-1), r = t.at(-2), i = Math.hypot(n.x - r.x, n.y - r.y), a = (n.x - r.x) / i, o = (n.y - r.y) / i, s = {
 			x: n.x - a * SR,
 			y: n.y - o * SR
@@ -46735,19 +46736,22 @@ function IR(e, t, n, { collapsed: r, selected: i, option: a = !1 }, o) {
 			radius: 5,
 			ink: vv
 		})}</g>` : `<g ${u}="${TR(e.id)}"><path d="${NR(e.plain ? t : [...t.slice(0, -1), s])}" fill="none" stroke="${vv}" stroke-width="1.6"${c}/>` + (e.plain ? "" : `<path d="M${n.x} ${n.y}L${s.x - o * 4} ${s.y + a * 4}L${s.x + o * 4} ${s.y - a * 4}Z" fill="${vv}"/>`) + "</g>";
-	}, ee = "var(--st-component-diagramScene-labelText, var(--st-semantic-text-primary))", te = (e, t) => `<rect width="${e.width}" height="${e.height}" rx="${Math.min(8.5, e.height / 2)}" fill="var(--st-component-diagramScene-labelSurface, var(--st-semantic-surface-raised))" stroke="${vv}"/>` + t.map((t, n) => `<text class="st-diagramScene-label" x="${e.width / 2}" y="${12.6 + n * 14}" text-anchor="middle" font-size="${mR.label}" font-weight="500" fill="${ee}">${TR(t)}</text>`).join(""), ne = V.map(({ link: e, box: t, lines: n, number: r }) => `<g ${l.view ? "data-label" : "data-scene-label"}="${TR(e.id)}"${r ? " data-label-number" : ""} transform="translate(${t.x} ${t.y})"><title>${TR(e.labels.join(", "))}</title>${te(t, n)}</g>`).join(""), re = "", ie = (e, t, n) => {
+	}, te = "var(--st-component-diagramScene-labelText, var(--st-semantic-text-primary))", ne = (e, t) => `<rect width="${e.width}" height="${e.height}" rx="${Math.min(8.5, e.height / 2)}" fill="var(--st-component-diagramScene-labelSurface, var(--st-semantic-surface-raised))" stroke="${vv}"/>` + t.map((t, n) => `<text class="st-diagramScene-label" x="${e.width / 2}" y="${12.6 + n * 14}" text-anchor="middle" font-size="${mR.label}" font-weight="500" fill="${te}">${TR(t)}</text>`).join(""), re = V.map(({ link: e, box: t, lines: n, number: r }) => `<g ${l.view ? "data-label" : "data-scene-label"}="${TR(e.id)}"${r ? " data-label-number" : ""} transform="translate(${t.x} ${t.y})"><title>${TR(e.labels.join(", "))}</title>${ne(t, n)}</g>`).join(""), ie = "", G = (e, t, n) => {
 		let r = DR(t, c - 24 - 27, mR.legend);
-		re += `<g${n ? ` data-legend-for="${TR(n)}"` : ""} transform="translate(${hR} ${A})">${e}${r.map((e, t) => `<text class="st-diagramScene-legendText" x="27" y="${13 + t * _R.legend}" font-size="${mR.legend}" fill="${ee}">${TR(e)}</text>`).join("")}</g>`, A += r.length * _R.legend + 5;
+		ie += `<g${n ? ` data-legend-for="${TR(n)}"` : ""} transform="translate(${hR} ${A})">${e}${r.map((e, t) => `<text class="st-diagramScene-legendText" x="27" y="${13 + t * _R.legend}" font-size="${mR.legend}" fill="${te}">${TR(e)}</text>`).join("")}</g>`, A += r.length * _R.legend + 5;
 	};
-	(H.length || l.legend.length) && (A += 4), H.forEach(({ link: e, text: t, undrawn: n }, r) => ie(te({
-		width: 21,
-		height: 17
-	}, [String(r + 1)]), `${t && t + (s ? " : " : ": ")}${u.get(e.from).title} → ${u.get(e.to).title}${n ? s ? " (non tracé)" : " (not drawn)" : ""}`, e.id));
-	for (let { text: e, swatch: t } of l.legend) ie(`<rect width="21" height="16" fill="${TR(t?.fill ?? "none")}" stroke="${TR(t?.stroke ?? "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))")}"/>`, e);
+	(H.length || l.legend.length) && (A += 4), H.forEach(({ link: e, text: t, number: n }) => {
+		let r = u.get(e.from).title, i = u.get(e.to).title;
+		n ? G(ne({
+			width: 21,
+			height: 17
+		}, [String(n)]), `${t && t + (s ? " : " : ": ")}${r} → ${i}`, e.id) : G("", `${r} → ${i}${t ? (s ? " : " : ": ") + t : ""}${s ? " (non tracé)" : " (not drawn)"}`, e.id);
+	});
+	for (let { text: e, swatch: t } of l.legend) G(`<rect width="21" height="16" fill="${TR(t?.fill ?? "none")}" stroke="${TR(t?.stroke ?? "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))")}"/>`, e);
 	A = Math.ceil(A + 2);
-	let G = S.filter((e) => !e.solid), ae = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${c} ${A}" width="${c}" height="${A}" data-phone-composed role="group" font-family="var(--st-font-sans, system-ui, sans-serif)" text-rendering="geometricPrecision"><style>${xg}</style>` + G.map(U).join("") + `<g data-scene-connectors="">${I.map(W).join("")}</g>` + S.filter((e) => e.solid).map(U).join("") + ne + (re && `<g data-phone-legend="">${re}</g>`) + "</svg>";
-	return M.push(...UL(ae, S, c, c)), {
-		svg: ae,
+	let ae = S.filter((e) => !e.solid), oe = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${c} ${A}" width="${c}" height="${A}" data-phone-composed role="group" font-family="var(--st-font-sans, system-ui, sans-serif)" text-rendering="geometricPrecision"><style>${xg}</style>` + ae.map(W).join("") + `<g data-scene-connectors="">${I.map(ee).join("")}</g>` + S.filter((e) => e.solid).map(W).join("") + re + (ie && `<g data-phone-legend="">${ie}</g>`) + "</svg>";
+	return M.push(...UL(oe, S, c, c)), {
+		svg: oe,
 		containers: f,
 		collapsed: m,
 		problems: M,

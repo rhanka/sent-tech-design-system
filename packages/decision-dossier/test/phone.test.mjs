@@ -198,6 +198,33 @@ test('check refuses a fold state without room for a number, names it, and the le
   for (const { label } of links) assert(svg.includes(label), label)
 })
 
+test('links without a drawn number keep a plain legend line and the other numbers stay consecutive', () => {
+  const types = ['association', 'serving', 'flow', 'triggering', 'assignment', 'realization', 'access', 'influence', 'composition', 'aggregation', 'specialization']
+  const links = exchanges(['a', 'b'], types)
+  const card = id => ({ id, title: id.toUpperCase(), type: 'application-component', parent: 'z' })
+  const visual = view([{ id: 'z', title: 'Zone', type: 'grouping', container: true }, card('a'), card('b')], links,
+    { notation: 'archimate', collapsed: ['z'] })
+  const { states, frames } = statesOf(visual)
+  const { svg, problems } = frames[states.findIndex(({ open }) => open.length)]
+  const unseated = problems.filter(problem => problem.startsWith('label-unseated: '))
+    .map(problem => problem.slice('label-unseated: '.length).split(' ')[0])
+  assert(unseated.length, 'this crowded frame must lose some numbers')
+  const drawn = new Map([...svg.matchAll(/<g data-label="([^"]+)" data-label-number[^>]*><title>[^<]*<\/title><rect[^>]*\/><text[^>]*>(\d+)<\/text>/g)]
+    .map(([, id, number]) => [id, Number(number)]))
+  assert.deepEqual([...drawn.values()].sort((one, two) => one - two), Array.from({ length: drawn.size }, (_, index) => index + 1))
+  const legend = [...svg.matchAll(/<g data-legend-for="([^"]+)"[^>]*>([\s\S]*?)<\/g>/g)].map(([, id, html]) => ({
+    id, html, text: [...html.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(([, line]) => line).join(' ')
+  }))
+  for (const { id, html, text } of legend) {
+    if (drawn.has(id)) assert(text.startsWith(drawn.get(id) + ' '), id)
+    else {
+      assert(!html.includes('<rect'), id)
+      assert.match(text, /^(?:A → B: exchange a b|B → A: exchange b a) .*\(not drawn\)$/, id)
+    }
+  }
+  assert.deepEqual(legend.filter(({ id }) => !drawn.has(id)).map(({ id }) => id).sort(), [...unseated].sort())
+})
+
 test('check reports a link whose end the phone drawing does not show', async () => {
   const { refusals } = await check(nested(({ scene }) => {
     const extension = scene.extensions.find(({ namespace }) => namespace === 'sentropic:diagram-presentation')

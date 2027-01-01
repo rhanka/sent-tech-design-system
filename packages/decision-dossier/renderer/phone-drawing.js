@@ -296,17 +296,20 @@ function compose(drawing, prefix, locale, { collapsed, selected, option = false 
     else numbered.push({ link, text })
     if (box) placed.push(box)
   }
-  numbered.forEach((item, index) => {
-    const size = index > 8 ? 21 : 17
+  let number = 0
+  numbered.forEach(item => {
+    const size = number > 8 ? 21 : 17
     const box = seat(item.link, size, 17, true) ?? seat(item.link, size, 17, false) ?? seat(item.link, size - 2, 16, false, true)
     if (!box) {
-      // The legend still lists the link. Its number never covers a card.
+      // The legend still lists the link, plainly: no number was drawn for it.
       lost++
       problems.push(`label-unseated: ${item.link.id} has no free spot for its number`)
       return
     }
+    number++
+    item.number = number
     placed.push(box)
-    labels.push({ link: item.link, box, lines: [String(index + 1)], number: true })
+    labels.push({ link: item.link, box, lines: [String(number)], number: true })
   })
 
   for (const link of undrawn) {
@@ -361,8 +364,12 @@ function compose(drawing, prefix, locale, { collapsed, selected, option = false 
     height += lines.length * lineHeight.legend + 5
   }
   if (numbered.length || model.legend.length) height += 4
-  numbered.forEach(({ link, text, undrawn }, index) => row(pill({ width: 21, height: 17 }, [String(index + 1)]),
-    `${text && text + (fr ? " : " : ": ")}${byId.get(link.from).title} → ${byId.get(link.to).title}${undrawn ? fr ? " (non tracé)" : " (not drawn)" : ""}`, link.id))
+  numbered.forEach(({ link, text, number }) => {
+    const from = byId.get(link.from).title, to = byId.get(link.to).title
+    if (number) row(pill({ width: 21, height: 17 }, [String(number)]),
+      `${text && text + (fr ? " : " : ": ")}${from} → ${to}`, link.id)
+    else row("", `${from} → ${to}${text ? (fr ? " : " : ": ") + text : ""}${fr ? " (non tracé)" : " (not drawn)"}`, link.id)
+  })
   for (const { text, swatch } of model.legend) row(`<rect width="21" height="16" fill="${escape(swatch?.fill ?? "none")}" stroke="${escape(swatch?.stroke ?? LINK_STROKE)}"/>`, text)
   height = Math.ceil(height + 2)
 
