@@ -1,18 +1,22 @@
 import { flushSync, mount } from "svelte"
 import { dossierLabels } from "@sentropic/diagram-canvas/decision-dossier"
 import NativeDiagram from "../../components-svelte/src/lib/DecisionDossierDiagram.svelte"
-import { drawingFrame, drawingVariant, foldsToExpand } from "./drawing.js"
+import { drawingVariant } from "./drawing.js"
+import { foldsToExpand, toggled } from "./fold-states.js"
+import { foldStates, foldWorker } from "./folds.js"
 import { fitLabelFrames } from "./label-frames.js"
 
 const shortcuts = new Map([["+", "in"], ["=", "in"], ["-", "out"], ["0", "fit"], ["1", "actual"]])
 const activation = new Set(["Enter", " "])
 
-export function attachDrawings(root, dossier, locale) {
+/** `packed` holds the fold states stored by the build; `script` is the text of this page script. */
+export function attachDrawings(root, dossier, locale, { packed = {}, script } = {}) {
   const visuals = new Map()
   const blocks = [dossier.context, ...dossier.questions.flatMap(question => [question, ...question.options]), ...dossier.annexes ?? []]
   for (const block of blocks) for (const visual of block.visuals ?? []) visuals.set(visual.id, visual)
   const fr = locale === "fr"
   const percentage = new Intl.NumberFormat(locale, { style: "percent" })
+  const run = foldWorker(script)
 
   for (const figure of root.querySelectorAll("[data-dossier-drawing]")) {
     const visual = visuals.get(figure.dataset.dossierDrawing)
@@ -21,6 +25,13 @@ export function attachDrawings(root, dossier, locale) {
     const stage = figure.querySelector(".st-diagramView-stage")
     const svg = () => stage.firstElementChild
     const readout = figure.querySelector("[data-drawing-zoom]")
+    const containers = JSON.parse(figure.dataset.containers)
+    const folds = containers.length ? foldStates({
+      drawing, prefix, locale, containers, packed: packed[prefix], run,
+      spacing: figure.dataset.spacing && JSON.parse(figure.dataset.spacing),
+    }) : undefined
+    // The fold state the reader asked for last, when it is not on screen yet.
+    let wanted
     let selected
     let zoom
     const pointers = new Map()
@@ -57,43 +68,52 @@ export function attachDrawings(root, dossier, locale) {
       syncZoom()
     }
 
+    const foldState = () => wanted ?? JSON.parse(figure.dataset.collapsed)
+
     function replaceDrawing(collapsed, focusId) {
-      const error = figure.querySelector("[data-drawing-error]")
-      let frame
-      try {
-        frame = drawingFrame(drawing, prefix, locale, {
-          collapsed, selected, spacing: figure.dataset.spacing && JSON.parse(figure.dataset.spacing),
-        })
-      } catch {
-        // Keep the last readable drawing if this fold arrangement is refused.
-      }
-      if (!frame || frame.problems.length) {
-        error.hidden = false
-        return
-      }
-      error.hidden = true
-      stage.innerHTML = frame.svg
-      figure.dataset.containers = JSON.stringify(frame.containers)
-      figure.dataset.collapsed = JSON.stringify(frame.collapsed)
+      wanted = collapsed
+      const ready = folds.get(collapsed)
+      if (ready !== undefined) return showState(collapsed, ready, focusId)
+      stage.setAttribute("aria-busy", "true")
+      folds.load(collapsed).then(markup => {
+        // A later click replaces this one.
+        if (wanted === collapsed) showState(collapsed, markup, focusId)
+      })
+    }
+
+    function showState(collapsed, markup, focusId) {
+      wanted = undefined
+      stage.removeAttribute("aria-busy")
+      // Keep the last readable drawing if this fold arrangement is refused.
+      figure.querySelector("[data-drawing-error]").hidden = !!markup
+      if (!markup) return
+      stage.innerHTML = markup
+      figure.dataset.collapsed = JSON.stringify(collapsed)
+      if (selected) markSelected(true)
       const fold = figure.querySelector("[data-drawing-action=fold]")
-      const control = frame.controls.find(control => control.action === "fold")
-      if (fold && control) {
-        fold.setAttribute("aria-label", control.label)
-        fold.toggleAttribute("data-expand", foldsToExpand(drawing, frame.containers, frame.collapsed))
-        fold.closest(".st-tooltip").querySelector('[role="tooltip"]').textContent = control.label
+      if (fold) {
+        const expand = foldsToExpand(drawing, containers, collapsed)
+        const label = expand ? (fr ? "Tout déplier" : "Expand all") : (fr ? "Tout replier" : "Collapse all")
+        fold.setAttribute("aria-label", label)
+        fold.toggleAttribute("data-expand", expand)
+        fold.closest(".st-tooltip").querySelector('[role="tooltip"]').textContent = label
       }
       syncZoom()
+      folds.ahead(collapsed)
       if (focusId) {
         const id = CSS.escape(focusId)
         stage.querySelector(`[data-card="${id}"] [data-toggle], [data-scene-occurrence="${id}"] [data-toggle]`)?.focus({ preventScroll: true })
       }
     }
 
+    function markSelected(current) {
+      svg().querySelector(`[data-card="${CSS.escape(selected)}"]`)?.setAttribute("aria-current", String(current))
+    }
+
     function choose(id) {
-      const previous = selected && svg().querySelector(`[data-card="${CSS.escape(selected)}"]`)
-      previous?.removeAttribute("aria-current")
+      if (selected) markSelected(false)
       selected = id
-      svg().querySelector(`[data-card="${CSS.escape(id)}"]`)?.setAttribute("aria-current", "true")
+      markSelected(true)
       const neighbours = figure.querySelector("[data-drawing-neighbours]")
       if (!neighbours) return
       const cards = new Map(drawing.scene.cards.map(card => [card.id, card]))
@@ -151,9 +171,7 @@ export function attachDrawings(root, dossier, locale) {
         return
       }
       if (action !== "fold") return setZoom(action, action === "out" ? 1 / 1.25 : 1.25)
-      const containers = JSON.parse(figure.dataset.containers)
-      const collapsed = JSON.parse(figure.dataset.collapsed)
-      replaceDrawing(foldsToExpand(drawing, containers, collapsed) ? [] : containers)
+      replaceDrawing(foldsToExpand(drawing, containers, foldState()) ? [] : containers)
     }
 
     function activate(event) {
@@ -163,9 +181,7 @@ export function attachDrawings(root, dossier, locale) {
       if (toggle && card) {
         event.preventDefault()
         const id = card.dataset.card ?? card.dataset.sceneOccurrence
-        const next = new Set(JSON.parse(figure.dataset.collapsed))
-        if (!next.delete(id)) next.add(id)
-        replaceDrawing([...next], id)
+        replaceDrawing(toggled(foldState(), id), id)
       } else if (card?.dataset.card) {
         event.preventDefault()
         choose(card.dataset.card)
@@ -174,6 +190,14 @@ export function attachDrawings(root, dossier, locale) {
 
     const resize = new ResizeObserver(syncZoom)
     resize.observe(stage)
+    if (folds) {
+      const near = new IntersectionObserver(entries => {
+        if (!entries.some(entry => entry.isIntersecting)) return
+        near.disconnect()
+        folds.warm(foldState())
+      })
+      near.observe(stage)
+    }
     figure.addEventListener("fullscreenchange", syncFullscreen)
     figure.addEventListener("click", event => {
       const action = event.target.closest("[data-drawing-action]")?.dataset.drawingAction

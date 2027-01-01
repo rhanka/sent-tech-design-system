@@ -55,7 +55,7 @@
     "check": "node scripts/renderer.mjs --check",
     "test": "node --test --test-concurrency=1 test/*.test.mjs",
     "test:browser": "node test/browser.mjs && node test/host.browser.mjs && npm run test:static",
-    "test:static": "node --test --test-concurrency=1 test/static-review.browser.mjs test/drawing-layout.browser.mjs && node test/static.browser.mjs",
+    "test:static": "node --test --test-concurrency=1 test/static-review.browser.mjs test/drawing-layout.browser.mjs test/fold-time.browser.mjs && node test/static.browser.mjs",
     "demo": "node scripts/demo.mjs"
   },
   "devDependencies": {

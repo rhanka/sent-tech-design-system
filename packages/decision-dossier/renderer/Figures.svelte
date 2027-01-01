@@ -3,7 +3,8 @@
   import Icon from "@sentropic/design-system-svelte/Icon.svelte"
   import IconButton from "@sentropic/design-system-svelte/IconButton.svelte"
   import Tooltip from "@sentropic/design-system-svelte/Tooltip.svelte"
-  import { foldsToExpand, profileTable, thinLinks } from "./drawing.js"
+  import { profileTable, thinLinks } from "./drawing.js"
+  import { foldsToExpand } from "./fold-states.js"
 
   let { visual, locale, variants } = $props()
   const fr = $derived(locale === "fr")
