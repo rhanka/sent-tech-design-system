@@ -852,11 +852,17 @@ const CARD_ADVANCES_BODY: Readonly<Record<string, number>> = {
 export const CARD_FALLBACK_WIDTH_FACTOR = 1.12;
 export const DEFAULT_CARD_MEASURER_VERSION = "inter-fallback-1.12-v2";
 
+/** The pinned measurer depends on its arguments only, and a fold asks for the same texts again. */
+const defaultMeasures = new Map<string, CardMeasuredText>();
+
 export function defaultCardMeasure(
   text: string,
   role: "kicker" | "title" | "body" | "footer",
   availableWidth: number,
 ): CardMeasuredText {
+  const key = `${role}|${availableWidth}|${text}`;
+  const known = defaultMeasures.get(key);
+  if (known !== undefined) return known;
   const size =
     role === "kicker"
       ? CARD_GEOMETRY.kicker.size
@@ -876,7 +882,10 @@ export function defaultCardMeasure(
     }
     return sum + 2;
   };
-  return createCardMeasure(measureString, DEFAULT_CARD_MEASURER_VERSION, true)(text, role, availableWidth, Number.MAX_SAFE_INTEGER);
+  const measured = createCardMeasure(measureString, DEFAULT_CARD_MEASURER_VERSION, true)(text, role, availableWidth, Number.MAX_SAFE_INTEGER);
+  if (defaultMeasures.size >= 5_000) defaultMeasures.clear();
+  defaultMeasures.set(key, measured);
+  return measured;
 }
 
 /**

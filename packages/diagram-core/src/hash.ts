@@ -13,9 +13,13 @@
  * stored hash stays readable when a stronger one is added next to it.
  */
 
-const OFFSET_BASIS = 0xcbf2_9ce4_8422_2325n;
-const PRIME = 0x0000_0100_0000_01b3n;
-const MASK = 0xffff_ffff_ffff_ffffn;
+// The 64-bit state as two 32-bit halves: every product below stays an exact
+// integer, and a profile hashes in a fraction of the time BigInt takes.
+const OFFSET_HIGH = 0xcbf2_9ce4;
+const OFFSET_LOW = 0x8422_2325;
+/** The FNV prime is `2^40 + PRIME_LOW`. */
+const PRIME_LOW = 0x1b3;
+const WORD = 0x1_0000_0000;
 
 /** UTF-8 bytes of a string, without TextEncoder (which is not in `lib: ES2022`). */
 function utf8Bytes(text: string): readonly number[] {
@@ -50,13 +54,20 @@ function utf8Bytes(text: string): readonly number[] {
 
 export const HASH_ALGORITHM = "fnv1a64" as const;
 
+const hex = (word: number): string => word.toString(16).padStart(8, "0");
+
 /** `fnv1a64:<hex>`; the prefix is part of the value, so the algorithm is never guessed. */
 export function hashContent(content: string): string {
-  let hash = OFFSET_BASIS;
+  let high = OFFSET_HIGH;
+  let low = OFFSET_LOW;
   for (const byte of utf8Bytes(content)) {
-    hash = ((hash ^ BigInt(byte)) * PRIME) & MASK;
+    low = (low ^ byte) >>> 0;
+    const product = low * PRIME_LOW;
+    // `low * 2^40` lands in the high half as `low * 2^8`.
+    high = (high * PRIME_LOW + Math.floor(product / WORD) + low * 0x100) % WORD;
+    low = product % WORD;
   }
-  return `${HASH_ALGORITHM}:${hash.toString(16).padStart(16, "0")}`;
+  return `${HASH_ALGORITHM}:${hex(high)}${hex(low)}`;
 }
 
 export const isHashOf = (content: string, hash: string): boolean => hashContent(content) === hash;

@@ -25,10 +25,13 @@ interface FramedLabelInput {
   readonly scale: number;
 }
 
-const gapBetween = (a: Rect, b: Rect): number => Math.hypot(
-  Math.max(0, a.x - b.x - b.width, b.x - a.x - a.width),
-  Math.max(0, a.y - b.y - b.height, b.y - a.y - a.height),
-);
+/** Distance missing between two boxes to reach `wanted`. */
+const missingGap = (a: Rect, b: Rect, wanted: number): number => {
+  const across = Math.max(0, a.x - b.x - b.width, b.x - a.x - a.width);
+  if (across >= wanted) return 0;
+  const down = Math.max(0, a.y - b.y - b.height, b.y - a.y - a.height);
+  return down >= wanted ? 0 : Math.max(0, wanted - Math.sqrt(across * across + down * down));
+};
 const covers = (a: Rect, b: Rect): boolean =>
   intervalOverlap(a.x, a.x + a.width, b.x, b.x + b.width) > 0.01
   && intervalOverlap(a.y, a.y + a.height, b.y, b.y + b.height) > 0.01;
@@ -74,6 +77,17 @@ export function seatFramedLabels({ labels, texts, links, cards, blockers, zones,
         const span = horizontal ? width : height;
         // A little of the link stays visible on both sides of its label.
         const short = Math.max(0, span + 24 - length);
+        // Only what the label can meet along this run counts.
+        const run = rectFromPoints([start, end])!;
+        const reach = {
+          x: run.x - width - FRAMED_LABEL_CLEARANCE, y: run.y - height - FRAMED_LABEL_CLEARANCE,
+          width: run.width + 2 * (width + FRAMED_LABEL_CLEARANCE), height: run.height + 2 * (height + FRAMED_LABEL_CLEARANCE),
+        };
+        const near = (box: Rect): boolean => missingGap(reach, box, 1) > 0;
+        const nearCards = cards.filter(near);
+        const nearBlockers = blockers.filter(near);
+        const nearOthers = others.filter(near);
+        const nearLinks = foreign.filter(({ box }) => near(box));
         const steps = Math.max(1, Math.ceil(length / 8));
         for (let step = 0; step <= steps * 2; step += 1) {
           // Start from the middle, so that equal seats stay centred.
@@ -87,13 +101,14 @@ export function seatFramedLabels({ labels, texts, links, cards, blockers, zones,
             const box = { x, y, width, height };
             let cost = Math.abs(offset) * 20 + Math.abs(aside) * 2 + short * 60 + (lines.length - 1) * 4_000;
             if (cost >= bestCost) continue;
-            for (const card of cards) cost += covers(box, card) ? 1e6 : Math.max(0, FRAMED_LABEL_CLEARANCE - gapBetween(box, card)) * 100;
-            for (const blocker of blockers) if (covers(box, blocker)) cost += 1e5;
+            for (const card of nearCards) cost += covers(box, card) ? 1e6 : missingGap(box, card, FRAMED_LABEL_CLEARANCE) * 100;
+            if (cost >= bestCost) continue;
+            for (const blocker of nearBlockers) if (covers(box, blocker)) cost += 1e5;
             for (const zone of zones) if (covers(box, zone) && !rectContainsRect(zone, box)) cost += 300;
-            for (const other of others) cost += covers(box, other) ? 5e5 : Math.max(0, 8 - gapBetween(box, other)) * 100;
-            for (const link of foreign) {
-              const gap = gapBetween(box, link.box);
-              cost += gap === 0 ? 3e4 : Math.max(0, FRAMED_LABEL_CLEARANCE - gap) * 100;
+            for (const other of nearOthers) cost += covers(box, other) ? 5e5 : missingGap(box, other, 8) * 100;
+            for (const link of nearLinks) {
+              const missing = missingGap(box, link.box, FRAMED_LABEL_CLEARANCE);
+              cost += missing === FRAMED_LABEL_CLEARANCE ? 3e4 : missing * 100;
             }
             if (cost < bestCost) {
               bestCost = cost;
