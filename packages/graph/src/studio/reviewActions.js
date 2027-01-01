@@ -1,0 +1,110 @@
+// Patch lifecycle for the reconciliation queue (lot 09).
+// New operations go only through the host `patch.run`; the legacy
+// `review.decide` path stays in the controller untouched when patch is absent.
+// A run captures its target rows up front, re-checks authority before every
+// host call, never retries, and reports attempted / successful / failed /
+// unattempted row IDs. Only `apply` successes mutate the local queue copy.
+
+export function createReviewActions(deps) {
+  let pending = null; // { controller, promise }
+  let report = null;
+
+  const patchNow = () => deps.getPatch();
+  const available = () => typeof patchNow()?.run === "function";
+  const enabled = () =>
+    !deps.isDisposed() && !!patchNow()?.authorized && available() && !deps.isStale() && !pending;
+
+  function abort() {
+    pending?.controller.abort();
+  }
+  function reset() {
+    abort();
+    pending = null;
+    report = null;
+  }
+
+  function run(stage, verdict, bulk = false) {
+    if (pending) return pending.promise;
+    const targets = deps.snapshotRows(!!bulk);
+    const ids = targets.map(r => r.rowId);
+    const blocked = () => {
+      report = { attempted: [], successful: [], failed: [], unattempted: [...ids] };
+      deps.publish();
+      return Promise.resolve(report);
+    };
+    const patch = patchNow();
+    if (deps.isDisposed() || !patch?.authorized || typeof patch.run !== "function") return blocked();
+    if (deps.isStale()) return blocked();
+    if (bulk && stage !== "apply") return blocked();
+    if (!targets.length) return blocked();
+    if (!["validate", "dry-run", "apply"].includes(stage) || !["accept", "reject"].includes(verdict)) return blocked();
+    if (targets.some(r => !r.rowId || r.ambiguousGroup != null || !r.leftId || !r.rightId ||
+      !deps.hasSide(r.leftId) || !deps.hasSide(r.rightId))) return blocked();
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    const patchRun = patch.run;
+    const promise = (async () => {
+      const attempted = [], successful = [], failed = [], unattempted = [];
+      let stopped = false;
+      for (const row of targets) {
+        if (stopped) { unattempted.push(row.rowId); continue; }
+        const now = patchNow();
+        if (deps.isDisposed() || signal.aborted || !now?.authorized || now.run !== patchRun || deps.isStale()) {
+          stopped = true; unattempted.push(row.rowId); continue;
+        }
+        attempted.push(row.rowId);
+        // Merge preview plays only for a single accept/apply, before the host call.
+        if (!bulk && stage === "apply" && verdict === "accept") {
+          const player = deps.getPlayer();
+          if (player) {
+            try {
+              await player({ from: row.leftId, into: row.rightId }, signal);
+            } catch {
+              if (signal.aborted || deps.isDisposed()) {
+                attempted.pop(); unattempted.push(row.rowId); stopped = true; continue;
+              }
+              failed.push(row.rowId); continue;
+            }
+            if (signal.aborted || deps.isDisposed()) {
+              attempted.pop(); unattempted.push(row.rowId); stopped = true; continue;
+            }
+          }
+        }
+        let result;
+        try {
+          result = await patchRun({ rowId: row.rowId, stage, verdict }, signal);
+        } catch {
+          if (signal.aborted || deps.isDisposed()) {
+            attempted.pop(); unattempted.push(row.rowId); stopped = true;
+          } else failed.push(row.rowId);
+          continue;
+        }
+        if (result?.stale) {
+          failed.push(row.rowId);
+          deps.setStale(true);
+          stopped = true;
+          continue;
+        }
+        if (result?.valid === true) successful.push(row.rowId);
+        else failed.push(row.rowId);
+      }
+      report = { attempted, successful, failed, unattempted };
+      if (stage === "apply" && successful.length) deps.onApply([...successful]);
+      pending = null;
+      deps.publish();
+      return report;
+    })();
+    pending = { controller, promise };
+    deps.publish();
+    return promise;
+  }
+
+  return {
+    run, abort, reset,
+    get enabled() { return enabled(); },
+    get available() { return available(); },
+    get pending() { return !!pending; },
+    get report() { return report; },
+  };
+}

@@ -6,17 +6,21 @@ import { setEntityState, resetVisibility } from "./visibility.js";
 import { graphProjection } from "./projection.js";
 import { createDownload } from "./download.js";
 import { reviewProjection } from "./review.js";
+import { createReviewActions } from "./reviewActions.js";
 import { isSyntheticNode, syntheticGroupKey, levelStateFor, allCommunitiesGrouped } from "./facets.js";
 
 /** @param {import('./types').StudioProps} props */
 export function createStudio(props) {
   const { dataset } = props;
   let graph, index, project, review, types, tree, communities, stale;
+  let currentDataset = dataset, localQueue = null, mergePlayer = null;
   const listeners = new Set();
   const initial = { question: "", reviewQuery: "", checked: [], active: null, source: null };
   let state = normalizeViewerState({ ...initial, ...props.state });
   let answer, request, timer, metrics, disposed = false;
   function loadDataset(ds) {
+    currentDataset = ds;
+    localQueue = null;
     graph = ds.graph ?? ds.scene ?? { nodes: [] };
     index = g.indexNodes(graph);
     project = graphProjection(ds, graph);
@@ -28,6 +32,34 @@ export function createStudio(props) {
   }
   loadDataset(dataset);
   const download = createDownload(props.download, publish);
+  const patchActions = createReviewActions({
+    getPatch: () => props.patch,
+    isDisposed: () => disposed,
+    isStale: () => stale || !!(localQueue ?? currentDataset?.queue)?.stale,
+    setStale: value => { stale = value; },
+    hasSide: id => index.has(id),
+    getPlayer: () => mergePlayer,
+    publish,
+    snapshotRows: bulk => {
+      const comparison = model?.comparison;
+      if (!comparison) return [];
+      if (bulk) return comparison.entities.filter(r => state.checked.includes(r.rowId));
+      return comparison.active ? [comparison.active] : [];
+    },
+    onApply: successfulIds => {
+      const queue = localQueue ?? currentDataset?.queue;
+      if (!queue) return;
+      const done = new Set(successfulIds);
+      const items = queue.items.filter(r => !done.has(r.rowId));
+      localQueue = { ...queue, items, total: Math.max(0, (queue.total ?? queue.items.length) - successfulIds.length) };
+      review = reviewProjection({ ...currentDataset, queue: localQueue }, graph, index);
+      // Resolved active (projection may pick first row while state.active is null).
+      let active = state.active ?? model?.comparison?.active?.rowId ?? null;
+      if (active && !items.some(r => r.rowId === active)) active = items[0]?.rowId ?? null;
+      else if (!active && done.size) active = items[0]?.rowId ?? null;
+      state = { ...state, checked: state.checked.filter(id => !done.has(id)), active };
+    },
+  });
   let model;
   let reviewHost = props.review;
   let decisionRequest, decisionError;
@@ -64,7 +96,10 @@ export function createStudio(props) {
     const decision = { stale, pending: !!decisionRequest, error: decisionError,
       submit: canDecide() && comparison?.active && comparison.active.ambiguousGroup == null
         ? verdict => decide(comparison.active, verdict) : null };
-    model = { downloadControls: download.controls, decision, state, graphView, comparison, answer, playing: !!timer, tree, types, communities, index,
+    const patchActionsModel = { enabled: patchActions.enabled, available: patchActions.available,
+      pending: patchActions.pending, report: patchActions.report, run: patchActions.run };
+    model = { downloadControls: download.controls, decision, patchActions: patchActionsModel,
+      queue: localQueue ?? currentDataset?.queue, state, graphView, comparison, answer, playing: !!timer, tree, types, communities, index,
       graph, dataset, dispatch, onInspectFinding: props.onInspectFinding,
       details: props.details, indexSize: props.indexSize, queueStatus: props.queueStatus,
       canOpen: !!props.renderSource, labels: props.labels, locale: props.locale };
@@ -197,11 +232,13 @@ export function createStudio(props) {
     dispatch,
     get model() { return model; },
     subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    setMergePlayer(player) { mergePlayer = typeof player === "function" ? player : null; },
     update(next) {
       if (next.review?.authorized !== reviewHost?.authorized || typeof next.review?.decide !== "function") {
         decisionRequest?.abort();
         decisionRequest = decisionError = undefined;
       }
+      if (!next.patch?.authorized || typeof next.patch?.run !== "function") patchActions.abort();
       const previousState = props.state;
       const previousDataset = props.dataset;
       download.update(next.download);
@@ -212,6 +249,7 @@ export function createStudio(props) {
       // canvas camera lives outside the controller, so both are kept.
       if (next.dataset && next.dataset !== previousDataset) {
         stop();
+        patchActions.reset();
         answer = undefined;
         loadDataset(next.dataset);
       }
@@ -223,6 +261,7 @@ export function createStudio(props) {
       disposed = true;
       stop();
       request?.abort();
+      patchActions.abort();
       decisionRequest?.abort();
       download.update(undefined);
       listeners.clear();
