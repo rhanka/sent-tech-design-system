@@ -25,13 +25,24 @@ interface FramedLabelInput {
   readonly scale: number;
 }
 
-const gapBetween = (a: Rect, b: Rect): number => Math.hypot(
-  Math.max(0, a.x - b.x - b.width, b.x - a.x - a.width),
-  Math.max(0, a.y - b.y - b.height, b.y - a.y - a.height),
-);
+/** Free space between two boxes, or `limit` when they are at least that far apart. */
+const gapWithin = (a: Rect, b: Rect, limit: number): number => {
+  const x = Math.max(0, a.x - b.x - b.width, b.x - a.x - a.width);
+  if (x >= limit) return limit;
+  const y = Math.max(0, a.y - b.y - b.height, b.y - a.y - a.height);
+  return y >= limit ? limit : Math.min(limit, Math.hypot(x, y));
+};
 const covers = (a: Rect, b: Rect): boolean =>
   intervalOverlap(a.x, a.x + a.width, b.x, b.x + b.width) > 0.01
   && intervalOverlap(a.y, a.y + a.height, b.y, b.y + b.height) > 0.01;
+
+/** Boxes within reach of a frame that slides along `run`, up to `x` and `y` away from it. */
+const nearby = (run: Rect, x: number, y: number) => (box: Rect): boolean => {
+  const reachX = x + FRAMED_LABEL_CLEARANCE;
+  const reachY = y + FRAMED_LABEL_CLEARANCE;
+  return box.x <= run.x + run.width + reachX && box.x + box.width >= run.x - reachX
+    && box.y <= run.y + run.height + reachY && box.y + box.height >= run.y - reachY;
+};
 
 /** Shifts across a link, closest first. The link still runs through the frame, well inside its edges. */
 const beside = (size: number): number[] => {
@@ -54,12 +65,21 @@ export function seatFramedLabels({ labels, texts, links, cards, blockers, zones,
   const widthOf = (text: string): number =>
     measure({ text, role: "edge-label", folded: false, availableWidth: Infinity, allocatedLines: 1 }).width;
 
+  /** The last seat of each label, with the other labels it took into account. */
+  const settled = new Map<string, { readonly around: string; readonly seat: SceneLabelModel }>();
+
   const seat = (label: SceneLabelModel, text: string): SceneLabelModel => {
     const foreign = segments.filter(({ occurrence }) => occurrence !== label.occurrence);
     const others = labels.filter(({ occurrence }) => occurrence !== label.occurrence)
       .map(({ occurrence }) => placed.get(occurrence)!.box);
     const wraps = edgeLabelWraps(text, [Infinity, 196, 160, 132, 108, 84], 2, measure, true)
       .filter(({ lines }, i, all) => i === 0 || (lines.length === 2 && all[i - 1]!.width !== all[i]!.width));
+    const widest = (Math.max(...wraps.map(({ width }) => width)) + 12) * scale;
+    const tallest = (22 * Math.max(...wraps.map(({ lines }) => lines.length)) + 6) * scale;
+    const around = JSON.stringify(others.filter((other) => segments.some((link) =>
+      link.occurrence === label.occurrence && nearby(link.box, widest, tallest)(other))));
+    const last = settled.get(label.occurrence);
+    if (last?.around === around) return last.seat;
     let best = label;
     let bestCost = Infinity;
     for (const { lines, width: textWidth } of wraps) {
@@ -74,7 +94,15 @@ export function seatFramedLabels({ labels, texts, links, cards, blockers, zones,
         const span = horizontal ? width : height;
         // A little of the link stays visible on both sides of its label.
         const short = Math.max(0, span + 24 - length);
+        if (short * 60 + (lines.length - 1) * 4_000 >= bestCost) continue;
         const steps = Math.max(1, Math.ceil(length / 8));
+        // Only what is near this run can weigh on a seat of this frame.
+        const near = nearby(rectFromPoints([start, end])!, horizontal ? width / 2 : width, horizontal ? height : height / 2);
+        const nearCards = cards.filter(near);
+        const nearBlockers = blockers.filter(near);
+        const nearZones = zones.filter(near);
+        const nearLabels = others.filter(near);
+        const nearLinks = foreign.filter((link) => near(link.box));
         for (let step = 0; step <= steps * 2; step += 1) {
           // Start from the middle, so that equal seats stay centred.
           const side = step % 2 === 0 ? 1 : -1;
@@ -87,13 +115,16 @@ export function seatFramedLabels({ labels, texts, links, cards, blockers, zones,
             const box = { x, y, width, height };
             let cost = Math.abs(offset) * 20 + Math.abs(aside) * 2 + short * 60 + (lines.length - 1) * 4_000;
             if (cost >= bestCost) continue;
-            for (const card of cards) cost += covers(box, card) ? 1e6 : Math.max(0, FRAMED_LABEL_CLEARANCE - gapBetween(box, card)) * 100;
-            for (const blocker of blockers) if (covers(box, blocker)) cost += 1e5;
-            for (const zone of zones) if (covers(box, zone) && !rectContainsRect(zone, box)) cost += 300;
-            for (const other of others) cost += covers(box, other) ? 5e5 : Math.max(0, 8 - gapBetween(box, other)) * 100;
-            for (const link of foreign) {
-              const gap = gapBetween(box, link.box);
-              cost += gap === 0 ? 3e4 : Math.max(0, FRAMED_LABEL_CLEARANCE - gap) * 100;
+            for (const card of nearCards) cost += covers(box, card) ? 1e6 : (FRAMED_LABEL_CLEARANCE - gapWithin(box, card, FRAMED_LABEL_CLEARANCE)) * 100;
+            // Every weight adds up: a seat already worse than the best one stays worse.
+            if (cost >= bestCost) continue;
+            for (const blocker of nearBlockers) if (covers(box, blocker)) cost += 1e5;
+            for (const zone of nearZones) if (covers(box, zone) && !rectContainsRect(zone, box)) cost += 300;
+            for (const other of nearLabels) cost += covers(box, other) ? 5e5 : (8 - gapWithin(box, other, 8)) * 100;
+            if (cost >= bestCost) continue;
+            for (const link of nearLinks) {
+              const gap = gapWithin(box, link.box, FRAMED_LABEL_CLEARANCE);
+              cost += gap === 0 ? 3e4 : (FRAMED_LABEL_CLEARANCE - gap) * 100;
             }
             if (cost < bestCost) {
               bestCost = cost;
@@ -104,6 +135,7 @@ export function seatFramedLabels({ labels, texts, links, cards, blockers, zones,
         }
       }
     }
+    settled.set(label.occurrence, { around, seat: best });
     return best;
   };
 

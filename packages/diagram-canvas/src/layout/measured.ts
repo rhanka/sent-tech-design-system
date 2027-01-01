@@ -956,11 +956,11 @@ function layoutMeasuredPass(
     }
     return box;
   };
-  let semanticGraph = planCtx?.shared?.graph;
+  let semanticGraph = planCtx?.shared?.graph ?? options.reuse?.graph;
   if (semanticGraph === undefined) {
     const validationOptions =
       options.bindings === undefined ? { registry: options.registry } : { registry: options.registry, bindings: options.bindings };
-    const diagnostics = [...validateDocument(document, validationOptions), ...validateFlows(document)];
+    const diagnostics = options.reuse?.validated ? [] : [...validateDocument(document, validationOptions), ...validateFlows(document)];
     if (hasErrors(diagnostics)) {
       return refusedLayout(
         [{ code: "document-invalid", path: "document", message: "diagram-core refuses this document" }],
@@ -971,6 +971,7 @@ function layoutMeasuredPass(
     if ("refusals" in read) return refusedLayout(read.refusals);
     semanticGraph = read.graph;
     if (planCtx?.shared !== undefined) planCtx.shared.graph = semanticGraph;
+    if (options.reuse !== undefined) options.reuse.graph = semanticGraph;
   }
   const arch = options.architectureLinks === true;
   const r7Pres = isR7ConnectorPresentation(presentation, sourceView, document);
@@ -1498,7 +1499,9 @@ function layoutMeasuredPass(
       return !mixed || fit === undefined ? [] : fit === "v2" ? ["v2", "v2-compact"] : ["v1", "v1-compact", "v1-dense"];
     };
     const fits: readonly CardFit[] = options.equalCards === undefined ? sameBoxFits() : members.some(({ id }) => occurrenceAnatomy(id) !== "v2") ? ["v1", "v1-compact", "v1-dense"] : ["v2", "v1", "v1-compact", "v1-dense"];
-    const fit = fits.find((candidate) => misfits(candidate).length === 0);
+    const known = options.equalCards === "drawing" ? options.reuse?.cardFit : undefined;
+    const fit = known ?? fits.find((candidate) => misfits(candidate).length === 0);
+    if (fit !== undefined && options.reuse !== undefined && options.equalCards === "drawing") options.reuse.cardFit = fit;
     if (fit === undefined && options.equalCards !== undefined) {
       return refusedLayout(misfits(fits.at(-1)!).map(({ id, entry }) => ({
         code: "card-text-overflow", path: `presentation.entities.${id}`, refs: [id],

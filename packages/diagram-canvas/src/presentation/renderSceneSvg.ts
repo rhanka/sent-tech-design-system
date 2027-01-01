@@ -30,7 +30,7 @@ import {
   type SceneNodeModel,
 } from './diagramSceneModel.js';
 import { PHONE_MAX_WIDTH } from '../layout/types.js';
-import { cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, sceneCardMeasure, type CardLineMeasure, type CardLayout, type ZoneLayout } from './diagramCardModel.js';
+import { cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, rememberedCardMeasure, sceneCardMeasure, type CardLineMeasure, type CardLayout, type ZoneLayout } from './diagramCardModel.js';
 import { renderCardSvg, toggleStyle } from './renderCardSvg.js';
 import { leaderKey, sceneElement, sceneLinks, sceneMarkers, sceneMaxDisplayScale, sceneNotation, type ElementContext, type LinkPlan, type PlanAttributes } from './notation.js';
 import { withArchimateMetrics } from '../layout/archimateGeometry.js';
@@ -69,7 +69,8 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
 } = {}) {
   const archimateMetrics=withArchimateMetrics(rawInput.document,rawInput.metrics);
   const input:SceneLayoutInput=archimateMetrics===undefined?rawInput:{...rawInput,metrics:archimateMetrics};
-  const fallback=sceneCardMeasure(defaultCardMeasure);
+  const fallback=input.reuse?.measure??rememberedCardMeasure(sceneCardMeasure(defaultCardMeasure));
+  if(input.reuse!==undefined)input.reuse.measure=fallback;
   const measureFor=(folded:boolean):CardLineMeasure=>options.measure??(input.measureLines===undefined?fallback:cardMeasureFromLines(input.measureLines,folded));
   const measure=measureFor(false);
   const measuredInput={...input,measureLines:options.measure===undefined?input.measureLines??cardLineMeasurer(measure):cardLineMeasurer(measure)};

@@ -548,6 +548,8 @@ export interface SceneLayoutInput extends ScenePresentationLabels {
   readonly previousOrientation?: SceneOrientations;
   /** Opt-in: one box and one set of type sizes for all cards and folded containers; default off. */
   readonly equalCards?: NonNullable<LayoutOptions["equalCards"]>;
+  /** @internal */
+  readonly reuse?: NonNullable<LayoutOptions["reuse"]>;
   /** Opt-in: link labels on one line in a thin straight frame, clear of cards and other links; default off. */
   readonly framedLabels?: boolean;
   /** Opt-in: pack every automatic level in rows or in columns; default by shape. */
@@ -624,6 +626,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
       compactPortrait: input.compactPortrait,
       foldableCards: input.foldableCards,
       equalCards: input.equalCards,
+      reuse: input.reuse,
       straightLinks: input.straightLinks,
       packOrientation: input.packOrientation,
       foldedText,
