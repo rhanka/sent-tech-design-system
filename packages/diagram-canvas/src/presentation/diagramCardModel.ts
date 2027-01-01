@@ -401,7 +401,7 @@ export interface DiagramCardProps extends LegacyFooterCaption {
   readonly complete?: "description" | "subtitle";
   /** Try compact type before growing a folded box or a component with an origin. */
   readonly preferAtomic?: boolean;
-  /** Use the compact type sizes in the box the normal sizes need, to match the other cards of a family. */
+  /** Folded zones only: use the compact type sizes in the box the normal sizes need, to match the other folded zones. */
   readonly compactType?: boolean;
   /** Width already reserved by scene placement for a complete folded card. */
   readonly foldedWidth?: number;
@@ -1618,10 +1618,6 @@ export function layoutCard(props: DiagramCardProps, measure: CardLineMeasure): C
     && (primary.box.height > CARD_GEOMETRY.height || primary.diagnostics.some(overflow))) {
     const compact = layoutCardAt({ ...props, completeText: true }, measure, "v1", align, true);
     if (compact.box.height === CARD_GEOMETRY.height && !compact.diagnostics.some(overflow)) return compact;
-  }
-  if (props.compactType && !props.complete) {
-    const compact = layoutCardAt({ ...props, completeText: true, height: primary.box.height }, measure, props.anatomy, align, true);
-    if (!compact.diagnostics.some(overflow)) return compact;
   }
   // Spend the available width before growing vertically at the theme size.
   if (props.completeText || props.anatomy !== "v2") {

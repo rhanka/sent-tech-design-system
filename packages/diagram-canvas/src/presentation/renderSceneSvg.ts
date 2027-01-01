@@ -30,9 +30,9 @@ import {
   type SceneNodeModel,
 } from './diagramSceneModel.js';
 import { PHONE_MAX_WIDTH } from '../layout/types.js';
-import { anatomyCardGeometry, cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, sceneCardMeasure, type CardLineMeasure, type CardLayout, type ZoneLayout } from './diagramCardModel.js';
+import { cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, sceneCardMeasure, type CardLineMeasure, type CardLayout, type ZoneLayout } from './diagramCardModel.js';
 import { renderCardSvg, toggleStyle } from './renderCardSvg.js';
-import { leaderKey, sceneElement, sceneLinks, sceneMarkers, sceneMaxDisplayScale, sceneNotation, type ElementContext, type LinkPlan, type PlanAttributes, type SceneElement } from './notation.js';
+import { foldedTypeMatches, leaderKey, sceneElement, sceneLinks, sceneMarkers, sceneMaxDisplayScale, sceneNotation, type ElementContext, type LinkPlan, type PlanAttributes } from './notation.js';
 import { withArchimateMetrics } from '../layout/archimateGeometry.js';
 import { renderZoneSvg } from './renderZoneSvg.js';
 import { getDiagramGlyph } from './registry.js';
@@ -209,31 +209,13 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
     }).join('');
     return styleRows+markRows;
   };
-  const elements:ElementContext={
+  const elementContext:ElementContext={
     document:input.document,measureFor,measure:measureFor(false),phoneInset:result.fit.archimatePhone===true,
     strings:scene.locale === 'fr' ? resolveSceneLabels('fr') : {expand:()=>'Expand',collapse:()=>'Collapse'},foldableCards:input.foldableCards,fixed:supportsAuthoredGeometry&&input.authoredGeometry!==undefined,
     completeText:result.fit.narrowCards===true&&!architecture&&input.compactPortrait!==true,
     containerPadding:input.metrics?.containerPadding,r7Connectors:scene.r7Connectors,resolveGlyph:input.resolveGlyph??getDiagramGlyph,
   };
-  const renderElement=(node:SceneNodeModel,element:Exclude<SceneElement,{role:'label'}>,compactType=false)=>{
-    const measure=measureFor(node.collapsed);
-    const type=compactType?{compactType}:{};
-    const rendered=element.role==='container'?renderZoneSvg({...element.props,...type},{measure,sceneStyles:true}):renderCardSvg({...element.props,...type},measure);
-    if(rendered.kind!=='rendered')throw new Error('Content must never refuse a component');
-    const card='collapsed' in rendered.layout?rendered.layout.card:rendered.layout;
-    const anatomy=card?.anatomyFallback??element.props.anatomy;
-    return {...rendered,
-      family:card&&`${element.role}:${anatomy??'v1'}`,
-      compact:card?.footerLines[0]!==undefined&&card.footerLines[0].size<anatomyCardGeometry(anatomy).footer.size};
-  };
-  // A card whose title wraps switches to compact type on its own. Its family follows,
-  // each card in its own box, so equal cards never paint different text sizes.
-  const compactFamilies=new Set(scene.nodes.flatMap(node=>{
-    const element=sceneElement(node,()=>node.rect,elements);
-    if(element.role==='label'||element.props.drawing!==undefined)return [];
-    const {family,compact}=renderElement(node,element);
-    return compact&&family!==undefined?[family]:[];
-  }));
+  const elements=input.matchFoldedType===true?{...elementContext,compactZones:foldedTypeMatches(scene.nodes,elementContext)}:elementContext;
   const drawNode=(node:SceneNodeModel)=>{
     const authoredLegendAttr=scene.r7Connectors&&node.presentation?.form==='legend'
       ? ' data-authored-legend=""'+(scene.locale === undefined && input.legendTitle === undefined ? '' : legendLang)
@@ -248,12 +230,9 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
       return authoredLegendAttr?`<text data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} x="${node.rect.x}" y="${node.rect.y+24}">${escape(node.text)}</text>`:`<text x="${node.rect.x}" y="${node.rect.y+24}">${escape(node.text)}</text>`;
     }
     if(element.props.drawing!==undefined)return placed(element.props.drawing.markup);
-    let rendered=renderElement(node,element);
-    if(rendered.family!==undefined&&!rendered.compact&&compactFamilies.has(rendered.family)){
-      const matched=renderElement(node,element,true);
-      const {width,height}=rendered.layout.box;
-      if(matched.layout.box.width===width&&matched.layout.box.height===height)rendered=matched;
-    }
+    const measure=measureFor(node.collapsed);
+    const rendered=element.role==='container'?renderZoneSvg(element.props,{measure,sceneStyles:true}):renderCardSvg(element.props,measure);
+    if(rendered.kind!=='rendered')throw new Error('Content must never refuse a component');
     options.onComponentLayout?.(node,rendered.layout);
     const cl=node.combinedLegend;
     const combinedSvg=cl===undefined?'':`<g transform="translate(0 ${cl.topOffset-cl.rowGap})"><path d="M${cl.padding} 0.5H${node.rect.width-cl.padding}" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/><g transform="translate(0 ${cl.rowGap})">${drawLegendRowsSvg(cl.entries,cl.entityMarks,{padding:cl.padding,swatchWidth:cl.swatchWidth,swatchHeight:cl.swatchHeight,swatchGap:cl.swatchGap,fontSize:cl.fontSize})}</g></g>`;

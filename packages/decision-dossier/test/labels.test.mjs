@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { hashContent } from "@sentropic/diagram-core";
-import example from "../example/greenhouse.json" with { type: "json" };
-import nativeDiagram from "./fixtures/native-diagram.json" with { type: "json" };
 import { build } from "../index.mjs";
 import { labelFrame } from "../renderer/label-frames.js";
+import { foldedFamily } from "./fixtures/folded-family.mjs";
 
 const bounds = { x: 0, y: 0, width: 1000, height: 400 };
 const box = { x: 400, y: 100, width: 100, height: 28 };
@@ -41,44 +39,40 @@ test("text shrinks only when its frame has no room left, and the frame stays in 
   assert(frame.x >= bounds.x && frame.x + frame.width <= 110);
 });
 
-test("folded cards of one family share their type sizes and keep their boxes", async () => {
-  const page = async titles => {
-    const visual = structuredClone(nativeDiagram);
-    const { scene } = visual;
-    scene.entities = {};
-    scene.relations = {};
-    const entities = {};
-    titles.forEach((title, index) => {
-      const zone = "entity:zone" + index, leaf = "entity:leaf" + index;
-      const entity = (id, type) => ({ id, profile: "generic@2", type, attributes: { name: { kind: "text", value: id } } });
-      scene.entities[zone] = entity(zone, "container");
-      scene.entities[leaf] = entity(leaf, "node");
-      const relation = "relation:holds" + index;
-      scene.relations[relation] = { id: relation, profile: "generic@2", type: "contains", attributes: {},
-        endpoints: [{ role: "parent", target: zone }, { role: "child", target: leaf }] };
-      entities[zone] = { form: "container", text: { kicker: "Store", title, body: "Pots, seeds and hand tools", footer: "2 tools" } };
-      entities[leaf] = { form: "card", text: { title: "Tool" } };
-    });
-    const source = JSON.stringify({ anatomy: "v1", entities });
-    scene.extensions = [{ ...scene.extensions[0], source, contentHash: hashContent(source) }];
-    visual.collapsed = titles.map((_, index) => "occurrence:e.zone" + index);
-    const input = structuredClone(example);
-    input.root.document.context.visuals = [visual];
-    const html = await build(input, { imageBaseDir: fileURLToPath(new URL("../example/", import.meta.url)) });
-    return html.split('data-variant="phone"')[0].split('data-scene-kind="zone"').slice(1).map(card => ({
-      box: card.match(/<rect x="1" y="1" width="[^"]+" height="[^"]+"/)[0],
-      at: card.match(/transform="translate\([^)]+\)"/)[0],
-      sizes: ["kicker", "title", "body", "footer"].map(role =>
-        card.match(new RegExp(`<text[^>]*st-diagramCard-${role}[^>]*>`))[0].match(/font-size[=:]\s*"?([\d.]+)/)[1]),
-    }));
-  };
-  const short = "Shed";
-  const long = "Greenhouse workshop";
-  const same = await page([short, short]);
-  const mixed = await page([short, long]);
-  assert.equal(mixed.length, 2);
-  assert.deepEqual(mixed[0].sizes, mixed[1].sizes);
-  assert.notDeepEqual(mixed[0].sizes, same[0].sizes, "the two-line title triggers the compact type");
-  assert.equal(mixed[0].box, same[0].box);
-  assert.deepEqual(mixed.map(card => card.at), same.map(card => card.at));
-});
+const images = { imageBaseDir: fileURLToPath(new URL("../example/", import.meta.url)) };
+const roles = ["kicker", "title", "body", "footer"];
+const numbers = text => text.match(/-?[\d.]+/g).map(Number);
+
+/** Boxes and type sizes of the folded zones, as painted in one variant of the page. */
+async function foldedZones(input, variant) {
+  const html = await build(input, images);
+  const drawing = html.split(`data-variant="${variant}"`)[1].split("data-drawing-error")[0];
+  return drawing.split('data-scene-kind="zone"').slice(1).map(zone => ({
+    box: numbers(zone.match(/<rect x="1" y="1" (width="[^"]+" height="[^"]+")/)[1]),
+    at: numbers(zone.match(/transform="translate\(([^)]+)\)"/)[1]),
+    sizes: roles.map(role => Number(zone.match(new RegExp(`<text[^>]*st-diagramCard-${role}[^>]*>`))[0].match(/font-size="([\d.]+)/)[1])),
+    words: [...zone.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(([, text]) => text).join(" "),
+  }));
+}
+
+const same = ["Shed", "Barn", "Shed", "Barn"];
+const mixed = ["Shed", "Greenhouse workshop", "Barn", "Greenhouse storeroom"];
+
+for (const variant of ["wide", "phone"]) {
+  test(`folded zones share their type sizes and keep their boxes, two across, in the ${variant} drawing`, async () => {
+    const plain = await foldedZones(foldedFamily(same), variant);
+    const family = await foldedZones(foldedFamily(mixed), variant);
+    assert.equal(family.length, 4);
+    for (const zone of plain) assert.deepEqual(zone.sizes, [22, 32, 24, 24], "titles on one line keep the normal type");
+    for (const [index, zone] of family.entries()) {
+      assert.deepEqual(zone.sizes, [18, 24, 20, 18], "a title on two lines brings the family to the compact type");
+      assert.deepEqual(zone.box, [458, 198]);
+      assert.deepEqual(zone.at, plain[index].at);
+      assert.equal(zone.words, `Store ${mixed[index]} Pots, seeds and hand tools 2 tools`);
+    }
+    const columns = [...new Set(family.map(zone => zone.at[0]))];
+    const rows = [...new Set(family.map(zone => zone.at[1]))];
+    assert.deepEqual([columns.length, rows.length], [2, 2]);
+    assert(columns[1] - columns[0] >= 460 && rows[1] - rows[0] >= 200, "the cards do not touch");
+  });
+}

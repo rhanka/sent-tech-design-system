@@ -6,6 +6,7 @@
   import { getProfilePainter } from "@sentropic/diagram-canvas/profile-painters";
   import {
     drawElement,
+    foldedTypeMatches,
     sceneElement,
     sceneNotation,
     sceneMaxDisplayScale,
@@ -241,6 +242,11 @@
     measureLines?: LineMeasurer;
     /** Controlled fold state: collapsed occurrence ids. */
     collapsed?: readonly SceneOccurrenceRef[];
+    /**
+     * Opt-in: folded zones of one anatomy paint the same type sizes, in unchanged boxes. They wrap
+     * against the static renderer's measurer, so both drawings agree whatever font the page has.
+     */
+    matchFoldedType?: boolean;
     /** Initial collapsed occurrence ids when `collapsed` is not controlled. */
     defaultFolds?: readonly SceneOccurrenceRef[];
     title?: string;
@@ -313,6 +319,7 @@
     measure = defaultCardMeasure,
     measureLines,
     collapsed,
+    matchFoldedType = false,
     defaultFolds,
     title,
     label,
@@ -584,8 +591,18 @@
   const effectiveMeasure = $derived(sceneCardMeasure(measure === defaultCardMeasure ? browserMeasure ?? measure : measure));
   let tokenMetrics = $state.raw<Partial<LayoutMetrics>>({});
   const effectiveMetrics = $derived({ ...tokenMetrics, ...metrics });
-  const lineMeasurer = $derived<LineMeasurer>(measureLines ?? cardLineMeasurer(effectiveMeasure));
+  const staticMeasure = sceneCardMeasure(defaultCardMeasure);
+  const staticLines: LineMeasurer = cardLineMeasurer(staticMeasure);
+  /** Folded zones of a matched scene, when the host injects no measurer of its own. */
+  const staticFolds = $derived(matchFoldedType && measureLines === undefined && measure === defaultCardMeasure);
+  const lineMeasurer = $derived.by<LineMeasurer>(() => {
+    const lines: LineMeasurer = measureLines ?? cardLineMeasurer(effectiveMeasure);
+    return staticFolds
+      ? Object.assign((request: Parameters<LineMeasurer>[0]) => (request.folded ? staticLines : lines)(request), { version: `${lines.version}:static-folds` })
+      : lines;
+  });
   function measureForCard(folded: boolean): CardLineMeasure {
+    if (folded && staticFolds) return staticMeasure;
     return measureLines === undefined ? effectiveMeasure : cardMeasureFromLines(measureLines, folded, effectiveMeasure);
   }
   const r7Mode = $derived(architecture || isR7ConnectorPresentation(effectivePresentation, view, semanticDocument));
@@ -1597,7 +1614,7 @@
     onFoldChange?.(next, { occurrence, collapsed: !wasCollapsed });
   }
 
-  const elementContext = $derived<ElementContext>({
+  const baseContext = $derived<ElementContext>({
     document: semanticDocument,
     live: true,
     measureFor: measureForCard,
@@ -1611,6 +1628,8 @@
     r7Connectors: scene?.r7Connectors,
     resolveGlyph,
   });
+  const elementContext = $derived<ElementContext>(matchFoldedType && scene !== undefined
+    ? { ...baseContext, compactZones: foldedTypeMatches(scene.nodes, baseContext) } : baseContext);
 
   const erdTable = $derived(semanticDocument.profileRefs.includes("erd@1") ? getProfilePainter("erd").renderErdTable(semanticDocument) : "");
   const processTable = $derived(semanticDocument.profileRefs.includes("process@1") ? getProfilePainter("process").renderProcessTable(semanticDocument) : "");

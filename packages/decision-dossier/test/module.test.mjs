@@ -415,6 +415,41 @@ test("both drawing contracts open with the zones named in collapsed folded", asy
   assert((await check(input, images)).refusals.some(issue => issue.path.includes("/collapsed")));
 });
 
+test("check refuses a collapsed entry that names no foldable zone of its drawing", async () => {
+  const refusalsFor = async (visual, collapsed) => {
+    const input = change(document => { document.context.visuals = [visual]; });
+    const target = visual.kind === "diagram" ? visual : visual.data;
+    target.collapsed = collapsed;
+    const { refusals } = await check(input, images);
+    delete target.collapsed;
+    return refusals.map(({ code, path, message }) => ({ code, path, message }));
+  };
+  const path = "/root/document/context/visuals/0";
+  const native = structuredClone(nativeDiagram);
+  assert.deepEqual(await refusalsFor(native, ["occurrence:e.shed"]), []);
+  // An unknown name, a leaf card, and the entity id in place of the occurrence id.
+  for (const name of ["occurrence:e.cellar", "occurrence:e.tank", "entity:shed"]) {
+    assert.deepEqual(await refusalsFor(native, ["occurrence:e.shed", name]), [{
+      code: "semantic-invalid", path: path + "/collapsed/1",
+      message: JSON.stringify(name) + ' is not a foldable zone of this drawing. Use "occurrence:e.shed".',
+    }]);
+  }
+
+  const view = structuredClone(example.root.document.context.visuals.find(visual =>
+    visual.component === "DiagramView" && visual.data.scene.cards.some(card => card.parent)));
+  const zone = view.data.scene.cards.find(card => card.parent).parent;
+  const leaf = view.data.scene.cards.find(card => card.parent).id;
+  assert.deepEqual(await refusalsFor(view, [zone]), []);
+  const [refusal, ...others] = await refusalsFor(view, [leaf]);
+  assert.deepEqual(others, []);
+  assert.equal(refusal.path, path + "/data/collapsed/0");
+  assert(refusal.message.startsWith(JSON.stringify(leaf) + " is not a foldable zone of this drawing."));
+
+  const flat = structuredClone(view);
+  flat.data.scene = { cards: flat.data.scene.cards.map(({ parent, container, ...card }) => card), links: [] };
+  assert.match((await refusalsFor(flat, [zone]))[0].message, /no foldable zone, so remove collapsed/);
+});
+
 test("the context drawing comes before the context text, and other blocks keep their text first", () => {
   const { context, questions } = example.root.document;
   const markup = html.slice(0, html.indexOf('<script id="dossier-data"'));

@@ -1,5 +1,5 @@
 import schema from './DecisionDossier.v2.json' with { type: 'json' }
-import { layoutDossierScene, parseDossierText, planView } from './dist/validation.mjs'
+import { foldableZones, layoutDossierScene, parseDossierText, planView } from './dist/validation.mjs'
 import validateStructure from './dist/structure.mjs'
 import { embedImage } from './images.mjs'
 import { decisionDeclaration, declarationLimit, hasHiddenCharacters } from './declaration.mjs'
@@ -128,6 +128,7 @@ function hasNonHttpsLink(text) {
   return false
 }
 
+/** Returns the foldable zones of a drawing that lays out. */
 async function validateDrawing(drawing, path, report, member) {
   const { notation, layout, title } = drawing.data
   const scene = drawing.data[member]
@@ -207,6 +208,7 @@ async function validateDrawing(drawing, path, report, member) {
       if (cards.has(id)) reject(scenePath + '/cards/' + cards.get(id).index + '/title',
         `Choose a card type or notation with titles at most ${maxTitleSize} pixels at 100%.`)
     }
+    if (valid) return open.containers
   } catch (error) {
     reject(scenePath, `Correct the drawing so it can be laid out. ${error.message}`)
   }
@@ -222,6 +224,7 @@ function drawingSizeAdvice(visual, path, warn, member) {
   }
 }
 
+/** Returns the foldable zones of a scene that lays out. */
 function validateSceneVisual(visual, path, report, member) {
   const field = path + '/' + member
   try {
@@ -229,9 +232,23 @@ function validateSceneVisual(visual, path, report, member) {
     if (layout.status === 'refused') {
       const reasons = layout.refusals.map(({ code, message }) => `${code}: ${message}`)
       report('diagram-scene-refused', field, `Correct the scene so the diagram engine can lay it out. ${reasons.join(' ')}`, 'diagram-core')
+      return
     }
+    return foldableZones({ ...visual, scene: visual[member] })
   } catch {
     report('invalid-diagram-scene', field, 'Provide a valid Diagram Core document and well-formed presentation and layout extensions.', 'diagram-core')
+  }
+}
+
+/** A phone scene can have its own zones, so an entry may name a zone of either scene. */
+function validateCollapsed({ collapsed = [] }, scenes, path, report) {
+  // A scene that does not lay out already has its own refusal.
+  if (scenes.includes(undefined)) return
+  const zones = new Set(scenes.flat())
+  for (const [index, id] of collapsed.entries()) {
+    if (!zones.has(id)) report('semantic-invalid', path + '/collapsed/' + index,
+      `${JSON.stringify(id)} is not a foldable zone of this drawing. ` +
+      (zones.size ? `Use ${[...zones].map(zone => JSON.stringify(zone)).join(', ')}.` : 'This drawing has no foldable zone, so remove collapsed.'))
   }
 }
 
@@ -335,14 +352,16 @@ export async function prepare(input, { imageBaseDir } = {}) {
   for (const [visual, path] of visuals(document)) {
     register(visual.id, path)
     if (visual.kind === 'diagram') {
-      validateSceneVisual(visual, path, report, 'scene')
-      if (visual.phoneScene) validateSceneVisual(visual, path, report, 'phoneScene')
+      const members = ['scene', 'phoneScene'].filter(member => visual[member])
+      validateCollapsed(visual, members.map(member => validateSceneVisual(visual, path, report, member)), path, report)
     } else if (visual.component === 'DiagramView') {
+      const zones = []
       for (const member of ['scene', 'phoneScene']) {
         if (!visual.data[member]) continue
         drawingSizeAdvice(visual, path, warn, member)
-        await validateDrawing(visual, path, report, member)
+        zones.push(await validateDrawing(visual, path, report, member))
       }
+      validateCollapsed(visual.data, zones, path + '/data', report)
     }
     else {
       const field = path + '/data/src'

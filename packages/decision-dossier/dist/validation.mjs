@@ -13831,14 +13831,6 @@ function Sd(e, t) {
 		}, t, "v1", n, !0);
 		if (r.box.height === jd.height && !r.diagnostics.some(i)) return r;
 	}
-	if (e.compactType && !e.complete) {
-		let a = xd({
-			...e,
-			completeText: !0,
-			height: r.box.height
-		}, t, e.anatomy, n, !0);
-		if (!a.diagnostics.some(i)) return a;
-	}
 	if (e.completeText || e.anatomy !== "v2") return e.completeTitle && bd(r, "title") ? xd(e, t, e.anatomy, n, !1, r) : r;
 	let a = r.diagnostics.filter(i);
 	if (e.complete !== void 0) {
@@ -41659,6 +41651,7 @@ function fM(e) {
 		targetWidth: sM[n] ?? 1440,
 		containers: e.view === void 0 ? Object.entries(o.entities).filter(([, e]) => e.form === "container").map(([e]) => e) : [],
 		collapsed: e.collapsed ?? [],
+		...e.collapsed?.length && !t.profileRefs.includes("archimate@2") ? { matchFoldedType: !0 } : {},
 		legend: i?.legend ?? "none",
 		...e.view === void 0 ? {} : { view: e.view },
 		...s === void 0 ? {} : { hints: s },
@@ -41669,7 +41662,8 @@ function fM(e) {
 	};
 }
 HD(), Ud();
-function pM(e) {
+var pM = (e) => fM(e).containers;
+function mM(e) {
 	let { containers: t, ...n } = fM(e);
 	return ED({
 		...n,
@@ -41677,4 +41671,4 @@ function pM(e) {
 	});
 }
 //#endregion
-export { pM as layoutDossierScene, d as parseDossierText, aM as planView };
+export { pM as foldableZones, mM as layoutDossierScene, d as parseDossierText, aM as planView };
