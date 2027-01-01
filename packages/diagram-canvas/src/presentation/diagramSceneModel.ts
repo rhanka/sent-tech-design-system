@@ -164,6 +164,7 @@ export function processLegendBoxStyle({ fontSize: _fontSize, ...box }: ProcessRo
 import type { DiagramAnatomy } from "./diagramCardModel.js";
 
 import { DEFAULT_EDGE_CORNER_RADIUS, paintedConnectorPoints } from "./connectorPath.js";
+import { seatFramedLabels } from "./framedLabels.js";
 import { pinnedArchitectureLabelMeasure, placeArchitectureLabels } from "./architectureLabels.js";
 import { architectureLinks } from "../r7Mode.js";
 import { connectorStrokeWidth, sceneConnectorPaint, sceneStrokeMetrics } from "./connectorStyle.js";
@@ -547,6 +548,10 @@ export interface SceneLayoutInput extends ScenePresentationLabels {
   readonly previousOrientation?: SceneOrientations;
   /** Opt-in: one box and one set of type sizes for all cards and folded containers; default off. */
   readonly equalCards?: NonNullable<LayoutOptions["equalCards"]>;
+  /** Opt-in: link labels on one line in a thin straight frame, clear of cards and other links; default off. */
+  readonly framedLabels?: boolean;
+  /** Opt-in: pack every automatic level in rows or in columns; default by shape. */
+  readonly packOrientation?: NonNullable<LayoutOptions["packOrientation"]>;
   /** Opt-in: no double bend on a link whose two ends almost line up; default off. */
   readonly straightLinks?: boolean;
 }
@@ -620,6 +625,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
       foldableCards: input.foldableCards,
       equalCards: input.equalCards,
       straightLinks: input.straightLinks,
+      packOrientation: input.packOrientation,
       foldedText,
       previousOrientation: input.previousOrientation,
       reportSurfaceSame: input.reportSurfaceSame,
@@ -803,6 +809,10 @@ export interface SceneLabelModel {
   readonly erdPill?: true;
   readonly erdPhone?: true | undefined;
   readonly onRoute?: true;
+  /** A thin frame with straight sides instead of a pill (`framedLabels`). */
+  readonly framed?: true;
+  /** Width each line takes in its frame, whatever font paints it. */
+  readonly lineWidths?: readonly number[];
   readonly repaired?: true;
 }
 
@@ -884,7 +894,7 @@ export interface SceneModel {
 
 const byCodeUnit = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
 
-type SceneResolveInput = Pick<SceneLayoutInput, "legacyConnectors" | "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "locale" | "hostLocale" | "legendMarks" | "legendLabels" | "palette" | "compactPortrait" | "foldableCards" | "onRouteLabels"> & ScenePresentationLabels;
+type SceneResolveInput = Pick<SceneLayoutInput, "legacyConnectors" | "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "locale" | "hostLocale" | "legendMarks" | "legendLabels" | "palette" | "compactPortrait" | "foldableCards" | "onRouteLabels" | "framedLabels"> & ScenePresentationLabels;
 
 export type PhoneLegendsBelowFrame = "none" | "links" | "roles" | "all";
 
@@ -1577,7 +1587,7 @@ export function resolveSceneAtZoom(
     // A font load can change the advances even if the seed boxes match.
     // Only automatic grids can add lanes. Keep retained views on their
     // layout routes so overview labels do not enlarge the fitted frame.
-    const allowDetours = profile === "generic@2"
+    const allowDetours = profile === "generic@2" && input.framedLabels !== true
       && input.view === undefined && !result.composition && !parallelChannel;
     const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions, liveMeasure?.version, allowDetours]);
     let memo = labelPlacementByLayout.get(result);
@@ -1852,6 +1862,32 @@ export function resolveSceneAtZoom(
       && parts.some(part => changes.some(box => rectsIntersect(part, box))));
     clearedLabels = needsRetry ? seatLabels(true) : moved;
     if (placement) placement.repair = { key: repairKey, measure: input.measureLines, labels: clearedLabels };
+  }
+  if (input.framedLabels === true) {
+    const movable = clearedLabels.filter(label => label.bundle === undefined && !label.erdPill);
+    const zones = nodes.filter(node => node.kind === "zone" && !node.collapsed).map(node => node.rect);
+    const framed = new Map(seatFramedLabels({
+      labels: movable,
+      texts: new Map(movable.flatMap(({ occurrence }) => {
+        const text = labelInfo.get(occurrence)?.text ?? captions.get(occurrence)?.label;
+        return text === undefined ? [] : [[occurrence, text] as const];
+      })),
+      links: edges.map(edge => ({ occurrence: edge.occurrence, points: edge.points })),
+      cards: nodes.flatMap(node => node.kind === "card" || node.collapsed ? [node.rect] : []),
+      blockers: [
+        ...allBlockers,
+        // The marks a notation draws at the two ends of a link.
+        ...edges.flatMap(({ archimate, points }) => [
+          ...(archimate?.style.source ? [points[0]!] : []), ...(archimate?.style.target ? [points.at(-1)!] : []),
+        ]).map(({ x, y }) => ({ x: x - 14, y: y - 14, width: 28, height: 28 })),
+      ],
+      zones,
+      measure: architecture && !liveMeasure
+        ? scaleEdgeLabelMeasurer(pinnedArchitectureLabelMeasure, effectiveInputLabelSize) : edgeLabelMeasure,
+      scale: labelScale,
+    }).map(label => [label.occurrence, label]));
+    clearedLabels = clearedLabels.map(label => framed.has(label.occurrence)
+      ? { ...framed.get(label.occurrence)!, framed: true as const } : label);
   }
   if (result.fit.narrowCards) {
     // On r7, opaque pills already paint above the SVG connector layer. Omit

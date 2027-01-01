@@ -2313,7 +2313,7 @@ function layoutMeasuredPass(
       const frozen = plan?.frozen.get(run.key);
       let orientation: LevelOrientation;
       let shelves: readonly (readonly number[])[];
-      const forcedOrientation = run.mode === "auto" ? orientationOverrides?.get(run.key) : undefined;
+      const forcedOrientation = run.mode === "auto" ? orientationOverrides?.get(run.key) ?? options.packOrientation : undefined;
       if (narrowCards && run.mode !== "columns") {
         // P1d (TB with subgraphs, measured path): a flowchart declaring TB
         // stacks vertically (one per row) so triage sits below intake;

@@ -28,7 +28,7 @@ import { DEFAULT_LAYOUT_METRICS, resolveRowPack, type LayoutMetrics, type Layout
 export const LAYOUT_ENGINE_VERSION = "de2.gutter.4";
 
 export interface LayoutFingerprintInput {
-  readonly options: Pick<LayoutOptions, "collapsed" | "hints" | "metrics" | "presentation" | "rowPack" | "previousOrientation" | "viewId" | "flows" | "flowTokens" | "architectureLinks" | "straightLinks" | "authoredGeometry">;
+  readonly options: Pick<LayoutOptions, "collapsed" | "hints" | "metrics" | "presentation" | "rowPack" | "previousOrientation" | "viewId" | "flows" | "flowTokens" | "architectureLinks" | "straightLinks" | "packOrientation" | "authoredGeometry">;
   /** Measured sizes of a previous call on the same document and measurer, when a cache has them. */
   readonly measurements?: LayoutMeasurements;
   /** Resolved token numbers the host read (gaps, caps, target aspect, display scales, …), by token name. */
@@ -101,6 +101,7 @@ export function layoutFingerprintInputs(input: LayoutFingerprintInput): Readonly
     ...(authoredGeometry === undefined ? {} : { authoredGeometry }),
     ...(options.architectureLinks ? { architectureLinks: true } : {}),
     ...(options.straightLinks === true ? { straightLinks: true } : {}),
+    ...(options.packOrientation === undefined ? {} : { packOrientation: options.packOrientation }),
     ...(options.presentation?.edgeLabelWrap === "legacy" ? { edgeLabelWrap: "legacy" } : {}),
     flows: options.flows,
     flowTokens: options.flowTokens,
