@@ -222,6 +222,15 @@ function pairs() {
       out.push({ base, angular: join(NG, file), reactSource: raw, via: "file" });
       continue;
     }
+    const target = /from\s+["'](\.[^"']+)["']/.exec(raw)?.[1];
+    const targetFile = target && !target.endsWith("catalog.js")
+      ? [`${target.replace(/\.js$/, ".tsx")}`, `${target.replace(/\.js$/, ".ts")}`]
+          .map((rel) => join(RE, rel)).find((p) => existsSync(p))
+      : undefined;
+    if (targetFile) {
+      out.push({ base, angular: join(NG, file), reactSource: readFileSync(targetFile, "utf8"), via: "port" });
+      continue;
+    }
     const sliced = sliceFromCatalog(catalog, base);
     if (sliced === null) {
       unresolved.push(base);
