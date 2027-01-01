@@ -1,5 +1,11 @@
 # Changelog
 
+## BPMN editing in the component packages
+
+- Svelte 0.79.0, React 0.44.0, Preact 0.5.0, Angular 0.44.0, Vue 0.70.0-next.1 and Elements 0.29.0 use Diagram Canvas 0.40.0, so their DiagramView edits BPMN drawings and imports and exports BPMN files.
+- The diagram deletion questions of the five framework packages use `ConfirmDialog`.
+- Citation Svelte accepts Svelte `^0.79.0`.
+
 ## Unreleased — review-core 0.4.0 (selection engine)
 
 - `@sentropic/design-system-review-core` (`0.3.0` → `0.4.0`) adds the `./selection` subpath export carrying the Pages portable selection engine with zero runtime dependencies and no `@sentropic/design-system-svelte` cycle:
