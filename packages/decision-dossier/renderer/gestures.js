@@ -1,6 +1,7 @@
-import { flushSync, mount } from "svelte"
+import { flushSync, mount, unmount } from "svelte"
 import { dossierLabels } from "@sentropic/diagram-canvas/decision-dossier"
 import NativeDiagram from "../../components-svelte/src/lib/DecisionDossierDiagram.svelte"
+import DossierSheet from "./DossierSheet.svelte"
 import { drawingVariant } from "./drawing.js"
 import { foldsToExpand, toggled } from "./fold-states.js"
 import { foldStates, foldWorker } from "./folds.js"
@@ -17,6 +18,19 @@ export function attachDrawings(root, dossier, locale, { packed = {}, script } = 
   const fr = locale === "fr"
   const percentage = new Intl.NumberFormat(locale, { style: "percent" })
   const run = foldWorker(script)
+  const sheets = dossier.sheets
+  let inspector
+  function openSheet(id, trigger) {
+    if (inspector) return
+    trigger.focus({ preventScroll: true })
+    inspector = mount(DossierSheet, {
+      target: root,
+      props: { sheets, initialId: id, locale, onClose: () => {
+        unmount(inspector)
+        inspector = undefined
+      } },
+    })
+  }
 
   for (const figure of root.querySelectorAll("[data-dossier-drawing]")) {
     const visual = visuals.get(figure.dataset.dossierDrawing)
@@ -30,9 +44,30 @@ export function attachDrawings(root, dossier, locale, { packed = {}, script } = 
       drawing, prefix, locale, containers, packed: packed[prefix], run,
       spacing: figure.dataset.spacing && JSON.parse(figure.dataset.spacing),
     }) : undefined
+    const sheetTargets = "[data-card], [data-scene-occurrence][data-scene-kind=card], [data-scene-occurrence][data-scene-kind=zone]"
+    function sheetId(card) {
+      return card.dataset.card ?? card.dataset.sceneOccurrence.replace(/^occurrence:e\./, "entity:")
+    }
+    function markSheetTargets() {
+      for (const card of stage.querySelectorAll(sheets ? sheetTargets : "[data-card][tabindex]")) {
+        const id = sheetId(card)
+        if (!sheets || !Object.hasOwn(sheets, id)) {
+          card.removeAttribute("tabindex")
+          continue
+        }
+        card.setAttribute("data-sheet-target", id)
+        card.setAttribute("tabindex", "0")
+        // An expanded zone also contains its own independently focusable fold button.
+        if (!card.querySelector("[data-toggle]")) card.setAttribute("role", "button")
+        else card.setAttribute("role", "group")
+        card.setAttribute("aria-haspopup", "dialog")
+        card.setAttribute("aria-label", sheets[id].title)
+      }
+    }
+    markSheetTargets()
+
     // The fold state the reader asked for last, when it is not on screen yet.
     let wanted
-    let selected
     let zoom
     const pointers = new Map()
     let pinch
@@ -88,8 +123,8 @@ export function attachDrawings(root, dossier, locale, { packed = {}, script } = 
       figure.querySelector("[data-drawing-error]").hidden = !!markup
       if (!markup) return
       stage.innerHTML = markup
+      markSheetTargets()
       figure.dataset.collapsed = JSON.stringify(collapsed)
-      if (selected) markSelected(true)
       const fold = figure.querySelector("[data-drawing-action=fold]")
       if (fold) {
         const expand = foldsToExpand(drawing, containers, collapsed)
@@ -104,42 +139,6 @@ export function attachDrawings(root, dossier, locale, { packed = {}, script } = 
         const id = CSS.escape(focusId)
         stage.querySelector(`[data-card="${id}"] [data-toggle], [data-scene-occurrence="${id}"] [data-toggle]`)?.focus({ preventScroll: true })
       }
-    }
-
-    function markSelected(current) {
-      svg().querySelector(`[data-card="${CSS.escape(selected)}"]`)?.setAttribute("aria-current", String(current))
-    }
-
-    function choose(id) {
-      if (selected) markSelected(false)
-      selected = id
-      markSelected(true)
-      const neighbours = figure.querySelector("[data-drawing-neighbours]")
-      if (!neighbours) return
-      const cards = new Map(drawing.scene.cards.map(card => [card.id, card]))
-      const zone = card => cards.get(card).parent ?? card
-      const current = zone(id)
-      const ids = new Set()
-      for (const { from, to } of drawing.scene.links) {
-        if (zone(from) !== zone(to)) {
-          if (zone(from) === current) ids.add(zone(to))
-          if (zone(to) === current) ids.add(zone(from))
-        } else {
-          if (from === id) ids.add(to)
-          if (to === id) ids.add(from)
-        }
-      }
-      neighbours.querySelector("p").textContent = (fr ? "Lieu choisi : " : "Selected place: ") + cards.get(id).title
-      const buttons = neighbours.querySelector("[data-neighbour-buttons]")
-      buttons.replaceChildren(...[...ids].map(neighbour => {
-        const button = document.createElement("button")
-        button.type = "button"
-        const title = cards.get(neighbour).title
-        button.setAttribute("aria-label", title)
-        button.textContent = title.length > 15 ? title.slice(0, 14) + "…" : title
-        button.addEventListener("click", () => choose(neighbour))
-        return button
-      }))
     }
 
     async function fullscreen() {
@@ -177,14 +176,14 @@ export function attachDrawings(root, dossier, locale, { packed = {}, script } = 
     function activate(event) {
       if (moved && event.type === "click") { moved = false; return }
       const toggle = event.target.closest("[data-toggle]")
-      const card = event.target.closest("[data-card][tabindex], [data-scene-occurrence]")
+      const card = event.target.closest("[data-card], [data-scene-occurrence]")
       if (toggle && card) {
         event.preventDefault()
         const id = card.dataset.card ?? card.dataset.sceneOccurrence
         replaceDrawing(toggled(foldState(), id), id)
-      } else if (card?.dataset.card) {
+      } else if (card?.hasAttribute("data-sheet-target")) {
         event.preventDefault()
-        choose(card.dataset.card)
+        if (!event.repeat) openSheet(card.dataset.sheetTarget, card)
       }
     }
 

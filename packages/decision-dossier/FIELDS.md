@@ -33,7 +33,48 @@ Native dossier document. ref identifies the dossier and round identifies its dec
 | `subject` | No | string. aim for at most 800 characters |
 | `context` | Yes | [`context`](#context) |
 | `questions` | Yes | array. [`question`](#question). 1–24 items |
+| `sheets` | No | object. Entity sheets keyed by card ID or native entity ID, with additional entries for navigation. |
 | `annexes` | No | array. [`annex`](#annex). 0–24 items |
+
+## sheet
+
+| Field | Required | Value |
+| --- | --- | --- |
+| `title` | Yes | string |
+| `kindLabel` | No | string |
+| `kindEntityId` | No | [`id`](#id) |
+| `detail` | No | string. The element’s role. |
+| `properties` | Yes | array. [`sheetProperty`](#sheetproperty) |
+| `provenance` | Yes | array. [`sheetLink`](#sheetlink) |
+| `slideRefs` | Yes | array. [`sheetLink`](#sheetlink) |
+| `workbookRefs` | Yes | array. [`sheetLink`](#sheetlink) |
+| `views` | No | array. [`sheetLink`](#sheetlink) |
+| `neighbours` | Yes | array. [`sheetNeighbour`](#sheetneighbour) |
+
+## sheetProperty
+
+| Field | Required | Value |
+| --- | --- | --- |
+| `label` | Yes | string |
+| `value` | Yes | string |
+| `source` | No | [`sheetLink`](#sheetlink) |
+
+## sheetLink
+
+| Field | Required | Value |
+| --- | --- | --- |
+| `label` | Yes | string |
+| `href` | No | string. HTTP(S) or same-page anchor. |
+| `anchor` | No | [`sheetLink`](#sheetlink) |
+
+## sheetNeighbour
+
+| Field | Required | Value |
+| --- | --- | --- |
+| `entityId` | Yes | [`id`](#id) |
+| `label` | Yes | string |
+| `direction` | Yes | `in`, `out` |
+| `linkLabel` | No | string |
 
 ## context
 Opening context.

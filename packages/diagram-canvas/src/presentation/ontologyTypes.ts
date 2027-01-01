@@ -58,6 +58,7 @@ export interface ExplorerLinkRef {
 export interface ExplorerProperty {
   readonly label: string;
   readonly value: string;
+  readonly source?: ExplorerLinkRef;
 }
 
 export interface ExplorerNeighbour {
@@ -135,6 +136,8 @@ export interface ExplorerTreeNode {
 export interface InspectorEntity {
   readonly title: string;
   readonly kindLabel?: string;
+  readonly kindEntityId?: string;
+  readonly views?: readonly ExplorerLinkRef[];
   readonly detail?: string;
   readonly properties: readonly ExplorerProperty[];
   readonly provenance: readonly ExplorerLinkRef[];

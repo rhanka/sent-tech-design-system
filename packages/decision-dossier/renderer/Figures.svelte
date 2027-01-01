@@ -4,6 +4,7 @@
   import IconButton from "@sentropic/design-system-svelte/IconButton.svelte"
   import Tooltip from "@sentropic/design-system-svelte/Tooltip.svelte"
   import { profileTable, thinLinks } from "./drawing.js"
+  import { dossierSceneInput } from "@sentropic/diagram-canvas/decision-dossier/scene"
   import { foldsToExpand } from "./fold-states.js"
 
   let { visual, locale, variants } = $props()
@@ -11,9 +12,34 @@
   const fullscreen = $derived(fr ? "Plein écran" : "Full screen")
   const icons = { out: "zoom-out", in: "zoom-in", fit: "scan" }
   const percentage = $derived(new Intl.NumberFormat(locale, { style: "percent" }))
+
+  function describedCards(drawing) {
+    const authored = drawing.kind === "diagram" && dossierSceneInput(drawing).presentation.entities
+    return authored
+      ? Object.entries(drawing.scene.entities).flatMap(([id, entity]) => {
+        const occurrence = "occurrence:e." + id.slice("entity:".length)
+        const presentation = authored[occurrence]
+        if (!presentation || !["card", "container"].includes(presentation.form)) return []
+        const description = entity.attributes?.description
+        return [{ ...presentation.text, id, description: description?.kind === "text" ? description.value : undefined }]
+      })
+      : drawing.scene.cards
+  }
+
+  function cardDescriptions(drawing, wide) {
+    const entries = new Map()
+    for (const { id, title, subtitle, body, detail, footer, description } of
+      wide ? [...describedCards(wide), ...describedCards(drawing)] : describedCards(drawing)) {
+      const lines = [...new Set([...(entries.get(id)?.lines ?? []), subtitle, body, detail, footer, description].filter(Boolean))]
+      if (lines.length) entries.set(id, { id, title, lines })
+    }
+    return [...entries.values()]
+  }
 </script>
 
 {#each variants as { variant, drawing, frame } (variant)}
+  {@const hasPhoneScene = (visual.kind === "diagram" ? visual : visual.data).phoneScene}
+  {@const descriptions = cardDescriptions(drawing, variant === "phone" && hasPhoneScene ? variants[0].drawing : undefined)}
   <div class={drawing.kind === "diagram" ? "st-diagramSceneFigure" : "st-diagramView"}
     data-dossier-drawing={visual.id}
     data-variant={variant}
@@ -58,15 +84,17 @@
         {@html frame.legend.svg}
       </details>
     {/if}
-    {#if drawing.notation === "atlas"}
-      <div data-drawing-neighbours aria-label={fr ? "Navigation entre les lieux" : "Navigate between places"}>
-        <p aria-live="polite">{fr ? "Choisissez un lieu dans le dessin pour voir son voisin." : "Choose a place in the drawing to see its neighbours."}</p>
-        <div data-neighbour-buttons></div>
-      </div>
-    {/if}
     <details class="dossier-drawing-text">
       <summary>{fr ? "Lire le schéma en texte" : "Read the diagram as text"}</summary>
       <p>{drawing.textAlternative ?? drawing.alt}</p>
+      {#if descriptions.length}
+        <dl>
+          {#each descriptions as { id, title, lines } (id)}
+            <dt>{title}</dt>
+            <dd>{lines.join(" · ")}</dd>
+          {/each}
+        </dl>
+      {/if}
       {#if drawing.kind === "diagram"}
         <div class="dossier-profile-table">{@html profileTable(drawing.scene)}</div>
       {/if}

@@ -357,6 +357,16 @@
         "round": {
           "$ref": "#/$defs/id"
         },
+        "sheets": {
+          "additionalProperties": {
+            "$ref": "#/$defs/sheet"
+          },
+          "description": "Entity sheets keyed by card ID or native entity ID, with additional entries for navigation.",
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "type": "object"
+        },
         "subject": {
           "minLength": 1,
           "pattern": "\\S",
@@ -680,6 +690,140 @@
         "maxCardWidth": 285,
         "maxTitleSize": 20
       }
+    },
+    "sheet": {
+      "additionalProperties": false,
+      "dependentRequired": {
+        "kindEntityId": [
+          "kindLabel"
+        ]
+      },
+      "properties": {
+        "detail": {
+          "description": "The element’s role.",
+          "type": "string"
+        },
+        "kindEntityId": {
+          "$ref": "#/$defs/id"
+        },
+        "kindLabel": {
+          "type": "string"
+        },
+        "neighbours": {
+          "items": {
+            "$ref": "#/$defs/sheetNeighbour"
+          },
+          "type": "array"
+        },
+        "properties": {
+          "items": {
+            "$ref": "#/$defs/sheetProperty"
+          },
+          "type": "array"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/sheetLink"
+          },
+          "type": "array"
+        },
+        "slideRefs": {
+          "items": {
+            "$ref": "#/$defs/sheetLink"
+          },
+          "type": "array"
+        },
+        "title": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "views": {
+          "items": {
+            "$ref": "#/$defs/sheetLink"
+          },
+          "type": "array"
+        },
+        "workbookRefs": {
+          "items": {
+            "$ref": "#/$defs/sheetLink"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "neighbours",
+        "properties",
+        "provenance",
+        "slideRefs",
+        "title",
+        "workbookRefs"
+      ],
+      "type": "object"
+    },
+    "sheetLink": {
+      "additionalProperties": false,
+      "properties": {
+        "anchor": {
+          "$ref": "#/$defs/sheetLink"
+        },
+        "href": {
+          "description": "HTTP(S) or same-page anchor.",
+          "pattern": "^(#|[Hh][Tt][Tt][Pp][Ss]?:)",
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "type": "object"
+    },
+    "sheetNeighbour": {
+      "additionalProperties": false,
+      "properties": {
+        "direction": {
+          "enum": [
+            "in",
+            "out"
+          ]
+        },
+        "entityId": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "type": "string"
+        },
+        "linkLabel": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "direction",
+        "entityId",
+        "label"
+      ],
+      "type": "object"
+    },
+    "sheetProperty": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/sheetLink"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "type": "object"
     },
     "visual": {
       "description": "Visual evidence associated with a block.",

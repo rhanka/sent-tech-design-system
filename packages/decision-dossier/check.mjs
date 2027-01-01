@@ -55,8 +55,8 @@ function issue(envelope, code, path, message, source = 'catalog', severity = 'er
   return { code, path, message, severity, source, detail: { blockId: id } }
 }
 
-function schemaIssue(envelope, { keyword, instancePath, params, message }) {
-  const field = params.unevaluatedProperty ?? params.missingProperty
+function schemaIssue(envelope, { keyword, instancePath, params, message, propertyName }) {
+  const field = params.unevaluatedProperty ?? params.additionalProperty ?? params.missingProperty ?? propertyName
   const path = field === undefined ? instancePath : instancePath + '/' + pointer(field)
   const copy = {
     unevaluatedProperties: 'Remove this unknown field.',
@@ -70,10 +70,12 @@ function schemaIssue(envelope, { keyword, instancePath, params, message }) {
       : `Provide at most ${params.limit} items.`,
     minLength: 'Provide some text.',
     maxLength: `Use at most ${params.limit} characters.`,
+    dependentRequired: `Add ${params.missingProperty} when using ${params.property}.`,
     minimum: `Use a number at least ${params.limit}.`,
     maximum: `Use a number at most ${params.limit}.`,
     pattern: path.endsWith('/id') || params.pattern?.startsWith('^[A-Za-z0-9]')
       ? 'Start the ID with a letter or digit and use only letters, digits, dots, underscores, colons and hyphens.'
+      : path.endsWith('/href') ? 'Use an HTTP(S) address or a same-page anchor.'
       : params.pattern === '\\S' ? 'Include text beyond spaces.'
       : `Use text matching ${params.pattern}.`,
   }
@@ -105,6 +107,46 @@ export function* visuals(document) {
     if (!Array.isArray(block.visuals)) continue
     for (const [index, visual] of block.visuals.entries()) {
       if (visual && typeof visual === 'object') yield [visual, path + '/visuals/' + index]
+    }
+  }
+}
+
+function validateSheets(document, report) {
+  const { sheets } = document
+  if (!sheets) return
+  const drawingIds = new Set()
+  for (const [visual] of visuals(document)) {
+    const drawing = visual.kind === 'diagram' ? visual : visual.component === 'DiagramView' ? visual.data : null
+    if (!drawing) continue
+    for (const scene of [drawing.scene, drawing.phoneScene]) {
+      if (!scene) continue
+      const ids = visual.kind === 'diagram' ? Object.keys(scene.entities) : scene.cards.map(card => card.id)
+      for (const id of ids) drawingIds.add(id)
+    }
+  }
+  const pathFor = id => documentPath + '/sheets/' + pointer(id)
+  const targets = new Map()
+  for (const [id, sheet] of Object.entries(sheets)) {
+    const links = sheet.neighbours.map(({ entityId }, index) => [entityId, `/neighbours/${index}/entityId`])
+    if (sheet.kindEntityId !== undefined) links.push([sheet.kindEntityId, '/kindEntityId'])
+    targets.set(id, links.flatMap(([target, path]) => {
+      if (Object.hasOwn(sheets, target)) return [target]
+      report('unknown-sheet-id', pathFor(id) + path, `Unknown sheet ID "${target}". Add an entry under sheets.`)
+      return []
+    }))
+  }
+  const pending = [...targets.keys()].filter(id => drawingIds.has(id))
+  const reached = new Set(pending)
+  for (const id of pending) {
+    for (const target of targets.get(id)) {
+      if (reached.has(target)) continue
+      reached.add(target)
+      pending.push(target)
+    }
+  }
+  for (const id of targets.keys()) {
+    if (!reached.has(id)) {
+      report('unknown-sheet-id', pathFor(id), `Unknown drawing entity ID "${id}". Use a card or element ID, or link to this sheet from a reachable sheet.`)
     }
   }
 }
@@ -317,7 +359,7 @@ export async function prepare(input, { imageBaseDir } = {}) {
   if (!validateStructure(envelope)) {
     const seen = new Set()
     for (const error of validateStructure.errors) {
-      if (error.keyword === 'if') continue
+      if (error.keyword === 'if' || error.keyword === 'propertyNames') continue
       const diagnostic = schemaIssue(envelope, error)
       const key = diagnostic.path + diagnostic.message
       if (seen.has(key)) continue
@@ -330,6 +372,7 @@ export async function prepare(input, { imageBaseDir } = {}) {
   const warn = (code, path, message) => warnings.push(issue(envelope, code, path, message, 'catalog', 'warning'))
   lengthAdvice(envelope, schema, '', warn)
   pagesAdvice(document, warn)
+  validateSheets(document, report)
   const registered = new Set()
   const imageSources = new Set()
   let embeddedImageBytes = 0
