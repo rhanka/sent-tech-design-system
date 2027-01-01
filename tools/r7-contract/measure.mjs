@@ -1,4 +1,4 @@
-import { assertDetour, assertDocks } from './geometry.mjs';
+import { assertDetour, assertDocks, assertEqualCards } from './geometry.mjs';
 import assert from 'node:assert/strict';
 import { segmentInterval } from '../diagram-first-paint/geometry.mjs';
 
@@ -64,7 +64,16 @@ export function inspectPaint() {
     entity: el.dataset.entity, border: parseFloat(getComputedStyle(el.querySelector('rect')).strokeWidth),
     width: el.width.baseVal.value, height: el.height.baseVal.value, text: el.getAttribute('aria-description') ?? '',
   }));
-  return { zoom, paths, labels, cards, legends: root.querySelectorAll('[data-scene-legend],[data-authored-legend]').length };
+  // A folded zone paints a card of its level in a zone element.
+  const level = [...root.querySelectorAll('svg.st-diagramCard, svg:has(> [data-collapsed="true"])')].map(el => ({
+    entity: el.dataset.entity ?? el.querySelector('[data-entity]').dataset.entity,
+    width: el.width.baseVal.value, height: el.height.baseVal.value,
+    ...Object.fromEntries(['kicker', 'title', 'body', 'footer'].flatMap(slot => {
+      const line = el.querySelector('.st-diagramCard-' + slot);
+      return line ? [[slot, parseFloat(getComputedStyle(line).fontSize)]] : [];
+    })),
+  }));
+  return { zoom, paths, labels, cards, level, legends: root.querySelectorAll('[data-scene-legend],[data-authored-legend]').length };
 }
 
 const counts = {
@@ -74,7 +83,7 @@ const counts = {
 };
 
 export function measure({ name, width, folded }, { scene, result }, paint, check) {
-  const { zoom, paths, labels, cards, legends } = paint;
+  const { zoom, paths, labels, cards, level, legends } = paint;
   const key = [name, width, folded ? 'folded' : 'open'].join('-');
   const styles = name === 'styles' || name === 'emphasis';
   const spacing = result.routeSpacing;
@@ -86,6 +95,8 @@ export function measure({ name, width, folded }, { scene, result }, paint, check
   const detailed = [], heads = paths.filter(p => p.tip);
   let centredEnds = 0;
   if (check) {
+    assert.equal(level.length, scene.nodes.filter(n => n.kind === 'card' || n.collapsed).length, key + ' measured cards');
+    assertEqualCards(key, level);
     assert.deepEqual([paths.length, labels.length], counts[name][folded ? 0 : 1], 'lost paths or labels');
     assert.equal(paths.length, scene.edges.length);
     assert.equal(scene.nodes.some(n => n.collapsed), folded, 'fold state');

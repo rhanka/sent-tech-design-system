@@ -7,6 +7,7 @@ import { DIAGRAM_SCENE_SPACING as spacing } from './spacing.generated.js';
  * one call (direction chosen, zoom, warnings), never persisted content.
  */
 
+import type { CardFit } from "../presentation/diagramCardModel.js";
 import {
   diagnostic,
   type Diagnostic,
@@ -69,6 +70,8 @@ export interface LayoutMetrics {
   readonly zoneGutter?: number;
   /** Floor of `zoneGutter` (default 96). The archimate@2 notation lowers it to its 72 grid gap. */
   readonly zoneGutterMin?: number;
+  /** Gutter between the columns of sibling zones. A grid uses it as given; a packed level never goes below `zoneGutter`. Default: `zoneGutter`. */
+  readonly zoneGutterInline?: number;
   readonly gapMin?: number;
   readonly gapMinBlock?: number;
   readonly gapBase?: number;
@@ -298,6 +301,21 @@ export interface LayoutOptions {
    * to a header-only box when listed in `collapsed`, reflowing the layout.
    */
   readonly foldableCards?: boolean;
+  /**
+   * One box and one set of type sizes for the cards of a generic drawing,
+   * folded containers and leaf cards alike. `"drawing"` chooses them for every
+   * card a reader can reveal, so no fold changes them; `"visible"` only for the
+   * cards on screen. Text that fits no shared box refuses the layout.
+   */
+  readonly equalCards?: "drawing" | "visible";
+  /** Opt-in: pack every automatic level this way instead of by shape alone. `"rows"` keeps the source order readable line by line. */
+  readonly packOrientation?: LevelOrientation;
+  /** Opt-in (default off): a card beside an open zone starts level with the cards inside that zone. */
+  readonly levelCards?: boolean;
+  /** Opt-in (default off): a link whose two ends face each other with a small offset is drawn straight. */
+  readonly straightLinks?: boolean;
+  /** Text of each container once folded, generated summary included. `equalCards: "drawing"` measures it while the container is open. */
+  readonly foldedText?: Readonly<Record<string, DiagramPresentation["entities"][string]["text"]>>;
   /** Effective host readability floor for automatic portrait packing. */
   readonly minReadableScale?: number;
   /** The view reference of the produced view. Defaults to `view:layout`. */
@@ -430,6 +448,8 @@ export type LayoutRefusalCode =
   | "layout-hint-invalid"
   | "measure-lines-missing"
   | "stretch-unstable"
+  /** The text of a card does not fit the box shared by the cards of the drawing. */
+  | "card-text-overflow"
   | "row-pack-invalid"
   /**
    * No ERD grid skeleton could be committed (DESIGN-r2 §6.7): exhausted
@@ -456,6 +476,8 @@ export type LayoutResult =
       readonly warnings: readonly LayoutWarning[];
       /** Implicit compact cards promoted to the scene's full footprint. */
       readonly fullSizeCards?: Readonly<Record<string, true>>;
+      /** Box and type sizes shared by the cards and folded containers of the drawing (`equalCards`). */
+      readonly cardFits?: Readonly<Record<string, CardFit>>;
       /**
        * Shared line-layout output (M3 §4.6.3/§5.6). Present on measured
        * views only; the compatibility path carries no `measurements` key.

@@ -123,6 +123,20 @@ export function anatomyCardGeometry(anatomy: DiagramAnatomy | undefined): typeof
 }
 
 /**
+ * One box and one set of type sizes for every card of a drawing, folded
+ * containers and leaf cards alike. The first fit that holds the text of all
+ * of them is used: text wraps inside the box and the box never grows.
+ */
+export type CardFit = "v2" | "v2-compact" | "v1" | "v1-compact" | "v1-dense";
+
+/** Additive pin stamped by the layout, never authored (`AnatomyPinned` pattern). */
+export interface CardFitPinned {
+  readonly cardFit?: CardFit;
+}
+
+export const cardFitAnatomy = (fit: CardFit): DiagramAnatomy => fit === "v2" || fit === "v2-compact" ? "v2" : "v1";
+
+/**
  * Owner 02/12 — complete wrapper boxes. A folded container is a COMPLETE
  * card: kicker, full title and description, never shortened with `…`.
  * Its box starts at the anatomy width (460 v1, 352 v2) and widens in
@@ -226,7 +240,7 @@ export interface LegacyFooterCaption {
 
 /** Presentation-shaped input (structural subset of `EntityPresentation`,
  *  `diagram-presentation@1` — no import so this module stays dependency-free). */
-export interface CardPresentationInput extends LegacyFooterCaption, AnatomyPinned, TitlePriorityPinned {
+export interface CardPresentationInput extends LegacyFooterCaption, AnatomyPinned, TitlePriorityPinned, CardFitPinned {
   readonly form: "card" | "container" | "legend" | "legend-key";
   readonly text: {
     readonly title?: string;
@@ -401,8 +415,8 @@ export interface DiagramCardProps extends LegacyFooterCaption {
   readonly complete?: "description" | "subtitle";
   /** Try compact type before growing a folded box or a component with an origin. */
   readonly preferAtomic?: boolean;
-  /** Folded zones only: use the compact type sizes in the box the normal sizes need, to match the other folded zones. */
-  readonly compactType?: boolean;
+  /** Box and type sizes shared by every card of the drawing (see `CardFit`). */
+  readonly cardFit?: CardFit;
   /** Width already reserved by scene placement for a complete folded card. */
   readonly foldedWidth?: number;
   /**
@@ -498,6 +512,7 @@ export function projectCardProps(
         return align === undefined ? {} : { align };
       })(),
       ...(presentation.titlePriority === true ? { titlePriority: true } : {}),
+      ...(presentation.cardFit === undefined ? {} : { cardFit: presentation.cardFit }),
     },
   };
 }
@@ -837,11 +852,17 @@ const CARD_ADVANCES_BODY: Readonly<Record<string, number>> = {
 export const CARD_FALLBACK_WIDTH_FACTOR = 1.12;
 export const DEFAULT_CARD_MEASURER_VERSION = "inter-fallback-1.12-v2";
 
+/** The pinned measurer depends on its arguments only, and a fold asks for the same texts again. */
+const defaultMeasures = new Map<string, CardMeasuredText>();
+
 export function defaultCardMeasure(
   text: string,
   role: "kicker" | "title" | "body" | "footer",
   availableWidth: number,
 ): CardMeasuredText {
+  const key = `${role}|${availableWidth}|${text}`;
+  const known = defaultMeasures.get(key);
+  if (known !== undefined) return known;
   const size =
     role === "kicker"
       ? CARD_GEOMETRY.kicker.size
@@ -861,7 +882,10 @@ export function defaultCardMeasure(
     }
     return sum + 2;
   };
-  return createCardMeasure(measureString, DEFAULT_CARD_MEASURER_VERSION, true)(text, role, availableWidth, Number.MAX_SAFE_INTEGER);
+  const measured = createCardMeasure(measureString, DEFAULT_CARD_MEASURER_VERSION, true)(text, role, availableWidth, Number.MAX_SAFE_INTEGER);
+  if (defaultMeasures.size >= 5_000) defaultMeasures.clear();
+  defaultMeasures.set(key, measured);
+  return measured;
 }
 
 /**
@@ -1290,6 +1314,9 @@ function layoutCardAt(
   props = { ...props, autoSize: props.autoSize ?? true, icon: missing ? "unknown" : icon,
     iconGlyph: suppressed ? { face: "" } : props.iconGlyph ?? getDiagramGlyph(icon) ?? getDiagramGlyph("unknown")! };
   let base: CardGeometry = anatomyCardGeometry(anatomy);
+  const fit = props.cardFit;
+  // A shared box holds as many wrapped lines as its height allows.
+  if (fit) base = { ...base, allocatedLines: { ...base.allocatedLines, body: Number.MAX_SAFE_INTEGER, footer: Number.MAX_SAFE_INTEGER } };
   const fixedSize = supportsAuthoredGeometry ? props.fixedSize : undefined;
   if (fixedSize) base = { ...base, width: fixedSize.width, height: fixedSize.height };
   if (originSlot) {
@@ -1325,20 +1352,31 @@ function layoutCardAt(
   // or compact-to-full fallback. The icon, margins and toggle stay fixed.
   // Unconstrained compact zones keep their approved fallback to full size.
   const fixedFootprint = anatomy !== "v2" || props.preferAtomic || props.foldedWidth !== undefined;
-  if (complete && (props.compactType || (fixedFootprint && props.footer && !props.legacyFooterCaption && g.height > base.height))) {
+  if (complete && (fit ? fit !== "v1" && fit !== "v2"
+    : fixedFootprint && props.footer && !props.legacyFooterCaption && g.height > base.height)) {
     const normal = base;
     base = {
       ...base,
       title: { ...base.title, size: 24 }, kicker: { ...base.kicker, size: 18 },
-      body: { ...base.body, size: anatomy === "v2" ? 18 : 20 }, footer: { ...base.footer, size: 18 },
+      body: { ...base.body, size: anatomy === "v2" || fit === "v1-dense" ? 18 : 20 }, footer: { ...base.footer, size: 18 },
     };
     const original = measure;
     measure = (text, role, width, lines) => original(text, role, width * normal[role].size / base[role].size, lines);
-    const compact = props.compactType ? { ...base, width: g.width, height: g.height } : sized();
+    const compact = sized();
     // Shrink only when it saves the atomic footprint. Long copy keeps its
     // natural measure and grows the card instead (A11).
-    if (props.compactType || compact.height <= base.height) g = compact;
+    if (fit || compact.height <= base.height) g = compact;
     else { base = normal; measure = original; }
+  }
+  if (fit && complete) {
+    const text = measure;
+    measure = (slot, role, width, lines) => {
+      const measured = text(slot, role, width, lines);
+      if (measured.tooWide) diagnostics.push({ code: "card-overflow", slot: role, entityId: props.entityId,
+        neededPx: Math.ceil(Math.max(width, ...measured.lineWidths ?? [])), allocatedPx: width, text: slot, reason: "truncated" });
+      return measured;
+    };
+    g = { ...g, height: base.height };
   }
   const contentTop = g.borderWidth + g.padding;
   const contentRight = g.width - g.borderWidth - g.padding;
@@ -1534,6 +1572,12 @@ function layoutCardAt(
   // top-aligned baselines; a shorter block drops by half the spare space.
   const bodyBlockTop =
     bodyY + Math.max(0, (bodyAreaBottom - bodyY - bodyTexts.length * bodyHeight) / 2);
+  const bodyEnd = bodyY + bodyTexts.length * bodyHeight - (bodyTexts.length === 0 ? g.gap : 0);
+  // One unit may run into the padding, as in any folded box (see completeCardBox).
+  if (fit && complete && bodyEnd > bodyAreaBottom + g.borderWidth / 2) {
+    diagnostics.push({ code: "card-overflow", slot: "box", entityId: props.entityId,
+      neededPx: Math.ceil(height + bodyEnd - bodyAreaBottom), allocatedPx: height, reason: "truncated" });
+  }
   const detailStart = wrappedBody.length - detailLines;
   const body: LaidOutLine[] = bodyTexts.map((text, index) => ({
     text,
@@ -1608,6 +1652,13 @@ function layoutCardAt(
  * 0.41.5) on overflow instead of dropping slots.
  */
 export function layoutCard(props: DiagramCardProps, measure: CardLineMeasure): CardLayout {
+  if (props.cardFit && !(supportsAuthoredGeometry && props.fixedSize)) {
+    const anatomy = cardFitAnatomy(props.cardFit);
+    const fallback = props.anatomy === "v2" && anatomy === "v1";
+    const layout = layoutCardAt({ ...props, complete: props.complete ?? "description", foldedWidth: anatomyCardGeometry(anatomy).width },
+      measure, anatomy, fallback ? "left" : resolveDiagramAlign(anatomy, props.align));
+    return fallback ? { ...layout, anatomyFallback: "v1" } : layout;
+  }
   const align = resolveDiagramAlign(props.anatomy, props.align);
   const primary = layoutCardAt(props, measure, props.anatomy, align);
   if (supportsAuthoredGeometry && props.fixedSize) return primary;
@@ -1856,8 +1907,8 @@ export interface DiagramZoneProps extends LegacyFooterCaption {
   readonly width?: number;
   readonly height?: number;
   readonly foldedWidth?: number;
-  /** Compact type sizes for the folded card (see `DiagramCardProps.compactType`). */
-  readonly compactType?: boolean;
+  /** Box and type sizes of the folded card (see `CardFit`). The open frame ignores it. */
+  readonly cardFit?: CardFit;
   /**
    * Opt-in title priority (owner decision 20/12 « Garder l'avant »), carried
    * from the presentation pin so a folded zone card keeps the Focus dossier
@@ -1908,7 +1959,7 @@ export function zoneCollapsedCardProps(props: DiagramZoneProps): DiagramCardProp
     // card — kicker, full title (wrapped, never shortened) and description.
     complete: props.description === undefined ? "subtitle" : "description",
     ...(props.foldedWidth === undefined ? {} : { foldedWidth: props.foldedWidth }),
-    ...(props.compactType === true ? { compactType: true } : {}),
+    ...(props.cardFit === undefined ? {} : { cardFit: props.cardFit }),
     ...(supportsAuthoredGeometry && props.autoSize === false && props.foldedWidth !== undefined && props.height !== undefined
       ? { fixedSize: { width: props.foldedWidth, height: props.height } } : {}),
     bodyMode: "subtitle",
@@ -2319,7 +2370,7 @@ export function layoutZone(
 }
 
 /** Presentation-shaped zone input (structural subset of `EntityPresentation`). */
-export interface ZonePresentationInput extends LegacyFooterCaption, TitlePriorityPinned {
+export interface ZonePresentationInput extends LegacyFooterCaption, TitlePriorityPinned, CardFitPinned {
   readonly form: "card" | "container" | "legend" | "legend-key";
   readonly text: {
     readonly title?: string;
@@ -2449,6 +2500,7 @@ export function projectZoneProps(
         return align === undefined ? {} : { align };
       })(),
       ...(presentation.titlePriority === true ? { titlePriority: true } : {}),
+      ...(presentation.cardFit === undefined ? {} : { cardFit: presentation.cardFit }),
       ...(() => {
         const depth = presentation.depth ?? opts.depth;
         return depth === undefined ? {} : { depth };

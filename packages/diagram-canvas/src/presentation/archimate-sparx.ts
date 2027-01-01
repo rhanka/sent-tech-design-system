@@ -117,6 +117,8 @@ export interface ArchimateSparxNodeInput {
   /** Live hosts place a native button over the reserved slot. */
   readonly live?: boolean;
   readonly collapsed?: boolean;
+  /** A folded frame with nothing inside: it has no toggle and keeps the dashes of its notation. */
+  readonly empty?: boolean;
   readonly measure: CardLineMeasure;
   /** Opt into the 0.32.0 card typography and text placement. */
   readonly metrics?: ArchimateSparxMetrics;
@@ -331,7 +333,7 @@ function zoneToggle(input: ArchimateSparxNodeInput): string {
 
 function foldedCard(input: ArchimateSparxNodeInput): ArchimateSparxNodeInput {
   const body = input.text.subtitle ?? input.text.body;
-  return body === undefined ? input : { ...input, text: { ...input.text, body } };
+  return { ...input, ...(input.empty ? { collapsed: false, zone: false } : {}), text: { ...input.text, ...(body === undefined ? {} : { body }) } };
 }
 
 /** One archimate@2 element, translate-ready: silhouette, icon, type label, name and optional description. */
@@ -365,7 +367,7 @@ export function renderArchimateSparxCard(input: ArchimateSparxNodeInput): string
     : visual.shape === "rect-split-band" ? w / 4 : Math.min(cx, ix - geo.inset - Math.max(...kicker.map(kickerWidth)) / 2);
   let y = laid.top;
   const base = (top: number, lh: number, size: number) => r1(top + lh / 2 + size * 0.35);
-  let svg = sil.d;
+  let svg = input.empty && visual.grouping ? sil.d.replace("<rect", '<rect stroke-dasharray="7 5"') : sil.d;
   svg += cornerIcon(entity, visual, ix, iy, geo.icon, paint.icon);
   const textLine = (role: ArchimateTextSlot, line: string, x: number, top: number, font: Geometry["kicker"], attributes: string) =>
     `<text data-archimate-role="${role}" x="${r1(x)}" y="${base(top, font.lineHeight, font.size)}" font-size="${font.size}" ${attributes}>${esc(line)}</text>`;

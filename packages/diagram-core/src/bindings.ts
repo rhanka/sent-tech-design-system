@@ -155,17 +155,32 @@ export function contentDiagramPreimage(profile: Profile): Record<string, unknown
   };
 }
 
-/** SHA-256 over the P-CONTENT-DIAGRAM canonical bytes (64 hex, no prefix). */
-export function contentDiagramDigest(profile: Profile): string {
-  return sha256Hex(canonicalBytes(contentDiagramPreimage(profile)));
+const isDeepFrozen = (value: unknown): boolean => typeof value !== "object" || value === null
+  || (Object.isFrozen(value) && Object.values(value).every(isDeepFrozen));
+
+/** Digest a profile once if nothing can change it any more. Any other profile is read again each time. */
+function onceWhenFrozen(digest: (profile: Profile) => string): (profile: Profile) => string {
+  const known = new WeakMap<Profile, string>();
+  return (profile) => {
+    const before = known.get(profile);
+    if (before !== undefined) return before;
+    const value = digest(profile);
+    if (isDeepFrozen(profile)) known.set(profile, value);
+    return value;
+  };
 }
+
+/** SHA-256 over the P-CONTENT-DIAGRAM canonical bytes (64 hex, no prefix). */
+export const contentDiagramDigest: (profile: Profile) => string =
+  onceWhenFrozen((profile) => sha256Hex(canonicalBytes(contentDiagramPreimage(profile))));
 
 /**
  * The internal cache fingerprint: FNV-1a over the full declaration bytes.
  * It scopes resolver caches and never gates trust; binding pins use the
  * P-CONTENT-DIAGRAM SHA-256 above.
  */
-export const digestProfile = (profile: Profile): string => hashContent(stableStringify(profile));
+export const digestProfile: (profile: Profile) => string =
+  onceWhenFrozen((profile) => hashContent(stableStringify(profile)));
 
 /** One binding row for this profile object, with its verifying digest. */
 export function bindingRowFor(profile: Profile, declarationAdapter: DeclarationAdapter): ExecutorProfileBindingRow {

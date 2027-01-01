@@ -45,7 +45,7 @@ export interface DiagramZoneProps extends DiagramZoneData {
     /** One call per zone diagnostic the layout raises. */
     onDiagnostic?: (diagnostic: ZoneDiagnostic) => void;
 }
-const { autoSize = true, completeText, entityId, containerPadding, kicker, title, subtitle, description, footer, legacyFooterCaption, icon, iconGlyph, tone, tonePaint, proposed, collapsed, toggleLabel, align, anatomy, depth, depthParityStart, x = 0, y = 0, width, height, foldedWidth, measure, drawing, } = defineProps<DiagramZoneProps>();
+const { autoSize = true, completeText, entityId, containerPadding, kicker, title, subtitle, description, footer, legacyFooterCaption, icon, iconGlyph, tone, tonePaint, proposed, collapsed, toggleLabel, align, anatomy, depth, depthParityStart, x = 0, y = 0, width, height, foldedWidth, cardFit, measure, drawing, } = defineProps<DiagramZoneProps>();
 const zoneGeometry = computed(() => anatomyZoneGeometry(anatomy));
 const effectiveAlign = computed(() => resolveDiagramAlign(anatomy, align));
 const resolvedTonePaint = computed(() => tonePaint ?? resolveDirectDiagramTone(tone));
@@ -102,6 +102,7 @@ const zoneProps = computed(() => ({
     ...(width === undefined ? {} : { width }),
     ...(height === undefined ? {} : { height }),
     ...(foldedWidth === undefined ? {} : { foldedWidth }),
+    ...(cardFit === undefined ? {} : { cardFit }),
 }));
 // Children geometry is host layout data (§6.1): the Svelte zone paints
 // around the supplied box, so the layout pass sees no child specs.

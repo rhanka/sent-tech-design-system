@@ -73,7 +73,7 @@ import {
   type ViewDocument,
 } from "@sentropic/diagram-core";
 
-import { dockEdges, sideToward, type Dock, type EdgeDocks } from "./dock.js";
+import { dockEdges, sideToward, SIDE_NORMAL, type Dock, type EdgeDocks } from "./dock.js";
 import { solveCombs, type CombEdgeCandidate, type SolvedCombPlan } from "./comb.js";
 import {
   findFirstEmptyRootCell,
@@ -114,6 +114,7 @@ import {
   resolveGaps,
   resolveOrder,
   resolveRowGaps,
+  type ResolvedRowGaps,
   validateHints,
   type LayoutGroup,
   type LayoutHints,
@@ -124,7 +125,7 @@ import { ARCHIMATE_CHEVRON_DEPTH, ARCHIMATE_CARD, ARCHIMATE_GAP, ARCHIMATE_JUNCT
 /** Relation types of archimate@2 that share one head through a fan. */
 const ARCHIMATE_FAN_TYPES: ReadonlySet<string> = new Set(["composition", "aggregation", "specialization"]);
 import { DIAGRAM_SCENE_SPACING } from "./spacing.generated.js";
-import { anatomyCardGeometry, anatomyZoneGeometry, CARD_GEOMETRY, cardMeasureFromLines, COMPLETE_CARD_GEOMETRY, ZONE_GEOMETRY, zoneDepthSurface, zoneDescriptionOf, type DiagramAnatomy } from "../presentation/diagramCardModel.js";
+import { anatomyCardGeometry, anatomyZoneGeometry, CARD_GEOMETRY, cardFitAnatomy, cardMeasureFromLines, COMPLETE_CARD_GEOMETRY, ZONE_GEOMETRY, zoneDepthSurface, zoneDescriptionOf, type CardFit, type DiagramAnatomy } from "../presentation/diagramCardModel.js";
 import {
   authoredLinkLabel,
   edgeLabelOf,
@@ -911,18 +912,23 @@ function layoutMeasuredPass(
   const twoUpPortrait = (typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) &&
     narrowCards && options.compactPortrait === true && options.phoneKeepsWideCards === true;
   const completeText = narrowCards && options.compactPortrait !== true && !options.architectureLinks;
-  const cardWidthOf = (occurrence: OccurrenceRef): number =>
-    anatomyCardGeometry(occurrenceAnatomy(occurrence)).width;
+  let cardFits: Readonly<Record<string, CardFit>> | undefined;
+  const cardWidthOf = (occurrence: OccurrenceRef): number => {
+    const fit = cardFits?.[occurrence];
+    return anatomyCardGeometry(fit ? cardFitAnatomy(fit) : occurrenceAnatomy(occurrence)).width;
+  };
   const narrowScale = resolveMinReadableScale(options.minReadableScale, 1);
   const sceneBoxCache = planCtx?.shared?.sceneBoxCache ?? new Map<string, ReturnType<typeof measureSceneBox>>();
   const sceneBoxAt = (id: OccurrenceRef, width: number | undefined, collapsed: boolean, rowHeight?: number) => {
     const foldableCard = options.foldableCards === true;
-    const key = `${id}|${width}|${collapsed}|${foldableCard}` + (rowHeight === undefined ? "" : `|${rowHeight}`);
+    const fit = cardFits?.[id];
+    const fitKey = fit === undefined ? "" : `|${fit}`;
+    const key = `${id}|${width}|${collapsed}|${foldableCard}${fitKey}` + (rowHeight === undefined ? "" : `|${rowHeight}`);
     let box = sceneBoxCache.get(key);
     if (box === undefined) {
       const rawEntry = presentation.entities[id];
       const archimateEntity = document.entities[projected.entityOccurrences[id]?.entity!];
-      const entry = rawEntry === undefined ? undefined : { ...rawEntry, anatomy: occurrenceAnatomy(id) };
+      const entry = rawEntry === undefined ? undefined : { ...rawEntry, anatomy: occurrenceAnatomy(id), ...(fit && { cardFit: fit }) };
       const kind = kinds.get(keyOf(id)!);
       const expanded = kind === "container-expanded" || kind === "legend-expanded";
       const fullHeight = fullSizeCards?.[id] ? uniformFullHeight : undefined;
@@ -946,7 +952,7 @@ function layoutMeasuredPass(
       sceneBoxCache.set(key, box);
       if (width === undefined && collapsed) {
         // Placement can reuse the measurement at the width chosen by the card.
-        sceneBoxCache.set(`${id}|${box.width}|true|${foldableCard}`, box);
+        sceneBoxCache.set(`${id}|${box.width}|true|${foldableCard}${fitKey}`, box);
       }
     }
     return box;
@@ -1005,12 +1011,14 @@ function layoutMeasuredPass(
   const baseGaps = resolveRowGaps(hints, metrics);
   // Budget four extra tracks along a row and one across it before routing.
   // A pill can wrap in this space without changing the path or the packing.
-  const rowGaps = arch && !composition ? {
+  const rowGaps: { -readonly [K in keyof ResolvedRowGaps]: ResolvedRowGaps[K] } = arch && !composition ? {
     ...baseGaps,
     cardX: hints.cardGapX ?? Math.min(baseGaps.maxX, baseGaps.cardX + 4 * routeSpacing),
     cardY: hints.cardGapY ?? Math.min(baseGaps.maxY, baseGaps.cardY + routeSpacing),
   } : { ...baseGaps };
   let zoneGutter = resolveRowGaps(hints, metrics, zoneRule).zoneX;
+  // Packed levels can take a wider gutter between columns than between rows.
+  const zoneGutterX = (): number => Math.max(zoneGutter, metrics.zoneGutterInline ?? 0);
   {
     const refusals: LayoutRefusal[] = [...validateRowPack(rowPack)];
     // §3.7: a sibling-gap override above the axis cap refuses; it is never silently capped.
@@ -1045,7 +1053,7 @@ function layoutMeasuredPass(
   // the retained source.
   const occurrenceOf = (entity: EntityRef): OccurrenceRef => occurrenceRef(`e.${localIdOf(entity)}`);
   // Authored 16:9 grids rely on their individual card measurements for text and aspect.
-  if (!retained && hints.composition?.aspect !== "16:9" && sourceView?.presentation.anatomy === "v2") {
+  if (!retained && options.equalCards === undefined && hints.composition?.aspect !== "16:9" && sourceView?.presentation.anatomy === "v2") {
     const groups = new Set(Object.values(sourceView.groups).map(group => group.occurrence));
     const leaves = Object.values(sourceView.entityOccurrences).filter(({ id, entity }) => {
       const entry = presentation.entities[id];
@@ -1465,6 +1473,42 @@ function layoutMeasuredPass(
         Array.isArray(composition.grids.root.stage_columns) &&
         composition.grids.root.stage_columns.length > 1 &&
         rootOrder.length > 2);
+  if (!retained) {
+    const members = [...graph.nodes.keys()].flatMap((entity) => {
+      const id = representativeOf(entity);
+      const drawn = presentation.entities[id];
+      const entry = drawn && { ...drawn, text: options.foldedText?.[id] ?? drawn.text };
+      const source = document.entities[projected.entityOccurrences[id]?.entity!];
+      const leaf = kinds.get(entity) === "leaf";
+      if (!entry?.text.title || entry.fixedComponent || entry.bandLayer || (source && usesArchimateNotation(source)) ||
+          (leaf ? entry.form !== "card" : entry.form !== "container" && entry.form !== "legend") ||
+          (options.equalCards !== "drawing" && !(visible(entity) && (leaf || isCollapsed(entity))))) return [];
+      return [{ id, entry, leaf, profile: source?.profile }];
+    });
+    const misfits = (fit: CardFit) => members.filter(({ id, entry, leaf, profile }) =>
+      measureSceneBox({ ...entry, anatomy: occurrenceAnatomy(id), cardFit: fit }, id, undefined, !leaf, measure, metrics.containerPadding,
+        false, undefined, false, profile).diagnostics.some(({ code, severity }) => code.endsWith("-overflow") && severity !== "info"));
+    // Without `equalCards`, cards that already share one box keep it and only take one set of type sizes.
+    const sameBoxFits = (): readonly CardFit[] => {
+      // The phone restack gives a folded card the width of the column, not its own.
+      if (members.every(({ leaf }) => leaf) || (narrowRestackActive && !arch)) return [];
+      const boxes = members.map(({ id, leaf }) => sceneBoxAt(id, undefined, !leaf));
+      const fit = (["v2", "v1"] as const).find((anatomy) => boxes.every(({ width, height }) =>
+        width === anatomyCardGeometry(anatomy).width && height === anatomyCardGeometry(anatomy).height));
+      const mixed = [0, 1, 2, 3].some((slot) => new Set(boxes.flatMap(({ typeSizes }) => typeSizes?.[slot] ?? [])).size > 1);
+      return !mixed || fit === undefined ? [] : fit === "v2" ? ["v2", "v2-compact"] : ["v1", "v1-compact", "v1-dense"];
+    };
+    const fits: readonly CardFit[] = options.equalCards === undefined ? sameBoxFits() : members.some(({ id }) => occurrenceAnatomy(id) !== "v2") ? ["v1", "v1-compact", "v1-dense"] : ["v2", "v1", "v1-compact", "v1-dense"];
+    const fit = fits.find((candidate) => misfits(candidate).length === 0);
+    if (fit === undefined && options.equalCards !== undefined) {
+      return refusedLayout(misfits(fits.at(-1)!).map(({ id, entry }) => ({
+        code: "card-text-overflow", path: `presentation.entities.${id}`, refs: [id],
+        message: `Shorten the text of the card "${entry.text.title}". All cards of a drawing share one ${FIXED_CARD_WIDTH} × ${FIXED_CARD_HEIGHT} box, and its text does not fit.`,
+      })));
+    }
+    if (fit !== undefined) cardFits = Object.fromEntries(members.map(({ id }) => [id, fit]));
+  }
+
   // Reserve the phone column for zones and its padded interior for leaves.
   const narrowZoneMax = options.targetWidth - 10;
   const narrowLeafMax = narrowZoneMax - 2 * contentInset;
@@ -1778,6 +1822,7 @@ function layoutMeasuredPass(
       } else if (topRootOf(edge.source.entity) !== topRootOf(edge.target.entity) && hints.zoneGapX === undefined) {
         const zoneNeed = need - 2 * contentInset;
         if (zoneNeed > zoneGutter) zoneGutter = zoneNeed;
+        if (zoneNeed > (rowGaps.zoneGutterInline ?? zoneNeed)) rowGaps.zoneGutterInline = zoneNeed;
       }
     }
   }
@@ -2108,7 +2153,8 @@ function layoutMeasuredPass(
       southUExtraMap?: ReadonlyMap<EntityRef, number>,
     ): string => {
       const uKey = southUExtraKey(entity, southUExtraMap);
-      const base = `${nominalPlan!.planDigest}|${entity}|${descendantFoldKey(entity)}|${inheritedKey ?? ""}`;
+      const fitKey = cardFits === undefined ? "" : `|${Object.values(cardFits)[0] ?? ""}`;
+      const base = `${nominalPlan!.planDigest}|${entity}|${descendantFoldKey(entity)}|${inheritedKey ?? ""}${fitKey}`;
       return uKey === "" ? base : `${base}|u=${uKey}`;
     };
     const restoreMemoEntry = (entry: SubtreeMemoEntry): void => {
@@ -2235,6 +2281,13 @@ function layoutMeasuredPass(
       }
     };
 
+    const headerOffsetOf = (entity: EntityRef): number => {
+      if (kinds.get(entity) !== "container-expanded") return 0;
+      const zg = anatomyZoneGeometry(occurrenceAnatomy(representativeOf(entity)));
+      const outer = outerWidths.get(entity) ?? headerFloorOf(entity);
+      return zg.headerInset + headerHeightOf(entity, outer) + contentInset;
+    };
+
     const sizeRun = (run: Run, chromeWidth: number, chromeHeight: number): { width: number; height: number } => {
       const boxes: PackBox[] = run.items.map((item) => ("entity" in item ? sizeBox(item.entity) : sizeRun(item.run, 0, 0)));
       if (run.stretch) {
@@ -2254,7 +2307,7 @@ function layoutMeasuredPass(
       const zone = runHasZone(run);
       const levelCardX = nativeCardGapX.get(run.key) ?? rowGaps.cardX;
       const hasSiblingZones = zoneRule && run.items.filter(itemHasZone).length > 1;
-      const baseX = hasSiblingZones ? zoneGutter : zone ? rowGaps.zoneX : levelCardX;
+      const baseX = hasSiblingZones ? zoneGutterX() : zone ? rowGaps.zoneX : levelCardX;
       const baseY = hasSiblingZones ? zoneGutter : zone ? rowGaps.zoneY : rowGaps.cardY;
       const packOptions = {
         targetAspect: planCtx?.mode === "nominal-plan" && planCtx.tauOverride !== undefined ? planCtx.tauOverride : rowPack.targetAspect,
@@ -2269,7 +2322,7 @@ function layoutMeasuredPass(
       const frozen = plan?.frozen.get(run.key);
       let orientation: LevelOrientation;
       let shelves: readonly (readonly number[])[];
-      const forcedOrientation = run.mode === "auto" ? orientationOverrides?.get(run.key) : undefined;
+      const forcedOrientation = run.mode === "auto" ? orientationOverrides?.get(run.key) ?? options.packOrientation : undefined;
       if (narrowCards && run.mode !== "columns") {
         // P1d (TB with subgraphs, measured path): a flowchart declaring TB
         // stacks vertically (one per row) so triage sits below intake;
@@ -2385,7 +2438,7 @@ function layoutMeasuredPass(
         const item = run.items[slot]!;
         return "run" in item ? item.gapAfter : undefined;
       };
-      const seated = (twoUpPortrait ? seatPortraitShelves : seatShelves)(
+      const { positions: seats, width, height } = (twoUpPortrait ? seatPortraitShelves : seatShelves)(
         boxes,
         shelves,
         orientation,
@@ -2395,7 +2448,7 @@ function layoutMeasuredPass(
           if (zoneRule) {
             const leftZone = itemHasZone(run.items[leftSlot]!);
             const rightZone = itemHasZone(run.items[rightSlot]!);
-            if (leftZone && rightZone) return zoneGutter;
+            if (leftZone && rightZone) return rows ? zoneGutterX() : zoneGutter;
             return Math.max(
               gapAfterOf(leftSlot) ?? (leftZone || rightZone ? zoneAlongBase : cardAlongBase),
               activeWiden?.get(`${run.key}|along|${String(slot)}`) ?? 0,
@@ -2414,15 +2467,29 @@ function layoutMeasuredPass(
             const nextShelf = shelves[shelf + 1]!;
             const currentZone = shelfHasZone(run, shelves[shelf]!);
             const nextZone = shelfHasZone(run, nextShelf);
-            if (currentZone && nextZone) return zoneGutter;
+            if (currentZone && nextZone) return rows ? zoneGutter : zoneGutterX();
             const base = currentZone || nextZone ? zoneAcrossBase : cardAcrossBase;
             return Math.max(gapAfterOf(last) ?? base, activeWiden?.get(`${run.key}|across|${String(shelf)}`) ?? 0);
           }
           return Math.max(gapAfterOf(last) ?? acrossBase, activeWiden?.get(`${run.key}|across|${String(shelf)}`) ?? 0);
         },
+        options.equalCards !== undefined,
       );
-      packedRuns.set(run.key, { run, rows, shelves, boxes, positions: seated.positions, width: seated.width, alongBase, acrossBase });
-      return { width: seated.width, height: seated.height };
+      const positions = [...seats];
+      if (options.levelCards === true && rows) for (const shelf of shelves) {
+        const open = shelf.flatMap((slot) => {
+          const item = run.items[slot]!;
+          return "entity" in item ? [item.entity] : [];
+        });
+        const level = Math.max(0, ...open.map(headerOffsetOf));
+        const thickness = Math.max(...shelf.map((slot) => boxes[slot]!.height));
+        for (const slot of shelf) {
+          const { x, y } = positions[slot]!;
+          if (!itemHasZone(run.items[slot]!) && level + boxes[slot]!.height <= thickness) positions[slot] = { x, y: y + level };
+        }
+      }
+      packedRuns.set(run.key, { run, rows, shelves, boxes, positions, width, alongBase, acrossBase });
+      return { width, height };
     };
     const legendKeyCardWidth = (id: EntityRef): number => {
       const parent = graph.nodes.get(id)?.parent;
@@ -2440,12 +2507,6 @@ function layoutMeasuredPass(
     ): GridLayoutResult => {
       const hostWiden = widenForScope(gridRunKey);
       const isRootGrid = gridScope === "root";
-      const headerOffsetOf = (entity: EntityRef): number => {
-        if (kinds.get(entity) !== "container-expanded") return 0;
-        const zg = anatomyZoneGeometry(occurrenceAnatomy(representativeOf(entity)));
-        const outer = outerWidths.get(entity) ?? headerFloorOf(entity);
-        return zg.headerInset + headerHeightOf(entity, outer) + contentInset;
-      };
       if (!Array.isArray(hostGrid.stage_columns)) {
         return layoutGridScope({
           scope: gridScope,
@@ -2458,6 +2519,7 @@ function layoutMeasuredPass(
           rowGaps,
           zoneGutter,
           widen: hostWiden,
+          alignCards: options.levelCards === true ? "level" : options.equalCards !== undefined,
           headerOffsetOf,
           ...(isRootGrid && sigmaColsMap !== undefined ? { sigmaCols: sigmaColsMap } : {}),
           ...(isRootGrid && sigmaBandsMap !== undefined ? { sigmaBands: sigmaBandsMap } : {}),
@@ -2578,6 +2640,7 @@ function layoutMeasuredPass(
         rowGaps,
         zoneGutter,
         widen: hostWiden,
+        alignCards: options.levelCards === true ? "level" : options.equalCards !== undefined,
         headerOffsetOf,
         ...(isRootGrid && sigmaColsMap !== undefined ? { sigmaCols: sigmaColsMap } : {}),
         ...(isRootGrid && sigmaBandsMap !== undefined ? { sigmaBands: sigmaBandsMap } : {}),
@@ -2660,7 +2723,7 @@ function layoutMeasuredPass(
         const anatomyWidth = cardWidthOf(occurrence);
         // A leaf wider than the phone frame is never capped below its anatomy.
         const narrowCap = folded ? narrowZoneMax : (options.phoneKeepsWideCards === true && anatomyWidth > narrowZoneMax ? anatomyWidth : narrowLeafMax);
-        const cap = options.compactPortrait === true || fullSizeCards?.[occurrence] ? Infinity : (narrowRestackActive && !arch ? narrowCap : Infinity);
+        const cap = options.compactPortrait === true || fullSizeCards?.[occurrence] || cardFits?.[occurrence] ? Infinity : (narrowRestackActive && !arch ? narrowCap : Infinity);
         const foldedWidth = cap <= anatomyWidth ? cap : undefined;
         let measured = entry === undefined ? { width: FIXED_CARD_WIDTH, height: FIXED_CARD_HEIGHT }
           : sceneBoxAt(occurrence, folded ? foldedWidth : anatomyWidth, folded || leafCollapsed);
@@ -3833,7 +3896,7 @@ function layoutMeasuredPass(
             const acrossZone = zoneRule ? currentZone && nextZone : zone;
             const bordersZone = currentZone || nextZone;
             const base = zoneRule
-              ? (acrossZone ? zoneGutter : (gapAfter(shelf.at(-1)!) ?? (bordersZone ? zoneAcrossBase : cardAcrossBase)))
+              ? (acrossZone ? (rows ? zoneGutter : zoneGutterX()) : (gapAfter(shelf.at(-1)!) ?? (bordersZone ? zoneAcrossBase : cardAcrossBase)))
               : (gapAfter(shelf.at(-1)!) ?? packed.acrossBase);
             out.push({
               id: `${key}|across|${String(shelfIndex)}`,
@@ -3868,7 +3931,7 @@ function layoutMeasuredPass(
           const max = rows ? rowGaps.maxX : rowGaps.maxY;
           const baseFor = (slot: number, stripZone: boolean, bordersZone: boolean): number =>
             zoneRule
-              ? (stripZone ? zoneGutter : (gapAfter(slot) ?? (bordersZone ? zoneAlongBase : cardAlongBase)))
+              ? (stripZone ? (rows ? zoneGutterX() : zoneGutter) : (gapAfter(slot) ?? (bordersZone ? zoneAlongBase : cardAlongBase)))
               : (gapAfter(slot) ?? packed.alongBase);
           if (lane) {
             const laneZone = strips[0]!.zone;
@@ -4339,8 +4402,47 @@ function layoutMeasuredPass(
         if (alignS) pushUse(`${s.entity}|south`, x);
       }
     };
+    // Two docks that face each other a few units apart bend the link twice for
+    // nothing and leave no straight run for its label. Move one onto the other.
+    const straightenFacingDocks = (docksMap: Map<RelationRef, EdgeDocks>): void => {
+      const taken = new Map<string, { id: RelationRef; at: number }[]>();
+      const axisOf = (side: PortSide) => side === "north" || side === "south" ? "x" as const : "y" as const;
+      const faceOf = (dock: Dock) => `${dock.entity}|${dock.side}`;
+      for (const [id, docks] of docksMap) for (const dock of [docks.source, docks.target]) {
+        const face = taken.get(faceOf(dock)) ?? [];
+        face.push({ id, at: dock.point[axisOf(dock.side)] });
+        taken.set(faceOf(dock), face);
+      }
+      for (const edge of plainEdges) {
+        if (edge.source.port || edge.target.port) continue;
+        const id = edge.occurrence as unknown as RelationRef;
+        const docks = docksMap.get(id);
+        if (docks === undefined) continue;
+        const { source, target } = docks;
+        const axis = axisOf(source.side);
+        const [out, into] = [SIDE_NORMAL[source.side], SIDE_NORMAL[target.side]];
+        const facing = out.x === -into.x && out.y === -into.y
+          && (target.point.x - source.point.x) * out.x + (target.point.y - source.point.y) * out.y > 0;
+        const offset = Math.abs(source.point[axis] - target.point[axis]);
+        if (!facing || offset < 1e-4 || offset > 2 * routeSpacing) continue;
+        for (const [moved, kept] of [[target, source], [source, target]] as const) {
+          const at = kept.point[axis];
+          const box = rects.get(moved.entity);
+          if (box === undefined) continue;
+          const [lo, size] = axis === "x" ? [box.x, box.width] : [box.y, box.height];
+          if (at < lo + dockCornerInset || at > lo + size - dockCornerInset) continue;
+          const face = taken.get(faceOf(moved))!;
+          if (face.some((other) => other.id !== id && Math.abs(other.at - at) < routeSpacing - 1e-4)) continue;
+          const dock = { ...moved, point: { ...moved.point, [axis]: at } };
+          docksMap.set(id, moved === target ? { source, target: dock } : { source: dock, target });
+          face.find((other) => other.id === id)!.at = at;
+          break;
+        }
+      }
+    };
     adoptDocks(withFanHubDocks(finalDocks));
     alignNorthDocks(finalDocks);
+    if (options.straightLinks === true) straightenFacingDocks(finalDocks);
     let requests = buildRequests(finalDocks);
 
     // Lanes outside the drawing, over and under it, one label pitch apart:
@@ -6063,6 +6165,7 @@ function layoutMeasuredPass(
     const result: LayoutResult = {
       status: "laid-out",
       ...(fullSizeCards === undefined ? {} : { fullSizeCards }),
+      ...(cardFits === undefined ? {} : { cardFits }),
       ...(hasFlows ? { badgeBoxes: marks.badges, arrowBoxes: marks.arrows, flowBundles: flowPlan.bundles, flowTargets: marks.targets, flowRepairPasses: 0 as const } : {}),
       view,
       fit: {

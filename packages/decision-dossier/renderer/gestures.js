@@ -1,7 +1,7 @@
 import { flushSync, mount } from "svelte"
 import { dossierLabels } from "@sentropic/diagram-canvas/decision-dossier"
 import NativeDiagram from "../../components-svelte/src/lib/DecisionDossierDiagram.svelte"
-import { drawingFrame, drawingVariant, foldsToExpand } from "./drawing.js"
+import { drawingFrame, drawingVariant, foldsToExpand, prepareFolds } from "./drawing.js"
 import { fitLabelFrames } from "./label-frames.js"
 
 const shortcuts = new Map([["+", "in"], ["=", "in"], ["-", "out"], ["0", "fit"], ["1", "actual"]])
@@ -13,6 +13,18 @@ export function attachDrawings(root, dossier, locale) {
   for (const block of blocks) for (const visual of block.visuals ?? []) visuals.set(visual.id, visual)
   const fr = locale === "fr"
   const percentage = new Intl.NumberFormat(locale, { style: "percent" })
+  const first = [...root.querySelectorAll("[data-dossier-drawing]:has([data-scene-occurrence] [data-toggle])")]
+    .find(figure => figure.getClientRects().length)
+  if (first) prepareFolds(() => {
+    const { dossierDrawing, variant, collapsed, spacing } = first.dataset
+    try {
+      drawingFrame(drawingVariant(visuals.get(dossierDrawing), variant), "dossier-prepare", locale, {
+        collapsed: JSON.parse(collapsed), spacing: spacing && JSON.parse(spacing),
+      })
+    } catch {
+      // Nothing to show here: the fold itself reports a refused drawing.
+    }
+  })
 
   for (const figure of root.querySelectorAll("[data-dossier-drawing]")) {
     const visual = visuals.get(figure.dataset.dossierDrawing)
@@ -61,7 +73,9 @@ export function attachDrawings(root, dossier, locale) {
       const error = figure.querySelector("[data-drawing-error]")
       let frame
       try {
-        frame = drawingFrame(drawing, prefix, locale, { collapsed, selected })
+        frame = drawingFrame(drawing, prefix, locale, {
+          collapsed, selected, spacing: figure.dataset.spacing && JSON.parse(figure.dataset.spacing),
+        })
       } catch {
         // Keep the last readable drawing if this fold arrangement is refused.
       }

@@ -2,6 +2,7 @@ import { CURRENT_SCHEMA_VERSION } from "@sentropic/diagram-core";
 import { describe, expect, it } from "vitest";
 import type { DossierDiagramVisual } from "../../src/decision-dossier/index.js";
 import { dossierSceneInput } from "../../src/decision-dossier/scene.js";
+import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
 import { layoutScene, resolveScene, DEFAULT_SCENE_TARGET_WIDTH, type SceneLayoutInput } from "../../src/presentation/diagramSceneModel.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 import { pinnedMeasurer } from "../layout/dc2a/scenes.js";
@@ -27,6 +28,9 @@ const generic = (more?: object) => visual(
   [relation("generic@2", "in", "contains", [["parent", "zone"], ["child", "a"]]), relation("generic@2", "ab", "link", [["source", "a"], ["target", "b"]])],
   more,
 );
+
+/** The measurer of the dossier check and of its static renderer. */
+const dossierMeasurer = cardLineMeasurer(sceneCardMeasure(defaultCardMeasure));
 
 describe("dossierSceneInput", () => {
   it("derives a presentation from the scene and lists the foldable zones only", () => {
@@ -58,32 +62,71 @@ describe("dossierSceneInput", () => {
     expect(input.metrics).toBeDefined();
   });
 
-  it("matches the type of folded zones only where the dossier opens them folded, never in ArchiMate", () => {
-    expect(dossierSceneInput(generic({ collapsed: ["occurrence:e.zone"] })).matchFoldedType).toBe(true);
-    for (const more of [{}, { collapsed: [] }]) expect(dossierSceneInput(generic(more))).not.toHaveProperty("matchFoldedType");
-    const org = entity("archimate@2", "org", "grouping");
-    expect(dossierSceneInput(visual("archimate@2", [org], [], { collapsed: ["occurrence:e.org"] }))).not.toHaveProperty("matchFoldedType");
+  it("asks for equal cards in every dossier, with or without collapsed zones", () => {
+    for (const more of [{}, { collapsed: [] }, { collapsed: ["occurrence:e.zone"] }]) expect(dossierSceneInput(generic(more)).equalCards).toBe("drawing");
   });
 
-  it("keeps the type of every card unless the scene asks for matching folded zones", () => {
-    const zones = ["short", "long"];
-    const drawn = visual("generic@2",
-      zones.flatMap((id) => [entity("generic@2", id, "container"), entity("generic@2", `${id}-leaf`, "node")]),
-      zones.map((id) => relation("generic@2", `in-${id}`, "contains", [["parent", id], ["child", `${id}-leaf`]])),
-      { collapsed: ["occurrence:e.short", "occurrence:e.long"] });
-    const { containers: _containers, matchFoldedType, presentation, ...input } = dossierSceneInput(drawn);
-    const text = (title: string) => ({ kicker: "Store", title, body: "Pots, seeds and hand tools", footer: "2 tools" });
-    const entities = {
-      ...presentation.entities,
-      "occurrence:e.short": { form: "container" as const, anatomy: "v1" as const, text: text("Shed") },
-      "occurrence:e.long": { form: "container" as const, anatomy: "v1" as const, text: text("Greenhouse workshop") },
+  describe("equal cards", () => {
+    type Text = { kicker?: string; title: string; subtitle?: string; body?: string; detail?: string; footer?: string };
+    /** Two zones of one card each, beside two cards. `texts` replaces the text of an entity. */
+    const drawn = (texts: Record<string, Text>, anatomy: "v1" | "v2" = "v2") => {
+      const zones = ["shed", "barn"];
+      const input = dossierSceneInput(visual("generic@2",
+        [...zones.flatMap((id) => [entity("generic@2", id, "container"), entity("generic@2", `${id}-leaf`, "node")]), entity("generic@2", "pump", "node"), entity("generic@2", "tank", "node")],
+        zones.map((id) => relation("generic@2", `in-${id}`, "contains", [["parent", id], ["child", `${id}-leaf`]]))));
+      const entities = Object.fromEntries(Object.entries(input.presentation.entities).map(([id, entry]) =>
+        [id, { ...entry, anatomy, text: texts[id.slice("occurrence:e.".length)] ?? { title: "Tool" } }]));
+      return { ...input, presentation: { ...input.presentation, entities }, measureLines: dossierMeasurer };
     };
-    const titles = (extra: object) => {
-      const { svg } = renderSceneSvg({ ...input, ...extra, presentation: { ...presentation, entities }, measureLines: pinnedMeasurer } as SceneLayoutInput);
-      return Object.fromEntries([...svg.matchAll(/st-diagramCard-title"[^>]*font-size="(\d+)"[^>]*>([^<]+)/g)].map(([, size, title]) => [title, Number(size)]));
+    const states = [["shed", "barn"], ["shed"], ["barn"], []].map((ids) => ids.map((id) => `occurrence:e.${id}`)) as unknown as SceneLayoutInput["collapsed"][];
+    const cardsOf = ({ containers: _containers, ...input }: ReturnType<typeof drawn>, collapsed: SceneLayoutInput["collapsed"]) => {
+      const cards: { box: string; sizes: readonly (number | undefined)[]; text: string }[] = [];
+      const { scene } = renderSceneSvg({ ...input, collapsed } as SceneLayoutInput, { onComponentLayout: (_node, layout) => {
+        const card = "collapsed" in layout ? layout.card : layout;
+        if (card === undefined) return;
+        const slots = [card.kicker, card.title, card.body, card.footerLines];
+        cards.push({ box: `${card.box.width}x${card.box.height}`, sizes: slots.map((lines) => lines[0]?.size), text: slots.flat().map((line) => line.text).join(" ") });
+      } });
+      return { cards, nodes: scene.nodes };
     };
-    expect(titles({})).toEqual({ Shed: 32, "Greenhouse workshop": 24 });
-    expect(titles({ matchFoldedType })).toEqual({ Shed: 24, "Greenhouse workshop": 24 });
+    const full = (title: string, body = "Pots and seeds"): Text => ({ kicker: "Store", title, body, footer: "2 tools" });
+
+    const plain = (title: string): Text => ({ title, body: "Pots and seeds" });
+
+    it.each([
+      ["a generated zone summary brings short cards to the full box", { shed: { title: "Shed" }, barn: { title: "Barn" }, pump: plain("Pump"), tank: plain("Tank") }, "460x200", [22, 32, 24, 24]],
+      ["a two-line zone title brings every card to the full box", { shed: full("Greenhouse workshop"), barn: full("Barn"), pump: full("Pump"), tank: full("Tank") }, "460x200", [18, 24, 20, 18]],
+      ["a long description wraps without widening its zone", { shed: full("Shed", "Annotations, diagrams, decision records and interface parts ready for use"), pump: full("Pump"), tank: full("Tank") }, "460x200", undefined],
+      ["a long path of one leaf card sets the type of all", { shed: full("Shed"), pump: { ...full("Pump", "Branch of the engine"), detail: "packages/cluster-mesh/src/engine-memory" }, tank: full("Tank") }, "460x200", undefined],
+    ] as const)("%s", (_name, texts, box, sizes) => {
+      const seen = states.map((collapsed) => cardsOf(drawn(texts), collapsed).cards);
+      const reference = seen.flat().find((card) => card.sizes.filter((size) => size !== undefined).length >= 3)!;
+      if (sizes !== undefined) expect(reference.sizes).toEqual(sizes);
+      for (const card of seen.flat()) {
+        expect(card.box).toBe(box);
+        card.sizes.forEach((size, slot) => { if (size !== undefined) expect(size).toBe(reference.sizes[slot]); });
+        expect(card.text).not.toContain("…");
+      }
+    });
+
+    it("keeps the text of a card whole or refuses the drawing with the card's name", () => {
+      const { containers: _containers, ...input } = drawn({ barn: full("Seed barn", "A very long description ".repeat(12)) });
+      const result = layoutScene({ ...input, collapsed: [] } as SceneLayoutInput);
+      expect(result).toMatchObject({ status: "refused", refusals: [{ code: "card-text-overflow", refs: ["occurrence:e.barn"], message: expect.stringContaining('"Seed barn"') }] });
+    });
+
+    it("aligns rows and columns beside an open zone", () => {
+      for (const collapsed of states) {
+        const { nodes } = cardsOf(drawn({ shed: full("Shed"), barn: full("Barn") }), collapsed);
+        const level = nodes.filter((node) => !node.occurrence.endsWith("-leaf"));
+        for (const one of level) for (const other of level) {
+          const sameRow = one.rect.y < other.rect.y + other.rect.height && other.rect.y < one.rect.y + one.rect.height;
+          const sameColumn = one.rect.x < other.rect.x + other.rect.width && other.rect.x < one.rect.x + one.rect.width;
+          if (sameRow) expect(one.rect.y).toBe(other.rect.y);
+          if (sameColumn) expect(one.rect.x).toBe(other.rect.x);
+        }
+      }
+    });
   });
 
   it("leaves the boxes of a notation profile to its painter", () => {

@@ -215,11 +215,28 @@ export interface SeatedShelves {
 }
 
 /**
+ * Shared start of every slot across shelves, so boxes of different sizes keep
+ * one set of lines. A box alone on its shelf spans the level and moves no slot.
+ */
+export function slotStarts(
+  sizes: readonly (readonly number[])[],
+  gapAfter: (shelf: number, slot: number) => number,
+): readonly number[] {
+  const starts = [0];
+  for (let slot = 0; sizes.some((shelf) => shelf.length > slot + 1); slot += 1) {
+    starts.push(Math.max(...sizes.flatMap((shelf, index) =>
+      shelf.length > slot + 1 ? [starts[slot]! + shelf[slot]! + gapAfter(index, slot)] : [])));
+  }
+  return starts;
+}
+
+/**
  * Seat boxes on given shelves (BF-6: shelf membership is decided once, at the
  * base gaps, and never re-wrapped). Each gutter takes its own gap: `alongGap`
  * is the gap after the box at `slot` of `shelf`, `acrossGap` the gap after
  * `shelf`. With one along gap per slot index on every shelf, boxes of equal
- * size keep their column starts aligned.
+ * size keep their column starts aligned. `alignSlots` keeps them aligned for
+ * boxes of any size.
  */
 export function seatShelves(
   boxes: readonly PackBox[],
@@ -227,8 +244,11 @@ export function seatShelves(
   orientation: PackOrientation,
   alongGap: (shelf: number, slot: number) => number,
   acrossGap: (shelf: number) => number,
+  alignSlots = false,
 ): SeatedShelves {
   const rows = orientation === "rows";
+  const starts = alignSlots
+    ? slotStarts(shelves.map((shelf) => shelf.map((index) => rows ? boxes[index]!.width : boxes[index]!.height)), alongGap) : undefined;
   const positions: { x: number; y: number }[] = new Array<{ x: number; y: number }>(boxes.length);
   let crossCursor = 0;
   let main = 0;
@@ -238,6 +258,7 @@ export function seatShelves(
     let thickness = 0;
     shelf.forEach((boxIndex, slot) => {
       const box = boxes[boxIndex]!;
+      if (starts !== undefined) alongCursor = starts[slot]!;
       positions[boxIndex] = rows ? { x: alongCursor, y: crossCursor } : { x: crossCursor, y: alongCursor };
       const length = rows ? box.width : box.height;
       main = Math.max(main, alongCursor + length);

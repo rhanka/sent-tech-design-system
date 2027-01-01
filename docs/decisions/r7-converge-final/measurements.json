@@ -1084,15 +1084,15 @@
             "css": 11.16
           }
         ],
-        "svg": "f61f477ada1e27ebeb3ce9d6de993ca7eff2911effab7dd7a5f9c0e3f9890243",
+        "svg": "3ad9668dabceaea8be16c7ae20206a50f9025693d47ade32828153caabdccb65",
         "images": {
           "light": {
             "ref": "img/after/compact-1440-folded-light.png",
-            "hash": "1933a3f787456df93b56ee07d0e5d26ca9e65240ca37bb3a3db4f9abe67d0b3a"
+            "hash": "3a3ffd6d383ffe52edc0930b0b2aae2fe891b7e9b7f0ed9205e7fbf8b1ca231a"
           },
           "dark": {
             "ref": "img/after/compact-1440-folded-dark.png",
-            "hash": "884aefd69495592e97c5a21794b3cd8774ea1a1f783a6abb7840c736abced32c"
+            "hash": "0f33e33f0a3de31f17fc7141a34e3c94505925006e0c254426ce418ea1cacf5a"
           }
         }
       }
@@ -1588,15 +1588,15 @@
             "css": 8.1
           }
         ],
-        "svg": "f3949f807fb63a37ecbe45846068bbede6daf2145eb64f732b4f74d340ebcb7b",
+        "svg": "0ca419fbb9e92210f403fbdfe837ebcea0df8974776d0619245606b249f4a797",
         "images": {
           "light": {
             "ref": "img/after/compact-390-folded-light.png",
-            "hash": "43350c757f3a2f58eda77bb6ef34c172d20fc4fe656afdec0d38bd456e8ff861"
+            "hash": "e32159be77b322bfc59be1c2b971357fbd1943b8ca3963b9514b06d7da65fff2"
           },
           "dark": {
             "ref": "img/after/compact-390-folded-dark.png",
-            "hash": "062630fea877e0df4eb9f7f16bf1767c09b1ce17f7ac048fcf540533893517bc"
+            "hash": "0244ac325224e028fb85932e4d095da9d68ea9bd47b9af1a2eda5b813cc971ad"
           }
         }
       }
@@ -2052,15 +2052,15 @@
             "css": 11.16
           }
         ],
-        "svg": "5cbead9f3085523df903b059182429a97b1f323f36853ee199276059da324b36",
+        "svg": "33dab9349cbea6b90c848d5772135348d61a6456711ff96f7c679042ffde1bc9",
         "images": {
           "light": {
             "ref": "img/after/styles-1440-folded-light.png",
-            "hash": "0fd052b9995d9724fab7c1659efa55cba98af31902d3c1f19447f31e92addb94"
+            "hash": "01c813dc5cb52e815c4c571b703dd27f490e520616543b243715cb75b0d4ca81"
           },
           "dark": {
             "ref": "img/after/styles-1440-folded-dark.png",
-            "hash": "c492bab40de5ecd430fd286332b92f340c23b84ba14a0c5362cfc9c72eabcc13"
+            "hash": "72301f0aa8756e8d08e54b983f536f7109a63e66dd17f0ac5146b4b952dd46f9"
           }
         }
       }
@@ -2430,15 +2430,15 @@
             "css": 8.1
           }
         ],
-        "svg": "059a8e91b94c9fbceac4188a4030a39851e167b55c05fb2082070347bd87bdc3",
+        "svg": "62c91a5697bfaa83229a6e29789aec2a30256ba75f9b76e49738019016068efa",
         "images": {
           "light": {
             "ref": "img/after/styles-390-folded-light.png",
-            "hash": "3c8531fd89ae74511c7917252ddd17637546fa649f112eb80fca5cd6ee0a927f"
+            "hash": "b6244034e7e1120e27f411495ac315bf5547d94d004bba212106e725fbe4cdab"
           },
           "dark": {
             "ref": "img/after/styles-390-folded-dark.png",
-            "hash": "34b1885b2486f05b83406704d4c2551eff634f78b5c4cd96558b6f0b2426089d"
+            "hash": "6b90a982f3412b631a42d87ba4feaa3c6150fa6cf6d086be7aea5f2c0dd5f29d"
           }
         }
       }
@@ -2808,15 +2808,15 @@
             "css": 11.16
           }
         ],
-        "svg": "748c265435777bfd4a8827b8fda0df03c40e2b84a2a1441682a5dfe56d83e6ee",
+        "svg": "b859484f88305d7fbe47d98783afdfdc9f3a4524e0a2abcb6f02e05da60c4340",
         "images": {
           "light": {
             "ref": "img/after/emphasis-1440-folded-light.png",
-            "hash": "62dca1e848d0fdc24c6021b00510f4c42ecc4addf927b530dd45176ec42599ac"
+            "hash": "dfefa7db620d02cb6d30cdcbe2bd2736ff17fa215b730de63ec6966e5d15e1f8"
           },
           "dark": {
             "ref": "img/after/emphasis-1440-folded-dark.png",
-            "hash": "3e14ecc5388cd00d6957778d52e7a56e301faa98e060dd68339714d3110d92aa"
+            "hash": "36d65aa9602e3a3b4055f76fbe279428cf80abb479cd5b9795741c746fee79bd"
           }
         }
       }
@@ -3186,15 +3186,15 @@
             "css": 8.1
           }
         ],
-        "svg": "fdd5d48a9f1ede117e36f3accc480aa71d58c6ccae9289156c1ac73fd301e71b",
+        "svg": "9b00d4912db2b8bd968c0d9d31f19411789c7cd509fb82388c047794446964ae",
         "images": {
           "light": {
             "ref": "img/after/emphasis-390-folded-light.png",
-            "hash": "47c7e9179115f6a91d1596b481fd5cc917dc86ba1e93c8c5d735a4dadfe32c38"
+            "hash": "432345f1959f5a1900e622d008e81347063fa721569fe8d0dc79f2bd38eac43a"
           },
           "dark": {
             "ref": "img/after/emphasis-390-folded-dark.png",
-            "hash": "8d3d081630f49d2acc28d8279fc28c833a2ac85dfa7bed4f04124c6d3708c721"
+            "hash": "57d2a73e6af2a6fb404944feb83af9229e146238e57301f7fe75f2eb01fa9056"
           }
         }
       }
@@ -3808,15 +3808,15 @@
             "css": 11.16
           }
         ],
-        "svg": "25768e02f6fc9321afbb366c4f9463bd9556541c7a5c1ee4e1896a7cad0df2db",
+        "svg": "82190f4fb7ea026d877d7bab1186cc45427e537eaf194cc563f0aa74ee7bf4d8",
         "images": {
           "light": {
             "ref": "img/after/governance-1440-folded-light.png",
-            "hash": "69ddd800cec304050e326f02e87678d55167501ffa3bbf1cc412fcc0b480f153"
+            "hash": "1775c5917a762bd5feed57769664a31be8dae673dfa0bd6979c00a2ffe9164de"
           },
           "dark": {
             "ref": "img/after/governance-1440-folded-dark.png",
-            "hash": "e50b0a1348252ca837410f7426c8704590336721a43e67484264833a5d5835e2"
+            "hash": "ea54f49ac1a921949cce894451e4049688cf7ac7304090f2fd55bd23db185fe6"
           }
         }
       }
@@ -4796,15 +4796,15 @@
             "css": 8.1
           }
         ],
-        "svg": "61dac57df597bf3d9ef23a95355a06b5476e9d3b727cb258c55fd91c2d5e8f36",
+        "svg": "3134a08b91e36c7584efaa2131d3d3a9ffdea106d945d17d16db63f7f92c18d1",
         "images": {
           "light": {
             "ref": "img/after/governance-390-folded-light.png",
-            "hash": "c63b0dd78911f37ee617c958c505423aa19bd2553f5397996518123bc906e9d4"
+            "hash": "26a287f07a80d0635aadd4e14035fa74827624e3066cdd9b7abde9001700d6f7"
           },
           "dark": {
             "ref": "img/after/governance-390-folded-dark.png",
-            "hash": "93ab5dbdd330572791842198f74405501ae25398a12a66c012a4c8ae73f6dd50"
+            "hash": "3999465f8602d4da88ec14079eb89cf4acb83d73b8081cf6af6cb9b47050829c"
           }
         }
       }

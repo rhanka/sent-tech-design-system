@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { build } from "../index.mjs";
+import { hashContent } from "@sentropic/diagram-core";
+import { build, check } from "../index.mjs";
 import { labelFrame } from "../renderer/label-frames.js";
 import { foldedFamily } from "./fixtures/folded-family.mjs";
 
@@ -76,3 +77,15 @@ for (const variant of ["wide", "phone"]) {
     assert(columns[1] - columns[0] >= 460 && rows[1] - rows[0] >= 200, "the cards do not touch");
   });
 }
+
+test("check names the card whose text does not fit the shared box", async () => {
+  const input = foldedFamily(["Shed", "Barn"]);
+  const extension = input.root.document.context.visuals[0].scene.extensions[0];
+  const stored = JSON.parse(extension.source);
+  stored.entities["entity:leaf1"].text = { title: "Seed barn", body: "A very long description ".repeat(12) };
+  extension.source = JSON.stringify(stored);
+  extension.contentHash = hashContent(extension.source);
+  const { ok, refusals } = await check(input);
+  assert.equal(ok, false);
+  assert.match(refusals[0].message, /card-text-overflow: Shorten the text of the card "Seed barn"/);
+});

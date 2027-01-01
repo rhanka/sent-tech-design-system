@@ -3,7 +3,7 @@
   import Icon from "@sentropic/design-system-svelte/Icon.svelte"
   import IconButton from "@sentropic/design-system-svelte/IconButton.svelte"
   import Tooltip from "@sentropic/design-system-svelte/Tooltip.svelte"
-  import { foldsToExpand, profileTable } from "./drawing.js"
+  import { foldsToExpand, profileTable, thinLinks } from "./drawing.js"
 
   let { visual, locale, variants } = $props()
   const fr = $derived(locale === "fr")
@@ -17,6 +17,8 @@
     data-dossier-drawing={visual.id}
     data-variant={variant}
     data-containers={JSON.stringify(frame.containers)} data-collapsed={JSON.stringify(frame.collapsed)}
+    data-spacing={frame.spacing && JSON.stringify(frame.spacing)}
+    data-thin-links={thinLinks(drawing) ? "" : undefined}
     data-view-all={drawing.kind === "diagram" ? "true" : undefined}>
     <div class="st-diagramView-controls dossier-drawing-controls" role="group" aria-label={'Zoom ' + percentage.format(1)}>
       {#each frame.controls.filter(control => control.action in icons || control.action === "fold") as { action, label } (action)}

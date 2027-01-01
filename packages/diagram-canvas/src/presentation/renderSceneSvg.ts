@@ -32,7 +32,7 @@ import {
 import { PHONE_MAX_WIDTH } from '../layout/types.js';
 import { cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, sceneCardMeasure, type CardLineMeasure, type CardLayout, type ZoneLayout } from './diagramCardModel.js';
 import { renderCardSvg, toggleStyle } from './renderCardSvg.js';
-import { foldedTypeMatches, leaderKey, sceneElement, sceneLinks, sceneMarkers, sceneMaxDisplayScale, sceneNotation, type ElementContext, type LinkPlan, type PlanAttributes } from './notation.js';
+import { leaderKey, sceneElement, sceneLinks, sceneMarkers, sceneMaxDisplayScale, sceneNotation, type ElementContext, type LinkPlan, type PlanAttributes } from './notation.js';
 import { withArchimateMetrics } from '../layout/archimateGeometry.js';
 import { renderZoneSvg } from './renderZoneSvg.js';
 import { getDiagramGlyph } from './registry.js';
@@ -215,13 +215,12 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
     completeText:result.fit.narrowCards===true&&!architecture&&input.compactPortrait!==true,
     containerPadding:input.metrics?.containerPadding,r7Connectors:scene.r7Connectors,resolveGlyph:input.resolveGlyph??getDiagramGlyph,
   };
-  const elements=input.matchFoldedType===true?{...elementContext,compactZones:foldedTypeMatches(scene.nodes,elementContext)}:elementContext;
   const drawNode=(node:SceneNodeModel)=>{
     const authoredLegendAttr=scene.r7Connectors&&node.presentation?.form==='legend'
       ? ' data-authored-legend=""'+(scene.locale === undefined && input.legendTitle === undefined ? '' : legendLang)
       : '';
     const placed=(content:string)=>`<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${content}</g>`;
-    const element=sceneElement(node,()=>node.rect,elements);
+    const element=sceneElement(node,()=>node.rect,elementContext);
     if(element.role==='label'){
       if(node.kind==='legend-key'&&node.swatch!==undefined){
         const swY=(node.rect.height-16)/2;
@@ -252,13 +251,15 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
     const b=label.box;
     const surface=label.pill?.surface ?? "var(--st-component-diagramScene-labelSurface, #ffffff)";
     const ink=label.pill?.text ?? "var(--st-component-diagramScene-labelText, #172033)";
-    const border=label.pill === undefined
+    const border=label.framed
+      ? 'data-label-frame="" stroke="var(--st-component-diagramScene-labelBorder, #94a3b8)" stroke-width="1"'
+      : label.pill === undefined
       ? 'stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"'
       : `stroke="${label.pill.stroke}" stroke-width="${label.pill.width}"${label.pill.nonScaling?' vector-effect="non-scaling-stroke"':''}`;
     // Phone panels retain compact labels. Grid labels use the scene metrics.
     const labelSize=label.erdPhone ? 12 : edgeLabelSize;
     const labelLineHeight=label.erdPhone ? 16 : Math.round(22*(edgeLabelSize/DEFAULT_EDGE_LABEL_SIZE));
-    const firstBaseline=label.erdPhone ? 15.5 : label.erdPill ? 21 : Math.round(edgeLabelSize + (architecture && label.pill ? 2 * edgeLabelSize / DEFAULT_EDGE_LABEL_SIZE : 0));
+    const firstBaseline=label.erdPhone ? 15.5 : label.erdPill ? 21 : Math.round(edgeLabelSize + (label.framed || architecture && label.pill ? 2 * edgeLabelSize / DEFAULT_EDGE_LABEL_SIZE : 0));
     let text='';
     if(label.bundle){
       text=`<text x="${b.width/2}" y="${labelLineHeight}" text-anchor="middle">${escape(label.bundle.header)}</text>`;
@@ -266,12 +267,12 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
         text+=`<g data-bundle-relation="${index}"><path d="M0 ${group.top}H${b.width}" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/><text x="5" y="${group.top+labelLineHeight}">•</text>`;
         group.lines.forEach((line,i)=>{text+=`<text x="22" y="${group.top+labelLineHeight+i*labelLineHeight}">${escape(line)}</text>`;});text+='</g>';
       });
-    }else label.lines.forEach((line,i)=>{text+=`<text x="${b.width/2}" y="${firstBaseline+i*labelLineHeight}" text-anchor="middle">${escape(line)}</text>`;});
+    }else label.lines.forEach((line,i)=>{text+=`<text x="${b.width/2}" y="${firstBaseline+i*labelLineHeight}" text-anchor="middle"${label.lineWidths ? ` textLength="${label.lineWidths[i]}" lengthAdjust="spacingAndGlyphs"` : ""}>${escape(line)}</text>`;});
     const plan=label.erdPill?undefined:overlays.find(({key})=>key===leaderKey(label.occurrence));
     const leader=plan===undefined?'':shaft(plan,plan.tag==='path'
       ?{stroke:restingInk,'stroke-width':linkStrokeWidth,'vector-effect':worldStrokes?undefined:'non-scaling-stroke','stroke-linejoin':'round'}
       :{stroke:EDGE_STROKE});
-    const pillRx = label.pill ? ` rx="${architecture && !label.erdPill && label.lines.length > 1 ? 10 : b.height / 2}"` : "";
+    const pillRx = label.framed ? ' rx="3"' : label.pill ? ` rx="${architecture && !label.erdPill && label.lines.length > 1 ? 10 : b.height / 2}"` : "";
     return leader+`<g data-scene-label="${escape(label.occurrence)}"${label.erdPill?' data-erd-pill=""':''} transform="translate(${b.x} ${b.y})" font-size="${labelSize}" fill="${ink}"><rect width="${b.width}" height="${b.height}"${pillRx} fill="${surface}" ${border}/>${text}</g>`;
   }).join('');
   const legendSvg=(l:{title:string;anchor:string;rect:{x:number;y:number;width:number;height:number};padding:number;headerHeight:number;fontSize:number},rows:string,mark='')=>{
