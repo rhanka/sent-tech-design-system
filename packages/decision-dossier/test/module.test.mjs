@@ -388,3 +388,29 @@ test("an authored two-column phone scene fits by scaling the complete SVG", asyn
   assert(width / height > 9 / 16, "the short drawing does not reserve a 9:16 frame");
   assert(verify(page).ok);
 });
+
+test("both drawing contracts open with the zones named in collapsed folded", async () => {
+  const native = structuredClone(nativeDiagram);
+  const withZones = change(document => {
+    document.context.visuals.push(native);
+  });
+  const folds = page => [...page.matchAll(/data-dossier-drawing="([^"]+)"[^>]*data-containers="([^"]*)" data-collapsed="([^"]*)"/g)]
+    .map(([, id, containers, collapsed]) => [id, ...[containers, collapsed].map(list => JSON.parse(list.replaceAll("&quot;", '"')))]);
+  const open = folds(await build(withZones, images));
+  const input = structuredClone(withZones);
+  const expected = new Map();
+  for (const visual of input.root.document.context.visuals) {
+    const containers = open.find(([id]) => id === visual.id)?.[1];
+    if (!containers?.length) continue;
+    (visual.kind === "diagram" ? visual : visual.data).collapsed = [containers[0]];
+    expected.set(visual.id, [containers[0]]);
+  }
+  assert(expected.size > 0);
+  const page = await build(input, images);
+  for (const [id, , collapsed] of folds(page)) if (expected.has(id)) assert.deepEqual(collapsed, expected.get(id));
+  assert(verify(page).ok);
+
+  const last = input.root.document.context.visuals.at(-1);
+  last.collapsed = ["occurrence:e.a", "occurrence:e.a"];
+  assert((await check(input, images)).refusals.some(issue => issue.path.includes("/collapsed")));
+});

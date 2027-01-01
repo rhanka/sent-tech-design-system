@@ -30,7 +30,7 @@ export function drawingFrame(drawing, prefix, locale, { collapsed, selected } = 
   if (drawing.kind !== "diagram") {
     const { controls, plan, error, collapsed: folds } = new DiagramViewHost(() => {}).render({
       scene: drawing.scene, layout: drawing.layout, notation: drawing.notation,
-      title: drawing.title, prefix, locale, collapsed, selected,
+      title: drawing.title, prefix, locale, collapsed: collapsed ?? drawing.collapsed, selected,
       portraitLayout: drawing.portrait ? portraitArchitecture : undefined,
     })
     if (!plan) throw new Error(error)

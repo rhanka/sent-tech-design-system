@@ -46896,7 +46896,81 @@ function JL(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 				o === null ? o = [e] : o.push(e), s++;
 			}
 		}
-		for (let n in e) if (n !== "id" && n !== "kind" && n !== "title" && n !== "alt" && n !== "caption" && n !== "scene" && n !== "phoneScene") {
+		if (e.collapsed !== void 0) {
+			let n = e.collapsed;
+			if (Array.isArray(n)) {
+				let e = n.length;
+				for (let r = 0; r < e; r++) {
+					let e = n[r];
+					if (typeof e == "string") {
+						if (GL(e) > 200) {
+							let e = {
+								instancePath: t + "/collapsed/" + r,
+								schemaPath: "#/properties/collapsed/items/maxLength",
+								keyword: "maxLength",
+								params: { limit: 200 },
+								message: "must NOT have more than 200 characters"
+							};
+							o === null ? o = [e] : o.push(e), s++;
+						}
+						if (GL(e) < 1) {
+							let e = {
+								instancePath: t + "/collapsed/" + r,
+								schemaPath: "#/properties/collapsed/items/minLength",
+								keyword: "minLength",
+								params: { limit: 1 },
+								message: "must NOT have fewer than 1 characters"
+							};
+							o === null ? o = [e] : o.push(e), s++;
+						}
+					} else {
+						let e = {
+							instancePath: t + "/collapsed/" + r,
+							schemaPath: "#/properties/collapsed/items/type",
+							keyword: "type",
+							params: { type: "string" },
+							message: "must be string"
+						};
+						o === null ? o = [e] : o.push(e), s++;
+					}
+				}
+				let r = n.length, i;
+				if (r > 1) {
+					let e = {};
+					for (; r--;) {
+						let a = n[r];
+						if (typeof a == "string") {
+							if (typeof e[a] == "number") {
+								i = e[a];
+								let n = {
+									instancePath: t + "/collapsed",
+									schemaPath: "#/properties/collapsed/uniqueItems",
+									keyword: "uniqueItems",
+									params: {
+										i: r,
+										j: i
+									},
+									message: "must NOT have duplicate items (items ## " + i + " and " + r + " are identical)"
+								};
+								o === null ? o = [n] : o.push(n), s++;
+								break;
+							}
+							e[a] = r;
+						}
+					}
+				}
+			} else {
+				let e = {
+					instancePath: t + "/collapsed",
+					schemaPath: "#/properties/collapsed/type",
+					keyword: "type",
+					params: { type: "array" },
+					message: "must be array"
+				};
+				o === null ? o = [e] : o.push(e), s++;
+			}
+		}
+		for (let n in e) if (n !== "id" && n !== "kind" && n !== "title" && n !== "alt" && n !== "caption" && n !== "scene" && n !== "phoneScene" && n !== "collapsed") {
 			let e = {
 				instancePath: t,
 				schemaPath: "#/unevaluatedProperties",
@@ -46926,6 +47000,16 @@ JL.evaluated = {
 var YL = {
 	type: "object",
 	properties: {
+		collapsed: {
+			type: "array",
+			items: {
+				type: "string",
+				minLength: 1,
+				maxLength: 200
+			},
+			uniqueItems: !0,
+			description: "Zones folded when the page opens, by occurrence id (occurrence:e.NAME for entity:NAME) or by card id in a DiagramView. Readers open them one level at a time."
+		},
 		notation: { enum: [
 			"simple",
 			"archimate",
@@ -47772,6 +47856,80 @@ function $L(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 			};
 			o === null ? o = [e] : o.push(e), s++;
 		}
+		if (e.collapsed !== void 0) {
+			let n = e.collapsed;
+			if (Array.isArray(n)) {
+				let e = n.length;
+				for (let r = 0; r < e; r++) {
+					let e = n[r];
+					if (typeof e == "string") {
+						if (GL(e) > 200) {
+							let e = {
+								instancePath: t + "/collapsed/" + r,
+								schemaPath: "#/properties/collapsed/items/maxLength",
+								keyword: "maxLength",
+								params: { limit: 200 },
+								message: "must NOT have more than 200 characters"
+							};
+							o === null ? o = [e] : o.push(e), s++;
+						}
+						if (GL(e) < 1) {
+							let e = {
+								instancePath: t + "/collapsed/" + r,
+								schemaPath: "#/properties/collapsed/items/minLength",
+								keyword: "minLength",
+								params: { limit: 1 },
+								message: "must NOT have fewer than 1 characters"
+							};
+							o === null ? o = [e] : o.push(e), s++;
+						}
+					} else {
+						let e = {
+							instancePath: t + "/collapsed/" + r,
+							schemaPath: "#/properties/collapsed/items/type",
+							keyword: "type",
+							params: { type: "string" },
+							message: "must be string"
+						};
+						o === null ? o = [e] : o.push(e), s++;
+					}
+				}
+				let r = n.length, i;
+				if (r > 1) {
+					let e = {};
+					for (; r--;) {
+						let a = n[r];
+						if (typeof a == "string") {
+							if (typeof e[a] == "number") {
+								i = e[a];
+								let n = {
+									instancePath: t + "/collapsed",
+									schemaPath: "#/properties/collapsed/uniqueItems",
+									keyword: "uniqueItems",
+									params: {
+										i: r,
+										j: i
+									},
+									message: "must NOT have duplicate items (items ## " + i + " and " + r + " are identical)"
+								};
+								o === null ? o = [n] : o.push(n), s++;
+								break;
+							}
+							e[a] = r;
+						}
+					}
+				}
+			} else {
+				let e = {
+					instancePath: t + "/collapsed",
+					schemaPath: "#/properties/collapsed/type",
+					keyword: "type",
+					params: { type: "array" },
+					message: "must be array"
+				};
+				o === null ? o = [e] : o.push(e), s++;
+			}
+		}
 		if (e.notation !== void 0) {
 			let n = e.notation;
 			if (n !== "simple" && n !== "archimate" && n !== "atlas") {
@@ -47878,7 +48036,7 @@ function $L(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 				o === null ? o = [e] : o.push(e), s++;
 			}
 		}
-		for (let n in e) if (n !== "notation" && n !== "layout" && n !== "scene" && n !== "phoneScene" && n !== "title" && n !== "textAlternative") {
+		for (let n in e) if (n !== "collapsed" && n !== "notation" && n !== "layout" && n !== "scene" && n !== "phoneScene" && n !== "title" && n !== "textAlternative") {
 			let e = {
 				instancePath: t,
 				schemaPath: "#/unevaluatedProperties",
@@ -50839,7 +50997,7 @@ function MR(e, t, n, { collapsed: r, selected: i } = {}) {
 			title: e.title,
 			prefix: t,
 			locale: n,
-			collapsed: r,
+			collapsed: r ?? e.collapsed,
 			selected: i,
 			portraitLayout: e.portrait ? dP : void 0
 		});
