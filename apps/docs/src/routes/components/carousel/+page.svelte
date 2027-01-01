@@ -40,7 +40,7 @@
       {fr("Afficher la scène 3D", "Show 3D stage")}
     </label>
     <button type="button" onclick={() => { attempt += 1; }}>
-      {fr("Relancer le chargement", "Replay loading")}
+      {fr("Rejouer", "Replay")}
     </button>
     {#key attempt}
       <h3>{fr("Image pendant le chargement", "Image while loading")}</h3>
