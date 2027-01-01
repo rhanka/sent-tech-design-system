@@ -1,8 +1,3 @@
-<script lang="ts">
-// Scroll-once key shared by every recursive Widget instance of a studio
-// tree (like the Svelte Widgets component instance).
-let scrolledCiteKey: string | null = null;
-</script>
 <script setup lang="ts">
 import { onMounted, onUpdated, onBeforeUnmount, ref } from "vue";
 import { renderInlineMarkdown, type StudioProps, type StudioView } from "@sentropic/graph/studio";
@@ -25,13 +20,16 @@ let dispose: (() => void) | undefined;
 function maybeScroll() {
   const w = props.w;
   const el = citeEl.value;
+  // The scroll-once key lives on this studio instance's view.ui (shared
+  // by every recursive Widget of the tree, never across instances).
+  const ui = props.view.ui;
   if (!w?.current || !el?.isConnected || typeof el.scrollIntoView !== "function") {
-    if (!props.view.snapshot.model.state.source) scrolledCiteKey = null;
+    if (!props.view.snapshot.model.state.source) ui.scrolledCiteKey = null;
     return;
   }
   const key = w.citeKey ?? `${w.owner ?? ""}#${w.citeId ?? ""}`;
-  if (scrolledCiteKey === key) return;
-  scrolledCiteKey = key;
+  if (ui.scrolledCiteKey === key) return;
+  ui.scrolledCiteKey = key;
   const raf = typeof requestAnimationFrame === "function"
     ? requestAnimationFrame : (fn: () => void) => setTimeout(fn, 0);
   raf(() => { if (el.isConnected) el.scrollIntoView({ block: "nearest" }); });

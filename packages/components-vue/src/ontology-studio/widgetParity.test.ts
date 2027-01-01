@@ -149,4 +149,31 @@ describe("Vue Widget parity (B9): current citation passage", () => {
     });
     await vi.waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(2));
   });
+
+  it("M1: a fresh studio instance scrolls the same passage again (key is per-instance)", async () => {
+    const scrollIntoView = vi.fn();
+    (Element.prototype as any).scrollIntoView = scrollIntoView;
+    const props = {
+      dataset: { id: "demo", label: "Atelier", revision: "1", graph },
+      embedded: true,
+      locale: "en",
+      details,
+      renderSource: (element: HTMLElement, ctx: any) => {
+        element.textContent = `source:${ctx.state.source.id}`;
+        return () => {};
+      },
+      state: {
+        focusId: "a",
+        selection: { types: [], communities: [], entities: ["a", "b"] },
+        source: { owner: "a", id: "a#1", scope: "entity" },
+      },
+    };
+    const first = mount(OntologyStudio, { attachTo: document.body, props });
+    await vi.waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+    // Unmount while the viewer is still open: no close ever resets the key.
+    first.unmount();
+    const second = mount(OntologyStudio, { attachTo: document.body, props });
+    await vi.waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(2));
+    second.unmount();
+  });
 });

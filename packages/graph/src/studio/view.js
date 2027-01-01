@@ -62,6 +62,9 @@ export function createStudioView(props, part = "OntologyStudio") {
   let snapshot;
   const ui = {
     sections: Object.create(null), gaps: false, gapQuery: "", finding: null, palette: [], cameras: {}, drawer: null, canvas: null,
+    // Scroll-once key for the current citation passage, scoped to this
+    // one studio view so instances/unmounts never leak it (M1).
+    scrolledCiteKey: null,
     refresh() {
       snapshot = project(controller.model, ui, part);
       for (const fn of listeners) fn(snapshot);

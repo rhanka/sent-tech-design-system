@@ -93,7 +93,7 @@ function selectModel(value: string) {
       <div v-else-if="showLoadState" class="st-studio__full">
         <div class="st-studio__topChrome">
           <AppChrome :brand-name="page.title" :product-name="props.dataset.label">
-            <template v-if="models && models.items.length > 1" #extraSelectors>
+            <template v-if="models && models.items.length > 1" #extra-selectors>
               <div class="st-studio__model">
                 <Select size="sm" class="st-studio__model-select" :label="t('Model', 'Modèle')"
                   :aria-label="t('Model', 'Modèle')" :model-value="props.dataset.modelId ?? ''"
@@ -117,7 +117,7 @@ function selectModel(value: string) {
       <AppShell v-else variant="workspace" :main-id="id" :navigation-label="page.leftLabel" :context-label="page.rightLabel">
         <template #topChrome>
           <AppChrome :brand-name="page.title" :product-name="props.dataset.label">
-            <template v-if="models && models.items.length > 1" #extraSelectors>
+            <template v-if="models && models.items.length > 1" #extra-selectors>
               <div class="st-studio__model">
                 <Select size="sm" class="st-studio__model-select" :label="t('Model', 'Modèle')"
                   :aria-label="t('Model', 'Modèle')" :model-value="props.dataset.modelId ?? ''"

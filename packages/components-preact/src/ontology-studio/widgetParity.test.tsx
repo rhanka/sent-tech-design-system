@@ -168,4 +168,33 @@ describe("Preact Widget parity (B9): current citation passage", () => {
     );
     await vi.waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(2));
   });
+
+  it("M1: a fresh studio instance scrolls the same passage again (key is per-instance)", async () => {
+    const scrollIntoView = vi.fn();
+    (Element.prototype as any).scrollIntoView = scrollIntoView;
+    const renderSource = (element: HTMLElement, ctx: any) => {
+      element.textContent = `source:${ctx.state.source.id}`;
+      return () => {};
+    };
+    const studio = (
+      <OntologyStudio
+        dataset={{ id: "demo", label: "Atelier", revision: "1", graph }}
+        embedded
+        locale="en"
+        details={details}
+        renderSource={renderSource}
+        state={{
+          focusId: "a",
+          selection: { types: [], communities: [], entities: ["a", "b"] },
+          source: { owner: "a", id: "a#1", scope: "entity" },
+        }}
+      />
+    );
+    const first = render(studio);
+    await vi.waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+    // Unmount while the viewer is still open: no close ever resets the key.
+    first.unmount();
+    render(studio);
+    await vi.waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(2));
+  });
 });

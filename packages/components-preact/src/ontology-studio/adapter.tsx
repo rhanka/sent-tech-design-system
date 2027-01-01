@@ -42,9 +42,6 @@ function Host({ view, kind, props }: { view: StudioView; kind: string; props: St
 }
 
 export function component(part: string) {
-  // Scroll-once key shared by every recursive draw of this studio part
-  // (like the Svelte Widgets component instance).
-  let scrolledCiteKey: string | null = null;
   function Studio(input: Props) {
     const dataset = useValue(input.dataset);
     const state = useValue(input.state);
@@ -55,6 +52,9 @@ export function component(part: string) {
     // place below, keeping selection, grouping and the canvas camera.
     const view = useMemo(() => createStudioView(props, part), [dataset.id]);
     const [, refresh] = useState(0);
+    // Scroll-once key for the current citation passage, scoped to this
+    // one mounted studio instance (never shared across instances).
+    const scrolledCiteRef = useRef<string | null>(null);
     useLayoutEffect(() => {
       const remove = view.subscribe(() => refresh(n => n + 1));
       return () => { remove(); view.destroy(); };
@@ -66,15 +66,20 @@ export function component(part: string) {
     // Scroll the passage opened in the source viewer into view, once per
     // citeKey (owner-scoped id); closing the viewer forgets the key so
     // reopening the same passage scrolls again.
+    // Viewer closed: forget the scrolled passage so reopening it scrolls
+    // again (refs now attach only to the current passage, see draw()).
+    useLayoutEffect(() => {
+      if (!view.snapshot.model.state.source) scrolledCiteRef.current = null;
+    });
     const maybeScroll = (el: HTMLElement | null, w: any) => {
       if (!el) return;
       if (!w?.current || !el.isConnected || typeof el.scrollIntoView !== "function") {
-        if (!view.snapshot.model.state.source) scrolledCiteKey = null;
+        if (!view.snapshot.model.state.source) scrolledCiteRef.current = null;
         return;
       }
       const key = w.citeKey ?? `${w.owner ?? ""}#${w.citeId ?? ""}`;
-      if (scrolledCiteKey === key) return;
-      scrolledCiteKey = key;
+      if (scrolledCiteRef.current === key) return;
+      scrolledCiteRef.current = key;
       const raf = typeof requestAnimationFrame === "function"
         ? requestAnimationFrame : (fn: () => void) => setTimeout(fn, 0);
       raf(() => { if (el.isConnected) el.scrollIntoView({ block: "nearest" }); });
@@ -143,7 +148,7 @@ export function component(part: string) {
           return <div key={key} className="st-studio__markdown"
             dangerouslySetInnerHTML={{ __html: renderInlineMarkdown(w.label) }} />;
       }
-      return <div key={key} ref={(el: HTMLElement | null) => maybeScroll(el, w)}
+      return <div key={key} ref={w.current ? (el: HTMLElement | null) => maybeScroll(el, w) : undefined}
         className={"st-studio__" + w.kind} role={w.kind === "status" ? "status" : undefined}
         data-cite-key={w.citeKey} data-cite-current={w.current ? "true" : undefined}
         aria-current={w.current ? "true" : undefined}
