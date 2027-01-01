@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, shallowRef, watch } from "vue";
 import {
-  carouselInitialIndex, carouselItemLabel, carouselLabels, mountCarousel,
+  carouselInitialIndex, carouselItemLabel, carouselLabels, carouselWaitingKey, mountCarousel,
 } from "@sentropic/design-system-carousel-core";
 import type {
-  CarouselPresentationOptions, CarouselPreview, CarouselSlide,
+  CarouselPresentationOptions, CarouselPreview, CarouselSlide, CarouselStage,
 } from "@sentropic/design-system-carousel-core";
 
 export interface CarouselItem extends CarouselSlide {
   content?: string;
 }
-export interface CarouselProps extends Omit<CarouselPresentationOptions, "onPosition" | "onPreview" | "onSettle"> {
+export interface CarouselProps extends Omit<CarouselPresentationOptions, "onPosition" | "onPreview" | "onSettle" | "onLoadOrder" | "onStage"> {
   label: string;
   items: readonly CarouselItem[];
 }
@@ -21,6 +21,8 @@ const emit = defineEmits<{
   position: [position: number, wrapped?: number];
   preview: [preview: CarouselPreview];
   settle: [index: number];
+  loadOrder: [indices: readonly number[]];
+  stage: [stage: CarouselStage];
 }>();
 const slots = defineSlots<{
   background?: () => unknown;
@@ -36,6 +38,7 @@ const active = shallowRef(carouselInitialIndex(props.items.length, props.index))
 const layout = computed(() => JSON.stringify(props.items.map(item => item.id)));
 const labels = computed(() => props.labels ?? carouselLabels);
 const staged = computed(() => Boolean(slots.background && props.stageAvailable !== false));
+const waitingKey = computed(() => carouselWaitingKey(props.items, staged.value, props.waiting, props.holdDelay));
 const calm = computed(() => Boolean(props.instant || props.stageAvailable === false));
 const wraps = computed(() => props.loop && props.items.length > 1);
 const name = (index: number) => carouselItemLabel(props.items, index, labels.value);
@@ -45,6 +48,12 @@ onMounted(() => {
   if (!track.value) return;
   mounted.value = mountCarousel(track.value, () => ({
     index: props.index,
+    items: props.items,
+    staged: staged.value,
+    waiting: props.waiting,
+    holdDelay: props.holdDelay,
+    onLoadOrder: order => { emit("loadOrder", order); },
+    onStage: stage => { emit("stage", stage); },
     loop: props.loop,
     instant: calm.value,
     disabled: isDisabled,
@@ -65,7 +74,7 @@ watch(layout, () => mounted.value?.refresh(), { flush: "post" });
 watch(() => props.listKey, () => {
   controller.value?.reset(carouselInitialIndex(props.items.length, props.index));
 }, { flush: "post" });
-watch(calm, () => controller.value?.syncMotion(), { flush: "post" });
+watch([calm, waitingKey], () => controller.value?.syncMotion(), { flush: "post" });
 </script>
 
 <template>

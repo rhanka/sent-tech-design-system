@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { ComponentChildren } from "./runtime.js";
 import {
-  carouselInitialIndex, carouselItemLabel, carouselLabels, mountCarousel,
+  carouselInitialIndex, carouselItemLabel, carouselLabels, carouselWaitingKey, mountCarousel,
 } from "@sentropic/design-system-carousel-core";
 import type {
   CarouselController, CarouselPresentationOptions, CarouselSlide,
@@ -47,6 +47,7 @@ export function Carousel(props: CarouselProps) {
   latest.current = props;
   const staged = background != null && props.stageAvailable !== false;
   const instant = Boolean(props.instant || props.stageAvailable === false);
+  const waitingKey = carouselWaitingKey(items, staged, props.waiting, props.holdDelay);
   const layout = JSON.stringify(items.map(item => item.id));
   const loop = props.loop && items.length > 1;
   const name = (index: number) => carouselItemLabel(items, index, labels);
@@ -57,6 +58,7 @@ export function Carousel(props: CarouselProps) {
       const current = latest.current;
       return {
         ...current,
+        staged: current.background != null && current.stageAvailable !== false,
         instant: current.instant || current.stageAvailable === false,
         disabled: index => Boolean(current.items[index]?.lockedReason || current.disabled?.(index)),
         onSettle: index => {
@@ -86,7 +88,7 @@ export function Carousel(props: CarouselProps) {
     previousList.current = props.listKey;
     mounted.current?.controller.reset(carouselInitialIndex(items.length, props.index));
   }, [props.listKey, props.index, items.length]);
-  useLayoutEffect(() => { mounted.current?.controller.syncMotion(); }, [instant]);
+  useLayoutEffect(() => { mounted.current?.controller.syncMotion(); }, [instant, waitingKey]);
 
   return (
     <div className="st-carousel" role="group" aria-roledescription={labels.carousel} aria-label={label}>

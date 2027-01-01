@@ -144,3 +144,41 @@
     flex-wrap: wrap;
   }
 }
+
+.st-carousel__stage[data-carousel-awaiting-model] .st-carousel__background {
+  visibility: hidden;
+}
+
+.st-carousel__waiting {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.st-carousel__still {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.st-carousel__progress {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline-end: 0.75rem;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border: 1px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .st-carousel__progress:not([hidden]) {
+    animation: st-carousel-progress 800ms linear infinite;
+  }
+}
+
+@keyframes st-carousel-progress {
+  to { transform: rotate(1turn); }
+}

@@ -1,5 +1,5 @@
 {
-  "contractsRevision": "sha256:a989b5d17d4f62e00a5724aa030672adf59709032c4562eb28edffe1321867fc",
+  "contractsRevision": "sha256:615ccd7e253819e6bd19fc83514d7e66ccf050936a2cb0f47e22f5446f0c46c4",
   "counts": {
     "byFramework": {
       "angular": {
@@ -385,8 +385,8 @@
         "vue": "partial"
       },
       "componentId": "carousel",
-      "contractDigest": "sha256:ab75781620036c6efdb48c2404aa0797b1c0b9d1c9a2a65721808d5f87d77160",
-      "entryDigest": "sha256:f0b0c9ac7c93044d3b07352fede21264e7a342d6b04c3b92135b82e206a535ae",
+      "contractDigest": "sha256:d71cc91aefa88d3081dc40a6268e446def8c21ee3199a43cc415f6fa44f8dd29",
+      "entryDigest": "sha256:a1b5960ab19c6e62eee1ffb4c78f91b742f2f9728e4d46587076eab73e8d8344",
       "path": "contracts/carousel.json",
       "producerId": "sentropic-ds"
     },

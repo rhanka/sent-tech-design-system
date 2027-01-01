@@ -623,3 +623,38 @@ it.each([false, true])('bounds outgoing displacement and acceleration in random 
     carousel.destroy();
   }
 });
+
+it('requests the destination, then the neighbour in the travel direction, then the other', () => {
+  const onLoadOrder = vi.fn<(indices: readonly number[]) => void>();
+  const { carousel, paint } = setup({ loop: true, onLoadOrder });
+  paint();
+  carousel.previous();
+  paint(16);
+  carousel.next();
+  paint(32);
+  carousel.go(2);
+  paint(48);
+  paint(64);
+  expect(onLoadOrder.mock.calls).toEqual([[[0, 1, 4]], [[4, 3, 0]], [[0, 1, 4]], [[2, 3, 1]]]);
+});
+
+it('does not wrap prefetches at the ends of a non-looping track', () => {
+  const onLoadOrder = vi.fn<(indices: readonly number[]) => void>();
+  const { carousel, paint } = setup({ onLoadOrder }, { count: 2 });
+  paint();
+  carousel.next();
+  paint(16);
+  expect(onLoadOrder.mock.calls).toEqual([[[0, 1]], [[1, 0]]]);
+});
+
+it('reports motion until native scrolling stops, including with reduced motion', () => {
+  const onPreview = vi.fn<(preview: CarouselPreview) => void>();
+  const { paint, scroll } = setup({ onPreview }, { reduced: true });
+  paint();
+  scroll(60);
+  paint(300);
+  expect(onPreview.mock.lastCall![0].moving).toBe(true);
+  scroll(100, true);
+  paint(320);
+  expect(onPreview.mock.lastCall![0].moving).toBe(false);
+});

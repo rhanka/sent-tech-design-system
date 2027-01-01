@@ -20,13 +20,13 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
   import {
-    carouselInitialIndex, carouselItemLabel, carouselLabels, mountCarousel,
+    carouselInitialIndex, carouselItemLabel, carouselLabels, carouselWaitingKey, mountCarousel,
   } from "@sentropic/design-system-carousel-core";
 
   let {
     items, label, background, details, labels = carouselLabels, listKey, loop,
     dots = true, index, instant, stageAvailable, disabled, onPosition, onPreview, onSettle,
-    control = $bindable(null),
+    waiting, holdDelay, onLoadOrder, onStage, control = $bindable(null),
   }: CarouselProps = $props();
 
   let track: HTMLDivElement;
@@ -35,6 +35,7 @@
   const active = $derived(settled ?? carouselInitialIndex(items.length, index));
   const layout = $derived(JSON.stringify(items.map(item => item.id)));
   const staged = $derived(background != null && stageAvailable !== false);
+  const waitingKey = $derived(carouselWaitingKey(items, staged, waiting, holdDelay));
   const calm = $derived(Boolean(instant || stageAvailable === false));
   const wraps = $derived(loop && items.length > 1);
   const name = (at: number) => carouselItemLabel(items, at, labels);
@@ -46,7 +47,7 @@
     previousLayout = layout;
     previousList = listKey;
     const instance = mountCarousel(track, () => ({
-      index, instant: calm, loop, disabled: isDisabled, onPosition, onPreview,
+      index, items, staged, waiting, holdDelay, onLoadOrder, onStage, instant: calm, loop, disabled: isDisabled, onPosition, onPreview,
       onSettle: at => {
         settled = at;
         onSettle?.(at);
@@ -74,7 +75,8 @@
   $effect(() => {
     const instance = mounted;
     const motion = calm;
-    untrack(() => { if (motion !== undefined) instance?.controller.syncMotion(); });
+    const readiness = waitingKey;
+    untrack(() => { if (motion !== undefined && readiness !== undefined) instance?.controller.syncMotion(); });
   });
 </script>
 

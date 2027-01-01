@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { Carousel } from "@sentropic/design-system-svelte";
-  import { carouselLabels, slotPose } from "@sentropic/design-system-carousel-core";
+  import LoadingDemo from "./LoadingDemo.svelte";
+  import { carouselLabels } from "@sentropic/design-system-carousel-core";
   import "@sentropic/design-system-carousel-core/styles.css";
   import { locale } from "$lib/locale.svelte";
-  import azure from "./azure.webp";
-  import sage from "./sage.webp";
-  import clay from "./clay.webp";
+  import azure from "./azure.png";
+  import sage from "./sage.png";
+  import clay from "./clay.png";
 
   const fr = (french: string, english: string) => locale.value === "fr" ? french : english;
   const labels = $derived(locale.value === "fr" ? {
@@ -16,20 +16,12 @@
     position: (number: number, total: number) => `${number} sur ${total}`,
   } : carouselLabels);
   const items = $derived([
-    { id: "azure", label: fr("Bloc bleu", "Blue block"), image: { src: azure, alt: fr("Bloc bleu", "Blue block") }, color: "#164b7a" },
-    { id: "sage", label: fr("Cylindre vert", "Green cylinder"), image: { src: sage, alt: fr("Cylindre vert", "Green cylinder") }, color: "#275d45" },
-    { id: "clay", label: fr("Pyramide terre cuite", "Terracotta pyramid"), image: { src: clay, alt: fr("Pyramide terre cuite", "Terracotta pyramid") }, color: "#97422a" },
+    { id: "azure", label: fr("Bloc bleu", "Blue block"), image: { src: azure, alt: fr("Bloc bleu", "Blue block") } },
+    { id: "sage", label: fr("Cylindre vert", "Green cylinder"), image: { src: sage, alt: fr("Cylindre vert", "Green cylinder") } },
+    { id: "clay", label: fr("Pyramide terre cuite", "Terracotta pyramid"), image: { src: clay, alt: fr("Pyramide terre cuite", "Terracotta pyramid") } },
   ]);
   let stageAvailable = $state(true);
-  let position = $state(0);
-  const poses = $derived([-1, 0, 1, 2].map(offset => {
-    const slot = Math.floor(position) + offset;
-    return {
-      slot,
-      item: items[((slot % items.length) + items.length) % items.length],
-      pose: slotPose(slot - position, 112, 0.25, 0.55, 0.28),
-    };
-  }));
+  let attempt = $state(0);
 </script>
 
 <div class="docs-page">
@@ -47,20 +39,19 @@
       <input type="checkbox" bind:checked={stageAvailable} />
       {fr("Afficher la scène 3D", "Show 3D stage")}
     </label>
-    {#snippet background()}
-      <div class="preview-stage">
-        {#each poses as { slot, item, pose } (slot)}
-          <div
-            class="preview-object"
-            data-shape={item.id}
-            style:background={item.color}
-            style:transform={`translate3d(${pose.place}px, 0, 0) rotateY(${pose.angle}rad) scale(${pose.size})`}
-          ></div>
-        {/each}
-      </div>
-    {/snippet}
-    <Carousel {items} {labels} label={fr("Formes", "Shapes")} loop {background} {stageAvailable}
-      onPreview={preview => { position = preview.position; }} />
+    <button type="button" onclick={() => { attempt += 1; }}>
+      {fr("Relancer le chargement", "Replay loading")}
+    </button>
+    {#key attempt}
+      <h3>{fr("Image pendant le chargement", "Image while loading")}</h3>
+      <LoadingDemo {items} {labels} {stageAvailable} waiting="image" label={fr("Aperçu avec image", "Image preview")} />
+      <h3>{fr("Maintien de l’objet précédent", "Hold the outgoing model")}</h3>
+      <LoadingDemo {items} {labels} {stageAvailable} waiting="hold" label={fr("Aperçu avec maintien", "Hold preview")} />
+    {/key}
+    <p>{fr(
+      "Chaque chargement simulé prend 2,6 secondes. En mode maintien, le point actif et l’annonce avancent après une seconde même si l’objet précédent reste affiché.",
+      "Each simulated load takes 2.6 seconds. In hold mode, the active dot and announcement advance after one second while the outgoing model stays visible."
+    )}</p>
     <p>{fr(
       "Placez le focus sur la piste pour utiliser ←, →, Home et End. Chaque point offre une cible de 44 × 44 px.",
       "Focus the track to use ←, →, Home, and End. Each dot offers a 44 × 44 px target."
@@ -77,7 +68,7 @@
     <ul class="docs-list">
       <li>React / Preact compat · <code>background</code>, <code>details</code>, <code>item.content</code>, <code>onPreview</code></li>
       <li>Svelte · <code>Carousel</code> · <code>background</code>, <code>details</code>, <code>item.content</code>, <code>onPreview</code></li>
-      <li>Vue · <code>Carousel</code> · <code>#background</code>, <code>#details</code>, <code>#item</code>, <code>@preview</code></li>
+      <li>Vue · <code>Carousel</code> · <code>#background</code>, <code>#details</code>, <code>#item</code>, <code>@preview</code>, <code>@load-order</code>, <code>@stage</code></li>
       <li>Angular · <code>st-carousel</code> · <code>background</code>, <code>details</code>, <code>item.content</code>, <code>onPreview</code></li>
     </ul>
     <p>{fr(
@@ -85,8 +76,12 @@
       "Keep the camera fixed. Position objects and blend scene colours from preview.position. In a loop, that position can extend beyond the list bounds. Keep item IDs stable so the outgoing object keeps its pose when the list changes. Trigger selection effects on the settled index when preview.moving becomes false. Let effects in progress finish on their object."
     )}</p>
     <p>{fr(
-      "Pour une scène limitée à un objet visible, utilisez glide pour conserver la pose et la vitesse au départ. Faites sortir l’objet et entrer le suivant en moins de 260 ms.",
-      "For a stage limited to one visible object, use glide to carry its pose and velocity into the exit. Complete the exit and entrance in under 260 ms."
+      "Indiquez readiness (pending, ready ou failed) pour chaque objet chargé à la demande. Utilisez onLoadOrder pour prioriser la destination, le voisin dans le sens du déplacement, puis l’autre voisin. Dans la scène, utilisez onStage pour afficher le modèle autorisé.",
+      "Set readiness (pending, ready, or failed) for each model loaded on demand. Use onLoadOrder to prioritize the destination, the neighbour in the direction of travel, then the other neighbour. In the stage, use onStage to draw the authorized model."
+    )}</p>
+    <p>{fr(
+      "Capturez chaque image à la compilation avec le modèle complet, la pose de repos, le même cadrage et le même éclairage. waiting=\"image\" fond l’image sur le modèle à l’arrêt en 200 ms, sans fondu en mouvement réduit. En cas d’échec, l’image reste visible. Avec waiting=\"hold\" ou sans image, l’objet sortant reste visible et holdDelay fixe le délai d’annonce (1 000 ms par défaut).",
+      "Capture each still at build time using the full model, its rest pose, and the same framing and light. waiting=\"image\" fades from the still to the model at rest over 200 ms, with an instant reveal under reduced motion. On failure the still remains. With waiting=\"hold\" or a missing still, the outgoing model stays visible and holdDelay sets the announcement delay (1,000 ms by default)."
     )}</p>
     <p>{fr(
       "Si WebGL est indisponible ou si le contexte est perdu, passez stageAvailable à false pour afficher les images et changer de choix immédiatement. La préférence de mouvement réduit rend également le changement immédiat.",
@@ -108,28 +103,4 @@
     min-block-size: 44px;
   }
 
-  .preview-stage {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    overflow: hidden;
-    background: var(--st-semantic-background-secondary, #edf1f4);
-    perspective: 460px;
-  }
-
-  .preview-object {
-    grid-area: 1 / 1;
-    inline-size: 6rem;
-    block-size: 6rem;
-    box-shadow: inset -1.25rem 0 rgb(0 0 0 / 18%);
-  }
-
-  .preview-object[data-shape="sage"] {
-    border-radius: 50% / 20%;
-  }
-
-  .preview-object[data-shape="clay"] {
-    clip-path: polygon(50% 0, 100% 95%, 50% 100%, 0 95%);
-  }
 </style>

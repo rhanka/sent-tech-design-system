@@ -17,6 +17,8 @@ export interface CarouselOptions {
   instant?: boolean;
   onPosition?: (position: number, wrapped?: number) => void;
   onPreview?: (preview: CarouselPreview) => void;
+  /** Current destination followed by its neighbours in travel order. */
+  onLoadOrder?: (indices: readonly number[]) => void;
   onSettle?: (index: number) => void;
 }
 
@@ -48,11 +50,14 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
   let wheelTimer = 0;
   let padFrame = 0, padDirection = 0;
   let lastPosition = NaN;
+  let travelDirection = 1;
+  let lastLoadOrder: { indices: number[]; ids: (string | Element)[] } | undefined;
   let wrapped = 0;
   let turn = 0;
   const motion = new PreviewMotion(0);
   let lastReport: CarouselPreview | undefined;
   let emitPreview = false;
+  let scrolling = false;
   const instant = () => Boolean(reducedMotion?.matches || options.instant);
   let destroyed = false;
   let touch: { id: number; x: number; y: number; from: number; position: number; grabbed: number; dragging: boolean } | undefined;
@@ -63,7 +68,24 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
     const slot = Math.round(raw);
     return Math.abs(raw - slot) < Math.min(1 / step, 0.01) ? slot : raw;
   };
-  const retarget = (value: number) => motion.retarget(value, view.performance.now());
+  function retarget(value: number, trackDirection = true) {
+    if (trackDirection && value !== motion.target) travelDirection = Math.sign(value - motion.target);
+    motion.retarget(value, view.performance.now());
+  }
+
+  function reportLoadOrder() {
+    if (!options.onLoadOrder) return;
+    const current = target ?? Math.round(position());
+    const order = [current, current + travelDirection, current - travelDirection]
+      .map(slot => options.loop && items.length ? (slot + items.length) % items.length : slot)
+      .filter((slot, at, slots) => slot >= 0 && slot < items.length && slots.indexOf(slot) === at);
+    const ids = order.map(slot => identities[slot]);
+    if (ids.length === lastLoadOrder?.ids.length &&
+        ids.every((id, at) => id === lastLoadOrder?.ids[at] && order[at] === lastLoadOrder.indices[at])) return;
+    lastLoadOrder = { indices: order, ids };
+    emitPreview = true;
+    options.onLoadOrder(order);
+  }
   const logical = (value: number) => value + turn * items.length;
   function reportPosition() {
     if (frame || destroyed) return;
@@ -78,17 +100,19 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
         else options.onPosition?.(next);
       }
       if (destroyed) return;
+      reportLoadOrder();
+      if (destroyed) return;
       const calm = Boolean(reducedMotion?.matches);
       if (calm) {
         turn = 0;
-        retarget(target ?? position());
+        retarget(target ?? position(), false);
       }
       motion.advance(now, calm);
       if (!motion.moving && target === undefined && !touch?.dragging) anchor = index;
       const preview = {
         position: motion.position,
         velocity: motion.velocity,
-        moving: !calm && (motion.moving || target !== undefined || !!touch?.dragging),
+        moving: scrolling || !!touch?.dragging || (!calm && (motion.moving || target !== undefined)),
         settledIndex: index,
       };
       if (emitPreview || !lastReport || preview.position !== lastReport.position ||
@@ -116,6 +140,7 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
 
   function move(position: number, behavior: ScrollBehavior) {
     const left = position * step * direction;
+    if (behavior === 'instant') scrolling = false;
     if (typeof track.scrollTo === 'function') track.scrollTo({ left, behavior });
     else track.scrollLeft = left;
     reportPosition();
@@ -145,6 +170,7 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
     if (!reducedMotion?.matches) turn += delta;
     if (!instant()) wrapped += delta;
     go(item < 0 ? items.length - 1 : 0, 'instant');
+    travelDirection = delta;
   }
 
   function measure() {
@@ -154,9 +180,10 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
 
   function stop() {
     if (touch?.dragging) return;
+    scrolling = false;
     // The browser snaps again at the new size before anyone calls refresh: keep the item, not the old distance.
     if (Math.abs(measure() - step) > 0.5) return refresh();
-    retarget(logical(position()));
+    retarget(logical(position()), false);
     settle(items.length ? Math.round(position()) : -1);
     reportPosition();
   }
@@ -165,6 +192,7 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
     if (Math.abs(measure() - step) > 0.5) return refresh();
     // Native smooth scrolling reports intermediate offsets without identifying
     // their source. Follow the track after a pointer grab or after scrollend.
+    scrolling = position() !== index || target !== undefined;
     if (target === undefined) retarget(logical(position()));
     reportPosition();
     if (hasScrollEnd) return;
@@ -314,7 +342,7 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
       } else {
         anchor = current;
         // The outgoing object has no pose to retain once it leaves the list.
-        retarget(logical(Math.max(0, destination)));
+        retarget(logical(Math.max(0, destination)), false);
         motion.jump();
       }
     }
@@ -326,16 +354,18 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
 
     if (pending !== undefined && pending >= 0 && !instant()) {
       if (Math.abs(position() - pending) * step < 1) {
-        go(pending, 'instant');
+        retarget(logical(pending), false);
+        move(pending, 'instant');
+        settle(pending);
         return;
       }
       target = pending;
-      retarget(logical(pending));
+      retarget(logical(pending), false);
       move(pending, 'smooth');
       updateSelection(current);
     } else {
       const at = Math.max(0, destination);
-      retarget(logical(at));
+      retarget(logical(at), false);
       move(at, 'instant');
       settle(destination);
     }

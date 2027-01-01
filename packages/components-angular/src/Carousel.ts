@@ -4,10 +4,10 @@ import {
 } from "@angular/core";
 import { NgTemplateOutlet } from "@angular/common";
 import {
-  carouselInitialIndex, carouselItemLabel, carouselLabels, mountCarousel,
+  carouselInitialIndex, carouselItemLabel, carouselLabels, carouselWaitingKey, mountCarousel,
 } from "@sentropic/design-system-carousel-core";
 import type {
-  CarouselController, CarouselLabels, CarouselPresentationOptions, CarouselPreview, CarouselSlide,
+  CarouselController, CarouselLabels, CarouselPresentationOptions, CarouselPreview, CarouselSlide, CarouselStage, CarouselWaiting,
 } from "@sentropic/design-system-carousel-core";
 
 export interface CarouselItem extends CarouselSlide {
@@ -95,6 +95,10 @@ export class Carousel implements CarouselProps {
   @Input() disabled?: (index: number) => boolean;
   @Input() onPosition?: (position: number, wrapped?: number) => void;
   @Input() onPreview?: (preview: CarouselPreview) => void;
+  @Input() waiting?: CarouselWaiting;
+  @Input() holdDelay?: number;
+  @Input() onLoadOrder?: (indices: readonly number[]) => void;
+  @Input() onStage?: (stage: CarouselStage) => void;
   @Output() readonly settle = new EventEmitter<number>();
 
   @ViewChild("track", { static: true }) private track!: ElementRef<HTMLDivElement>;
@@ -105,6 +109,7 @@ export class Carousel implements CarouselProps {
   private previousLayout = "";
   private previousList?: string;
   private previousCalm = false;
+  private previousWaiting = "";
 
   constructor() {
     afterEveryRender({ mixedReadWrite: () => this.updateCarousel() });
@@ -123,12 +128,19 @@ export class Carousel implements CarouselProps {
 
   private updateCarousel() {
     const layout = JSON.stringify(this.items.map(item => item.id));
+    const waitingKey = carouselWaitingKey(this.items, this.staged, this.waiting, this.holdDelay);
     if (!this.mounted) {
       this.previousLayout = layout;
       this.previousList = this.listKey;
       this.previousCalm = this.calm;
       this.mounted = mountCarousel(this.track.nativeElement, () => ({
         index: this.index,
+        items: this.items,
+        staged: this.staged,
+        waiting: this.waiting,
+        holdDelay: this.holdDelay,
+        onLoadOrder: order => this.onLoadOrder?.(order),
+        onStage: stage => this.onStage?.(stage),
         loop: this.loop,
         instant: this.calm,
         disabled: index => this.isDisabled(index),
@@ -154,7 +166,8 @@ export class Carousel implements CarouselProps {
       this.previousList = this.listKey;
       this.mounted.controller.reset(carouselInitialIndex(this.items.length, this.index));
     }
-    if (this.calm !== this.previousCalm) {
+    if (this.calm !== this.previousCalm || waitingKey !== this.previousWaiting) {
+      this.previousWaiting = waitingKey;
       this.previousCalm = this.calm;
       this.mounted.controller.syncMotion();
     }
