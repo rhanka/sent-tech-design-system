@@ -66,8 +66,7 @@ export function inspector(m, ui) {
         : [text(t("No entity selected.", "Aucune entité sélectionnée."), "muted")], direct.length > 0),
     !entity && text(t("Select an entity to inspect it.", "Sélectionnez une entité pour afficher ses détails."), "muted"),
     entity && block("stack", text(nodeLabel(entity), "heading"),
-      // No raw-id line under the heading: the label is the name, and the id
-      // itself stays available in the properties below.
+      // No raw-id line under the heading: the label is the name shown.
       text([projected.type, projected.community, projected.status].filter(Boolean).join(" · "), "muted"),
       projected.confidence != null && text(t("Confidence", "Confiance") + " · " + String(projected.confidence), "muted"),
       projected.sourcePath && text(t("Source", "Source") + " · " + projected.sourcePath, "muted"),

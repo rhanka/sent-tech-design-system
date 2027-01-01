@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createStudioView, type StudioDataset } from "../../src/studio";
 import { bindScheduleResize } from "../../src/studio/canvas/bindScheduleResize.js";
@@ -56,6 +57,16 @@ describe("point 1: names at the opening fit, bounded node size", () => {
     expect(fitZoomCap(null)).toBe(Infinity);
   });
 
+  it("M4 scales the fit caps by pixelRatio (target zoom is in physical px)", () => {
+    // On a 2x display the same CSS diameter needs twice the physical zoom.
+    expect(fitZoomCap({ nodeSizes: [5.55], nodeShapes: [0] }, 2))
+      .toBeCloseTo(2 * MAX_FIT_NODE_DIAMETER_PX / (2 * 5.55));
+    expect(fitZoomCap({ nodeSizes: [3], nodeShapes: [5] }, 2))
+      .toBeCloseTo(2 * MAX_FIT_BOX_HEIGHT_PX / 18);
+    expect(fitZoomCap({ nodeSizes: [5.55] }, 1))
+      .toBeCloseTo(MAX_FIT_NODE_DIAMETER_PX / (2 * 5.55));
+  });
+
   it("labels box nodes the renderer does not label in-box, and skips the ones it does", () => {
     const ctx: any = {
       labelMode: "plain",
@@ -101,7 +112,7 @@ describe("point 1: names at the opening fit, bounded node size", () => {
       camera: { x: 0, y: 0, zoom: 1 },
       canvas: { width: 390, height: 600, getBoundingClientRect: () => ({ width: 390, height: 600 }) },
       payload: {
-        renderGraph: { positions: new Float32Array(ids.flatMap((_, i) => [i * 100 - 5000, 0])) },
+        renderGraph: { positions: new Float32Array(ids.flatMap((_, i) => [i * 30 - 150, 0])) },
         nodeIndexById: new Map(ids.map((id, i) => [id, i])),
         nodeById: new Map(ids.map(id => [id, { id, label: "Node " + id, shape: "dot" }])),
         style: { nodeSizes: ids.map(() => 3), nodeLabels: ids.map(() => "") },
@@ -115,6 +126,77 @@ describe("point 1: names at the opening fit, bounded node size", () => {
       expect(label.x).toBeGreaterThanOrEqual(44);
       expect(label.x).toBeLessThanOrEqual(390 - 44);
     }
+  });
+
+  it("M2 culls labels of nodes outside the viewport instead of piling them at the edges", () => {
+    const ids = ["in", "left", "right", "top", "bottom"];
+    const ctx: any = {
+      labelMode: "plain",
+      labelsHidden: false,
+      hoveredNodeId: null,
+      focusId: null,
+      selectedIds: [],
+      draggingNodeId: null,
+      labelEligibleIds: ids,
+      labelMaxChars: undefined,
+      NODE_RADIUS: 3,
+      nodeDegrees: [1, 1, 1, 1, 1],
+      camera: { x: 0, y: 0, zoom: 1 },
+      canvas: { width: 400, height: 300, getBoundingClientRect: () => ({ width: 400, height: 300 }) },
+      payload: {
+        // Screen centre is (200,150): "in" is dead centre, the rest are off-canvas.
+        renderGraph: { positions: new Float32Array([0, 0, -500, 0, 500, 0, 0, -500, 0, 500]) },
+        nodeIndexById: new Map(ids.map((id, i) => [id, i])),
+        nodeById: new Map(ids.map(id => [id, { id, label: "Node " + id, shape: "dot" }])),
+        style: { nodeSizes: ids.map(() => 3), nodeLabels: ids.map(() => "") },
+      },
+    };
+    bindScheduleResize(ctx);
+    ctx.updateLabels();
+    expect(ctx.labels.map((l: any) => l.id)).toEqual(["in"]);
+  });
+
+  it("M5 applies the narrow-canvas cap after skipping renderer-labeled boxes", () => {
+    const ids = Array.from({ length: 12 }, (_, i) => "n" + i);
+    const ctx: any = {
+      labelMode: "plain",
+      labelsHidden: false,
+      hoveredNodeId: null,
+      focusId: null,
+      selectedIds: [],
+      draggingNodeId: null,
+      labelEligibleIds: ids,
+      labelMaxChars: undefined,
+      NODE_RADIUS: 3,
+      // The five highest-degree nodes are boxes the renderer labels in-box.
+      nodeDegrees: ids.map((_, i) => (i < 5 ? 20 - i : 7 - (i - 5))),
+      camera: { x: 0, y: 0, zoom: 1 },
+      canvas: { width: 390, height: 600, getBoundingClientRect: () => ({ width: 390, height: 600 }) },
+      payload: {
+        renderGraph: { positions: new Float32Array(ids.flatMap((_, i) => [i * 25 - 140, 0])) },
+        nodeIndexById: new Map(ids.map((id, i) => [id, i])),
+        nodeById: new Map(ids.map((id, i) => [id, { id, label: "Node " + id, shape: i < 5 ? "roundedbox" : "dot" }])),
+        style: { nodeSizes: ids.map(() => 3), nodeLabels: ids.map((_, i) => (i < 5 ? "inbox" : "")) },
+      },
+    };
+    bindScheduleResize(ctx);
+    ctx.updateLabels();
+    expect(ctx.labels.map((l: any) => l.id).sort()).toEqual(["n10", "n11", "n5", "n6", "n7", "n8", "n9"]);
+  });
+});
+
+describe("point 1 (minor): studio.css phone rules", () => {
+  const css = readFileSync(new URL("../../src/studio/studio.css", import.meta.url), "utf8");
+  const containerBlock = css.match(/@container \(max-width: 56rem\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
+
+  it("M3 does not target the query container itself inside @container", () => {
+    expect(containerBlock).not.toMatch(/\.st-studio\s*\{[^}]*overflow-x/);
+    expect(containerBlock).toMatch(/overflow-x:\s*hidden/);
+  });
+
+  it("M6 gives phone buttons a 44px minimum width as well as height", () => {
+    expect(containerBlock).toMatch(/\.st-button\.st-button\s*\{[^}]*min-width:\s*44px/);
+    expect(containerBlock).toMatch(/\.st-button\.st-button\s*\{[^}]*min-height:\s*44px/);
   });
 });
 

@@ -497,7 +497,11 @@ describe("mountCanvas WebGL fallback", () => {
       const ctx = boot({ scene: largeScene, selectedIds: ["fixture-0"], labelMode: "plain" });
       expect(webgl.fitView).toHaveBeenCalledTimes(1);
       const original = surface();
-      expect(labels().children).toHaveLength(largeScene.nodes.length);
+      // M2: the fake fit leaves most of the scene off-canvas, and
+      // off-screen nodes now get no label instead of a clamped pile-up.
+      expect(labels().children.length).toBe(ctx.labels.length);
+      expect(ctx.labels.length).toBeGreaterThan(0);
+      expect(ctx.labels.some((l: any) => l.id === "fixture-0")).toBe(true);
 
       if (gesture === "pan") {
         ctx.handlePointerDown({ pointerId: 1, clientX: 5, clientY: 5 });
@@ -529,7 +533,10 @@ describe("mountCanvas WebGL fallback", () => {
       expect(ctx.isPanning).toBe(false);
       expect(ctx.draggingNodeId).toBeNull();
       expect(ctx.labelsHidden).toBe(false);
-      expect(labels().children).toHaveLength(largeScene.nodes.length);
+      // Labels are restored after the context loss (on-screen subset, M2).
+      expect(labels().children.length).toBe(ctx.labels.length);
+      expect(ctx.labels.length).toBeGreaterThan(0);
+      expect(ctx.labels.some((l: any) => l.id === "fixture-0")).toBe(true);
       expect(ctx.selectedIds).toEqual(["fixture-0"]);
 
       // Further pointer movement must not resume the cancelled pan/drag.

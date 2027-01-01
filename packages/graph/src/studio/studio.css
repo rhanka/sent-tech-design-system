@@ -192,10 +192,12 @@
   .st-studio :is(.st-appShell__navigationPanel, .st-appShell__contextPanel, .st-studio__pane) { display: none; }
   .st-studio .st-studio__header { width: 100%; justify-content: center; }
   .st-studio .st-studio__top { justify-content: center; }
-  /* Phone: 44 px targets, no horizontal scroll from the studio itself. */
-  .st-studio .st-button.st-button { min-height: 44px; }
+  /* Phone: 44 px targets, no horizontal scroll from the studio itself.
+     @container matches descendants of .st-studio (the container), never
+     .st-studio itself, so the overflow clip targets the inner grid. */
+  .st-studio .st-button.st-button { min-height: 44px; min-width: 44px; }
   .st-studio :is(.st-search, .st-select, .st-field__control) { min-height: 44px; }
-  .st-studio { overflow-x: hidden; }
+  .st-studio :is(.st-studio__embed, .st-studio__full, .st-appShell--workspace) { overflow-x: hidden; }
 }
 
 .st-studio__table-scroll { min-width: 0; overflow-x: auto; }

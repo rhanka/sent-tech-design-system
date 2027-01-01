@@ -66,28 +66,38 @@ export function bindScheduleResize(ctx) {
     );
     const ids = new Set(ctx.labelEligibleIds);
     for (const id of activeIds) ids.add(id);
+    const rect = ctx.canvas.getBoundingClientRect();
+    // Box-shaped nodes without an in-box renderer label still get their
+    // name here (above the glyph); when the renderer already draws the
+    // label inside the box, the HTML label would duplicate it. Exclude
+    // those first so they never consume the narrow-canvas label budget.
+    const isRendererLabeled = id => {
+      const idx = ctx.payload.nodeIndexById?.get(id);
+      const node = Number.isInteger(idx) ? ctx.payload.nodeById?.get(id) : null;
+      return !!node && isBoxShape(node?.shape) && !!ctx.payload.style?.nodeLabels?.[idx];
+    };
+    let candidates = [...ids].filter(id => !isRendererLabeled(id));
     // Narrow canvas (phone): all eligible names overlap into illegibility.
     // Keep the active ones plus the highest-degree hubs (8 total).
-    const rect = ctx.canvas.getBoundingClientRect();
-    if (rect.width > 0 && rect.width < 480 && ids.size > 8) {
+    if (rect.width > 0 && rect.width < 480 && candidates.length > 8) {
       const degree = id => ctx.nodeDegrees?.[ctx.payload.nodeIndexById?.get(id)] ?? 0;
-      const ranked = [...ids].sort((a, b) =>
-        (activeIds.has(b) - activeIds.has(a)) || (degree(b) - degree(a)));
-      for (const id of ranked.slice(8)) ids.delete(id);
+      candidates = candidates
+        .sort((a, b) => (activeIds.has(b) - activeIds.has(a)) || (degree(b) - degree(a)))
+        .slice(0, 8);
     }
     const next = [];
-    for (const id of ids) {
+    for (const id of candidates) {
       const idx = ctx.payload.nodeIndexById?.get(id);
       if (!Number.isInteger(idx)) continue;
       const node = ctx.payload.nodeById?.get(id);
-      // Box-shaped nodes without an in-box renderer label still get their
-      // name here (above the glyph); when the renderer already draws the
-      // label inside the box, the HTML label would duplicate it.
-      if (isBoxShape(node?.shape) && ctx.payload.style?.nodeLabels?.[idx]) continue;
       const worldX = graph.positions[idx * 2] ?? 0;
       const worldY = graph.positions[idx * 2 + 1] ?? 0;
       const screen = ctx.worldToScreen(worldX, worldY);
       if (!screen) continue;
+      // Off-canvas nodes get no label: clamping them to the edges would
+      // pile many names on top of each other when panning/zooming.
+      if (rect.width > 0 && rect.height > 0 &&
+          (screen.x < 0 || screen.x > rect.width || screen.y < 0 || screen.y > rect.height)) continue;
       const radius = (ctx.payload.style?.nodeSizes?.[idx] ?? ctx.NODE_RADIUS) * ctx.camera.zoom;
       const fullLabel = node?.label ?? id;
       // Keep labels inside the canvas instead of clipping at the edges.

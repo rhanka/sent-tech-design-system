@@ -11,19 +11,22 @@ export const MAX_FIT_BOX_HEIGHT_PX = 48;
  * Zoom ceiling for the opening fit so glyphs stay bounded on screen
  * whatever the node count: a tiny graph must not fit-zoom its nodes to
  * hundreds of pixels. Non-box diameter is 2 × nodeSize × zoom (CSS px);
- * box height is BOX_BASE_HEIGHT_PX × zoom.
+ * box height is BOX_BASE_HEIGHT_PX × zoom. The renderer's camera zoom
+ * is in physical px (the canvas is scaled by pixelRatio), so the caps
+ * scale by pixelRatio to keep the CSS-pixel budgets above.
  */
-export function fitZoomCap(style) {
+export function fitZoomCap(style, pixelRatio = 1) {
+  const ratio = Number.isFinite(pixelRatio) && pixelRatio > 0 ? pixelRatio : 1;
   let cap = Infinity;
   const sizes = style?.nodeSizes;
   if (sizes?.length) {
     let maxSize = 0;
     for (const size of sizes) if (size > maxSize) maxSize = size;
-    if (maxSize > 0) cap = Math.min(cap, MAX_FIT_NODE_DIAMETER_PX / (2 * maxSize));
+    if (maxSize > 0) cap = Math.min(cap, (ratio * MAX_FIT_NODE_DIAMETER_PX) / (2 * maxSize));
   }
   const shapes = style?.nodeShapes;
   if (shapes?.length && [...shapes].includes(BOX_SHAPE_CODE)) {
-    cap = Math.min(cap, MAX_FIT_BOX_HEIGHT_PX / BOX_BASE_HEIGHT_PX);
+    cap = Math.min(cap, (ratio * MAX_FIT_BOX_HEIGHT_PX) / BOX_BASE_HEIGHT_PX);
   }
   return cap;
 }
@@ -261,7 +264,7 @@ export function bindReadPixelRatio(ctx) {
     const padding = Math.min(ctx.FIT_PADDING * ctx.pixelRatio, Math.floor(Math.min(viewportWidth, viewportHeight) / 3));
     ctx.renderer.fitView({ padding, viewportWidth, viewportHeight });
     let target = ctx.renderer.snapshot().camera;
-    const cap = fitZoomCap(ctx.payload?.style);
+    const cap = fitZoomCap(ctx.payload?.style, ctx.pixelRatio);
     if (Number.isFinite(cap) && target.zoom > cap) target = { ...target, zoom: cap };
     if (ctx.centerOnIds?.length && ctx.payload) {
       const positions = ctx.payload.renderGraph.positions;
