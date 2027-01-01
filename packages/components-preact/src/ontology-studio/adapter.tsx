@@ -10,6 +10,7 @@ import { Button } from "../Button.js";
 import { Checkbox } from "../Checkbox.js";
 import { Drawer } from "../Drawer.js";
 import { Search } from "../Search.js";
+import { Select } from "../Select.js";
 import { Slider } from "../Slider.js";
 import { useValue, type MaybeSignal } from "../signals.js";
 import type { ComponentChildren } from "../runtime.js";
@@ -122,23 +123,85 @@ export function component(part: string) {
         {w.label ?? ""}{w.children?.map(draw)}
       </div>;
     }
+    const t = (en: string, fr = en) =>
+      input.labels?.[en] ?? (input.locale === "fr" ? fr : en);
+    const isLoading = input.load === "loading";
+    const hasLoadError = typeof input.load === "object" && input.load !== null && "error" in input.load;
+    const loadError = hasLoadError ? (input.load as { error: string }).error : "";
+    const showLoadState = isLoading || hasLoadError;
+    const formatModelOption = (item: { id: string; label: string; nodeCount?: number }) => {
+      if (item.nodeCount == null) return item.label;
+      const unit = item.nodeCount === 1 ? t("node", "nœud") : t("nodes", "nœuds");
+      return `${item.label} — ${item.nodeCount} ${unit}`;
+    };
+    const modelSelect = input.models && input.models.items.length > 1
+      ? <div className="st-studio__model">
+          <Select size="sm" className="st-studio__model-select" label={t("Model", "Modèle")}
+            aria-label={t("Model", "Modèle")} value={dataset.modelId ?? ""}
+            disabled={input.models.pending}
+            onChange={(event: any) => input.models?.select(event.currentTarget.value)}>
+            {input.models.items.map((item) => <option key={item.id} value={item.id}>{formatModelOption(item)}</option>)}
+          </Select>
+        </div>
+      : null;
+    const loadState = isLoading
+      ? <section className="st-studio__state st-studio__state--loading" role="status" aria-live="polite">
+          <p className="st-studio__state-kicker">{t("Loading", "Chargement")}</p>
+          <h2 className="st-studio__state-title">{t("Fetching knowledge graph…", "Chargement du graphe de connaissances…")}</h2>
+        </section>
+      : <section className="st-studio__state st-studio__state--error" role="alert">
+          <p className="st-studio__state-kicker">{t("Error", "Erreur")}</p>
+          <h2 className="st-studio__state-title">{t("Could not load graph", "Impossible de charger le graphe")}</h2>
+          {loadError && <p className="st-studio__state-detail">{loadError}</p>}
+        </section>;
+    const isEmptyWorkspace = !showLoadState
+      && page.model.state.activeView === "workspace"
+      && (((page.model as any).graphView?.scene?.nodes?.length ?? 0) === 0);
+    const studioOptions = (page.model.state as any)?.options;
+    const hasActiveFilters = Boolean(
+      studioOptions?.visibility?.hidden?.length ||
+        studioOptions?.visibility?.solo?.length ||
+        studioOptions?.groupBy?.grouped?.length ||
+        studioOptions?.timeCursor != null ||
+        studioOptions?.showWeakLinks === false,
+    );
+    const resetFilters = () => {
+      const opts = studioOptions;
+      if (opts.visibility.hidden.length || opts.visibility.solo.length || opts.groupBy.grouped.length) {
+        page.model.dispatch({ type: "reset" } as any);
+      }
+      if (opts.timeCursor != null) page.model.dispatch({ type: "time", value: null } as any);
+      if (!opts.showWeakLinks) page.model.dispatch({ type: "weak" } as any);
+    };
     const main = <div className="st-studio__main">
       <div inert={!!page.model.state.source}>{draw(page.main)}</div>
+      {isEmptyWorkspace && <div className="st-studio__empty" role="status" aria-live="polite" inert={!!page.model.state.source}>
+        <p className="st-studio__empty-title">{t("No nodes to display", "Aucun nœud à afficher")}</p>
+        <p className="st-studio__muted">{t("Adjust the filters or load a graph.", "Ajustez les filtres ou chargez un graphe.")}</p>
+        {hasActiveFilters && <Button size="sm" variant="secondary" onClick={resetFilters}>
+          {t("Reset filters", "Réinitialiser les filtres")}
+        </Button>}
+      </div>}
       {page.model.state.source && draw({ kind: "source" })}
     </div>;
+    const topChrome = <><AppChrome brandName={page.title} productName={dataset.label} extraSelectors={modelSelect} />{draw(page.header)}</>;
     const workspace = input.embedded ? <div className="st-studio__embed">
-      <div className="st-studio__top"><strong>{dataset.label}</strong>{draw(page.header)}</div>
-      <div className="st-studio__panes">
+      <div className="st-studio__top"><strong>{dataset.label}</strong>{modelSelect}{draw(page.header)}</div>
+      {showLoadState ? loadState : <div className="st-studio__panes">
         <aside aria-label={page.leftLabel} className="st-studio__pane">{draw(page.left)}</aside>
         {main}
         <aside aria-label={page.rightLabel} className="st-studio__pane">{draw(page.right)}</aside>
+      </div>}
+    </div> : showLoadState ? <div className="st-studio__full">
+        <div className="st-studio__topChrome">{topChrome}</div>
+        {loadState}
       </div>
-    </div> : <AppShell variant="workspace" mainId={id} navigationLabel={page.leftLabel} contextLabel={page.rightLabel}
-      topChrome={<><AppChrome brandName={page.title} productName={dataset.label} />{draw(page.header)}</>}
+      : <AppShell variant="workspace" mainId={id} navigationLabel={page.leftLabel} contextLabel={page.rightLabel}
+      topChrome={topChrome}
       navigationPanel={draw(page.left)} main={main} contextPanel={draw(page.right)} />;
     return <div className="st-studio" data-view={page.model.state.activeView}>
       {part === "OntologyStudio" ? workspace : draw(page.part)}
-      {page.drawer && <Drawer open placement={page.drawer} title={page.drawer === "left" ? page.leftLabel : page.rightLabel}
+      {!showLoadState && page.drawer && <Drawer open placement={page.drawer} title={page.drawer === "left" ? page.leftLabel : page.rightLabel}
         onClose={page.close}>{draw(page[page.drawer])}</Drawer>}
     </div>;
   }
