@@ -4,11 +4,13 @@
   import { useLocale } from './locale.js';
   import { limitedLabel, type Tool } from '@sentropic/design-system-review-core/selection';
 
-  let { tool, change, invalid, drafting, limited, loading = false, pageLabel, onPage }: {
+  let { tool, armed, change, invalid, drafting, limited, loading = false, pageLabel, onPage }: {
     pageLabel?: string;
     onPage?: () => void;
     loading?: boolean;
     limited: boolean;
+    /** The tool the frame has acknowledged, absent until it answers. */
+    armed?: Tool;
     tool?: Tool; change: (tool: Tool) => void; invalid: boolean; drafting: boolean;
   } = $props();
   const { translate } = useLocale();
@@ -34,7 +36,7 @@
     $translate('Trace une zone. Échap pour annuler.','Draw an area. Escape to cancel.'));
 </script>
 
-<div class="review-tools" role="group" aria-label={$translate('Outils de commentaire','Comment tools')}>
+<div class="review-tools" data-armed={armed} role="group" aria-label={$translate('Outils de commentaire','Comment tools')}>
   {#each tools as [kind, Icon, label]}
     <button disabled={drafting || !tool} aria-pressed={tool === kind} onclick={() => change(kind)}><Icon size={15}/>{label}</button>
   {/each}

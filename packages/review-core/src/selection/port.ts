@@ -21,7 +21,7 @@ function box(value: unknown): value is Box {
 const sameSize = (inside: number, outside: number) => Math.abs(inside - outside) <= 1;
 
 export function parseSelection(input: unknown, version: string, serial: number | null, tool: Tool,
-  width: number, height: number, watch: number | null = null): Result | Batch | undefined {
+  width: number, height: number, watch: number | null = null): Result | Batch | { type: 'armed' } | undefined {
   if (typeof input !== 'string' || input.length > 510000) return;
   let data: unknown;
   try { data = JSON.parse(input); } catch { return; }
@@ -46,6 +46,7 @@ export function parseSelection(input: unknown, version: string, serial: number |
       data.serial !== serial) return;
   const { type, box: rect, anchor, choices, targets, item, near } = data;
   if ((type === 'invalid' || type === 'cancel' || type === 'limited') && fields(data,['type','serial'])) return { type };
+  if (type === 'armed' && fields(data,['type','serial'])) return { type };
   if (!box(rect) || rect.left >= width || rect.top >= height || rect.left + rect.width <= 0 || rect.top + rect.height <= 0) return;
   if (type === 'hover' && fields(data,['type','serial','item','box']) && elementRef(item)) return { type, item, box: rect };
   if (type !== 'pick' || !fields(data,['type','serial','anchor','box','choices','targets'],['near']) || !validAnchor(anchor, version) ||
@@ -68,8 +69,10 @@ export function parseSelection(input: unknown, version: string, serial: number |
 
 // A fresh port is transferred to the exact mounted window and origin only
 // after the DS handshake. No frame message can submit, edit or close a thread.
+// `onArmed` receives the tool once the frame acknowledges it, and undefined
+// when it is replaced or stopped. An older frame never acknowledges.
 export function selectionPort(frame: HTMLIFrameElement, targetOrigin: string, version: string,
-  receive: (message: Result) => void) {
+  receive: (message: Result) => void, onArmed?: (kind: Tool | undefined) => void) {
   const target = frame.contentWindow;
   const { port1, port2 } = new MessageChannel();
   let ready = false, closed = false, counter = 0;
@@ -94,6 +97,10 @@ export function selectionPort(frame: HTMLIFrameElement, targetOrigin: string, ve
       if (queued?.type === 'pick') result = queued;
     }
     if (!result || (result.type === 'ready') === ready) return;
+    if (result.type === 'armed') {
+      onArmed?.(tool);
+      return;
+    }
     if (result.type === 'pending') collect = undefined;
     if (result.type === 'index') {
       if (result.offset === 0 && result.revision > revision) {
@@ -119,6 +126,7 @@ export function selectionPort(frame: HTMLIFrameElement, targetOrigin: string, ve
     if (serial === null) return;
     beforeDraft = undefined;
     serial = null;
+    onArmed?.(undefined);
     port1.postMessage({ type: 'stop' });
   }
   return {
@@ -144,6 +152,7 @@ export function selectionPort(frame: HTMLIFrameElement, targetOrigin: string, ve
       tool = kind;
       beforeDraft = undefined;
       serial = ++counter;
+      onArmed?.(undefined);
       port1.postMessage({ type: 'arm', kind, serial, locale, version, theme: document.documentElement.dataset.colorMode ?? 'light' });
     },
     stop,

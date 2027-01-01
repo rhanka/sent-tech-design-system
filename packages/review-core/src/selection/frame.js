@@ -201,6 +201,7 @@ attach(window,'message', function bind(event) {
       }
     } else if (data.type === 'stop' || data.type === 'arm') {
       arm(data.type === 'arm' ? data : undefined)
+      if (data.type === 'arm') send({type:'armed',serial:data.serial})
     } else if (data.type === 'close') {
       if (controller) abort(controller)
       stopSize(resize)

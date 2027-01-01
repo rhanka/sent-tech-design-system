@@ -3,6 +3,7 @@
 ## Unreleased — Review Core 0.4.1 and Svelte comment screens
 
 - Review Core `0.4.1` can load its selection engine without `innerText`. The Svelte review panel defaults to French when mounted on its own and accepts only string values from tab changes.
+- The selection frame acknowledges each armed tool. `selectionPort` reports it through an optional `onArmed` callback, and the comment toolbar carries `data-armed="<kind>"` once its tool is acknowledged. A frame that never acknowledges works as before, without the attribute.
 
 ## Unreleased — Comment screens of Pages in Svelte
 

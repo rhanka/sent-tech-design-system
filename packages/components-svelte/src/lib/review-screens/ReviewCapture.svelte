@@ -50,6 +50,7 @@
   const { locale, translate } = provideLocale(() => language);
   let port = $state.raw<SelectionPort>();
   let tool = $state<Tool>();
+  let armed = $state<Tool>();
   let pick = $state.raw<Pick>();
   let editor = $state<ReturnType<typeof Draft>>();
   let hover = $state.raw<Item>();
@@ -284,11 +285,11 @@
           if (parked?.key === pickKey) { parked = undefined; offerForKey = ''; }
         }
       }
-    });
+    },kind => { armed = kind; });
     return () => {
       node.removeEventListener('pointerleave',leave);
       connection.close();
-      port = tool = hover = undefined;
+      port = tool = armed = hover = undefined;
       items = [];
       pending = true;
       limited = false;
@@ -487,7 +488,7 @@
   {#if pageOnly && panelOpen}
     <Toolbar tool={undefined} loading={source?.getPhase() === 'idle'} {change} invalid={false} limited={false} drafting={false}/>
   {:else if tool}
-    <Toolbar {tool} {change} {invalid} {limited} drafting={!!pick} {pageLabel}
+    <Toolbar {tool} {armed} {change} {invalid} {limited} drafting={!!pick} {pageLabel}
       onPage={openPage && (() => { invalid = false; openPage?.(); })}/>
     <span class="review-announcement" role="status">{hover ? hoverLabel(hover,$translate) : ''}</span>
   {:else if panelOpen && canWrite && !port}

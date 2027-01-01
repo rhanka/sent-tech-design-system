@@ -185,6 +185,50 @@ test('a watch with unchanged refs does not restart the frame index', async () =>
   port.close();
 });
 
+test('a tool is reported armed only on the acknowledgement of its current serial', async () => {
+  const { selectionPort } = await import('../src/selection/port.js');
+  const receiver = { onmessage:undefined as undefined | ((event:object)=>void), postMessage() {}, close() {} };
+  for (const [key,value] of Object.entries({
+    MessageChannel:class { port1=receiver; port2={}; },
+    document:{documentElement:{dataset:{}}},
+  })) {
+    const original = Object.getOwnPropertyDescriptor(globalThis,key);
+    Object.defineProperty(globalThis,key,{value,configurable:true});
+    cleanups.push(()=>{
+      if (original) Object.defineProperty(globalThis,key,original);
+      else Reflect.deleteProperty(globalThis,key);
+    });
+  }
+  const surface = {clientWidth:352, clientHeight:350, isConnected:true, contentWindow:{postMessage(){}}};
+  const received:string[] = [];
+  let tool:string | undefined;
+  const armed = () => tool;
+  const port = selectionPort(surface as unknown as HTMLIFrameElement,'https://raw.test','v1',
+    message=>{ received.push(message.type); },kind=>{ tool = kind; });
+  const deliver = (payload:object,isTrusted=true) =>
+    receiver.onmessage!({isTrusted,ports:[],data:JSON.stringify(payload)});
+  deliver({type:'ready'});
+  port.arm('block','fr');
+  assert.equal(armed(),undefined);
+  deliver({type:'armed',serial:1});
+  assert.equal(armed(),'block');
+  port.arm('text','fr');
+  assert.equal(armed(),undefined,'a new tool waits for its own acknowledgement');
+  deliver({type:'armed',serial:1});
+  assert.equal(armed(),undefined,'a stale serial is ignored');
+  deliver({type:'armed',serial:2},false);
+  deliver({type:'armed',serial:2,extra:0});
+  assert.equal(armed(),undefined,'an untrusted or malformed reply is ignored');
+  deliver({type:'armed',serial:2});
+  assert.equal(armed(),'text');
+  port.stop();
+  assert.equal(armed(),undefined);
+  deliver({type:'armed',serial:2});
+  assert.equal(armed(),undefined,'a stopped tool cannot be acknowledged');
+  port.close();
+  assert.deepEqual(received,['ready'],'the acknowledgement never reaches the message callback');
+});
+
 test('a frame inserted after the tool is armed gets pointer routing and stops with the tool', async () => {
   const globals = globalThis as unknown as Record<string, unknown>;
   const saved = { window: globals.window, document: globals.document, MutationObserver: globals.MutationObserver, Element: globals.Element };
