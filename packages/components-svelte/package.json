@@ -86,6 +86,7 @@
     "!dist/flow-fixtures/**"
   ],
   "dependencies": {
+    "@sentropic/design-system-carousel-core": "0.1.0",
     "@sentropic/design-system-review-core": "0.2.1",
     "@sentropic/design-system-rich-text": "0.1.1",
     "@sentropic/design-system-themes": "0.23.4",

@@ -945,3 +945,6 @@ export {
   buildSubmitPayload,
 } from "./survey-flow.js";
 export type { ActiveQuestionsOptions, QuestionValidationError } from "./survey-flow.js";
+
+export { default as Carousel } from "./Carousel.svelte";
+export type { CarouselProps, CarouselItem } from "./Carousel.svelte";

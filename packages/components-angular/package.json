@@ -39,6 +39,7 @@
     "test:dev-mount": "node ../../scripts/consumer-witness/dev-mount.mjs --framework angular"
   },
   "dependencies": {
+    "@sentropic/design-system-carousel-core": "0.1.0",
     "@preact/signals": "2.11.4",
     "@sentropic/design-system-preact": "0.5.0",
     "@sentropic/design-system-themes": "0.23.4",
