@@ -616,5 +616,5 @@ export type { PanelSectionProps } from "./PanelSection.js";
 export { DiagramSceneFigure } from "./DiagramSceneFigure.js";
 export type { DiagramSceneFigureProps, DiagramSceneFigureHandle, DiagramSceneFigureLabels, DiagramSceneCamera } from "./DiagramSceneFigure.js";
 
-export { Carousel, CarouselDots } from "./Carousel.js";
-export type { CarouselProps, CarouselItem, CarouselDotsProps } from "./Carousel.js";
+export { Carousel } from "./Carousel.js";
+export type { CarouselProps, CarouselItem } from "./Carousel.js";

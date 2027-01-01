@@ -7,11 +7,11 @@ import {
   carouselInitialIndex, carouselItemLabel, carouselLabels, mountCarousel,
 } from "@sentropic/design-system-carousel-core";
 import type {
-  CarouselLabels, CarouselPresentationOptions, CarouselPreview, CarouselSlide,
+  CarouselController, CarouselLabels, CarouselPresentationOptions, CarouselPreview, CarouselSlide,
 } from "@sentropic/design-system-carousel-core";
 
 export interface CarouselItem extends CarouselSlide {
-  content?: string;
+  content?: string | TemplateRef<{ $implicit: CarouselItem; index: number }>;
 }
 
 export interface CarouselProps extends CarouselPresentationOptions {
@@ -19,7 +19,7 @@ export interface CarouselProps extends CarouselPresentationOptions {
   items: readonly CarouselItem[];
   background?: TemplateRef<unknown>;
   details?: TemplateRef<unknown>;
-  itemTemplate?: TemplateRef<{ $implicit: CarouselItem; index: number }>;
+  control?: { current: CarouselController | null };
 }
 
 @Component({
@@ -27,7 +27,7 @@ export interface CarouselProps extends CarouselPresentationOptions {
   standalone: true,
   imports: [NgTemplateOutlet],
   template: `
-    <div class="st-carousel" role="group" [attr.aria-roledescription]="labels.carousel" [attr.aria-label]="label">
+    <div class="st-carousel" role="group" [attr.aria-roledescription]="text.carousel" [attr.aria-label]="label">
       <div class="st-carousel__stage" [attr.data-stage]="staged ? '3d' : '2d'">
         @if (staged) {
           <div class="st-carousel__background" aria-hidden="true">
@@ -36,13 +36,13 @@ export interface CarouselProps extends CarouselPresentationOptions {
         }
         <div class="st-carousel__track" #track tabindex="0" role="group" [attr.aria-label]="label">
           @for (item of items; track item.id; let index = $index) {
-            <div class="st-carousel__item" role="group" [attr.aria-roledescription]="labels.item"
+            <div class="st-carousel__item" role="group" [attr.aria-roledescription]="text.item"
               [attr.aria-label]="name(index)" [attr.aria-hidden]="index !== active ? 'true' : null"
               [attr.aria-disabled]="isDisabled(index) ? 'true' : null">
               @if (!staged && item.image; as image) {
                 <img class="st-carousel__image" [src]="image.src" [alt]="image.alt" />
               }
-              @if (itemTemplate) {
+              @if (template(item); as itemTemplate) {
                 <ng-container [ngTemplateOutlet]="itemTemplate" [ngTemplateOutletContext]="{ $implicit: item, index }" />
               } @else {
                 {{ item.content }}
@@ -55,9 +55,9 @@ export interface CarouselProps extends CarouselPresentationOptions {
       <ng-container [ngTemplateOutlet]="details ?? null" />
       @if (items.length > 1) {
         <div class="st-carousel__controls">
-          <button type="button" [attr.aria-label]="labels.previous" [disabled]="!wraps && active <= 0"
+          <button type="button" [attr.aria-label]="text.previous" [disabled]="!wraps && active <= 0"
             (click)="controller?.previous()"><span aria-hidden="true">←</span></button>
-          @if (dots) {
+          @if (dots !== false) {
             <div class="st-carousel__dots">
               @for (item of items; track item.id; let index = $index) {
                 <button type="button" [attr.aria-label]="name(index)" [attr.aria-current]="index === active ? 'true' : null"
@@ -67,7 +67,7 @@ export interface CarouselProps extends CarouselPresentationOptions {
           } @else {
             <span aria-hidden="true">{{ active + 1 }} / {{ items.length }}</span>
           }
-          <button type="button" [attr.aria-label]="labels.next" [disabled]="!wraps && active >= items.length - 1"
+          <button type="button" [attr.aria-label]="text.next" [disabled]="!wraps && active >= items.length - 1"
             (click)="controller?.next()"><span aria-hidden="true">→</span></button>
         </div>
       }
@@ -80,14 +80,14 @@ export interface CarouselProps extends CarouselPresentationOptions {
 export class Carousel implements CarouselProps {
   static readonly stComponentName = "Carousel";
 
-  @Input({ required: true }) label = "";
-  @Input({ required: true }) items: readonly CarouselItem[] = [];
-  @Input() labels: CarouselLabels = carouselLabels;
+  @Input({ required: true }) label!: string;
+  @Input({ required: true }) items!: readonly CarouselItem[];
+  @Input() labels?: CarouselLabels;
   @Input() background?: TemplateRef<unknown>;
   @Input() details?: TemplateRef<unknown>;
-  @Input() itemTemplate?: TemplateRef<{ $implicit: CarouselItem; index: number }>;
+  @Input() control?: { current: CarouselController | null };
   @Input() stageAvailable?: boolean;
-  @Input() dots = true;
+  @Input() dots?: boolean;
   @Input() index?: number;
   @Input() listKey?: string;
   @Input() loop?: boolean;
@@ -95,15 +95,13 @@ export class Carousel implements CarouselProps {
   @Input() disabled?: (index: number) => boolean;
   @Input() onPosition?: (position: number, wrapped?: number) => void;
   @Input() onPreview?: (preview: CarouselPreview) => void;
-  @Input() onSettle?: (index: number) => void;
-  @Output() readonly positionChange = new EventEmitter<{ position: number; wrapped?: number }>();
-  @Output() readonly previewChange = new EventEmitter<CarouselPreview>();
   @Output() readonly settle = new EventEmitter<number>();
 
   @ViewChild("track", { static: true }) private track!: ElementRef<HTMLDivElement>;
   private readonly changeDetector = inject(ChangeDetectorRef);
   private mounted?: ReturnType<typeof mountCarousel>;
   private settled?: number;
+  private assignedControl?: { current: CarouselController | null };
   private previousLayout = "";
   private previousList?: string;
   private previousCalm = false;
@@ -118,7 +116,9 @@ export class Carousel implements CarouselProps {
   get wraps() { return this.loop && this.items.length > 1; }
   private get calm() { return Boolean(this.instant || this.stageAvailable === false); }
 
-  name(index: number) { return carouselItemLabel(this.items, index, this.labels); }
+  get text() { return this.labels ?? carouselLabels; }
+  name(index: number) { return carouselItemLabel(this.items, index, this.text); }
+  template(item: CarouselItem) { return typeof item.content === "string" ? undefined : item.content; }
   isDisabled(index: number) { return Boolean(this.items[index]?.lockedReason || this.disabled?.(index)); }
 
   private updateCarousel() {
@@ -132,22 +132,19 @@ export class Carousel implements CarouselProps {
         loop: this.loop,
         instant: this.calm,
         disabled: index => this.isDisabled(index),
-        onPosition: (position, wrapped) => {
-          this.onPosition?.(position, wrapped);
-          this.positionChange.emit({ position, wrapped });
-        },
-        onPreview: preview => {
-          this.onPreview?.(preview);
-          this.previewChange.emit(preview);
-        },
+        onPosition: (position, wrapped) => this.onPosition?.(position, wrapped),
+        onPreview: preview => this.onPreview?.(preview),
         onSettle: index => {
           this.settled = index;
           this.changeDetector.markForCheck();
-          this.onSettle?.(index);
           this.settle.emit(index);
         },
       }));
-      return;
+    }
+    if (this.control !== this.assignedControl) {
+      if (this.assignedControl?.current === this.controller) this.assignedControl.current = null;
+      this.assignedControl = this.control;
+      if (this.control) this.control.current = this.controller;
     }
     if (layout !== this.previousLayout) {
       this.previousLayout = layout;
@@ -163,5 +160,8 @@ export class Carousel implements CarouselProps {
     }
   }
 
-  ngOnDestroy() { this.mounted?.destroy(); }
+  ngOnDestroy() {
+    if (this.assignedControl?.current === this.controller) this.assignedControl.current = null;
+    this.mounted?.destroy();
+  }
 }

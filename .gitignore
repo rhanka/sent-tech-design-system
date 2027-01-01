@@ -51,3 +51,4 @@ packages/compile-kit/reports/worker-rows.json
 
 # React build of the shared JSX diagram figure
 packages/components-react/src/diagram-port/
+packages/components-react/src/carousel-port/
