@@ -365,7 +365,7 @@ function alignWithin(
 
 /** Gutter between two columns when one of them holds a zone. */
 function columnGutter(zoneGutter: number, rowGaps: ResolvedRowGaps): number {
-  return Math.max(zoneGutter, rowGaps.zoneGutterInline ?? 0);
+  return rowGaps.zoneGutterInline ?? zoneGutter;
 }
 
 function resolveBoundaryGap(

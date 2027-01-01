@@ -114,6 +114,7 @@ import {
   resolveGaps,
   resolveOrder,
   resolveRowGaps,
+  type ResolvedRowGaps,
   validateHints,
   type LayoutGroup,
   type LayoutHints,
@@ -1011,7 +1012,7 @@ function layoutMeasuredPass(
   const baseGaps = resolveRowGaps(hints, metrics);
   // Budget four extra tracks along a row and one across it before routing.
   // A pill can wrap in this space without changing the path or the packing.
-  const rowGaps = arch && !composition ? {
+  const rowGaps: { -readonly [K in keyof ResolvedRowGaps]: ResolvedRowGaps[K] } = arch && !composition ? {
     ...baseGaps,
     cardX: hints.cardGapX ?? Math.min(baseGaps.maxX, baseGaps.cardX + 4 * routeSpacing),
     cardY: hints.cardGapY ?? Math.min(baseGaps.maxY, baseGaps.cardY + routeSpacing),
@@ -1824,6 +1825,7 @@ function layoutMeasuredPass(
       } else if (topRootOf(edge.source.entity) !== topRootOf(edge.target.entity) && hints.zoneGapX === undefined) {
         const zoneNeed = need - 2 * contentInset;
         if (zoneNeed > zoneGutter) zoneGutter = zoneNeed;
+        if (zoneNeed > (rowGaps.zoneGutterInline ?? zoneNeed)) rowGaps.zoneGutterInline = zoneNeed;
       }
     }
   }

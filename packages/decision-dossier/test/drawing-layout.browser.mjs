@@ -59,6 +59,9 @@ function inspect(figure) {
     .map(top => cards.filter(card => Math.abs(card.top - top) < 2))
   const height = cards[0].bottom - cards[0].top
   return {
+    // From the first card in reading order, in card widths and heights.
+    places: rows.flatMap(row => row.toSorted((a, b) => a.left - b.left)).map((card, _, [first]) =>
+      [(card.left - first.left) / (first.right - first.left), (card.top - first.top) / height]),
     line: 18 * scale, labels, links: links.map(({ id, curved, dash }) => ({ id, curved, dash })),
     across: Math.max(...rows.map(row => row.length)),
     gap: Math.max(...rows.slice(1).map((row, index) => row[0].top - rows[index][0].bottom)) / height,
@@ -99,3 +102,22 @@ for (const width of [390, 1280]) for (const javaScriptEnabled of [true, false]) 
     })
   }
 }
+
+for (const width of [390, 1280]) test(`authored places hold on a wide screen only, at ${width} px`, async () => {
+  const page = await browser.newPage({ viewport: { width, height: 900 }, offline: true })
+  try {
+    await page.goto(pathToFileURL(path).href)
+    await page.locator('#dossier[data-dossier-ready]').waitFor()
+    const { across, places, labels } = await page.locator('[data-dossier-drawing="garden-ruler"]:visible').evaluate(inspect)
+    for (const label of labels) assert.equal(label.lines, 1, label.id + ' takes one line')
+    if (width === 390) return assert.equal(across, 2)
+    // Measured on the r11 reference.
+    const reference = [[0, 0], [1.94, 0], [0, 3.19], [1.94, 3.19], [4.42, 3.19]]
+    places.forEach(([x, y], index) => {
+      assert(Math.abs(x - reference[index][0]) < 0.06 && Math.abs(y - reference[index][1]) < 0.06,
+        `card ${index} is at ${x.toFixed(2)}, ${y.toFixed(2)}`)
+    })
+  } finally {
+    await page.close()
+  }
+})

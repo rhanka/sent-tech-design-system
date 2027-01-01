@@ -13,48 +13,61 @@
  * stored hash stays readable when a stronger one is added next to it.
  */
 
-export const HASH_ALGORITHM = "fnv1a64" as const;
+// The 64-bit state as two 32-bit halves: every product below stays an exact
+// integer, and a profile hashes in a fraction of the time BigInt takes.
+const OFFSET_HIGH = 0xcbf2_9ce4;
+const OFFSET_LOW = 0x8422_2325;
+/** The FNV prime is `2^40 + PRIME_LOW`. */
+const PRIME_LOW = 0x1b3;
+const WORD = 0x1_0000_0000;
 
-/**
- * `fnv1a64:<hex>`; the prefix is part of the value, so the algorithm is never guessed.
- *
- * The 64-bit state is kept in four 16-bit parts: a profile declaration is
- * hashed while a reader waits, and BigInt arithmetic is far slower. The UTF-8
- * bytes are produced in place, without TextEncoder (not in `lib: ES2022`).
- */
-export function hashContent(content: string): string {
-  // Offset basis 0xcbf29ce484222325, lowest part first.
-  let h0 = 0x2325;
-  let h1 = 0x8422;
-  let h2 = 0x9ce4;
-  let h3 = 0xcbf2;
-  for (let index = 0; index < content.length; index += 1) {
-    let codePoint = content.charCodeAt(index);
+/** UTF-8 bytes of a string, without TextEncoder (which is not in `lib: ES2022`). */
+function utf8Bytes(text: string): readonly number[] {
+  const bytes: number[] = [];
+  for (let index = 0; index < text.length; index += 1) {
+    let codePoint = text.charCodeAt(index);
     // Surrogate pair: combine into one code point, exactly as UTF-8 requires.
-    if (codePoint >= 0xd800 && codePoint <= 0xdbff && index + 1 < content.length) {
-      const low = content.charCodeAt(index + 1);
+    if (codePoint >= 0xd800 && codePoint <= 0xdbff && index + 1 < text.length) {
+      const low = text.charCodeAt(index + 1);
       if (low >= 0xdc00 && low <= 0xdfff) {
         codePoint = (codePoint - 0xd800) * 0x400 + (low - 0xdc00) + 0x10000;
         index += 1;
       }
     }
-    const trailing = codePoint < 0x80 ? 0 : codePoint < 0x800 ? 1 : codePoint < 0x10000 ? 2 : 3;
-    for (let left = trailing; left >= 0; left -= 1) {
-      const bits = codePoint >> (6 * left);
-      h0 ^= left < trailing ? 0x80 | (bits & 0x3f) : trailing === 0 ? bits : ((0xff00 >> (trailing + 1)) & 0xff) | bits;
-      // Multiply by the prime 2^40 + 0x1b3, modulo 2^64.
-      const p0 = h0 * 0x1b3;
-      const p1 = h1 * 0x1b3 + (p0 >>> 16);
-      const p2 = h2 * 0x1b3 + h0 * 0x100 + (p1 >>> 16);
-      const p3 = h3 * 0x1b3 + h1 * 0x100 + (p2 >>> 16);
-      h0 = p0 & 0xffff;
-      h1 = p1 & 0xffff;
-      h2 = p2 & 0xffff;
-      h3 = p3 & 0xffff;
+    if (codePoint < 0x80) {
+      bytes.push(codePoint);
+    } else if (codePoint < 0x800) {
+      bytes.push(0xc0 | (codePoint >> 6), 0x80 | (codePoint & 0x3f));
+    } else if (codePoint < 0x10000) {
+      bytes.push(0xe0 | (codePoint >> 12), 0x80 | ((codePoint >> 6) & 0x3f), 0x80 | (codePoint & 0x3f));
+    } else {
+      bytes.push(
+        0xf0 | (codePoint >> 18),
+        0x80 | ((codePoint >> 12) & 0x3f),
+        0x80 | ((codePoint >> 6) & 0x3f),
+        0x80 | (codePoint & 0x3f),
+      );
     }
   }
-  const hex = [h3, h2, h1, h0].map((part) => part.toString(16).padStart(4, "0")).join("");
-  return `${HASH_ALGORITHM}:${hex}`;
+  return bytes;
+}
+
+export const HASH_ALGORITHM = "fnv1a64" as const;
+
+const hex = (word: number): string => word.toString(16).padStart(8, "0");
+
+/** `fnv1a64:<hex>`; the prefix is part of the value, so the algorithm is never guessed. */
+export function hashContent(content: string): string {
+  let high = OFFSET_HIGH;
+  let low = OFFSET_LOW;
+  for (const byte of utf8Bytes(content)) {
+    low = (low ^ byte) >>> 0;
+    const product = low * PRIME_LOW;
+    // `low * 2^40` lands in the high half as `low * 2^8`.
+    high = (high * PRIME_LOW + Math.floor(product / WORD) + low * 0x100) % WORD;
+    low = product % WORD;
+  }
+  return `${HASH_ALGORITHM}:${hex(high)}${hex(low)}`;
 }
 
 export const isHashOf = (content: string, hash: string): boolean => hashContent(content) === hash;

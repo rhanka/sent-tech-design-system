@@ -19,20 +19,34 @@ export function wideHints(hints) {
 }
 
 /**
+ * Column names that no card starts in are blank steps: the author places the
+ * cards on a ruler, as in the r11 reference. Steps and rows then keep the
+ * distances of that reference, in world units, whatever room they leave empty.
+ */
+const RULER = { columns: 226, rows: 438, gutter: 226 }
+
+export function onRuler(hints) {
+  const grid = hints?.composition?.grids.root
+  const starts = new Set(Object.values(grid?.cells ?? {}).map(cell => cell.column))
+  return Array.isArray(grid?.stage_columns) && grid.stage_columns.some(column => !starts.has(column))
+}
+
+/**
  * Gaps to try, tightest first. Link labels are wide and low, so only the gap
  * between columns grows; the gap between rows never exceeds the card limit.
  */
-export function spacings({ archimate, cardHeight }) {
+export function spacings({ archimate, cardHeight, ruler }) {
+  if (ruler) return [RULER]
   const inline = archimate ? ARCHIMATE_GAP : DEFAULT_ZONE_GUTTER
   const block = [inline, Math.floor(cardHeight * CARD_GAP_LIMIT) - 1]
   return [1, 1.5, 2, 2.5, 3, 3.5, 4].flatMap(factor => block.map(rows => ({ columns: inline * factor, rows })))
 }
 
-export function spacingMetrics({ columns, rows }, archimate) {
+export function spacingMetrics({ columns, rows, gutter = Math.max(columns, rows) }, archimate) {
   return {
     // Two links side by side leave room for the label of one of them.
     routeSpacing: 36,
-    rowGapInline: columns, gapInlineMax: columns, zoneGutterInline: columns,
+    rowGapInline: columns, gapInlineMax: columns, zoneGutterInline: gutter,
     // The tightest generic spacing keeps the row gap the engine gives to its cards.
     ...((archimate || rows > DEFAULT_ZONE_GUTTER) && { rowGapBlock: rows, gapBlockMax: rows, zoneGutter: rows }),
     ...(archimate && { zoneGutterMin: Math.min(rows, ARCHIMATE_GAP) }),

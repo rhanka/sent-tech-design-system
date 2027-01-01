@@ -92,19 +92,26 @@ main nav .st-tooltip:is(.theme-light, .theme-dark) .st-tooltip__content {
   --st-component-diagramScene-labelBorder: var(--st-semantic-text-tertiary, #94a3b8);
   vector-effect: non-scaling-stroke;
 }
-/* The bar on the left of a card that has no tone of its own. */
-[data-dossier-drawing][data-thin-links] rect[x="0"][y="0"][fill*="diagramCard-border"] { fill: light-dark(#145f68, #5fb3bd); }
+/* Style of the r11 reference: light ground, green bar on the left of a card, thin dashed links.
+   Link sizes are drawing units. A phone draws smaller, so its links are larger in the drawing. */
+[data-dossier-drawing][data-thin-links] {
+  --dossier-card-bar: #145f68;
+  --dossier-link-width: 1.35px;
+  --dossier-link-dash: 4 5;
+}
+[data-dossier-drawing][data-thin-links][data-variant="phone"] { --dossier-link-width: 2px; --dossier-link-dash: 6 7; }
+[data-dossier-drawing][data-thin-links] .st-diagramView-stage {
+  background: color-mix(in srgb, var(--st-semantic-text-primary, #0f172a) 9%, var(--st-semantic-surface-default, #ffffff));
+}
+[data-dossier-drawing][data-thin-links] rect[x="0"][y="0"][fill*="diagramCard-border"] { fill: var(--dossier-card-bar); }
 [data-dossier-drawing][data-thin-links] [data-scene-edge]:not([data-edge-emphasis]) {
   stroke: var(--st-semantic-text-secondary, #475569);
-  stroke-width: 1.35px;
-  stroke-dasharray: 4 5;
-  vector-effect: non-scaling-stroke;
+  stroke-width: var(--dossier-link-width);
+  stroke-dasharray: var(--dossier-link-dash);
 }
-/* A phone shows the same links at a smaller scale: these sizes are drawing units. */
 [data-dossier-drawing][data-variant="phone"] [data-label-frame] { stroke-width: 2.5px; vector-effect: none; }
-[data-dossier-drawing][data-thin-links][data-variant="phone"] [data-scene-edge]:not([data-edge-emphasis]) {
-  stroke-width: 3px;
-  stroke-dasharray: 9 11;
-  vector-effect: none;
+html[data-color-mode="dark"] [data-dossier-drawing][data-thin-links] { --dossier-card-bar: #5fb3bd; }
+@media (prefers-color-scheme: dark) {
+  html:not([data-color-mode]) [data-dossier-drawing][data-thin-links] { --dossier-card-bar: #5fb3bd; }
 }
 .dossier-profile-table table { width: 100%; table-layout: fixed; overflow-wrap: anywhere; }
