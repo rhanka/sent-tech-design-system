@@ -334,6 +334,73 @@ it('keeps the preview velocity when a smooth scroll is interrupted', () => {
   expect(preview).toHaveBeenLastCalledWith({ position: 0, velocity: 0, moving: false, settledIndex: 0 });
 });
 
+it('carries the preview pose and velocity across refresh() when slide nodes are recreated during a wrap', () => {
+  const previews: CarouselPreview[] = [];
+  const { carousel, children, paint } = setup({
+    loop: true,
+    index: 4,
+    onPreview: preview => previews.push(preview),
+  });
+  const latest = () => previews.at(-1)!;
+  const pose = (preview: CarouselPreview) => slotPose(4 - preview.position, 2, 0.7, 0.5, 0.2);
+
+  paint(0);
+  carousel.next();
+  paint(16);
+  paint(96);
+  const before = { ...latest() };
+  expect(before.velocity).toBeGreaterThan(0);
+  expect(before.position).toBeGreaterThan(4);
+  expect(before.position).toBeLessThan(5);
+
+  // Frameworks recreate slide nodes when item ids/keys change, then adapters refresh.
+  const fresh = Array.from({ length: 5 }, (_, at) => ({
+    getBoundingClientRect() { return { left: at * 100 }; },
+    setAttribute: vi.fn<(name: string, value: string) => void>(),
+  }));
+  children.splice(0, children.length, ...fresh);
+  carousel.refresh();
+
+  paint(96);
+  expect(latest()).toEqual(before);
+  expect(pose(latest())).toEqual(pose(before));
+
+  const dt = 0.001;
+  paint(96 + dt);
+  expect(latest().position).toBeGreaterThan(before.position);
+  paint(96 + 240);
+  expect(latest()).toEqual({ position: 5, velocity: 0, moving: false, settledIndex: 0 });
+});
+
+it('re-bridges the preview to the real track when it is scrolled manually during a smooth go()', () => {
+  const previews: CarouselPreview[] = [];
+  const { carousel, scroll, paint } = setup({
+    onPreview: preview => previews.push(preview),
+  });
+  const latest = () => previews.at(-1)!;
+
+  paint(0);
+  carousel.go(2);
+  paint(16);
+  paint(48);
+  const gliding = { ...latest() };
+  expect(gliding.velocity).toBeGreaterThan(0);
+
+  scroll(100);
+  expect(carousel.position).toBe(1);
+  paint(64);
+  expect(latest().position).toBeLessThan(0.5);
+  expect(latest().velocity).toBeGreaterThan(0);
+
+  paint(64 + 240);
+  expect(latest().position).toBe(1);
+  expect(latest().velocity).toBe(0);
+
+  scroll(100, true);
+  paint(64 + 256);
+  expect(latest()).toEqual({ position: 1, velocity: 0, moving: false, settledIndex: 1 });
+});
+
 it('reports an exact rest position after a fractional CSS scroll snap', () => {
   const preview = vi.fn<(preview: CarouselPreview) => void>();
   const { carousel, scroll, paint } = setup({ onPreview: preview }, { reduced: true });

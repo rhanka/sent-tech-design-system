@@ -35,14 +35,25 @@ export function glide(from: Sample, to: number, elapsed: number, duration: numbe
 }
 
 // Bridge a navigation target from the current pose and velocity. Follow ordinary scroll samples between bridged moves.
-export function previewTravel() {
-  let last = { value: 0, speed: 0 };
+// An initial sample seeds the first bridge, so a recreated travel() continues the outgoing pose and velocity.
+export function previewTravel(initial?: Sample) {
+  let last = initial ? { ...initial } : { value: 0, speed: 0 };
   let time: number | undefined;
-  let target = 0;
+  let target = last.value;
+  let seeded = initial !== undefined;
   let bridge: { from: Sample; at: number; duration: number } | undefined;
   return (position: number, now: number, instant: boolean, discontinuity = false) => {
-    if (instant || time === undefined) bridge = undefined;
-    else if (position !== target && (discontinuity || bridge || Math.abs(position - last.value) > 0.45)) {
+    if (instant) {
+      bridge = undefined;
+      seeded = false;
+    } else if (time === undefined) {
+      if (seeded) {
+        seeded = false;
+        if (position !== last.value || last.speed !== 0) {
+          bridge = { from: last, at: now, duration: 240 * Math.max(1, Math.abs(position - last.value)) };
+        }
+      }
+    } else if (position !== target && (discontinuity || bridge || Math.abs(position - last.value) > 0.45)) {
       const from = bridge ? glide(bridge.from, target, now - bridge.at, bridge.duration) : last;
       bridge = { from, at: now, duration: 240 * Math.max(1, Math.abs(position - from.value)) };
     }

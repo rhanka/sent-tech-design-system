@@ -155,6 +155,17 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
   }
 
   function scroll() {
+    if (previewDestination !== undefined && previousPreview) {
+      // A manual scroll (scrollbar, keyboard) can move the track away from a programmatic glide.
+      // Past the travel re-bridge threshold, follow the real track instead of the stale destination.
+      const count = items.length;
+      const base = position() + turnOffset;
+      const candidate = count ? base + count * Math.round((previousPreview.position - base) / count) : base;
+      if (Math.abs(candidate - previousPreview.position) > 0.45) {
+        previewDestination = undefined;
+        discontinuity = true;
+      }
+    }
     reportPosition();
     if (hasScrollEnd) return;
     view.clearTimeout(timer);
@@ -256,10 +267,14 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
     view.clearTimeout(timer);
     previewDestination = undefined;
     const nextItems = Array.from(track.children);
-    if (nextItems.length !== items.length || nextItems.some((item, i) => item !== items[i])) {
+    const recreated = nextItems.length !== items.length || nextItems.some((item, i) => item !== items[i]);
+    // Carry the unwrapped preview pose and velocity into the recreated travel, so a
+    // framework recreating slide nodes mid-transition does not snap the stage to rest.
+    const preserved = previousPreview ? { value: previousPreview.position, speed: previousPreview.velocity } : undefined;
+    if (recreated) {
       wrapped = 0;
       turnOffset = 0;
-      travel = previewTravel();
+      travel = previewTravel(preserved);
     }
     items = nextItems;
     const { disabled } = options;
@@ -269,12 +284,19 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
     const retained = selectedItem ? items.indexOf(selectedItem) : -1;
     const wanted = retained >= 0 ? retained : index >= 0 ? index : options.index ?? 0;
     const item = items.length ? Math.round(clamp(wanted)) || 0 : -1;
+    if (recreated && preserved && items.length) {
+      // Keep the bounded rest item on the preserved turn, so the seeded bridge glides
+      // the short way (e.g. 4.26 → 5 on a wrap) instead of sweeping back to the bound.
+      turnOffset = Math.round((preserved.value - item) / items.length) * items.length;
+    }
     move(Math.max(0, item), 'instant');
     settle(item);
   }
 
   const changeMotion = () => {
     if (instant() && target !== undefined) go(target, 'instant');
+    // A remounted stage missed earlier samples: re-emit the current preview once.
+    previousPreview = undefined;
     reportPosition();
   };
   reducedMotion?.addEventListener?.('change', changeMotion);
