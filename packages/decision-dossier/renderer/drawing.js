@@ -10,7 +10,7 @@ import { FIXED_CARD_HEIGHT } from "../../diagram-canvas/src/layout/measure.ts"
 import { PHONE_MAX_WIDTH } from "../../diagram-canvas/src/layout/types.ts"
 import { portraitArchitecture } from "../../diagram-canvas/src/views/layouts/dossierPortrait.ts"
 import { drawingDiagnostics, drawingShape } from "./drawing-geometry.js"
-import { frameCost, spacingMetrics, spacings, wideHints } from "./drawing-spacing.js"
+import { frameCost, onRuler, spacingMetrics, spacings, wideHints } from "./drawing-spacing.js"
 
 export function drawingVariant(visual, variant) {
   const { phoneScene, ...wide } = visual.kind === "diagram" ? visual : visual.data
@@ -56,9 +56,10 @@ export function drawingFrame(drawing, prefix, locale, { collapsed, selected, spa
   }
   const archimate = drawing.scene.profileRefs.includes("archimate@2")
   if (!archimate && !drawing.scene.profileRefs.includes("generic@2")) return nativeFrame(drawing, prefix, locale, collapsed)
+  const ruler = !drawing.portrait && onRuler(dossierSceneInput(drawing).hints)
   let best
   let refusal
-  for (const candidate of spacings({ archimate, cardHeight: archimate ? ARCHIMATE_CARD.height : FIXED_CARD_HEIGHT })) {
+  for (const candidate of spacings({ archimate, ruler, cardHeight: archimate ? ARCHIMATE_CARD.height : FIXED_CARD_HEIGHT })) {
     try {
       const frame = nativeFrame(drawing, prefix, locale, collapsed, candidate)
       const cost = frameCost(frame, !drawing.portrait)
@@ -99,8 +100,8 @@ export function prepareFolds(layOut) {
   rest(next)
 }
 
-// Right-angle bends and arrowheads sized for the thin dashed links of page.css.
-const THIN_LINKS = { edgeCornerRadius: 0, linkStrokeWidth: 2.2 }
+// The dashes of page.css need right-angle bends.
+const THIN_LINKS = { edgeCornerRadius: 0 }
 
 /** Generic drawings use thin dashed links. ArchiMate and the flow profiles give a meaning to their lines. */
 export const thinLinks = drawing => drawing.kind === "diagram" && drawing.scene.profileRefs.includes("generic@2")
@@ -122,7 +123,7 @@ function nativeFrame(drawing, prefix, locale, collapsed, spacing) {
   const { svg, scene, result } = renderSceneSvg({
     ...input, ...sceneLabelOptions(input.document.profileRefs, undefined, locale),
     presentation, collapsed: folds, straightLinks: true, framedLabels: true, packOrientation: "rows",
-    metrics: { ...input.metrics, ...(spacing && spacingMetrics(spacing, archimate)), ...(thinLinks(drawing) && { ...THIN_LINKS, ...(drawing.portrait && { linkStrokeWidth: 3.5 }) }) },
+    metrics: { ...input.metrics, ...(spacing && spacingMetrics(spacing, archimate)), ...(thinLinks(drawing) && THIN_LINKS) },
     ...(autoPortrait && { targetWidth: 390, compactPortrait: true, phoneKeepsWideCards: true }),
   }, { title: drawing.title, onComponentLayout: (node, layout) => components.set(node.occurrence, layout.box) })
   // The standalone printer has document-local IDs. Inline figures share a document.

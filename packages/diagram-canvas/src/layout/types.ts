@@ -70,7 +70,7 @@ export interface LayoutMetrics {
   readonly zoneGutter?: number;
   /** Floor of `zoneGutter` (default 96). The archimate@2 notation lowers it to its 72 grid gap. */
   readonly zoneGutterMin?: number;
-  /** Wider gutter between the columns of sibling zones on packed levels, for link labels. Default: `zoneGutter`. */
+  /** Gutter between the columns of sibling zones. A grid uses it as given; a packed level never goes below `zoneGutter`. Default: `zoneGutter`. */
   readonly zoneGutterInline?: number;
   readonly gapMin?: number;
   readonly gapMinBlock?: number;

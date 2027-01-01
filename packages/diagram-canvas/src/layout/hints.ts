@@ -364,7 +364,7 @@ export interface ResolvedRowGaps {
   readonly zoneY: number;
   readonly maxX: number;
   readonly maxY: number;
-  /** Wider gutter between the columns of sibling zones. */
+  /** Gutter between the columns of sibling zones, when it differs from the one between rows. */
   readonly zoneGutterInline?: number;
 }
 

@@ -27298,7 +27298,7 @@ function QT(e, t, n, r, i) {
 	};
 }
 function $T(e, t) {
-	return Math.max(e, t.zoneGutterInline ?? 0);
+	return t.zoneGutterInline ?? e;
 }
 function eE(e, t, n, r, i, a) {
 	if (t) return {
@@ -30404,7 +30404,7 @@ function iD(e, t, n, r, i) {
 			}
 		} else if (qe(e.source.entity) !== qe(e.target.entity) && P.zoneGapX === void 0) {
 			let e = n - 2 * B;
-			e > G && (G = e);
+			e > G && (G = e), e > (W.zoneGutterInline ?? e) && (W.zoneGutterInline = e);
 		}
 	}
 	let vt = new Map(ht);

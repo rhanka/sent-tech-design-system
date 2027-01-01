@@ -27,6 +27,23 @@ function linkedDrawing(id, profile, cards, links) {
   return visual;
 }
 
+/**
+ * The same drawing, its cards placed by the author on a ruler of ten steps:
+ * two cards above, three below, the last one further right.
+ */
+function onRuler(visual, id) {
+  const drawing = { ...structuredClone(visual), id };
+  const step = (from, to) => ({ column: "s" + from, ...(to && { to_column: "s" + to, justify: "end" }) });
+  const source = JSON.stringify({ vocabulary: "ds-layout-hints@2", mode: "stage-columns", grids: { root: {
+    stage_columns: Array.from({ length: 10 }, (_, index) => "s" + (index + 1)),
+    transverse_bands: [{ id: "top", items: ["entity:shed", "entity:house"] }, { id: "low", items: ["entity:tank", "entity:yard", "entity:store"] }],
+    cells: { "entity:shed": step(1), "entity:house": step(2, 5), "entity:tank": step(1), "entity:yard": step(2, 5), "entity:store": step(6, 10) },
+  } } });
+  drawing.scene.extensions.push({ namespace: "sentropic:ds-layout-hints", schemaVersion: "2", scope: { kind: "document" },
+    validation: "validated", source, contentHash: hashContent(source) });
+  return drawing;
+}
+
 /** Long labels between five places, and short ones between six components. */
 export function labelledLinks() {
   const input = structuredClone(example);
@@ -45,5 +62,6 @@ export function labelledLinks() {
       ["gauge", "alarm", "triggers"], ["alarm", "screen", "shows on"],
     ]),
   ];
+  input.root.document.context.visuals.push(onRuler(input.root.document.context.visuals[0], "garden-ruler"));
   return input;
 }
