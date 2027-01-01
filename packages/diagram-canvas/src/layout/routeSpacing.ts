@@ -33,7 +33,21 @@ export type RouteSpacingConflictKind =
   | "port-spacing"
   | "arrowhead-spacing"
   | "link-to-border"
-  | "channel-capacity-exceeded";
+  | "channel-capacity-exceeded"
+  | "needless-frame-crossing";
+
+/** How many times an orthogonal route goes through the frame of a box. Running along the frame is not going through it. */
+export function frameCrossings(points: readonly Vec2[], frame: Rect): number {
+  const [left, right, top, bottom] = [frame.x + 1, frame.x + frame.width - 1, frame.y + 1, frame.y + frame.height - 1];
+  const inside = ({ x, y }: Vec2): boolean => x > left && x < right && y > top && y < bottom;
+  return points.slice(1).reduce((count, to, index) => {
+    const from = points[index]!;
+    if (inside(from) !== inside(to)) return count + 1;
+    const through = !inside(from) && Math.max(from.x, to.x) > left && Math.min(from.x, to.x) < right
+      && Math.max(from.y, to.y) > top && Math.min(from.y, to.y) < bottom;
+    return through ? count + 2 : count;
+  }, 0);
+}
 
 export interface RouteSpacingConflict {
   readonly kind: RouteSpacingConflictKind;

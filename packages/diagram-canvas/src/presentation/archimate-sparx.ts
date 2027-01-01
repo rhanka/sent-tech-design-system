@@ -34,7 +34,7 @@ export const ARCHIMATE_SPARX_GEOMETRY = Object.freeze({
   tab: ARCHIMATE_ZONE_TAB.tab, tabTwoLines: ARCHIMATE_ZONE_TAB.twoLines,
   kicker: { size: ARCHIMATE_ZONE_TAB.kickerSize, lineHeight: 20 }, title: { size: ARCHIMATE_ZONE_TAB.titleSize, lineHeight: 28 }, desc: { size: 15, lineHeight: 19 },
   tabKicker: ARCHIMATE_ZONE_TAB.kickerSize, tabTitle: ARCHIMATE_ZONE_TAB.titleSize,
-  tabTitleLineHeight: 21, tabPadding: ARCHIMATE_ZONE_TAB.padding, tabMaxTitleLines: 2, noteLineHeight: 19,
+  tabTitleLineHeight: 21, tabPadding: ARCHIMATE_ZONE_TAB.padding, tabMaxTitleLines: 2, tabSubtitleLineHeight: ARCHIMATE_ZONE_TAB.subtitleLine, tabMaxSubtitleLines: 2, noteLineHeight: 19,
 });
 const g = ARCHIMATE_SPARX_GEOMETRY;
 /** The anatomy with its sizes as plain numbers: raised type roles scale some of them. */
@@ -405,6 +405,7 @@ interface ZoneTextLayout {
   readonly start: number;
   readonly kicker: string;
   readonly title: readonly string[];
+  readonly subtitle: readonly string[];
   readonly tabWidth: number;
   readonly tabHeight: number;
   readonly overflow: readonly ArchimateTextOverflow[];
@@ -428,19 +429,25 @@ function layoutZoneText(input: ArchimateSparxNodeInput, entity: Entity, visual: 
   const titleFit = fitText(px("title", g.tabTitle, true), text.title, inner, g.tabMaxTitleLines);
   const titleWidth = Math.max(0, ...titleFit.lines.map(px("title", g.tabTitle, true)));
   const kickerWidth = Math.max(0, ...kickerFit.lines.map(kickerWidthOf));
+  // On a layer legend this text already names a colour.
+  const subtitle = input.layerLegend ? "" : text.subtitle?.trim() ?? "";
+  const subtitleFit = subtitle ? fitText(px("body", g.tabKicker, false), subtitle, inner, g.tabMaxSubtitleLines) : undefined;
+  const subtitleWidth = Math.max(0, ...(subtitleFit?.lines ?? []).map(px("body", g.tabKicker, false)));
   // A centred typed heading has no painted tab. Only the ink needs
   // reserving here, the router adds its own clearance on either side.
   // `end` never exceeds w (the fold slot sits inside the frame), so the
   // origin/main clamp on w already covers the phone inset. In the phone
   // restack a left-fold tab paints at x = start, so the +start padding is
   // dropped: the tab's right edge stays where origin/main puts it.
-  const tabWidth = Math.min(w, Math.ceil(Math.max(kickerWidth, titleWidth)) + (centered ? 0 : g.tabPadding + (visual.grouping && !input.phoneInset ? start : 0)));
-  const tabHeight = box ? ARCHIMATE_ZONE_PADDING.top : titleFit.lines.length > 1 ? g.tabTwoLines : g.tab;
+  const tabWidth = Math.min(w, Math.ceil(Math.max(kickerWidth, titleWidth, subtitleWidth)) + (centered ? 0 : g.tabPadding + (visual.grouping && !input.phoneInset ? start : 0)));
+  const tabHeight = (box ? ARCHIMATE_ZONE_PADDING.top : titleFit.lines.length > 1 ? g.tabTwoLines : g.tab)
+    + (subtitleFit?.lines.length ?? 0) * g.tabSubtitleLineHeight;
   const { overflow, report } = overflowReporter("zone-overflow", input.entity);
   report("kicker", kicker, kickerFit, g.tabKicker, g.tabKicker);
   report("title", text.title, titleFit, g.tabTitleLineHeight, g.tabMaxTitleLines * g.tabTitleLineHeight);
+  if (subtitleFit) report("body", subtitle, subtitleFit, g.tabSubtitleLineHeight, g.tabMaxSubtitleLines * g.tabSubtitleLineHeight);
   const icon = box && titleFit.lines.length > 1 ? { ...box, y: visual.shape === "box-3d" ? 17 : 2 } : box;
-  return { icon, centered, start, kicker: kickerFit.lines[0] ?? "", title: titleFit.lines.length === 0 && titleFit.wanted === 0 ? [""] : titleFit.lines, tabWidth, tabHeight, overflow };
+  return { icon, centered, start, kicker: kickerFit.lines[0] ?? "", title: titleFit.lines.length === 0 && titleFit.wanted === 0 ? [""] : titleFit.lines, subtitle: subtitleFit?.lines ?? [], tabWidth, tabHeight, overflow };
 }
 
 /**
@@ -478,21 +485,22 @@ function renderGroupingZone(input: ArchimateSparxNodeInput, entity: Entity, visu
   const titleY = (index: number) => (two ? (nested ? 45 : 37) : nested ? 60 : 45) + index * g.tabTitleLineHeight;
   const anchor = laid.centered ? `x="${w / 2}" text-anchor="middle"` : `x="${laid.start + 12}"`;
   const label = `<text data-archimate-role="kicker" ${anchor} y="${kickerY}" font-size="${g.tabKicker}" letter-spacing="0.5" fill="${paint.icon}">${esc(laid.kicker)}</text>` +
-    laid.title.map((line, index) => `<text data-archimate-role="title" ${anchor} y="${titleY(index)}" font-size="${g.tabTitle}" font-weight="700" fill="${paint.ink}">${esc(line)}</text>`).join("");
+    laid.title.map((line, index) => `<text data-archimate-role="title" ${anchor} y="${titleY(index)}" font-size="${g.tabTitle}" font-weight="700" fill="${paint.ink}">${esc(line)}</text>`).join("") +
+    laid.subtitle.map((line, index) => `<text data-archimate-role="subtitle" ${anchor} y="${titleY(laid.title.length - 1) + (index + 1) * g.tabSubtitleLineHeight}" font-size="${g.tabKicker}" fill="${paint.ink}">${esc(line)}</text>`).join("");
   return `<g class="st-diagramArchimateCard st-diagramArchimateZone" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${visual.shape}" data-archimate-layer="${visual.layer}" data-archimate-nested="${nested}" data-archimate-zone="expanded" data-archimate-zone-padding="${ARCHIMATE_ZONE_PADDING.top} ${ARCHIMATE_ZONE_PADDING.right} ${ARCHIMATE_ZONE_PADDING.bottom} ${ARCHIMATE_ZONE_PADDING.left}" data-archimate-tab="${laid.tabWidth}x${laid.tabHeight}"${truncationAttr(laid.overflow)}>${frame}<g font-family="${FONT}">${rules}${label}</g>${zoneToggle(input)}</g>`;
 }
 
 /** The painted tab of a frame (zone) in its own box coordinates: reserved for its title and icon. */
-export function archimateZoneTab(input: ArchimateSparxNodeInput): { readonly width: number; readonly height: number; readonly x?: number; readonly icon?: NonNullable<ZoneTextLayout["icon"]> } | undefined {
+export function archimateZoneTab(input: ArchimateSparxNodeInput): { readonly width: number; readonly height: number; readonly subtitleHeight: number; readonly x?: number; readonly icon?: NonNullable<ZoneTextLayout["icon"]> } | undefined {
   const entity = archimateEntityOf(input.document, input.entity);
   const visual = entity === undefined ? undefined : archimateVisualOf(input.document, entity);
   if (entity === undefined || visual === undefined || visual.operator !== undefined || !(visual.grouping || input.zone === true)) return undefined;
   if (input.collapsed) return undefined;
-  const { tabWidth, tabHeight, centered, start, icon } = layoutZoneText(input, entity, visual);
+  const { tabWidth, tabHeight, subtitle, centered, start, icon } = layoutZoneText(input, entity, visual);
   // Minor-5: in the phone restack a left-fold zone's tab starts after the left
   // button slot (start > 0), so the tab never paints under the button. Wide
   // keeps the exact origin/main x rule (centred tabs, non-grouping left-fold).
-  return { width: tabWidth, height: tabHeight, ...(centered ? { x: (input.width - tabWidth) / 2 } : start && (input.phoneInset || !visual.grouping) ? { x: start } : {}), ...(icon ? { icon } : {}) };
+  return { width: tabWidth, height: tabHeight, subtitleHeight: subtitle.length * g.tabSubtitleLineHeight, ...(centered ? { x: (input.width - tabWidth) / 2 } : start && (input.phoneInset || !visual.grouping) ? { x: start } : {}), ...(icon ? { icon } : {}) };
 }
 
 /**

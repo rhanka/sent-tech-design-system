@@ -172,11 +172,13 @@ import { chooseOrientation, narrowCardRows, packColumns, packRows, seatShelves, 
 import { createRouteRepairMemo, labelDetour, routeEdges, routesConflict, subdivideChannelTracks } from "./route.js";
 import {
   checkRouteSpacing,
+  frameCrossings,
   DEFAULT_ROUTE_BORDER_CLEARANCE,
   DEFAULT_ROUTE_SPACING,
   segmentToPassableBorderDistance,
   segmentToRectDistance,
   type CheckedRoute,
+  type RouteSpacingConflict,
 } from "./routeSpacing.js";
 import { lintDiagramConventions, type ArrowDirectionEdgeInput, type ZoneTagLintEntry } from "./conventions.js";
 import { realizationRows } from "./archimateRows.js";
@@ -948,7 +950,9 @@ function layoutMeasuredPass(
           const cardHeight = collapsed && kind === "leaf" && side === undefined ? Math.min(height, 84) : side ?? height;
           box = { ...box, width: side ?? ARCHIMATE_CARD.width, height: cardHeight, diagnostics: [] };
         } else if (expanded) {
-          const floor = ARCHIMATE_ZONE_PADDING.top - anatomyZoneGeometry(occurrenceAnatomy(id)).headerInset - metrics.containerPadding;
+          // The lines of a subtitle push the first row down.
+          const subtitle = queryZoneTab(archimateEntity.id, width ?? UNWRAPPED_PROBE_WIDTH, ARCHIMATE_ZONE_PADDING.top, true)?.subtitleHeight ?? 0;
+          const floor = ARCHIMATE_ZONE_PADDING.top + subtitle - anatomyZoneGeometry(occurrenceAnatomy(id)).headerInset - metrics.containerPadding;
           box = { ...box, header: { ...box.header, height: floor }, diagnostics: [] };
         }
       }
@@ -1422,7 +1426,7 @@ function layoutMeasuredPass(
   };
   const archimateTabFloor = (id: EntityRef): number => {
     if (!isArchimate || archimateEntityOf(document, id)?.type !== "grouping") return 0;
-    const t = queryZoneTab(id, UNWRAPPED_PROBE_WIDTH, ARCHIMATE_ZONE_PADDING.top);
+    const t = queryZoneTab(id, UNWRAPPED_PROBE_WIDTH, ARCHIMATE_ZONE_PADDING.top, true);
     // The toggleInset clearance before a right-side fold button is a phone
     // restack rule only; wide keeps the origin/main floor (t.width + toggleOff).
     return t ? Math.min(2 * ARCHIMATE_CARD.width, t.width + (presentation.entities[representativeOf(id)]?.foldSide === "left" ? 0 : toggleOff + (archimatePhone ? CARD_GEOMETRY.toggleInset : 0))) : 0;
@@ -4662,6 +4666,8 @@ function layoutMeasuredPass(
     // only that it no longer binds), and the escape diagnostic reads the final
     // route, so nothing is reported out of habit and nothing escapes silently.
     const plainById = new Map(plainEdges.map((e) => [e.occurrence as unknown as RelationRef, e]));
+    // A dossier drawing would rather widen: there a link goes round a zone that holds neither of its ends.
+    const clearOfFrames = options.straightLinks === true && isArchimate;
     const releaseCorridors = (
       baseRequests: typeof requests,
       baseOutcome: typeof routed,
@@ -4674,6 +4680,11 @@ function layoutMeasuredPass(
       const blocked = (out: typeof routed) => [...held.keys()].filter((id) => !relaxedCorridors.has(id) && out.obstructed.some((b) => b === id));
       let reqs = baseRequests, out = baseOutcome, ids = blocked(out);
       if (!ids.length) return { requests: reqs, outcome: out, relaxed: [] as RelationRef[], siblingFrames: sibs };
+      if (clearOfFrames) {
+        const free = reqs.map((r) => { if (!ids.includes(r.id)) return r; const { envelope: _, ...rest } = r; return rest; });
+        const around = runRouter(free, priority);
+        if (around.obstructed.length < out.obstructed.length) return { requests: free, outcome: around, relaxed: ids, siblingFrames: sibs };
+      }
       const tried = reqs.map((r) => {
         if (!ids.includes(r.id)) return r;
         const e = plainById.get(r.id), d = docksMap.get(r.id);
@@ -4706,8 +4717,8 @@ function layoutMeasuredPass(
       for (const [id, frames] of sibs) addSibs(id, frames);
     };
     const initialRelease = releaseCorridors(requests, routed, finalDocks, undefined, false);
-    if (initialRelease.siblingFrames.size > 0) {
-      commitRelease([], initialRelease.siblingFrames);
+    if (initialRelease.siblingFrames.size > 0 || initialRelease.relaxed.length > 0) {
+      commitRelease(initialRelease.relaxed, initialRelease.siblingFrames);
       requests = initialRelease.requests;
       routed = initialRelease.outcome;
     }
@@ -4762,8 +4773,10 @@ function layoutMeasuredPass(
     // onto a less-congested unblocked face (updating all docks together so port
     // spacing stays exact). Zero overhead when pass 1 already yields 0 conflicts.
     if (!architecture && routeSpacing > 0 && drawnEdges.length > 1) {
+      const frames = clearOfFrames ? [...titleBands.keys()].filter((id) => rects.has(id) && !lanes.includes(id)) : [];
       const quickAudit = (outcome: typeof routed) => {
         const checked: CheckedRoute[] = [];
+        const needless: RouteSpacingConflict[] = [];
         for (const edge of drawnEdges) {
           const id = edge.occurrence as unknown as RelationRef;
           const pts = combPlan?.memberRoutes.get(id) ?? outcome.routes.get(id);
@@ -4775,6 +4788,15 @@ function layoutMeasuredPass(
           const rawArrow = resolveArrowhead(occ.arrowhead ?? style?.arrowhead)?.canonicalKind ?? "arrow";
           const arrowhead = combPlan?.suppressedArrowheads.has(String(edge.occurrence)) ? "none" : rawArrow;
           const combGroupId = combPlan?.memberCombId.get(String(edge.occurrence));
+          if (frames.length > 0) {
+            const around = [projectedAncestorsOf(sRole.occurrence), projectedAncestorsOf(tRole.occurrence)].map((ids) => new Set<EntityRef>(ids));
+            for (const frame of frames) {
+              const required = around[0]!.has(frame) === around[1]!.has(frame) ? 0 : 1;
+              const actual = frameCrossings(pts, rects.get(frame)!);
+              if (actual > required) needless.push({ kind: "needless-frame-crossing", routes: [String(edge.occurrence)], entity: String(frame),
+                actual, required, message: `route ${edge.occurrence} goes through the frame of ${frame} ${actual} times` });
+            }
+          }
           const passable = new Set<string>([
             ...lanes,
             ...projectedAncestorsOf(sRole.occurrence),
@@ -4795,13 +4817,16 @@ function layoutMeasuredPass(
             ...(fanHubEndOfRelation.has(String(edge.occurrence)) ? { fanHubEnd: fanHubEndOfRelation.get(String(edge.occurrence))! } : {}),
           });
         }
-        return checkRouteSpacing({
+        const report = checkRouteSpacing({
           rects,
           routes: checked,
           routeSpacing,
           borderClearance,
           barriers: auditBarriers,
         });
+        // A link inside a zone it has no business in reads worse than two links close together.
+        return needless.length === 0 ? report
+          : { ...report, conflictCount: report.conflictCount + 10 * needless.length, conflicts: [...report.conflicts, ...needless] };
       };
       const scoreOf = (outcome: typeof routed, report: ReturnType<typeof checkRouteSpacing>) =>
         outcome.obstructed.length * 10000 + outcome.escaped.length * 1000 + report.conflictCount;
