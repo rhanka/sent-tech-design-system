@@ -100,7 +100,7 @@ export function createStudio(props) {
       pending: patchActions.pending, report: patchActions.report, run: patchActions.run };
     model = { downloadControls: download.controls, decision, patchActions: patchActionsModel,
       queue: localQueue ?? currentDataset?.queue, state, graphView, comparison, answer, playing: !!timer, tree, types, communities, index,
-      graph, dataset, dispatch, onInspectFinding: props.onInspectFinding,
+      graph, dataset: currentDataset, dispatch, onInspectFinding: props.onInspectFinding,
       details: props.details, indexSize: props.indexSize, queueStatus: props.queueStatus,
       canOpen: !!props.renderSource, labels: props.labels, locale: props.locale };
     for (const listener of listeners) listener(model);
@@ -125,17 +125,19 @@ export function createStudio(props) {
   async function search() {
     request?.abort();
     const query = state.question.trim();
-    if (!query || !dataset.search) { answer = null; return; }
+    const ds = currentDataset;
+    if (!query || !ds?.search) { answer = null; return; }
     request = new AbortController();
     const { signal } = request;
+    const live = () => !signal.aborted && currentDataset === ds && !disposed;
     answer = { pending: true };
     try {
-      const result = await dataset.search(query, signal);
-      if (!signal.aborted) answer = result;
+      const result = await ds.search(query, signal);
+      if (live()) answer = result;
     } catch {
-      if (!signal.aborted) answer = { error: true };
+      if (live()) answer = { error: true };
     }
-    if (!signal.aborted) publish();
+    if (live()) publish();
   }
   /** @param {import('./types').StudioIntent} intent */
   function dispatch(intent) {
@@ -176,13 +178,13 @@ export function createStudio(props) {
         if (value < 0) { state = group.clearOntologyGrouping(state); break; }
         // Tri-state bulk: repeated "all" clears the ontology scope; none and
         // partial both group the whole level (taxonomy members at type level).
-        if (levelStateFor(state, dataset.taxonomy, value).state === "all") {
+        if (levelStateFor(state, currentDataset?.taxonomy, value).state === "all") {
           state = group.clearOntologyGrouping(state);
           break;
         }
         const members = value === 2
-          ? (g.typeNamesInTaxonomy(dataset.taxonomy).length ? g.typeNamesInTaxonomy(dataset.taxonomy) : types.map(t => t.key))
-          : g.classIdsAtLevel(dataset.taxonomy, value);
+          ? (g.typeNamesInTaxonomy(currentDataset?.taxonomy).length ? g.typeNamesInTaxonomy(currentDataset?.taxonomy) : types.map(t => t.key))
+          : g.classIdsAtLevel(currentDataset?.taxonomy, value);
         state = group.groupOntologyLevel(state, value, value === 2 ? [] : members, value === 2 ? members : []);
         break;
       }
@@ -250,6 +252,10 @@ export function createStudio(props) {
       if (next.dataset && next.dataset !== previousDataset) {
         stop();
         patchActions.reset();
+        request?.abort();
+        request = undefined;
+        decisionRequest?.abort();
+        decisionRequest = decisionError = undefined;
         answer = undefined;
         loadDataset(next.dataset);
       }

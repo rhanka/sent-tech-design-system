@@ -23,7 +23,7 @@ export function mountCanvas(container, view) {
   const { ui, controller } = view;
   const ctx = createContext();
   const client = createLayoutClient({ dispatch: controller.model.dataset.layoutDispatch ?? "auto" });
-  const snapshotId = JSON.stringify([controller.model.dataset.id, controller.model.dataset.revision]);
+  let snapshotId = JSON.stringify([controller.model.dataset.id, controller.model.dataset.revision]);
   let version = 0;
   ctx.solveForce = async (nodes, edges, options) => {
     const result = await client.request({ snapshotId, version: ++version, nodes,
@@ -181,7 +181,15 @@ export function mountCanvas(container, view) {
     return metrics.measureText(text).width;
   } });
   let current;
+  let lastDataset = controller.model.dataset;
   function update(m) {
+    if (m.dataset && m.dataset !== lastDataset) {
+      // In-place dataset replacement (window -> full): refresh the layout
+      // snapshot identity and the theme profile the payload is built from.
+      lastDataset = m.dataset;
+      snapshotId = JSON.stringify([m.dataset.id, m.dataset.revision]);
+      if (ctx.theme) ctx.theme = { ...ctx.theme, profile: m.dataset.profile };
+    }
     const graph = m.comparison ?? m.graphView;
     const key = m.state.activeView;
     if (current && current !== key) ui.cameras[current] = ctx.camera;
