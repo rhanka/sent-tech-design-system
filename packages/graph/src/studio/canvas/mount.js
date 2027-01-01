@@ -1,4 +1,5 @@
 import { createLayoutClient } from "@sentropic/graph/layout-client";
+import { translate } from "../widgets.js";
 import { createContext } from "./context.js";
 import { readTheme } from "./theme.js";
 
@@ -26,7 +27,45 @@ export function mountCanvas(container, view) {
     return el;
   };
   ctx.overlayCanvas = make("canvas", "overlay");
-  const badge = make("span", "backend");
+  const badge = make("button", "backend");
+  badge.type = "button";
+  badge.setAttribute("aria-live", "polite");
+  badge.style.pointerEvents = "auto";
+  function updateBadge() {
+    const tr = translate(controller.model);
+    badge.title = tr(
+      "Render backend — click or press Ctrl+Shift+X to switch",
+      "Moteur de rendu — cliquer ou Ctrl+Shift+X pour changer",
+    );
+    if (ctx.backendError) {
+      badge.textContent = tr(
+        "Canvas2D failed — retry",
+        "Échec Canvas2D — réessayer",
+      );
+      badge.setAttribute("aria-live", "assertive");
+      badge.dataset.unavailable = "true";
+      badge.dataset.error = "true";
+    } else if (ctx.backendUnavailable && ctx.activeBackend !== "webgl") {
+      badge.textContent = tr(
+        "WebGL2 unavailable — Canvas2D",
+        "WebGL2 indisponible — Canvas2D",
+      );
+      badge.setAttribute("aria-live", "polite");
+      badge.dataset.unavailable = "true";
+      delete badge.dataset.error;
+    } else {
+      badge.textContent = ctx.activeBackend === "webgl"
+        ? tr("Render: WebGL2 (beta)", "Rendu : WebGL2 (bêta)")
+        : tr("Render: Canvas2D", "Rendu : Canvas2D");
+      badge.setAttribute("aria-live", "polite");
+      delete badge.dataset.unavailable;
+      delete badge.dataset.error;
+    }
+  }
+  badge.addEventListener("click", () => {
+    ctx.toggleRenderBackend();
+  });
+  ctx.onBackendChange = updateBadge;
   const tooltip = make("span", "tooltip");
   const labels = make("div", "labels");
   tooltip.hidden = true;
@@ -53,7 +92,7 @@ export function mountCanvas(container, view) {
   const ensure = ctx.ensureRenderer;
   ctx.ensureRenderer = force => {
     const changed = ensure(force);
-    badge.textContent = ctx.activeBackend === "webgl" ? "WebGL2" : "Canvas2D";
+    updateBadge();
     return changed;
   };
   ctx.replaceCanvas = () => {
@@ -63,8 +102,7 @@ export function mountCanvas(container, view) {
     ctx.canvas = canvas;
     container.prepend(canvas);
     canvas.addEventListener("webglcontextlost", event => {
-      event.preventDefault();
-      ctx.toggleRenderBackend();
+      ctx.handleContextLost(event);
     });
     const events = { wheel: ctx.handleWheel, pointerdown: ctx.handlePointerDown, pointermove: ctx.handlePointerMove,
       pointerup: ctx.handlePointerUp, pointercancel: ctx.handlePointerLeave, pointerleave: ctx.handlePointerLeave,
@@ -107,16 +145,20 @@ export function mountCanvas(container, view) {
       ctx.sceneChanged();
       ctx.selectionChanged();
       if (restore) { ctx.camera = restore; ctx.applyCamera(); }
+      updateBadge();
     }
   }
   update(controller.model);
   const cleanup = ctx.mount();
+  updateBadge();
   if (ui.cameras[current]) { ctx.camera = ui.cameras[current]; ctx.applyCamera(); }
   const unsubscribe = controller.subscribe(update);
   return () => {
     ui.cameras[current] = ctx.camera;
     unsubscribe();
     cleanup();
+    ctx.paintBoxTextOverlay();
+    ctx.onBackendChange = undefined;
     client.terminate();
     observer.disconnect();
     media?.removeEventListener("change", mode);

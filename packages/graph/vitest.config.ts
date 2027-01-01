@@ -7,10 +7,11 @@ export default defineConfig({
   // cores). Resolve the self-name to the workspace source so its tests stay
   // hermetic without a prior build.
   resolve: {
-    alias: {
-      "@sentropic/graph": new URL("./src/index.ts", import.meta.url).pathname,
-      "@sentropic/diagram-core": new URL("../diagram-core/src/index.ts", import.meta.url).pathname,
-    },
+    alias: [
+      { find: /^@sentropic\/graph\/layout-client$/, replacement: new URL("./src/layout-client.ts", import.meta.url).pathname },
+      { find: "@sentropic/graph", replacement: new URL("./src/index.ts", import.meta.url).pathname },
+      { find: "@sentropic/diagram-core", replacement: new URL("../diagram-core/src/index.ts", import.meta.url).pathname },
+    ],
   },
   test: {
     globals: true,

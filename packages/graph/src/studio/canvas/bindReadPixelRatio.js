@@ -1,8 +1,10 @@
 // MIT · Adapted from GraphCanvas.svelte at faea9376c
 import { createGraphRenderer, drawBoxLabels2D } from "../../index.js";
-import { CANVAS2D_BACKEND, createBackendRenderer, isToggleShortcut, paintBoxTextOverlay as paintBoxOverlay, toggleBackend } from "../../scene/index.js";
+import { CANVAS2D_BACKEND, WEBGL2_BACKEND, createBackendRenderer, isToggleShortcut, paintBoxTextOverlay as paintBoxOverlay, toggleBackend } from "../../scene/index.js";
 
 export function bindReadPixelRatio(ctx) {
+  let backendPending = false;
+
   function readPixelRatio() {
     if (typeof window === "undefined") return 1;
     return Math.max(Number.EPSILON, window.devicePixelRatio || 1);
@@ -25,21 +27,97 @@ export function bindReadPixelRatio(ctx) {
     return changed;
   }
 
-  function ensureRenderer(force = false) {
+  function resetPointerInteraction() {
+    ctx.isPanning = false;
+    ctx.draggingNodeId = null;
+    ctx.dragNodeIndex = -1;
+    ctx.dragMoved = false;
+    if (ctx.canvas) ctx.canvas.style.cursor = "default";
+    if (ctx.setLabelsHidden) ctx.setLabelsHidden(false);
+    else ctx.labelsHidden = false;
+  }
+
+  function reportBackendError(error) {
+    ctx.backendError = error;
+    ctx.activeBackend = CANVAS2D_BACKEND;
+    ctx.renderer = null;
+    ctx.paintBoxTextOverlay();
+    console.error("Failed to initialize render backend", error);
+    ctx.onBackendChange?.();
+  }
+
+  function swapToCanvas2D() {
+    ctx.renderer?.destroy();
+    ctx.renderer = null;
+    resetPointerInteraction();
+    ctx.backendUnavailable = true;
+    ctx.activeBackend = CANVAS2D_BACKEND;
+    ctx.backendError = null;
+    ctx.replaceCanvas?.();
     if (!ctx.canvas) return false;
+    ctx.pixelRatio = ctx.readPixelRatio();
+    const fallback = createBackendRenderer(createGraphRenderer, ctx.canvas, CANVAS2D_BACKEND, ctx.pixelRatio);
+    ctx.renderer = fallback.renderer;
+    ctx.ensureOverlayCtx();
+    ctx.paintBoxTextOverlay();
+    return Boolean(ctx.renderer);
+  }
+
+  function ensureRenderer(force = false) {
+    if (!ctx.canvas || backendPending) return false;
     const nextPixelRatio = ctx.readPixelRatio();
     if (ctx.renderer && !force && nextPixelRatio === ctx.pixelRatio) return false;
     ctx.renderer?.destroy();
+    ctx.renderer = null;
     ctx.pixelRatio = nextPixelRatio;
-    const result = createBackendRenderer(createGraphRenderer, ctx.canvas, ctx.activeBackend, ctx.pixelRatio);
-    ctx.renderer = result.renderer;
-    if (result.fellBack) {
-      ctx.activeBackend = CANVAS2D_BACKEND;
-      ctx.backendUnavailable = true;
-    } else {
-      ctx.backendUnavailable = false;
+    ctx.backendError = null;
+    let result;
+    try {
+      result = createBackendRenderer(createGraphRenderer, ctx.canvas, ctx.activeBackend, ctx.pixelRatio);
+    } catch (error) {
+      reportBackendError(error);
+      return false;
     }
+    if (result.fellBack) {
+      backendPending = true;
+      try {
+        return swapToCanvas2D();
+      } catch (error) {
+        reportBackendError(error);
+        return false;
+      } finally {
+        backendPending = false;
+      }
+    }
+    ctx.renderer = result.renderer;
+    if (ctx.activeBackend === WEBGL2_BACKEND) ctx.backendUnavailable = false;
     ctx.ensureOverlayCtx();
+    ctx.paintBoxTextOverlay();
+    return true;
+  }
+
+  function handleContextLost(event) {
+    if (!ctx.mounted || backendPending) return false;
+    if (!ctx.canvas || event?.currentTarget !== ctx.canvas) return false;
+    if (ctx.activeBackend !== WEBGL2_BACKEND) return false;
+    event.preventDefault?.();
+    backendPending = true;
+    let recovered = false;
+    try {
+      recovered = swapToCanvas2D();
+    } catch (error) {
+      reportBackendError(error);
+      return false;
+    } finally {
+      backendPending = false;
+    }
+    if (!ctx.mounted || !recovered) {
+      ctx.onBackendChange?.();
+      return false;
+    }
+    ctx.resizeCanvas();
+    ctx.applyPayloadNoFit();
+    ctx.onBackendChange?.();
     return true;
   }
 
@@ -67,17 +145,50 @@ export function bindReadPixelRatio(ctx) {
   }
 
   function handleKeydown(event) {
-    if (!ctx.container.contains(event.target) || !isToggleShortcut(event)) return;
+    if (!ctx.mounted || !ctx.container?.contains(event.target) || !isToggleShortcut(event)) return;
     event.preventDefault();
     ctx.toggleRenderBackend();
   }
 
   function toggleRenderBackend() {
-    ctx.activeBackend = toggleBackend(ctx.activeBackend);
-    ctx.replaceCanvas();
-    ctx.ensureRenderer(true);
+    if (!ctx.mounted || backendPending) return false;
+    backendPending = true;
+    const nextBackend = toggleBackend(ctx.activeBackend);
+    let recreated = false;
+    try {
+      ctx.renderer?.destroy();
+      ctx.renderer = null;
+      resetPointerInteraction();
+      ctx.activeBackend = nextBackend;
+      ctx.backendUnavailable = false;
+      ctx.backendError = null;
+      ctx.switchActivated = true;
+      ctx.replaceCanvas?.();
+      if (!ctx.canvas) return false;
+      ctx.pixelRatio = ctx.readPixelRatio();
+      const result = createBackendRenderer(createGraphRenderer, ctx.canvas, ctx.activeBackend, ctx.pixelRatio);
+      if (result.fellBack) {
+        recreated = swapToCanvas2D();
+      } else {
+        ctx.renderer = result.renderer;
+        ctx.ensureOverlayCtx();
+        ctx.paintBoxTextOverlay();
+        recreated = Boolean(ctx.renderer);
+      }
+    } catch (error) {
+      reportBackendError(error);
+      return false;
+    } finally {
+      backendPending = false;
+    }
+    if (!ctx.mounted || !recreated) {
+      ctx.onBackendChange?.();
+      return false;
+    }
     ctx.resizeCanvas();
     ctx.applyPayloadNoFit();
+    ctx.onBackendChange?.();
+    return true;
   }
 
   function computeFitTargetCamera() {
@@ -129,5 +240,5 @@ export function bindReadPixelRatio(ctx) {
     };
   }
 
-  Object.assign(ctx, { readPixelRatio, resizeCanvas, ensureRenderer, ensureOverlayCtx, paintBoxTextOverlay, renderNow, handleKeydown, toggleRenderBackend, computeFitTargetCamera, fitAndRender, cancelCameraTween, lerpCamera });
+  Object.assign(ctx, { readPixelRatio, resizeCanvas, resetPointerInteraction, ensureRenderer, handleContextLost, ensureOverlayCtx, paintBoxTextOverlay, renderNow, handleKeydown, toggleRenderBackend, computeFitTargetCamera, fitAndRender, cancelCameraTween, lerpCamera });
 }

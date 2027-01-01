@@ -35,11 +35,16 @@ export function isToggleShortcut(event) {
 }
 
 export function createBackendRenderer(create, canvas, requestedBackend, pixelRatio) {
-  const renderer = create(canvas, rendererOptionsFor(requestedBackend, pixelRatio));
+  let renderer;
+  try {
+    renderer = create(canvas, rendererOptionsFor(requestedBackend, pixelRatio));
+  } catch (error) {
+    if (requestedBackend !== WEBGL2_BACKEND) throw error;
+    return { renderer: null, backend: CANVAS2D_BACKEND, fellBack: true };
+  }
   if (requestedBackend === WEBGL2_BACKEND && !isWebglActive(renderer)) {
     renderer?.destroy?.();
-    const canvas2d = create(canvas, rendererOptionsFor(CANVAS2D_BACKEND, pixelRatio));
-    return { renderer: canvas2d, backend: CANVAS2D_BACKEND, fellBack: true };
+    return { renderer: null, backend: CANVAS2D_BACKEND, fellBack: true };
   }
   return {
     renderer,

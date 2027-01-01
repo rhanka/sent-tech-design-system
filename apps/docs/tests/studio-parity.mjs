@@ -95,7 +95,8 @@ try {
       await host.evaluate(el => { window.previousCanvas = el.querySelector(".st-studio__canvas"); });
       if (step === "loss") await page.locator(".st-studio__canvas").dispatchEvent("webglcontextlost");
       else await host.press("Control+Shift+x");
-      assert(await page.evaluate(() => !window.previousCanvas.isConnected), name + " stale canvas after " + step);
+      const connected = await page.evaluate(() => window.previousCanvas.isConnected);
+      assert.equal(connected, step === "loss", name + (step === "loss" ? " replaced canvas after spoofed loss" : " stale canvas after " + step));
       assert(await ink(), name + " blank Canvas2D after " + step);
     }
     await checkHover(page);
