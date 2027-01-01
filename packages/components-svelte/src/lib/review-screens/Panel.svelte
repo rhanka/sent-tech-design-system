@@ -56,6 +56,9 @@
   ]);
   const tabbed = $derived(panes.length > 1);
   let chosen = $state('comments');
+  function paneChange(value: string | Event) {
+    if (typeof value === 'string') chosen = value;
+  }
   const pane = $derived(panes.find(entry => entry.value === chosen) ?? panes[panes.length - 1]);
   const onComments = $derived(pane.value === 'comments');
   let commentsPane = $state<HTMLElement>();
@@ -75,6 +78,9 @@
     next.focus({ preventScroll:true });
   }
   let closed = $state(false);
+  function closedChange(value: string | Event) {
+    if (typeof value === 'string' && !review?.writing) closed = value === 'true';
+  }
   let pageDraft = $state<string | undefined>(untrack(() => {
     const stored = review?.getDraftBody(review.pageDraftKey);
     return stored ? stored : undefined;
@@ -240,7 +246,7 @@
     {#if tabbed}
       <div class="panes">
         <Tabs label={props.labels?.panelTitle} items={panes} controlled activeValue={pane.value}
-          onchange={(value: string | Event) => { if (typeof value === 'string') chosen = value; }} onkeydown={paneKeydown}/>
+          onchange={paneChange} onkeydown={paneKeydown}/>
       </div>
       {#if review?.questions}
         <div class="scroll" role="tabpanel" aria-label={$translate('Questions','Questions')} hidden={pane.value !== 'questions'}>{@render review.questions()}</div>
@@ -263,7 +269,7 @@
     {:else}
       <div class="tabs">
         <Tabs label={props.labels?.panelFilterGroup} items={tabs} controlled activeValue={String(closed)}
-          onchange={(value: string | Event) => { if (typeof value === 'string' && !review?.writing) closed = value === 'true'; }}/>
+          onchange={closedChange}/>
       </div>
       <div class="scroll">
         {#each rows.filter(row => (row.state === 'closed') === closed) as row (row.threadId)}
