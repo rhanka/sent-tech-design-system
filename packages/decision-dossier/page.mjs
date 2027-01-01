@@ -4,7 +4,7 @@ import metadata from './dist/renderer-meta.json' with { type: 'json' }
 
 export { metadata }
 export const formatVersion = '2.0'
-export const pageLimit = 2_250_000
+export const pageLimit = 3_000_000
 export const pageStart = '<!doctype html>\n<!-- Sentropic DecisionDossier -->\n'
 export const pageEnd = '</body>\n</html>\n'
 export const manifestTag = '<script id="dossier-manifest" type="application/json">'
