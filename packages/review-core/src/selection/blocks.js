@@ -24,7 +24,8 @@ export function* ancestors(view,node,next=parent){
 }
 
 const {HTMLElement}=globalThis
-const rendered=HTMLElement && Function.call.bind(Object.getOwnPropertyDescriptor(HTMLElement.prototype,'innerText').get)
+const innerText=HTMLElement && Object.getOwnPropertyDescriptor(HTMLElement.prototype,'innerText')?.get
+const rendered=innerText && Function.call.bind(innerText)
 const normalize=text=>text.replace(/\s+/g,' ').trimStart()
 
 // Never ask the browser for the entire rendered text of a multi-MB root.

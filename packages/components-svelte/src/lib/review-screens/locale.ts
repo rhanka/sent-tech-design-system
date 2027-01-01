@@ -1,5 +1,5 @@
 import { getContext, setContext } from 'svelte';
-import { derived, toStore, type Readable } from 'svelte/store';
+import { derived, readable, toStore, type Readable } from 'svelte/store';
 import type { ReviewScreenLocale } from './types.js';
 
 interface ScreenLocale {
@@ -8,6 +8,10 @@ interface ScreenLocale {
 }
 
 const localeContext = Symbol('review-screens-locale');
+const french: ScreenLocale = {
+  locale: readable('fr'),
+  translate: readable((fr) => fr),
+};
 
 /** The host owns the language: every screen below ReviewCapture follows its `locale`. */
 export function provideLocale(read: () => ReviewScreenLocale): ScreenLocale {
@@ -17,5 +21,5 @@ export function provideLocale(read: () => ReviewScreenLocale): ScreenLocale {
 }
 
 export function useLocale(): ScreenLocale {
-  return getContext<ScreenLocale>(localeContext);
+  return getContext<ScreenLocale | undefined>(localeContext) ?? french;
 }

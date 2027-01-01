@@ -1,11 +1,15 @@
 # Changelog
 
+## Unreleased — Review Core 0.4.1 and Svelte comment screens
+
+- Review Core `0.4.1` can load its selection engine without `innerText`. The Svelte review panel defaults to French when mounted on its own and accepts only string values from tab changes.
+
 ## Unreleased — Comment screens of Pages in Svelte
 
 - `@sentropic/design-system-svelte` exports the comment screens of Pages: `ReviewCapture` (selection tools, overlay and draft dialog) and `ReviewPanel` (list, threads and replies), with `createDraftStore`, `approveCommentContext`, `hiddenCharactersMessage` and their types. Their stylesheet is also available as `@sentropic/design-system-svelte/review-screens.css`. The layout, labels and button order are those of Pages.
 - The host passes `locale`, `createRetryKey` and `hasHiddenCharacters` to `ReviewCapture`.
 - The panel can show up to three tabs: Questions, References and Comments. The host supplies the content of the first two with the `questions` and `references` snippets of `ReviewCapture`. With comments only, there is no tab bar.
-- Svelte and Elements pin `@sentropic/design-system-review-core` `0.4.0`, whose `./selection` entry supplies the selection engine. Review Core 0.4.0 must be published before them.
+- Svelte and Elements pin `@sentropic/design-system-review-core` `0.4.1`, whose `./selection` entry supplies the selection engine. Review Core 0.4.1 must be published before them.
 
 ## Unreleased — review-core 0.4.0 (selection engine)
 

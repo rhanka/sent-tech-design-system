@@ -26,7 +26,7 @@
     thread: ReviewThread; props: ThreadPanelProps; number: number; place: string;
     orphan: boolean; back: () => void; reveal: () => void;
   } = $props();
-  const lookup = getContext<(key?: string) => { anchor: ReviewAnchor; missing: boolean; limited: boolean } | undefined>('pages-review');
+  const lookup = getContext<((key?: string) => { anchor: ReviewAnchor; missing: boolean; limited: boolean }) | undefined>('pages-review');
   const review = getContext<{
     threadDraftKey: (id: string) => string;
     getDraftBody: (key: string) => string;
@@ -35,7 +35,7 @@
     hasHiddenCharacters: (cause: unknown) => boolean;
   } | undefined>('pages-panel');
   const draftKey = $derived(review?.threadDraftKey(thread.threadId) ?? '');
-  const saved = $derived(lookup(thread.threadId));
+  const saved = $derived(lookup?.(thread.threadId));
   const labels = $derived(resolveReviewLabels(props.labels));
   const closed = $derived(thread.state === 'closed');
   const action = $derived(closed ? props.onReopen : props.onResolve);

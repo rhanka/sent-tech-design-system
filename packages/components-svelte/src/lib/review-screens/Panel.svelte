@@ -47,11 +47,11 @@
     clearFocus: () => void;
     questions?: Snippet;
     references?: Snippet;
-  }>('pages-panel');
+  } | undefined>('pages-panel');
   // One pane, one to three tabs: a tab exists only when the host gives its content.
   const panes = $derived([
-    ...(review.questions ? [{ value:'questions', content:'', label:$translate('Questions','Questions') }] : []),
-    ...(review.references ? [{ value:'references', content:'', label:$translate('Références','References') }] : []),
+    ...(review?.questions ? [{ value:'questions', content:'', label:$translate('Questions','Questions') }] : []),
+    ...(review?.references ? [{ value:'references', content:'', label:$translate('Références','References') }] : []),
     { value:'comments', content:'', label:$translate('Commentaires','Comments') },
   ]);
   const tabbed = $derived(panes.length > 1);
@@ -61,7 +61,7 @@
   let commentsPane = $state<HTMLElement>();
   $effect(() => {
     // A thread opened from its pin, or a draft to return to, is in the comments.
-    if (props.activeThreadId || review.focusKey) chosen = 'comments';
+    if (props.activeThreadId || review?.focusKey) chosen = 'comments';
   });
   function paneKeydown(event: KeyboardEvent & { currentTarget: HTMLElement }) {
     const stops = [...event.currentTarget.querySelectorAll<HTMLElement>('[role=tab]')];
@@ -76,28 +76,28 @@
   }
   let closed = $state(false);
   let pageDraft = $state<string | undefined>(untrack(() => {
-    const stored = review.getDraftBody(review.pageDraftKey);
+    const stored = review?.getDraftBody(review.pageDraftKey);
     return stored ? stored : undefined;
   }));
   let pageSerial = $state(0);
   function moveOrphan(key: string) {
-    if (review.moveOrphanToPage(key)) {
+    if (review?.moveOrphanToPage(key)) {
       closed = false;
       pageDraft = review.getDraftBody(review.pageDraftKey);
       pageSerial++;
     }
   }
   $effect(() => {
-    if (!review.canWrite || (!props.open && !pageDraft)) pageDraft = undefined;
+    if (!review?.canWrite || (!props.open && !pageDraft)) pageDraft = undefined;
   });
   $effect(() => {
-    if (pageDraft !== undefined || !review.canWrite) return;
+    if (pageDraft !== undefined || !review?.canWrite) return;
     const stored = review.getDraftBody(review.pageDraftKey);
     if (stored) pageDraft = stored;
   });
   $effect(() => {
-    const key = review.focusKey;
-    if (!key || !props.open || !review.canWrite) return;
+    const key = review?.focusKey;
+    if (!key || !props.open || !review?.canWrite) return;
     const frame = requestAnimationFrame(() => {
       const at = document.activeElement;
       if (!at || at === document.body || panel?.contains(at))
@@ -107,7 +107,7 @@
     return () => cancelAnimationFrame(frame);
   });
   let panel = $state<HTMLElement>();
-  const follow = $derived(followView(review.follow ?? null, $locale));
+  const follow = $derived(followView(review?.follow ?? null, $locale));
   const followIcons = { agent: Bot, clock: Clock, pause: Pause, off: CircleDashed };
   const agentLabel = $derived($translate('Agent', 'Agent'));
   let followBusy = $state(false);
@@ -115,7 +115,7 @@
   let menuOpen = $state(false);
   let trigger = $state<HTMLElement | null>(null);
   async function followAction(kind: FollowActionKind) {
-    if (!review.setFollowStopped || followBusy) return;
+    if (!review?.setFollowStopped || followBusy) return;
     followBusy = true;
     followError = false;
     try { await review.setFollowStopped(kind === 'stop'); }
@@ -143,16 +143,18 @@
     await followAction(value as FollowActionKind);
   }
   const pageTarget = (row: ReviewThread) => row.anchor?.t === 'element' && row.anchor.sel === ':scope' &&
-    !row.anchor.aid && !review.label(row.threadId);
+    !row.anchor.aid && !review?.label(row.threadId);
   const missing = $derived(new Set(props.orphaned?.filter(row => !pageTarget(row)).map(row => row.threadId)));
   const rows = $derived([...props.threads, ...(props.orphaned ?? [])]);
   const active = $derived(rows.find(row => row.threadId === props.activeThreadId));
   const hasKeptReply = (row: ReviewThread) =>
-    row.state !== 'closed' && review.isDraftKept(review.threadDraftKey(row.threadId));
+    row.state !== 'closed' && review?.isDraftKept(review.threadDraftKey(row.threadId));
   const keptThread = $derived(active && hasKeptReply(active) ? active : rows.find(hasKeptReply));
-  const keptKey = $derived(keptThread ? review.threadDraftKey(keptThread.threadId) :
-    review.isDraftKept(review.pageDraftKey) ? review.pageDraftKey : undefined);
+  const keptKey = $derived(review && (keptThread ? review.threadDraftKey(keptThread.threadId) :
+    review.isDraftKept(review.pageDraftKey) ? review.pageDraftKey : undefined));
+  const number = (id: string) => review?.number(id) ?? rows.findIndex(row => row.threadId === id) + 1;
   async function openKeptDraft(key: string) {
+    if (!review) return;
     if (keptThread?.threadId !== active?.threadId) select(keptThread);
     if (key === review.pageDraftKey) closed = false;
     await tick();
@@ -165,9 +167,9 @@
     label:(done ? $translate('Résolus','Resolved') : $translate('Ouverts','Open')) +
       ' (' + rows.filter(row => (row.state === 'closed') === done).length + ')',
   })));
-  const pageLabel = $derived(review.pageLabel);
+  const pageLabel = $derived(review?.pageLabel ?? $translate('Page entière','Whole page'));
   $effect(() => {
-    if (!props.open || active || !review.canWrite) return;
+    if (!props.open || active || !review?.canWrite) return;
     return review.registerPage(async () => {
       chosen = 'comments';
       closed = false;
@@ -177,14 +179,14 @@
     });
   });
   const place = (row: ReviewThread) => pageTarget(row) ? pageLabel :
-    review.label(row.threadId) || props.formatAnchorLabel?.(row.anchor) || $translate('Page','Page');
+    review?.label(row.threadId) || props.formatAnchorLabel?.(row.anchor) || $translate('Page','Page');
   function select(row?: ReviewThread) {
-    review.hover();
+    review?.hover();
     props.onSelect?.(row?.threadId ?? null);
-    if (row) review.reveal(row.threadId);
+    if (row) review?.reveal(row.threadId);
   }
   function escape(event: KeyboardEvent) {
-    if (review.writing || !panel?.contains(event.target as Node) || event.key !== 'Escape' || event.defaultPrevented) return;
+    if (review?.writing || !panel?.contains(event.target as Node) || event.key !== 'Escape' || event.defaultPrevented) return;
     event.preventDefault();
     if (active && onComments) select();
     else props.onClose?.();
@@ -199,7 +201,7 @@
       if (document.activeElement?.closest?.('input, textarea, select, [contenteditable], [role=dialog]')) return;
       (onComments ? commentsPane : panel)?.querySelector<HTMLElement>(id && onComments ? '.bar button' : '[aria-selected=true]')?.focus({ preventScroll:true });
     });
-    return () => review.hover();
+    return () => review?.hover();
   });
 </script>
 
@@ -207,18 +209,18 @@
 {#if props.open}
   <aside bind:this={panel} class="st-review-panel" aria-label={props.labels?.panelTitle} tabindex="-1">
     <header>
-      <h2>{!onComments ? pane.label : active ? $translate('Fil nº ','Thread ')+review.number(active.threadId) : props.labels?.panelTitle}</h2>
+      <h2>{!onComments ? pane.label : active ? $translate('Fil nº ','Thread ')+number(active.threadId) : props.labels?.panelTitle}</h2>
       <div class="head-actions">
         {#if follow}
           {@const FollowIcon = followIcons[follow.icon]}
           <Tooltip content={follow.state} placement="bottom" class={menuOpen ? 'follow-tip-hidden' : ''}>
-            <IconButton size="sm" disabled={review.writing} aria-label={`${agentLabel} : ${follow.status}`}
+            <IconButton size="sm" disabled={review?.writing} aria-label={`${agentLabel} : ${follow.status}`}
               aria-haspopup="menu" aria-expanded={menuOpen} onclick={toggleMenu} onkeydown={menuKeydown}>
               <FollowIcon size={17} aria-hidden="true"/>
             </IconButton>
           </Tooltip>
         {/if}
-        <IconButton size="sm" disabled={review.writing} aria-label={props.labels?.panelClose ?? $translate('Fermer','Close')} onclick={props.onClose}><X size={17}/></IconButton>
+        <IconButton size="sm" disabled={review?.writing} aria-label={props.labels?.panelClose ?? $translate('Fermer','Close')} onclick={props.onClose}><X size={17}/></IconButton>
       </div>
     </header>
     {#if follow && menuOpen}
@@ -227,7 +229,7 @@
         {#if follow.action}
           <Menu label={agentLabel} tabindex={-1} dense onselect={selectFollow} items={[
             { value: follow.action.kind, label: follow.action.label,
-              icon: follow.action.kind === 'stop' ? Pause : Play, disabled: review.writing || followBusy },
+              icon: follow.action.kind === 'stop' ? Pause : Play, disabled: review?.writing || followBusy },
           ]} />
         {/if}
       </MenuPopover>
@@ -238,30 +240,30 @@
     {#if tabbed}
       <div class="panes">
         <Tabs label={props.labels?.panelTitle} items={panes} controlled activeValue={pane.value}
-          onchange={value => { chosen = value; }} onkeydown={paneKeydown}/>
+          onchange={(value: string | Event) => { if (typeof value === 'string') chosen = value; }} onkeydown={paneKeydown}/>
       </div>
-      {#if review.questions}
+      {#if review?.questions}
         <div class="scroll" role="tabpanel" aria-label={$translate('Questions','Questions')} hidden={pane.value !== 'questions'}>{@render review.questions()}</div>
       {/if}
-      {#if review.references}
+      {#if review?.references}
         <div class="scroll" role="tabpanel" aria-label={$translate('Références','References')} hidden={pane.value !== 'references'}>{@render review.references()}</div>
       {/if}
     {/if}
     <div bind:this={commentsPane} class="comments" class:tabbed role={tabbed ? 'tabpanel' : undefined}
       aria-label={tabbed ? $translate('Commentaires','Comments') : undefined} hidden={!onComments}>
-    {#if review.canWrite && keptKey}
+    {#if review?.canWrite && keptKey}
       {@const key = keptKey}
       <DraftKept draftKey={key} open={() => openKeptDraft(key)} disabled={review.writing}/>
     {/if}
     {#if active}
       {#key active.threadId}
-        <ReviewThreadView thread={active} {props} number={review.number(active.threadId)}
-          orphan={missing.has(active.threadId)} place={place(active)} back={() => select()} reveal={() => review.reveal(active.threadId)}/>
+        <ReviewThreadView thread={active} {props} number={number(active.threadId)}
+          orphan={missing.has(active.threadId)} place={place(active)} back={() => select()} reveal={() => review?.reveal(active.threadId)}/>
       {/key}
     {:else}
       <div class="tabs">
         <Tabs label={props.labels?.panelFilterGroup} items={tabs} controlled activeValue={String(closed)}
-          onchange={v => { if (!review.writing) closed = v === 'true'; }}/>
+          onchange={(value: string | Event) => { if (typeof value === 'string' && !review?.writing) closed = value === 'true'; }}/>
       </div>
       <div class="scroll">
         {#each rows.filter(row => (row.state === 'closed') === closed) as row (row.threadId)}
@@ -269,9 +271,9 @@
           {@const replies = row.comments.length - 1}
           {@const originRow = commentOrigin?.(first.id)}
           <button class="summary" onclick={() => select(row)}
-            onmouseenter={() => review.hover(row.threadId)} onmouseleave={() => review.hover()}
-            onfocus={() => review.hover(row.threadId)} onblur={() => review.hover()}>
-            <span class="number">{review.number(row.threadId)}</span>
+            onmouseenter={() => review?.hover(row.threadId)} onmouseleave={() => review?.hover()}
+            onfocus={() => review?.hover(row.threadId)} onblur={() => review?.hover()}>
+            <span class="number">{number(row.threadId)}</span>
             <div class="details">
               <Byline message={first} mine={first.author.id === props.currentUser.actorId} hideEdited={!!originRow?.approval}
                 agentLabel={commentAgentLabel(originRow?.origin, first.authorship.author.displayLabel, $locale)}/>
@@ -289,19 +291,19 @@
           <p>{closed ? $translate('Aucun fil résolu.','No resolved threads.') : $translate('Aucun fil ouvert.','No open threads.')}</p>
         {/each}
       </div>
-      {#each review.orphanedDrafts as orphanDraft (orphanDraft.key)}
+      {#each review?.orphanedDrafts ?? [] as orphanDraft (orphanDraft.key)}
         <div class="review-orphan" role="status">
           <p>{$translate('Ton brouillon est conservé : « ' + orphanDraft.label + ' ».',
             'Your draft is kept: “' + orphanDraft.label + '”.')}</p>
           <p class="orphan-text">{orphanDraft.text}</p>
-          {#if review.getDraftBody(review.pageDraftKey)}
+          {#if review?.getDraftBody(review.pageDraftKey)}
             <p>{$translate('Le brouillon de la page entière est conservé tel quel.','The whole-page draft is kept as it is.')}</p>
           {:else}
             <Button size="sm" variant="secondary" onclick={() => moveOrphan(orphanDraft.key)}>{$translate('Déplacer sur la page entière','Move to the whole page')}</Button>
           {/if}
         </div>
       {/each}
-      {#if review.canWrite && (review.pageOnly || pageDraft !== undefined) && !closed}
+      {#if review?.canWrite && (review.pageOnly || pageDraft !== undefined) && !closed}
         <div class="review-entry" data-draft-key={review.pageDraftKey}>
           {#key pageSerial}
             <CommentComposer author={props.currentUser} layout="reply" labels={props.labels} autofocus={false}
