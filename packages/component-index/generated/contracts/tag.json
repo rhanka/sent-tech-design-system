@@ -1,8 +1,8 @@
 {
   "componentId": "tag",
   "contractSource": "derived",
-  "digest": "sha256:6dc9de767f04cd84475130e30111ffeb6dba15f28a473fc515ba4c5b32f89c46",
-  "entryDigest": "sha256:d4be9022e78bf830231b71e531656cab1e5b54b6e9421a77aded2894da08f4d4",
+  "digest": "sha256:8a8e9c35ab25b92560e473566ea5bf03fe21b008b5e32862abdb37d0f3893f81",
+  "entryDigest": "sha256:06673b3740e9a174fa7b49944acd0aafbbab61b49a81fd62476f159311d0be14",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -68,7 +68,7 @@
         "declarationPath": "packages/components-angular/dist/Tag.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "TagProps",
-        "version": "0.43.0"
+        "version": "0.44.0"
       },
       "status": "partial",
       "unresolved": [
@@ -134,7 +134,7 @@
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TagProps",
-        "version": "0.43.0"
+        "version": "0.44.0"
       },
       "status": "partial",
       "unresolved": [
@@ -209,7 +209,7 @@
         "declarationPath": "packages/components-svelte/dist/Tag.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TagProps",
-        "version": "0.78.0"
+        "version": "0.79.0"
       },
       "status": "partial",
       "unresolved": [
@@ -289,7 +289,7 @@
         "declarationPath": "packages/components-vue/dist/Tag.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TagProps",
-        "version": "0.70.0-next.0"
+        "version": "0.70.0-next.1"
       },
       "status": "partial",
       "unresolved": [

@@ -1,7 +1,7 @@
 {
   "componentId": "url-sync",
   "contractSource": "derived",
-  "digest": "sha256:5d54324cc1d763563e3a161f15229333e87b41b08b184d4fea3ee71bfa09f4e9",
+  "digest": "sha256:38900e2ceed569b3179cdf17924170d08f93fa841fc89de6383874cab1a4fdbb",
   "entryDigest": "sha256:5e46a54a9f6a62d07554d660a3d05f07e1fce1f5d99c18722da82d96a351f0ab",
   "format": "component-contract/v1",
   "frameworks": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/UrlSync.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "UrlSyncProps",
-        "version": "0.43.0"
+        "version": "0.44.0"
       },
       "status": "none",
       "unresolved": [],
@@ -43,7 +43,7 @@
         "declarationPath": "packages/components-react/dist/UrlSync.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "UrlSyncProps",
-        "version": "0.43.0"
+        "version": "0.44.0"
       },
       "status": "none",
       "unresolved": [],
@@ -395,7 +395,7 @@
         "declarationPath": "packages/components-vue/dist/UrlSync.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "UrlSyncProps",
-        "version": "0.70.0-next.0"
+        "version": "0.70.0-next.1"
       },
       "status": "none",
       "unresolved": [],

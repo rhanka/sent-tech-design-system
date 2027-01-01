@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:e0d509063ac0c2a44576cc1ca870fa501c0f68ea8b9ee392b2ca700cab02e313",
-  "entryDigest": "sha256:5180f368af1eda45d0b6a6e82f84592c42ac418b075dc2da281a545492dec91c",
+  "digest": "sha256:8ba5b4e2c7498c7aa1119e373b326a583f460fe0a3da6f64ed0ffb81f0f4af77",
+  "entryDigest": "sha256:73775fbe79e6d7f3f51ba45ed976202adfe276192c6940bf564970c9d98391a8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/DiagramCard.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DiagramCardProps",
-        "version": "0.43.0"
+        "version": "0.44.0"
       },
       "status": "none",
       "unresolved": [],
@@ -43,7 +43,7 @@
         "declarationPath": "packages/components-react/dist/DiagramCard.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DiagramCardProps",
-        "version": "0.43.0"
+        "version": "0.44.0"
       },
       "status": "none",
       "unresolved": [],
@@ -440,7 +440,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramCard.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramCardProps",
-        "version": "0.78.0"
+        "version": "0.79.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -869,7 +869,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramCard.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramCardProps",
-        "version": "0.70.0-next.0"
+        "version": "0.70.0-next.1"
       },
       "status": "partial",
       "unresolved": [],

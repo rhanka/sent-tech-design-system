@@ -1,8 +1,8 @@
 {
   "componentId": "chat-tool-call",
   "contractSource": "derived",
-  "digest": "sha256:a5dfc12cb0a82e274cd6e32931c523b89532f6d3b04efb5b886a53cb92f2ee90",
-  "entryDigest": "sha256:45a927da2785557b7936178951c8f42a0251cbe15fd3c3184ab92327bff29686",
+  "digest": "sha256:da2e50a3c3a4f0bb80d295e62dde8322f8285e1604cea47c41f6cd4202a55bc8",
+  "entryDigest": "sha256:e423652db9a671ddfe27d6ee6120e1e578a3013bbc9e8985804ffa8b245b5533",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/ChatToolCall.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ChatToolCallProps",
-        "version": "0.43.0"
+        "version": "0.44.0"
       },
       "status": "none",
       "unresolved": [],
@@ -43,7 +43,7 @@
         "declarationPath": "packages/components-react/dist/ChatToolCall.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ChatToolCallProps",
-        "version": "0.43.0"
+        "version": "0.44.0"
       },
       "status": "none",
       "unresolved": [],
@@ -183,7 +183,7 @@
         "declarationPath": "packages/components-svelte/dist/ChatToolCall.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatToolCallProps",
-        "version": "0.78.0"
+        "version": "0.79.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -204,7 +204,7 @@
         "declarationPath": "packages/components-vue/dist/ChatToolCall.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatToolCallProps",
-        "version": "0.70.0-next.0"
+        "version": "0.70.0-next.1"
       },
       "status": "none",
       "unresolved": [],

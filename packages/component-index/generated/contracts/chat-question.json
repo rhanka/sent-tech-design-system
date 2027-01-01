@@ -1,8 +1,8 @@
 {
   "componentId": "chat-question",
   "contractSource": "derived",
-  "digest": "sha256:a4fe9308b5dba20ccc6c1241135ca17ef95f60da83971b6db8945d3c7df9f72c",
-  "entryDigest": "sha256:bd9d97b4491e917593439609e74bd6ff17b87e3c831809485e9c77faaea1726e",
+  "digest": "sha256:5230ebfeb1d082efb4c7f3e1d61eecdd0fbdaa0278eabcfc96deca0590b09ad5",
+  "entryDigest": "sha256:086b86bda3c09f60d6f81f081b06a334ae75b12f69c9e333d71e121f77f17cdf",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/ChatQuestion.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ChatQuestionProps",
-        "version": "0.43.0"
+        "version": "0.44.0"
       },
       "status": "none",
       "unresolved": [],
@@ -43,7 +43,7 @@
         "declarationPath": "packages/components-react/dist/ChatQuestion.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ChatQuestionProps",
-        "version": "0.43.0"
+        "version": "0.44.0"
       },
       "status": "none",
       "unresolved": [],
@@ -512,7 +512,7 @@
         "declarationPath": "packages/components-svelte/dist/ChatQuestion.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatQuestionProps",
-        "version": "0.78.0"
+        "version": "0.79.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -533,7 +533,7 @@
         "declarationPath": "packages/components-vue/dist/ChatQuestion.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatQuestionProps",
-        "version": "0.70.0-next.0"
+        "version": "0.70.0-next.1"
       },
       "status": "none",
       "unresolved": [],

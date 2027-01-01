@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-view",
   "contractSource": "derived",
-  "digest": "sha256:f582ac79c0fe147af4d52672fc7cd011b3732eaf633b93bc702e8087971131e1",
-  "entryDigest": "sha256:b8673cf489e05cf215af855476aeb5f8fa196707b8a1f80b4b58782e2f9308f0",
+  "digest": "sha256:8599c2a66e370cb8925990a09a6659b1375fb93621cdcf7975b7a8c75c991e20",
+  "entryDigest": "sha256:ebc0abfd4bcc2a9e4cabca74ec72836a81db7ea932e5281f42597c5e0324108a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -5147,7 +5147,7 @@
         "declarationPath": "packages/components-angular/dist/DiagramView.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DiagramViewProps",
-        "version": "0.43.0"
+        "version": "0.44.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -10149,7 +10149,7 @@
         "declarationPath": "packages/diagram-canvas/dist/views/host.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DiagramViewProps",
-        "version": "0.43.0"
+        "version": "0.44.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -15149,7 +15149,7 @@
         "declarationPath": "packages/components-svelte/dist/diagram-view/DiagramView.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramViewProps",
-        "version": "0.78.0"
+        "version": "0.79.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -20188,7 +20188,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramView.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramViewProps",
-        "version": "0.70.0-next.0"
+        "version": "0.70.0-next.1"
       },
       "status": "partial",
       "unresolved": [],

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ScopePanel.svelte",
-      "version": "0.78.0"
+      "version": "0.79.0"
     },
     {
       "channel": "source",
@@ -17,14 +17,14 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ScopePanel.vue",
-      "version": "0.70.0-next.0"
+      "version": "0.70.0-next.1"
     }
   ],
   "description": {
     "en": "Scope-filtered bottom panel with Decisions and Tracking tabs, decision dots, controlled state, and an unavailable-source view.",
     "fr": "Panneau bas filtré par périmètre avec onglets Décisions et Tracking, points de décision, état contrôlé et vue pour une source indisponible."
   },
-  "digest": "sha256:8ea776e5d4fba20cae81eb9d836b92833229bcaed1ab8e5cbca709b9d6242f0e",
+  "digest": "sha256:b8558aca53cf439f8670b90369ad159b05999c5bbb448503dc2f709b2e272253",
   "displayName": "ScopePanel",
   "format": "component-entry/v1",
   "frameworks": [
