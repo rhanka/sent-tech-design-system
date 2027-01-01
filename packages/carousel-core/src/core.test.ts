@@ -568,6 +568,41 @@ it('settles a looping two-item list shrunk to one item mid-wrap at position 0', 
   expect(latest()).toEqual({ position: 0, velocity: 0, moving: false, settledIndex: 0 });
 });
 
+it('stays still when a looping list settled after a wrap shrinks to one item', () => {
+  const preview = vi.fn<(preview: CarouselPreview) => void>();
+  const { carousel, children, paint } = setup({ loop: true, index: 1, onPreview: preview }, { count: 2 });
+  const latest = () => preview.mock.lastCall![0];
+  paint(0);
+  carousel.next();
+  paint(400);
+  expect(latest()).toEqual({ position: 2, velocity: 0, moving: false, settledIndex: 0 });
+  children.splice(1, 1);
+  carousel.refresh();
+  paint(400);
+  expect(latest()).toEqual({ position: 0, velocity: 0, moving: false, settledIndex: 0 });
+});
+
+it('keeps the surviving item in place when the anchor leaves mid-wrap as the list shrinks to one', () => {
+  const preview = vi.fn<(preview: CarouselPreview) => void>();
+  const { carousel, children, paint } = setup({ loop: true, index: 1, onPreview: preview }, { count: 2 });
+  const latest = () => preview.mock.lastCall![0];
+  paint(0);
+  carousel.next();
+  paint(96);
+  const before = { ...latest() };
+  expect(before.position).toBeGreaterThan(1);
+  expect(before.velocity).toBeGreaterThan(0);
+  children.splice(1, 1);
+  carousel.refresh();
+  paint(96);
+  expect(latest().position).toBeCloseTo(before.position - 2, 12);
+  expect(0 - latest().position).toBeCloseTo(2 - before.position, 12);
+  expect(latest().velocity).toBe(before.velocity);
+  expect(latest().moving).toBe(true);
+  paint(96 + 400);
+  expect(latest()).toEqual({ position: 0, velocity: 0, moving: false, settledIndex: 0 });
+});
+
 it.each([false, true])('bounds outgoing displacement and acceleration in random frame sequences (loop: %s)', loop => {
   for (let seed = 1; seed <= 48; seed++) {
     let randomState = seed;

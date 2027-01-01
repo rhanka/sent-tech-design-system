@@ -333,11 +333,12 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
 
     if (changed) {
       if (items.length < 2) turn = 0;
+      const nextCycle = items.length < 2 ? 0 : items.length;
       const retainedAnchor = retain(anchor);
       const cycle = options.loop && previousItems.length
         ? Math.round((motion.position - anchor) / previousItems.length) : 0;
       if (anchor >= 0 && retainedAnchor >= 0) {
-        motion.translate(retainedAnchor - anchor + cycle * (items.length - previousItems.length));
+        motion.translate(retainedAnchor - anchor + cycle * (nextCycle - previousItems.length));
         anchor = retainedAnchor;
       } else {
         // The anchor may be a stale, already off-screen item: retaining the
@@ -357,7 +358,7 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
         }
         if (fallback && fallback.distance < 1) {
           motion.translate(fallback.retained - fallback.at +
-            fallback.lap * (items.length - previousItems.length));
+            fallback.lap * (nextCycle - previousItems.length));
           anchor = current;
         } else {
           anchor = current;
