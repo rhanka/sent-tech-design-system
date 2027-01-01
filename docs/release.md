@@ -30,9 +30,22 @@ Sent Tech Design System releases public npm packages from this private workspace
 
 The release model follows Engram: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
+### BPMN editing in the component packages
+
+The six component packages move together to Diagram Canvas 0.40.0.
+
+| Order | Tag | Workflow | Required on npm before publishing |
+| --- | --- | --- | --- |
+| 1 | `svelte-v0.79.0` | `svelte-publish.yml` | Diagram Canvas 0.40.0 |
+| 2 | `react-v0.44.0` | `react-publish.yml` | Diagram Canvas 0.40.0 |
+| 3 | `preact-v0.5.0` | `preact-publish.yml` | Diagram Canvas 0.40.0 and React 0.44.0 for the build checks |
+| 4 | `angular-v0.44.0` | `angular-publish.yml` | Diagram Canvas 0.40.0 and Preact 0.5.0 |
+| 5 | `elements-v0.29.0` | `elements-publish.yml` | Diagram Canvas 0.40.0 and Svelte 0.79.0 |
+| 6 | `vue-v0.70.0-next.1` on `next` | `vue-publish.yml` | Diagram Canvas 0.40.0 and the optional Elements 0.29.0 peer |
+
 ### BPMN editing, Diagram Core 0.25.0 and Diagram Canvas 0.40.0
 
-Not published. Both tags need the owner's approval. The component packages pin Diagram Canvas 0.40.0 and need a new version before their next release.
+Published. The component packages take Diagram Canvas 0.40.0 in the group above.
 
 | Order | Tag | Workflow | Required on npm before publishing |
 | --- | --- | --- | --- |
