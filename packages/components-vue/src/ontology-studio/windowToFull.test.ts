@@ -53,7 +53,7 @@ describe("Vue OntologyStudio window-to-full", () => {
       props: { dataset: windowDataset, embedded: true, state: initialState, onIntent },
     });
     expect(hoisted.canvasMounts).toBe(1);
-    expect(wrapper.text()).toContain("1 groups");
+    expect(wrapper.text()).toContain("1 group");
     expect(wrapper.find('[title="C1 · Grouped"]').exists()).toBe(true);
 
     await buttonByText(wrapper, "Widget").trigger("click");
