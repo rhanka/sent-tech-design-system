@@ -391,7 +391,9 @@ test("K1b: every contract and the contract index validate their v1 schemas", () 
   // LevelMap adds the chapter selection contract.
   // DiagramView adds the interactive diagram contract in all four indexed frameworks.
   // ConfirmDialog adds the controlled confirmation contract.
-  assert.equal(paths.length, 234, `the reviewed population is 234 contracts, found ${paths.length}`);
+  // Carousel adds the image and 3D preview contract.
+  assert.equal(paths.length, 235, `the reviewed population is 235 contracts, found ${paths.length}`);
+  assert.ok(paths.includes(join(generatedDir, "contracts", "carousel.json")));
   assert.ok(paths.includes(join(generatedDir, "contracts", "confirm-dialog.json")));
   assert.ok(paths.includes(join(generatedDir, "contracts", "diagram-view.json")));
   for (const path of paths) {
