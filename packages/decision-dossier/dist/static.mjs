@@ -45586,30 +45586,30 @@ function NL(e, t) {
 }
 function PL(e, t) {
 	e.component((e) => {
-		let { block: n, registry: r, labels: i, charts: a, components: s, visualAnchor: c, blockAttributes: l, blockAction: u } = t, d = (e) => Ee.includes(e.kind) ? e : Ce(e);
-		NL(e, { source: n?.body }), e.push("<!----> <!--[-->");
-		let f = ce(n?.visuals ?? []);
-		for (let t = 0, n = f.length; t < n; t++) {
-			let n = f[t], p = r.get(n.kind), m = c?.(n.id);
+		let { block: n, visualsFirst: r = !1, registry: i, labels: a, charts: s, components: c, visualAnchor: l, blockAttributes: u, blockAction: d } = t, f = (e) => Ee.includes(e.kind) ? e : Ce(e);
+		r ? e.push("<!--[-1-->") : (e.push("<!--[0-->"), NL(e, { source: n?.body })), e.push("<!--]--> <!--[-->");
+		let p = ce(n?.visuals ?? []);
+		for (let t = 0, n = p.length; t < n; t++) {
+			let n = p[t], r = i.get(n.kind), m = l?.(n.id);
 			function h(e) {
-				e.push(`<p role="alert">${o(i.visualFailed(n.title ?? n.id))}</p>`);
+				e.push(`<p role="alert">${o(a.visualFailed(n.title ?? n.id))}</p>`);
 			}
 			e.push(`<figure${oe({
 				class: "st-decisionDossierVisual",
 				id: m,
-				...l?.(m),
+				...u?.(m),
 				"data-dossier-visual": n.id,
 				"data-dossier-kind": n.kind
 			}, "svelte-128vo1m")}>`), e.boundary({ failed: h }, (e) => {
-				e.push("<!--[-->"), p ? (e.push("<!--[0-->"), p ? (e.push("<!--[-->"), p(e, {
-					visual: d(n),
-					labels: i,
-					charts: a,
-					components: s
-				}), e.push("<!--]-->")) : (e.push("<!--[!-->"), e.push("<!--]-->"))) : (e.push("<!--[-1-->"), e.push(`<p role="alert">${o(i.visualMissing(n.kind))}</p>`)), e.push("<!--]-->"), e.push("<!--]-->");
-			}), e.push(" "), n.title || n.caption ? (e.push("<!--[0-->"), e.push("<figcaption class=\"svelte-128vo1m\">"), n.title ? (e.push("<!--[0-->"), e.push(`<strong class="svelte-128vo1m">${o(n.title)}</strong>`)) : e.push("<!--[-1-->"), e.push("<!--]--> "), n.caption ? (e.push("<!--[0-->"), e.push(`<span>${o(n.caption)}</span>`)) : e.push("<!--[-1-->"), e.push("<!--]--></figcaption>")) : e.push("<!--[-1-->"), e.push("<!--]--> "), u?.(e, m), e.push("<!----></figure>");
+				e.push("<!--[-->"), r ? (e.push("<!--[0-->"), r ? (e.push("<!--[-->"), r(e, {
+					visual: f(n),
+					labels: a,
+					charts: s,
+					components: c
+				}), e.push("<!--]-->")) : (e.push("<!--[!-->"), e.push("<!--]-->"))) : (e.push("<!--[-1-->"), e.push(`<p role="alert">${o(a.visualMissing(n.kind))}</p>`)), e.push("<!--]-->"), e.push("<!--]-->");
+			}), e.push(" "), n.title || n.caption ? (e.push("<!--[0-->"), e.push("<figcaption class=\"svelte-128vo1m\">"), n.title ? (e.push("<!--[0-->"), e.push(`<strong class="svelte-128vo1m">${o(n.title)}</strong>`)) : e.push("<!--[-1-->"), e.push("<!--]--> "), n.caption ? (e.push("<!--[0-->"), e.push(`<span>${o(n.caption)}</span>`)) : e.push("<!--[-1-->"), e.push("<!--]--></figcaption>")) : e.push("<!--[-1-->"), e.push("<!--]--> "), d?.(e, m), e.push("<!----></figure>");
 		}
-		e.push("<!--]-->");
+		e.push("<!--]--> "), r ? (e.push("<!--[0-->"), NL(e, { source: n?.body })) : e.push("<!--[-1-->"), e.push("<!--]-->");
 	});
 }
 function FL(e, t) {
@@ -45643,258 +45643,259 @@ var RL = rt({
 }), zL = {};
 function BL(e, t) {
 	e.component((e) => {
-		let n = ue(e), { document: r, readOnly: i = !1, storage: a, storageKey: s, initialChoice: c, onAnswer: l, proposeLabel: u, answerStatus: f, blockAttributes: h, blockAction: g, visuals: _, charts: v, components: y = {}, locale: b = "fr", anchorFor: x, labels: S, headingLevel: C = 1, class: w, $$slots: T, $$events: E, ...D } = t, O = de(() => nt(b, S)), k = de(() => RL.extend(_)), A = de(() => ({
+		let n = ue(e), { document: r, readOnly: i = !1, contextVisualsFirst: a = !1, storage: s, storageKey: c, initialChoice: l, onAnswer: u, proposeLabel: f, answerStatus: h, blockAttributes: g, blockAction: _, visuals: v, charts: y, components: b = {}, locale: x = "fr", anchorFor: S, labels: C, headingLevel: w = 1, class: T, $$slots: E, $$events: D, ...O } = t, k = de(() => nt(x, C)), A = de(() => RL.extend(v)), j = de(() => ({
 			...zL,
-			...v
-		})), j = de(() => je(r, { visualKinds: k().kinds })), M, N = de(() => {
-			if (!j().ok) return;
+			...y
+		})), M = de(() => je(r, { visualKinds: A().kinds })), N, P = de(() => {
+			if (!M().ok) return;
 			let e = $e({
-				document: j().document,
-				visualKinds: k().kinds,
-				storage: a,
-				storageKey: s,
-				initialChoice: c,
+				document: M().document,
+				visualKinds: A().kinds,
+				storage: s,
+				storageKey: c,
+				initialChoice: l,
 				readOnly: d(() => i),
-				onAnswer: (e) => l?.(e),
-				draft: M?.()
+				onAnswer: (e) => u?.(e),
+				draft: N?.()
 			});
-			return M = e.draft, e;
-		}), P = de(() => N()?.getState()), F = de(() => N()?.document), I = de(() => P() && N() ? N().yaml() : ""), L = (e) => `h${Math.min(6, C + e)}`;
-		function R(e, t) {
+			return N = e.draft, e;
+		}), F = de(() => P()?.getState()), I = de(() => P()?.document), L = de(() => F() && P() ? P().yaml() : ""), R = (e) => `h${Math.min(6, w + e)}`;
+		function z(e, t) {
 			let n = e.currentTarget.closest("[data-dossier-question]");
-			N()?.clearChoice(t), n?.querySelector("input[type=radio]")?.focus();
+			P()?.clearChoice(t), n?.querySelector("input[type=radio]")?.focus();
 		}
-		function z(e) {
-			e.isTrusted && N()?.submit();
+		function B(e) {
+			e.isTrusted && P()?.submit();
 		}
-		let B, V = !1;
-		async function H() {
-			let e = N()?.submit();
+		let V, H = !1;
+		async function U() {
+			let e = P()?.submit();
 			if (e !== void 0) try {
-				await navigator.clipboard.writeText(e.yaml), V = !1, B = e.yaml;
+				await navigator.clipboard.writeText(e.yaml), H = !1, V = e.yaml;
 			} catch {
-				V = !0, B = void 0, await /* @__PURE__ */ lt();
+				H = !0, V = void 0, await /* @__PURE__ */ lt();
 			}
 		}
-		function U(e, t) {
+		function W(e, t, n = !1) {
 			PL(e, {
 				block: t,
-				registry: k(),
-				labels: O(),
-				charts: A(),
-				components: y,
-				visualAnchor: x && ((e) => x?.("visual", e)),
-				blockAttributes: h,
-				blockAction: g
+				visualsFirst: n,
+				registry: A(),
+				labels: k(),
+				charts: j(),
+				components: b,
+				visualAnchor: S && ((e) => S?.("visual", e)),
+				blockAttributes: g,
+				blockAction: _
 			});
 		}
-		function W(e) {
-			P() && F() ? (e.push("<!--[0-->"), P().unanswered > 0 ? (e.push("<!--[0-->"), ut(e, {
+		function ee(e) {
+			F() && I() ? (e.push("<!--[0-->"), F().unanswered > 0 ? (e.push("<!--[0-->"), ut(e, {
 				tone: "warning",
 				children: (e) => {
-					e.push(`<!---->${o(O().unanswered(P().unanswered))}`);
+					e.push(`<!---->${o(k().unanswered(F().unanswered))}`);
 				},
 				$$slots: { default: !0 }
-			})) : e.push("<!--[-1-->"), e.push("<!--]--> "), P().offRecommendation > 0 ? (e.push("<!--[0-->"), ut(e, {
+			})) : e.push("<!--[-1-->"), e.push("<!--]--> "), F().offRecommendation > 0 ? (e.push("<!--[0-->"), ut(e, {
 				tone: "info",
 				children: (e) => {
-					e.push(`<!---->${o(O().offRecommendation(P().offRecommendation, F().questions.length))}`);
+					e.push(`<!---->${o(k().offRecommendation(F().offRecommendation, I().questions.length))}`);
 				},
 				$$slots: { default: !0 }
-			})) : P().unanswered === 0 && F().questions.every((e) => e.recommendedOptionId) ? (e.push("<!--[1-->"), ut(e, {
+			})) : F().unanswered === 0 && I().questions.every((e) => e.recommendedOptionId) ? (e.push("<!--[1-->"), ut(e, {
 				tone: "success",
 				children: (e) => {
-					e.push(`<!---->${o(O().allRecommended)}`);
+					e.push(`<!---->${o(k().allRecommended)}`);
 				},
 				$$slots: { default: !0 }
 			})) : e.push("<!--[-1-->"), e.push("<!--]-->")) : e.push("<!--[-1-->"), e.push("<!--]-->");
 		}
 		if (e.push(`<article${oe({
-			...D,
-			class: m(["st-decisionDossier", w]),
+			...O,
+			class: m(["st-decisionDossier", T]),
 			"aria-labelledby": `${n}-title`,
-			"data-dossier-ref": F()?.ref,
+			"data-dossier-ref": I()?.ref,
 			"data-dossier-read-only": i ? "true" : void 0
-		}, "svelte-1r0xnzx")}>`), !j().ok) {
-			e.push("<!--[0-->"), e.push("<div class=\"st-decisionDossier__card svelte-1r0xnzx\" role=\"alert\">"), G(e, L(0), () => {
+		}, "svelte-1r0xnzx")}>`), !M().ok) {
+			e.push("<!--[0-->"), e.push("<div class=\"st-decisionDossier__card svelte-1r0xnzx\" role=\"alert\">"), G(e, R(0), () => {
 				e.push(`${p("id", `${n}-title`)} class="st-decisionDossier__title svelte-1r0xnzx"`);
 			}, () => {
-				e.push(`${o(O().invalid)}`);
+				e.push(`${o(k().invalid)}`);
 			}), e.push(" <ul class=\"st-decisionDossier__issues svelte-1r0xnzx\"><!--[-->");
-			let t = ce(j().issues);
+			let t = ce(M().issues);
 			for (let n = 0, r = t.length; n < r; n++) {
 				let r = t[n];
 				e.push("<li>"), r.path ? (e.push("<!--[0-->"), e.push(`<code>${o(r.path)}</code> `)) : e.push("<!--[-1-->"), e.push(`<!--]-->${o(r.message)}</li>`);
 			}
 			e.push("<!--]--></ul></div>");
-		} else if (F() && P() && N()) {
+		} else if (I() && F() && P()) {
 			if (e.push("<!--[1-->"), e.push("<header class=\"st-decisionDossier__card st-decisionDossier__band svelte-1r0xnzx\"><div class=\"st-decisionDossier__meta svelte-1r0xnzx\">"), ut(e, {
 				tone: "info",
 				children: (e) => {
-					e.push(`<!---->${o(O().kicker)}`);
+					e.push(`<!---->${o(k().kicker)}`);
 				},
 				$$slots: { default: !0 }
 			}), e.push("<!----> "), ut(e, {
 				children: (e) => {
-					e.push(`<!---->${o(O().questionCount(F().questions.length))}`);
+					e.push(`<!---->${o(k().questionCount(I().questions.length))}`);
 				},
 				$$slots: { default: !0 }
-			}), e.push(`<!----> <span class="st-decisionDossier__ref svelte-1r0xnzx">${o([F().ref, F().cursor].filter(Boolean).join(" · "))}</span></div> `), G(e, L(0), () => {
+			}), e.push(`<!----> <span class="st-decisionDossier__ref svelte-1r0xnzx">${o([I().ref, I().cursor].filter(Boolean).join(" · "))}</span></div> `), G(e, R(0), () => {
 				e.push(`${p("id", `${n}-title`)} class="st-decisionDossier__title svelte-1r0xnzx"`);
 			}, () => {
-				e.push(`${o(F().title)}`);
-			}), e.push(" "), NL(e, { source: F().subject }), e.push("<!----></header> "), F().context) {
+				e.push(`${o(I().title)}`);
+			}), e.push(" "), NL(e, { source: I().subject }), e.push("<!----></header> "), I().context) {
 				e.push("<!--[0-->");
-				let t = x?.("context");
+				let t = S?.("context");
 				e.push(`<section${oe({
 					class: "st-decisionDossier__card",
 					id: t,
-					...h?.(t),
+					...g?.(t),
 					"aria-labelledby": `${n}-context`
-				}, "svelte-1r0xnzx")}>`), G(e, L(1), () => {
+				}, "svelte-1r0xnzx")}>`), G(e, R(1), () => {
 					e.push(`${p("id", `${n}-context`)} class="st-decisionDossier__heading svelte-1r0xnzx"`);
 				}, () => {
-					e.push(`${o(O().context)}`);
-				}), e.push(" "), U(e, F().context), e.push("<!----> "), g?.(e, t), e.push("<!----></section>");
+					e.push(`${o(k().context)}`);
+				}), e.push(" "), W(e, I().context, a), e.push("<!----> "), _?.(e, t), e.push("<!----></section>");
 			} else e.push("<!--[-1-->");
 			e.push("<!--]--> <!--[-->");
-			let t = ce(F().questions);
+			let t = ce(I().questions);
 			for (let r = 0, a = t.length; r < a; r++) {
-				let a = t[r], s = `${n}-q${r + 1}`, c = x?.("question", a.id);
+				let a = t[r], s = `${n}-q${r + 1}`, c = S?.("question", a.id);
 				e.push(`<section${oe({
 					class: "st-decisionDossier__card",
 					id: c,
-					...h?.(c),
+					...g?.(c),
 					"aria-labelledby": s,
 					"data-dossier-question": a.id
 				}, "svelte-1r0xnzx")}><div class="st-decisionDossier__meta svelte-1r0xnzx">`), ut(e, {
 					tone: "info",
 					children: (e) => {
-						e.push(`<!---->${o(O().question(r + 1))}`);
+						e.push(`<!---->${o(k().question(r + 1))}`);
 					},
 					$$slots: { default: !0 }
-				}), e.push("<!----></div> "), G(e, L(1), () => {
+				}), e.push("<!----></div> "), G(e, R(1), () => {
 					e.push(`${p("id", s)} class="st-decisionDossier__heading svelte-1r0xnzx"`);
 				}, () => {
 					e.push(`${o(a.question)}`);
-				}), e.push(" "), U(e, a), e.push("<!----> "), a.recommendation ? (e.push("<!--[0-->"), e.push("<div class=\"st-decisionDossier__note svelte-1r0xnzx\">"), ut(e, {
+				}), e.push(" "), W(e, a), e.push("<!----> "), a.recommendation ? (e.push("<!--[0-->"), e.push("<div class=\"st-decisionDossier__note svelte-1r0xnzx\">"), ut(e, {
 					tone: "success",
 					children: (e) => {
-						e.push(`<!---->${o(O().recommendation)}`);
+						e.push(`<!---->${o(k().recommendation)}`);
 					},
 					$$slots: { default: !0 }
 				}), e.push("<!----> "), NL(e, { source: a.recommendation }), e.push("<!----></div>")) : e.push("<!--[-1-->"), e.push(`<!--]--> <div class="st-decisionDossier__options svelte-1r0xnzx"${p("role", i ? "group" : "radiogroup")}${p("aria-labelledby", s)}><!--[-->`);
 				let l = ce(a.options);
 				for (let t = 0, n = l.length; t < n; t++) {
-					let n = l[t], r = Ve(t), c = P().choices[a.id] === n.id && !(i && P().preselected.includes(a.id)), u = x?.("option", n.id);
+					let n = l[t], r = Ve(t), c = F().choices[a.id] === n.id && !(i && F().preselected.includes(a.id)), u = S?.("option", n.id);
 					e.push(`<div${oe({
 						class: m(["st-decisionDossier__option", c && "st-decisionDossier__option--selected"]),
 						id: u,
-						...h?.(u),
+						...g?.(u),
 						"data-dossier-option": n.id
 					}, "svelte-1r0xnzx")}>`), G(e, i ? "div" : "label", () => {
 						e.push(" class=\"st-decisionDossier__optionHead svelte-1r0xnzx\"");
 					}, () => {
 						i ? e.push("<!--[-1-->") : (e.push("<!--[0-->"), e.push(`<input type="radio"${p("name", s)}${p("value", n.id)}${p("checked", c, !0)} class="svelte-1r0xnzx"/>`)), e.push("<!--]--> <span class=\"st-decisionDossier__optionTitle svelte-1r0xnzx\"><span class=\"st-decisionDossier__meta svelte-1r0xnzx\">"), ut(e, {
 							children: (e) => {
-								e.push(`<!---->${o(O().option(r))}`);
+								e.push(`<!---->${o(k().option(r))}`);
 							},
 							$$slots: { default: !0 }
 						}), e.push("<!----> "), i && c ? (e.push("<!--[0-->"), ut(e, {
 							tone: "info",
 							children: (e) => {
-								e.push(`<!---->${o(O().selected)}`);
+								e.push(`<!---->${o(k().selected)}`);
 							},
 							$$slots: { default: !0 }
 						})) : e.push("<!--[-1-->"), e.push("<!--]--> "), n.id === a.recommendedOptionId ? (e.push("<!--[0-->"), ut(e, {
 							tone: "success",
 							children: (e) => {
-								e.push(`<!---->${o(O().recommended)}`);
+								e.push(`<!---->${o(k().recommended)}`);
 							},
 							$$slots: { default: !0 }
 						})) : e.push("<!--[-1-->"), e.push(`<!--]--></span> <strong>${o(n.label)}</strong></span>`);
-					}), e.push(" "), U(e, n), e.push("<!----> "), n.consequence ? (e.push("<!--[0-->"), e.push(`<div class="st-decisionDossier__consequence svelte-1r0xnzx"><strong>${o(O().consequence)}</strong> `), NL(e, { source: n.consequence }), e.push("<!----></div>")) : e.push("<!--[-1-->"), e.push("<!--]--> "), g?.(e, u), e.push("<!----></div>");
+					}), e.push(" "), W(e, n), e.push("<!----> "), n.consequence ? (e.push("<!--[0-->"), e.push(`<div class="st-decisionDossier__consequence svelte-1r0xnzx"><strong>${o(k().consequence)}</strong> `), NL(e, { source: n.consequence }), e.push("<!----></div>")) : e.push("<!--[-1-->"), e.push("<!--]--> "), _?.(e, u), e.push("<!----></div>");
 				}
-				e.push("<!--]--></div> "), !i && P().choices[a.id] !== null ? (e.push("<!--[0-->"), e.push("<div>"), ur(e, {
+				e.push("<!--]--></div> "), !i && F().choices[a.id] !== null ? (e.push("<!--[0-->"), e.push("<div>"), ur(e, {
 					size: "sm",
 					variant: "secondary",
-					onclick: (e) => R(e, a.id),
+					onclick: (e) => z(e, a.id),
 					children: (e) => {
-						e.push(`<!---->${o(O().clearChoice(r + 1))}`);
+						e.push(`<!---->${o(k().clearChoice(r + 1))}`);
 					},
 					$$slots: { default: !0 }
 				}), e.push("<!----></div>")) : e.push("<!--[-1-->"), e.push("<!--]--> "), i ? e.push("<!--[-1-->") : (e.push("<!--[0-->"), e.push(`<div class="st-decisionDossier__comment svelte-1r0xnzx"${p("data-dossier-comment", a.id)}>`), FL(e, {
-					label: O().comment(r + 1),
-					placeholder: O().commentPlaceholder,
+					label: k().comment(r + 1),
+					placeholder: k().commentPlaceholder,
 					rows: 3,
-					value: P().comments[a.id],
-					oninput: (e) => N().setComment(a.id, e.currentTarget.value)
-				}), e.push("<!----></div>")), e.push("<!--]--> "), g?.(e, c), e.push("<!----></section>");
+					value: F().comments[a.id],
+					oninput: (e) => P().setComment(a.id, e.currentTarget.value)
+				}), e.push("<!----></div>")), e.push("<!--]--> "), _?.(e, c), e.push("<!----></section>");
 			}
-			if (e.push("<!--]--> "), F().annexes?.length) {
-				e.push("<!--[0-->"), e.push(`<section class="st-decisionDossier__card svelte-1r0xnzx"${p("aria-labelledby", `${n}-annexes`)}>`), G(e, L(1), () => {
+			if (e.push("<!--]--> "), I().annexes?.length) {
+				e.push("<!--[0-->"), e.push(`<section class="st-decisionDossier__card svelte-1r0xnzx"${p("aria-labelledby", `${n}-annexes`)}>`), G(e, R(1), () => {
 					e.push(`${p("id", `${n}-annexes`)} class="st-decisionDossier__heading svelte-1r0xnzx"`);
 				}, () => {
-					e.push(`${o(O().annexes)}`);
+					e.push(`${o(k().annexes)}`);
 				}), e.push(" <!--[-->");
-				let t = ce(F().annexes);
+				let t = ce(I().annexes);
 				for (let r = 0, i = t.length; r < i; r++) {
-					let i = t[r], a = x?.("annex", i.id);
+					let i = t[r], a = S?.("annex", i.id);
 					e.push(`<section${oe({
 						class: "st-decisionDossier__annex",
 						"aria-labelledby": `${n}-annex-${i.id}`,
 						id: a,
-						...h?.(a),
+						...g?.(a),
 						"data-dossier-annex": i.id
-					}, "svelte-1r0xnzx")}>`), G(e, L(2), () => {
+					}, "svelte-1r0xnzx")}>`), G(e, R(2), () => {
 						e.push(`${p("id", `${n}-annex-${i.id}`)} class="st-decisionDossier__subheading svelte-1r0xnzx"`);
 					}, () => {
 						e.push(`${o(i.title)}`);
-					}), e.push(" "), U(e, i), e.push("<!----> "), g?.(e, a), e.push("<!----></section>");
+					}), e.push(" "), W(e, i), e.push("<!----> "), _?.(e, a), e.push("<!----></section>");
 				}
 				e.push("<!--]--></section>");
 			} else e.push("<!--[-1-->");
-			e.push("<!--]--> "), i ? f ? (e.push("<!--[1-->"), e.push(`<section class="st-decisionDossier__card svelte-1r0xnzx"${p("aria-labelledby", `${n}-answer`)} data-dossier-answer="">`), G(e, L(1), () => {
+			e.push("<!--]--> "), i ? h ? (e.push("<!--[1-->"), e.push(`<section class="st-decisionDossier__card svelte-1r0xnzx"${p("aria-labelledby", `${n}-answer`)} data-dossier-answer="">`), G(e, R(1), () => {
 				e.push(`${p("id", `${n}-answer`)} class="st-decisionDossier__heading svelte-1r0xnzx"`);
 			}, () => {
-				e.push(`${o(O().answer)}`);
-			}), e.push(" "), f(e), e.push("<!----></section>")) : e.push("<!--[-1-->") : (e.push("<!--[0-->"), e.push(`<section class="st-decisionDossier__card svelte-1r0xnzx"${p("aria-labelledby", `${n}-answer`)} data-dossier-answer=""><div class="st-decisionDossier__comment svelte-1r0xnzx" data-dossier-comment="">`), FL(e, {
-				label: O().generalComment,
-				placeholder: O().commentPlaceholder,
+				e.push(`${o(k().answer)}`);
+			}), e.push(" "), h(e), e.push("<!----></section>")) : e.push("<!--[-1-->") : (e.push("<!--[0-->"), e.push(`<section class="st-decisionDossier__card svelte-1r0xnzx"${p("aria-labelledby", `${n}-answer`)} data-dossier-answer=""><div class="st-decisionDossier__comment svelte-1r0xnzx" data-dossier-comment="">`), FL(e, {
+				label: k().generalComment,
+				placeholder: k().commentPlaceholder,
 				rows: 3,
-				value: P().generalComment,
-				oninput: (e) => N().setGeneralComment(e.currentTarget.value)
-			}), e.push("<!----></div> <div class=\"st-decisionDossier__answerHead svelte-1r0xnzx\">"), G(e, L(1), () => {
+				value: F().generalComment,
+				oninput: (e) => P().setGeneralComment(e.currentTarget.value)
+			}), e.push("<!----></div> <div class=\"st-decisionDossier__answerHead svelte-1r0xnzx\">"), G(e, R(1), () => {
 				e.push(`${p("id", `${n}-answer`)} class="st-decisionDossier__heading svelte-1r0xnzx"`);
 			}, () => {
-				e.push(`${o(O().answer)}`);
-			}), e.push(" <div class=\"st-decisionDossier__meta svelte-1r0xnzx\">"), W(e), e.push("<!----> "), P().offRecommendation > 0 ? (e.push("<!--[0-->"), ur(e, {
+				e.push(`${o(k().answer)}`);
+			}), e.push(" <div class=\"st-decisionDossier__meta svelte-1r0xnzx\">"), ee(e), e.push("<!----> "), F().offRecommendation > 0 ? (e.push("<!--[0-->"), ur(e, {
 				size: "sm",
 				variant: "secondary",
-				onclick: () => N().resetToRecommended(),
+				onclick: () => P().resetToRecommended(),
 				children: (e) => {
-					e.push(`<!---->${o(O().reset)}`);
+					e.push(`<!---->${o(k().reset)}`);
 				},
 				$$slots: { default: !0 }
-			})) : e.push("<!--[-1-->"), e.push("<!--]--> "), u ? (e.push("<!--[0-->"), ur(e, {
-				onclick: z,
+			})) : e.push("<!--[-1-->"), e.push("<!--]--> "), f ? (e.push("<!--[0-->"), ur(e, {
+				onclick: B,
 				children: (e) => {
-					e.push(`<!---->${o(u)}`);
+					e.push(`<!---->${o(f)}`);
 				},
 				$$slots: { default: !0 }
 			})) : (e.push("<!--[-1-->"), ur(e, {
-				onclick: H,
+				onclick: U,
 				children: (e) => {
-					e.push(`<!---->${o(O().copy)}`);
+					e.push(`<!---->${o(k().copy)}`);
 				},
 				$$slots: { default: !0 }
-			})), e.push("<!--]--></div></div> "), P().storageStatus === "failed" ? (e.push("<!--[0-->"), e.push(`<p class="st-decisionDossier__hint svelte-1r0xnzx" role="alert">${o(O().storageFailed)}</p>`)) : e.push("<!--[-1-->"), e.push("<!--]--> "), f?.(e), e.push("<!----> "), u ? e.push("<!--[-1-->") : (e.push("<!--[0-->"), e.push(`<p class="st-decisionDossier__hint svelte-1r0xnzx">${o(O().answerHint)}</p> <p class="st-decisionDossier__hint svelte-1r0xnzx" role="status">${o(V ? O().copyFailed : B === I() ? O().copied : "")}</p> `), V ? (e.push("<!--[0-->"), e.push("<div class=\"st-decisionDossier__comment svelte-1r0xnzx\">"), FL(e, {
+			})), e.push("<!--]--></div></div> "), F().storageStatus === "failed" ? (e.push("<!--[0-->"), e.push(`<p class="st-decisionDossier__hint svelte-1r0xnzx" role="alert">${o(k().storageFailed)}</p>`)) : e.push("<!--[-1-->"), e.push("<!--]--> "), h?.(e), e.push("<!----> "), f ? e.push("<!--[-1-->") : (e.push("<!--[0-->"), e.push(`<p class="st-decisionDossier__hint svelte-1r0xnzx">${o(k().answerHint)}</p> <p class="st-decisionDossier__hint svelte-1r0xnzx" role="status">${o(H ? k().copyFailed : V === L() ? k().copied : "")}</p> `), H ? (e.push("<!--[0-->"), e.push("<div class=\"st-decisionDossier__comment svelte-1r0xnzx\">"), FL(e, {
 				class: "st-decisionDossier__yamlField",
-				label: O().answerText,
+				label: k().answerText,
 				rows: 12,
 				readonly: !0,
-				value: I()
-			}), e.push("<!----></div>")) : (e.push("<!--[-1-->"), e.push(`<pre class="st-decisionDossier__yaml svelte-1r0xnzx" role="region" tabindex="0"${p("aria-label", O().answerText)}>${o(I())}</pre>`)), e.push("<!--]-->")), e.push("<!--]--></section>")), e.push("<!--]-->");
+				value: L()
+			}), e.push("<!----></div>")) : (e.push("<!--[-1-->"), e.push(`<pre class="st-decisionDossier__yaml svelte-1r0xnzx" role="region" tabindex="0"${p("aria-label", k().answerText)}>${o(L())}</pre>`)), e.push("<!--]-->")), e.push("<!--]--></section>")), e.push("<!--]-->");
 		} else e.push("<!--[-1-->");
 		e.push("<!--]--></article>");
 	});
@@ -50411,6 +50412,7 @@ function pR(e, t) {
 			blockAttributes: j,
 			blockAction: I,
 			readOnly: i,
+			contextVisualsFirst: !0,
 			onAnswer: M,
 			proposeLabel: void 0,
 			answerStatus: void 0

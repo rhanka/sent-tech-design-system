@@ -14,6 +14,8 @@
 
   type DecisionDossierBlockProps = {
     block: DossierBlock | undefined;
+    /** Show the visuals before the text. */
+    visualsFirst?: boolean | undefined;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     registry: DossierVisualRegistry<Component<DossierVisualProps<any>>>;
     labels: DossierLabels;
@@ -24,7 +26,7 @@
     components: DossierComponentMap;
   };
 
-  let { block, registry, labels, charts, components, visualAnchor, blockAttributes, blockAction }: DecisionDossierBlockProps = $props();
+  let { block, visualsFirst = false, registry, labels, charts, components, visualAnchor, blockAttributes, blockAction }: DecisionDossierBlockProps = $props();
 
   /** The built-in renderers guard their own fields. A kind the host adds gets clean ones. */
   const guarded = (visual: DossierVisual): DossierVisual =>
@@ -33,7 +35,7 @@
       : (sanitizeVisualProps(visual as DossierVisual & Record<string, unknown>) as DossierVisual);
 </script>
 
-<DecisionDossierText source={block?.body} />
+{#if !visualsFirst}<DecisionDossierText source={block?.body} />{/if}
 {#each block?.visuals ?? [] as visual (visual.id)}
   {@const Visual = registry.get(visual.kind)}
   {@const anchor = visualAnchor?.(visual.id)}
@@ -58,6 +60,7 @@
     {@render blockAction?.(anchor)}
   </figure>
 {/each}
+{#if visualsFirst}<DecisionDossierText source={block?.body} />{/if}
 
 <style>
   .st-decisionDossierVisual {

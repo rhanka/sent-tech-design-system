@@ -414,3 +414,16 @@ test("both drawing contracts open with the zones named in collapsed folded", asy
   last.collapsed = ["occurrence:e.a", "occurrence:e.a"];
   assert((await check(input, images)).refusals.some(issue => issue.path.includes("/collapsed")));
 });
+
+test("the context drawing comes before the context text, and other blocks keep their text first", () => {
+  const { context, questions } = example.root.document;
+  const markup = html.slice(0, html.indexOf('<script id="dossier-data"'));
+  const drawing = id => markup.indexOf(`data-dossier-drawing="${id}"`);
+  const textAt = block => markup.indexOf(block.body.split(/[\n*`[|]/)[0].trim().slice(0, 40));
+  assert(drawing(context.visuals[0].id) > 0);
+  assert(textAt(context) > drawing(context.visuals[0].id));
+  const other = questions.flatMap(question => [question, ...question.options])
+    .find(block => block.body && block.visuals?.[0] && drawing(block.visuals[0].id) > 0);
+  assert(other);
+  assert(textAt(other) > 0 && textAt(other) < drawing(other.visuals[0].id));
+});

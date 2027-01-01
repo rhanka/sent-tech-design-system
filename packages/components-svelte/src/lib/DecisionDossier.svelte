@@ -22,6 +22,8 @@
      * the reader chose. Nothing is saved or emitted.
      */
     readOnly?: boolean;
+    /** Show the context visuals before the context text. */
+    contextVisualsFirst?: boolean;
     /** Where the draft is kept. Without it the draft lasts as long as the component. */
     storage?: DossierStorage;
     /** Defaults to a key made of the dossier reference and round. */
@@ -82,6 +84,7 @@
   let {
     document: source,
     readOnly = false,
+    contextVisualsFirst = false,
     storage,
     storageKey,
     initialChoice,
@@ -180,8 +183,8 @@
   }
 </script>
 
-{#snippet block(content: DossierBlock | undefined)}
-  <DecisionDossierBlock block={content} {registry} labels={text} charts={allCharts} {components} visualAnchor={anchorFor && ((id) => anchorFor?.("visual", id))} {blockAttributes} {blockAction} />
+{#snippet block(content: DossierBlock | undefined, visualsFirst = false)}
+  <DecisionDossierBlock block={content} {visualsFirst} {registry} labels={text} charts={allCharts} {components} visualAnchor={anchorFor && ((id) => anchorFor?.("visual", id))} {blockAttributes} {blockAction} />
 {/snippet}
 
 {#snippet status()}
@@ -226,7 +229,7 @@
       {@const anchor = anchorFor?.("context")}
       <section class="st-decisionDossier__card" id={anchor} {...blockAttributes?.(anchor)} aria-labelledby={`${uid}-context`}>
         <svelte:element this={heading(1)} id={`${uid}-context`} class="st-decisionDossier__heading">{text.context}</svelte:element>
-        {@render block(dossier.context)}
+        {@render block(dossier.context, contextVisualsFirst)}
         {@render blockAction?.(anchor)}
       </section>
     {/if}
