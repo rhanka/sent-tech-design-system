@@ -21,7 +21,7 @@
     <div class="st-diagramView-controls dossier-drawing-controls" role="group" aria-label={'Zoom ' + percentage.format(1)}>
       {#each frame.controls.filter(control => control.action in icons || control.action === "fold") as { action, label } (action)}
         <Tooltip content={label}>
-          <IconButton variant="secondary" data-drawing-action={action} aria-label={label}
+          <IconButton variant="secondary" data-drawing-action={action} aria-label={label} disabled={action === "fold"}
             data-expand={action === "fold" && foldsToExpand(drawing, frame.containers, frame.collapsed) ? "" : undefined}>
             {#if action === "fold"}
               <Icon name="fold-vertical" class="dossier-fold-icon" />

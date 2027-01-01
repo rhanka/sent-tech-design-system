@@ -1,7 +1,8 @@
 import { flushSync, mount } from "svelte"
 import { dossierLabels } from "@sentropic/diagram-canvas/decision-dossier"
 import NativeDiagram from "../../components-svelte/src/lib/DecisionDossierDiagram.svelte"
-import { drawingFrame, drawingVariant, foldsToExpand } from "./drawing.js"
+import { drawingFrame, drawingVariant, foldsToExpand, toggleFold } from "./drawing.js"
+import { restoreControls } from "./live-controls.js"
 
 const shortcuts = new Map([["+", "in"], ["=", "in"], ["-", "out"], ["0", "fit"], ["1", "actual"]])
 const activation = new Set(["Enter", " "])
@@ -19,7 +20,10 @@ export function attachDrawings(root, dossier, locale) {
     const prefix = "dossier-drawing-" + visual.id + "-" + figure.dataset.variant
     const stage = figure.querySelector(".st-diagramView-stage")
     const svg = () => stage.firstElementChild
+    restoreControls(stage)
+    figure.querySelector("[data-drawing-action=fold]")?.removeAttribute("disabled")
     const readout = figure.querySelector("[data-drawing-zoom]")
+    const option = !!figure.closest("[data-dossier-option]")
     let selected
     let zoom
     const pointers = new Map()
@@ -55,19 +59,30 @@ export function attachDrawings(root, dossier, locale) {
       syncZoom()
     }
 
+    const place = id => stage.querySelector(`[data-card="${CSS.escape(id)}"], [data-scene-occurrence="${CSS.escape(id)}"]`)
+
+    /** Keep the zone the reader tapped at the same height on the screen. */
+    function keepInPlace(id, top) {
+      const shift = () => (place(id)?.getBoundingClientRect().top ?? top) - top
+      if (stage.scrollHeight > stage.clientHeight) stage.scrollTop += shift()
+      if (Math.abs(shift()) > 0.5) window.scrollBy({ top: shift(), behavior: "instant" })
+    }
+
     function replaceDrawing(collapsed, focusId) {
       const error = figure.querySelector("[data-drawing-error]")
       let frame
       try {
-        frame = drawingFrame(drawing, prefix, locale, { collapsed, selected })
+        frame = drawingFrame(drawing, prefix, locale, { collapsed, selected, option })
       } catch {
         // Keep the last readable drawing if this fold arrangement is refused.
       }
-      if (!frame || frame.problems.length) {
+      // A phone composition stays at reading size and lists any link it cannot draw, so it can show any fold.
+      if (!frame || !frame.composed && frame.problems.length) {
         error.hidden = false
         return
       }
       error.hidden = true
+      const top = focusId && place(focusId)?.getBoundingClientRect().top
       stage.innerHTML = frame.svg
       figure.dataset.containers = JSON.stringify(frame.containers)
       figure.dataset.collapsed = JSON.stringify(frame.collapsed)
@@ -80,8 +95,8 @@ export function attachDrawings(root, dossier, locale) {
       }
       syncZoom()
       if (focusId) {
-        const id = CSS.escape(focusId)
-        stage.querySelector(`[data-card="${id}"] [data-toggle], [data-scene-occurrence="${id}"] [data-toggle]`)?.focus({ preventScroll: true })
+        place(focusId)?.querySelector("[data-toggle]")?.focus({ preventScroll: true })
+        if (top !== undefined) keepInPlace(focusId, top)
       }
     }
 
@@ -159,9 +174,7 @@ export function attachDrawings(root, dossier, locale) {
       if (toggle && card) {
         event.preventDefault()
         const id = card.dataset.card ?? card.dataset.sceneOccurrence
-        const next = new Set(JSON.parse(figure.dataset.collapsed))
-        if (!next.delete(id)) next.add(id)
-        replaceDrawing([...next], id)
+        replaceDrawing(toggleFold(drawing, JSON.parse(figure.dataset.containers), JSON.parse(figure.dataset.collapsed), id), id)
       } else if (card?.dataset.card) {
         event.preventDefault()
         choose(card.dataset.card)

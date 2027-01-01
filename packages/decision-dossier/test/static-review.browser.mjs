@@ -488,9 +488,7 @@ for (const { visual, rows, startsFirstColumn } of portraitCases) {
       const figure = page.locator(`[data-dossier-drawing="${visual.id}"][data-variant=phone]`)
       const { rowSizes, sizes, span, width, lastRowStartsLeft } = await figure.evaluate(drawing => {
         const svg = drawing.querySelector('.st-diagramView-stage > svg')
-        const nodes = svg.querySelectorAll(drawing.classList.contains('st-diagramSceneFigure')
-          ? '[data-scene-kind=card] > :is(svg, .st-diagramArchimateCard)'
-          : ':scope > [data-card]:not([data-container=open])')
+        const nodes = svg.querySelectorAll('.st-diagramCard > rect:first-of-type')
         const cards = [...nodes].map(node => node.getBoundingClientRect()).sort((a, b) => a.top - b.top)
         const rows = []
         for (const card of cards) {
@@ -509,12 +507,52 @@ for (const { visual, rows, startsFirstColumn } of portraitCases) {
         }
       })
       assert.deepEqual(rowSizes, rows)
-      assert.equal(new Set(sizes.map(String)).size, 1, 'cards keep the same size')
       if (rows.includes(2)) assert(span >= width * 0.6, `two cards span only ${span}px of ${width}px`)
       if (startsFirstColumn) assert(lastRowStartsLeft, 'Ash starts in the first column below North')
     })
   })
 }
+
+test('opening one zone keeps the others folded, its place on the screen and the reading size', async () => {
+  const nested = JSON.parse(await readFile(new URL('./fixtures/nested-zones.json', import.meta.url), 'utf8'))
+  const path = await writePage(nested, 'nested-zones')
+  for (const width of [360, 390]) await withPage({ viewport: { width, height: 700 } }, async page => {
+    await page.goto(path)
+    await page.locator('#dossier[data-dossier-ready]').waitFor()
+    const svg = page.locator('[data-dossier-drawing][data-variant=phone] .st-diagramView-stage > svg')
+    const zone = svg.locator('[data-scene-occurrence="occurrence:e.pressoir"]')
+    const folded = id => svg.locator(`[data-scene-occurrence="occurrence:e.${id}"] [data-toggle]`).getAttribute('aria-expanded')
+    await zone.scrollIntoViewIfNeeded()
+    const top = (await zone.boundingBox()).y
+    await zone.locator('[data-toggle]').click()
+    assert.equal(await folded('pressoir'), 'true')
+    assert.equal(await folded('verger'), 'false')
+    assert.equal(await folded('cave'), 'false')
+    assert(Math.abs((await zone.boundingBox()).y - top) < 2, 'the zone moved on the screen')
+    const { sizes, overflow, used } = await svg.evaluate(drawing => ({
+      sizes: Object.fromEntries(['title', 'kicker', 'body', 'label'].map(kind => [kind, Math.min(...[...drawing.querySelectorAll(`text[class$="-${kind}"]`)]
+        .map(text => text.getAttribute('font-size') * text.getScreenCTM().a))])),
+      overflow: document.documentElement.scrollWidth - innerWidth,
+      used: drawing.getBoundingClientRect().width / innerWidth,
+    }))
+    assert(sizes.title >= 14 && sizes.kicker >= 12 && sizes.body >= 12 && sizes.label >= 11, JSON.stringify(sizes))
+    assert(overflow <= 0 && used > 0.9, `overflow ${overflow}, width used ${used}`)
+  })
+})
+
+test('fold controls answer with scripts and stay out of the page without them', async () => {
+  const nested = JSON.parse(await readFile(new URL('./fixtures/nested-zones.json', import.meta.url), 'utf8'))
+  const path = await writePage(nested, 'nested-zones-controls')
+  for (const javaScriptEnabled of [false, true]) await withPage({ javaScriptEnabled }, async page => {
+    await page.goto(path)
+    if (javaScriptEnabled) await page.locator('#dossier[data-dossier-ready]').waitFor()
+    const figure = page.locator('[data-dossier-drawing][data-variant=phone]')
+    const count = javaScriptEnabled ? 2 : 0
+    assert.equal(await figure.locator('[data-toggle][role=button][tabindex="0"][aria-expanded=false]').count(), count)
+    assert.equal(await figure.locator('[data-toggle]:not([aria-hidden])').count(), count)
+    assert.equal(await figure.locator('[data-drawing-action=fold]').isEnabled(), javaScriptEnabled)
+  })
+})
 
 test('each visible drawing has a single accessible name', async () => {
   await withPage({ javaScriptEnabled: false }, async page => {

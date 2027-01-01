@@ -257,7 +257,13 @@
         "alt": { "type": "string", "minLength": 1, "pattern": "\\S", "x-advice-maxLength": 1600 },
         "caption": { "$ref": "#/$defs/visualCaption" },
         "scene": { "$ref": "#/$defs/diagramScene" },
-        "phoneScene": { "$ref": "#/$defs/diagramScene", "description": "Optional scene for viewports up to 600 CSS pixels." }
+        "phoneScene": { "$ref": "#/$defs/diagramScene", "description": "Optional scene for viewports up to 600 CSS pixels." },
+        "collapsed": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "uniqueItems": true,
+          "description": "Zones folded when the page opens, by occurrence id (occurrence:e.NAME for entity:NAME) or by card id in a DiagramView. Readers open them one level at a time."
+        }
       },
       "description": "Full Diagram Core visual. The drawing opens in overview with its authored presentation and layout."
     },

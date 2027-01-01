@@ -101,6 +101,7 @@ Full Diagram Core visual. The drawing opens in overview with its authored presen
 | `caption` | No | [`visualCaption`](#visualcaption) |
 | `scene` | Yes | [`diagramScene`](#diagramscene) |
 | `phoneScene` | No | [`diagramScene`](#diagramscene). Optional scene for viewports up to 600 CSS pixels. |
+| `collapsed` | No | array. string. up to 200 characters. Zones folded when the page opens, by occurrence id (occurrence:e.NAME for entity:NAME) or by card id in a DiagramView. Readers open them one level at a time. |
 
 ## diagramScene
 Diagram Core semantic document. The engine validates records and profiles. Keep authored presentation and layout hints in the scene extensions.
@@ -172,6 +173,7 @@ Raster image embedded by build.
 
 | Field | Required | Value |
 | --- | --- | --- |
+| `collapsed` | No | array. string. up to 200 characters. Zones folded when the page opens, by occurrence id (occurrence:e.NAME for entity:NAME) or by card id in a DiagramView. Readers open them one level at a time. |
 | `notation` | Yes | `simple`, `archimate`, `atlas` |
 | `layout` | Yes | `workflow`, `architecture` |
 | `scene` | Yes | [`scene`](#scene) |

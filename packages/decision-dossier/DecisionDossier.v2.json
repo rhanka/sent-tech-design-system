@@ -218,6 +218,16 @@
         "caption": {
           "$ref": "#/$defs/visualCaption"
         },
+        "collapsed": {
+          "description": "Zones folded when the page opens, by occurrence id (occurrence:e.NAME for entity:NAME) or by card id in a DiagramView. Readers open them one level at a time.",
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        },
         "id": {
           "$ref": "#/$defs/id"
         },
@@ -383,6 +393,16 @@
     },
     "drawingData": {
       "properties": {
+        "collapsed": {
+          "description": "Zones folded when the page opens, by occurrence id (occurrence:e.NAME for entity:NAME) or by card id in a DiagramView. Readers open them one level at a time.",
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        },
         "layout": {
           "enum": [
             "architecture",

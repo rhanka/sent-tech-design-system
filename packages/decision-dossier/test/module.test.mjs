@@ -245,6 +245,8 @@ test("drawing counts above the old caps warn and the measured ceilings still ref
   assert(accepted.ok, JSON.stringify(accepted));
   assert.deepEqual(accepted.warnings.map(entry => [entry.code, entry.path.split("/").at(-1)]), [
     ["drawing-size-advice", "cards"], ["drawing-size-advice", "links"],
+    // Twelve independent zones fold in 4,096 ways, above the bound of the phone check.
+    ["phone-fold-states", "scene"],
   ]);
   for (const field of ["cards", "links"]) {
     const excessive = structuredClone(input);
@@ -375,7 +377,7 @@ test("both drawing contracts validate phoneScene and include its static content 
   assert((await check(wrongNative, images)).refusals.some(issue => issue.path.endsWith("/phoneScene")));
 });
 
-test("an authored two-column phone scene fits by scaling the complete SVG", async () => {
+test("an authored phone scene is composed at phone width", async () => {
   const input = change(document => {
     const data = document.context.visuals[0].data;
     data.phoneScene = structuredClone(data.scene);
@@ -384,7 +386,8 @@ test("an authored two-column phone scene fits by scaling the complete SVG", asyn
   const figure = page.match(/data-dossier-drawing="atlas"[^>]+data-variant="phone"[\s\S]*?class="st-diagramView-stage"[^>]*>(?:\s|<!---->)*<svg[^>]+viewBox="([^"]+)"[^>]* width="([^"]+)"/);
   assert(figure, "phone drawing is present in the static HTML");
   const [, , width, height] = figure[1].split(" ").map(Number);
-  assert(Number(figure[2]) > 430, "the intrinsic SVG exceeds the old displayed-width budget");
+  assert.equal(width, 332, "one drawing unit is one CSS pixel on a 360 px screen");
+  assert.equal(Number(figure[2]), width);
   assert(width / height > 9 / 16, "the short drawing does not reserve a 9:16 frame");
   assert(verify(page).ok);
 });

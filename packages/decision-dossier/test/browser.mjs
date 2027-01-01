@@ -80,7 +80,9 @@ async function inspectFigure(page, figure, drawing, folded, width, theme) {
         return Math.min(b.right, r.right) - Math.max(b.left, r.left) > 2 &&
           Math.min(b.bottom, r.bottom) - Math.max(b.top, r.top) > 2
       })
-      return { id, lines: [...label.querySelectorAll('text')].map(text => text.textContent.trim()), distance, overlaps }
+      return { id, lines: label.hasAttribute('data-label-number')
+        ? [...svg.querySelectorAll(`[data-legend-for="${CSS.escape(id)}"] .st-diagramScene-legendText`)].map(text => text.textContent.trim())
+        : [...label.querySelectorAll('text')].map(text => text.textContent.trim()), numbered: label.hasAttribute('data-label-number'), distance, overlaps }
     })
     const stage = svg.parentElement
     const cards = [...svg.querySelectorAll(':scope > [data-card]')]
@@ -96,7 +98,8 @@ async function inspectFigure(page, figure, drawing, folded, width, theme) {
   assert.deepEqual(rendered.lines.map(label => label.id).sort(), expected.map(link => link.id).sort(), `Visible labels · ${description}`)
   for (const label of rendered.lines) {
     const text = expected.find(link => link.id === label.id).label
-    assert.equal(label.lines.join(' '), text, `Word break or changed label · ${description}`)
+    if (label.numbered) assert(label.lines.join(' ').startsWith(text), `Missing legend · ${description}`)
+    else assert.equal(label.lines.join(' '), text, `Word break or changed label · ${description}`)
     assert(label.distance <= 5, `Detached label (${label.distance}px) · ${description}`)
     assert(!label.overlaps, `Label overlaps a card · ${description}`)
     labelsChecked++
