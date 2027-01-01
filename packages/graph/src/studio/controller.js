@@ -14,7 +14,7 @@ export function createStudio(props) {
   const index = g.indexNodes(graph);
   const project = graphProjection(dataset, graph);
   const review = reviewProjection(dataset, graph, index);
-  const types = g.groupCounts(graph, g.nodeType);
+  const types = g.groupCounts(graph, g.nodeType, dataset.typeCounts);
   const tree = g.buildOntologyTree(types, dataset.taxonomy, g.buildForestList(dataset.forests), dataset.profile?.rootOrder);
   const communities = g.communityStats(graph).live;
   const listeners = new Set();
@@ -61,6 +61,7 @@ export function createStudio(props) {
         ? verdict => decide(comparison.active, verdict) : null };
     model = { downloadControls: download.controls, decision, state, graphView, comparison, answer, playing: !!timer, tree, types, communities, index,
       graph, dataset, dispatch, onInspectFinding: props.onInspectFinding,
+      details: props.details, indexSize: props.indexSize, queueStatus: props.queueStatus,
       canOpen: !!props.renderSource, labels: props.labels, locale: props.locale };
     for (const listener of listeners) listener(model);
   }
@@ -126,6 +127,8 @@ export function createStudio(props) {
         state = value < 0 ? group.clearOntologyGrouping(state) : group.groupOntologyLevel(state, value,
           g.classIdsAtLevel(dataset.taxonomy, value), types.map(t => t.key));
         break;
+      case "focus": state = select.setFocus(state, value); break;
+      case "clearCommunities": state = group.clearCommunityGrouping(state); break;
       case "communities":
         state = group.hasCommunityGrouping(state) ? group.clearCommunityGrouping(state)
           : group.groupAllCommunities(state, communities.map(c => c.key));
@@ -161,10 +164,11 @@ export function createStudio(props) {
         decisionRequest?.abort();
         decisionRequest = decisionError = undefined;
       }
+      const previousState = props.state;
       download.update(next.download);
       reviewHost = next.review;
       props = next;
-      if (next.state && next.state !== state) state = normalizeViewerState({ ...state, ...next.state });
+      if (next.state && next.state !== previousState) state = normalizeViewerState({ ...state, ...next.state });
       publish();
     },
     measure(next) { metrics = next; publish(); },
