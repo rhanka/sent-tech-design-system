@@ -7,12 +7,16 @@
   import Checkbox from "../Checkbox.svelte";
   import Slider from "../Slider.svelte";
   import Search from "../Search.svelte";
+  import EntityInspector from "../EntityInspector.svelte";
 
   let { widget, view, props }: { widget: any; view: StudioView; props: StudioProps } = $props();
   function attach(element: HTMLElement, kind: string) {
     const destroy = untrack(() => attachPart(element, kind, view, props));
     return { destroy };
   }
+  const propertiesLabel = (w: any) =>
+    w.title ?? w.label ?? props.labels?.["Properties"] ??
+    (props.locale === "fr" ? "Propriétés" : "Properties");
 </script>
 
 {#snippet draw(w: any)}
@@ -64,6 +68,19 @@
       {#key w.kind === "citations" ? w.owner : w.id}
         <div class={"st-studio__" + w.kind} role="region" aria-label="Citations" use:attach={w.kind}></div>
       {/key}
+    {:else if w.kind === "properties"}
+      <div class="st-studio__properties">
+        <EntityInspector
+          entity={{
+            title: w.entityTitle ?? w.title ?? w.label ?? "",
+            properties: w.rows ?? [],
+            provenance: [],
+            slideRefs: [],
+            workbookRefs: [],
+            neighbours: [],
+          }}
+          labels={{ properties: propertiesLabel(w) }} />
+      </div>
     {:else if w.kind === "heading"}
       <h3 class="st-studio__heading">{w.label}</h3>
     {:else if w.kind === "markdown"}
@@ -78,3 +95,21 @@
 {/snippet}
 
 {@render draw(widget)}
+
+<style>
+  /* Scoped to this properties child only: the section button above already
+     carries the (single visible) Properties heading, and the entity heading
+     duplicates the inspector heading, so both EntityInspector headings are
+     suppressed here. Multi-line values keep their line breaks. */
+  .st-studio__properties :global(.st-entityInspector__header),
+  .st-studio__properties :global(.st-entityInspector__sectionTitle) {
+    display: none;
+  }
+  .st-studio__properties :global(.st-entityInspector__property dd) {
+    white-space: pre-line;
+  }
+  .st-studio__properties :global(.st-entityInspector__body) {
+    padding: 0;
+    overflow: visible;
+  }
+</style>

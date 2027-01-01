@@ -1,5 +1,6 @@
 // SelectionPanel, EntityPanel, AnswerPanel and the review queue.
-import { nodeLabel, nodeType, relationRowsFor } from "../scene/index.js";
+import { indexNodes, nodeLabel, nodeType, relationRowsFor } from "../scene/index.js";
+import { entityProperties } from "./entityProperties.js";
 import { action, block, field, row, section, text, translate } from "./widgets.js";
 
 export function citations(m, entity) {
@@ -16,6 +17,14 @@ export function inspector(m, ui) {
   const { dispatch, index, graph } = m;
   const selected = m.graphView.selectedIds;
   const entity = index.get(focusId);
+  // Properties come only from the raw graph record: via m.index when it is
+  // the graph index, otherwise indexed from dataset.graph. Scene-only and
+  // synthetic records (absent from the raw graph) yield no rows, and a
+  // merged detail object is never read for properties.
+  const rawGraph = m.dataset?.graph;
+  const rawIndex = rawGraph ? (graph === rawGraph ? index : indexNodes(rawGraph)) : null;
+  const rawNode = rawIndex?.get(focusId) ?? null;
+  const propertyRows = rawNode ? entityProperties(rawNode, nodeType(entity)) : [];
   const relations = entity ? relationRowsFor(focusId, graph) : [];
   const chip = (type, value, title) => action(title + " ×", () => dispatch({ type, value }));
   return block("stack", row(text(t("Selection", "Sélection"), "heading"), text(selected.length, "count"),
@@ -29,6 +38,16 @@ export function inspector(m, ui) {
       text([nodeType(entity), entity.community_name, entity.status].filter(Boolean).join(" · "), "muted"),
       entity.source_file && text(entity.source_file, "muted"),
       entity.description && text(entity.description, "markdown"),
+      propertyRows.length > 0 && section(ui, "properties:" + focusId,
+        t("Properties", "Propriétés"), () => [{
+          kind: "properties",
+          title: t("Properties", "Propriétés"),
+          label: t("Properties", "Propriétés"),
+          rows: propertyRows,
+          entityId: focusId,
+          entityTitle: nodeLabel(entity),
+          children: propertyRows.map(r => text(r.label + ": " + r.value)),
+        }], true),
       section(ui, "references", t("Citations") + " · " + (entity.references?.length ?? 0),
         () => [{ kind: "citations", owner: entity.id, children: [citations(m, entity)] }], true),
       section(ui, "relations", t("Relations") + " · " + relations.length, () =>
