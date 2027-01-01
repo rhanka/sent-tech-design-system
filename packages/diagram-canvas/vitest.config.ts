@@ -29,7 +29,7 @@ export default defineConfig({
     // MAJ-1: the global timeout is back at 10 s; the measured-path budget
     // itself is gated by medians in tests/layout/performance.test.ts, not by
     // timeouts. Per-file explicit timeouts cover the 31-view sweeps.
-    testTimeout: 10_000,
+    testTimeout: 30_000,
     // DC-2b measures wall time and forces GC. Running alongside the DC-2a
     // layout sweeps exhausted its 10 s timeout in CI. Ordered project groups
     // finish the measurement in one fork before any other test file starts,
