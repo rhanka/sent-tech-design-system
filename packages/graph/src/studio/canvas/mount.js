@@ -1,6 +1,7 @@
 import { createLayoutClient } from "@sentropic/graph/layout-client";
 import { translate } from "../widgets.js";
 import { createContext } from "./context.js";
+import { bindMerge } from "./merge.js";
 import { readTheme } from "./theme.js";
 
 /** Hover tooltip lines: node label/type/degree, or source/relation/target. */
@@ -201,10 +202,14 @@ export function mountCanvas(container, view) {
   }
   update(controller.model);
   const cleanup = ctx.mount();
+  const mergePlayer = bindMerge(ctx);
+  controller.setMergePlayer?.(mergePlayer);
   updateBadge();
   if (ui.cameras[current]) { ctx.camera = ui.cameras[current]; ctx.applyCamera(); }
   const unsubscribe = controller.subscribe(update);
   return () => {
+    mergePlayer.cancel();
+    controller.setMergePlayer?.(null);
     ui.cameras[current] = ctx.camera;
     unsubscribe();
     cleanup();
