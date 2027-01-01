@@ -23,7 +23,10 @@ export function mountCanvas(container, view) {
   const { ui, controller } = view;
   const ctx = createContext();
   const client = createLayoutClient({ dispatch: controller.model.dataset.layoutDispatch ?? "auto" });
-  let snapshotId = JSON.stringify([controller.model.dataset.id, controller.model.dataset.revision]);
+  // Snapshot identity follows the dataset OBJECT, not id+revision alone:
+  // window and full scene of one load may share both yet be new graphs.
+  let datasetEpoch = 0;
+  let snapshotId = JSON.stringify([controller.model.dataset.id, controller.model.dataset.revision, datasetEpoch]);
   let version = 0;
   ctx.solveForce = async (nodes, edges, options) => {
     const result = await client.request({ snapshotId, version: ++version, nodes,
@@ -189,7 +192,7 @@ export function mountCanvas(container, view) {
       // In-place dataset replacement (window -> full): refresh the layout
       // snapshot identity and the theme profile the payload is built from.
       lastDataset = m.dataset;
-      snapshotId = JSON.stringify([m.dataset.id, m.dataset.revision]);
+      snapshotId = JSON.stringify([m.dataset.id, m.dataset.revision, ++datasetEpoch]);
       if (ctx.theme) ctx.theme = { ...ctx.theme, profile: m.dataset.profile };
     }
     const graph = m.comparison ?? m.graphView;

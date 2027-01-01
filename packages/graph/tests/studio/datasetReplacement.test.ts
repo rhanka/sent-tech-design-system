@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createStudio, type StudioDataset } from "../../src/studio";
+import { inspector } from "../../src/studio/panels.js";
+import { queuePanel } from "../../src/studio/reviewPanel.js";
 
 // B1: replacing the dataset in place (window -> full, same id) must publish
 // the new dataset everywhere, use its search/taxonomy/graph, and abort
@@ -119,6 +121,80 @@ describe("B1 in-place dataset replacement", () => {
     await Promise.resolve(); await Promise.resolve();
     expect(c.model.decision.stale).toBe(false);
     expect(c.model.decision.error).toBeUndefined();
+    c.destroy();
+  });
+
+  // Contract case (engram): window and full scene of ONE load may carry the
+  // SAME id and SAME revision. The new dataset OBJECT is the only signal:
+  // properties, search, detail, rail and queue follow it, while selection,
+  // grouping and camera state are kept.
+  it("follows a new dataset object with the same id and revision (properties, search, queue; selection/grouping kept)", async () => {
+    const windowGraph = {
+      nodes: [{ id: "a", label: "Alpha", type: "Widget", community_name: "C1", x: 0, y: 0 }],
+      links: [],
+    };
+    const queue = { items: [{ rowId: "r1", leftId: "a", rightId: "b" }], total: 1 };
+    const c = createStudio({
+      dataset: { id: "demo", label: "Demo", revision: "same", scene: windowGraph as StudioDataset["scene"] } as StudioDataset,
+      state: { focusId: "a", selection: { types: ["Widget"], communities: [], entities: ["a"] } },
+    });
+    c.dispatch({ type: "visibility", key: "community:C1", value: "grouped" });
+    c.dispatch({ type: "view", value: "reconciliation" });
+    expect(c.model.queue ?? null).toBeNull();
+    const ui = { sections: Object.create(null), refresh() {} };
+    expect(JSON.stringify(queuePanel(c.model, ui))).toContain("unavailable");
+
+    const search = vi.fn(async (query: string) => ({ results: [{ id: "a", label: query }] }));
+    const full: StudioDataset = {
+      id: "demo", label: "Demo", revision: "same", graph: fullGraph, taxonomy,
+      queue: queue as StudioDataset["queue"], search: search as StudioDataset["search"],
+    };
+    c.update({ dataset: full, state: c.model.state });
+
+    // Queue supplied after first display appears (GAPS-DS case).
+    expect(c.model.dataset).toBe(full);
+    expect(c.model.queue?.items).toHaveLength(1);
+    expect(JSON.stringify(queuePanel(c.model, ui))).not.toContain("unavailable");
+    expect(c.model.comparison?.entities.map(r => r.rowId)).toEqual(["r1"]);
+    // Selection and grouping kept.
+    expect(c.model.state.selection.entities).toEqual(["a"]);
+    expect(c.model.state.selection.types).toEqual(["Widget"]);
+    expect(c.model.state.options.groupBy.grouped).toContain("community:C1");
+    // Properties follow the new graph (raw version field of node a).
+    c.dispatch({ type: "view", value: "workspace" });
+    const panel = JSON.stringify(inspector(c.model, ui));
+    expect(panel).toContain("version");
+    expect(panel).toContain("v2");
+    // Search follows the new dataset object.
+    c.dispatch({ type: "question", value: "alpha" });
+    c.dispatch({ type: "search" });
+    await Promise.resolve(); await Promise.resolve();
+    expect(search).toHaveBeenCalledTimes(1);
+    expect(c.model.answer?.results).toEqual([{ id: "a", label: "alpha" }]);
+    c.destroy();
+  });
+
+  it("supersedes an in-flight search from the previous object even at the same id+revision", async () => {
+    let release!: (v: { results: unknown[] }) => void;
+    const staleSearch = vi.fn(() => new Promise<{ results: unknown[] }>(resolve => { release = resolve; }));
+    const first: StudioDataset = {
+      id: "demo", label: "Demo", revision: "same", graph: fullGraph,
+      search: staleSearch as unknown as StudioDataset["search"],
+    };
+    const c = createStudio({ dataset: first });
+    c.dispatch({ type: "question", value: "alpha" });
+    c.dispatch({ type: "search" });
+    const signal = (staleSearch.mock.calls as any)[0][1] as AbortSignal;
+    const freshSearch = vi.fn(async () => ({ results: [{ id: "b", label: "fresh" }] }));
+    c.update({ dataset: { ...first, search: freshSearch as unknown as StudioDataset["search"] } });
+    expect(signal.aborted).toBe(true);
+    release({ results: [{ id: "a", label: "stale" }] });
+    await Promise.resolve(); await Promise.resolve();
+    expect(c.model.answer ?? null).toBeNull();
+    c.dispatch({ type: "search" });
+    await Promise.resolve(); await Promise.resolve();
+    expect(freshSearch).toHaveBeenCalledTimes(1);
+    expect(c.model.answer?.results).toEqual([{ id: "b", label: "fresh" }]);
     c.destroy();
   });
 });

@@ -86,7 +86,9 @@ it.each([true, false])("preserves pending decisions only while authorization sta
   const view = review([pair], { review: { authorized: true, decide } });
   const request = view.snapshot.model.decision.submit("accept");
   const replacement = vi.fn();
-  view.controller.update({ dataset, review: { authorized, decide: replacement } });
+  // Same dataset OBJECT: only the authorization changes here. A new object
+  // would supersede the pending decision regardless of authorization.
+  view.controller.update({ dataset: view.snapshot.model.dataset, review: { authorized, decide: replacement } });
   expect(decide.mock.calls[0][1].aborted).toBe(!authorized);
   expect(view.snapshot.model.decision.pending).toBe(authorized);
   await request;

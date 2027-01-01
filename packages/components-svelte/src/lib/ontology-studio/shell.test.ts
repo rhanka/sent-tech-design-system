@@ -5,8 +5,13 @@ import { cleanup, fireEvent, render } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import OntologyStudio from "./OntologyStudio.svelte";
 
+const hoisted = vi.hoisted(() => ({ canvasMounts: 0 }));
+
 vi.mock("@sentropic/graph/studio/canvas", () => ({
-  attachPart: () => () => {},
+  attachPart: (_element: HTMLElement, kind: string) => {
+    if (kind === "canvas") hoisted.canvasMounts += 1;
+    return () => {};
+  },
 }));
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -45,7 +50,7 @@ const twoModels = (pending = false, select = vi.fn()) => ({
 });
 
 describe("OntologyStudio shell", () => {
-  afterEach(() => cleanup());
+  afterEach(() => { cleanup(); hoisted.canvasMounts = 0; });
   it.each([
     { name: "embedded", embedded: true },
     { name: "full", embedded: false },
@@ -271,6 +276,28 @@ describe("OntologyStudio shell", () => {
     const mainChild = container.querySelector(".st-studio__main > div") as (HTMLElement & { inert?: boolean }) | null;
     expect(mainChild).toBeTruthy();
     expect(mainChild!.inert || mainChild!.hasAttribute("inert")).toBe(true);
+  });
+
+  it("follows a new dataset object with the SAME id and revision, without remounting", async () => {
+    const onIntent = vi.fn();
+    const state = {
+      focusId: "a",
+      selection: { types: ["Component"], communities: [], entities: [] as string[] },
+    };
+    const { container, rerender } = render(OntologyStudio, {
+      props: { dataset: populatedDataset("m1", "1"), embedded: true, state, onIntent },
+    });
+    expect(hoisted.canvasMounts).toBe(1);
+    expect(container.textContent).toContain("2 nodes");
+
+    const full = populatedDataset("m1", "1");
+    full.graph.nodes.push({ id: "c", label: "Gamma", node_type: "Component", x: 80, y: 10 } as never);
+    // Same id AND same revision ("1"): only the dataset object changed.
+    await rerender({ props: { dataset: full, embedded: true, state, onIntent } });
+
+    expect(hoisted.canvasMounts).toBe(1);
+    expect(container.textContent).toContain("3 nodes");
+    expect(container.textContent).toContain("Gamma");
   });
 
   it("uses square corners, header wrapping, and keeps backend button clickable in studio.css", () => {

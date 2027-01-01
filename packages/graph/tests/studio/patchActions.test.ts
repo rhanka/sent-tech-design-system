@@ -218,6 +218,27 @@ it("B5 keeps the host failure message and the dry-run changes in the report", as
   simulating.c.destroy();
 });
 
+// Contract case (engram): patch.run answering valid:false or stale:true
+// after the merge tween undoes the merge visual, keeps the row, and the
+// host message reaches the report (rendered by comparePanel).
+it.each([
+  ["valid:false", { valid: false, stale: false, message: "Profile hash mismatch" }],
+  ["stale:true", { valid: false, stale: true, message: "Graph changed underneath" }],
+] as const)("contract: %s after the merge restores the tween, keeps the row and surfaces the message", async (_name, result) => {
+  const restore = vi.fn();
+  const player = Object.assign(vi.fn(async () => {}), { restore });
+  const { c } = setup({ patch: { authorized: true, run: vi.fn(async () => result) } });
+  c.setMergePlayer(player);
+  const report = await c.model.patchActions.run("apply", "accept");
+  expect(player).toHaveBeenCalledTimes(1);
+  expect(restore).toHaveBeenCalledTimes(1);
+  expect(report.failed).toEqual(["r1"]);
+  expect(report.successful).toEqual([]);
+  expect(report.messages).toEqual([{ rowId: "r1", message: result.message }]);
+  expect(c.model.queue?.items.map(r => r.rowId)).toEqual(["r1", "r2", "r3"]);
+  c.destroy();
+});
+
 it("B6 a synchronous throw in patch.run does not deadlock later submissions", async () => {
   const run = vi.fn(() => { throw new Error("sync boom"); });
   const { c } = setup({ patch: { authorized: true, run } });

@@ -7,5 +7,5 @@ const props = defineProps<StudioProps>();
 </script>
 
 <template>
-  <Root :key="[props.dataset.id, props.dataset.modelId, props.dataset.revision].join('/')" v-bind="props" part="TimeScrub" />
+  <Root :key="props.dataset.id" v-bind="props" part="TimeScrub" />
 </template>

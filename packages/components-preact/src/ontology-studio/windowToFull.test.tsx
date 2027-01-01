@@ -74,4 +74,28 @@ describe("Preact OntologyStudio window-to-full", () => {
     expect(next.selection.entities).toEqual(["a"]);
     expect(next.options.groupBy.grouped).toContain("community:C1");
   });
+
+  it("follows a new dataset object with the SAME id and revision, without remounting", async () => {
+    const onIntent = vi.fn();
+    const { rerender } = render(
+      <OntologyStudio dataset={windowDataset} embedded state={initialState} onIntent={onIntent} />,
+    );
+    expect(hoisted.canvasMounts).toBe(1);
+
+    await fireEvent.click(screen.getByRole("button", { name: "Widget" }));
+    const saved = onIntent.mock.calls.at(-1)?.[1];
+
+    // Same id AND same revision as the window dataset: only the object changed.
+    rerender(
+      <OntologyStudio dataset={{ ...fullDataset, revision: "window" }} embedded state={saved} onIntent={onIntent} />,
+    );
+
+    expect(hoisted.canvasMounts).toBe(1);
+    expect(screen.getByText(/2 nodes · 1 link/)).toBeTruthy();
+
+    await fireEvent.click(screen.getByRole("button", { name: "Gadget" }));
+    const next = onIntent.mock.calls.at(-1)?.[1];
+    expect(next.selection.types).toEqual(expect.arrayContaining(["Widget", "Gadget"]));
+    expect(next.selection.entities).toEqual(["a"]);
+  });
 });
