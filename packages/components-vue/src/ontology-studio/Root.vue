@@ -12,10 +12,14 @@ import Center from "./Center.vue";
 defineOptions({ inheritAttrs: false });
 const props = defineProps<StudioProps & { part: string }>();
 const id = useId();
-const view = createStudioView(props, props.part);
+// Snapshot props at creation and on every update (like the Svelte Root
+// effect): the controller compares dataset/state by reference against the
+// previous snapshot, which a live reactive props proxy can never satisfy
+// after a dataset swap — it would read back the already-new dataset.
+const view = createStudioView({ ...props }, props.part);
 const page = shallowRef(view.snapshot);
 const remove = view.subscribe((next: typeof page.value) => { page.value = next; });
-watch(() => [props.state, props.labels, props.locale, props.review, props.review?.authorized, props.download, props.onInspectFinding], () => view.controller.update(props));
+watch(() => ({ ...props }), () => view.controller.update({ ...props }));
 onUnmounted(() => { remove(); view.destroy(); });
 </script>
 

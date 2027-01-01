@@ -13,6 +13,24 @@ defineOptions({ inheritAttrs: false });
 const props = defineProps<{ w: any; view: StudioView; host: StudioProps }>();
 const target = ref<HTMLElement>();
 let dispose: (() => void) | undefined;
+// Type glyph paint: hollow/box swatches are outline-only (no fill);
+// a bold border doubles the outline stroke width.
+function glyph(w: any) {
+  const hollow = !!w.isBox || w.variant?.fill === "hollow" || w.variant?.fill === "none";
+  const bold = w.variant?.border === "bold";
+  const paint = w.color || "currentColor";
+  return {
+    fill: hollow ? "none" : paint,
+    stroke: hollow || bold ? paint : "none",
+    width: bold ? 2.8 : 1.4,
+  };
+}
+// Native change (drag end) bubbles from the slider input to the enclosing
+// element: commit once, after live input updates.
+function onCommitChange(event: Event) {
+  const w = props.w;
+  if (w?.commit) w.commit(Number((event.target as HTMLInputElement).value));
+}
 onMounted(() => {
   if (target.value) dispose = attachPart(target.value, props.w.kind, props.view, props.host);
 });
@@ -24,7 +42,7 @@ onBeforeUnmount(() => dispose?.());
     <Button v-if="w.kind === 'button'" size="sm" :variant="w.pressed ? 'primary' : 'ghost'" @click="w.run"
       :aria-label="w.title" :title="w.title" :disabled="w.disabled" :aria-pressed="w.pressed">
       <svg v-if="w.shape || w.color" width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true">
-        <path :d="shapeSvgPath(w.shape || 'dot', 5)" :fill="w.color || 'currentColor'" />
+        <path :d="shapeSvgPath(w.shape || 'dot', 5)" :fill="glyph(w).fill" :stroke="glyph(w).stroke" :stroke-width="glyph(w).width" />
       </svg>
       {{ w.label }}
     </Button>
@@ -52,8 +70,12 @@ onBeforeUnmount(() => dispose?.());
     </div>
     <Search v-else-if="w.kind === 'search'" size="sm" fluid :placeholder="w.label" :aria-label="w.label"
       :model-value="w.value" @update:model-value="w.run" @keydown.enter="w.submit?.()" />
+    <div v-else-if="w.kind === 'slider' && w.commit" @change="onCommitChange">
+      <Slider size="sm" :label="w.label" :value="w.value" :min="w.min"
+        :max="w.max" :step="w.step" :disabled="w.disabled" @update:model-value="w.run" />
+    </div>
     <Slider v-else-if="w.kind === 'slider'" size="sm" :label="w.label" :value="w.value" :min="w.min"
-      :max="w.max" :step="w.step" @change="w.run" />
+      :max="w.max" :step="w.step" :disabled="w.disabled" @update:model-value="w.run" />
     <div v-else-if="w.kind === 'canvas'" ref="target" class="st-studio__host" role="group" tabindex="0"
       :aria-label="view.snapshot.graphLabel" />
     <div v-else-if="w.kind === 'source' || (w.kind === 'citations' && host.renderCitations)"

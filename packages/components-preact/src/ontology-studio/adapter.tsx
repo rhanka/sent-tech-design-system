@@ -19,6 +19,19 @@ type Props = Omit<StudioProps, "dataset" | "state"> & {
   state?: MaybeSignal<StudioProps["state"]>;
 };
 
+// Type glyph paint: hollow/box swatches are outline-only (no fill);
+// a bold border doubles the outline stroke width.
+function glyph(w: any) {
+  const hollow = !!w.isBox || w.variant?.fill === "hollow" || w.variant?.fill === "none";
+  const bold = w.variant?.border === "bold";
+  const paint = w.color || "currentColor";
+  return {
+    fill: hollow ? "none" : paint,
+    stroke: hollow || bold ? paint : "none",
+    width: bold ? 2.8 : 1.4,
+  };
+}
+
 function Host({ view, kind, props }: { view: StudioView; kind: string; props: StudioProps }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => attachPart(ref.current, kind, view, props), [view, kind]);
@@ -33,7 +46,10 @@ export function component(part: string) {
     const state = useValue(input.state);
     const props = { ...input, state, dataset };
     const id = useId();
-    const view = useMemo(() => createStudioView(props, part), [dataset]);
+    // One view per dataset id (like the Svelte {#key dataset.id}): a replaced
+    // dataset object (window → full, next revision) updates the controller in
+    // place below, keeping selection, grouping and the canvas camera.
+    const view = useMemo(() => createStudioView(props, part), [dataset.id]);
     const [, refresh] = useState(0);
     useLayoutEffect(() => {
       const remove = view.subscribe(() => refresh(n => n + 1));
@@ -41,7 +57,7 @@ export function component(part: string) {
     }, [view]);
     useLayoutEffect(() => {
       view.controller.update(props);
-    }, [view, state, input.locale, input.labels, input.onIntent, input.review, input.review?.authorized, input.download, input.onInspectFinding]);
+    }, [view, dataset, state, input.locale, input.labels, input.onIntent, input.review, input.review?.authorized, input.download, input.onInspectFinding]);
     const page = view.snapshot;
     function draw(w: any, i = 0): ComponentChildren {
       if (!w) return null;
@@ -51,7 +67,7 @@ export function component(part: string) {
           return <Button key={key} size="sm" variant={w.pressed ? "primary" : "ghost"} onClick={w.run} disabled={w.disabled}
             title={w.title} aria-label={w.title} aria-pressed={w.pressed}>
             {(w.shape || w.color) && <svg width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true">
-              <path d={shapeSvgPath(w.shape || "dot", 5)} fill={w.color || "currentColor"} />
+              <path d={shapeSvgPath(w.shape || "dot", 5)} fill={glyph(w).fill} stroke={glyph(w).stroke} strokeWidth={glyph(w).width} />
             </svg>}
             {w.label}
           </Button>;
@@ -80,8 +96,15 @@ export function component(part: string) {
             onInput={event => w.run(event.currentTarget.value)} onClear={() => w.run("")}
             onKeyDown={event => { if (event.key === "Enter") w.submit?.(); }} />;
         case "slider":
-          return <Slider key={key} size="sm" label={w.label} value={w.value} min={w.min} max={w.max}
-            step={w.step} onChange={w.run} />;
+          // Native change (drag end) bubbles from the slider input to the
+          // enclosing element: commit once, after live input updates.
+          return w.commit
+            ? <div key={key} onChange={event => w.commit(Number((event.target as HTMLInputElement).value))}>
+                <Slider size="sm" label={w.label} value={w.value} min={w.min} max={w.max}
+                  step={w.step} disabled={w.disabled} onChange={w.run} />
+              </div>
+            : <Slider key={key} size="sm" label={w.label} value={w.value} min={w.min} max={w.max}
+                step={w.step} disabled={w.disabled} onChange={w.run} />;
         case "canvas":
         case "source":
           return <Host key={w.kind === "source" ? page.model.state.source.id : key} view={view} kind={w.kind} props={props} />;

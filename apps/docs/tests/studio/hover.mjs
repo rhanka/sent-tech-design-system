@@ -13,7 +13,10 @@ export async function checkHover(page) {
     const unchanged = () => canvas.evaluate(c => c.toDataURL() === window.beforeHover);
     await page.mouse.move(x + width / 2, y + height / 2);
     assert.equal(await tooltip.isVisible(), true);
-    assert.equal(await tooltip.textContent(), "Alpha");
+    const tooltipText = await tooltip.textContent();
+    assert(tooltipText.includes("Alpha"), tooltipText);
+    assert(tooltipText.includes("Point"), tooltipText);
+    assert(/Degree: 1|Degré: 1/.test(tooltipText), tooltipText);
     await page.clock.runFor(HOVER_INTENT_DWELL_MS - 1);
     assert(await unchanged(), "canvas dimmed before hover dwell");
     await page.clock.runFor(1);

@@ -3,10 +3,25 @@ import { translate } from "../widgets.js";
 import { createContext } from "./context.js";
 import { readTheme } from "./theme.js";
 
+/** Hover tooltip lines: node label/type/degree, or source/relation/target. */
+export function tooltipLines({ node, edge } = {}, tr) {
+  if (node) {
+    const type = node.type ?? node.node_type ?? node.nodeType;
+    return [node.label ?? node.id, type,
+      Number.isFinite(node.degree) ? `${tr("Degree", "Degré")}: ${node.degree}` : undefined]
+      .filter(line => line != null && line !== "");
+  }
+  if (edge) {
+    return [edge.sourceLabel, edge.edge?.relation ?? edge.edge?.label ?? "edge", edge.targetLabel]
+      .filter(line => line != null && line !== "");
+  }
+  return [];
+}
+
 export function mountCanvas(container, view) {
   const { ui, controller } = view;
   const ctx = createContext();
-  const client = createLayoutClient();
+  const client = createLayoutClient({ dispatch: controller.model.dataset.layoutDispatch ?? "auto" });
   const snapshotId = JSON.stringify([controller.model.dataset.id, controller.model.dataset.revision]);
   let version = 0;
   ctx.solveForce = async (nodes, edges, options) => {
@@ -67,6 +82,7 @@ export function mountCanvas(container, view) {
   });
   ctx.onBackendChange = updateBadge;
   const tooltip = make("span", "tooltip");
+  tooltip.setAttribute("role", "status");
   const labels = make("div", "labels");
   tooltip.hidden = true;
   const original = ctx.updateLabels;
@@ -85,7 +101,16 @@ export function mountCanvas(container, view) {
     const hit = ctx.hoveredNode ?? ctx.hoveredEdge;
     tooltip.hidden = !hit;
     if (!hit) return;
-    tooltip.textContent = hit.label ?? hit.edge?.relation ?? hit.id;
+    const lines = tooltipLines(
+      ctx.hoveredNode ? { node: ctx.hoveredNode } : { edge: ctx.hoveredEdge },
+      translate(controller.model),
+    );
+    tooltip.replaceChildren(...lines.flatMap((line, index) => {
+      const el = document.createElement(index === 0 ? "strong" : "span");
+      el.textContent = line;
+      el.style.display = "block";
+      return index === 0 ? [el] : [document.createTextNode("\n"), el];
+    }));
     tooltip.style.left = Math.max(0, Math.min(container.clientWidth - tooltip.offsetWidth, hit.localX + 12)) + "px";
     tooltip.style.top = Math.max(0, hit.localY - tooltip.offsetHeight - 10) + "px";
   }
@@ -121,6 +146,32 @@ export function mountCanvas(container, view) {
   mode();
   const media = window.matchMedia?.("(prefers-color-scheme: dark)");
   media?.addEventListener("change", mode);
+  // Gear settings popover: Escape or an outside pointerdown closes it. The
+  // popover lives in the controls block beside this canvas host; a pointer
+  // down on the gear itself is inside that host and toggles via click.
+  function closeSettings() {
+    if (!ui.settings) return;
+    ui.settings = false;
+    ui.refresh();
+  }
+  function settingsHost() {
+    const root = container.closest(".st-studio") ?? container.ownerDocument ?? document;
+    const popover = root.querySelector(".st-studio__popover");
+    return popover?.closest(".st-studio__controls") ?? popover;
+  }
+  function onSettingsPointerDown(event) {
+    if (!ui.settings) return;
+    const host = settingsHost();
+    if (host && !host.contains(event.target)) closeSettings();
+  }
+  function onSettingsKeydown(event) {
+    if (ui.settings && event.key === "Escape") {
+      event.preventDefault();
+      closeSettings();
+    }
+  }
+  window.addEventListener("pointerdown", onSettingsPointerDown);
+  window.addEventListener("keydown", onSettingsKeydown);
   const observer = new MutationObserver(mode);
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-st-theme", "data-color-mode"] });
   const metrics = ctx.overlayCanvas.getContext("2d");
@@ -162,6 +213,8 @@ export function mountCanvas(container, view) {
     client.terminate();
     observer.disconnect();
     media?.removeEventListener("change", mode);
+    window.removeEventListener("pointerdown", onSettingsPointerDown);
+    window.removeEventListener("keydown", onSettingsKeydown);
     container.replaceChildren();
     ui.canvas = null;
   };

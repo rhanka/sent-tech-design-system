@@ -17,6 +17,76 @@
   const propertiesLabel = (w: any) =>
     w.title ?? w.label ?? props.labels?.["Properties"] ??
     (props.locale === "fr" ? "Propriétés" : "Properties");
+  // Type glyph paint: hollow/box swatches are outline-only (no fill);
+  // a bold border doubles the outline stroke width.
+  const glyph = (w: any) => {
+    const hollow = !!w.isBox || w.variant?.fill === "hollow" || w.variant?.fill === "none";
+    const bold = w.variant?.border === "bold";
+    const paint = w.color || "currentColor";
+    return {
+      fill: hollow ? "none" : paint,
+      stroke: hollow || bold ? paint : "none",
+      width: bold ? 2.8 : 1.4,
+    };
+  };
+  // Entity-state menu reveal on the containing branch: hover/focus opens,
+  // leaving the branch (or blurring out of it) dismisses after 180 ms,
+  // Escape and outside pointerdown dismiss at once. Timers die on destroy.
+  function revealBranch(node: HTMLElement, w: any) {
+    let current = w;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let hovering = false;
+    let focused = false;
+    const cancel = () => {
+      if (timer) {
+        clearTimeout(timer);
+        timer = undefined;
+      }
+    };
+    const schedule = () => {
+      cancel();
+      timer = setTimeout(() => {
+        timer = undefined;
+        if (!hovering && !focused) current?.dismiss?.();
+      }, 180);
+    };
+    const onEnter = () => { cancel(); hovering = true; current?.reveal?.(); };
+    const onLeave = () => { hovering = false; schedule(); };
+    const onFocusIn = () => { cancel(); focused = true; current?.reveal?.(); };
+    const onFocusOut = (event: FocusEvent) => {
+      if (event.relatedTarget && node.contains(event.relatedTarget as Node)) return;
+      focused = false;
+      schedule();
+    };
+    const onKeydown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !current?.dismiss) return;
+      cancel();
+      current.dismiss();
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (!current?.dismiss || node.contains(event.target as Node)) return;
+      cancel();
+      current.dismiss();
+    };
+    node.addEventListener("pointerenter", onEnter);
+    node.addEventListener("pointerleave", onLeave);
+    node.addEventListener("focusin", onFocusIn);
+    node.addEventListener("focusout", onFocusOut);
+    window.addEventListener("keydown", onKeydown);
+    window.addEventListener("pointerdown", onPointerDown);
+    return {
+      update(next: any) { current = next; },
+      destroy() {
+        cancel();
+        node.removeEventListener("pointerenter", onEnter);
+        node.removeEventListener("pointerleave", onLeave);
+        node.removeEventListener("focusin", onFocusIn);
+        node.removeEventListener("focusout", onFocusOut);
+        window.removeEventListener("keydown", onKeydown);
+        window.removeEventListener("pointerdown", onPointerDown);
+      },
+    };
+  }
   // Scroll the passage opened in the source viewer into view, once per
   // citeKey (owner-scoped id); later renders of the same passage do not
   // scroll again.
@@ -42,8 +112,9 @@
       <Button size="sm" variant={w.pressed ? "primary" : "ghost"} onclick={w.run}
         title={w.title} disabled={w.disabled} aria-label={w.title} aria-pressed={w.pressed}>
         {#if w.shape || w.color}
+          {@const g = glyph(w)}
           <svg width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true">
-            <path d={shapeSvgPath(w.shape || "dot", 5)} fill={w.color || "currentColor"}/>
+            <path d={shapeSvgPath(w.shape || "dot", 5)} fill={g.fill} stroke={g.stroke} stroke-width={g.width}/>
           </svg>
         {/if}
         {w.label}
@@ -77,7 +148,17 @@
         bind:value={() => w.value, (value) => w.run(value)}
         onkeydown={(event) => { if (event.key === "Enter") w.submit?.(); }} />
     {:else if w.kind === "slider"}
-      <Slider size="sm" label={w.label} value={w.value} min={w.min} max={w.max} step={w.step} onchange={w.run} />
+      {#if w.commit}
+        <!-- Native change (drag end) bubbles from the slider input to this
+             enclosing element: commit once, after live input updates. -->
+        <div onchange={(event) => w.commit(Number((event.target as HTMLInputElement).value))}>
+          <Slider size="sm" label={w.label} value={w.value} min={w.min} max={w.max} step={w.step}
+            disabled={w.disabled} onchange={w.run} />
+        </div>
+      {:else}
+        <Slider size="sm" label={w.label} value={w.value} min={w.min} max={w.max} step={w.step}
+          disabled={w.disabled} onchange={w.run} />
+      {/if}
     {:else if w.kind === "canvas"}
       <div class="st-studio__host" role="group" tabindex="0" aria-label={view.snapshot.graphLabel}
         use:attach={"canvas"}></div>
@@ -107,6 +188,7 @@
         data-cite-key={w.citeKey} data-cite-current={w.current ? "true" : undefined}
         aria-current={w.current ? "true" : undefined}
         use:scrollCurrent={w}
+        use:revealBranch={w}
         style:padding-inline-start={w.indent ? w.indent + "rem" : undefined}>
         {w.label ?? ""}{#each w.children ?? [] as child}{@render draw(child)}{/each}
       </div>
