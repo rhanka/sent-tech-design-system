@@ -32481,17 +32481,20 @@ function Kj(e, t, n, r) {
 	if (e.profileRefs.length === 1 && e.profileRefs[0] === "state@1") return NO("state").layoutLifecycle(e, t, n);
 	let a;
 	if (t.hints?.composition !== void 0) {
-		let i = r?.plan, o = r?.graph;
-		if (i === void 0) {
+		let i = t.reuse && JSON.stringify([t.targetWidth, t.metrics]), o = t.reuse?.plan, s = r?.plan ?? (o?.key === i ? o?.plan : void 0), c = r?.graph;
+		if (s === void 0) {
 			let r = Wj(e, t, n);
 			if (r.status === "refused") return r.result;
-			i = r.plan, o = r.graph;
+			s = r.plan, c = r.graph, t.reuse && i !== void 0 && (t.reuse.plan = {
+				key: i,
+				plan: s
+			});
 		}
 		a = {
 			mode: "state",
-			plan: i,
+			plan: s,
 			...r?.memo === void 0 ? {} : { memo: r.memo },
-			...o === void 0 ? {} : { shared: { graph: o } }
+			...c === void 0 ? {} : { shared: { graph: c } }
 		};
 	}
 	let o = qj(e, t, n, /* @__PURE__ */ new Set(), a);

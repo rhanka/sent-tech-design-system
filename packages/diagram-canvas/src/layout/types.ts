@@ -478,6 +478,8 @@ export interface LayoutReuse {
   graph?: import("./graph.js").LayoutGraph;
   /** The box shared by every card of the drawing. Only `equalCards: "drawing"` chooses it for all fold states. */
   cardFit?: CardFit;
+  /** The composition plan, which no fold changes, with the width and the spacing it was made for. */
+  plan?: { readonly key: string; readonly plan: import("./plan.js").NominalCompositionPlan };
   /** The built-in text measurer, with the texts it already wrapped. */
   measure?: import("../presentation/diagramCardModel.js").CardLineMeasure;
 }

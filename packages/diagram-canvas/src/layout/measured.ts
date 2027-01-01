@@ -830,13 +830,16 @@ export function layoutMeasured(
   }
   let stateCtx: PlanExecutionContext | undefined;
   if (options.hints?.composition !== undefined) {
-    let nominalPlan = execution?.plan;
+    const planKey = options.reuse && JSON.stringify([options.targetWidth, options.metrics]);
+    const known = options.reuse?.plan;
+    let nominalPlan = execution?.plan ?? (known?.key === planKey ? known?.plan : undefined);
     let prevalidatedGraph = execution?.graph;
     if (nominalPlan === undefined) {
       const built = computeNominalCompositionPlan(document, options, sourceView);
       if (built.status === "refused") return built.result;
       nominalPlan = built.plan;
       prevalidatedGraph = built.graph;
+      if (options.reuse && planKey !== undefined) options.reuse.plan = { key: planKey, plan: nominalPlan };
     }
     stateCtx = {
       mode: "state",

@@ -24,27 +24,35 @@ before(async () => {
 })
 after(async () => browser?.close())
 
-/** Clicks one control and waits for the frame that shows the new fold state. */
+/** Clicks one control. The time runs until the frame after which nothing in the drawing changes or moves any more. */
 async function fold(figure, zone) {
   const control = figure.querySelector(zone ? `[data-scene-occurrence="occurrence:e.${zone}"] [data-toggle]` : '[data-drawing-action=fold]')
   const before = figure.dataset.collapsed
+  const painted = () => new Promise(done => requestAnimationFrame(() => {
+    const frame = new MessageChannel()
+    frame.port1.onmessage = () => done(performance.now())
+    frame.port2.postMessage(null)
+  }))
+  let still
+  const observer = new MutationObserver(() => { still = painted() })
+  observer.observe(figure, { subtree: true, childList: true, attributes: true })
   const start = performance.now()
   control.dispatchEvent(new MouseEvent('click', { bubbles: true }))
   while (figure.dataset.collapsed === before) {
     if (performance.now() - start > 5000) throw new Error('No new fold state after a click on ' + (zone ?? 'the fold command'))
     await new Promise(done => setTimeout(done))
   }
-  await new Promise(done => requestAnimationFrame(() => {
-    const painted = new MessageChannel()
-    painted.port1.onmessage = done
-    painted.port2.postMessage(null)
-  }))
-  return performance.now() - start
+  await Promise.all(figure.getAnimations({ subtree: true }).map(animation => animation.finished))
+  const moved = await painted()
+  await new Promise(done => setTimeout(done, 500))
+  observer.disconnect()
+  return Math.max(moved, await still) - start
 }
 
 // The first click lands on a page that has laid nothing out. The next ones leave the states stored in the page.
 const clicks = {
   'garden-map': ['greenhouse', 'nursery', 'cellar', 'shed', undefined, undefined],
+  'garden-places': ['greenhouse', 'nursery', 'cellar', 'shed', undefined, undefined],
   'garden-sheet': ['control', 'record', 'sensing', 'control', undefined, undefined],
 }
 
@@ -62,7 +70,6 @@ for (const { name, width, rate, limit } of screens) for (const [id, zones] of Ob
         await session.send('Emulation.setCPUThrottlingRate', { rate })
         for (const [index, zone] of zones.entries()) {
           times[index].push(await figure.evaluate(fold, zone))
-          await page.waitForTimeout(500)
         }
       } finally {
         await page.close()

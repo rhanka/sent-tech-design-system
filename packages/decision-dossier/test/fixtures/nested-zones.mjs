@@ -3,7 +3,7 @@ import example from "../../example/greenhouse.json" with { type: "json" };
 import nativeDiagram from "./native-diagram.json" with { type: "json" };
 
 /** A drawing of folded zones. `zones` maps each zone to the cards or zones it holds. */
-function zonedDrawing(id, profile, zones, links, subtitles = {}) {
+function zonedDrawing(id, profile, zones, links, { subtitles = {}, grids } = {}) {
   const visual = { ...structuredClone(nativeDiagram), id };
   const { scene } = visual;
   const archimate = profile === "archimate@2";
@@ -40,6 +40,7 @@ function zonedDrawing(id, profile, zones, links, subtitles = {}) {
     })),
     ...(archimate && { relations: Object.fromEntries(links.map(([, , label], index) => ["occurrence:r.link-" + index, { label }])) }),
   })];
+  if (grids) scene.extensions.push(extension("sentropic:ds-layout-hints", { vocabulary: "ds-layout-hints@2", mode: "stage-columns", grids }));
   if (archimate) {
     const row = (items, index) => ({ id: "r" + index, items: items.map(ref) });
     const roots = Object.keys(zones).filter(name => !held.has(name));
@@ -55,24 +56,35 @@ function zonedDrawing(id, profile, zones, links, subtitles = {}) {
   return visual;
 }
 
-/** A map of nested places and an ArchiMate sheet of five zones, every zone folded. */
+const places = [{
+  shed: ["spade", "fork", "rake", "hoe"], greenhouse: ["tomatoes", "nursery", "peppers"], nursery: ["trays", "lamps", "labels"],
+  yard: ["cart", "crates", "scales"], cellar: ["apples", "roots", "jars", "cider"], orchard: ["pears", "plums", "ladder"],
+}, [
+  ["shed", "greenhouse", "Tools each morning"], ["greenhouse", "yard", "Harvest of the day"], ["yard", "cellar", "Full crates"],
+  ["orchard", "yard", "Picked fruit"], ["cellar", "shed", "Empty jars"], ["trays", "peppers", "Seedlings"],
+  ["lamps", "tomatoes", "Light"], ["crates", "apples", "Sorted apples"], ["ladder", "rake", "Returned at night"],
+]];
+
+/** Two places above and three below, on a ruler of ten steps. */
+const step = (from, to) => ({ column: "s" + from, ...(to && { to_column: "s" + to, justify: "end" }) });
+const ruler = { root: {
+  stage_columns: Array.from({ length: 10 }, (_, index) => "s" + (index + 1)),
+  transverse_bands: [{ id: "top", items: ["entity:shed", "entity:greenhouse"] }, { id: "low", items: ["entity:cellar", "entity:yard", "entity:orchard"] }],
+  cells: { "entity:shed": step(1), "entity:greenhouse": step(2, 5), "entity:cellar": step(1), "entity:yard": step(2, 5), "entity:orchard": step(6, 10) },
+} };
+
+/** A map of nested places, the same map with its places set by the author, and an ArchiMate sheet of five zones, every zone folded. */
 export function nestedZones() {
   const input = structuredClone(example);
   input.root.document.context.visuals = [
-    zonedDrawing("garden-map", "generic@2", {
-      shed: ["spade", "fork", "rake", "hoe"], greenhouse: ["tomatoes", "nursery", "peppers"], nursery: ["trays", "lamps", "labels"],
-      yard: ["cart", "crates", "scales"], cellar: ["apples", "roots", "jars", "cider"], orchard: ["pears", "plums", "ladder"],
-    }, [
-      ["shed", "greenhouse", "Tools each morning"], ["greenhouse", "yard", "Harvest of the day"], ["yard", "cellar", "Full crates"],
-      ["orchard", "yard", "Picked fruit"], ["cellar", "shed", "Empty jars"], ["trays", "peppers", "Seedlings"],
-      ["lamps", "tomatoes", "Light"], ["crates", "apples", "Sorted apples"], ["ladder", "rake", "Returned at night"],
-    ]),
+    zonedDrawing("garden-map", "generic@2", ...places),
+    zonedDrawing("garden-places", "generic@2", ...places, { grids: ruler }),
     zonedDrawing("garden-sheet", "archimate@2", {
       sensing: ["gauge", "probe"], control: ["clock", "valve"], record: ["journal", "archive"], display: ["screen", "alarm"], care: ["planner", "stock"],
     }, [
       ["gauge", "clock", "informs"], ["clock", "valve", "opens"], ["valve", "journal", "writes to"], ["journal", "archive", "moves to"],
       ["journal", "screen", "feeds"], ["probe", "alarm", "triggers"], ["planner", "stock", "counts"],
-    ], { sensing: "Read every minute", control: "Changed by the gardener", record: "Kept for ten years", display: "Seen from the gate", care: "Reviewed each week" }),
+    ], { subtitles: { sensing: "Read every minute", control: "Changed by the gardener", record: "Kept for ten years", display: "Seen from the gate", care: "Reviewed each week" } }),
   ];
   return input;
 }
