@@ -32,7 +32,7 @@ import {
 import { PHONE_MAX_WIDTH } from '../layout/types.js';
 import { cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, sceneCardMeasure, type CardLineMeasure, type CardLayout, type ZoneLayout } from './diagramCardModel.js';
 import { renderCardSvg, toggleStyle } from './renderCardSvg.js';
-import { leaderKey, sceneElement, sceneLinks, sceneMarkers, sceneMaxDisplayScale, sceneNotation, type ElementContext, type LinkPlan, type PlanAttributes } from './notation.js';
+import { foldedTypeMatches, leaderKey, sceneElement, sceneLinks, sceneMarkers, sceneMaxDisplayScale, sceneNotation, type ElementContext, type LinkPlan, type PlanAttributes } from './notation.js';
 import { withArchimateMetrics } from '../layout/archimateGeometry.js';
 import { renderZoneSvg } from './renderZoneSvg.js';
 import { getDiagramGlyph } from './registry.js';
@@ -209,12 +209,13 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
     }).join('');
     return styleRows+markRows;
   };
-  const elements:ElementContext={
+  const elementContext:ElementContext={
     document:input.document,measureFor,measure:measureFor(false),phoneInset:result.fit.archimatePhone===true,
     strings:scene.locale === 'fr' ? resolveSceneLabels('fr') : {expand:()=>'Expand',collapse:()=>'Collapse'},foldableCards:input.foldableCards,fixed:supportsAuthoredGeometry&&input.authoredGeometry!==undefined,
     completeText:result.fit.narrowCards===true&&!architecture&&input.compactPortrait!==true,
     containerPadding:input.metrics?.containerPadding,r7Connectors:scene.r7Connectors,resolveGlyph:input.resolveGlyph??getDiagramGlyph,
   };
+  const elements=input.matchFoldedType===true?{...elementContext,compactZones:foldedTypeMatches(scene.nodes,elementContext)}:elementContext;
   const drawNode=(node:SceneNodeModel)=>{
     const authoredLegendAttr=scene.r7Connectors&&node.presentation?.form==='legend'
       ? ' data-authored-legend=""'+(scene.locale === undefined && input.legendTitle === undefined ? '' : legendLang)

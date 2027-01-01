@@ -401,6 +401,8 @@ export interface DiagramCardProps extends LegacyFooterCaption {
   readonly complete?: "description" | "subtitle";
   /** Try compact type before growing a folded box or a component with an origin. */
   readonly preferAtomic?: boolean;
+  /** Folded zones only: use the compact type sizes in the box the normal sizes need, to match the other folded zones. */
+  readonly compactType?: boolean;
   /** Width already reserved by scene placement for a complete folded card. */
   readonly foldedWidth?: number;
   /**
@@ -1323,7 +1325,7 @@ function layoutCardAt(
   // or compact-to-full fallback. The icon, margins and toggle stay fixed.
   // Unconstrained compact zones keep their approved fallback to full size.
   const fixedFootprint = anatomy !== "v2" || props.preferAtomic || props.foldedWidth !== undefined;
-  if (fixedFootprint && complete && props.footer && !props.legacyFooterCaption && g.height > base.height) {
+  if (complete && (props.compactType || (fixedFootprint && props.footer && !props.legacyFooterCaption && g.height > base.height))) {
     const normal = base;
     base = {
       ...base,
@@ -1332,10 +1334,10 @@ function layoutCardAt(
     };
     const original = measure;
     measure = (text, role, width, lines) => original(text, role, width * normal[role].size / base[role].size, lines);
-    const compact = sized();
+    const compact = props.compactType ? { ...base, width: g.width, height: g.height } : sized();
     // Shrink only when it saves the atomic footprint. Long copy keeps its
     // natural measure and grows the card instead (A11).
-    if (compact.height <= base.height) g = compact;
+    if (props.compactType || compact.height <= base.height) g = compact;
     else { base = normal; measure = original; }
   }
   const contentTop = g.borderWidth + g.padding;
@@ -1854,6 +1856,8 @@ export interface DiagramZoneProps extends LegacyFooterCaption {
   readonly width?: number;
   readonly height?: number;
   readonly foldedWidth?: number;
+  /** Compact type sizes for the folded card (see `DiagramCardProps.compactType`). */
+  readonly compactType?: boolean;
   /**
    * Opt-in title priority (owner decision 20/12 « Garder l'avant »), carried
    * from the presentation pin so a folded zone card keeps the Focus dossier
@@ -1904,6 +1908,7 @@ export function zoneCollapsedCardProps(props: DiagramZoneProps): DiagramCardProp
     // card — kicker, full title (wrapped, never shortened) and description.
     complete: props.description === undefined ? "subtitle" : "description",
     ...(props.foldedWidth === undefined ? {} : { foldedWidth: props.foldedWidth }),
+    ...(props.compactType === true ? { compactType: true } : {}),
     ...(supportsAuthoredGeometry && props.autoSize === false && props.foldedWidth !== undefined && props.height !== undefined
       ? { fixedSize: { width: props.foldedWidth, height: props.height } } : {}),
     bodyMode: "subtitle",

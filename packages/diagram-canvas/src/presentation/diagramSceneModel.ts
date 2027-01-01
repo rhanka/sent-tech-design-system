@@ -545,6 +545,8 @@ export interface SceneLayoutInput extends ScenePresentationLabels {
   /** Opt-in: seat every regular edge label ON its route polyline with no leader; default off. */
   readonly onRouteLabels?: boolean;
   readonly previousOrientation?: SceneOrientations;
+  /** Opt-in: folded zones of one anatomy paint the same type sizes, in unchanged boxes; default off. */
+  readonly matchFoldedType?: boolean;
 }
 
 /** The flow profiles share a connector painter and portrait glyph. */

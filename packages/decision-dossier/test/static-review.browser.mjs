@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
 import { build } from '../index.mjs'
 import { example, imageBaseDir } from './static-fixtures.mjs'
+import { foldedFamily } from './fixtures/folded-family.mjs'
 import { portraitCases } from './fixtures/portrait.mjs'
 
 const executablePath = process.env.PAGES_TEST_CHROMIUM
@@ -557,3 +558,34 @@ for (const colorScheme of ['light', 'dark']) {
     })
   })
 }
+
+test('the explore drawing paints folded zones with the lines and type sizes of the static drawing', async () => {
+  // A wide page font wraps titles that the static renderer keeps on one line.
+  const titles = ['Shed', 'Greenhouse workshop', 'Barn', 'Potting shed area']
+  for (const [name, family] of [['mixed', titles], ['plain', ['Shed', 'Barn', 'Potting shed area']]]) {
+    const path = await writePage(foldedFamily(family, { id: 'folded-' + name, profileRefs: ['generic@2', 'process@1'] }), 'folded-' + name)
+    await withPage({ viewport: { width: 1280, height: 900 } }, async page => {
+      await page.goto(path)
+      await page.locator('#dossier[data-dossier-ready]').waitFor()
+      const figure = page.locator('[data-dossier-drawing="folded-' + name + '"][data-variant="wide"]')
+      const read = () => figure.evaluate(node => Object.fromEntries([...node.querySelectorAll('[data-scene-kind="zone"]')].map(zone => [
+        zone.dataset.sceneOccurrence,
+        // The live card wraps its body and footer lines in a container with a size of its own.
+        [['kicker'], ['title'], ['line', 'body'], ['footerLine', 'footer']].map(([line, text = line]) => {
+          const lines = zone.querySelectorAll('.st-diagramCard-' + line)
+          return [...lines.length ? lines : zone.querySelectorAll('.st-diagramCard-' + text)]
+            .map(node => [node.textContent, parseFloat(getComputedStyle(node).fontSize)])
+        }),
+      ])))
+      const fixed = await read()
+      assert.equal(Object.keys(fixed).length, family.length)
+      const sizes = Object.values(fixed).map(slots => slots.map(lines => lines[0][1]).join())
+      assert.equal(new Set(sizes).size, 1)
+      await figure.locator('[data-drawing-action="explore"]').click()
+      await figure.locator('.st-decisionDossierDiagram .st-diagramCard').first().waitFor()
+      // The live drawing measures the page font after its first paint.
+      await page.evaluate(() => document.fonts.ready.then(() => new Promise(resolve => setTimeout(resolve, 500))))
+      assert.deepEqual(await read(), fixed, name)
+    })
+  }
+})

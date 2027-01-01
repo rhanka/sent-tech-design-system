@@ -28,6 +28,8 @@ export interface DossierSceneInput extends Pick<SceneLayoutInput, "registry" | "
   /** Zones the reader can fold, for the fold-all command. Empty with an authored view. */
   readonly containers: readonly SceneOccurrenceRef[];
   readonly collapsed: readonly SceneOccurrenceRef[];
+  /** Set when the dossier opens this drawing with folded zones. ArchiMate keeps its own paint. */
+  readonly matchFoldedType?: true;
 }
 
 type EntityPresentation = ScenePresentation["entities"][string];
@@ -108,6 +110,7 @@ export function dossierSceneInput(visual: DossierDiagramVisual): DossierSceneInp
     containers: visual.view !== undefined ? [] : Object.entries(presentation.entities)
       .filter(([, entity]) => entity.form === "container").map(([occurrence]) => occurrence as SceneOccurrenceRef),
     collapsed: (visual.collapsed ?? []) as readonly SceneOccurrenceRef[],
+    ...(visual.collapsed?.length && !scene.profileRefs.includes("archimate@2") ? { matchFoldedType: true as const } : {}),
     legend: extension?.legend ?? "none",
     ...(visual.view === undefined ? {} : { view: visual.view as unknown as SceneView }),
     ...(hints === undefined ? {} : { hints }),

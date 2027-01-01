@@ -33,7 +33,9 @@ import {
   type ConnectorMarkerSpec,
 } from "./connectorStyle.js";
 import {
+  anatomyCardGeometry,
   archimateFoldSide,
+  layoutZone,
   projectCardProps,
   projectZoneProps,
   type CardLineMeasure,
@@ -200,6 +202,8 @@ export interface ElementContext extends NotationContext {
   readonly containerPadding?: number | undefined;
   readonly r7Connectors?: boolean | undefined;
   readonly resolveGlyph?: ((name: string) => DiagramGlyphPaths | undefined) | undefined;
+  /** Folded zones that take the compact type sizes of their family (see `foldedTypeMatches`). */
+  readonly compactZones?: ReadonlySet<string> | undefined;
 }
 
 interface ElementPaint {
@@ -244,6 +248,7 @@ export function sceneElement(
     if (projected.kind === "label" && drawing === undefined) return { role: "label" };
     return { role: "container", props: {
       ...(projected.kind === "zone" ? projected.props : { entityId: node.entity, title: node.text, ...frame }),
+      ...(collapsed && context.compactZones?.has(node.occurrence) ? { compactType: true } : {}),
       ...paint, autoSize: !fixed, height, measure: collapsed ? context.measureFor(true) : context.measure,
     } };
   }
@@ -259,6 +264,31 @@ export function sceneElement(
     height: node.rect.height,
     measure: context.measureFor(false),
   } };
+}
+
+/**
+ * The folded zones that must take the compact type sizes. A folded zone whose title wraps switches
+ * to them on its own; the others of the same anatomy follow, each in its unchanged box. Leaf cards,
+ * open zones and the elements a notation draws itself are never listed.
+ */
+export function foldedTypeMatches(nodes: readonly SceneNodeModel[], context: ElementContext): ReadonlySet<string> {
+  const folded = nodes.flatMap((node) => {
+    if (node.kind !== "zone" || !node.collapsed) return [];
+    const element = sceneElement(node, () => node.rect, context);
+    if (element.role !== "container" || element.props.drawing !== undefined) return [];
+    const { props } = element;
+    const { card } = layoutZone(props, props.measure);
+    if (card === undefined) return [];
+    const family = card.anatomyFallback ?? props.anatomy ?? "v1";
+    const compact = card.footerLines[0] !== undefined && card.footerLines[0].size < anatomyCardGeometry(family).footer.size;
+    return [{ node, props, card, family, compact }];
+  });
+  const families = new Set(folded.flatMap(({ compact, family }) => compact ? [family] : []));
+  return new Set(folded.flatMap(({ node, props, card, family, compact }) => {
+    if (compact || !families.has(family)) return [];
+    const { box } = layoutZone({ ...props, compactType: true }, props.measure);
+    return box.width === card.box.width && box.height === card.box.height ? [node.occurrence] : [];
+  }));
 }
 
 /** What the shared link component paints: a shaft, its own head, or a drawing of the notation. */
