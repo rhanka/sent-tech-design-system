@@ -48,7 +48,9 @@ export class StageWaiting {
     const remaining = hold ? Math.max(0, this.requestedAt + delay - now) : 0;
     const display = this.display;
     const reveal = !reduced && previous?.kind === "image" && display?.kind === "model" &&
-      previous.id === display.id && previous.position === display.position;
+      previous.id === display.id &&
+      (previous.position === display.position ||
+        (items.length > 0 && (display.position - previous.position) % items.length === 0));
     return { display, reveal, remaining, progress: hold };
   }
 }

@@ -332,7 +332,7 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
     const destination = pending !== undefined && pending >= 0 ? pending : current;
 
     if (changed) {
-      if (!items.length) turn = 0;
+      if (items.length < 2) turn = 0;
       const retainedAnchor = retain(anchor);
       const cycle = options.loop && previousItems.length
         ? Math.round((motion.position - anchor) / previousItems.length) : 0;
@@ -340,10 +340,31 @@ export function createCarousel(track: HTMLElement, options: CarouselOptions = {}
         motion.translate(retainedAnchor - anchor + cycle * (items.length - previousItems.length));
         anchor = retainedAnchor;
       } else {
-        anchor = current;
-        // The outgoing object has no pose to retain once it leaves the list.
-        retarget(logical(Math.max(0, destination)), false);
-        motion.jump();
+        // The anchor may be a stale, already off-screen item: retaining the
+        // surviving object nearest the preview keeps every visible pose.
+        let fallback: { at: number; retained: number; lap: number; distance: number; targetDistance: number } | undefined;
+        for (let at = 0; at < previousItems.length; at++) {
+          const retainedAt = retain(at);
+          if (retainedAt < 0) continue;
+          const lap = options.loop ? Math.round((motion.position - at) / previousItems.length) : 0;
+          const unwrapped = at + lap * previousItems.length;
+          const distance = Math.abs(unwrapped - motion.position);
+          const targetDistance = Math.abs(unwrapped - motion.target);
+          if (!fallback || distance < fallback.distance ||
+              (distance === fallback.distance && targetDistance < fallback.targetDistance)) {
+            fallback = { at, retained: retainedAt, lap, distance, targetDistance };
+          }
+        }
+        if (fallback && fallback.distance < 1) {
+          motion.translate(fallback.retained - fallback.at +
+            fallback.lap * (items.length - previousItems.length));
+          anchor = current;
+        } else {
+          anchor = current;
+          // No surviving object is visible, so no pose remains to retain.
+          retarget(logical(Math.max(0, destination)), false);
+          motion.jump();
+        }
       }
     }
 

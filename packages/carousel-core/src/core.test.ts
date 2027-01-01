@@ -527,6 +527,47 @@ it.each([
   expect(after.velocity).toBe(before.velocity);
 });
 
+it.each([false, true])('keeps surviving visible objects in place when the stale anchor leaves mid-transition (loop: %s)', loop => {
+  const preview = vi.fn<(preview: CarouselPreview) => void>();
+  const { carousel, children, paint } = setup({ loop, onPreview: preview });
+  const latest = () => preview.mock.lastCall![0];
+  paint(0);
+  carousel.go(2);
+  paint(320);
+  const before = { ...latest() };
+  expect(before.position).toBeCloseTo(1.4815, 3);
+  expect(before.velocity).toBeGreaterThan(0);
+  const offsets = new Map(children.map((item, slot) => [item.item, slot - before.position]));
+  children.splice(0, 1);
+  carousel.refresh();
+  paint(320);
+  const after = latest();
+  expect(after.position).toBeCloseTo(before.position - 1, 12);
+  expect(after.velocity).toBe(before.velocity);
+  expect(children[0].item).toBe(1);
+  expect(0 - after.position).toBeCloseTo(offsets.get(1)!, 12);
+  expect(1 - after.position).toBeCloseTo(offsets.get(2)!, 12);
+});
+
+it('settles a looping two-item list shrunk to one item mid-wrap at position 0', () => {
+  const preview = vi.fn<(preview: CarouselPreview) => void>();
+  const { carousel, children, paint } = setup({ loop: true, index: 1, onPreview: preview }, { count: 2 });
+  const latest = () => preview.mock.lastCall![0];
+  paint(0);
+  carousel.next();
+  paint(96);
+  const before = { ...latest() };
+  expect(before.position).toBeGreaterThan(1);
+  expect(before.velocity).toBeGreaterThan(0);
+  children.splice(0, 1);
+  carousel.refresh();
+  paint(96);
+  expect(latest().position).toBeCloseTo(before.position - 1, 12);
+  expect(latest().velocity).toBe(before.velocity);
+  paint(96 + 400);
+  expect(latest()).toEqual({ position: 0, velocity: 0, moving: false, settledIndex: 0 });
+});
+
 it.each([false, true])('bounds outgoing displacement and acceleration in random frame sequences (loop: %s)', loop => {
   for (let seed = 1; seed <= 48; seed++) {
     let randomState = seed;
@@ -549,6 +590,12 @@ it.each([false, true])('bounds outgoing displacement and acceleration in random 
       const oldSlot = children.findIndex(item => item.item === outgoing);
       const lap = loop ? Math.round((before.position - oldSlot) / oldCount) : 0;
       const offset = oldSlot + lap * oldCount - before.position;
+      const visibleBefore = children.map((item, at) => {
+        const entryLap = loop && oldCount ? Math.round((before.position - at) / oldCount) : 0;
+        const unwrapped = at + entryLap * oldCount;
+        return { id: item.item, oldSlot: at, lap: entryLap, offset: unwrapped - before.position };
+      }).filter(entry => Math.abs(entry.offset) < 1);
+      let edit: { slot: number; kind: 'insert' | 'remove' } | undefined;
       const operation = random(13);
       switch (operation) {
         case 0: carousel.next(); dragging = false; break;
@@ -563,14 +610,18 @@ it.each([false, true])('bounds outgoing displacement and acceleration in random 
         case 4:
           if (children.length < 8) {
             const item = seed * 1000 + frame;
-            children.splice(random(children.length + 1), 0, { ...children[0], item, getAttribute: () => String(item) });
+            const at = random(children.length + 1);
+            children.splice(at, 0, { ...children[0], item, getAttribute: () => String(item) });
+            edit = { slot: at, kind: 'insert' };
             carousel.refresh();
             dragging = false;
           }
           break;
         case 5:
           if (children.length > 2) {
-            children.splice(random(children.length), 1);
+            const at = random(children.length);
+            children.splice(at, 1);
+            edit = { slot: at, kind: 'remove' };
             carousel.refresh();
             dragging = false;
           }
@@ -617,6 +668,29 @@ it.each([false, true])('bounds outgoing displacement and acceleration in random 
         expect(Math.abs(displacement + before.velocity * elapsed), context)
           .toBeLessThanOrEqual(acceleration * elapsed ** 2 / 2 + 1e-9);
         expect(Math.abs(displacement), context).toBeLessThanOrEqual(0.012 * elapsed + 1e-9);
+      }
+      // Every other visible survivor must be just as continuous. An edit that
+      // separates an object from the outgoing anchor legitimately remaps its
+      // slot by one (a single position cannot preserve both sides), and a
+      // different lap remaps by a whole cycle, so those objects are skipped
+      // only while the anchor itself survives to be checked above.
+      for (const entry of visibleBefore) {
+        if (entry.id === outgoing) continue;
+        const entrySlot = children.findIndex(item => item.item === entry.id);
+        if (entrySlot < 0) continue;
+        if (slot >= 0) {
+          if (entry.lap !== lap) continue;
+          if (edit) {
+            const side = (at: number) => edit!.kind === 'insert' ? at >= edit!.slot : at > edit!.slot;
+            if (side(entry.oldSlot) !== side(oldSlot)) continue;
+          }
+        }
+        const entryOffset = entrySlot + entry.lap * children.length - sample.position;
+        const entryDisplacement = entryOffset - entry.offset;
+        const entryContext = `seed ${seed}, frame ${frame}, operation ${operation}, item ${entry.id}`;
+        expect(Math.abs(entryDisplacement + before.velocity * elapsed), entryContext)
+          .toBeLessThanOrEqual(0.00035 * elapsed ** 2 / 2 + 1e-9);
+        expect(Math.abs(entryDisplacement), entryContext).toBeLessThanOrEqual(0.012 * elapsed + 1e-9);
       }
       if (slot < 0 || !sample.moving) outgoing = children[sample.settledIndex].item;
     }

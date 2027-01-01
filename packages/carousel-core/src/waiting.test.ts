@@ -41,6 +41,14 @@ describe("stage readiness", () => {
     expect(update()).toMatchObject({ display: before, reveal: false, progress: false });
   });
 
+  it("reveals after a full loop back to the same item at a new turn", () => {
+    const { items, update } = setup();
+    update(0, false, 0, 0, 0);
+    items[0].readiness = "ready";
+    expect(update(0, true, 100, 0, 1.5).reveal).toBe(false);
+    expect(update(0, false, 200, 0, 2)).toMatchObject({ display: { id: "blue", kind: "model", position: 2 }, reveal: true });
+  });
+
   it("switches directly at rest with reduced motion", () => {
     const { items, update } = setup("image", true);
     expect(update().display?.kind).toBe("image");

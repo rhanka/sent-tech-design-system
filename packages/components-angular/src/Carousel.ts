@@ -133,6 +133,7 @@ export class Carousel implements CarouselProps {
       this.previousLayout = layout;
       this.previousList = this.listKey;
       this.previousCalm = this.calm;
+      this.previousWaiting = waitingKey;
       this.mounted = mountCarousel(this.track.nativeElement, () => ({
         index: this.index,
         items: this.items,

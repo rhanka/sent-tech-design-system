@@ -156,7 +156,8 @@ export function mountCarousel(track: HTMLElement, options: () => CarouselPresent
       image.hidden = true;
     }
     if (remaining > 0 && Number.isFinite(remaining) && items[active]) timer = view.setTimeout(() => controller.syncMotion(), remaining);
-    else if (selected !== active) setActive(selected);
+    else if (selected !== active &&
+      (selected === requested || (preview && !preview.moving && selected === preview.settledIndex))) setActive(selected);
   }
 
   const controller = createCarousel(track, {
