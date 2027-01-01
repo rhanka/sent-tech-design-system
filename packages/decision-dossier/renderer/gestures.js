@@ -2,6 +2,7 @@ import { flushSync, mount } from "svelte"
 import { dossierLabels } from "@sentropic/diagram-canvas/decision-dossier"
 import NativeDiagram from "../../components-svelte/src/lib/DecisionDossierDiagram.svelte"
 import { drawingFrame, drawingVariant, foldsToExpand } from "./drawing.js"
+import { fitLabelFrames } from "./label-frames.js"
 
 const shortcuts = new Map([["+", "in"], ["=", "in"], ["-", "out"], ["0", "fit"], ["1", "actual"]])
 const activation = new Set(["Enter", " "])
@@ -31,6 +32,7 @@ export function attachDrawings(root, dossier, locale) {
     function syncZoom() {
       const fit = fitWidth()
       if (!fit) return
+      fitLabelFrames(svg())
       const text = percentage.format(zoom ? svg().getBoundingClientRect().width / fit : 1)
       if (readout.textContent !== text) {
         readout.textContent = text

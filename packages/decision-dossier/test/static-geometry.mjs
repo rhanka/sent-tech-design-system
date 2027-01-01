@@ -76,6 +76,14 @@ export function inspectGeometry() {
       const key = CSS.escape(id)
       const box = rect(label)
       const desc = name + '/' + id
+      const frame = label.matches('[data-scene-label]') && label.querySelector('rect')
+      if (frame) {
+        const inner = rect(frame)
+        for (const line of label.querySelectorAll('text')) {
+          const text = rect(line)
+          if (text.l < inner.l || text.r > inner.r) failures.push(desc + ' paints text outside its frame')
+        }
+      }
       if (box.l < bounds.x - 0.5 || box.t < bounds.y - 0.5 ||
           box.r > bounds.x + bounds.width + 0.5 || box.b > bounds.y + bounds.height + 0.5) failures.push(desc + ' outside drawing')
       if (paintedCards.some(card => Math.min(box.r, card.r) - Math.max(box.l, card.l) > 2 &&

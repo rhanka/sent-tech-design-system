@@ -16424,9 +16424,9 @@ function Uh(e, t, n, r, i = !1, a) {
 	let h = e.complete !== void 0 && !u, g = () => h ? {
 		...l,
 		...Vh(e, t, n, p, m, f, l)
-	} : l, _ = g();
-	if ((n !== "v2" || e.preferAtomic || e.foldedWidth !== void 0) && h && e.footer && !e.legacyFooterCaption && _.height > l.height) {
-		let e = l;
+	} : l, _ = g(), v = n !== "v2" || e.preferAtomic || e.foldedWidth !== void 0;
+	if (h && (e.compactType || v && e.footer && !e.legacyFooterCaption && _.height > l.height)) {
+		let r = l;
 		l = {
 			...l,
 			title: {
@@ -16446,12 +16446,16 @@ function Uh(e, t, n, r, i = !1, a) {
 				size: 18
 			}
 		};
-		let r = t;
-		t = (t, n, i, a) => r(t, n, i * e[n].size / l[n].size, a);
-		let i = g();
-		i.height <= l.height ? _ = i : (l = e, t = r);
+		let i = t;
+		t = (e, t, n, a) => i(e, t, n * r[t].size / l[t].size, a);
+		let a = e.compactType ? {
+			...l,
+			width: _.width,
+			height: _.height
+		} : g();
+		e.compactType || a.height <= l.height ? _ = a : (l = r, t = i);
 	}
-	let v = _.borderWidth + _.padding, y = _.width - _.borderWidth - _.padding, b = e.toggle?.collapsed === !1 && f === "leaf" && e.complete === void 0, { headerTextX: x, headerTextWidth: S } = zh(l, _.width, p, m && !b, e.completeText), C = b ? S - (l.toggleBoxSize + 4) : S, w = r === "center" ? "middle" : "start", T = r === "center" ? x + S / 2 : x, E = (n, r, i, a, o = r, s = "truncated") => e.completeText ? Mh(n, r, i, t) : h && r !== "footer" ? Rh(n, r, i, t) : Nh(n, r, i, a, t, (t) => d.push({
+	let y = _.borderWidth + _.padding, b = _.width - _.borderWidth - _.padding, x = e.toggle?.collapsed === !1 && f === "leaf" && e.complete === void 0, { headerTextX: S, headerTextWidth: C } = zh(l, _.width, p, m && !x, e.completeText), w = x ? C - (l.toggleBoxSize + 4) : C, T = r === "center" ? "middle" : "start", E = r === "center" ? S + C / 2 : S, D = (n, r, i, a, o = r, s = "truncated") => e.completeText ? Mh(n, r, i, t) : h && r !== "footer" ? Rh(n, r, i, t) : Nh(n, r, i, a, t, (t) => d.push({
 		...t,
 		code: "card-overflow",
 		slot: o,
@@ -16464,61 +16468,61 @@ function Uh(e, t, n, r, i = !1, a) {
 		neededPx: 1,
 		allocatedPx: 0
 	});
-	let D = e.kicker === void 0 ? [] : E(e.kicker, "kicker", C, _.allocatedLines.kicker), O = y - _.headerInset, k = e.footer === void 0 ? [] : e.legacyFooterCaption === !0 && !e.completeText ? E(e.footer, "footer", O, _.allocatedLines.footer) : i ? Mh(e.footer, "footer", O, t) : Ph(e.footer, O, t), A = bh(_.footer.size), j = Math.max(0, k.length - _.allocatedLines.footer), M = e.footer === void 0 ? _.borderWidth + _.padding : bh(_.footer.size) + _.ruleHeight + 2 * _.ruleMargin + _.borderWidth + _.footerBottomInset, N = e.titlePriority === !0, P = bh(_.title.size), F = bh(_.kicker.size), I = bh(_.body.size), L = !N || e.completeText || h ? 0 : t(e.title, "title", S, 2 ** 53 - 1).lines.length, R = (e, t) => Math.max(1, Math.min(_.allocatedLines.title, Math.floor((_.height - v - _.gap - M - e * I - t * F) / P))), z = +(e.body.length > 0), B = R(z, D.length), V = 0, H = 0;
-	L > B && L <= R(0, 0) && (z > 0 && L <= R(0, D.length) ? V = z : (V = z, H = D.length), B = R(z - V, D.length - H));
-	let U = a ? Mh(e.title, "title", S, t) : E(e.title, "title", S, B), W = H > 0 ? e.kicker === void 0 ? [] : E(e.kicker, "kicker", C, D.length - H, "kicker", "title-priority") : D, ee = jh({
+	let O = e.kicker === void 0 ? [] : D(e.kicker, "kicker", w, _.allocatedLines.kicker), k = b - _.headerInset, A = e.footer === void 0 ? [] : e.legacyFooterCaption === !0 && !e.completeText ? D(e.footer, "footer", k, _.allocatedLines.footer) : i ? Mh(e.footer, "footer", k, t) : Ph(e.footer, k, t), j = bh(_.footer.size), M = Math.max(0, A.length - _.allocatedLines.footer), N = e.footer === void 0 ? _.borderWidth + _.padding : bh(_.footer.size) + _.ruleHeight + 2 * _.ruleMargin + _.borderWidth + _.footerBottomInset, P = e.titlePriority === !0, F = bh(_.title.size), I = bh(_.kicker.size), L = bh(_.body.size), R = !P || e.completeText || h ? 0 : t(e.title, "title", C, 2 ** 53 - 1).lines.length, z = (e, t) => Math.max(1, Math.min(_.allocatedLines.title, Math.floor((_.height - y - _.gap - N - e * L - t * I) / F))), B = +(e.body.length > 0), V = z(B, O.length), H = 0, U = 0;
+	R > V && R <= z(0, 0) && (B > 0 && R <= z(0, O.length) ? H = B : (H = B, U = O.length), V = z(B - H, O.length - U));
+	let W = a ? Mh(e.title, "title", C, t) : D(e.title, "title", C, V), ee = U > 0 ? e.kicker === void 0 ? [] : D(e.kicker, "kicker", w, O.length - U, "kicker", "title-priority") : O, te = jh({
 		hasIcon: p,
-		kickerLines: W.length,
-		titleLines: U.length,
+		kickerLines: ee.length,
+		titleLines: W.length,
 		iconSize: _.iconSize,
 		geometry: _
-	}), te = ee.kickerHeight, ne = ee.titleHeight, re = ee.blockHeight, ie = v + ee.textTopOffset, G = p ? {
+	}), ne = te.kickerHeight, re = te.titleHeight, ie = te.blockHeight, G = y + te.textTopOffset, ae = p ? {
 		x: _.headerInset,
-		y: v + ee.iconTopOffset,
+		y: y + te.iconTopOffset,
 		size: _.iconSize
-	} : void 0, ae = bh(_.body.size), oe = e.collapsed === !0 && !u, K = oe ? v + re : v + re + _.gap, q = f === "subtitle", { bodyTextX: se, bodyWidth: ce } = Bh(_, _.width, n, f), le = se + ce / 2, ue = [], de = 0;
-	if (!oe) for (let [n, r] of e.body.entries()) {
-		let i = t(r, "body", ce, _.allocatedLines.body);
-		ue.push(...i.lines), n >= e.body.length - (e.detailCount ?? 0) && (de += i.lines.length);
+	} : void 0, oe = bh(_.body.size), K = e.collapsed === !0 && !u, q = K ? y + ie : y + ie + _.gap, se = f === "subtitle", { bodyTextX: ce, bodyWidth: le } = Bh(_, _.width, n, f), ue = ce + le / 2, de = [], fe = 0;
+	if (!K) for (let [n, r] of e.body.entries()) {
+		let i = t(r, "body", le, _.allocatedLines.body);
+		de.push(...i.lines), n >= e.body.length - (e.detailCount ?? 0) && (fe += i.lines.length);
 	}
-	let fe = q ? "collapsed-subtitle" : "body", pe = e.body.join("\n"), me = !oe && (e.completeText || a && U.length > _.allocatedLines.title) ? Mh(pe, "body", ce, t) : void 0, he = K + (me?.length ?? a?.body.length ?? 0) * ae + (e.footer === void 0 ? _.borderWidth + _.padding : M + j * A), ge = oe ? v + re + _.padding + _.borderWidth : u?.height ?? (e.completeText ? Math.max(_.height, he) : Math.max(_.height + j * A, a ? Math.ceil(he) : 0)), _e = e.completeTitle && !h && !oe && !u, ve = _e || e.completeText && !oe && !u ? Math.max(ge, e.height ?? 0) : ge, ye = Math.min((U.length - B) * ne, re - (p ? _.iconSize : 0)), be = _e && (a ? ge > a.box.height : e.completeText && he > _.height && he - ye <= _.height), xe = ve - _.borderWidth - _.footerBottomInset, Se = [], Ce;
-	if (!oe && e.footer !== void 0) {
-		let e = r === "center" ? "middle" : "start", t = e === "middle" ? _.headerInset + O / 2 : _.headerInset, n = k.length * A;
-		Se = k.map((r, i) => ({
+	let pe = se ? "collapsed-subtitle" : "body", me = e.body.join("\n"), he = !K && (e.completeText || a && W.length > _.allocatedLines.title) ? Mh(me, "body", le, t) : void 0, ge = q + (he?.length ?? a?.body.length ?? 0) * oe + (e.footer === void 0 ? _.borderWidth + _.padding : N + M * j), _e = K ? y + ie + _.padding + _.borderWidth : u?.height ?? (e.completeText ? Math.max(_.height, ge) : Math.max(_.height + M * j, a ? Math.ceil(ge) : 0)), ve = e.completeTitle && !h && !K && !u, ye = ve || e.completeText && !K && !u ? Math.max(_e, e.height ?? 0) : _e, be = Math.min((W.length - V) * re, ie - (p ? _.iconSize : 0)), xe = ve && (a ? _e > a.box.height : e.completeText && ge > _.height && ge - be <= _.height), Se = ye - _.borderWidth - _.footerBottomInset, Ce = [], we;
+	if (!K && e.footer !== void 0) {
+		let e = r === "center" ? "middle" : "start", t = e === "middle" ? _.headerInset + k / 2 : _.headerInset, n = A.length * j;
+		Ce = A.map((r, i) => ({
 			text: r,
 			x: t,
-			baseline: xh(xe - n + i * A, _.footer.size),
+			baseline: xh(Se - n + i * j, _.footer.size),
 			size: _.footer.size,
 			weight: _.footer.weight,
 			secondary: !1,
 			anchor: e
-		})), Ce = xe - n - _.ruleHeight - _.ruleMargin;
+		})), we = Se - n - _.ruleHeight - _.ruleMargin;
 	}
-	let we = oe ? K : Ce === void 0 ? ve - _.borderWidth - _.padding : Ce - _.ruleMargin, Te = oe ? 0 : Math.max(0, Math.floor((we - K - (ve - ge)) / ae)), Ee = oe ? [] : me ?? E(pe, "body", ce, Te, fe, V > 0 ? "title-priority" : "truncated"), De = K + Math.max(0, (we - K - Ee.length * ae) / 2), Oe = ue.length - de, ke = Ee.map((t, n) => ({
+	let Te = K ? q : we === void 0 ? ye - _.borderWidth - _.padding : we - _.ruleMargin, Ee = K ? 0 : Math.max(0, Math.floor((Te - q - (ye - _e)) / oe)), De = K ? [] : he ?? D(me, "body", le, Ee, pe, H > 0 ? "title-priority" : "truncated"), Oe = q + Math.max(0, (Te - q - De.length * oe) / 2), ke = de.length - fe, Ae = De.map((t, n) => ({
 		text: t,
-		x: le,
-		baseline: xh(De + n * ae, _.body.size),
+		x: ue,
+		baseline: xh(Oe + n * oe, _.body.size),
 		size: _.body.size,
 		weight: _.body.weight,
-		secondary: !q && n >= Oe && (e.detailCount ?? 0) > 0,
+		secondary: !se && n >= ke && (e.detailCount ?? 0) > 0,
 		anchor: "middle"
-	})), Ae = De + Ee.length * ae, je = W.map((e, t) => ({
+	})), je = Oe + De.length * oe, Me = ee.map((e, t) => ({
 		text: e,
-		x: T,
-		baseline: xh(ie + t * te, _.kicker.size),
+		x: E,
+		baseline: xh(G + t * ne, _.kicker.size),
 		size: _.kicker.size,
 		weight: _.kicker.weight,
 		secondary: !0,
-		anchor: w
-	})), Me = ie + W.length * te, Ne = U.map((e, t) => ({
+		anchor: T
+	})), Ne = G + ee.length * ne, Pe = W.map((e, t) => ({
 		text: e,
-		x: T,
-		baseline: xh(Me + t * ne, _.title.size),
+		x: E,
+		baseline: xh(Ne + t * re, _.title.size),
 		size: _.title.size,
 		weight: _.title.weight,
 		secondary: !1,
-		anchor: w
-	})), Pe = e.toggle === void 0 ? void 0 : wh(_.width);
+		anchor: T
+	})), Fe = e.toggle === void 0 ? void 0 : wh(_.width);
 	return {
 		icon: {
 			name: e.icon,
@@ -16526,31 +16530,31 @@ function Uh(e, t, n, r, i = !1, a) {
 		},
 		box: {
 			width: _.width,
-			height: ve
+			height: ye
 		},
-		...be ? { grewForTitle: !0 } : {},
-		contentTop: v,
-		contentRight: y,
-		...G === void 0 ? {} : { iconBox: G },
-		headerTextX: x,
-		headerTextWidth: S,
-		kicker: je,
-		title: Ne,
-		headerBlockHeight: re,
-		bodyX: se,
-		bodyWidth: ce,
+		...xe ? { grewForTitle: !0 } : {},
+		contentTop: y,
+		contentRight: b,
+		...ae === void 0 ? {} : { iconBox: ae },
+		headerTextX: S,
+		headerTextWidth: C,
+		kicker: Me,
+		title: Pe,
+		headerBlockHeight: ie,
+		bodyX: ce,
+		bodyWidth: le,
 		bodyArea: {
-			top: K,
-			bottom: we
+			top: q,
+			bottom: Te
 		},
-		body: ke,
-		bodyBottom: Ae,
-		...Ce === void 0 ? {} : { ruleY: Ce },
+		body: Ae,
+		bodyBottom: je,
+		...we === void 0 ? {} : { ruleY: we },
 		ruleX1: _.ruleInsetStart,
 		ruleX2: _.width - _.ruleInsetEnd,
-		footerLines: Se,
-		footerBottom: xe,
-		...Pe === void 0 ? {} : { toggleBox: Pe },
+		footerLines: Ce,
+		footerBottom: Se,
+		...Fe === void 0 ? {} : { toggleBox: Fe },
 		diagnostics: d
 	};
 }
@@ -16564,6 +16568,14 @@ function Wh(e, t) {
 			completeText: !0
 		}, t, "v1", n, !0);
 		if (r.box.height === $h.height && !r.diagnostics.some(i)) return r;
+	}
+	if (e.compactType && !e.complete) {
+		let a = Uh({
+			...e,
+			completeText: !0,
+			height: r.box.height
+		}, t, e.anatomy, n, !0);
+		if (!a.diagnostics.some(i)) return a;
 	}
 	if (e.completeText || e.anatomy !== "v2") return e.completeTitle && Hh(r, "title") ? Uh(e, t, e.anatomy, n, !1, r) : r;
 	let a = r.diagnostics.filter(i);
@@ -16646,6 +16658,7 @@ function Jh(e) {
 		...e.depth === void 0 && e.depthParityStart === void 0 ? {} : { surface: qh(e.depth, e.depthParityStart) },
 		complete: e.description === void 0 ? "subtitle" : "description",
 		...e.foldedWidth === void 0 ? {} : { foldedWidth: e.foldedWidth },
+		...e.compactType === !0 ? { compactType: !0 } : {},
 		...Qh && e.autoSize === !1 && e.foldedWidth !== void 0 && e.height !== void 0 ? { fixedSize: {
 			width: e.foldedWidth,
 			height: e.height
@@ -43084,36 +43097,59 @@ function vF(e, t = {}) {
 		containerPadding: r.metrics?.containerPadding,
 		r7Connectors: g.r7Connectors,
 		resolveGlyph: r.resolveGlyph ?? mh
-	}, q = (e) => {
-		let n = g.r7Connectors && e.presentation?.form === "legend" ? " data-authored-legend=\"\"" + (g.locale === void 0 && r.legendTitle === void 0 ? "" : _) : "", i = (t) => `<g data-scene-occurrence="${mF(e.occurrence)}"${n} transform="translate(${e.rect.x} ${e.rect.y})">${t}</g>`, o = sM(e, () => e.rect, K);
-		if (o.role === "label") {
+	}, q = (e, t, n = !1) => {
+		let r = a(e.collapsed), i = n ? { compactType: n } : {}, o = t.role === "container" ? pF({
+			...t.props,
+			...i
+		}, {
+			measure: r,
+			sceneStyles: !0
+		}) : sF({
+			...t.props,
+			...i
+		}, r);
+		if (o.kind !== "rendered") throw Error("Content must never refuse a component");
+		let s = "collapsed" in o.layout ? o.layout.card : o.layout, c = s?.anatomyFallback ?? t.props.anatomy;
+		return {
+			...o,
+			family: s && `${t.role}:${c ?? "v1"}`,
+			compact: s?.footerLines[0] !== void 0 && s.footerLines[0].size < vh(c).footer.size
+		};
+	}, se = new Set(g.nodes.flatMap((e) => {
+		let t = sM(e, () => e.rect, K);
+		if (t.role === "label" || t.props.drawing !== void 0) return [];
+		let { family: n, compact: r } = q(e, t);
+		return r && n !== void 0 ? [n] : [];
+	})), ce = (e) => {
+		let n = g.r7Connectors && e.presentation?.form === "legend" ? " data-authored-legend=\"\"" + (g.locale === void 0 && r.legendTitle === void 0 ? "" : _) : "", i = (t) => `<g data-scene-occurrence="${mF(e.occurrence)}"${n} transform="translate(${e.rect.x} ${e.rect.y})">${t}</g>`, a = sM(e, () => e.rect, K);
+		if (a.role === "label") {
 			if (e.kind === "legend-key" && e.swatch !== void 0) {
 				let t = (e.rect.height - 16) / 2;
 				return `<g data-scene-occurrence="${mF(e.occurrence)}" transform="translate(${e.rect.x} ${e.rect.y})"><rect data-legend-key-swatch="" x="0" y="${t}" width="24" height="16" rx="4" fill="${mF(e.swatch.fill)}" stroke="${mF(e.swatch.stroke)}" stroke-width="1"/><text x="32" y="${e.rect.height / 2 + 7}" fill="var(--st-component-diagramCard-text, #172033)">${mF(e.text)}</text></g>`;
 			}
 			return n ? `<text data-scene-occurrence="${mF(e.occurrence)}"${n} x="${e.rect.x}" y="${e.rect.y + 24}">${mF(e.text)}</text>` : `<text x="${e.rect.x}" y="${e.rect.y + 24}">${mF(e.text)}</text>`;
 		}
-		if (o.props.drawing !== void 0) return i(o.props.drawing.markup);
-		let s = a(e.collapsed), c = o.role === "container" ? pF(o.props, {
-			measure: s,
-			sceneStyles: !0
-		}) : sF(o.props, s);
-		if (c.kind !== "rendered") throw Error("Content must never refuse a component");
-		t.onComponentLayout?.(e, c.layout);
-		let l = e.combinedLegend, u = l === void 0 ? "" : `<g transform="translate(0 ${l.topOffset - l.rowGap})"><path d="M${l.padding} 0.5H${e.rect.width - l.padding}" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/><g transform="translate(0 ${l.rowGap})">${oe(l.entries, l.entityMarks, {
-			padding: l.padding,
-			swatchWidth: l.swatchWidth,
-			swatchHeight: l.swatchHeight,
-			swatchGap: l.swatchGap,
-			fontSize: l.fontSize
+		if (a.props.drawing !== void 0) return i(a.props.drawing.markup);
+		let o = q(e, a);
+		if (o.family !== void 0 && !o.compact && se.has(o.family)) {
+			let t = q(e, a, !0), { width: n, height: r } = o.layout.box;
+			t.layout.box.width === n && t.layout.box.height === r && (o = t);
+		}
+		t.onComponentLayout?.(e, o.layout);
+		let s = e.combinedLegend, c = s === void 0 ? "" : `<g transform="translate(0 ${s.topOffset - s.rowGap})"><path d="M${s.padding} 0.5H${e.rect.width - s.padding}" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/><g transform="translate(0 ${s.rowGap})">${oe(s.entries, s.entityMarks, {
+			padding: s.padding,
+			swatchWidth: s.swatchWidth,
+			swatchHeight: s.swatchHeight,
+			swatchGap: s.swatchGap,
+			fontSize: s.fontSize
 		})}</g></g>`;
-		return i(c.svg + u);
-	}, se = ({ x: e, y: t, width: n, height: r }) => hF({
+		return i(o.svg + c);
+	}, le = ({ x: e, y: t, width: n, height: r }) => hF({
 		x: e,
 		y: t,
 		width: n,
 		height: r
-	}), ce = G === void 0 ? "" : `<mask id="scene-connector-mask" maskUnits="userSpaceOnUse"${se(G.region)}><rect${se(G.region)} fill="#fff"/>${G.cutouts.map((e) => `<rect data-scene-cutout=""${se(e)} fill="#000"/>`).join("")}</mask>`, le = `<g data-scene-connectors=""${G === void 0 ? "" : " mask=\"url(#scene-connector-mask)\""}>${ae}${re}</g>`, ue = jM(g.nodes, "frame").map(q).join(""), de = jM(g.nodes, "box").map(q).join(""), fe = g.labels.map((e) => {
+	}), ue = G === void 0 ? "" : `<mask id="scene-connector-mask" maskUnits="userSpaceOnUse"${le(G.region)}><rect${le(G.region)} fill="#fff"/>${G.cutouts.map((e) => `<rect data-scene-cutout=""${le(e)} fill="#000"/>`).join("")}</mask>`, de = `<g data-scene-connectors=""${G === void 0 ? "" : " mask=\"url(#scene-connector-mask)\""}>${ae}${re}</g>`, fe = jM(g.nodes, "frame").map(ce).join(""), pe = jM(g.nodes, "box").map(ce).join(""), me = g.labels.map((e) => {
 		let t = e.box, n = e.pill?.surface ?? "var(--st-component-diagramScene-labelSurface, #ffffff)", r = e.pill?.text ?? "var(--st-component-diagramScene-labelText, #172033)", i = e.pill === void 0 ? "stroke=\"var(--st-component-diagramScene-labelBorder, #cbd5e1)\"" : `stroke="${e.pill.stroke}" stroke-width="${e.pill.width}"${e.pill.nonScaling ? " vector-effect=\"non-scaling-stroke\"" : ""}`, a = e.erdPhone ? 12 : W, o = e.erdPhone ? 16 : Math.round(W / 18 * 22), s = e.erdPhone ? 15.5 : e.erdPill ? 21 : Math.round(W + (u && e.pill ? 2 * W / 18 : 0)), c = "";
 		e.bundle ? (c = `<text x="${t.width / 2}" y="${o}" text-anchor="middle">${mF(e.bundle.header)}</text>`, e.bundle.groups.forEach((e, n) => {
 			c += `<g data-bundle-relation="${n}"><path d="M0 ${e.top}H${t.width}" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/><text x="5" y="${e.top + o}">•</text>`, e.lines.forEach((t, n) => {
@@ -43129,28 +43165,28 @@ function vF(e, t = {}) {
 			"stroke-linejoin": "round"
 		} : { stroke: yv }), f = e.pill ? ` rx="${u && !e.erdPill && e.lines.length > 1 ? 10 : t.height / 2}"` : "";
 		return d + `<g data-scene-label="${mF(e.occurrence)}"${e.erdPill ? " data-erd-pill=\"\"" : ""} transform="translate(${t.x} ${t.y})" font-size="${a}" fill="${r}"><rect width="${t.width}" height="${t.height}"${f} fill="${n}" ${i}/>${c}</g>`;
-	}).join(""), pe = (e, t, n = "") => {
+	}).join(""), he = (e, t, n = "") => {
 		let r = e.rect, i = e.padding + e.headerHeight - .5, a = e.padding + e.headerHeight / 2 + e.fontSize * .35;
 		return `<g data-scene-legend="" data-legend-anchor="${mF(e.anchor)}"${n} transform="translate(${r.x} ${r.y})"><rect width="${r.width}" height="${r.height}" rx="8" fill="var(--st-component-diagramScene-labelSurface, #ffffff)" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)" stroke-width="1.5"/><text x="${e.padding}" y="${a}" font-size="${e.fontSize}" font-weight="700" fill="var(--st-component-diagramScene-labelText, #172033)">${mF(e.title)}</text><path d="M${e.padding} ${i}H${r.width - e.padding}" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/>${t}</g>`;
-	}, me = (e, t, n, r) => {
+	}, ge = (e, t, n, r) => {
 		let i = {
 			x: 1,
 			y: 10,
 			width: l - 2,
 			height: e.rect.height
 		};
-		return `<g transform="translate(${L - S} ${R + M + n / b.zoom}) scale(${1 / b.zoom})">${pe({
+		return `<g transform="translate(${L - S} ${R + M + n / b.zoom}) scale(${1 / b.zoom})">${he({
 			...e,
 			rect: i
 		}, t, r)}</g>`;
-	}, he = `${ue}${le}${de}${fe}${(() => {
+	}, _e = `${fe}${de}${pe}${me}${(() => {
 		let e = k ? {
 			...k,
 			fontSize: Math.max(16, k.fontSize)
 		} : g.linkLegend;
 		if (e !== void 0) {
 			let t = oe(e.entries, e.entityMarks, e);
-			return k ? me(e, t, 0, _) : pe(e, t, _);
+			return k ? ge(e, t, 0, _) : he(e, t, _);
 		}
 		return "";
 	})()}${(() => {
@@ -43163,10 +43199,10 @@ function vF(e, t = {}) {
 			let n = t.rowY + (t.rowHeight - e.swatchHeight) / 2, r = e.padding + e.swatchWidth + e.swatchGap, i = t.rowY + t.rowHeight / 2 + e.fontSize * .35;
 			return `<g data-process-role="${mF(t.category)}"><rect x="${e.padding}" y="${n}" width="${e.swatchWidth}" height="${e.swatchHeight}" rx="4" fill="${mF(t.fill)}" stroke="${mF(t.stroke)}" stroke-width="1.5"/><text x="${r}" y="${i}" font-size="${e.fontSize}" fill="var(--st-component-diagramScene-labelText, #172033)">${mF(t.label)}</text></g>`;
 		}).join(""), n = " data-process-legend=\"\"";
-		return A ? me(e, t, N, n) : pe(e, t, n);
-	})()}`, ge = g.nodes.some((e) => e.kind === "erd"), _e = S > 0 ? `<g transform="translate(${S} 0)">${he}</g>` : he, ve = g.nodes.some((e) => e.kind === "zone" || e.kind === "erd") ? `svg[data-display-scale="${b.zoom}"]{--st-diagram-fit:${b.zoom}}${xg}` : "";
+		return A ? ge(e, t, N, n) : he(e, t, n);
+	})()}`, ve = g.nodes.some((e) => e.kind === "erd"), ye = S > 0 ? `<g transform="translate(${S} 0)">${_e}</g>` : _e, be = g.nodes.some((e) => e.kind === "zone" || e.kind === "erd") ? `svg[data-display-scale="${b.zoom}"]{--st-diagram-fit:${b.zoom}}${xg}` : "";
 	return {
-		svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${L} ${R} ${F} ${I}" width="${F * b.zoom}" height="${I * b.zoom}" data-viewport-width="${l}"${g.locale === void 0 ? "" : ` lang="${g.locale}"`} data-display-scale="${b.zoom}"${b.pans ? " data-pans=\"true\"" : ""} role="img" aria-label="${mF(t.title ?? r.document.documentId)}" font-family="Inter, system-ui, sans-serif"><title>${mF(t.title ?? r.document.documentId)}</title><style>@font-face{font-family:Inter;src:local('Inter');font-weight:100 900}svg:root{--st-font-sans:Inter,system-ui,sans-serif;--st-semantic-surface-raised:#fff;--st-semantic-surface-subtle:#f8fafc;--st-component-diagramZone-surface1:#fff;--st-component-diagramZone-surface2:#e9ebed;--st-semantic-text-primary:#172033;--st-semantic-text-secondary:#475569;--st-semantic-border-strong:#64748b;--st-semantic-border-subtle:#cbd5e1;${g.r7Connectors ? `--st-semantic-border-interactive:#2563eb;--st-semantic-feedback-info:#2563eb;--st-component-diagramScene-edgeStroke:#64748b;--st-component-diagramScene-linkStroke:${_v};--st-component-diagramScene-linkStrokeWidth:3.5px;--st-component-diagramScene-linkRelatedStrokeWidth:3.5px;--st-component-diagramScene-linkPrimaryStrokeWidth:3.5px;--st-component-diagramScene-linkEmphasisStroke:${bv};--st-component-diagramScene-linkEmphasisStrokeWidth:5px;--st-component-diagramScene-linkDashDashed:8 6;--st-component-diagramScene-linkDashDotted:2 5;--st-component-diagramScene-edgeCornerRadius:16px;--st-component-diagramScene-edgeLabelSize:18px;${Gy()}}` : `--st-semantic-feedback-info:#2563eb${ge ? ";--st-semantic-surface-default:#ffffff;--st-semantic-border-interactive:currentColor;--st-component-diagramErd-fontFamily:var(--st-font-sans,Inter,system-ui,sans-serif);--st-component-diagramErd-fontSize:18px;--st-component-diagramErd-titleFontSize:24px;--st-component-diagramErd-lineHeight:24px;--st-component-diagramErd-strokeWidth:1.5px" : ""}}`}${ve}</style><defs>${te}${ce}</defs>${_e}</svg>`,
+		svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${L} ${R} ${F} ${I}" width="${F * b.zoom}" height="${I * b.zoom}" data-viewport-width="${l}"${g.locale === void 0 ? "" : ` lang="${g.locale}"`} data-display-scale="${b.zoom}"${b.pans ? " data-pans=\"true\"" : ""} role="img" aria-label="${mF(t.title ?? r.document.documentId)}" font-family="Inter, system-ui, sans-serif"><title>${mF(t.title ?? r.document.documentId)}</title><style>@font-face{font-family:Inter;src:local('Inter');font-weight:100 900}svg:root{--st-font-sans:Inter,system-ui,sans-serif;--st-semantic-surface-raised:#fff;--st-semantic-surface-subtle:#f8fafc;--st-component-diagramZone-surface1:#fff;--st-component-diagramZone-surface2:#e9ebed;--st-semantic-text-primary:#172033;--st-semantic-text-secondary:#475569;--st-semantic-border-strong:#64748b;--st-semantic-border-subtle:#cbd5e1;${g.r7Connectors ? `--st-semantic-border-interactive:#2563eb;--st-semantic-feedback-info:#2563eb;--st-component-diagramScene-edgeStroke:#64748b;--st-component-diagramScene-linkStroke:${_v};--st-component-diagramScene-linkStrokeWidth:3.5px;--st-component-diagramScene-linkRelatedStrokeWidth:3.5px;--st-component-diagramScene-linkPrimaryStrokeWidth:3.5px;--st-component-diagramScene-linkEmphasisStroke:${bv};--st-component-diagramScene-linkEmphasisStrokeWidth:5px;--st-component-diagramScene-linkDashDashed:8 6;--st-component-diagramScene-linkDashDotted:2 5;--st-component-diagramScene-edgeCornerRadius:16px;--st-component-diagramScene-edgeLabelSize:18px;${Gy()}}` : `--st-semantic-feedback-info:#2563eb${ve ? ";--st-semantic-surface-default:#ffffff;--st-semantic-border-interactive:currentColor;--st-component-diagramErd-fontFamily:var(--st-font-sans,Inter,system-ui,sans-serif);--st-component-diagramErd-fontSize:18px;--st-component-diagramErd-titleFontSize:24px;--st-component-diagramErd-lineHeight:24px;--st-component-diagramErd-strokeWidth:1.5px" : ""}}`}${be}</style><defs>${te}${ue}</defs>${ye}</svg>`,
 		result: c,
 		scene: g
 	};
