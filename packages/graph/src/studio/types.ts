@@ -6,6 +6,20 @@ export interface Citation {
   section?: string
   quote?: string
 }
+export type Detail = {
+  type?: string
+  community_name?: string
+  description?: string | null
+  provisional?: boolean
+  references?: Citation[]
+  citationCount?: number
+}
+export type PatchRequest = {
+  rowId: string
+  stage: 'validate' | 'dry-run' | 'apply'
+  verdict: 'accept' | 'reject'
+}
+export type PatchResult = { valid: boolean; stale: boolean; message?: string; changes?: string[] }
 export interface Entity {
   id: string
   label?: string
@@ -41,9 +55,10 @@ export interface Candidate {
   shared_terms?: string[]
   reasons?: string[]
   evidence_refs?: string[]
+  operation?: string
 }
-export interface Result { id: string; label: string; score?: number; excerpt?: string }
-export interface Answer { results: Result[]; prose?: string; refusal?: string; details?: string }
+export interface Result { id: string; label: string; score?: number; excerpt?: string; type?: string; community?: string; quote?: string }
+export interface Answer { results: Result[]; prose?: string; refusal?: string; details?: string; offline?: boolean; seeds?: { id: string; label: string; bm25?: number }[] }
 type Finding = {
   findingId: string
   comparisonId?: string
@@ -73,6 +88,7 @@ export interface StudioDataset {
     typeOrder?: string[]
     rootOrder?: string[]
   }
+  typeCounts?: { key: string; count: number }[]
   /** Absent when unavailable. A partial page has fewer items than total. */
   queue?: { items: Candidate[]; total: number; stale?: boolean }
   /** @experimental Inventory coverage is independent of candidate queue pagination. */
@@ -110,8 +126,18 @@ export type StudioIntent =
   | { type: 'clear' | 'weak' | 'reset' | 'search' | 'play' | 'selectAll' | 'communities' }
   | { type: 'entities'; value: string[] }
   | { type: 'level'; value: number }
+  | { type: 'focus'; value: string | null }
+  | { type: 'clearCommunities' }
 export interface StudioProps {
   dataset: StudioDataset
+  load?: 'loading' | { error: string }
+  models?: { items: { id: string; label: string; nodeCount?: number }[]
+             pending: boolean; select: (id: string) => void }
+  details?: Readonly<Record<string, Detail>>
+  indexSize?: number | 'loading' | null
+  queueStatus?: 'loading' | 'error'
+  patch?: { authorized: boolean
+            run: (input: PatchRequest, signal: AbortSignal) => Promise<PatchResult> }
   state?: Partial<StudioState>
   labels?: Record<string, string>
   locale?: 'en' | 'fr'
