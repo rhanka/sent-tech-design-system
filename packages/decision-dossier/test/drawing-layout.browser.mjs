@@ -103,6 +103,22 @@ for (const width of [390, 1280]) for (const javaScriptEnabled of [true, false]) 
   }
 }
 
+for (const width of [390, 1280]) test(`an empty zone is a card like the others, at ${width} px`, async () => {
+  const page = await browser.newPage({ viewport: { width, height: 900 }, offline: true })
+  try {
+    await page.goto(pathToFileURL(path).href)
+    const figure = page.locator('[data-dossier-drawing="garden-spare"]:visible')
+    const sizes = await figure.locator('[data-archimate-card]').evaluateAll(cards => cards.map(card => card.dataset.archimateCard))
+    assert.equal(sizes.length, 4)
+    assert.equal(new Set(sizes).size, 1, sizes.join(', '))
+    const spare = figure.locator('[data-scene-occurrence="occurrence:e.spare"]')
+    assert.match(await spare.textContent(), /Nothing in stock/)
+    assert.equal(await spare.locator('[data-toggle]').count(), 0)
+  } finally {
+    await page.close()
+  }
+})
+
 for (const width of [390, 1280]) test(`authored places hold on a wide screen only, at ${width} px`, async () => {
   const page = await browser.newPage({ viewport: { width, height: 900 }, offline: true })
   try {

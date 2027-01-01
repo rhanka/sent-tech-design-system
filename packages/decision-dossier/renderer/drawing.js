@@ -78,8 +78,14 @@ const THIN_LINKS = { edgeCornerRadius: 0 }
 /** Generic drawings use thin dashed links. ArchiMate and the flow profiles give a meaning to their lines. */
 export const thinLinks = drawing => drawing.kind === "diagram" && drawing.scene.profileRefs.includes("generic@2")
 
+/** A grouping with nothing inside is drawn closed: one card like the others, with its text, and nothing to unfold. */
+function emptyGroupings({ entities, relations }) {
+  const parents = new Set(Object.values(relations).flatMap(({ endpoints }) => endpoints.filter(end => end.role === "parent").map(end => end.target)))
+  return Object.values(entities).filter(({ id, type }) => type === "grouping" && !parents.has(id)).map(({ id }) => id.replace("entity:", "occurrence:e."))
+}
+
 function nativeFrame(drawing, prefix, locale, collapsed, reuse, spacing) {
-  const { containers, collapsed: initial, ...authored } = dossierSceneInput(drawing)
+  const { containers: zones, collapsed: initial, ...authored } = dossierSceneInput(drawing)
   const hints = drawing.portrait ? authored.hints : wideHints(authored.hints)
   const input = { ...authored, ...(hints && { hints }) }
   const folds = collapsed ?? initial
@@ -91,10 +97,14 @@ function nativeFrame(drawing, prefix, locale, collapsed, reuse, spacing) {
     ...input.presentation,
     relations: Object.fromEntries(Object.entries(relations).map(([id, style]) => [id, { ...style, labelPlacement: "on-link" }])),
   } : input.presentation
+  const empty = archimate ? emptyGroupings(input.document) : []
+  const containers = zones.filter(id => !empty.includes(id))
+  const closed = empty.length ? { ...presentation, entities: { ...presentation.entities,
+    ...Object.fromEntries(empty.map(id => [id, { ...presentation.entities[id], form: "container" }])) } } : presentation
   const components = new Map()
   const { svg, scene, result } = renderSceneSvg({
     ...input, ...sceneLabelOptions(input.document.profileRefs, undefined, locale),
-    presentation, collapsed: folds, reuse, straightLinks: true, levelCards: archimate, framedLabels: true, packOrientation: "rows",
+    presentation: closed, collapsed: [...folds, ...empty], reuse, straightLinks: true, levelCards: archimate, framedLabels: true, packOrientation: "rows",
     metrics: { ...input.metrics, ...(spacing && spacingMetrics(spacing, archimate)), ...(thinLinks(drawing) && THIN_LINKS) },
     ...(autoPortrait && { targetWidth: 390, compactPortrait: true, phoneKeepsWideCards: true }),
   }, { title: drawing.title, onComponentLayout: (node, layout) => components.set(node.occurrence, layout.box) })

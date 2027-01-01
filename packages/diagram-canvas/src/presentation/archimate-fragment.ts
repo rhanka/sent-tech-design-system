@@ -26,6 +26,10 @@ import {
 
 export { isArchimateNode };
 
+const holdsParts = (document: SemanticDocument, entity: string): boolean =>
+  Object.values(document.relations).some((relation) => relation.type === "groupingContainment" &&
+    relation.endpoints.some((end) => end.role === "parent" && end.target === entity));
+
 function nodeInput(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure): ArchimateSparxNodeInput {
   const text = node.presentation?.text;
   return {
@@ -42,6 +46,7 @@ function nodeInput(document: SemanticDocument, node: SceneNodeModel, measure: Ca
     ...(node.presentation?.foldSide ? { foldSide: node.presentation.foldSide } : {}),
     zone: node.kind === "zone",
     collapsed: node.collapsed,
+    ...(node.kind === "zone" && node.collapsed && !holdsParts(document, node.entity) ? { empty: true } : {}),
     measure,
   };
 }
