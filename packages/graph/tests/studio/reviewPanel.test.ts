@@ -115,6 +115,25 @@ describe("reviewPanel actions (lot 10)", () => {
     view.destroy();
   });
 
+  it("B5 shows the host failure message on the failed row", async () => {
+    const { view } = setup({ patch: { authorized: true,
+      run: vi.fn(async () => ({ valid: false, stale: false, message: "Profile hash mismatch" })) } });
+    await click(view.snapshot.right, "Accepter");
+    const right = labels(view.snapshot.right).join(" ");
+    expect(right).toContain("Profile hash mismatch");
+    expect(right).toContain("r1");
+    view.destroy();
+  });
+
+  it("B5 shows the simulated changes after a dry run", async () => {
+    const { view } = setup({ patch: { authorized: true,
+      run: vi.fn(async () => ({ valid: true, stale: false, changes: ["state/patches/p1.json"] })) } });
+    await click(view.snapshot.right, "Simuler");
+    const right = labels(view.snapshot.right).join(" ");
+    expect(right).toContain("state/patches/p1.json");
+    view.destroy();
+  });
+
   it("shows the report after the last row disappears", async () => {
     const { view } = setup({ state: { active: "r3" } });
     await click(view.snapshot.right, "Accepter");

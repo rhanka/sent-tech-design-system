@@ -49,6 +49,16 @@ function evidence(t, r, locale) {
 
 export function reportText(t, report) {
   const ids = list => list?.length ? " · " + list.join(", ") : "";
+  const messages = [
+    ...(Array.isArray(report.messages) ? report.messages : []),
+    ...(typeof report.message === "string" && report.message
+      ? [{ rowId: report.failed?.[0] ?? report.attempted?.[0], message: report.message }] : []),
+  ];
+  const changes = [
+    ...(Array.isArray(report.changes) ? report.changes : []),
+  ];
+  const flatChanges = Array.isArray(report.changes) && report.changes.length
+    && typeof report.changes[0] === "string" ? report.changes : null;
   return block("stack", text(t("Patch report", "Rapport de correctif"), "heading"),
     text(t("Attempted", "Tentatives") + " · " + report.attempted.length
       + " · " + t("Successful", "Réussies") + " · " + report.successful.length
@@ -56,7 +66,13 @@ export function reportText(t, report) {
       + " · " + t("Unattempted", "Non tentées") + " · " + report.unattempted.length, "status"),
     report.successful.length > 0 && text(t("Successful", "Réussies") + ids(report.successful), "muted"),
     report.failed.length > 0 && text(t("Failed", "Échouées") + ids(report.failed), "muted"),
-    report.unattempted.length > 0 && text(t("Unattempted", "Non tentées") + ids(report.unattempted), "muted"));
+    report.unattempted.length > 0 && text(t("Unattempted", "Non tentées") + ids(report.unattempted), "muted"),
+    messages.map(({ rowId, message }) =>
+      text((rowId ? rowId + " · " : "") + message, "status")),
+    flatChanges && text(t("Changes", "Modifications") + " · " + flatChanges.join(", "), "muted"),
+    !flatChanges && changes.map(({ rowId, changes: files }) =>
+      text(t("Changes", "Modifications") + " · " + (rowId ? rowId + " · " : "")
+        + (Array.isArray(files) ? files.join(", ") : String(files ?? "")), "muted")));
 }
 
 export function queuePanel(m, ui) {

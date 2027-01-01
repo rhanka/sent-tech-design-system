@@ -44,9 +44,26 @@ export function createReviewActions(deps) {
     const controller = new AbortController();
     const { signal } = controller;
     const patchRun = patch.run;
-    const promise = (async () => {
+    // Register `pending` BEFORE the async body starts: a synchronous throw
+    // from the merge player or `patch.run` would otherwise settle the body
+    // (and clear pending) before the assignment below, then the assignment
+    // would resurrect a dead pending entry forever (B6).
+    let resolveRun;
+    const promise = new Promise(resolve => { resolveRun = resolve; });
+    pending = { controller, promise };
+    deps.publish();
+    (async () => {
       const attempted = [], successful = [], failed = [], unattempted = [];
+      const messages = [], changes = [];
+      const note = (rowId, error) => {
+        const message = error instanceof Error ? error.message
+          : typeof error === "string" ? error : null;
+        if (message) messages.push({ rowId, message });
+      };
+      const buildReport = () => ({ attempted, successful, failed, unattempted,
+        ...(messages.length ? { messages } : {}), ...(changes.length ? { changes } : {}) });
       let stopped = false;
+      try {
       for (const row of targets) {
         if (stopped) { unattempted.push(row.rowId); continue; }
         const now = patchNow();
@@ -60,11 +77,11 @@ export function createReviewActions(deps) {
           if (player) {
             try {
               await player({ from: row.leftId, into: row.rightId }, signal);
-            } catch {
+            } catch (error) {
               if (signal.aborted || deps.isDisposed()) {
                 attempted.pop(); unattempted.push(row.rowId); stopped = true; continue;
               }
-              failed.push(row.rowId); continue;
+              failed.push(row.rowId); note(row.rowId, error); continue;
             }
             if (signal.aborted || deps.isDisposed()) {
               attempted.pop(); unattempted.push(row.rowId); stopped = true; continue;
@@ -74,11 +91,17 @@ export function createReviewActions(deps) {
         let result;
         try {
           result = await patchRun({ rowId: row.rowId, stage, verdict }, signal);
-        } catch {
+        } catch (error) {
           if (signal.aborted || deps.isDisposed()) {
             attempted.pop(); unattempted.push(row.rowId); stopped = true;
-          } else failed.push(row.rowId);
+          } else { failed.push(row.rowId); note(row.rowId, error); }
           continue;
+        }
+        if (typeof result?.message === "string" && result.message) {
+          messages.push({ rowId: row.rowId, message: result.message });
+        }
+        if (Array.isArray(result?.changes) && result.changes.length) {
+          changes.push({ rowId: row.rowId, changes: [...result.changes] });
         }
         if (result?.stale) {
           failed.push(row.rowId);
@@ -89,14 +112,16 @@ export function createReviewActions(deps) {
         if (result?.valid === true) successful.push(row.rowId);
         else failed.push(row.rowId);
       }
-      report = { attempted, successful, failed, unattempted };
+      report = buildReport();
       if (stage === "apply" && successful.length) deps.onApply([...successful]);
-      pending = null;
-      deps.publish();
-      return report;
+      } catch {
+        report = buildReport();
+      } finally {
+        if (pending?.promise === promise) pending = null;
+        try { deps.publish(); } catch { /* a throwing listener must not strand the run */ }
+        resolveRun(report);
+      }
     })();
-    pending = { controller, promise };
-    deps.publish();
     return promise;
   }
 

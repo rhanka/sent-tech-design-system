@@ -200,6 +200,51 @@ it("keeps the report after the last row is applied, without mutating frozen prop
   c.destroy();
 });
 
+it("B5 keeps the host failure message and the dry-run changes in the report", async () => {
+  const failing = setup({ patch: { authorized: true,
+    run: vi.fn(async () => ({ valid: false, stale: false, message: "Profile hash mismatch" })) } });
+  const failReport = await failing.c.model.patchActions.run("apply", "accept");
+  expect(failReport.failed).toEqual(["r1"]);
+  expect(failReport.messages).toEqual([{ rowId: "r1", message: "Profile hash mismatch" }]);
+  expect(failing.c.model.queue?.items).toHaveLength(3);
+  failing.c.destroy();
+
+  const simulating = setup({ patch: { authorized: true,
+    run: vi.fn(async () => ({ valid: true, stale: false, changes: ["state/patches/p1.json"] })) } });
+  const simReport = await simulating.c.model.patchActions.run("dry-run", "accept");
+  expect(simReport.successful).toEqual(["r1"]);
+  expect(simReport.changes).toEqual([{ rowId: "r1", changes: ["state/patches/p1.json"] }]);
+  expect(simulating.c.model.queue?.items).toHaveLength(3);
+  simulating.c.destroy();
+});
+
+it("B6 a synchronous throw in patch.run does not deadlock later submissions", async () => {
+  const run = vi.fn(() => { throw new Error("sync boom"); });
+  const { c } = setup({ patch: { authorized: true, run } });
+  const first = await c.model.patchActions.run("validate", "accept");
+  expect(first.failed).toEqual(["r1"]);
+  expect(c.model.patchActions.pending).toBe(false);
+  expect(c.model.patchActions.enabled).toBe(true);
+  const second = await c.model.patchActions.run("validate", "accept");
+  expect(run).toHaveBeenCalledTimes(2);
+  expect(second.failed).toEqual(["r1"]);
+  c.destroy();
+});
+
+it("B6 a synchronous throw in the merge player does not deadlock later submissions", async () => {
+  const player = vi.fn(() => { throw new Error("player boom"); });
+  const { c, run } = setup();
+  c.setMergePlayer(player);
+  const first = await c.model.patchActions.run("apply", "accept");
+  expect(first.failed).toEqual(["r1"]);
+  expect(run).not.toHaveBeenCalled();
+  expect(c.model.patchActions.pending).toBe(false);
+  expect(c.model.patchActions.enabled).toBe(true);
+  await c.model.patchActions.run("apply", "accept");
+  expect(player).toHaveBeenCalledTimes(2);
+  c.destroy();
+});
+
 it("leaves the legacy pair-only decide path unchanged when patch is absent", async () => {
   const decide = vi.fn(async () => ({ stale: false }));
   const { c } = setup({ patch: undefined, review: { authorized: true, decide } });
