@@ -1,29 +1,29 @@
 {
-  "contractsRevision": "sha256:82aecd21058a9559273329bf9d4dfa77b433bf7b1729ef0a490108dfb17eeaca",
+  "contractsRevision": "sha256:a4fdd2997d91389df55a7fa9e68509a3a41931be0e6c3a2fd55f81036f81f382",
   "counts": {
     "byFramework": {
       "angular": {
         "complete": 110,
         "none": 25,
-        "partial": 99
+        "partial": 100
       },
       "react": {
         "complete": 116,
         "none": 22,
-        "partial": 96
+        "partial": 97
       },
       "svelte": {
         "complete": 171,
         "none": 1,
-        "partial": 62
+        "partial": 63
       },
       "vue": {
         "complete": 136,
         "none": 12,
-        "partial": 86
+        "partial": 87
       }
     },
-    "contracts": 234
+    "contracts": 235
   },
   "entries": [
     {
@@ -375,6 +375,19 @@
       "contractDigest": "sha256:9e28cc1c677c96c29a72f1db45294ad002db5597b46d9d6c698756e7fe13defb",
       "entryDigest": "sha256:dcdce16fc3367758f7cafafa58e90ae7eb4835ffae58beafa9906b841899bc89",
       "path": "contracts/card.json",
+      "producerId": "sentropic-ds"
+    },
+    {
+      "completeness": {
+        "angular": "partial",
+        "react": "partial",
+        "svelte": "partial",
+        "vue": "partial"
+      },
+      "componentId": "carousel",
+      "contractDigest": "sha256:12aa00a86aa9cfe26b2f0501c325c8a0fb18e25aa78ed464fd5e8ca628af0c01",
+      "entryDigest": "sha256:f299a0e9efaf022c85c314a9cf73652259dbdfd2a6f353420e60ea8b56e56505",
+      "path": "contracts/carousel.json",
       "producerId": "sentropic-ds"
     },
     {
@@ -3093,5 +3106,5 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "sourceCommit": "57bebc9d6070e8e990b222970f4c8824d7b54f4a"
+  "sourceCommit": "371e322930f48b7c55c09078ef2d591270fdfb14"
 }

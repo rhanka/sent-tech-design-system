@@ -1,0 +1,64 @@
+{
+  "category": "navigation",
+  "componentId": "carousel",
+  "dataClass": "public-safe",
+  "delivery": [
+    {
+      "channel": "source",
+      "digest": "sha256:69c528b91551b29160072f9ac9123615724dbc1a736e4dbf17a21048a2b3a0fd",
+      "framework": "svelte",
+      "package": "@sentropic/design-system-svelte",
+      "path": "packages/components-svelte/src/lib/Carousel.svelte",
+      "version": "0.79.0"
+    },
+    {
+      "channel": "source",
+      "digest": "sha256:b27144e5c581e65de47511ee922b70fb533488140c3c5456dac4cfb17f430af1",
+      "framework": "react",
+      "package": "@sentropic/design-system-react",
+      "path": "packages/components-react/src/Carousel.tsx",
+      "version": "0.44.0"
+    },
+    {
+      "channel": "source",
+      "digest": "sha256:d633a0f59ee3b405011cdb11963075cbac405c4aa1d4e7b0b002b4b0dd4e746c",
+      "framework": "vue",
+      "package": "@sentropic/design-system-vue",
+      "path": "packages/components-vue/src/Carousel.vue",
+      "version": "0.70.0-next.1"
+    },
+    {
+      "channel": "source",
+      "digest": "sha256:68839db2ce40d6a20a480a7878121d3ea4c18b75dff215cddd62aeb016d017ab",
+      "framework": "angular",
+      "package": "@sentropic/design-system-angular",
+      "path": "packages/components-angular/src/Carousel.ts",
+      "version": "0.44.0"
+    }
+  ],
+  "description": {
+    "en": "Navigate images or host-rendered 3D previews from a continuous position.",
+    "fr": "Navigation entre des images ou des aperçus 3D pilotés par une position continue."
+  },
+  "digest": "sha256:f299a0e9efaf022c85c314a9cf73652259dbdfd2a6f353420e60ea8b56e56505",
+  "displayName": "Carousel",
+  "format": "component-entry/v1",
+  "frameworks": [
+    "svelte",
+    "react",
+    "vue",
+    "angular"
+  ],
+  "groupSlug": "carousel",
+  "parity": {
+    "angular": "match",
+    "react": "match",
+    "svelte": "source-of-truth",
+    "vue": "match"
+  },
+  "producerId": "sentropic-ds",
+  "renderable": "doc-only",
+  "scope": "generic",
+  "status": "documented",
+  "visibility": "public"
+}

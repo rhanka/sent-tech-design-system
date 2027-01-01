@@ -1,0 +1,1074 @@
+{
+  "componentId": "carousel",
+  "contractSource": "derived",
+  "digest": "sha256:12aa00a86aa9cfe26b2f0501c325c8a0fb18e25aa78ed464fd5e8ca628af0c01",
+  "entryDigest": "sha256:f299a0e9efaf022c85c314a9cf73652259dbdfd2a6f353420e60ea8b56e56505",
+  "format": "component-contract/v1",
+  "frameworks": {
+    "angular": {
+      "bindable": [],
+      "dropped": [
+        {
+          "kind": "function",
+          "name": "CarouselController.destroy",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
+        },
+        {
+          "kind": "function",
+          "name": "CarouselController.go",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(index: number, how?: \"smooth\" | \"instant\" | undefined) => void"
+        },
+        {
+          "kind": "function",
+          "name": "CarouselController.next",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
+        },
+        {
+          "kind": "function",
+          "name": "CarouselController.previous",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
+        },
+        {
+          "kind": "function",
+          "name": "CarouselController.refresh",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
+        },
+        {
+          "kind": "function",
+          "name": "CarouselController.reset",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(index: number) => void"
+        },
+        {
+          "kind": "function",
+          "name": "CarouselController.syncMotion",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
+        },
+        {
+          "kind": "node",
+          "name": "CarouselItem.content",
+          "reason": "renderable-node surface has no JSON Schema form",
+          "sourceType": "TemplateRef<{ $implicit: CarouselItem; index: number; }>"
+        },
+        {
+          "kind": "function",
+          "name": "CarouselLabels.position",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(number: number, total: number) => string"
+        },
+        {
+          "kind": "node",
+          "name": "background",
+          "reason": "renderable-node surface has no JSON Schema form",
+          "sourceType": "TemplateRef<unknown>"
+        },
+        {
+          "kind": "node",
+          "name": "details",
+          "reason": "renderable-node surface has no JSON Schema form",
+          "sourceType": "TemplateRef<unknown>"
+        },
+        {
+          "kind": "function",
+          "name": "disabled",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(index: number) => boolean"
+        },
+        {
+          "kind": "function",
+          "name": "onPosition",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(position: number, wrapped?: number | undefined) => void"
+        },
+        {
+          "kind": "function",
+          "name": "onPreview",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(preview: CarouselPreview) => void"
+        }
+      ],
+      "events": [
+        {
+          "name": "settle",
+          "payload": {
+            "type": "number"
+          }
+        }
+      ],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
+      ],
+      "props": {
+        "$defs": {
+          "CarouselController": {
+            "additionalProperties": false,
+            "properties": {
+              "index": {
+                "type": "number"
+              },
+              "position": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "index",
+              "position"
+            ],
+            "type": "object"
+          },
+          "CarouselItem": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "image": {
+                "additionalProperties": false,
+                "properties": {
+                  "alt": {
+                    "type": "string"
+                  },
+                  "src": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "alt",
+                  "src"
+                ],
+                "type": "object"
+              },
+              "label": {
+                "type": "string"
+              },
+              "lockedReason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "type": "object"
+          },
+          "CarouselLabels": {
+            "additionalProperties": false,
+            "properties": {
+              "carousel": {
+                "type": "string"
+              },
+              "item": {
+                "type": "string"
+              },
+              "next": {
+                "type": "string"
+              },
+              "previous": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "carousel",
+              "item",
+              "next",
+              "previous"
+            ],
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "control": {
+            "additionalProperties": false,
+            "properties": {
+              "current": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/CarouselController"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "current"
+            ],
+            "type": "object"
+          },
+          "dots": {
+            "description": "Show individual slide buttons. Defaults to true.",
+            "type": "boolean"
+          },
+          "index": {
+            "type": "number"
+          },
+          "instant": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/$defs/CarouselItem"
+            },
+            "type": "array"
+          },
+          "label": {
+            "type": "string"
+          },
+          "labels": {
+            "$ref": "#/$defs/CarouselLabels"
+          },
+          "listKey": {
+            "description": "Used when a different list is mounted or listKey changes.",
+            "type": "string"
+          },
+          "loop": {
+            "type": "boolean"
+          },
+          "stageAvailable": {
+            "description": "Set false if the host cannot render its stage, including on context loss.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "label"
+        ],
+        "type": "object"
+      },
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:36cc08c4b343f130865af77d2bec31ead29b49dd4b516fefb2a03637c249477f",
+        "declarationPath": "packages/components-angular/dist/Carousel.d.ts",
+        "package": "@sentropic/design-system-angular",
+        "propsType": "CarouselProps",
+        "version": "0.44.0"
+      },
+      "status": "partial",
+      "unresolved": [],
+      "warnings": [
+        "XProps member \"onSettle\" is neither a ɵcmp input alias nor a class field"
+      ]
+    },
+    "react": {
+      "bindable": [],
+      "dropped": [
+        {
+          "kind": "function",
+          "name": "CarouselController.destroy",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
+        },
+        {
+          "kind": "function",
+          "name": "CarouselController.go",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(index: number, how?: \"smooth\" | \"instant\" | undefined) => void"
+        },
+        {
+          "kind": "function",
+          "name": "CarouselController.next",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
+        },
+        {
+          "kind": "function",
+          "name": "CarouselController.previous",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
+        },
+        {
+          "kind": "function",
+          "name": "CarouselController.refresh",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
+        },
+        {
+          "kind": "function",
+          "name": "CarouselController.reset",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(index: number) => void"
+        },
+        {
+          "kind": "function",
+          "name": "CarouselController.syncMotion",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
+        },
+        {
+          "kind": "node",
+          "name": "CarouselItem.content",
+          "reason": "renderable-node surface has no JSON Schema form",
+          "sourceType": "ReactElement<unknown, string | JSXElementConstructor<any>>"
+        },
+        {
+          "kind": "function",
+          "name": "CarouselLabels.position",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(number: number, total: number) => string"
+        },
+        {
+          "kind": "node",
+          "name": "background",
+          "reason": "renderable-node surface has no JSON Schema form",
+          "sourceType": "ReactNode"
+        },
+        {
+          "kind": "node",
+          "name": "details",
+          "reason": "renderable-node surface has no JSON Schema form",
+          "sourceType": "ReactNode"
+        },
+        {
+          "kind": "function",
+          "name": "disabled",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(index: number) => boolean"
+        }
+      ],
+      "events": [
+        {
+          "name": "onPosition",
+          "payload": {
+            "items": false,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          }
+        },
+        {
+          "name": "onPreview",
+          "payload": {
+            "$ref": "#/$defs/CarouselPreview"
+          }
+        },
+        {
+          "name": "onSettle",
+          "payload": {
+            "type": "number"
+          }
+        }
+      ],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
+      ],
+      "props": {
+        "$defs": {
+          "CarouselController": {
+            "additionalProperties": false,
+            "properties": {
+              "index": {
+                "type": "number"
+              },
+              "position": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "index",
+              "position"
+            ],
+            "type": "object"
+          },
+          "CarouselItem": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "image": {
+                "additionalProperties": false,
+                "properties": {
+                  "alt": {
+                    "type": "string"
+                  },
+                  "src": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "alt",
+                  "src"
+                ],
+                "type": "object"
+              },
+              "label": {
+                "type": "string"
+              },
+              "lockedReason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "type": "object"
+          },
+          "CarouselLabels": {
+            "additionalProperties": false,
+            "properties": {
+              "carousel": {
+                "type": "string"
+              },
+              "item": {
+                "type": "string"
+              },
+              "next": {
+                "type": "string"
+              },
+              "previous": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "carousel",
+              "item",
+              "next",
+              "previous"
+            ],
+            "type": "object"
+          },
+          "CarouselPreview": {
+            "additionalProperties": false,
+            "properties": {
+              "moving": {
+                "type": "boolean"
+              },
+              "position": {
+                "description": "Continuous logical position. It can exceed the list bounds when looping.",
+                "type": "number"
+              },
+              "settledIndex": {
+                "type": "number"
+              },
+              "velocity": {
+                "description": "Logical slots per millisecond.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "moving",
+              "position",
+              "settledIndex",
+              "velocity"
+            ],
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "control": {
+            "additionalProperties": false,
+            "properties": {
+              "current": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/CarouselController"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "current"
+            ],
+            "type": "object"
+          },
+          "dots": {
+            "description": "Show individual slide buttons. Defaults to true.",
+            "type": "boolean"
+          },
+          "index": {
+            "type": "number"
+          },
+          "instant": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/$defs/CarouselItem"
+            },
+            "type": "array"
+          },
+          "label": {
+            "type": "string"
+          },
+          "labels": {
+            "$ref": "#/$defs/CarouselLabels"
+          },
+          "listKey": {
+            "description": "Used when a different list is mounted or listKey changes.",
+            "type": "string"
+          },
+          "loop": {
+            "type": "boolean"
+          },
+          "stageAvailable": {
+            "description": "Set false if the host cannot render its stage, including on context loss.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "label"
+        ],
+        "type": "object"
+      },
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:3d9cf45a85f8f6cabafa5cada1099f8f55e48e14683babaeb99c8a7b2bf3acd0",
+        "declarationPath": "packages/components-react/dist/carousel-port/Carousel.d.ts",
+        "package": "@sentropic/design-system-react",
+        "propsType": "CarouselProps",
+        "version": "0.44.0"
+      },
+      "status": "partial",
+      "unresolved": [],
+      "warnings": []
+    },
+    "svelte": {
+      "bindable": [
+        "control"
+      ],
+      "dropped": [
+        {
+          "kind": "function",
+          "name": "CarouselController.destroy",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
+        },
+        {
+          "kind": "function",
+          "name": "CarouselController.go",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(index: number, how?: \"smooth\" | \"instant\" | undefined) => void"
+        },
+        {
+          "kind": "function",
+          "name": "CarouselController.next",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
+        },
+        {
+          "kind": "function",
+          "name": "CarouselController.previous",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
+        },
+        {
+          "kind": "function",
+          "name": "CarouselController.refresh",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
+        },
+        {
+          "kind": "function",
+          "name": "CarouselController.reset",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(index: number) => void"
+        },
+        {
+          "kind": "function",
+          "name": "CarouselController.syncMotion",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
+        },
+        {
+          "kind": "snippet",
+          "name": "CarouselItem.content",
+          "reason": "render-function surface has no JSON Schema form",
+          "sourceType": "Snippet<[]>"
+        },
+        {
+          "kind": "function",
+          "name": "CarouselLabels.position",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(number: number, total: number) => string"
+        },
+        {
+          "kind": "function",
+          "name": "disabled",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(index: number) => boolean"
+        }
+      ],
+      "events": [
+        {
+          "name": "onPosition",
+          "payload": {
+            "items": false,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          }
+        },
+        {
+          "name": "onPreview",
+          "payload": {
+            "$ref": "#/$defs/CarouselPreview"
+          }
+        },
+        {
+          "name": "onSettle",
+          "payload": {
+            "type": "number"
+          }
+        }
+      ],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
+      ],
+      "props": {
+        "$defs": {
+          "CarouselController": {
+            "additionalProperties": false,
+            "properties": {
+              "index": {
+                "type": "number"
+              },
+              "position": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "index",
+              "position"
+            ],
+            "type": "object"
+          },
+          "CarouselItem": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "image": {
+                "additionalProperties": false,
+                "properties": {
+                  "alt": {
+                    "type": "string"
+                  },
+                  "src": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "alt",
+                  "src"
+                ],
+                "type": "object"
+              },
+              "label": {
+                "type": "string"
+              },
+              "lockedReason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "type": "object"
+          },
+          "CarouselLabels": {
+            "additionalProperties": false,
+            "properties": {
+              "carousel": {
+                "type": "string"
+              },
+              "item": {
+                "type": "string"
+              },
+              "next": {
+                "type": "string"
+              },
+              "previous": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "carousel",
+              "item",
+              "next",
+              "previous"
+            ],
+            "type": "object"
+          },
+          "CarouselPreview": {
+            "additionalProperties": false,
+            "properties": {
+              "moving": {
+                "type": "boolean"
+              },
+              "position": {
+                "description": "Continuous logical position. It can exceed the list bounds when looping.",
+                "type": "number"
+              },
+              "settledIndex": {
+                "type": "number"
+              },
+              "velocity": {
+                "description": "Logical slots per millisecond.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "moving",
+              "position",
+              "settledIndex",
+              "velocity"
+            ],
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "control": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CarouselController"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dots": {
+            "description": "Show individual slide buttons. Defaults to true.",
+            "type": "boolean"
+          },
+          "index": {
+            "type": "number"
+          },
+          "instant": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/$defs/CarouselItem"
+            },
+            "type": "array"
+          },
+          "label": {
+            "type": "string"
+          },
+          "labels": {
+            "$ref": "#/$defs/CarouselLabels"
+          },
+          "listKey": {
+            "description": "Used when a different list is mounted or listKey changes.",
+            "type": "string"
+          },
+          "loop": {
+            "type": "boolean"
+          },
+          "stageAvailable": {
+            "description": "Set false if the host cannot render its stage, including on context loss.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "label"
+        ],
+        "type": "object"
+      },
+      "replaced": [],
+      "slots": [
+        {
+          "name": "background"
+        },
+        {
+          "name": "details"
+        }
+      ],
+      "source": {
+        "declarationDigest": "sha256:6b88eb582945feedf2c20a898941cc0b5c829ab500c2e730317db9a693a9ab7d",
+        "declarationPath": "packages/components-svelte/dist/Carousel.svelte.d.ts",
+        "package": "@sentropic/design-system-svelte",
+        "propsType": "CarouselProps",
+        "version": "0.79.0"
+      },
+      "status": "partial",
+      "unresolved": [],
+      "warnings": []
+    },
+    "vue": {
+      "bindable": [],
+      "dropped": [
+        {
+          "kind": "function",
+          "name": "CarouselLabels.position",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(number: number, total: number) => string"
+        },
+        {
+          "kind": "function",
+          "name": "disabled",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(index: number) => boolean"
+        }
+      ],
+      "events": [
+        {
+          "name": "onPosition",
+          "payload": {
+            "items": false,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          }
+        },
+        {
+          "name": "onPreview",
+          "payload": {
+            "$ref": "#/$defs/CarouselPreview"
+          }
+        },
+        {
+          "name": "onSettle",
+          "payload": {
+            "type": "number"
+          }
+        },
+        {
+          "name": "position",
+          "payload": {
+            "items": false,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          }
+        },
+        {
+          "name": "preview",
+          "payload": {
+            "$ref": "#/$defs/CarouselPreview"
+          }
+        },
+        {
+          "name": "settle",
+          "payload": {
+            "type": "number"
+          }
+        }
+      ],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
+      ],
+      "props": {
+        "$defs": {
+          "CarouselItem": {
+            "additionalProperties": false,
+            "properties": {
+              "content": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "image": {
+                "additionalProperties": false,
+                "properties": {
+                  "alt": {
+                    "type": "string"
+                  },
+                  "src": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "alt",
+                  "src"
+                ],
+                "type": "object"
+              },
+              "label": {
+                "type": "string"
+              },
+              "lockedReason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "type": "object"
+          },
+          "CarouselLabels": {
+            "additionalProperties": false,
+            "properties": {
+              "carousel": {
+                "type": "string"
+              },
+              "item": {
+                "type": "string"
+              },
+              "next": {
+                "type": "string"
+              },
+              "previous": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "carousel",
+              "item",
+              "next",
+              "previous"
+            ],
+            "type": "object"
+          },
+          "CarouselPreview": {
+            "additionalProperties": false,
+            "properties": {
+              "moving": {
+                "type": "boolean"
+              },
+              "position": {
+                "description": "Continuous logical position. It can exceed the list bounds when looping.",
+                "type": "number"
+              },
+              "settledIndex": {
+                "type": "number"
+              },
+              "velocity": {
+                "description": "Logical slots per millisecond.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "moving",
+              "position",
+              "settledIndex",
+              "velocity"
+            ],
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "dots": {
+            "description": "Show individual slide buttons. Defaults to true.",
+            "type": "boolean"
+          },
+          "index": {
+            "type": "number"
+          },
+          "instant": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/$defs/CarouselItem"
+            },
+            "type": "array"
+          },
+          "label": {
+            "type": "string"
+          },
+          "labels": {
+            "$ref": "#/$defs/CarouselLabels"
+          },
+          "listKey": {
+            "description": "Used when a different list is mounted or listKey changes.",
+            "type": "string"
+          },
+          "loop": {
+            "type": "boolean"
+          },
+          "stageAvailable": {
+            "description": "Set false if the host cannot render its stage, including on context loss.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "label"
+        ],
+        "type": "object"
+      },
+      "replaced": [],
+      "slots": [
+        {
+          "name": "background"
+        },
+        {
+          "name": "details"
+        },
+        {
+          "name": "item",
+          "params": {
+            "additionalProperties": false,
+            "properties": {
+              "index": {
+                "type": "number"
+              },
+              "item": {
+                "$ref": "#/$defs/CarouselItem"
+              }
+            },
+            "required": [
+              "index",
+              "item"
+            ],
+            "type": "object"
+          }
+        }
+      ],
+      "source": {
+        "declarationDigest": "sha256:9173de0e617697498b02e2a7175ec8fb002af60e3d26e888d42cac9af9e5be17",
+        "declarationPath": "packages/components-vue/dist/Carousel.vue.d.ts",
+        "package": "@sentropic/design-system-vue",
+        "propsType": "CarouselProps",
+        "version": "0.70.0-next.1"
+      },
+      "status": "partial",
+      "unresolved": [],
+      "warnings": [
+        "event pair: emits \"position\" and prop \"onPosition\" both listed verbatim",
+        "event pair: emits \"preview\" and prop \"onPreview\" both listed verbatim",
+        "event pair: emits \"settle\" and prop \"onSettle\" both listed verbatim"
+      ]
+    }
+  },
+  "producerId": "sentropic-ds"
+}
