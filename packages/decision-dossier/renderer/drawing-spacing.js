@@ -24,14 +24,18 @@ export function wideHints(hints) {
  */
 export function spacings({ archimate, cardHeight }) {
   const inline = archimate ? ARCHIMATE_GAP : DEFAULT_ZONE_GUTTER
-  const block = archimate ? [inline, Math.floor(cardHeight * CARD_GAP_LIMIT)] : [inline]
-  return [1, 1.5, 2, 2.5, 3, 3.5].flatMap(factor => block.map(rows => ({ columns: inline * factor, rows })))
+  const block = [inline, Math.floor(cardHeight * CARD_GAP_LIMIT) - 1]
+  return [1, 1.5, 2, 2.5, 3, 3.5, 4].flatMap(factor => block.map(rows => ({ columns: inline * factor, rows })))
 }
 
 export function spacingMetrics({ columns, rows }, archimate) {
   return {
+    // Two links side by side leave room for the label of one of them.
+    routeSpacing: 36,
     rowGapInline: columns, gapInlineMax: columns, zoneGutterInline: columns,
-    ...(archimate && { rowGapBlock: rows, gapBlockMax: rows, zoneGutter: rows, zoneGutterMin: Math.min(rows, ARCHIMATE_GAP) }),
+    // The tightest generic spacing keeps the row gap the engine gives to its cards.
+    ...((archimate || rows > DEFAULT_ZONE_GUTTER) && { rowGapBlock: rows, gapBlockMax: rows, zoneGutter: rows }),
+    ...(archimate && { zoneGutterMin: Math.min(rows, ARCHIMATE_GAP) }),
   }
 }
 

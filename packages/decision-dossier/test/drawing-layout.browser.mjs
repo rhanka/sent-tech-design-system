@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
+import { after, before, test } from 'node:test'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { chromium } from 'playwright-core'
+import { build } from '../index.mjs'
+import { imageBaseDir } from './static-fixtures.mjs'
+import { labelledLinks } from './fixtures/labelled-links.mjs'
+
+const executablePath = process.env.PAGES_TEST_CHROMIUM
+assert(executablePath, 'Set PAGES_TEST_CHROMIUM to the Chromium executable.')
+const output = resolve(process.env.DOSSIER_TEST_OUTPUT ?? new URL('../../../tmp/decision-dossier/static/', import.meta.url).pathname)
+const path = join(output, 'labelled-links.html')
+let browser
+
+before(async () => {
+  await mkdir(output, { recursive: true })
+  await writeFile(path, await build(labelledLinks(), { locale: 'en', imageBaseDir: fileURLToPath(imageBaseDir) }))
+  browser = await chromium.launch({ executablePath })
+})
+after(async () => browser?.close())
+
+/** What a reader sees, in page pixels. `line` is the height of one line of label text. */
+function inspect(figure) {
+  const svg = figure.querySelector('.st-diagramView-stage > svg')
+  const scale = svg.getScreenCTM().a
+  const box = node => { const { left, top, right, bottom } = node.getBoundingClientRect(); return { left, top, right, bottom } }
+  const cards = [...svg.querySelectorAll('[data-scene-kind="card"]')].map(card => {
+    const { e, f, a, d } = card.getScreenCTM()
+    const [width, height] = (card.querySelector('[data-archimate-card]')?.dataset.archimateCard.split('x')
+      ?? ['width', 'height'].map(name => card.querySelector('svg').getAttribute(name))).map(Number)
+    return { left: e, top: f, right: e + width * a, bottom: f + height * d }
+  })
+  const links = [...svg.querySelectorAll('[data-scene-edge]')].map(path => {
+    const length = path.getTotalLength()
+    const matrix = path.getScreenCTM()
+    const points = Array.from({ length: Math.ceil(length / 2) + 1 }, (_, index) => {
+      const point = path.getPointAtLength(Math.min(length, index * 2)).matrixTransform(matrix)
+      return [point.x, point.y]
+    })
+    return { id: path.dataset.sceneEdge, points, curved: /[QCA]/.test(path.getAttribute('d')), dash: getComputedStyle(path).strokeDasharray }
+  })
+  const far = (frame, x, y) => Math.hypot(Math.max(frame.left - x, 0, x - frame.right), Math.max(frame.top - y, 0, y - frame.bottom))
+  const labels = [...svg.querySelectorAll('[data-scene-label]')].map(label => {
+    const rect = label.querySelector('rect')
+    const frame = box(rect)
+    const reach = link => Math.min(...link.points.map(([x, y]) => far(frame, x, y)))
+    return {
+      id: label.dataset.sceneLabel, lines: label.querySelectorAll('text').length, radius: rect.getAttribute('rx'),
+      inside: [...label.querySelectorAll('text')].every(text => box(text).left >= frame.left && box(text).right <= frame.right),
+      own: reach(links.find(link => link.id === label.dataset.sceneLabel)),
+      card: Math.min(...cards.map(card => Math.hypot(Math.max(card.left - frame.right, 0, frame.left - card.right),
+        Math.max(card.top - frame.bottom, 0, frame.top - card.bottom)))),
+      foreign: Math.min(...links.filter(link => link.id !== label.dataset.sceneLabel).map(reach)),
+    }
+  })
+  const rows = [...new Set(cards.map(card => Math.round(card.top)))].sort((a, b) => a - b)
+    .map(top => cards.filter(card => Math.abs(card.top - top) < 2))
+  const height = cards[0].bottom - cards[0].top
+  return {
+    line: 18 * scale, labels, links: links.map(({ id, curved, dash }) => ({ id, curved, dash })),
+    across: Math.max(...rows.map(row => row.length)),
+    gap: Math.max(...rows.slice(1).map((row, index) => row[0].top - rows[index][0].bottom)) / height,
+    ratio: (Math.max(...cards.map(card => card.right)) - Math.min(...cards.map(card => card.left)))
+      / (Math.max(...cards.map(card => card.bottom)) - Math.min(...cards.map(card => card.top))),
+  }
+}
+
+for (const width of [390, 1280]) for (const javaScriptEnabled of [true, false]) {
+  for (const id of ['garden-places', 'garden-software']) {
+    test(`${id} keeps its labels clear and its rows close at ${width} px, script ${javaScriptEnabled ? 'on' : 'off'}`, async () => {
+      const page = await browser.newPage({ viewport: { width, height: 900 }, offline: true, javaScriptEnabled })
+      try {
+        await page.goto(pathToFileURL(path).href)
+        if (javaScriptEnabled) await page.locator('#dossier[data-dossier-ready]').waitFor()
+        const figure = page.locator(`[data-dossier-drawing="${id}"]:visible`)
+        const { line, labels, links, across, gap, ratio } = await figure.evaluate(inspect)
+        if (process.env.DOSSIER_TEST_OUTPUT && javaScriptEnabled) await figure.screenshot({ path: join(output, `${id}-${width}.png`) })
+        assert.equal(labels.length, links.length)
+        for (const label of labels) {
+          assert.equal(label.lines, 1, label.id + ' takes one line')
+          assert.equal(label.radius, '3', label.id + ' has a straight frame')
+          assert(label.inside, label.id + ' keeps its text in its frame')
+          assert(label.own < 1, label.id + ' sits on its link')
+          assert(label.card >= line - 1, `${label.id} is ${label.card.toFixed(1)} px from a card, one line is ${line.toFixed(1)} px`)
+          assert(label.foreign >= line - 1.5, `${label.id} is ${label.foreign.toFixed(1)} px from another link, one line is ${line.toFixed(1)} px`)
+        }
+        if (id === 'garden-places') for (const link of links) {
+          assert(!link.curved, link.id + ' turns at right angles')
+          assert.notEqual(link.dash, 'none', link.id + ' is dashed')
+        }
+        assert(gap <= 0.6, 'rows are ' + gap.toFixed(2) + ' card heights apart')
+        if (width === 390) assert.equal(across, 2)
+        else assert(ratio >= 1.3 && ratio <= 2.4, 'ratio ' + ratio.toFixed(2))
+      } finally {
+        await page.close()
+      }
+    })
+  }
+}

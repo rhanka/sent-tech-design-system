@@ -88,4 +88,23 @@ main nav .st-tooltip:is(.theme-light, .theme-dark) .st-tooltip__content {
 [data-neighbour-buttons] { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 
 [data-dossier-drawing] [vector-effect="non-scaling-stroke"] { vector-effect: none; }
+[data-dossier-drawing] [data-label-frame] {
+  --st-component-diagramScene-labelBorder: var(--st-semantic-text-tertiary, #94a3b8);
+  vector-effect: non-scaling-stroke;
+}
+/* The bar on the left of a card that has no tone of its own. */
+[data-dossier-drawing][data-thin-links] rect[x="0"][y="0"][fill*="diagramCard-border"] { fill: light-dark(#145f68, #5fb3bd); }
+[data-dossier-drawing][data-thin-links] [data-scene-edge]:not([data-edge-emphasis]) {
+  stroke: var(--st-semantic-text-secondary, #475569);
+  stroke-width: 1.35px;
+  stroke-dasharray: 4 5;
+  vector-effect: non-scaling-stroke;
+}
+/* A phone shows the same links at a smaller scale: these sizes are drawing units. */
+[data-dossier-drawing][data-variant="phone"] [data-label-frame] { stroke-width: 2.5px; vector-effect: none; }
+[data-dossier-drawing][data-thin-links][data-variant="phone"] [data-scene-edge]:not([data-edge-emphasis]) {
+  stroke-width: 3px;
+  stroke-dasharray: 9 11;
+  vector-effect: none;
+}
 .dossier-profile-table table { width: 100%; table-layout: fixed; overflow-wrap: anywhere; }

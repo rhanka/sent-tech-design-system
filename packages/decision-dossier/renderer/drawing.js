@@ -5,6 +5,7 @@ import { renderSceneSvg } from "../../diagram-canvas/src/presentation/renderScen
 import { getProfilePainter } from '@sentropic/diagram-canvas/profile-painters'
 import { connectorPath, parseConnectorPath, sceneLabelOptions, DEFAULT_EDGE_CORNER_RADIUS } from "@sentropic/diagram-canvas/diagramSceneModel"
 import { ARCHIMATE_CARD } from "../../diagram-canvas/src/layout/archimateGeometry.ts"
+import { FIXED_CARD_HEIGHT } from "../../diagram-canvas/src/layout/measure.ts"
 import { PHONE_MAX_WIDTH } from "../../diagram-canvas/src/layout/types.ts"
 import { portraitArchitecture } from "../../diagram-canvas/src/views/layouts/dossierPortrait.ts"
 import { drawingDiagnostics, drawingShape } from "./drawing-geometry.js"
@@ -56,7 +57,7 @@ export function drawingFrame(drawing, prefix, locale, { collapsed, selected, spa
   if (!archimate && !drawing.scene.profileRefs.includes("generic@2")) return nativeFrame(drawing, prefix, locale, collapsed)
   let best
   let refusal
-  for (const candidate of spacings({ archimate, cardHeight: ARCHIMATE_CARD.height })) {
+  for (const candidate of spacings({ archimate, cardHeight: archimate ? ARCHIMATE_CARD.height : FIXED_CARD_HEIGHT })) {
     try {
       const frame = nativeFrame(drawing, prefix, locale, collapsed, candidate)
       const cost = frameCost(frame, !drawing.portrait)
@@ -70,6 +71,12 @@ export function drawingFrame(drawing, prefix, locale, { collapsed, selected, spa
   if (!best) throw refusal
   return best.frame
 }
+
+// Right-angle bends and arrowheads sized for the thin dashed links of page.css.
+const THIN_LINKS = { edgeCornerRadius: 0, linkStrokeWidth: 2.2 }
+
+/** Generic drawings use thin dashed links. ArchiMate and the flow profiles give a meaning to their lines. */
+export const thinLinks = drawing => drawing.kind === "diagram" && drawing.scene.profileRefs.includes("generic@2")
 
 function nativeFrame(drawing, prefix, locale, collapsed, spacing) {
   const { containers, collapsed: initial, ...authored } = dossierSceneInput(drawing)
@@ -87,8 +94,8 @@ function nativeFrame(drawing, prefix, locale, collapsed, spacing) {
   const components = new Map()
   const { svg, scene, result } = renderSceneSvg({
     ...input, ...sceneLabelOptions(input.document.profileRefs, undefined, locale),
-    presentation, collapsed: folds, onRouteLabels: true, straightLinks: true,
-    ...(spacing && { metrics: { ...input.metrics, ...spacingMetrics(spacing, archimate) } }),
+    presentation, collapsed: folds, onRouteLabels: true, straightLinks: true, framedLabels: true, packOrientation: "rows",
+    metrics: { ...input.metrics, ...(spacing && spacingMetrics(spacing, archimate)), ...(thinLinks(drawing) && { ...THIN_LINKS, ...(drawing.portrait && { linkStrokeWidth: 3.5 }) }) },
     ...(autoPortrait && { targetWidth: 390, compactPortrait: true, phoneKeepsWideCards: true }),
   }, { title: drawing.title, onComponentLayout: (node, layout) => components.set(node.occurrence, layout.box) })
   // The standalone printer has document-local IDs. Inline figures share a document.
@@ -101,7 +108,7 @@ function nativeFrame(drawing, prefix, locale, collapsed, spacing) {
     (tag, id) => kinds.has(id) ? tag + ` data-scene-kind="${kinds.get(id)}"` : tag).replace(/\b(id="|url\(#)(scene-arrow[\w-]*|scene-connector-mask)(?=["\)])/g,
     (_, attribute, id) => attribute + prefix + "-" + id)
   const westShift = (autoPortrait ? 390 : input.targetWidth) <= PHONE_MAX_WIDTH ? Math.max(0, -(scene.bounds?.x ?? 0)) : 0
-  const radius = input.metrics?.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS
+  const radius = thinLinks(drawing) ? THIN_LINKS.edgeCornerRadius : input.metrics?.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS
   const nodes = scene.nodes.map(node => {
     const id = node.occurrence
     const occurrence = result.view.entityOccurrences[id]
