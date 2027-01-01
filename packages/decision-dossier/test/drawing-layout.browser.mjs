@@ -71,7 +71,7 @@ function inspect(figure) {
 }
 
 for (const width of [390, 1280]) for (const javaScriptEnabled of [true, false]) {
-  for (const id of ['garden-places', 'garden-software']) {
+  for (const id of ['garden-places', 'garden-software', 'garden-zone']) {
     test(`${id} keeps its labels clear and its rows close at ${width} px, script ${javaScriptEnabled ? 'on' : 'off'}`, async () => {
       const page = await browser.newPage({ viewport: { width, height: 900 }, offline: true, javaScriptEnabled })
       try {

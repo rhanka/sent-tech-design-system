@@ -556,6 +556,8 @@ export interface SceneLayoutInput extends ScenePresentationLabels {
   readonly packOrientation?: NonNullable<LayoutOptions["packOrientation"]>;
   /** Opt-in: no double bend on a link whose two ends almost line up; default off. */
   readonly straightLinks?: boolean;
+  /** Opt-in (default off): a card beside an open zone starts level with the cards inside that zone. */
+  readonly levelCards?: boolean;
 }
 
 /** The flow profiles share a connector painter and portrait glyph. */
@@ -628,6 +630,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
       equalCards: input.equalCards,
       reuse: input.reuse,
       straightLinks: input.straightLinks,
+      levelCards: input.levelCards,
       packOrientation: input.packOrientation,
       foldedText,
       previousOrientation: input.previousOrientation,

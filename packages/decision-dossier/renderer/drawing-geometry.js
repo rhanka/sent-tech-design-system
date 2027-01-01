@@ -77,6 +77,12 @@ export function drawingDiagnostics(bounds, nodes, routes, labels, { inline = fal
 const grow = (box, by) => ({ x: box.x - by, y: box.y - by, width: box.width + 2 * by, height: box.height + 2 * by })
 const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 
+/** An ArchiMate element that holds others is drawn as a frame, whatever its own kind. */
+export function frameKinds(nodes) {
+  const parents = new Set(nodes.map(node => node.parent))
+  return nodes.map(node => parents.has(node.id) ? { ...node, frame: true, card: false } : node)
+}
+
 /** Shape of a laid-out drawing: its ratio, the largest gap between rows, and the labels too close to something else. */
 export function drawingShape(nodes, routes, labels) {
   const cards = nodes.filter(node => !node.frame).map(node => node.box)

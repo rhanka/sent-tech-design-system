@@ -140,6 +140,7 @@ try {
             const figure = figures.nth(i)
             if (folded) {
               await figure.getByRole('button', { name: 'Tout replier', exact: true }).click()
+              await figure.getByRole('button', { name: 'Tout déplier', exact: true }).waitFor()
               assert.equal(await figure.locator('[data-container="open"]').count(), 0)
             }
             assert.equal(await figure.locator('[data-card]').count(), drawing.scene.cards.filter(card => !folded || !card.parent).length)

@@ -27,6 +27,13 @@ function linkedDrawing(id, profile, cards, links) {
   return visual;
 }
 
+/** Adds the author's rows, and columns if any. */
+function withGrid(scene, root) {
+  const source = JSON.stringify({ vocabulary: "ds-layout-hints@2", mode: "stage-columns", grids: { root } });
+  scene.extensions.push({ namespace: "sentropic:ds-layout-hints", schemaVersion: "2", scope: { kind: "document" },
+    validation: "validated", source, contentHash: hashContent(source) });
+}
+
 /**
  * The same drawing, its cards placed by the author on a ruler of ten steps:
  * two cards above, three below, the last one further right.
@@ -34,13 +41,25 @@ function linkedDrawing(id, profile, cards, links) {
 function onRuler(visual, id) {
   const drawing = { ...structuredClone(visual), id };
   const step = (from, to) => ({ column: "s" + from, ...(to && { to_column: "s" + to, justify: "end" }) });
-  const source = JSON.stringify({ vocabulary: "ds-layout-hints@2", mode: "stage-columns", grids: { root: {
+  withGrid(drawing.scene, {
     stage_columns: Array.from({ length: 10 }, (_, index) => "s" + (index + 1)),
     transverse_bands: [{ id: "top", items: ["entity:shed", "entity:house"] }, { id: "low", items: ["entity:tank", "entity:yard", "entity:store"] }],
     cells: { "entity:shed": step(1), "entity:house": step(2, 5), "entity:tank": step(1), "entity:yard": step(2, 5), "entity:store": step(6, 10) },
-  } } });
-  drawing.scene.extensions.push({ namespace: "sentropic:ds-layout-hints", schemaVersion: "2", scope: { kind: "document" },
-    validation: "validated", source, contentHash: hashContent(source) });
+  });
+  return drawing;
+}
+
+/** Puts the first component in an ArchiMate grouping, beside the second and above the third. */
+function inZone(drawing, [inside, beside, below]) {
+  const { scene } = drawing;
+  scene.entities["entity:zone"] = { id: "entity:zone", profile: "archimate@2", type: "grouping", attributes: { name: { kind: "text", value: "Sensors" } } };
+  scene.relations["relation:zone"] = { id: "relation:zone", profile: "archimate@2", type: "groupingContainment", attributes: {},
+    endpoints: [{ role: "parent", target: "entity:zone" }, { role: "child", target: "entity:" + inside }] };
+  const presentation = JSON.parse(scene.extensions[0].source);
+  presentation.entities["entity:zone"] = { form: "container", text: { kicker: "Zone", title: "Sensors" } };
+  const source = JSON.stringify(presentation);
+  scene.extensions[0] = { ...scene.extensions[0], source, contentHash: hashContent(source) };
+  withGrid(scene, { transverse_bands: [{ id: "top", items: ["entity:zone", "entity:" + beside] }, { id: "low", items: ["entity:" + below] }] });
   return drawing;
 }
 
@@ -62,6 +81,8 @@ export function labelledLinks() {
       ["gauge", "alarm", "triggers"], ["alarm", "screen", "shows on"],
     ]),
   ];
-  input.root.document.context.visuals.push(onRuler(input.root.document.context.visuals[0], "garden-ruler"));
+  input.root.document.context.visuals.push(onRuler(input.root.document.context.visuals[0], "garden-ruler"),
+    inZone(linkedDrawing("garden-zone", "archimate@2", [["gauge", "Gauge"], ["screen", "Screen"], ["valve", "Valve"]],
+      [["gauge", "screen", "shows on"], ["valve", "gauge", "feeds"]]), ["gauge", "screen", "valve"]));
   return input;
 }

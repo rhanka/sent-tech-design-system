@@ -1,4 +1,4 @@
-import { ARCHIMATE_GAP } from "../../diagram-canvas/src/layout/archimateGeometry.ts"
+import { ARCHIMATE_GAP, ARCHIMATE_ZONE_PADDING } from "../../diagram-canvas/src/layout/archimateGeometry.ts"
 import { DEFAULT_ZONE_GUTTER } from "../../diagram-canvas/src/layout/types.ts"
 import { CARD_GAP_LIMIT, WIDE_RATIO } from "./drawing-geometry.js"
 
@@ -38,25 +38,29 @@ export function onRuler(hints) {
 export function spacings({ archimate, cardHeight, ruler }) {
   if (ruler) return [RULER]
   const inline = archimate ? ARCHIMATE_GAP : DEFAULT_ZONE_GUTTER
-  const block = [inline, Math.floor(cardHeight * CARD_GAP_LIMIT) - 1]
-  return [1, 1.5, 2, 2.5, 3, 3.5, 4].flatMap(factor => block.map(rows => ({ columns: inline * factor, rows })))
+  const factors = [1, 1.5, 2, 2.5, 3, 3.5, 4]
+  const search = blocks => factors.flatMap(factor => blocks.map(block => ({ columns: inline * factor, ...block })))
+  const room = Math.floor(cardHeight * CARD_GAP_LIMIT)
+  const usual = search([{ rows: inline }, { rows: room - 1 }])
+  // The padding and title of an ArchiMate zone already keep its cards away from the next row.
+  return archimate ? [...usual, ...search([{ rows: room - ARCHIMATE_ZONE_PADDING.bottom }, { rows: 48 }, { rows: inline, zones: 24 }])] : usual
 }
 
-export function spacingMetrics({ columns, rows, gutter = Math.max(columns, rows) }, archimate) {
+export function spacingMetrics({ columns, rows, zones = rows, gutter = Math.max(columns, rows) }, archimate) {
   return {
     // Two links side by side leave room for the label of one of them.
     routeSpacing: 36,
     rowGapInline: columns, gapInlineMax: columns, zoneGutterInline: gutter,
     // The tightest generic spacing keeps the row gap the engine gives to its cards.
-    ...((archimate || rows > DEFAULT_ZONE_GUTTER) && { rowGapBlock: rows, gapBlockMax: rows, zoneGutter: rows }),
-    ...(archimate && { zoneGutterMin: Math.min(rows, ARCHIMATE_GAP) }),
+    ...((archimate || rows > DEFAULT_ZONE_GUTTER) && { rowGapBlock: rows, gapBlockMax: rows, zoneGutter: zones }),
+    ...(archimate && { zoneGutterMin: Math.min(zones, ARCHIMATE_GAP) }),
   }
 }
 
-/** Zero for a drawing that meets every rule. Broken drawings always rank last. */
+/** Zero for a drawing that meets every rule. In order: links and labels hold, the ratio, room around labels, room between rows. */
 export function frameCost({ problems, shape }, wide) {
   const { ratio, gap, cards, crowded } = shape
   const [low, high] = WIDE_RATIO
   const outside = !wide || cards < 4 ? 0 : Math.max(0, low / ratio - 1, ratio / high - 1)
-  return problems.length * 1000 + Math.max(0, gap - CARD_GAP_LIMIT) * 100 + outside * 100 + crowded.length
+  return problems.length * 1e6 + outside * 1e4 + crowded.length * 100 + Math.max(0, gap - CARD_GAP_LIMIT) * 10
 }
