@@ -25,7 +25,7 @@ export interface DiagramSceneFigureProps extends SharedSceneFigureProps {}
 export type { DiagramSceneFigureLabels, DiagramSceneCamera } from "@sentropic/diagram-canvas/diagramSceneModel";
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-const props = withDefaults(defineProps<DiagramSceneFigureProps>(), { compact: false });
+const props = withDefaults(defineProps<DiagramSceneFigureProps>(), { compact: false, portrait: undefined });
 const emit = defineEmits<{ "update:contentSize": [size: DiagramSceneSize] }>();
 const ownedCache = createLayoutCache(), hostId = useId();
 const arrowId = 'diagram-arrow-' + hostId;
@@ -38,7 +38,7 @@ const tokens = shallowRef<FlowTokens>(DEFAULT_FLOW_TOKENS);
 // host. The ref lands the value as soon as the layout commits.
 const committedScale = shallowRef<number>();
 const { strings, textOptions, figureLanguage } = useDiagramSceneLabels(props, () => figureEl.value);
-const { figureEl, controlsEl, frameEl: frame, viewportEl: viewport, measure, measureForCard, measureLines, effectiveMetrics, r7Mode, layoutWidth, architecture, narrowCardsFit: portrait, narrowLayout, portraitScale,
+const { figureEl, controlsEl, frameEl: frame, viewportEl: viewport, measure, measureForCard, measureLines, effectiveMetrics, r7Mode, layoutWidth, architecture, phoneKeepsWideCards, narrowCardsFit: portrait, narrowLayout, portraitScale,
   fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
   viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
   setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, exitFullscreen, onFigureKeydown, getCamera } = useDiagramSceneViewport(
@@ -65,6 +65,7 @@ const layoutKeys = computed(() => [
       JSON.stringify(effectiveMetrics.value),
       JSON.stringify(props.rowPack ?? null),
       layoutWidth.value,
+      phoneKeepsWideCards.value,
       portraitScale.value,
       measureLines.value,
       measureLines.value.version,
@@ -99,6 +100,7 @@ const layoutInput = computed<SceneLayoutInput>(() => ({
     metrics: effectiveMetrics.value,
     ...(props.rowPack === undefined ? {} : { rowPack: props.rowPack }),
     ...(layoutWidth.value === undefined ? {} : { targetWidth: layoutWidth.value }),
+    ...(phoneKeepsWideCards.value ? { compactPortrait: true, phoneKeepsWideCards: true } : {}),
     ...(portraitScale.value === undefined ? {} : { minReadableScale: portraitScale.value }),
 }));
 
@@ -110,6 +112,7 @@ watch(layout, result => {
 }, { immediate: true });
 const isProcessDocument = computed(() => props.document.profileRefs.length === 1 && (props.document.profileRefs[0] === 'process@1' || props.document.profileRefs[0] === 'dataflow@1'));
 const scene = computed<SceneModel | undefined>(() => layout.value.status !== "laid-out" ? undefined : resolveSceneAtPaintZoom(layout.value, { document: props.document, presentation: props.presentation, measureLines: measureLines.value, flows: flowOptions.value, metrics: effectiveMetrics.value,
+  ...(phoneKeepsWideCards.value ? { compactPortrait: true, onRouteLabels: true } : {}),
   ...(props.view === undefined ? {} : { view: props.view }),
   ...(props.iconBindings === undefined ? {} : { iconBindings: props.iconBindings }),
   strictIcons: props.strictIcons ?? true,
@@ -122,7 +125,7 @@ const scene = computed<SceneModel | undefined>(() => layout.value.status !== "la
 }, { ...sceneFitInput.value }, isProcessDocument.value));
 const elementContext = computed<ElementContext>(() => ({
   document: props.document, live: true, measureFor: measureForCard, measure: measure.value, strings: strings.value, onToggle: toggle,
-  fixed: Boolean(props.authoredGeometry), completeText: portrait.value && !architecture.value && !props.authoredGeometry,
+  fixed: Boolean(props.authoredGeometry), completeText: portrait.value && !phoneKeepsWideCards.value && !architecture.value && !props.authoredGeometry,
   containerPadding: effectiveMetrics.value.containerPadding, r7Connectors: scene.value?.r7Connectors,
   resolveGlyph: (props.resolveGlyph ?? getDiagramGlyph) as typeof getDiagramGlyph,
 }));

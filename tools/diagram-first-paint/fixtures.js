@@ -13,6 +13,7 @@ import {
   buildH2Appctx16x9Fixture,
 } from '../../packages/diagram-canvas/test-support/h2ReferenceFixtures.ts';
 import { nestedZoneFixture } from '../../packages/diagram-canvas/test-support/nestedZoneFixture.ts';
+import { narrowArchimateFigure } from '../../packages/diagram-canvas/test-support/narrowArchimateFigure.ts';
 import { r7AuthoredLegendFixture } from '../../packages/diagram-canvas/test-support/r7AuthoredLegendFixture.ts';
 import { r7CategoryToneFixture } from '../../packages/diagram-canvas/test-support/r7CategoryToneFixture.ts';
 import { r7ConnectorsFixture } from '../../packages/diagram-canvas/test-support/r7ConnectorsFixture.ts';
@@ -96,9 +97,10 @@ function r7NestedStylesFixture() {
 }
 
 export function fixture(name) {
-  if (!cases.includes(name)) throw new Error(`Unknown scene: ${name}`);
   const common = { registry: m3ProfileRegistry, bindings: shippedExecutorBindings,
     labels: { fit: 'Ajuster' }, title: name };
+  if (name === 'narrow-archimate') return { ...common, ...narrowArchimateFigure() };
+  if (!cases.includes(name)) throw new Error(`Unknown scene: ${name}`);
   if (name === 'r7-connectors' || name === 'r7-connectors-folded') {
     return { ...common, ...r7ConnectorsFixture(name.endsWith('-folded')) };
   }

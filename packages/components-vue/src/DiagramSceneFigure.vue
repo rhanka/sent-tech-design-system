@@ -9,8 +9,8 @@ import type { SceneCollapsedOccurrences } from './DiagramSceneFigure.types.js';
 import type { DiagramSceneSize, SceneOccurrenceRef } from '@sentropic/diagram-canvas/diagramSceneModel';
 
 export type DiagramSceneFigureProps = SceneFigureProps;
-// Keep omission distinct from the explicit false that requests automatic placement.
-const props = withDefaults(defineProps<DiagramSceneFigureProps>(), { strictIcons: true, authoredGeometry: undefined });
+// Omitted boolean props use automatic placement and camera defaults.
+const props = withDefaults(defineProps<DiagramSceneFigureProps>(), { strictIcons: true, authoredGeometry: undefined, portrait: undefined });
 const emit = defineEmits<{
   'update:contentSize': [size: DiagramSceneSize];
   foldChange: [collapsed: SceneCollapsedOccurrences, change: { occurrence: SceneOccurrenceRef; collapsed: boolean }];

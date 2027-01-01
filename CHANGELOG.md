@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Narrow diagram figures fit the drawing to the page width and height by default, scaling cards and connector labels together.
+
 ## BPMN editing in the component packages
 
 - Svelte 0.79.0, React 0.44.0, Preact 0.5.0, Angular 0.44.0, Vue 0.70.0-next.1 and Elements 0.29.0 use Diagram Canvas 0.40.0, so their DiagramView edits BPMN drawings and imports and exports BPMN files.

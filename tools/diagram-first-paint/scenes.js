@@ -2,7 +2,7 @@ export const cases = ['architecture-folded', 'architecture-unfolded', 'ontology-
 
 export const viewportCases = [
   { viewport: { width: 1440, height: 900 }, scenes: cases },
-  { viewport: { width: 390, height: 844 }, scenes: cases },
+  { viewport: { width: 390, height: 844 }, scenes: [...cases, 'narrow-archimate'] },
   { viewport: { width: 414, height: 736 }, scenes: ['three-cards'] },
   { viewport: { width: 432, height: 768 }, scenes: ['three-cards'] },
 ];

@@ -210,6 +210,10 @@ function measure() {
     // The rendered extent includes all scene bounds and the two 1 px paint
     // insets. Recover the fit BEFORE the readability clamp from DOM geometry.
     content: box(extent),
+    drawingHeight: parseFloat(extent.style.height),
+    drawingWidth: parseFloat(extent.style.width),
+    pageOverflowsX: document.documentElement.scrollWidth > window.innerWidth,
+    overviewLabelSize: frame.style.getPropertyValue('--st-diagram-overview-edge-label-size'),
     overflow: [getComputedStyle(frame).overflowX, getComputedStyle(frame).overflowY],
     clearance: parseFloat(getComputedStyle(figure).getPropertyValue('--st-component-diagramScene-labelPadding')) * scale,
     refused: figure.dataset.sceneRefused ?? null,
@@ -459,7 +463,35 @@ function parityGeometry(state) {
         y: (point.y - state.world.top) / state.scale })) })) };
 }
 
+function checkNarrowArchimate(state) {
+  assert.equal(state.refused, null, 'scene must render');
+  assert.equal(state.nodes.length, 9, 'all nine cards must render');
+  const rows = new Map();
+  for (const card of state.nodes) {
+    rows.set(card.top, (rows.get(card.top) ?? 0) + 1);
+    assert.ok(Math.abs(card.width / state.scale - 260) < 0.25, 'card keeps its authored width');
+    assert.ok(Math.abs(card.height / state.scale - 146.25) < 0.25, 'card keeps its authored height');
+  }
+  assert.deepEqual([...rows.values()].sort(), [1, 2, 2, 2, 2], 'four two-card rows and one final card');
+  assert.ok(Math.abs(state.viewport.height - state.drawingHeight) <= epsilon, 'viewport takes the drawing height');
+  const expectedScale = Math.min(state.camera.maxZoom, state.scale * (state.viewport.width - 2) / (state.drawingWidth - 2));
+  assert.ok(Math.abs(state.scale - expectedScale) <= 0.00101, 'first zoom fits the width');
+  assert.equal(state.pageOverflowsX, false, 'no page overflow');
+  assert.deepEqual(state.overflow, ['hidden', 'hidden'], 'no inner scroll on either axis');
+  assert.equal(state.scroll[0], state.scroll[1], 'no horizontal overflow');
+  assert.equal(state.scroll[2], state.scroll[3], 'no vertical overflow');
+  assert.equal(state.camera.pans, false, 'no camera panning at fit');
+  assert.equal(state.overviewLabelSize, '', 'edge labels scale with the drawing');
+  assert.equal(state.connectorLabels.length, 9, 'all nine connector labels must render');
+  for (const label of state.labels.filter(label => label.isEdgeLabel)) {
+    assert.ok(label.left >= state.viewport.left - epsilon && label.right <= state.viewport.right + epsilon
+      && label.top >= state.viewport.top - epsilon && label.bottom <= state.viewport.bottom + epsilon,
+    `edge label ${label.id} is inside the drawing viewport`);
+  }
+}
+
 function check(state, scene, viewportWidth) {
+  if (scene === 'narrow-archimate') return checkNarrowArchimate(state);
   assert.equal(state.refused, null, 'scene must render');
   const counts = expectedVisibleCounts(scene);
   assert.ok(state.nodes.length >= counts.minNodes, `must render at least ${counts.minNodes} nodes`);
@@ -746,6 +778,14 @@ try {
           else {
             assert.ok(parity.has(key), `Svelte baseline must exist for ${key}`);
             equalGeometry(current, parity.get(key), `Svelte/Vue ${key}`);
+          }
+          if (scene === 'narrow-archimate') {
+            await page.click('.st-diagramSceneFigure-viewAll');
+            await settle(page);
+            const overview = await page.evaluate(measure);
+            checkNarrowArchimate(overview);
+            assert.equal(overview.scale, initial.scale, 'View all keeps the width fit');
+            assert.deepEqual(errors, [], 'no browser errors in View all');
           }
           const targets = foldTargets(scene);
           for (const targetId of targets) {

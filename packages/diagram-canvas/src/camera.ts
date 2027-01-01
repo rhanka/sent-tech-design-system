@@ -83,6 +83,8 @@ export interface CameraFitInput {
    * overflow — cards keep their exact wide box and aspect ratio.
    */
   readonly fitFullWidth?: boolean;
+  /** Fit the drawing by width and derive the inline frame height at that zoom. */
+  readonly fitDrawingHeight?: boolean;
   /**
    * Grid the applied fit zoom lands on, scale units. The fit is floored to
    * it, never rounded: an applied zoom above `zoomFit` would paint past the
@@ -179,6 +181,12 @@ export function cameraFit(input: CameraFitInput): CameraFit {
     return { fitWidth: box.width, fitHeight: box.height, zoomFit: maxZoom, zoom: maxZoom, minZoom: maxZoom, maxZoom, pans: false };
   }
   const widthFit = Math.min(Math.max(0, box.width - 2 * FIT_PAINT_INSET) / bounds.width, maxZoom);
+  if (input.fitDrawingHeight && widthFit > 0) {
+    const zoom = input.zoomQuantum === undefined || widthFit >= maxZoom
+      ? widthFit : floorToQuantum(widthFit, input.zoomQuantum) || widthFit;
+    const fitHeight = Math.ceil((bounds.height * zoom + 2 * FIT_PAINT_INSET) * 64) / 64;
+    return { fitWidth: box.width, fitHeight, zoomFit: widthFit, zoom, minZoom: zoom, maxZoom, pans: false };
+  }
   const zoomFit = Math.min(widthFit, Math.max(0, box.height - 2 * FIT_PAINT_INSET) / bounds.height);
   const fitScale = input.portrait && !input.unconstrained && (phone || !input.fitToWindow) ? widthFit : zoomFit;
   // The applied zoom is quantised here, once, and downward: every consumer

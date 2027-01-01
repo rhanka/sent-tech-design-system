@@ -19,7 +19,7 @@ import DiagramControlGlyph from './DiagramControlGlyph.vue';
 import { collapsedOccurrencesOf, connectorDashPaint, connectorMarkerIds, DEFAULT_EDGE_CORNER_RADIUS, displayedRects, foldTransitionMs, linkLegendSwatchGeometry, parseEasing, rectsOf, resolveSceneAtPaintZoom, sameRects, sceneLabelPillStyle, scenePaintPlane, type SceneNodeModel, type SceneOccurrenceRef, type SceneLayoutInput, } from './diagramSceneModel.js';
 import type { DiagramSceneFigureProps as SceneFigureProps, DiagramSceneFigureLabels, DiagramSceneCamera, SceneCollapsedOccurrences } from './DiagramSceneFigure.types.js';
 export type DiagramSceneFigureProps = SceneFigureProps;
-const props = withDefaults(defineProps<DiagramSceneFigureProps>(), { strictIcons: true });
+const props = withDefaults(defineProps<DiagramSceneFigureProps>(), { strictIcons: true, portrait: undefined });
 const emit = defineEmits<{
     sizeChange: [size: DiagramSceneSize];
     'update:contentSize': [size: DiagramSceneSize];
@@ -54,7 +54,7 @@ const ownedCache = createLayoutCache();
 // — no re-evaluation gap between the layout pass and the camera.
 const committedScale = shallowRef<number>();
 const { strings, textOptions, figureLanguage } = useDiagramSceneLabels(props, () => figureEl.value);
-const { figureEl, controlsEl, frameEl, viewportEl, measure, measureForCard, measureLines, effectiveMetrics, token, layoutWidth, architecture, portraitActive, togglePortrait, narrowCardsFit, narrowLayout, stackedHeader, portraitScale, effectivePresentation, effectiveHints,
+const { figureEl, controlsEl, frameEl, viewportEl, measure, measureForCard, measureLines, effectiveMetrics, token, layoutWidth, architecture, portraitActive, phoneKeepsWideCards, togglePortrait, narrowCardsFit, narrowLayout, stackedHeader, portraitScale, effectivePresentation, effectiveHints,
     fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
     viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
     setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, onFigureKeydown, getCamera } = useDiagramSceneViewport(
@@ -82,6 +82,7 @@ const layoutKeys = computed(() => [
         JSON.stringify(props.rowPack ?? null),
         layoutWidth.value,
         portraitActive.value,
+        phoneKeepsWideCards.value,
         portraitScale.value,
         measureLines.value,
         measureLines.value.version,
@@ -117,6 +118,7 @@ const layoutInput = computed<SceneLayoutInput>(() => ({
         ...(props.rowPack === undefined ? {} : { rowPack: props.rowPack }),
         ...(layoutWidth.value === undefined ? {} : { targetWidth: layoutWidth.value }),
         ...(portraitActive.value ? { compactPortrait: true, onRouteLabels: true } : {}),
+        ...(phoneKeepsWideCards.value ? { phoneKeepsWideCards: true } : {}),
         ...(portraitScale.value === undefined ? {} : { minReadableScale: portraitScale.value }),
 }));
 
