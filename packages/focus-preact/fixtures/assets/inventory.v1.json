@@ -1,0 +1,11 @@
+{
+  "format": "focus-asset-inventory/v1",
+  "assets": [
+    {
+      "id": "summary-image",
+      "mediaType": "image/png",
+      "file": "summary-image.png",
+      "digest": "sha256:68e35c9807e0848db8b0549026648132928d5aae3533625fa1f0a54545be2254"
+    }
+  ]
+}
