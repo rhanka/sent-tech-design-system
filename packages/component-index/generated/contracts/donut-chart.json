@@ -1,8 +1,8 @@
 {
   "componentId": "donut-chart",
   "contractSource": "derived",
-  "digest": "sha256:928c389b299332acd74dbf2f3a033e2cff73b7395762d46913562c45f4ad9df3",
-  "entryDigest": "sha256:43515414bc2820e6e7842143c33e046377afd226ce4277a9a651646c3736b222",
+  "digest": "sha256:6129c392335022a9d62ac78487bf49ca86b26b92fd7033d0314f91add2a1cbb2",
+  "entryDigest": "sha256:6d47ed543954fdc01018aa2c73bc4d2ddc77847919d5cb0d2f75c091ca869beb",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -360,7 +360,7 @@
         "declarationPath": "packages/components-svelte/dist/DonutChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DonutChartProps",
-        "version": "0.79.0"
+        "version": "0.80.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -479,7 +479,7 @@
         "declarationPath": "packages/components-vue/dist/DonutChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DonutChartProps",
-        "version": "0.70.0-next.1"
+        "version": "0.70.0-next.2"
       },
       "status": "partial",
       "unresolved": [],

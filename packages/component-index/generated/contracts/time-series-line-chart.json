@@ -1,7 +1,7 @@
 {
   "componentId": "time-series-line-chart",
   "contractSource": "derived",
-  "digest": "sha256:ce2bb10928aea8db7eb58a79dc0e88556f36d5a2d6d6a9be3e60f6474e51e9a5",
+  "digest": "sha256:8b8e103223eac008189c42e3f86aa070a246c7ae1d18810696bbc97aa5986d55",
   "entryDigest": "sha256:360c124ae6ea84d8ba8de60c28fc93d9fdb5e90331c944cacea5260d07003411",
   "format": "component-contract/v1",
   "frameworks": {
@@ -410,11 +410,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:3c7624e3f636e9473dc7c4d165fd2a31397aa0c4b52d9462e7d7141b0dca26b3",
+        "declarationDigest": "sha256:5eef6f30bb8dc10ab240fd2ec267b6157f0b2df9e4c2994b5b71bebd0894d582",
         "declarationPath": "packages/components-svelte/dist/TimeSeriesLineChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TimeSeriesLineChartProps",
-        "version": "0.79.0"
+        "version": "0.80.0"
       },
       "status": "none",
       "unresolved": [],
@@ -437,7 +437,7 @@
         "declarationPath": "packages/components-vue/dist/TimeSeriesLineChart.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TimeSeriesLineChartProps",
-        "version": "0.70.0-next.1"
+        "version": "0.70.0-next.2"
       },
       "status": "none",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "chat-permission-request",
   "contractSource": "derived",
-  "digest": "sha256:4fcf3ccdef414cd70f47fa734a85075828050568b4fd93ee252ee8361ab0b7e9",
-  "entryDigest": "sha256:54cdc8c5951d11412a40876caa4104ba48a3ed4979085c14973bab5c9e5eebf6",
+  "digest": "sha256:0addb0de3c9c91be36ca61a070105742d2c3203597b93b9381683706860f57dc",
+  "entryDigest": "sha256:cf49ad82d7e05ff2e0613628c2d933194a62e31da9ef3e5212f44af27d837a84",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -626,7 +626,7 @@
         "declarationPath": "packages/components-svelte/dist/ChatPermissionRequest.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatPermissionRequestProps",
-        "version": "0.79.0"
+        "version": "0.80.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -647,7 +647,7 @@
         "declarationPath": "packages/components-vue/dist/ChatPermissionRequest.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatPermissionRequestProps",
-        "version": "0.70.0-next.1"
+        "version": "0.70.0-next.2"
       },
       "status": "none",
       "unresolved": [],

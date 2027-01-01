@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Highlight.svelte",
-      "version": "0.79.0"
+      "version": "0.80.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Highlight.vue",
-      "version": "0.70.0-next.1"
+      "version": "0.70.0-next.2"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Editorial highlight / callout box, with accent tone.",
     "fr": "Mise en avant / encart éditorial, avec tonalité d'accent."
   },
-  "digest": "sha256:a5adfa7219d717a96cacb8323c22b0be0217719793bf15ca9c59b47a8e9c4549",
+  "digest": "sha256:f582e76ac5a1e29c17e6698f7c6154fc4e9d1fa886eb1671d578cd8fa600e31f",
   "displayName": "Highlight",
   "format": "component-entry/v1",
   "frameworks": [

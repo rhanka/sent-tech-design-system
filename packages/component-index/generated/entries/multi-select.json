@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/MultiSelect.svelte",
-      "version": "0.79.0"
+      "version": "0.80.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/MultiSelect.vue",
-      "version": "0.70.0-next.1"
+      "version": "0.70.0-next.2"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Multi-select with filterable tags.",
     "fr": "Sélection multiple avec tags filtrables."
   },
-  "digest": "sha256:f8cbbc1ccf348d20d736a1f8d442ba5707db32de0587258325e4d7a8743b126f",
+  "digest": "sha256:8d608acc8e6d0bca134ffd3ddfe4b8c6effcf51fdf2e949c9629367a1abd0e11",
   "displayName": "MultiSelect",
   "format": "component-entry/v1",
   "frameworks": [

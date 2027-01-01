@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/PaginationNav.svelte",
-      "version": "0.79.0"
+      "version": "0.80.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/PaginationNav.vue",
-      "version": "0.70.0-next.1"
+      "version": "0.70.0-next.2"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Pagination with numbered pages and ellipses or arrow-only navigation.",
     "fr": "Pagination avec pages numérotées et ellipses ou navigation par flèches."
   },
-  "digest": "sha256:ff79d137e8c4fad73d25e3f8743038eb18516f358c2c6e0b96556f251ed0e25a",
+  "digest": "sha256:f7d6b263be58abfe45d52a6859ae88c835959421b93411426e09aea607f3ad30",
   "displayName": "PaginationNav",
   "format": "component-entry/v1",
   "frameworks": [

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/CodeSnippet.svelte",
-      "version": "0.79.0"
+      "version": "0.80.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/CodeSnippet.vue",
-      "version": "0.70.0-next.1"
+      "version": "0.70.0-next.2"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Inline or block code snippet, with copy.",
     "fr": "Extrait de code inline ou bloc, avec copie."
   },
-  "digest": "sha256:4b68921f1b2d95aca100e5fc8cda867fce8598f4b8880ce7fd6782aa8e44f80c",
+  "digest": "sha256:c40e5c2af66308a45e9ab40f7313137e26ea6a11a9c1e7743af5fe6de374a8f9",
   "displayName": "CodeSnippet",
   "format": "component-entry/v1",
   "frameworks": [

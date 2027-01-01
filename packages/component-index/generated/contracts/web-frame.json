@@ -1,8 +1,8 @@
 {
   "componentId": "web-frame",
   "contractSource": "derived",
-  "digest": "sha256:c99d6e2d01d42e27e6b0838e09bc8e0b8f5a09904a3d8796e4f30c395c6ab067",
-  "entryDigest": "sha256:901f3dbb48fd89fdbe317f8712e47c39a82c050fac7487ed0b7a839c506bb287",
+  "digest": "sha256:347b984131cebb0d02295035e5dfb55de4d3afa80dfc7bcca49b93f2df0235a6",
+  "entryDigest": "sha256:9f1cfe08724f2f02205b7dfea00b4853aefa8f7fdd57184be6d49171b54b1759",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -331,7 +331,7 @@
         "declarationPath": "packages/components-vue/dist/WebFrame.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "WebFrameProps",
-        "version": "0.70.0-next.1"
+        "version": "0.70.0-next.2"
       },
       "status": "complete",
       "unresolved": [],

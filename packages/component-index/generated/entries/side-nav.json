@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/SideNav.svelte",
-      "version": "0.79.0"
+      "version": "0.80.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/SideNav.vue",
-      "version": "0.70.0-next.1"
+      "version": "0.70.0-next.2"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Vertical side navigation.",
     "fr": "Navigation latérale verticale."
   },
-  "digest": "sha256:9f4bbfb8b22cfa4fd44a28692ea2e2668fd8558ac061982479cb90f3b8ba53f1",
+  "digest": "sha256:8f5c2541b0e855264319ed697c4444d730a1a193617bca8bd14fcd06243679e6",
   "displayName": "SideNav",
   "format": "component-entry/v1",
   "frameworks": [

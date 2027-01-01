@@ -1,8 +1,8 @@
 {
   "componentId": "chat-terminal-output",
   "contractSource": "derived",
-  "digest": "sha256:6d4694ae8a79c3ae1a6e2a836d6321eafd8a9a6f1712f095bd4a6a2080647ffb",
-  "entryDigest": "sha256:50ec71b14c40e285a9d0c378e5b32aa1d7f17b509d02870373f26e2f428e0d96",
+  "digest": "sha256:008115530f616a0a40b6c6e5fd41581671949a9aedf203a4ce882075ccbc8dbb",
+  "entryDigest": "sha256:ca04eb337b142996647cb28b568df7bb25c24bd733530520fa7b0f279e464060",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -147,7 +147,7 @@
         "declarationPath": "packages/components-svelte/dist/ChatTerminalOutput.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatTerminalOutputProps",
-        "version": "0.79.0"
+        "version": "0.80.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -168,7 +168,7 @@
         "declarationPath": "packages/components-vue/dist/ChatTerminalOutput.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatTerminalOutputProps",
-        "version": "0.70.0-next.1"
+        "version": "0.70.0-next.2"
       },
       "status": "none",
       "unresolved": [],

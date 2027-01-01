@@ -1,8 +1,8 @@
 {
   "componentId": "app-chrome",
   "contractSource": "derived",
-  "digest": "sha256:1f3c9c0afd76d57205f74e316c8c01d2e5cc2f492a32536d8c84a8acb683e179",
-  "entryDigest": "sha256:e3b0cf5a92605bf52b8d246b9ea8eea34bcf08518aeb220e443f638dc077409f",
+  "digest": "sha256:3bdadaff453a7f5a12071606e5f1442131cbdb3e537ac55a5e7bf1965a88195f",
+  "entryDigest": "sha256:753a3b9ef872b99cf01b0bc2a175386fddea0723d589650ba2c0b70947211963",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -956,7 +956,7 @@
         "declarationPath": "packages/components-svelte/dist/AppChrome.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AppChromeProps",
-        "version": "0.79.0"
+        "version": "0.80.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -1311,7 +1311,7 @@
         "declarationPath": "packages/components-vue/dist/AppChrome.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AppChromeProps",
-        "version": "0.70.0-next.1"
+        "version": "0.70.0-next.2"
       },
       "status": "partial",
       "unresolved": [],
