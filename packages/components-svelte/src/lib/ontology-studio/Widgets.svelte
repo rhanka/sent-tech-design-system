@@ -54,7 +54,13 @@
     };
     const onEnter = () => { cancel(); hovering = true; current?.reveal?.(); };
     const onLeave = () => { hovering = false; schedule(); };
-    const onFocusIn = () => { cancel(); focused = true; current?.reveal?.(); };
+    const onFocusIn = (event: FocusEvent) => {
+      // focusin bubbles: only the innermost branch containing the target
+      // reveals, otherwise an ancestor branch steals a nested branch's menu.
+      const targetBranch = (event.target as HTMLElement | null)?.closest?.(".st-studio__branch");
+      if (targetBranch && targetBranch !== node) return;
+      cancel(); focused = true; current?.reveal?.();
+    };
     const onFocusOut = (event: FocusEvent) => {
       if (event.relatedTarget && node.contains(event.relatedTarget as Node)) return;
       focused = false;
