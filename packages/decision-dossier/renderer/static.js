@@ -20,7 +20,9 @@ function storedStates(drawing, prefix, locale, frame, reuse) {
   for (const collapsed of [[], containers, ...nextStates(drawing, frame)]) {
     if (!states.has(key(collapsed))) states.set(key(collapsed), layOut(collapsed))
   }
-  return packStates(states)
+  // What no fold changes: a page then prepares its first state without working it out again.
+  const { plan, cardFit } = reuse
+  return { ...packStates(states), fixed: { plan, cardFit } }
 }
 
 export function renderPage(envelope, settings) {

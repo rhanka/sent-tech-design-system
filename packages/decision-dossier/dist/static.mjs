@@ -51783,7 +51783,14 @@ function Cz(e, t, n, r, i) {
 		a,
 		...az(e, r)
 	]) c.has(s(t)) || c.set(s(t), l(t));
-	return oz(c);
+	let { plan: u, cardFit: d } = i;
+	return {
+		...oz(c),
+		fixed: {
+			plan: u,
+			cardFit: d
+		}
+	};
 }
 function wz(e, t) {
 	let n = e.root.document, r = [

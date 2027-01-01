@@ -8,8 +8,8 @@ const KEPT = 60
 const layouts = new Map()
 
 /** The SVG of one fold state, or `null` when the state is refused. The build already validated the drawing. */
-function layOut({ prefix, drawing, locale, spacing, collapsed }) {
-  if (!layouts.has(prefix)) layouts.set(prefix, { drawing, reuse: { validated: true } })
+function layOut({ prefix, drawing, locale, spacing, collapsed, fixed }) {
+  if (!layouts.has(prefix)) layouts.set(prefix, { drawing, reuse: { ...fixed, validated: true } })
   const known = layouts.get(prefix)
   try {
     const frame = drawingFrame(known.drawing, prefix, locale, { collapsed, spacing, reuse: known.reuse })
@@ -77,7 +77,8 @@ export function foldWorker(script) {
 async function decode(packed) {
   const bytes = Uint8Array.from(atob(packed), character => character.charCodeAt(0))
   const text = new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text()
-  return unpackStates(JSON.parse(await text))
+  const stored = JSON.parse(await text)
+  return { states: unpackStates(stored), fixed: stored.fixed }
 }
 
 /** The fold states of one drawing: those the build stored in the page, then those the worker prepares. */
@@ -87,9 +88,11 @@ export function foldStates({ drawing, prefix, locale, spacing, containers, packe
   const waiting = new Map()
   let aim = 0
   let opened
+  let fixed
   // The stored states stay packed until the reader comes near the drawing.
-  const open = () => opened ??= (packed ? decode(packed) : Promise.resolve(new Map())).catch(() => new Map()).then(states => {
-    for (const [key, svg] of states) if (!known.has(key)) known.set(key, svg)
+  const open = () => opened ??= (packed ? decode(packed) : Promise.reject()).catch(() => ({ states: new Map() })).then(stored => {
+    fixed = stored.fixed
+    for (const [key, svg] of stored.states) if (!known.has(key)) known.set(key, svg)
   })
 
   function prepare(collapsed, urgent) {
@@ -99,7 +102,7 @@ export function foldStates({ drawing, prefix, locale, spacing, containers, packe
     if (!waiting.has(key) || urgent && !entry.urgent) {
       entry.urgent = urgent
       waiting.set(key, entry)
-      run({ prefix, drawing, locale, spacing, collapsed }, urgent, svg => {
+      run({ prefix, drawing, locale, spacing, collapsed, fixed }, urgent, svg => {
         if (svg !== undefined) keep(key, svg)
         if (waiting.get(key) === entry) waiting.delete(key)
         for (const resolve of entry.listeners.splice(0)) resolve(svg)

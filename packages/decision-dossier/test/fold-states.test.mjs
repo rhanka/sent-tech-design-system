@@ -20,7 +20,10 @@ test("a page stores the drawing it shows and every drawing one click away", asyn
   const visuals = envelope.root.document.context.visuals;
   for (const visual of visuals) for (const variant of ["wide", "phone"]) {
     const prefix = `dossier-drawing-${visual.id}-${variant}`;
-    const states = unpackStates(JSON.parse(gunzipSync(Buffer.from(folds[prefix], "base64"))));
+    const stored = JSON.parse(gunzipSync(Buffer.from(folds[prefix], "base64")));
+    const states = unpackStates(stored);
+    // A plan made in the page would hold back the first fold that is not stored.
+    if (prefix === "dossier-drawing-garden-places-wide") assert(stored.fixed.plan, prefix + " stores its composition plan");
     const containers = visual.collapsed;
     const shown = states.get(stateKey(containers, containers));
     assert(page.includes(shown), prefix + " stores the drawing of the page");
