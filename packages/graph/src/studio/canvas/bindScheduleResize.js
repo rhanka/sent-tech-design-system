@@ -112,7 +112,64 @@ export function bindScheduleResize(ctx) {
         active: activeIds.has(id),
       });
     }
-    ctx.labels = next;
+    ctx.labels = hideOverlappingLabels(next);
+  }
+
+  // Lot13 C: a name that would cover another name or a node glyph is
+  // hidden. Priority: selected, then hovered/focused/dragged,
+  // neighbour of the selection, then degree. The hovered name is
+  // force-shown (hidden names appear on hover); zooming in spreads
+  // the boxes, so hidden names reappear on the next updateLabels.
+  // Box geometry mirrors studio.css: span centred on x, bottom at y,
+  // .7rem font with .25rem horizontal padding.
+  const LABEL_HEIGHT_PX = 16;
+  function labelBox(item) {
+    const w = item.label.length * 6.5 + 8;
+    return { x1: item.x - w / 2, x2: item.x + w / 2, y1: item.y - LABEL_HEIGHT_PX, y2: item.y };
+  }
+  function boxesOverlap(a, b) {
+    return a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
+  }
+  function hideOverlappingLabels(items) {
+    if (items.length < 2) return items;
+    const graph = ctx.payload?.renderGraph;
+    const selected = new Set(ctx.selectedIds ?? []);
+    const urgent = new Set([ctx.hoveredNodeId, ctx.focusId, ctx.draggingNodeId].filter(Boolean));
+    const neighbourIds = new Set();
+    if (selected.size && graph?.edges?.length && graph?.nodeIds) {
+      for (let e = 0; e + 1 < graph.edges.length; e += 2) {
+        const s = graph.nodeIds[graph.edges[e]], t = graph.nodeIds[graph.edges[e + 1]];
+        if (selected.has(s)) neighbourIds.add(t);
+        if (selected.has(t)) neighbourIds.add(s);
+      }
+    }
+    const rank = id => selected.has(id) ? 0 : urgent.has(id) ? 1 : neighbourIds.has(id) ? 2 : 3;
+    const degree = id => ctx.nodeDegrees?.[ctx.payload.nodeIndexById?.get(id)] ?? 0;
+    const glyphBoxes = [];
+    if (graph?.positions && graph?.nodeIds) {
+      for (let i = 0; i < graph.nodeIds.length; i += 1) {
+        const screen = ctx.worldToScreen(graph.positions[i * 2] ?? 0, graph.positions[i * 2 + 1] ?? 0);
+        if (!screen) continue;
+        const r = (ctx.payload.style?.nodeSizes?.[i] ?? ctx.NODE_RADIUS) * ctx.camera.zoom;
+        glyphBoxes.push({ id: graph.nodeIds[i], box: { x1: screen.x - r, x2: screen.x + r, y1: screen.y - r, y2: screen.y + r } });
+      }
+    }
+    const ordered = [...items].sort((a, b) =>
+      (rank(a.id) - rank(b.id)) || (degree(b.id) - degree(a.id)));
+    const accepted = [], acceptedBoxes = [];
+    for (const item of ordered) {
+      const box = labelBox(item);
+      if (acceptedBoxes.some(b => boxesOverlap(box, b))) continue;
+      if (glyphBoxes.some(g => g.id !== item.id && boxesOverlap(box, g.box))) continue;
+      accepted.push(item);
+      acceptedBoxes.push(box);
+    }
+    // Show on hover: the hovered name always appears.
+    if (ctx.hoveredNodeId && !accepted.some(i => i.id === ctx.hoveredNodeId)) {
+      const hovered = items.find(i => i.id === ctx.hoveredNodeId);
+      if (hovered) accepted.push(hovered);
+    }
+    return accepted;
   }
 
   function setLabelsHidden(hidden) {
