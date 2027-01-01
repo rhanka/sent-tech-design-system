@@ -57,7 +57,7 @@ export function component(part: string) {
     }, [view]);
     useLayoutEffect(() => {
       view.controller.update(props);
-    }, [view, dataset, state, input.locale, input.labels, input.onIntent, input.review, input.review?.authorized, input.download, input.onInspectFinding]);
+    }, [view, dataset, state, input.locale, input.labels, input.onIntent, input.review, input.review?.authorized, input.download, input.onInspectFinding, input.patch, input.patch?.authorized, input.details, input.indexSize, input.queueStatus, input.load, input.models, input.renderCitations, input.renderSource]);
     const page = view.snapshot;
     function draw(w: any, i = 0): ComponentChildren {
       if (!w) return null;
