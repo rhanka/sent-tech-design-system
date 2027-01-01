@@ -1,3 +1,4 @@
+import type { ExplorerLinkRef, InspectorEntity } from "@sentropic/diagram-canvas";
 import type { Diagnostic, Result } from "./verify.mjs";
 export { verify } from "./verify.mjs";
 export type { Diagnostic, Manifest, Result, Verification } from "./verify.mjs";
@@ -73,11 +74,17 @@ export interface DossierQuestion extends Block {
   recommendation: string;
   askAgain?: true;
 }
+export interface DossierSheet extends InspectorEntity {
+  readonly kindEntityId?: string;
+  readonly views?: readonly ExplorerLinkRef[];
+  readonly properties: readonly (InspectorEntity["properties"][number] & { readonly source?: ExplorerLinkRef })[];
+}
 export interface DossierDocument {
   ref: string;
   round: string;
   title: string;
   subject?: string;
+  sheets?: Readonly<Record<string, DossierSheet>>;
   context: Block & { kind: "context" };
   questions: DossierQuestion[];
   annexes?: (Block & { kind: "annex"; title: string })[];

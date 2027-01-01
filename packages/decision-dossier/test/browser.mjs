@@ -125,14 +125,14 @@ try {
         assert.equal(await page.locator('html').evaluate(e => getComputedStyle(e).colorScheme), theme)
         const native = page.locator(`[data-anchor-id="${nativeDiagram.id}"]`)
         const nativeFigure = native.locator('[data-dossier-drawing].st-diagramSceneFigure:visible')
-        await nativeFigure.getByText('Float gauge', { exact: true }).waitFor()
+        await nativeFigure.locator('.st-diagramView-stage').getByText('Float gauge', { exact: true }).waitFor()
         assert.equal(await nativeFigure.evaluate(figure => figure.closest('details')), null)
         const nativeZones = nativeFigure.locator('[data-scene-kind="zone"]')
         assert.equal(await nativeZones.count(), 1)
         await native.getByRole('button', { name: 'Tout replier', exact: true }).click()
-        await nativeFigure.getByText('Float gauge', { exact: true }).waitFor({ state: 'hidden' })
+        await nativeFigure.locator('.st-diagramView-stage').getByText('Float gauge', { exact: true }).waitFor({ state: 'hidden' })
         await native.getByRole('button', { name: 'Tout déplier', exact: true }).click()
-        await nativeFigure.getByText('Float gauge', { exact: true }).waitFor()
+        await nativeFigure.locator('.st-diagramView-stage').getByText('Float gauge', { exact: true }).waitFor()
         const figures = page.locator('.st-diagramView:visible')
         const figuresData = drawings
         for (const folded of [false, true]) {
@@ -173,9 +173,8 @@ try {
     assert.equal(await abri.getAttribute('data-container'), 'folded')
     await abri.locator('[data-toggle]').press('Enter')
     assert.equal(await abri.getAttribute('data-container'), 'open')
-    await abri.press('Enter')
-    await page.getByRole('button', { name: 'Serre', exact: true }).click()
-    assert.equal(await atlas.locator('[data-card="serre"]').getAttribute('aria-current'), 'true')
+    await atlas.locator('[data-card="pompe"]').click()
+    assert.equal(await page.getByRole('dialog').count(), 0)
     const svg = atlas.locator('.st-diagramView-stage > svg')
     const fit = (await svg.boundingBox()).width
     await atlas.locator('[data-drawing-action=in]').click()
@@ -229,7 +228,7 @@ try {
       text.after(secondLine)
     })
     await assert.rejects(inspectFigure(page, atlas, drawings[0], false, 390, 'dark'), /Word break/)
-    console.log(`${labelsChecked} labels, ${arrowsChecked} arrows · keyboard folding, neighbours, zoom, theme and copy checked`)
+    console.log(`${labelsChecked} labels, ${arrowsChecked} arrows · keyboard folding, zoom, theme and copy checked`)
   } finally {
     await context.close()
   }

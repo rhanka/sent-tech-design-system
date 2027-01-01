@@ -48,6 +48,12 @@
           "minItems": 1,
           "maxItems": 24
         },
+        "sheets": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/id" },
+          "additionalProperties": { "$ref": "#/$defs/sheet" },
+          "description": "Entity sheets keyed by card ID or native entity ID, with additional entries for navigation."
+        },
         "annexes": {
           "type": "array",
           "items": {
@@ -66,6 +72,55 @@
       ],
       "unevaluatedProperties": false,
       "description": "Native dossier document. ref identifies the dossier and round identifies its decision round."
+    },
+    "sheet": {
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "kindLabel": { "type": "string" },
+        "kindEntityId": { "$ref": "#/$defs/id" },
+        "detail": { "type": "string", "description": "The element’s role." },
+        "properties": { "type": "array", "items": { "$ref": "#/$defs/sheetProperty" } },
+        "provenance": { "type": "array", "items": { "$ref": "#/$defs/sheetLink" } },
+        "slideRefs": { "type": "array", "items": { "$ref": "#/$defs/sheetLink" } },
+        "workbookRefs": { "type": "array", "items": { "$ref": "#/$defs/sheetLink" } },
+        "views": { "type": "array", "items": { "$ref": "#/$defs/sheetLink" } },
+        "neighbours": { "type": "array", "items": { "$ref": "#/$defs/sheetNeighbour" } }
+      },
+      "required": ["title", "properties", "provenance", "slideRefs", "workbookRefs", "neighbours"],
+      "dependentRequired": { "kindEntityId": ["kindLabel"] },
+      "additionalProperties": false
+    },
+    "sheetProperty": {
+      "type": "object",
+      "properties": {
+        "label": { "type": "string" },
+        "value": { "type": "string" },
+        "source": { "$ref": "#/$defs/sheetLink" }
+      },
+      "required": ["label", "value"],
+      "additionalProperties": false
+    },
+    "sheetLink": {
+      "type": "object",
+      "properties": {
+        "label": { "type": "string" },
+        "href": { "type": "string", "pattern": "^(#|[Hh][Tt][Tt][Pp][Ss]?:)", "description": "HTTP(S) or same-page anchor." },
+        "anchor": { "$ref": "#/$defs/sheetLink" }
+      },
+      "required": ["label"],
+      "additionalProperties": false
+    },
+    "sheetNeighbour": {
+      "type": "object",
+      "properties": {
+        "entityId": { "$ref": "#/$defs/id" },
+        "label": { "type": "string" },
+        "direction": { "enum": ["in", "out"] },
+        "linkLabel": { "type": "string" }
+      },
+      "required": ["entityId", "label", "direction"],
+      "additionalProperties": false
     },
     "context": {
       "type": "object",

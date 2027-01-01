@@ -1,6 +1,6 @@
 <script lang="ts" module>
   import type { Snippet } from "svelte";
-  import type { InspectorEntity } from "@sentropic/diagram-canvas";
+  import type { ExplorerLinkRef, InspectorEntity } from "@sentropic/diagram-canvas";
 
   export type InspectorLabels = {
     /** Said when no entity is selected. */
@@ -10,6 +10,7 @@
     slides: string;
     workbooks: string;
     neighbours: string;
+    views?: string;
     /** Accessible name of the close button. */
     close: string;
     /** Direction marker of a neighbour link, as display text. */
@@ -26,6 +27,7 @@
     slides: "Slides",
     workbooks: "Workbooks",
     neighbours: "Neighbours",
+    views: "Views",
     close: "Close the inspector",
     directionIn: "incoming",
     directionOut: "outgoing",
@@ -58,7 +60,7 @@
   const t = $derived({ ...DEFAULT_INSPECTOR_LABELS, ...labels });
   const uid = $props.id();
 
-  const isExternal = (href: string): boolean => href.startsWith("http://") || href.startsWith("https://");
+  const isExternal = (href: string): boolean => !href.startsWith("#");
 
   /**
    * A link is painted as an anchor only when the canvas projector would have
@@ -76,7 +78,13 @@
       <div class="st-entityInspector__heading">
         <h2 class="st-entityInspector__title">{entity.title}</h2>
         {#if entity.kindLabel}
-          <span class="st-entityInspector__kind" data-inspector-kind="">{entity.kindLabel}</span>
+          {#if entity.kindEntityId && onNavigate}
+            {@const entityId = entity.kindEntityId}
+            <button type="button" class="st-entityInspector__kind st-entityInspector__kindLink"
+              data-inspector-kind="" onclick={() => onNavigate?.({ entityId })}>{entity.kindLabel}</button>
+          {:else}
+            <span class="st-entityInspector__kind" data-inspector-kind="">{entity.kindLabel}</span>
+          {/if}
         {/if}
       </div>
       {#if onClose}
@@ -98,7 +106,12 @@
             {#each entity.properties as property, index (index)}
               <div class="st-entityInspector__property">
                 <dt>{property.label}</dt>
-                <dd>{property.value}</dd>
+                <dd>
+                  {property.value}
+                  {#if property.source}
+                    <div data-inspector-property-source="">{@render reference(property.source)}</div>
+                  {/if}
+                </dd>
               </div>
             {/each}
           </dl>
@@ -110,32 +123,9 @@
           <h3 class="st-entityInspector__sectionTitle" id={`${uid}-provenance`}>{t.provenance}</h3>
           <ul class="st-entityInspector__links" data-inspector-provenance="">
             {#each entity.provenance as ref, index (index)}
-              {@const href = linkHref(ref.href)}
-              {@const anchorHref = linkHref(ref.anchor?.href)}
-              <li>
-                {#if href}
-                  <a
-                    class="st-entityInspector__link"
-                    {href}
-                    target={isExternal(href) ? "_blank" : undefined}
-                    rel={isExternal(href) ? "noreferrer noopener" : undefined}
-                    aria-describedby={isExternal(href) ? `${uid}-external` : undefined}
-                    onclick={() => onNavigate?.({ href, external: isExternal(href) })}
-                  >{ref.label}</a>
-                {:else}
-                  <span class="st-entityInspector__linkLabel" data-inspector-unlinked="">{ref.label}</span>
-                {/if}
-                {#if ref.anchor}
-                  {#if anchorHref}
-                    <a class="st-entityInspector__anchor" href={anchorHref}>{ref.anchor.label}</a>
-                  {:else}
-                    <span class="st-entityInspector__anchor">{ref.anchor.label}</span>
-                  {/if}
-                {/if}
-              </li>
+              <li>{@render reference(ref)}</li>
             {/each}
           </ul>
-          <span class="st-entityInspector__srOnly" id={`${uid}-external`}>{t.externalHint}</span>
         </section>
       {/if}
 
@@ -175,6 +165,17 @@
         </section>
       {/if}
 
+      {#if entity.views?.length}
+        <section class="st-entityInspector__section" aria-labelledby={`${uid}-views`}>
+          <h3 class="st-entityInspector__sectionTitle" id={`${uid}-views`}>{t.views}</h3>
+          <ul class="st-entityInspector__links" data-inspector-views="">
+            {#each entity.views as ref, index (index)}
+              <li>{@render reference(ref)}</li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
+
       {#if entity.neighbours.length > 0}
         <section class="st-entityInspector__section" aria-labelledby={`${uid}-neighbours`}>
           <h3 class="st-entityInspector__sectionTitle" id={`${uid}-neighbours`}>{t.neighbours}</h3>
@@ -208,6 +209,7 @@
         </section>
       {/if}
 
+      <span class="st-entityInspector__srOnly" id={`${uid}-external`}>{t.externalHint}</span>
       {@render children?.()}
     </div>
   {:else}
@@ -215,6 +217,28 @@
     {@render children?.()}
   {/if}
 </div>
+
+{#snippet reference(ref: ExplorerLinkRef)}
+  {@const href = linkHref(ref.href)}
+  {@const anchorHref = linkHref(ref.anchor?.href)}
+  {#if href}
+    <a class="st-entityInspector__link" {href}
+      target={isExternal(href) ? "_blank" : undefined}
+      rel={isExternal(href) ? "noreferrer noopener" : undefined}
+      aria-describedby={isExternal(href) ? `${uid}-external` : undefined}
+      onclick={() => onNavigate?.({ href, external: isExternal(href) })}
+    >{ref.label}</a>
+  {:else}
+    <span class="st-entityInspector__linkLabel" data-inspector-unlinked="">{ref.label}</span>
+  {/if}
+  {#if ref.anchor}
+    {#if anchorHref}
+      <a class="st-entityInspector__anchor" href={anchorHref} onclick={() => onNavigate?.({ href: anchorHref })}>{ref.anchor.label}</a>
+    {:else}
+      <span class="st-entityInspector__anchor">{ref.anchor.label}</span>
+    {/if}
+  {/if}
+{/snippet}
 
 <style>
   .st-entityInspector {
@@ -251,6 +275,16 @@
     letter-spacing: 0.04em;
     margin-block-start: var(--st-spacing-1, 0.25rem);
     text-transform: uppercase;
+  }
+
+  .st-entityInspector__kindLink {
+    background: none;
+    border: 0;
+    color: var(--st-semantic-action-primary);
+    cursor: pointer;
+    padding: 0;
+    text-align: start;
+    text-decoration: underline;
   }
 
   .st-entityInspector__body {

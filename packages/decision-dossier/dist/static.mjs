@@ -46371,7 +46371,7 @@ function lR() {
 		save: (e, t) => window.localStorage.setItem(e, t)
 	};
 }
-var uR = AR, dR = (function(e) {
+var uR = zR, dR = (function(e) {
 	let t = e.length, n = 0, r = 0, i;
 	for (; r < t;) n++, i = e.charCodeAt(r++), i >= 55296 && i <= 56319 && r < t && (i = e.charCodeAt(r), (i & 64512) == 56320 && r++);
 	return n;
@@ -49879,8 +49879,672 @@ ER.evaluated = {
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function DR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = DR.evaluated;
+var DR = {
+	type: "object",
+	properties: {
+		title: {
+			type: "string",
+			minLength: 1
+		},
+		kindLabel: { type: "string" },
+		kindEntityId: { $ref: "#/$defs/id" },
+		detail: {
+			type: "string",
+			description: "The element’s role."
+		},
+		properties: {
+			type: "array",
+			items: { $ref: "#/$defs/sheetProperty" }
+		},
+		provenance: {
+			type: "array",
+			items: { $ref: "#/$defs/sheetLink" }
+		},
+		slideRefs: {
+			type: "array",
+			items: { $ref: "#/$defs/sheetLink" }
+		},
+		workbookRefs: {
+			type: "array",
+			items: { $ref: "#/$defs/sheetLink" }
+		},
+		views: {
+			type: "array",
+			items: { $ref: "#/$defs/sheetLink" }
+		},
+		neighbours: {
+			type: "array",
+			items: { $ref: "#/$defs/sheetNeighbour" }
+		}
+	},
+	required: [
+		"title",
+		"properties",
+		"provenance",
+		"slideRefs",
+		"workbookRefs",
+		"neighbours"
+	],
+	dependentRequired: { kindEntityId: ["kindLabel"] },
+	additionalProperties: !1
+}, OR = Object.prototype.hasOwnProperty, kR = /* @__PURE__ */ RegExp("^(#|[Hh][Tt][Tt][Pp][Ss]?:)", "u"), AR = { validate: jR };
+function jR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = jR.evaluated;
+	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
+		if (e.label === void 0) {
+			let e = {
+				instancePath: t,
+				schemaPath: "#/required",
+				keyword: "required",
+				params: { missingProperty: "label" },
+				message: "must have required property 'label'"
+			};
+			o === null ? o = [e] : o.push(e), s++;
+		}
+		for (let n in e) if (n !== "label" && n !== "href" && n !== "anchor") {
+			let e = {
+				instancePath: t,
+				schemaPath: "#/additionalProperties",
+				keyword: "additionalProperties",
+				params: { additionalProperty: n },
+				message: "must NOT have additional properties"
+			};
+			o === null ? o = [e] : o.push(e), s++;
+		}
+		if (e.label !== void 0 && typeof e.label != "string") {
+			let e = {
+				instancePath: t + "/label",
+				schemaPath: "#/properties/label/type",
+				keyword: "type",
+				params: { type: "string" },
+				message: "must be string"
+			};
+			o === null ? o = [e] : o.push(e), s++;
+		}
+		if (e.href !== void 0) {
+			let n = e.href;
+			if (typeof n == "string") {
+				if (!kR.test(n)) {
+					let e = {
+						instancePath: t + "/href",
+						schemaPath: "#/properties/href/pattern",
+						keyword: "pattern",
+						params: { pattern: "^(#|[Hh][Tt][Tt][Pp][Ss]?:)" },
+						message: "must match pattern \"^(#|[Hh][Tt][Tt][Pp][Ss]?:)\""
+					};
+					o === null ? o = [e] : o.push(e), s++;
+				}
+			} else {
+				let e = {
+					instancePath: t + "/href",
+					schemaPath: "#/properties/href/type",
+					keyword: "type",
+					params: { type: "string" },
+					message: "must be string"
+				};
+				o === null ? o = [e] : o.push(e), s++;
+			}
+		}
+		e.anchor !== void 0 && (AR.validate(e.anchor, {
+			instancePath: t + "/anchor",
+			parentData: e,
+			parentDataProperty: "anchor",
+			rootData: i,
+			dynamicAnchors: a
+		}) || (o = o === null ? AR.validate.errors : o.concat(AR.validate.errors), s = o.length));
+	} else {
+		let e = {
+			instancePath: t,
+			schemaPath: "#/type",
+			keyword: "type",
+			params: { type: "object" },
+			message: "must be object"
+		};
+		o === null ? o = [e] : o.push(e), s++;
+	}
+	return jR.errors = o, s === 0;
+}
+jR.evaluated = {
+	props: !0,
+	dynamicProps: !1,
+	dynamicItems: !1
+};
+function MR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = MR.evaluated;
+	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
+		if (e.label === void 0) {
+			let e = {
+				instancePath: t,
+				schemaPath: "#/required",
+				keyword: "required",
+				params: { missingProperty: "label" },
+				message: "must have required property 'label'"
+			};
+			o === null ? o = [e] : o.push(e), s++;
+		}
+		if (e.value === void 0) {
+			let e = {
+				instancePath: t,
+				schemaPath: "#/required",
+				keyword: "required",
+				params: { missingProperty: "value" },
+				message: "must have required property 'value'"
+			};
+			o === null ? o = [e] : o.push(e), s++;
+		}
+		for (let n in e) if (n !== "label" && n !== "value" && n !== "source") {
+			let e = {
+				instancePath: t,
+				schemaPath: "#/additionalProperties",
+				keyword: "additionalProperties",
+				params: { additionalProperty: n },
+				message: "must NOT have additional properties"
+			};
+			o === null ? o = [e] : o.push(e), s++;
+		}
+		if (e.label !== void 0 && typeof e.label != "string") {
+			let e = {
+				instancePath: t + "/label",
+				schemaPath: "#/properties/label/type",
+				keyword: "type",
+				params: { type: "string" },
+				message: "must be string"
+			};
+			o === null ? o = [e] : o.push(e), s++;
+		}
+		if (e.value !== void 0 && typeof e.value != "string") {
+			let e = {
+				instancePath: t + "/value",
+				schemaPath: "#/properties/value/type",
+				keyword: "type",
+				params: { type: "string" },
+				message: "must be string"
+			};
+			o === null ? o = [e] : o.push(e), s++;
+		}
+		e.source !== void 0 && (jR(e.source, {
+			instancePath: t + "/source",
+			parentData: e,
+			parentDataProperty: "source",
+			rootData: i,
+			dynamicAnchors: a
+		}) || (o = o === null ? jR.errors : o.concat(jR.errors), s = o.length));
+	} else {
+		let e = {
+			instancePath: t,
+			schemaPath: "#/type",
+			keyword: "type",
+			params: { type: "object" },
+			message: "must be object"
+		};
+		o === null ? o = [e] : o.push(e), s++;
+	}
+	return MR.errors = o, s === 0;
+}
+MR.evaluated = {
+	props: !0,
+	dynamicProps: !1,
+	dynamicItems: !1
+};
+var NR = {
+	type: "object",
+	properties: {
+		entityId: { $ref: "#/$defs/id" },
+		label: { type: "string" },
+		direction: { enum: ["in", "out"] },
+		linkLabel: { type: "string" }
+	},
+	required: [
+		"entityId",
+		"label",
+		"direction"
+	],
+	additionalProperties: !1
+};
+function PR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = PR.evaluated;
+	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
+		if (e.entityId === void 0) {
+			let e = {
+				instancePath: t,
+				schemaPath: "#/required",
+				keyword: "required",
+				params: { missingProperty: "entityId" },
+				message: "must have required property 'entityId'"
+			};
+			o === null ? o = [e] : o.push(e), s++;
+		}
+		if (e.label === void 0) {
+			let e = {
+				instancePath: t,
+				schemaPath: "#/required",
+				keyword: "required",
+				params: { missingProperty: "label" },
+				message: "must have required property 'label'"
+			};
+			o === null ? o = [e] : o.push(e), s++;
+		}
+		if (e.direction === void 0) {
+			let e = {
+				instancePath: t,
+				schemaPath: "#/required",
+				keyword: "required",
+				params: { missingProperty: "direction" },
+				message: "must have required property 'direction'"
+			};
+			o === null ? o = [e] : o.push(e), s++;
+		}
+		for (let n in e) if (n !== "entityId" && n !== "label" && n !== "direction" && n !== "linkLabel") {
+			let e = {
+				instancePath: t,
+				schemaPath: "#/additionalProperties",
+				keyword: "additionalProperties",
+				params: { additionalProperty: n },
+				message: "must NOT have additional properties"
+			};
+			o === null ? o = [e] : o.push(e), s++;
+		}
+		if (e.entityId !== void 0) {
+			let n = e.entityId;
+			if (typeof n == "string") {
+				if (dR(n) > 96) {
+					let e = {
+						instancePath: t + "/entityId",
+						schemaPath: "#/$defs/id/maxLength",
+						keyword: "maxLength",
+						params: { limit: 96 },
+						message: "must NOT have more than 96 characters"
+					};
+					o === null ? o = [e] : o.push(e), s++;
+				}
+				if (!fR.test(n)) {
+					let e = {
+						instancePath: t + "/entityId",
+						schemaPath: "#/$defs/id/pattern",
+						keyword: "pattern",
+						params: { pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]*$" },
+						message: "must match pattern \"^[A-Za-z0-9][A-Za-z0-9._:-]*$\""
+					};
+					o === null ? o = [e] : o.push(e), s++;
+				}
+			} else {
+				let e = {
+					instancePath: t + "/entityId",
+					schemaPath: "#/$defs/id/type",
+					keyword: "type",
+					params: { type: "string" },
+					message: "must be string"
+				};
+				o === null ? o = [e] : o.push(e), s++;
+			}
+		}
+		if (e.label !== void 0 && typeof e.label != "string") {
+			let e = {
+				instancePath: t + "/label",
+				schemaPath: "#/properties/label/type",
+				keyword: "type",
+				params: { type: "string" },
+				message: "must be string"
+			};
+			o === null ? o = [e] : o.push(e), s++;
+		}
+		if (e.direction !== void 0) {
+			let n = e.direction;
+			if (n !== "in" && n !== "out") {
+				let e = {
+					instancePath: t + "/direction",
+					schemaPath: "#/properties/direction/enum",
+					keyword: "enum",
+					params: { allowedValues: NR.properties.direction.enum },
+					message: "must be equal to one of the allowed values"
+				};
+				o === null ? o = [e] : o.push(e), s++;
+			}
+		}
+		if (e.linkLabel !== void 0 && typeof e.linkLabel != "string") {
+			let e = {
+				instancePath: t + "/linkLabel",
+				schemaPath: "#/properties/linkLabel/type",
+				keyword: "type",
+				params: { type: "string" },
+				message: "must be string"
+			};
+			o === null ? o = [e] : o.push(e), s++;
+		}
+	} else {
+		let e = {
+			instancePath: t,
+			schemaPath: "#/type",
+			keyword: "type",
+			params: { type: "object" },
+			message: "must be object"
+		};
+		o === null ? o = [e] : o.push(e), s++;
+	}
+	return PR.errors = o, s === 0;
+}
+PR.evaluated = {
+	props: !0,
+	dynamicProps: !1,
+	dynamicItems: !1
+};
+function FR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = FR.evaluated;
+	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
+		if (e.title === void 0) {
+			let e = {
+				instancePath: t,
+				schemaPath: "#/required",
+				keyword: "required",
+				params: { missingProperty: "title" },
+				message: "must have required property 'title'"
+			};
+			o === null ? o = [e] : o.push(e), s++;
+		}
+		if (e.properties === void 0) {
+			let e = {
+				instancePath: t,
+				schemaPath: "#/required",
+				keyword: "required",
+				params: { missingProperty: "properties" },
+				message: "must have required property 'properties'"
+			};
+			o === null ? o = [e] : o.push(e), s++;
+		}
+		if (e.provenance === void 0) {
+			let e = {
+				instancePath: t,
+				schemaPath: "#/required",
+				keyword: "required",
+				params: { missingProperty: "provenance" },
+				message: "must have required property 'provenance'"
+			};
+			o === null ? o = [e] : o.push(e), s++;
+		}
+		if (e.slideRefs === void 0) {
+			let e = {
+				instancePath: t,
+				schemaPath: "#/required",
+				keyword: "required",
+				params: { missingProperty: "slideRefs" },
+				message: "must have required property 'slideRefs'"
+			};
+			o === null ? o = [e] : o.push(e), s++;
+		}
+		if (e.workbookRefs === void 0) {
+			let e = {
+				instancePath: t,
+				schemaPath: "#/required",
+				keyword: "required",
+				params: { missingProperty: "workbookRefs" },
+				message: "must have required property 'workbookRefs'"
+			};
+			o === null ? o = [e] : o.push(e), s++;
+		}
+		if (e.neighbours === void 0) {
+			let e = {
+				instancePath: t,
+				schemaPath: "#/required",
+				keyword: "required",
+				params: { missingProperty: "neighbours" },
+				message: "must have required property 'neighbours'"
+			};
+			o === null ? o = [e] : o.push(e), s++;
+		}
+		for (let n in e) if (!OR.call(DR.properties, n)) {
+			let e = {
+				instancePath: t,
+				schemaPath: "#/additionalProperties",
+				keyword: "additionalProperties",
+				params: { additionalProperty: n },
+				message: "must NOT have additional properties"
+			};
+			o === null ? o = [e] : o.push(e), s++;
+		}
+		if (e.title !== void 0) {
+			let n = e.title;
+			if (typeof n == "string") {
+				if (dR(n) < 1) {
+					let e = {
+						instancePath: t + "/title",
+						schemaPath: "#/properties/title/minLength",
+						keyword: "minLength",
+						params: { limit: 1 },
+						message: "must NOT have fewer than 1 characters"
+					};
+					o === null ? o = [e] : o.push(e), s++;
+				}
+			} else {
+				let e = {
+					instancePath: t + "/title",
+					schemaPath: "#/properties/title/type",
+					keyword: "type",
+					params: { type: "string" },
+					message: "must be string"
+				};
+				o === null ? o = [e] : o.push(e), s++;
+			}
+		}
+		if (e.kindLabel !== void 0 && typeof e.kindLabel != "string") {
+			let e = {
+				instancePath: t + "/kindLabel",
+				schemaPath: "#/properties/kindLabel/type",
+				keyword: "type",
+				params: { type: "string" },
+				message: "must be string"
+			};
+			o === null ? o = [e] : o.push(e), s++;
+		}
+		if (e.kindEntityId !== void 0) {
+			let n = e.kindEntityId;
+			if (typeof n == "string") {
+				if (dR(n) > 96) {
+					let e = {
+						instancePath: t + "/kindEntityId",
+						schemaPath: "#/$defs/id/maxLength",
+						keyword: "maxLength",
+						params: { limit: 96 },
+						message: "must NOT have more than 96 characters"
+					};
+					o === null ? o = [e] : o.push(e), s++;
+				}
+				if (!fR.test(n)) {
+					let e = {
+						instancePath: t + "/kindEntityId",
+						schemaPath: "#/$defs/id/pattern",
+						keyword: "pattern",
+						params: { pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]*$" },
+						message: "must match pattern \"^[A-Za-z0-9][A-Za-z0-9._:-]*$\""
+					};
+					o === null ? o = [e] : o.push(e), s++;
+				}
+			} else {
+				let e = {
+					instancePath: t + "/kindEntityId",
+					schemaPath: "#/$defs/id/type",
+					keyword: "type",
+					params: { type: "string" },
+					message: "must be string"
+				};
+				o === null ? o = [e] : o.push(e), s++;
+			}
+		}
+		if (e.detail !== void 0 && typeof e.detail != "string") {
+			let e = {
+				instancePath: t + "/detail",
+				schemaPath: "#/properties/detail/type",
+				keyword: "type",
+				params: { type: "string" },
+				message: "must be string"
+			};
+			o === null ? o = [e] : o.push(e), s++;
+		}
+		if (e.properties !== void 0) {
+			let n = e.properties;
+			if (Array.isArray(n)) {
+				let e = n.length;
+				for (let r = 0; r < e; r++) MR(n[r], {
+					instancePath: t + "/properties/" + r,
+					parentData: n,
+					parentDataProperty: r,
+					rootData: i,
+					dynamicAnchors: a
+				}) || (o = o === null ? MR.errors : o.concat(MR.errors), s = o.length);
+			} else {
+				let e = {
+					instancePath: t + "/properties",
+					schemaPath: "#/properties/properties/type",
+					keyword: "type",
+					params: { type: "array" },
+					message: "must be array"
+				};
+				o === null ? o = [e] : o.push(e), s++;
+			}
+		}
+		if (e.provenance !== void 0) {
+			let n = e.provenance;
+			if (Array.isArray(n)) {
+				let e = n.length;
+				for (let r = 0; r < e; r++) jR(n[r], {
+					instancePath: t + "/provenance/" + r,
+					parentData: n,
+					parentDataProperty: r,
+					rootData: i,
+					dynamicAnchors: a
+				}) || (o = o === null ? jR.errors : o.concat(jR.errors), s = o.length);
+			} else {
+				let e = {
+					instancePath: t + "/provenance",
+					schemaPath: "#/properties/provenance/type",
+					keyword: "type",
+					params: { type: "array" },
+					message: "must be array"
+				};
+				o === null ? o = [e] : o.push(e), s++;
+			}
+		}
+		if (e.slideRefs !== void 0) {
+			let n = e.slideRefs;
+			if (Array.isArray(n)) {
+				let e = n.length;
+				for (let r = 0; r < e; r++) jR(n[r], {
+					instancePath: t + "/slideRefs/" + r,
+					parentData: n,
+					parentDataProperty: r,
+					rootData: i,
+					dynamicAnchors: a
+				}) || (o = o === null ? jR.errors : o.concat(jR.errors), s = o.length);
+			} else {
+				let e = {
+					instancePath: t + "/slideRefs",
+					schemaPath: "#/properties/slideRefs/type",
+					keyword: "type",
+					params: { type: "array" },
+					message: "must be array"
+				};
+				o === null ? o = [e] : o.push(e), s++;
+			}
+		}
+		if (e.workbookRefs !== void 0) {
+			let n = e.workbookRefs;
+			if (Array.isArray(n)) {
+				let e = n.length;
+				for (let r = 0; r < e; r++) jR(n[r], {
+					instancePath: t + "/workbookRefs/" + r,
+					parentData: n,
+					parentDataProperty: r,
+					rootData: i,
+					dynamicAnchors: a
+				}) || (o = o === null ? jR.errors : o.concat(jR.errors), s = o.length);
+			} else {
+				let e = {
+					instancePath: t + "/workbookRefs",
+					schemaPath: "#/properties/workbookRefs/type",
+					keyword: "type",
+					params: { type: "array" },
+					message: "must be array"
+				};
+				o === null ? o = [e] : o.push(e), s++;
+			}
+		}
+		if (e.views !== void 0) {
+			let n = e.views;
+			if (Array.isArray(n)) {
+				let e = n.length;
+				for (let r = 0; r < e; r++) jR(n[r], {
+					instancePath: t + "/views/" + r,
+					parentData: n,
+					parentDataProperty: r,
+					rootData: i,
+					dynamicAnchors: a
+				}) || (o = o === null ? jR.errors : o.concat(jR.errors), s = o.length);
+			} else {
+				let e = {
+					instancePath: t + "/views",
+					schemaPath: "#/properties/views/type",
+					keyword: "type",
+					params: { type: "array" },
+					message: "must be array"
+				};
+				o === null ? o = [e] : o.push(e), s++;
+			}
+		}
+		if (e.neighbours !== void 0) {
+			let n = e.neighbours;
+			if (Array.isArray(n)) {
+				let e = n.length;
+				for (let r = 0; r < e; r++) PR(n[r], {
+					instancePath: t + "/neighbours/" + r,
+					parentData: n,
+					parentDataProperty: r,
+					rootData: i,
+					dynamicAnchors: a
+				}) || (o = o === null ? PR.errors : o.concat(PR.errors), s = o.length);
+			} else {
+				let e = {
+					instancePath: t + "/neighbours",
+					schemaPath: "#/properties/neighbours/type",
+					keyword: "type",
+					params: { type: "array" },
+					message: "must be array"
+				};
+				o === null ? o = [e] : o.push(e), s++;
+			}
+		}
+		if (e.kindEntityId !== void 0 && e.kindLabel === void 0) {
+			let e = {
+				instancePath: t,
+				schemaPath: "#/dependentRequired",
+				keyword: "dependentRequired",
+				params: {
+					property: "kindEntityId",
+					missingProperty: "kindLabel",
+					depsCount: 1,
+					deps: "kindLabel"
+				},
+				message: "must have property kindLabel when property kindEntityId is present"
+			};
+			o === null ? o = [e] : o.push(e), s++;
+		}
+	} else {
+		let e = {
+			instancePath: t,
+			schemaPath: "#/type",
+			keyword: "type",
+			params: { type: "object" },
+			message: "must be object"
+		};
+		o === null ? o = [e] : o.push(e), s++;
+	}
+	return FR.errors = o, s === 0;
+}
+FR.evaluated = {
+	props: !0,
+	dynamicProps: !1,
+	dynamicItems: !1
+};
+function IR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = IR.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.id === void 0) {
 			let e = {
@@ -50086,15 +50750,15 @@ function DR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return DR.errors = o, s === 0;
+	return IR.errors = o, s === 0;
 }
-DR.evaluated = {
+IR.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function OR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = OR.evaluated;
+function LR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = LR.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.ref === void 0) {
 			let e = {
@@ -50330,6 +50994,74 @@ function OR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 				o === null ? o = [e] : o.push(e), s++;
 			}
 		}
+		if (e.sheets !== void 0) {
+			let n = e.sheets;
+			if (n && typeof n == "object" && !Array.isArray(n)) {
+				for (let e in n) {
+					let n = s;
+					if (typeof e == "string") {
+						if (dR(e) > 96) {
+							let n = {
+								instancePath: t + "/sheets",
+								schemaPath: "#/$defs/id/maxLength",
+								keyword: "maxLength",
+								params: { limit: 96 },
+								message: "must NOT have more than 96 characters",
+								propertyName: e
+							};
+							o === null ? o = [n] : o.push(n), s++;
+						}
+						if (!fR.test(e)) {
+							let n = {
+								instancePath: t + "/sheets",
+								schemaPath: "#/$defs/id/pattern",
+								keyword: "pattern",
+								params: { pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]*$" },
+								message: "must match pattern \"^[A-Za-z0-9][A-Za-z0-9._:-]*$\"",
+								propertyName: e
+							};
+							o === null ? o = [n] : o.push(n), s++;
+						}
+					} else {
+						let n = {
+							instancePath: t + "/sheets",
+							schemaPath: "#/$defs/id/type",
+							keyword: "type",
+							params: { type: "string" },
+							message: "must be string",
+							propertyName: e
+						};
+						o === null ? o = [n] : o.push(n), s++;
+					}
+					if (n !== s) {
+						let n = {
+							instancePath: t + "/sheets",
+							schemaPath: "#/properties/sheets/propertyNames",
+							keyword: "propertyNames",
+							params: { propertyName: e },
+							message: "property name must be valid"
+						};
+						o === null ? o = [n] : o.push(n), s++;
+					}
+				}
+				for (let e in n) FR(n[e], {
+					instancePath: t + "/sheets/" + e.replace(/~/g, "~0").replace(/\//g, "~1"),
+					parentData: n,
+					parentDataProperty: e,
+					rootData: i,
+					dynamicAnchors: a
+				}) || (o = o === null ? FR.errors : o.concat(FR.errors), s = o.length);
+			} else {
+				let e = {
+					instancePath: t + "/sheets",
+					schemaPath: "#/properties/sheets/type",
+					keyword: "type",
+					params: { type: "object" },
+					message: "must be object"
+				};
+				o === null ? o = [e] : o.push(e), s++;
+			}
+		}
 		if (e.annexes !== void 0) {
 			let n = e.annexes;
 			if (Array.isArray(n)) {
@@ -50354,13 +51086,13 @@ function OR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 					o === null ? o = [e] : o.push(e), s++;
 				}
 				let e = n.length;
-				for (let r = 0; r < e; r++) DR(n[r], {
+				for (let r = 0; r < e; r++) IR(n[r], {
 					instancePath: t + "/annexes/" + r,
 					parentData: n,
 					parentDataProperty: r,
 					rootData: i,
 					dynamicAnchors: a
-				}) || (o = o === null ? DR.errors : o.concat(DR.errors), s = o.length);
+				}) || (o = o === null ? IR.errors : o.concat(IR.errors), s = o.length);
 			} else {
 				let e = {
 					instancePath: t + "/annexes",
@@ -50372,7 +51104,7 @@ function OR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 				o === null ? o = [e] : o.push(e), s++;
 			}
 		}
-		for (let n in e) if (n !== "ref" && n !== "round" && n !== "title" && n !== "subject" && n !== "context" && n !== "questions" && n !== "annexes") {
+		for (let n in e) if (n !== "ref" && n !== "round" && n !== "title" && n !== "subject" && n !== "context" && n !== "questions" && n !== "sheets" && n !== "annexes") {
 			let e = {
 				instancePath: t,
 				schemaPath: "#/unevaluatedProperties",
@@ -50392,15 +51124,15 @@ function OR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return OR.errors = o, s === 0;
+	return LR.errors = o, s === 0;
 }
-OR.evaluated = {
+LR.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function kR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = kR.evaluated;
+function RR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = RR.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.component === void 0) {
 			let e = {
@@ -50452,13 +51184,13 @@ function kR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 			};
 			o === null ? o = [e] : o.push(e), s++;
 		}
-		e.document !== void 0 && (OR(e.document, {
+		e.document !== void 0 && (LR(e.document, {
 			instancePath: t + "/document",
 			parentData: e,
 			parentDataProperty: "document",
 			rootData: i,
 			dynamicAnchors: a
-		}) || (o = o === null ? OR.errors : o.concat(OR.errors), s = o.length));
+		}) || (o = o === null ? LR.errors : o.concat(LR.errors), s = o.length));
 		for (let n in e) if (n !== "component" && n !== "id" && n !== "document") {
 			let e = {
 				instancePath: t,
@@ -50479,15 +51211,15 @@ function kR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return kR.errors = o, s === 0;
+	return RR.errors = o, s === 0;
 }
-kR.evaluated = {
+RR.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 };
-function AR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
-	let o = null, s = 0, c = AR.evaluated;
+function zR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, rootData: i = e, dynamicAnchors: a = {} } = {}) {
+	let o = null, s = 0, c = zR.evaluated;
 	if (c.dynamicProps && (c.props = void 0), c.dynamicItems && (c.items = void 0), e && typeof e == "object" && !Array.isArray(e)) {
 		if (e.contract === void 0) {
 			let e = {
@@ -50539,13 +51271,13 @@ function AR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 			};
 			o === null ? o = [e] : o.push(e), s++;
 		}
-		e.root !== void 0 && (kR(e.root, {
+		e.root !== void 0 && (RR(e.root, {
 			instancePath: t + "/root",
 			parentData: e,
 			parentDataProperty: "root",
 			rootData: i,
 			dynamicAnchors: a
-		}) || (o = o === null ? kR.errors : o.concat(kR.errors), s = o.length));
+		}) || (o = o === null ? RR.errors : o.concat(RR.errors), s = o.length));
 		for (let n in e) if (n !== "catalogId" && n !== "contract" && n !== "mode" && n !== "root") {
 			let e = {
 				instancePath: t,
@@ -50566,14 +51298,14 @@ function AR(e, { instancePath: t = "", parentData: n, parentDataProperty: r, roo
 		};
 		o === null ? o = [e] : o.push(e), s++;
 	}
-	return AR.errors = o, s === 0;
+	return zR.errors = o, s === 0;
 }
-AR.evaluated = {
+zR.evaluated = {
 	props: !0,
 	dynamicProps: !1,
 	dynamicItems: !1
 }, new TextEncoder();
-function jR(e, t = "en") {
+function BR(e, t = "en") {
 	function n(e, t) {
 		return Object.assign(/* @__PURE__ */ Error(`Supply the document from a checked contract 2.0 envelope (envelope.root.document). ${t}`), {
 			code: "invalid-dossier-document",
@@ -50616,18 +51348,18 @@ function jR(e, t = "en") {
 	for (let [t, n] of (e.annexes ?? []).entries()) o(n, n.title, s + "/annexes/" + t);
 	return r;
 }
-function MR(e, t) {
+function VR(e, t) {
 	e.component((e) => {
 		let { id: n, visual: r } = t, i = B("dossier-figures"), a = de(() => i()?.get(n ?? r.id) ?? " ");
 		e.push(`<div class="dossier-drawing-island">${re(a())}</div>`);
 	});
 }
 sf();
-function NR(e, t) {
+function HR(e, t) {
 	e.component((e) => {
 		let { dossier: n, locale: r, readOnly: i = !1, figures: a } = t, o = de(() => r === "fr");
 		V("dossier-figures", () => a);
-		let s = { DrawingIsland: MR }, c = { diagram: MR }, l = lR(), u = (e, t) => e && typeof e == "object" && Object.hasOwn(e, t) ? e[t] : void 0, d = de(() => Object.fromEntries(n.questions.map((e) => [e.id, si(JSON.stringify([
+		let s = { DrawingIsland: VR }, c = { diagram: VR }, l = lR(), u = (e, t) => e && typeof e == "object" && Object.hasOwn(e, t) ? e[t] : void 0, d = de(() => Object.fromEntries(n.questions.map((e) => [e.id, si(JSON.stringify([
 			e.question,
 			e.shortTitle,
 			e.body,
@@ -50776,7 +51508,7 @@ function NR(e, t) {
 				})),
 				annexes: i?.map(D)
 			};
-		}), k = (e, t) => "dossier-block-" + (e === "context" ? n.context.id : t), A = de(() => new Map(jR(n, r).map((e) => ["dossier-block-" + e.id, e])));
+		}), k = (e, t) => "dossier-block-" + (e === "context" ? n.context.id : t), A = de(() => new Map(BR(n, r).map((e) => ["dossier-block-" + e.id, e])));
 		function j(e) {
 			let t = A().get(e);
 			return t && {
@@ -50842,7 +51574,7 @@ function NR(e, t) {
 	});
 }
 ev(), mN(), Qp(), eF(), GF(), ZF(), iI(), uI(), CP(), JP(), bI(), TI(), DP(), pF(), WI(), yL(), GL(), Bp();
-var PR = {
+var UR = {
 	sequence: HF,
 	class: XF,
 	tree: nI,
@@ -50852,17 +51584,17 @@ var PR = {
 	architecture: EP,
 	erd: SP
 };
-function FR({ scene: e, editing: t, layout: n, notation: r }) {
+function WR({ scene: e, editing: t, layout: n, notation: r }) {
 	if (t?.enabled && !("settings" in t.binding.project)) {
 		let e = t.binding.profile === "archimate@2" ? "archimate" : "atlas";
 		if (n && n !== "architecture" || r && r !== e) return;
 	}
-	if (t?.enabled && LR(e, t.binding)) return t;
+	if (t?.enabled && KR(e, t.binding)) return t;
 }
-function IR(e, t) {
+function GR(e, t) {
 	return t === "bpmn" || typeof e == "string" || "positions" in e || "document" in e && e.document.profileRefs.some((e) => e.startsWith("bpmn@"));
 }
-function LR(e, t) {
+function KR(e, t) {
 	if (typeof e == "string" || "positions" in e || !("document" in e) || !e.view || !e.authored) return !1;
 	let n = t.project, r = e.view, i = t.profile === "bpmn@3" && "bpmnViews" in n && !!n.bpmnViews?.[r.viewId] && !!e.bpmn;
 	if (!i && t.profile !== "generic@2" && t.profile !== "archimate@2" || n.profile !== t.profile || n.document.profileRefs.length !== 1 || n.document.profileRefs[0] !== t.profile || n.projectId !== t.projectId || t.documentId !== n.document.documentId || r.semanticDocumentId !== t.documentId || n.document !== e.document || t.activeViewId !== r.viewId || n.views[r.viewId] !== r || e.authored.placement !== n.placements[r.viewId] || e.authored.presentation !== (n.presentations[r.viewId] ?? r.presentation.diagram) || t.coverage !== "complete" && t.coverage !== "local-only" || !t.allowedActions.some((e) => [
@@ -50887,14 +51619,14 @@ function LR(e, t) {
 	for (let e of Object.values(r.relationOccurrences)) if (!n.document.relations[e.relation] || e.endpoints.some((e) => e.semanticTarget || !(r.entityOccurrences[e.occurrence] || r.portOccurrences[e.occurrence]))) return !1;
 	return !0;
 }
-var RR = /* @__PURE__ */ new Map([
+var qR = /* @__PURE__ */ new Map([
 	["+", "in"],
 	["=", "in"],
 	["-", "out"],
 	["0", "fit"],
 	["1", "actual"]
 ]);
-function zR(e, t) {
+function JR(e, t) {
 	let n = e.diagrams.length > 1 ? {
 		label: t.diagram,
 		index: e.diagramIndex,
@@ -50924,14 +51656,14 @@ function zR(e, t) {
 		} }
 	};
 }
-function BR(e) {
+function YR(e) {
 	return "xml" in e && "diagrams" in e;
 }
-function VR(e, t, n, r = !1, i = !0, a = !1, o) {
+function XR(e, t, n, r = !1, i = !0, a = !1, o) {
 	let { graph: s, selected: c, labels: l, file: u, opening: d, id: f, finish: p, phone: m, choice: h, editable: g } = BP(e, t, a, 288);
 	if (r) {
 		let e = l.members(s.cards.filter((e) => !e.junctionFor).length) + " · " + l.links(s.links.length);
-		return VR({
+		return XR({
 			cards: [{
 				id: "summary",
 				type: "node",
@@ -50948,7 +51680,7 @@ function VR(e, t, n, r = !1, i = !0, a = !1, o) {
 	}
 	let _ = c === "bpmn" ? uF(t.bpmn, l.openCall, g) : c === "archimate" ? AL(l, g) : c === "simple" ? UI : vL;
 	o && m && (o.needed = !0);
-	let v = p(_, t.portraitLayout ?? (m ? o?.layout : void 0) ?? (f === "file" ? u ? QP(u.positions, d) : YP(!t.collapsed?.length) : f === "timeline" ? oI(l, g && !!h) : f === "tree" && g && h ? rI : PR[f]), i), y = new Map(s.cards.filter((e) => !e.attach && !e.junctionFor).map((e) => {
+	let v = p(_, t.portraitLayout ?? (m ? o?.layout : void 0) ?? (f === "file" ? u ? QP(u.positions, d) : YP(!t.collapsed?.length) : f === "timeline" ? oI(l, g && !!h) : f === "tree" && g && h ? rI : UR[f]), i), y = new Map(s.cards.filter((e) => !e.attach && !e.junctionFor).map((e) => {
 		let n = e.title || l.gateway(e.type) || e.id;
 		return [e.id, c !== "bpmn" && e.marker?.kind === "archimate" ? n + " · " + Ip(e.marker.name, t.locale) : n];
 	})), b = v.root.children?.map((e) => {
@@ -50978,7 +51710,7 @@ function VR(e, t, n, r = !1, i = !0, a = !1, o) {
 		}
 	};
 }
-var HR = class {
+var ZR = class {
 	invalidate;
 	current;
 	pageRoot;
@@ -51021,7 +51753,7 @@ var HR = class {
 			this.pending = void 0, this.invalidate();
 			return;
 		}
-		let r = this.current, i = r && FR(r.props);
+		let r = this.current, i = r && WR(r.props);
 		if (!r?.plan || r.error || !i) return;
 		this.pending = r, this.notice = void 0, this.invalidate();
 		let a = () => this.pending === r || !!o && this.tools === o, o, s;
@@ -51067,9 +51799,9 @@ var HR = class {
 	render(e) {
 		let t = { ...e };
 		t.locale === void 0 && this.pageLanguage !== void 0 && (t.locale = this.pageLanguage);
-		let n = Tp(t.locale, t.labels), r = t.title ?? n.viewport, i = this.current?.props, a = FR(t), o = this.tools?.matches(t) ? this.tools : void 0, s = !!i && (i.scene === t.scene || t.scene === this.echo || !!o), c = s && i.layout === t.layout && i.notation === t.notation ? this.placement : void 0;
+		let n = Tp(t.locale, t.labels), r = t.title ?? n.viewport, i = this.current?.props, a = WR(t), o = this.tools?.matches(t) ? this.tools : void 0, s = !!i && (i.scene === t.scene || t.scene === this.echo || !!o), c = s && i.layout === t.layout && i.notation === t.notation ? this.placement : void 0;
 		try {
-			let e = s ? this.current?.file : void 0, i = s ? this.diagramIndex : void 0, l = o?.scene ?? this.savedFor(t)?.scene ?? (e && (i === void 0 || i === e.diagramIndex) ? e : typeof t.scene == "string" ? mF(t.scene, i) : BR(t.scene) && i !== void 0 ? mF(t.scene.xml, i) : t.scene), u = o?.collapsed ?? t.collapsed ?? (s && t.scene !== this.echo ? this.folds : void 0) ?? ("closed" in l ? l.closed : void 0) ?? [], d = "document" in l && l.authored?.choice, f = {
+			let e = s ? this.current?.file : void 0, i = s ? this.diagramIndex : void 0, l = o?.scene ?? this.savedFor(t)?.scene ?? (e && (i === void 0 || i === e.diagramIndex) ? e : typeof t.scene == "string" ? mF(t.scene, i) : YR(t.scene) && i !== void 0 ? mF(t.scene.xml, i) : t.scene), u = o?.collapsed ?? t.collapsed ?? (s && t.scene !== this.echo ? this.folds : void 0) ?? ("closed" in l ? l.closed : void 0) ?? [], d = "document" in l && l.authored?.choice, f = {
 				...t,
 				containerWidth: this.containerWidth,
 				title: r,
@@ -51088,7 +51820,7 @@ var HR = class {
 			} : l, _ = {
 				layout: this.portraitLayout,
 				needed: !1
-			}, v = VR(g, f, p, h && !m, typeof this.scale != "number", !!(o || a), _);
+			}, v = XR(g, f, p, h && !m, typeof this.scale != "number", !!(o || a), _);
 			if (o?.preview && this.current?.plan) {
 				let { width: e, height: t, root: n } = this.current.plan;
 				v = {
@@ -51128,7 +51860,7 @@ var HR = class {
 				collapsed: u,
 				summary: h,
 				..._.needed && !_.layout && { loadPortrait: !0 },
-				...BR(l) && zR(l, n)
+				...YR(l) && JR(l, n)
 			}, w = t.locale?.toLowerCase().startsWith("fr");
 			if (a) {
 				let e = !!this.pending && this.pending.props.scene === t.scene;
@@ -51137,7 +51869,7 @@ var HR = class {
 					loading: e,
 					camera: x
 				}, y ? C.panel = y : e ? C.notice = w ? "Chargement de l’éditeur…" : "Loading editor…" : s && this.notice && (C.notice = this.notice);
-			} else t.editing && (C.notice = IR(t.scene, t.notation) || t.editing.binding.profile.startsWith("bpmn@") ? Sp(t.locale) : !t.editing.enabled || !t.editing.binding.allowedActions.length ? w ? "Lecture seule. Vous n’avez pas l’autorisation de modifier ce dessin." : "Read only. You do not have permission to edit this drawing." : w ? "Lecture seule. Ouvrez la vue et le projet correspondants." : "Read only. Open the matching project and view.");
+			} else t.editing && (C.notice = GR(t.scene, t.notation) || t.editing.binding.profile.startsWith("bpmn@") ? Sp(t.locale) : !t.editing.enabled || !t.editing.binding.allowedActions.length ? w ? "Lecture seule. Vous n’avez pas l’autorisation de modifier ce dessin." : "Read only. You do not have permission to edit this drawing." : w ? "Lecture seule. Ouvrez la vue et le projet correspondants." : "Read only. Open the matching project and view.");
 			return C;
 		} catch (e) {
 			if (e instanceof zP) return {
@@ -51260,7 +51992,7 @@ var HR = class {
 		if (!i?.plan || i.error || !r && this.moved) return;
 		if (this.tools?.activate(t, n, r ?? (n.detail === 2 ? "DoubleClick" : void 0))) return n.preventDefault();
 		if (r && r !== "Enter" && r !== " ") {
-			let t = RR.get(r);
+			let t = qR.get(r);
 			t ? (n.preventDefault(), this.command(e, t)) : [
 				"ArrowLeft",
 				"ArrowRight",
@@ -51336,11 +52068,11 @@ var HR = class {
 	}
 };
 NP(), jf();
-var UR = 24, WR = .5, GR = .6, KR = [1.3, 2.4];
-function qR(e, t) {
-	return t.x >= e.x - WR && t.y >= e.y - WR && t.x + t.width <= e.x + e.width + WR && t.y + t.height <= e.y + e.height + WR;
+var QR = 24, $R = .5, ez = .6, tz = [1.3, 2.4];
+function nz(e, t) {
+	return t.x >= e.x - $R && t.y >= e.y - $R && t.x + t.width <= e.x + e.width + $R && t.y + t.height <= e.y + e.height + $R;
 }
-function JR(e, t) {
+function rz(e, t) {
 	if (t.length < 2) return Infinity;
 	if (Af(t, e)) return 0;
 	let n = e.x + e.width, r = e.y + e.height, i = [
@@ -51363,40 +52095,40 @@ function JR(e, t) {
 	];
 	return Math.min(...i.map((e) => Sf(e, t)), ...t.map(({ x: t, y: i }) => Math.hypot(Math.max(e.x - t, t - n, 0), Math.max(e.y - i, i - r, 0))));
 }
-function YR(e) {
+function iz(e) {
 	let t = [...new Set(e.flatMap((e) => [e.y, e.y + e.height]))].sort((e, t) => e - t), n = [...e].sort((e, t) => e.x + e.width - t.x - t.width), r = 0;
 	for (let e = 1; e < t.length; e++) {
 		let i = (t[e] + t[e - 1]) / 2, a = -Infinity, o = 0;
-		for (let e of n) i <= e.y + WR || i >= e.y + e.height - WR || e.x < a - WR || (a = e.x + e.width, o++);
+		for (let e of n) i <= e.y + $R || i >= e.y + e.height - $R || e.x < a - $R || (a = e.x + e.width, o++);
 		r = Math.max(r, o);
 	}
 	return r;
 }
-function XR(e, t, n, r, { inline: i = !1, portrait: a = !1 } = {}) {
+function az(e, t, n, r, { inline: i = !1, portrait: a = !1 } = {}) {
 	let o = [], s = new Map(t.filter((e) => e.frame).map((e) => [e.id, e.box]));
 	for (let e of t) {
 		let t = s.get(e.parent);
-		t && !qR(t, e.box) && o.push(`${e.frame ? "zone" : "card"}-outside-zone: ${e.id} leaves ${e.parent}`);
+		t && !nz(t, e.box) && o.push(`${e.frame ? "zone" : "card"}-outside-zone: ${e.id} leaves ${e.parent}`);
 	}
 	if (a) {
-		let e = t.filter((e) => e.card).map((e) => e.box), n = YR(e);
+		let e = t.filter((e) => e.card).map((e) => e.box), n = iz(e);
 		e.length > 1 && n !== 2 && o.push(`portrait-columns: expected two cards across, found ${n}`);
 	}
 	let c = new Map(n.map((e) => [e.id, e.points]));
 	for (let { id: t, box: n, leader: a } of r) {
-		if (qR(e, n) || o.push(`label-outside-drawing: ${t}`), a?.length >= 2 && !i) continue;
-		let r = JR(n, c.get(t) ?? []);
-		r > (i ? WR : UR) && o.push(`label-detached: ${t} is ${r.toFixed(1)} units from its line`);
+		if (nz(e, n) || o.push(`label-outside-drawing: ${t}`), a?.length >= 2 && !i) continue;
+		let r = rz(n, c.get(t) ?? []);
+		r > (i ? $R : QR) && o.push(`label-detached: ${t} is ${r.toFixed(1)} units from its line`);
 	}
 	return o;
 }
-var ZR = (e, t) => ({
+var oz = (e, t) => ({
 	x: e.x - t,
 	y: e.y - t,
 	width: e.width + 2 * t,
 	height: e.height + 2 * t
-}), QR = (e, t) => e.x < t.x + t.width && t.x < e.x + e.width && e.y < t.y + t.height && t.y < e.y + e.height;
-function $R(e) {
+}), sz = (e, t) => e.x < t.x + t.width && t.x < e.x + e.width && e.y < t.y + t.height && t.y < e.y + e.height;
+function cz(e) {
 	let t = new Set(e.map((e) => e.parent));
 	return e.map((e) => t.has(e.id) ? {
 		...e,
@@ -51404,7 +52136,7 @@ function $R(e) {
 		card: !1
 	} : e);
 }
-function ez(e, t, n) {
+function lz(e, t, n) {
 	let r = e.filter((e) => !e.frame).map((e) => e.box), i = Math.min(...e.map(({ box: e }) => e.x)), a = Math.min(...e.map(({ box: e }) => e.y)), o = Math.max(...e.map(({ box: e }) => e.x + e.width)) - i, s = Math.max(...e.map(({ box: e }) => e.y + e.height)) - a, c = [];
 	for (let e of [...r].sort((e, t) => e.y - t.y)) {
 		let t = c.find((t) => e.y < t.y + t.height / 2 && e.y + e.height > t.y + t.height / 2);
@@ -51414,8 +52146,8 @@ function ez(e, t, n) {
 		});
 	}
 	let l = r.map((e) => e.height).sort((e, t) => e - t)[r.length >> 1] ?? 1, u = Math.max(0, ...c.slice(1).map((e, t) => e.y - c[t].y - c[t].height)) / l, d = n.flatMap(({ id: e, box: n }) => {
-		let i = ZR(n, 17.5), a = [];
-		r.some((e) => QR(i, e)) && a.push(e + " is less than one line from a card");
+		let i = oz(n, 17.5), a = [];
+		r.some((e) => sz(i, e)) && a.push(e + " is less than one line from a card");
 		for (let n of t) n.id !== e && Af(n.points, i) && a.push(e + " is less than one line from " + n.id);
 		return a;
 	});
@@ -51426,21 +52158,21 @@ function ez(e, t, n) {
 		crowded: d
 	};
 }
-var tz = (e) => e.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;");
-function nz(e, t, n) {
+var uz = (e) => e.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;");
+function dz(e, t, n) {
 	return e.kind === "diagram" ? t.every((e) => n.includes(e)) : n.some((e) => t.includes(e));
 }
-var rz = (e, t) => e.map((e) => t.includes(e) ? "1" : "0").join("");
-function iz(e, t) {
+var fz = (e, t) => e.map((e) => t.includes(e) ? "1" : "0").join("");
+function pz(e, t) {
 	let n = new Set(e);
 	return n.delete(t) || n.add(t), [...n];
 }
-function az(e, { svg: t, containers: n, collapsed: r }) {
+function mz(e, { svg: t, containers: n, collapsed: r }) {
 	if (!n.length) return [];
-	let i = n.filter((e) => t.includes(`="${tz(e)}"`));
-	return [nz(e, n, r) ? [] : n, ...i.map((e) => iz(r, e))];
+	let i = n.filter((e) => t.includes(`="${uz(e)}"`));
+	return [dz(e, n, r) ? [] : n, ...i.map((e) => pz(r, e))];
 }
-function oz(e) {
+function hz(e) {
 	let t = /* @__PURE__ */ new Map(), n = Object.fromEntries([...e].map(([e, n]) => [e, n && n.split(/(?=<)/).map((e) => (t.has(e) || t.set(e, t.size), t.get(e)))]));
 	return {
 		pieces: [...t.keys()],
@@ -51448,10 +52180,10 @@ function oz(e) {
 	};
 }
 mv(), _m();
-var sz = (e) => !e.stage_columns && !e.cells && !e.peripheral_columns?.length;
-function cz(e) {
+var gz = (e) => !e.stage_columns && !e.cells && !e.peripheral_columns?.length;
+function _z(e) {
 	let t = e?.composition?.grids;
-	if (!t || Object.keys(e.composition.stacks ?? {}).length || !Object.values(t).every(sz)) return e;
+	if (!t || Object.keys(e.composition.stacks ?? {}).length || !Object.values(t).every(gz)) return e;
 	let { composition: n, ...r } = e, i = Object.entries(t).map(([e, t]) => [e, t.transverse_bands.flatMap((e) => e.items)]), { root: a = [], ...o } = Object.fromEntries(i);
 	return {
 		...r,
@@ -51462,17 +52194,17 @@ function cz(e) {
 		}
 	};
 }
-var lz = {
+var vz = {
 	columns: 226,
 	rows: 438,
 	gutter: 226
 };
-function uz(e) {
+function yz(e) {
 	let t = e?.composition?.grids.root, n = new Set(Object.values(t?.cells ?? {}).map((e) => e.column));
 	return Array.isArray(t?.stage_columns) && t.stage_columns.some((e) => !n.has(e));
 }
-function dz({ archimate: e, cardHeight: t, ruler: n }) {
-	if (n) return [lz];
+function bz({ archimate: e, cardHeight: t, ruler: n }) {
+	if (n) return [vz];
 	let r = e ? 72 : fm, i = [
 		1,
 		1.5,
@@ -51484,7 +52216,7 @@ function dz({ archimate: e, cardHeight: t, ruler: n }) {
 	], a = (e) => i.flatMap((t) => e.map((e) => ({
 		columns: r * t,
 		...e
-	}))), o = Math.floor(t * GR), s = a([{ rows: r }, { rows: o - 1 }]);
+	}))), o = Math.floor(t * ez), s = a([{ rows: r }, { rows: o - 1 }]);
 	return e ? [...s, ...a([
 		{ rows: o - cv.bottom },
 		{ rows: 48 },
@@ -51494,7 +52226,7 @@ function dz({ archimate: e, cardHeight: t, ruler: n }) {
 		}
 	])] : s;
 }
-function fz({ columns: e, rows: t, zones: n = t, gutter: r = Math.max(e, t) }, i) {
+function xz({ columns: e, rows: t, zones: n = t, gutter: r = Math.max(e, t) }, i) {
 	return {
 		routeSpacing: 36,
 		rowGapInline: e,
@@ -51508,12 +52240,12 @@ function fz({ columns: e, rows: t, zones: n = t, gutter: r = Math.max(e, t) }, i
 		...i && { zoneGutterMin: Math.min(n, 72) }
 	};
 }
-function pz({ problems: e, shape: t }, n) {
-	let { ratio: r, gap: i, cards: a, crowded: o } = t, [s, c] = KR, l = !n || a < 4 ? 0 : Math.max(0, s / r - 1, r / c - 1);
-	return e.length * 1e6 + l * 1e4 + o.length * 100 + Math.max(0, i - GR) * 10;
+function Sz({ problems: e, shape: t }, n) {
+	let { ratio: r, gap: i, cards: a, crowded: o } = t, [s, c] = tz, l = !n || a < 4 ? 0 : Math.max(0, s / r - 1, r / c - 1);
+	return e.length * 1e6 + l * 1e4 + o.length * 100 + Math.max(0, i - ez) * 10;
 }
 IO(), mN(), mv(), Uy(), _m();
-function mz(e, t) {
+function Cz(e, t) {
 	let { phoneScene: n, ...r } = e.kind === "diagram" ? e : e.data;
 	return t === "wide" ? r : {
 		...r,
@@ -51522,7 +52254,7 @@ function mz(e, t) {
 		autoPortrait: !n
 	};
 }
-function hz(e, t = 0) {
+function wz(e, t = 0) {
 	let [n, r, i, a] = /^<svg[^>]+viewBox="([^"]+)"/.exec(e)[1].split(/\s+/).map(Number);
 	return {
 		x: n - t,
@@ -51531,9 +52263,9 @@ function hz(e, t = 0) {
 		height: a
 	};
 }
-function gz(e, t, n, { collapsed: r, selected: i, spacing: a, reuse: o = { validated: !1 } } = {}) {
+function Tz(e, t, n, { collapsed: r, selected: i, spacing: a, reuse: o = { validated: !1 } } = {}) {
 	if (e.kind !== "diagram") {
-		let { controls: a, plan: o, error: s, collapsed: c } = new HR(() => {}).render({
+		let { controls: a, plan: o, error: s, collapsed: c } = new ZR(() => {}).render({
 			scene: e.scene,
 			layout: e.layout,
 			notation: e.notation,
@@ -51560,7 +52292,7 @@ function gz(e, t, n, { collapsed: r, selected: i, spacing: a, reuse: o = { valid
 			svg: d,
 			legend: f,
 			controls: a,
-			problems: XR(hz(d), p.map((e) => ({
+			problems: az(wz(d), p.map((e) => ({
 				id: e.id,
 				box: e.rect,
 				parent: e.parents[0],
@@ -51575,18 +52307,18 @@ function gz(e, t, n, { collapsed: r, selected: i, spacing: a, reuse: o = { valid
 		};
 	}
 	if (a) {
-		let i = bz(e, t, n, r, o, a);
+		let i = kz(e, t, n, r, o, a);
 		if (!i.problems.length) return i;
 	}
 	let s = e.scene.profileRefs.includes("archimate@2");
-	if (!s && !e.scene.profileRefs.includes("generic@2")) return bz(e, t, n, r, o);
-	let c = !e.portrait && uz(QL(e).hints), l, u;
-	for (let i of dz({
+	if (!s && !e.scene.profileRefs.includes("generic@2")) return kz(e, t, n, r, o);
+	let c = !e.portrait && yz(QL(e).hints), l, u;
+	for (let i of bz({
 		archimate: s,
 		ruler: c,
 		cardHeight: s ? sv.height : 200
 	})) try {
-		let a = bz(e, t, n, r, o, i), s = pz(a, !e.portrait);
+		let a = kz(e, t, n, r, o, i), s = Sz(a, !e.portrait);
 		if ((!l || s < l.cost) && (l = {
 			frame: a,
 			cost: s
@@ -51597,13 +52329,13 @@ function gz(e, t, n, { collapsed: r, selected: i, spacing: a, reuse: o = { valid
 	if (!l) throw u;
 	return l.frame;
 }
-var _z = { edgeCornerRadius: 0 }, vz = (e) => e.kind === "diagram" && e.scene.profileRefs.includes("generic@2");
-function yz({ entities: e, relations: t }) {
+var Ez = { edgeCornerRadius: 0 }, Dz = (e) => e.kind === "diagram" && e.scene.profileRefs.includes("generic@2");
+function Oz({ entities: e, relations: t }) {
 	let n = new Set(Object.values(t).flatMap(({ endpoints: e }) => e.filter((e) => e.role === "parent").map((e) => e.target)));
 	return Object.values(e).filter(({ id: e, type: t }) => t === "grouping" && !n.has(e)).map(({ id: e }) => e.replace("entity:", "occurrence:e."));
 }
-function bz(e, t, n, r, i, a) {
-	let { containers: o, collapsed: s, ...c } = QL(e), l = e.portrait ? c.hints : cz(c.hints), u = {
+function kz(e, t, n, r, i, a) {
+	let { containers: o, collapsed: s, ...c } = QL(e), l = e.portrait ? c.hints : _z(c.hints), u = {
 		...c,
 		...l && { hints: l }
 	}, d = r ?? s, f = e.portrait && (e.autoPortrait || u.hints?.composition === void 0), p = u.document.profileRefs.includes("archimate@2"), m = e.portrait && p, h = u.presentation.relations, g = m && h ? {
@@ -51612,7 +52344,7 @@ function bz(e, t, n, r, i, a) {
 			...t,
 			labelPlacement: "on-link"
 		}]))
-	} : u.presentation, _ = p ? yz(u.document) : [], v = o.filter((e) => !_.includes(e)), y = _.length ? {
+	} : u.presentation, _ = p ? Oz(u.document) : [], v = o.filter((e) => !_.includes(e)), y = _.length ? {
 		...g,
 		entities: {
 			...g.entities,
@@ -51633,8 +52365,8 @@ function bz(e, t, n, r, i, a) {
 		packOrientation: "rows",
 		metrics: {
 			...u.metrics,
-			...a && fz(a, p),
-			...vz(e) && _z
+			...a && xz(a, p),
+			...Dz(e) && Ez
 		},
 		...f && {
 			targetWidth: 390,
@@ -51644,7 +52376,7 @@ function bz(e, t, n, r, i, a) {
 	}, {
 		title: e.title,
 		onComponentLayout: (e, t) => b.set(e.occurrence, t.box)
-	}), w = new Map(S.nodes.map((e) => [e.occurrence, e.kind])), T = x.replace(/ role="img" aria-label="[^"]*"/, " role=\"group\"").replace(/^(<svg[^>]*>)<title>[^<]*<\/title>/, "$1").replace(/(data-toggle="true" data-collapsed="(true|false)"[^>]+) aria-hidden="true">/g, (e, t, n) => t + " role=\"button\" tabindex=\"0\" aria-expanded=\"" + (n === "false") + "\">").replace(/<g data-scene-occurrence="([^"]+)"/g, (e, t) => w.has(t) ? e + ` data-scene-kind="${w.get(t)}"` : e).replace(/\b(id="|url\(#)(scene-arrow[\w-]*|scene-connector-mask)(?=["\)])/g, (e, n, r) => n + t + "-" + r), E = (f ? 390 : u.targetWidth) <= 390 ? Math.max(0, -(S.bounds?.x ?? 0)) : 0, D = vz(e) ? _z.edgeCornerRadius : u.metrics?.edgeCornerRadius ?? 16, O = $R(S.nodes.map((e) => {
+	}), w = new Map(S.nodes.map((e) => [e.occurrence, e.kind])), T = x.replace(/ role="img" aria-label="[^"]*"/, " role=\"group\"").replace(/^(<svg[^>]*>)<title>[^<]*<\/title>/, "$1").replace(/(data-toggle="true" data-collapsed="(true|false)"[^>]+) aria-hidden="true">/g, (e, t, n) => t + " role=\"button\" tabindex=\"0\" aria-expanded=\"" + (n === "false") + "\">").replace(/<g data-scene-occurrence="([^"]+)"/g, (e, t) => w.has(t) ? e + ` data-scene-kind="${w.get(t)}"` : e).replace(/\b(id="|url\(#)(scene-arrow[\w-]*|scene-connector-mask)(?=["\)])/g, (e, n, r) => n + t + "-" + r), E = (f ? 390 : u.targetWidth) <= 390 ? Math.max(0, -(S.bounds?.x ?? 0)) : 0, D = Dz(e) ? Ez.edgeCornerRadius : u.metrics?.edgeCornerRadius ?? 16, O = cz(S.nodes.map((e) => {
 		let t = e.occurrence, n = C.view.entityOccurrences[t], r = C.view.groups[n?.group]?.occurrence, i = b.get(t);
 		return {
 			id: t,
@@ -51664,10 +52396,10 @@ function bz(e, t, n, r, i, a) {
 		id: e.occurrence,
 		box: e.box,
 		leader: e.erdPill ? void 0 : e.leader
-	})), j = XR(hz(T, E), O, k, A, {
+	})), j = az(wz(T, E), O, k, A, {
 		inline: m,
 		portrait: e.portrait && r === void 0
-	}), M = n === "fr", N = nz(e, v, d), P = (e, t, n, r) => ({
+	}), M = n === "fr", N = dz(e, v, d), P = (e, t, n, r) => ({
 		action: e,
 		label: M ? n : t,
 		text: r ?? (M ? n : t)
@@ -51678,7 +52410,7 @@ function bz(e, t, n, r, i, a) {
 		collapsed: d,
 		problems: j,
 		spacing: a,
-		shape: ez(O, k, A),
+		shape: lz(O, k, A),
 		controls: [
 			P("out", "Zoom out", "Dézoomer", "−"),
 			P("in", "Zoom in", "Zoomer", "+"),
@@ -51688,7 +52420,7 @@ function bz(e, t, n, r, i, a) {
 		]
 	};
 }
-function xz(e) {
+function Az(e) {
 	if (e.profileRefs.includes("erd@1")) return PO("erd").renderErdTable(e);
 	if (e.profileRefs.includes("process@1")) return PO("process").renderProcessTable(e);
 	if (e.profileRefs.includes("dataflow@1")) return PO("process").renderDataFlowTable(e);
@@ -51699,21 +52431,53 @@ function xz(e) {
 	}
 	return "";
 }
-function Sz(e, t) {
+function jz(e, t) {
 	e.component((e) => {
 		let { visual: n, locale: r, variants: i } = t, a = de(() => r === "fr"), s = de(() => a() ? "Plein écran" : "Full screen"), c = {
 			out: "zoom-out",
 			in: "zoom-in",
 			fit: "scan"
 		}, l = de(() => new Intl.NumberFormat(r, { style: "percent" }));
+		function u(e) {
+			let t = e.kind === "diagram" && QL(e).presentation.entities;
+			return t ? Object.entries(e.scene.entities).flatMap(([e, n]) => {
+				let r = "occurrence:e." + e.slice(7), i = t[r];
+				if (!i || !["card", "container"].includes(i.form)) return [];
+				let a = n.attributes?.description;
+				return [{
+					...i.text,
+					id: e,
+					description: a?.kind === "text" ? a.value : void 0
+				}];
+			}) : e.scene.cards;
+		}
+		function d(e, t) {
+			let n = /* @__PURE__ */ new Map();
+			for (let { id: r, title: i, subtitle: a, body: o, detail: s, footer: c, description: l } of t ? [...u(t), ...u(e)] : u(e)) {
+				let e = [...new Set([
+					...n.get(r)?.lines ?? [],
+					a,
+					o,
+					s,
+					c,
+					l
+				].filter(Boolean))];
+				e.length && n.set(r, {
+					id: r,
+					title: i,
+					lines: e
+				});
+			}
+			return [...n.values()];
+		}
 		e.push("<!--[-->");
-		let u = q(i);
-		for (let t = 0, r = u.length; t < r; t++) {
-			let { variant: r, drawing: i, frame: d } = u[t];
-			e.push(`<div${se(m(i.kind === "diagram" ? "st-diagramSceneFigure" : "st-diagramView"))}${p("data-dossier-drawing", n.id)}${p("data-variant", r)}${p("data-containers", JSON.stringify(d.containers))}${p("data-collapsed", JSON.stringify(d.collapsed))}${p("data-spacing", d.spacing && JSON.stringify(d.spacing))}${p("data-thin-links", vz(i) ? "" : void 0)}${p("data-view-all", i.kind === "diagram" ? "true" : void 0)}><div class="st-diagramView-controls dossier-drawing-controls" role="group"${p("aria-label", "Zoom " + l().format(1))}><!--[-->`);
-			let f = q(d.controls.filter((e) => e.action in c || e.action === "fold"));
-			for (let t = 0, n = f.length; t < n; t++) {
-				let { action: n, label: r } = f[t];
+		let f = q(i);
+		for (let t = 0, r = f.length; t < r; t++) {
+			let { variant: r, drawing: u, frame: h } = f[t], g = (n.kind === "diagram" ? n : n.data).phoneScene, _ = d(u, r === "phone" && g ? i[0].drawing : void 0);
+			e.push(`<div${se(m(u.kind === "diagram" ? "st-diagramSceneFigure" : "st-diagramView"))}${p("data-dossier-drawing", n.id)}${p("data-variant", r)}${p("data-containers", JSON.stringify(h.containers))}${p("data-collapsed", JSON.stringify(h.collapsed))}${p("data-spacing", h.spacing && JSON.stringify(h.spacing))}${p("data-thin-links", Dz(u) ? "" : void 0)}${p("data-view-all", u.kind === "diagram" ? "true" : void 0)}><div class="st-diagramView-controls dossier-drawing-controls" role="group"${p("aria-label", "Zoom " + l().format(1))}><!--[-->`);
+			let v = q(h.controls.filter((e) => e.action in c || e.action === "fold"));
+			for (let t = 0, n = v.length; t < n; t++) {
+				let { action: n, label: r } = v[t];
 				cR(e, {
 					content: r,
 					children: (e) => {
@@ -51721,7 +52485,7 @@ function Sz(e, t) {
 							variant: "secondary",
 							"data-drawing-action": n,
 							"aria-label": r,
-							"data-expand": n === "fold" && nz(i, d.containers, d.collapsed) ? "" : void 0,
+							"data-expand": n === "fold" && dz(u, h.containers, h.collapsed) ? "" : void 0,
 							children: (e) => {
 								n === "fold" ? (e.push("<!--[0-->"), lr(e, {
 									name: "fold-vertical",
@@ -51737,7 +52501,7 @@ function Sz(e, t) {
 					$$slots: { default: !0 }
 				});
 			}
-			e.push("<!--]--> "), cR(e, {
+			if (e.push("<!--]--> "), cR(e, {
 				content: s(),
 				children: (e) => {
 					sR(e, {
@@ -51752,7 +52516,7 @@ function Sz(e, t) {
 					});
 				},
 				$$slots: { default: !0 }
-			}), e.push(`<!----> <span data-drawing-zoom="" aria-hidden="true">${o(l().format(1))}</span></div> `), i.kind === "diagram" && i.scene.profileRefs.some((e) => /^(dataflow|process|state)@/.test(e)) ? (e.push("<!--[0-->"), ur(e, {
+			}), e.push(`<!----> <span data-drawing-zoom="" aria-hidden="true">${o(l().format(1))}</span></div> `), u.kind === "diagram" && u.scene.profileRefs.some((e) => /^(dataflow|process|state)@/.test(e)) ? (e.push("<!--[0-->"), ur(e, {
 				size: "sm",
 				variant: "secondary",
 				"data-drawing-action": "explore",
@@ -51760,15 +52524,24 @@ function Sz(e, t) {
 					e.push(`<!---->${o(a() ? "Explorer les étapes" : "Explore steps")}`);
 				},
 				$$slots: { default: !0 }
-			})) : e.push("<!--[-1-->"), e.push(`<!--]--> <div class="st-diagramView-stage" role="region" tabindex="0"${p("aria-label", n.kind === "diagram" || n.caption === i.title ? a() ? "Schéma interactif" : "Interactive diagram" : i.title)}>${re(d.svg)}</div> <p hidden="" role="status" data-drawing-error="">${o(a() ? "Ce pliage rend le schéma illisible." : "This fold would make the diagram unreadable.")}</p> `), d.legend ? (e.push("<!--[0-->"), e.push(`<details class="st-diagramView-legend" open=""><summary>${o(d.legend.title)}</summary> ${re(d.legend.svg)}</details>`)) : e.push("<!--[-1-->"), e.push("<!--]--> "), i.notation === "atlas" ? (e.push("<!--[0-->"), e.push(`<div data-drawing-neighbours=""${p("aria-label", a() ? "Navigation entre les lieux" : "Navigate between places")}><p aria-live="polite">${o(a() ? "Choisissez un lieu dans le dessin pour voir son voisin." : "Choose a place in the drawing to see its neighbours.")}</p> <div data-neighbour-buttons=""></div></div>`)) : e.push("<!--[-1-->"), e.push(`<!--]--> <details class="dossier-drawing-text"><summary>${o(a() ? "Lire le schéma en texte" : "Read the diagram as text")}</summary> <p>${o(i.textAlternative ?? i.alt)}</p> `), i.kind === "diagram" ? (e.push("<!--[0-->"), e.push(`<div class="dossier-profile-table">${re(xz(i.scene))}</div>`)) : e.push("<!--[-1-->"), e.push("<!--]--></details></div>");
+			})) : e.push("<!--[-1-->"), e.push(`<!--]--> <div class="st-diagramView-stage" role="region" tabindex="0"${p("aria-label", n.kind === "diagram" || n.caption === u.title ? a() ? "Schéma interactif" : "Interactive diagram" : u.title)}>${re(h.svg)}</div> <p hidden="" role="status" data-drawing-error="">${o(a() ? "Ce pliage rend le schéma illisible." : "This fold would make the diagram unreadable.")}</p> `), h.legend ? (e.push("<!--[0-->"), e.push(`<details class="st-diagramView-legend" open=""><summary>${o(h.legend.title)}</summary> ${re(h.legend.svg)}</details>`)) : e.push("<!--[-1-->"), e.push(`<!--]--> <details class="dossier-drawing-text"><summary>${o(a() ? "Lire le schéma en texte" : "Read the diagram as text")}</summary> <p>${o(u.textAlternative ?? u.alt)}</p> `), _.length) {
+				e.push("<!--[0-->"), e.push("<dl><!--[-->");
+				let t = q(_);
+				for (let n = 0, r = t.length; n < r; n++) {
+					let { id: r, title: i, lines: a } = t[n];
+					e.push(`<dt>${o(i)}</dt> <dd>${o(a.join(" · "))}</dd>`);
+				}
+				e.push("<!--]--></dl>");
+			} else e.push("<!--[-1-->");
+			e.push("<!--]--> "), u.kind === "diagram" ? (e.push("<!--[0-->"), e.push(`<div class="dossier-profile-table">${re(Az(u.scene))}</div>`)) : e.push("<!--[-1-->"), e.push("<!--]--></details></div>");
 		}
 		e.push("<!--]-->");
 	});
 }
-function Cz(e, t, n, r, i) {
-	let { containers: a, spacing: o } = r, s = (e) => rz(a, e), c = /* @__PURE__ */ new Map([[s(r.collapsed), r.svg]]), l = (r) => {
+function Mz(e, t, n, r, i) {
+	let { containers: a, spacing: o } = r, s = (e) => fz(a, e), c = /* @__PURE__ */ new Map([[s(r.collapsed), r.svg]]), l = (r) => {
 		try {
-			let { svg: a, problems: s } = gz(e, t, n, {
+			let { svg: a, problems: s } = Tz(e, t, n, {
 				collapsed: r,
 				spacing: o,
 				reuse: i
@@ -51781,18 +52554,18 @@ function Cz(e, t, n, r, i) {
 	for (let t of [
 		[],
 		a,
-		...az(e, r)
+		...mz(e, r)
 	]) c.has(s(t)) || c.set(s(t), l(t));
 	let { plan: u, cardFit: d } = i;
 	return {
-		...oz(c),
+		...hz(c),
 		fixed: {
 			plan: u,
 			cardFit: d
 		}
 	};
 }
-function wz(e, t) {
+function Nz(e, t) {
 	let n = e.root.document, r = [
 		n.context,
 		...n.questions.flatMap((e) => [e, ...e.options]),
@@ -51801,22 +52574,22 @@ function wz(e, t) {
 	for (let e of r) for (let n of e.visuals ?? []) if (n.kind === "diagram" || n.component === "DiagramView") {
 		let e = [];
 		for (let r of ["wide", "phone"]) {
-			let i = mz(n, r), s = "dossier-drawing-" + n.id + "-" + r, c = (e) => a.push({
+			let i = Cz(n, r), s = "dossier-drawing-" + n.id + "-" + r, c = (e) => a.push({
 				id: n.id,
 				variant: r,
 				message: e
 			}), l = { validated: !1 };
 			try {
-				let n = gz(i, s, t.locale, { reuse: l });
+				let n = Tz(i, s, t.locale, { reuse: l });
 				for (let e of n.problems) c(e);
 				if (n.containers.length) {
-					let e = gz(i, s, t.locale, {
+					let e = Tz(i, s, t.locale, {
 						collapsed: n.containers,
 						spacing: n.spacing,
 						reuse: l
 					});
 					for (let t of e.problems) c("Folded drawing: " + t);
-					a.length || (o[s] = Cz(i, s, t.locale, n, l));
+					a.length || (o[s] = Mz(i, s, t.locale, n, l));
 				}
 				e.push({
 					variant: r,
@@ -51827,7 +52600,7 @@ function wz(e, t) {
 				c(e.message);
 			}
 		}
-		i.set(n.id, "<div>" + ae(Sz, { props: {
+		i.set(n.id, "<div>" + ae(jz, { props: {
 			visual: n,
 			variants: e,
 			locale: t.locale
@@ -51836,11 +52609,11 @@ function wz(e, t) {
 	return {
 		problems: a,
 		folds: o,
-		markup: a.length ? "" : ae(NR, { props: {
+		markup: a.length ? "" : ae(HR, { props: {
 			dossier: n,
 			...t,
 			figures: i
 		} }).body
 	};
 }
-export { wz as renderPage };
+export { Nz as renderPage };
