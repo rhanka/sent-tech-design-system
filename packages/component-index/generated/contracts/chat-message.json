@@ -1,7 +1,7 @@
 {
   "componentId": "chat-message",
   "contractSource": "derived",
-  "digest": "sha256:dd102f6695a09fd524526199cb478e146e14a3b86db89a5609b67b241ff1d048",
+  "digest": "sha256:b6bbb60753db8798014822cac7864247103826bdfcb06aba18239702298b8570",
   "entryDigest": "sha256:f1c8783e5b1956961e68b75652f41dff2d0a102d76def162fea498cae3eef8b4",
   "format": "component-contract/v1",
   "frameworks": {
@@ -244,10 +244,10 @@
               },
               "reason": {
                 "enum": [
+                  "control",
                   "back",
                   "escape",
                   "expired",
-                  "control",
                   "changed"
                 ]
               },

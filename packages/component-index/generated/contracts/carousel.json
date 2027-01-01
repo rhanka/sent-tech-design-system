@@ -1,8 +1,8 @@
 {
   "componentId": "carousel",
   "contractSource": "derived",
-  "digest": "sha256:12aa00a86aa9cfe26b2f0501c325c8a0fb18e25aa78ed464fd5e8ca628af0c01",
-  "entryDigest": "sha256:f299a0e9efaf022c85c314a9cf73652259dbdfd2a6f353420e60ea8b56e56505",
+  "digest": "sha256:ab75781620036c6efdb48c2404aa0797b1c0b9d1c9a2a65721808d5f87d77160",
+  "entryDigest": "sha256:f0b0c9ac7c93044d3b07352fede21264e7a342d6b04c3b92135b82e206a535ae",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

@@ -17,7 +17,14 @@
     ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
     "./styles.css": "./src/carousel.css"
   },
-  "files": ["dist", "src/carousel.css", "NOTICE", "LICENSE.THIRD-PARTY.md"],
+  "files": [
+    "dist",
+    "!dist/**/*.map",
+    "!dist/.srchash",
+    "src/carousel.css",
+    "NOTICE",
+    "LICENSE.THIRD-PARTY.md"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "check": "tsc -p tsconfig.json --noEmit",

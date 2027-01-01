@@ -1,7 +1,7 @@
 {
   "componentId": "scope-panel",
   "contractSource": "derived",
-  "digest": "sha256:b65de20c7d23e186fff0dcf72b1606b1e0eae5301ddbf70540c5c6cd54502156",
+  "digest": "sha256:e7c7a6d70c57180bfb133f82197b413f9d87b7172996b547cf3ff711ecd70c9b",
   "entryDigest": "sha256:b8558aca53cf439f8670b90369ad159b05999c5bbb448503dc2f709b2e272253",
   "format": "component-contract/v1",
   "frameworks": {
@@ -16,7 +16,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:66e9c05f7267e6a20c3f047afa9d471f4ad2bc10a021417ffe036ec8c158dcac",
+        "declarationDigest": "sha256:c8c3e86505f67d2d3f6046561439c98ef430696cc3edb490bb00c21a94ebfc33",
         "declarationPath": "packages/components-angular/dist/ScopePanel.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ScopePanelProps",
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:bdd2d5bc4868d9e67e04063d0bd1364b34747ddf8ab3ba44b1e1d87dbbdc89d4",
+        "declarationDigest": "sha256:5ea90b3170d3795e97a732a2dbaa84fd1be32e728e67947c69474a4176f2fce9",
         "declarationPath": "packages/components-react/dist/ScopePanel.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ScopePanelProps",

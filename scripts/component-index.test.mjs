@@ -555,6 +555,7 @@ const TREE_PACKAGES = [
   "packages/components-react",
   "packages/components-vue",
   "packages/components-angular",
+  "packages/carousel-core",
   "packages/dataviz-svelte",
   "packages/dataviz-react",
   "packages/dataviz-vue",
@@ -586,11 +587,11 @@ function buildFaithfulTree() {
       // Most packages hoist to the root node_modules; absence is fine.
     }
   }
-  // React re-exports DiagramViewProps from the canvas package. The shared
-  // node_modules link would resolve the declaration outside the test tree.
+  // Resolve shared diagram and carousel declarations from this test tree.
   const scope = join(tree, "packages", "node_modules", "@sentropic");
   mkdirSync(scope, { recursive: true });
   symlinkSync(join(tree, "packages", "diagram-canvas"), join(scope, "diagram-canvas"), "dir");
+  symlinkSync(join(tree, "packages", "carousel-core"), join(scope, "design-system-carousel-core"), "dir");
   symlinkSync(join(repoRoot, "node_modules"), join(tree, "node_modules"));
   return tree;
 }

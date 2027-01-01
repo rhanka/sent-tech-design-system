@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:69c528b91551b29160072f9ac9123615724dbc1a736e4dbf17a21048a2b3a0fd",
+      "digest": "sha256:ceffba686f0e1c4288f68043e61e33cd476e914ec0ad646b3c33700657b5fb84",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Carousel.svelte",
@@ -21,7 +21,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:d633a0f59ee3b405011cdb11963075cbac405c4aa1d4e7b0b002b4b0dd4e746c",
+      "digest": "sha256:330781bfe118d657dc07be95b753bb785e4222d7f13f5fa1e1166425c4d3377c",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Carousel.vue",
@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:68839db2ce40d6a20a480a7878121d3ea4c18b75dff215cddd62aeb016d017ab",
+      "digest": "sha256:b36cdd5d48ce6c9d015c8f640e05397e5e6899696314d094861f20914ff2f905",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/Carousel.ts",
@@ -40,7 +40,7 @@
     "en": "Navigate images or host-rendered 3D previews from a continuous position.",
     "fr": "Navigation entre des images ou des aperçus 3D pilotés par une position continue."
   },
-  "digest": "sha256:f299a0e9efaf022c85c314a9cf73652259dbdfd2a6f353420e60ea8b56e56505",
+  "digest": "sha256:f0b0c9ac7c93044d3b07352fede21264e7a342d6b04c3b92135b82e206a535ae",
   "displayName": "Carousel",
   "format": "component-entry/v1",
   "frameworks": [

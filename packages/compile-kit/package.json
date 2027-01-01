@@ -5,6 +5,7 @@
   },
   "description": "Private browser compile kit L1b: profile registry, acorn admission, byte codec, module worker and private Preact pack on two origins.",
   "devDependencies": {
+    "@sentropic/design-system-preact": "0.5.0",
     "playwright-core": "^1.60.0",
     "typescript": "5.9.3"
   },

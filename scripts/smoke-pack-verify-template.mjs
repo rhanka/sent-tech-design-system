@@ -463,6 +463,15 @@ async function verifyRichText() {
   console.log("OK @sentropic/design-system-rich-text/editor: createRichTextEditor import verified");
 }
 
+async function verifyCarouselCore() {
+  const name = "@sentropic/design-system-carousel-core";
+  const mod = await import(name);
+  for (const entry of ["createCarousel", "mountCarousel", "slotPose"]) {
+    if (typeof mod[entry] !== "function") fail(name, "missing " + entry + " export");
+  }
+  import.meta.resolve(name + "/styles.css");
+}
+
 async function verifyReviewCore() {
   const mod = await import("@sentropic/design-system-review-core");
   for (const name of [
@@ -929,6 +938,7 @@ const verifiers = {
   "@sentropic/diagram-codecs": verifyDiagramCodecs,
   "@sentropic/design-system-rich-text": verifyRichText,
   "@sentropic/design-system-review-core": verifyReviewCore,
+  "@sentropic/design-system-carousel-core": verifyCarouselCore,
   "@sentropic/design-system-citation-core": verifyCitationCore,
   "@sentropic/design-system-citation-svelte": verifyCitationSvelte,
   "@sentropic/design-system-elements": verifyElements,
