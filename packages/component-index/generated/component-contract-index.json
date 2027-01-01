@@ -1,5 +1,5 @@
 {
-  "contractsRevision": "sha256:82aecd21058a9559273329bf9d4dfa77b433bf7b1729ef0a490108dfb17eeaca",
+  "contractsRevision": "sha256:595e63e20abf69df61fa61ffb5b5e05c88ae58de42bbcdc75734ef10084b9338",
   "counts": {
     "byFramework": {
       "angular": {
@@ -840,8 +840,8 @@
         "vue": "none"
       },
       "componentId": "decision-dossier",
-      "contractDigest": "sha256:2b6e95f923ccb5f798a15d9ecf9cebf8573cfb1fdad08bf101809295000a4284",
-      "entryDigest": "sha256:7387ad7026201adb369549ae0e0caba325863c8b08a27812aaae7e6cdc5c9d1d",
+      "contractDigest": "sha256:6d640915b61c5335956daa97a6efecc705c3c3169866908f1454b30aaee4c586",
+      "entryDigest": "sha256:db523211cd8be96afc0431e39cdd317adec2b329e3523ac640e35a1e04eda112",
       "path": "contracts/decision-dossier.json",
       "producerId": "sentropic-ds"
     },
@@ -3093,5 +3093,5 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "sourceCommit": "57bebc9d6070e8e990b222970f4c8824d7b54f4a"
+  "sourceCommit": "431e3c706e35069f19f4ac910b865a547c7320d5"
 }

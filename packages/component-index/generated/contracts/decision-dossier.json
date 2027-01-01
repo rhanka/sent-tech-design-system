@@ -1,8 +1,8 @@
 {
   "componentId": "decision-dossier",
   "contractSource": "derived",
-  "digest": "sha256:2b6e95f923ccb5f798a15d9ecf9cebf8573cfb1fdad08bf101809295000a4284",
-  "entryDigest": "sha256:7387ad7026201adb369549ae0e0caba325863c8b08a27812aaae7e6cdc5c9d1d",
+  "digest": "sha256:6d640915b61c5335956daa97a6efecc705c3c3169866908f1454b30aaee4c586",
+  "entryDigest": "sha256:db523211cd8be96afc0431e39cdd317adec2b329e3523ac640e35a1e04eda112",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -589,6 +589,10 @@
             "properties": {},
             "type": "object"
           },
+          "contextVisualsFirst": {
+            "description": "Show the context visuals before the context text.",
+            "type": "boolean"
+          },
           "document": {
             "$ref": "#/$defs/DossierDocument",
             "description": "The dossier. An invalid structure shows the list of its issues instead."
@@ -693,7 +697,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:e0d00b567a62d397eacf9e5a243f74079df816990d400aae08430daea741be75",
+        "declarationDigest": "sha256:227e5bba51648f3527270d1b003f000e2b95d9adbd033149469481830b83e8bd",
         "declarationPath": "packages/components-svelte/dist/DecisionDossier.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DecisionDossierProps",

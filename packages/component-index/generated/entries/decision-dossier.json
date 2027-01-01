@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:dd6d23580dfb8b412a10fe8cb873a4201ee6bf581212544f4f66330f8377bcd6",
+      "digest": "sha256:ab5185af46d4a201987137eaaf018d800d2e205fe464c37a020d4b86c43ba6df",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/DecisionDossier.svelte",
@@ -16,7 +16,7 @@
     "en": "Decision dossier: illustrated context, compared options, one choice and one comment per question, one YAML answer to copy. Its document differs from the one st-decision-dossier reads.",
     "fr": "Dossier de décision : contexte illustré, options comparées, un choix et un commentaire par question, une réponse YAML à copier. Format distinct de celui de l’élément st-decision-dossier."
   },
-  "digest": "sha256:7387ad7026201adb369549ae0e0caba325863c8b08a27812aaae7e6cdc5c9d1d",
+  "digest": "sha256:db523211cd8be96afc0431e39cdd317adec2b329e3523ac640e35a1e04eda112",
   "displayName": "DecisionDossier",
   "format": "component-entry/v1",
   "frameworks": [
