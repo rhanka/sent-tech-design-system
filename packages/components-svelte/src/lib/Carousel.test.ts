@@ -1,9 +1,9 @@
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
 import { describe, expect, it, vi } from "vitest";
-import type { CarouselController } from "@sentropic/design-system-carousel-core";
-import Carousel from "./Carousel.svelte";
-import CarouselFixture from "./CarouselFixture.svelte";
+import type { CarouselController, CarouselPreview } from "@sentropic/design-system-carousel-core";
+import Carousel, { type CarouselProps } from "./Carousel.svelte";
+import CarouselFixture, { type CarouselFixtureProps } from "./CarouselFixture.svelte";
 
 const background = createRawSnippet(() => ({ render: () => `<canvas data-testid="stage"></canvas>` }));
 
@@ -15,7 +15,7 @@ const items = [
 
 function harness(stageAvailable: boolean) {
   let controller: CarouselController | null = null;
-  const props: Record<string, unknown> = {
+  const props: CarouselProps & CarouselFixtureProps = {
     label: "Ships",
     items,
     background,
@@ -41,7 +41,7 @@ describe("Carousel (svelte)", () => {
   });
 
   it("syncs motion when the stage comes back, not only when it becomes calm", async () => {
-    const onPreview = vi.fn();
+    const onPreview = vi.fn<(preview: CarouselPreview) => void>();
     const { props, controller } = harness(false);
     props.onPreview = onPreview;
     const { container } = render(CarouselFixture, { props });
