@@ -14,6 +14,8 @@ const fitToWindow = params.has('fitToWindow')
   ? params.get('fitToWindow') !== 'false'
   : Boolean(sceneName?.startsWith('r7-'));
 const props = { ...(sceneName === 'process-roles' ? rolesFixture() : fixture(sceneName)),
+  // Keep the bounded framing exercised by the original geometry cases.
+  ...(['narrow-archimate', 'process-roles'].includes(sceneName) ? {} : { portrait: false }),
   fitToWindow,
   onCameraChange: camera => { window.__camera = camera; } };
 // Classify the authored input independently of the painter under test.

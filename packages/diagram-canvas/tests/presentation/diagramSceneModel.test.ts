@@ -10,11 +10,13 @@ import {
 import * as sceneModule from "../../src/scene.js";
 import * as labelsModule from "../../src/layout/labels.js";
 import {
-  DEFAULT_SCENE_LABELS, FIT_QUANTUM, layoutScene, resolveScene, resolveZoom, sceneContentSize, sceneFit, scenePlacement,
+  DEFAULT_SCENE_LABELS, FIT_QUANTUM, isNarrowCardScene, layoutScene, resolveScene, resolveSceneAtPaintZoom,
+  resolveZoom, sceneContentSize, sceneFit, scenePlacement, sceneViewportFit,
   type SceneLayoutInput,
 } from "../../src/presentation/diagramSceneModel.js";
 import type { DiagramSceneFigureLabels } from "../../src/presentation/diagramSceneTypes.js";
 import { pinnedMeasurer, sceneInput } from "../layout/dc2a/scenes.js";
+import { narrowArchimateFigure } from "../../test-support/narrowArchimateFigure.js";
 
 const witness = sceneInput("vue-globale", "after");
 const input: SceneLayoutInput = {
@@ -23,6 +25,44 @@ const input: SceneLayoutInput = {
   hints: { ordering: witness.ordering, rootOrder: witness.rootOrder },
 };
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); });
+
+describe("inline narrow card figures", () => {
+  it("uses the measured frame and leaves profiles with their own narrow layouts alone", () => {
+    expect(isNarrowCardScene(390, ["archimate@2"])).toBe(true);
+    expect(isNarrowCardScene(480, ["generic@2"])).toBe(true);
+    expect(isNarrowCardScene(481, ["generic@2"])).toBe(false);
+    expect(isNarrowCardScene(undefined, ["generic@2"])).toBe(false);
+    for (const profile of ["erd@1", "sequence@1", "process@1", "dataflow@1", "state@1"]) {
+      expect(isNarrowCardScene(390, [profile])).toBe(false);
+    }
+  });
+
+  it.each([false, true])("fits the width at the painted height with View all set to %s", unconstrained => {
+    const bounds = { x: -20, y: -30, width: 1200, height: 2400 };
+    const frame = { bounds, viewWidth: 390, windowHeight: 844, maxDisplayScale: 1, minReadableScale: 0.83, architecture: true, unconstrained };
+    const { fit, height } = sceneViewportFit({ ...frame, fitDrawingHeight: true }, 375, 15, false);
+    const placement = scenePlacement(bounds, fit.zoom, fit);
+    expect(fit.zoom).toBe(0.323);
+    expect(fit.pans).toBe(false);
+    expect(height).toBeGreaterThanOrEqual(placement.contentHeight);
+    expect(height - placement.contentHeight).toBeLessThan(1 / 64);
+    expect(placement).toMatchObject({ overflowX: false, overflowY: false });
+    expect(sceneFit(frame).fitHeight).toBeLessThan(height);
+  });
+
+  it("keeps connector labels at their world size in the inline width fit", () => {
+    const input = { ...narrowArchimateFigure(), measureLines: pinnedMeasurer, onRouteLabels: true };
+    const result = layoutScene({ ...input, targetWidth: 390, compactPortrait: true, phoneKeepsWideCards: true });
+    if (result.status !== "laid-out") throw new Error("Expected the nine-card scene to lay out");
+    const viewport = { viewWidth: 390, windowHeight: 240, unconstrained: true };
+    const fitted = resolveSceneAtPaintZoom(result, input, { ...viewport, fitDrawingHeight: true }, false);
+    const bounded = resolveSceneAtPaintZoom(result, input, viewport, false);
+    expect(fitted.r7Connectors).toBe(true);
+    expect(fitted.labels).toHaveLength(9);
+    expect(fitted.overviewEdgeLabelSize).toBeUndefined();
+    expect(bounded.overviewEdgeLabelSize).toBeGreaterThan(0);
+  });
+});
 
 describe("shared scene presentation (DC-2b)", () => {
   it.each([0, 15, 20])('should keep drawing content reachable with a %i px horizontal scrollbar', (scrollbarHeight) => {

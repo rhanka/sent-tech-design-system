@@ -1,7 +1,7 @@
 import { computed, nextTick, onMounted, onUnmounted, shallowRef, watch, type Ref } from 'vue';
 import { clampZoom, DEFAULT_MIN_READABLE_SCALE, FIT_ASPECT, NARROW_FIT_ASPECT, isNarrowLayoutWidth, architectureLinks, isR7ConnectorPresentation, resolveMinReadableScale, sceneMaxDisplayScale, sceneNotation, zoomReadout, type LayoutHints, type Rect } from '@sentropic/diagram-canvas';
 import { sceneCardMeasure, cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, type CardLineMeasure } from './diagramCardModel.js';
-import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_SCENE_TARGET_WIDTH, parseCssLengthPx, parseScale, resolveEdgeLabelSizeToken, resolveZoom, scaleEdgeLabelMeasurer, sceneViewportFit, scenePlacement, WHEEL_ZOOM_RATE, ZOOM_STEP_RATIO, type SceneModel } from './diagramSceneModel.js';
+import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_SCENE_TARGET_WIDTH, isNarrowCardScene, parseCssLengthPx, parseScale, resolveEdgeLabelSizeToken, resolveZoom, scaleEdgeLabelMeasurer, sceneViewportFit, scenePlacement, WHEEL_ZOOM_RATE, ZOOM_STEP_RATIO, type SceneModel } from './diagramSceneModel.js';
 import { committedWorldScale, measureRenderedBounds, shouldRefitRenderedBounds } from './diagramRenderedBounds.js';
 import { measureRenderedSceneFont, type BrowserCardMeasure } from './diagramFontMeasure.js';
 import type { DiagramSceneFigureProps, DiagramSceneCamera } from './DiagramSceneFigure.types.js';
@@ -49,24 +49,13 @@ export function useDiagramSceneViewport(
         }
         return rest as H;
     }
-    // DS-1: flow, sequence and ERD scenes size their own layout (process
-    // column pin, time-space matrix, phone panel plan). ArchiMate scenes
-    // participate in Portrait 9:16 just like generic card scenes.
-    const selfSizedScene = computed(() => {
-        const refs = props.document.profileRefs;
-        return refs.length === 1 && (refs[0] === 'process@1' || refs[0] === 'dataflow@1' || refs[0] === 'state@1'
-            || refs[0] === 'sequence@1' || refs[0] === 'erd@1');
-    });
-    // DS-1: the portrait mode defaults on for a narrow frame (<= 480 px) only
-    // when the host has not pinned a targetWidth and has not authored a
-    // composition (an explicit wide-layout contract); an explicit targetWidth
-    // or composition means the host chose the layout. The toolbar toggle
-    // writes the override and overrides either way.
+    const narrowCardFrame = computed(() => isNarrowCardScene(frameWidth.value, props.document.profileRefs));
     const portraitOverride = shallowRef<boolean>();
-    const portraitActive = computed(() => portraitOverride.value ?? props.portrait ?? (props.labels?.portrait !== undefined
-        && props.targetWidth === undefined && !selfSizedScene.value
-        && props.hints?.composition === undefined
-        && frameWidth.value !== undefined && isNarrowLayoutWidth(frameWidth.value, props.document.profileRefs)));
+    const portraitActive = computed(() => portraitOverride.value ?? props.portrait ?? (narrowCardFrame.value
+        && props.targetWidth === undefined && props.hints?.composition === undefined
+        && (!props.fitToWindow || props.labels?.portrait !== undefined)));
+    const phoneKeepsWideCards = computed(() => portraitActive.value && narrowCardFrame.value
+        && !props.fitToWindow && props.hints?.composition === undefined);
     const togglePortrait = () => { portraitOverride.value = !portraitActive.value; };
     // DS-1: Portrait 9:16 stacks zones vertically (drops wide composition grid)
     // while keeping card anatomy, sizes and aspect ratio IDENTICAL to wide.
@@ -256,6 +245,8 @@ export function useDiagramSceneViewport(
     const portraitScale = computed(() => isNarrowLayoutWidth(layoutWidth.value ?? 0) && effectiveHints.value?.composition === undefined
         ? resolveMinReadableScale(effectiveMinReadableScale.value, effectiveMaxDisplayScale.value)
         : undefined);
+    const fitDrawingHeight = computed(() => narrowCardFrame.value && (portraitOverride.value ?? props.portrait) !== false
+        && !fullscreen.value && !props.fitToWindow);
     const sceneFitInput = computed(() => ({
         viewWidth: frameWidth.value ?? props.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
         phoneLegendsBelowFrame: frameWidth.value === undefined ? "links" as const : "all" as const,
@@ -263,12 +254,12 @@ export function useDiagramSceneViewport(
         architecture: architecture.value,
         ...(narrowCardsFit.value ? { portrait: true } : narrowLayout.value ? { narrowFrame: true } : {}),
         ...(fullscreenViewHeight.value === undefined ? {} : { viewHeight: fullscreenViewHeight.value }),
-        ...(viewAll.value ? { unconstrained: true } : {}),
+        ...(fitDrawingHeight.value ? { fitDrawingHeight: true } : viewAll.value ? { unconstrained: true } : {}),
         maxDisplayScale: sceneMaxDisplayScale(props.document, maxDisplayScale.value, committedScaleSource?.value),
         ...(effectiveMinReadableScale.value === undefined ? {} : { minReadableScale: effectiveMinReadableScale.value }),
         ...(props.fitToWindow ? { fitToWindow: true } : {}),
     }));
-    const portraitFullHeight = computed(() => portraitActive.value && !fullscreen.value && !props.fitToWindow && !viewAll.value && cameraBounds.value !== undefined && cameraBounds.value.width > 0);
+    const portraitFullHeight = computed(() => !fitDrawingHeight.value && portraitActive.value && !fullscreen.value && !props.fitToWindow && !viewAll.value && cameraBounds.value !== undefined && cameraBounds.value.width > 0);
     const fitInput = computed(() => ({
         ...(cameraBounds.value === undefined ? {} : { bounds: cameraBounds.value }),
         ...sceneFitInput.value,
@@ -558,8 +549,8 @@ export function useDiagramSceneViewport(
         const lineHeight = edgeLabelLineHeight.value * size / (effectiveMetrics.value.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE);
         return `;--st-diagram-overview-edge-label-size:${size}px;--st-diagram-overview-edge-label-line-height:${lineHeight}px`;
     });
-    const viewportStyle = computed(() => `height:${viewportHeight.value}px;${fullscreen.value ? '' : props.fitToWindow ? 'max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;' : ownsFrameHeight.value || portraitFullHeight.value ? '' : `aspect-ratio:${narrowLayout.value ? NARROW_FIT_ASPECT : FIT_ASPECT};`}overflow-x:${placement.value.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.value.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom.value};--st-diagram-label-line-height:${edgeLabelLineHeight.value}px${metricPaintVars.value}${overviewLabelPaintVars.value}`);
-    return { figureEl, controlsEl, frameEl, viewportEl, measure, measureForCard, measureLines, effectiveMetrics, r7Mode, token, layoutWidth, architecture, portraitActive, togglePortrait, narrowCardsFit, narrowLayout, stackedHeader, portraitScale, effectivePresentation, effectiveHints,
+    const viewportStyle = computed(() => `height:${viewportHeight.value}px;${fullscreen.value ? '' : props.fitToWindow ? 'max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;' : ownsFrameHeight.value || fitDrawingHeight.value || portraitFullHeight.value ? '' : `aspect-ratio:${narrowLayout.value ? NARROW_FIT_ASPECT : FIT_ASPECT};`}overflow-x:${placement.value.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.value.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom.value};--st-diagram-label-line-height:${edgeLabelLineHeight.value}px${metricPaintVars.value}${overviewLabelPaintVars.value}`);
+    return { figureEl, controlsEl, frameEl, viewportEl, measure, measureForCard, measureLines, effectiveMetrics, r7Mode, token, layoutWidth, architecture, portraitActive, phoneKeepsWideCards, togglePortrait, narrowCardsFit, narrowLayout, stackedHeader, portraitScale, effectivePresentation, effectiveHints,
         fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
         viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
         setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, exitFullscreen, onFigureKeydown, getCamera };

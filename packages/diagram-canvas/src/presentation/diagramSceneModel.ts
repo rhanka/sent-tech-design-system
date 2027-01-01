@@ -552,6 +552,12 @@ export function sceneUsesFlowConnectors(profileRefs: readonly string[]): boolean
   return profileRefs.length === 1 && (profileRefs[0] === "process@1" || profileRefs[0] === "dataflow@1" || profileRefs[0] === "state@1");
 }
 
+/** Flow, sequence and ERD figures have their own narrow layouts and camera policies. */
+export function isNarrowCardScene(width: number | undefined, profileRefs: readonly string[]): boolean {
+  return width !== undefined && isNarrowLayoutWidth(width, profileRefs) && !sceneUsesFlowConnectors(profileRefs)
+    && !(profileRefs.length === 1 && (profileRefs[0] === "sequence@1" || profileRefs[0] === "erd@1"));
+}
+
 function sceneInputLocale(document: SceneDocument, input: Pick<SceneLayoutInput, "locale" | "hostLocale">) {
   const language = languageOf(input.locale) ?? languageOf(input.hostLocale);
   return language === undefined ? undefined : resolveSceneLocale(document.profileRefs, language);
@@ -922,6 +928,7 @@ export function resolveSceneAtZoom(
   paintZoom?: number,
   frameWidth = 0,
   phoneLegendsBelowFrame: PhoneLegendsBelowFrame = "all",
+  scaleLabelsWithDrawing = false,
 ): SceneModel {
   const archimateMetrics = withArchimateMetrics(rawInput.document, rawInput.metrics);
   const explicitLocale = legendInputLocale(rawInput);
@@ -1172,7 +1179,7 @@ export function resolveSceneAtZoom(
   // reference; ERD role labels hold 12 px (owner report of 02/12).
   // An ERD plan sizes its pills itself (12 world units, 8 CSS px floor at the plan scale).
   const labelFloor = r7Connectors ? MIN_EDGE_LABEL_CSS_PX : erd && result.erdLabels === undefined ? MIN_ERD_EDGE_LABEL_CSS_PX : undefined;
-  let overviewEdgeLabelSize = labelFloor !== undefined && paintZoom !== undefined && baseLabelSize * paintZoom < labelFloor * edgeLabelFloorSlip
+  let overviewEdgeLabelSize = !scaleLabelsWithDrawing && labelFloor !== undefined && paintZoom !== undefined && baseLabelSize * paintZoom < labelFloor * edgeLabelFloorSlip
     ? Math.ceil(labelFloor * edgeLabelFloorSlip / paintZoom * 64) / 64
     : undefined;
   // Head clearance is computed at the paint zoom: r7 shafts and heads are
@@ -2124,6 +2131,8 @@ export interface SceneCameraInput {
   readonly unconstrained?: boolean;
   /** DS-1 Portrait 9:16 zoom-out mode: fit full width with no phone floor clamp. */
   readonly fitFullWidth?: boolean;
+  /** Fit an inline drawing by width, using its painted height for the viewport. */
+  readonly fitDrawingHeight?: boolean;
   /** Opt-in fit-to-window framing (`calc(100vh - 24px)`, DE-2 ask 9). Default `false`. */
   readonly fitToWindow?: boolean;
 }
@@ -2160,7 +2169,7 @@ export function resolveSceneAtPaintZoom(
       const { zoom } = sceneFit({ bounds: scene.bounds, ...viewport });
       if (!(zoom > 0 && zoom < paintZoom)) break;
       paintZoom = zoom;
-      scene = resolveSceneAtZoom(result, input, paintZoom, viewport.viewWidth, viewport.phoneLegendsBelowFrame);
+      scene = resolveSceneAtZoom(result, input, paintZoom, viewport.viewWidth, viewport.phoneLegendsBelowFrame, viewport.fitDrawingHeight);
     }
     // Above the reference, one paint-zoom pass sizes heads and clearances to
     // the spec CSS px (13.5 pullback, 14.8 length) instead of keeping the
@@ -2170,7 +2179,7 @@ export function resolveSceneAtPaintZoom(
     if (scene.bounds !== undefined) {
       const { zoom } = sceneFit({ bounds: scene.bounds, ...viewport });
       if (zoom > LABEL_CLEARANCE_REFERENCE_SCALE + 1e-9) {
-        scene = resolveSceneAtZoom(result, input, zoom, viewport.viewWidth, viewport.phoneLegendsBelowFrame);
+        scene = resolveSceneAtZoom(result, input, zoom, viewport.viewWidth, viewport.phoneLegendsBelowFrame, viewport.fitDrawingHeight);
       }
     }
   }

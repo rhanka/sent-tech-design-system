@@ -38,6 +38,7 @@ import {
   parseScale,
   rectsOf,
   resolveEdgeLabelSizeToken,
+  isNarrowCardScene,
   resolveSceneAtPaintZoom,
   resolveZoom,
   sameRects,
@@ -184,8 +185,11 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
   const { frameWidth, viewAll } = state;
   const archimate = isArchimateDocument(source);
   const narrowFrame = frameWidth !== undefined && isNarrowLayoutWidth(frameWidth, source.profileRefs);
-  const portraitActive = state.portraitOverride ?? props.portrait ?? (strings.portrait !== undefined
-    && props.targetWidth === undefined && props.hints?.composition === undefined && narrowFrame);
+  const narrowCardFrame = isNarrowCardScene(frameWidth, source.profileRefs);
+  const portraitOverride = state.portraitOverride ?? props.portrait;
+  const portraitActive = portraitOverride ?? (props.targetWidth === undefined && props.hints?.composition === undefined
+    && ((narrowCardFrame && !props.fitToWindow) || (narrowFrame && strings.portrait !== undefined)));
+  const phoneKeepsWideCards = portraitActive && narrowCardFrame && !props.fitToWindow && props.hints?.composition === undefined;
   const hints = portraitActive ? portraitHints(props.hints) : props.hints;
   const layoutWidth = portraitActive
     ? PORTRAIT_LAYOUT_WIDTH
@@ -227,6 +231,7 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
   });
   const layoutInput = defined({
     ...shared,
+    phoneKeepsWideCards: phoneKeepsWideCards || undefined,
     cache: props.layoutCache ?? ownedCache,
     registry: props.registry,
     bindings: props.bindings,
@@ -245,7 +250,7 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
   ]);
   const layoutKeys = [
     source, source.revision, view, presentation, props.registry, props.bindings, props.resolveGlyph, props.layoutCache,
-    measureLines, measureLines.version, metricsKey, contentKey, layoutWidth, portraitActive, portraitScale,
+    measureLines, measureLines.version, metricsKey, contentKey, layoutWidth, portraitActive, phoneKeepsWideCards, portraitScale,
   ];
   const { result: layout, pending } = useLiveDiagramLayout(layoutInput, layoutKeys, props.foldPresets ?? NO_PRESETS);
 
@@ -261,6 +266,7 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
   const fullscreenHeight = !fullscreen
     ? undefined
     : state.frameHeight ?? (state.windowHeight === undefined ? undefined : Math.max(0, state.windowHeight - state.controlsHeight));
+  const fitDrawingHeight = narrowCardFrame && portraitOverride !== false && !fullscreen && !props.fitToWindow;
   const sceneFitInput = defined({
     // Before the frame is measured (server render, hidden mount) the fit box
     // is the nominal 16:9 box of the layout target width.
@@ -270,7 +276,8 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
     architecture,
     portrait: narrowCards || undefined,
     viewHeight: fullscreenHeight,
-    unconstrained: viewAll || undefined,
+    fitDrawingHeight: fitDrawingHeight || undefined,
+    unconstrained: (viewAll && !fitDrawingHeight) || undefined,
     maxDisplayScale,
     minReadableScale,
     fitToWindow: props.fitToWindow || undefined,
@@ -286,7 +293,7 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
   /* ── camera ────────────────────────────────────────────────────── */
 
   const bounds = state.renderedBounds?.scene === scene ? state.renderedBounds?.bounds : scene?.bounds;
-  const portraitFullHeight = portraitActive && !fullscreen && props.fitToWindow !== true && !viewAll && bounds !== undefined && bounds.width > 0;
+  const portraitFullHeight = !fitDrawingHeight && portraitActive && !fullscreen && props.fitToWindow !== true && !viewAll && bounds !== undefined && bounds.width > 0;
   const fitInput = {
     ...(bounds === undefined ? {} : { bounds }),
     ...sceneFitInput,
@@ -736,7 +743,7 @@ export function useDiagramScene(props: ResolvedSceneFigureProps) {
   const variable = (name: string, value: number | undefined) => (value === undefined ? "" : `;--st-diagram-${name}:${value}px`);
   const viewportStyle = [
     `height:${viewportHeight}px`,
-    fullscreen || portraitFullHeight ? "" : props.fitToWindow
+    fullscreen || fitDrawingHeight || portraitFullHeight ? "" : props.fitToWindow
       ? ";max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto"
       : `;aspect-ratio:${narrowCards ? NARROW_FIT_ASPECT : FIT_ASPECT}`,
     `;overflow-x:${placement.overflowX ? "auto" : "hidden"};overflow-y:${placement.overflowY ? "auto" : "hidden"}`,

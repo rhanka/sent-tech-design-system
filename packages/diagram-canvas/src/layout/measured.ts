@@ -2287,7 +2287,8 @@ function layoutMeasuredPass(
           const shelfFloor = options.compactPortrait === true && arch
             ? Math.max(narrowScale, PHONE_READING_FLOOR)
             : narrowScale;
-          const width = arch && !run.items.some(itemHasZone)
+          const keepLeafPairs = arch || (options.compactPortrait && options.phoneKeepsWideCards);
+          const width = keepLeafPairs && !run.items.some(itemHasZone)
             ? Infinity : (options.targetWidth - 2 * FIT_PAINT_INSET) / shelfFloor - chromeWidth;
           const gapOf = (index: number) => {
             const item = run.items[index]!;

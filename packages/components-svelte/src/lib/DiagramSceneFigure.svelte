@@ -75,6 +75,7 @@
     parseEasing,
     parseScale,
     rectsOf,
+    isNarrowCardScene,
     resolveSceneAtPaintZoom,
     resolveZoom,
     sameRects,
@@ -560,18 +561,12 @@
   const ownsFrameHeight = $derived(isFlowScene || isSequence);
   // A notation can bound the display scale, at the static path's values.
   const notationScale = $derived(sceneNotation(semanticDocument).scale);
-  // DS-1: flow, sequence and ERD scenes size their own layout (process column
-  // pin, time-space matrix, phone panel plan). ArchiMate scenes participate in
-  // Portrait 9:16 just like generic card scenes.
-  const selfSizedScene = $derived(isFlowScene || isSequence
-    || (semanticDocument.profileRefs.length === 1 && semanticDocument.profileRefs[0] === "erd@1"));
-  // DS-1: the portrait mode defaults on for a narrow frame (<= 480 px) only
-  // when the host opted into the Portrait 9:16 control (`labels.portrait`),
-  // has not pinned a targetWidth, and has not authored a composition. The
-  // explicit `portrait` prop (and toolbar toggle) overrides either way.
-  const portraitActive = $derived(portrait ?? (strings.portrait !== undefined && targetWidth === undefined && !selfSizedScene
-    && hints?.composition === undefined
-    && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth, semanticDocument.profileRefs)));
+  const narrowCardFrame = $derived(isNarrowCardScene(frameWidth, semanticDocument.profileRefs));
+  // A pinned width or composition still owns the layout. The narrow camera
+  // can fit its drawing by width without rearranging it.
+  const portraitActive = $derived(portrait ?? (narrowCardFrame && targetWidth === undefined
+    && hints?.composition === undefined && (!fitToWindow || strings.portrait !== undefined)));
+  const phoneKeepsWideCards = $derived(portraitActive && narrowCardFrame && !fitToWindow && hints?.composition === undefined);
   // DS-1: Portrait 9:16 stacks zones vertically (drops wide composition grid)
   // while keeping card anatomy, sizes and aspect ratio IDENTICAL to wide.
   const effectivePresentation = $derived(presentation);
@@ -610,6 +605,7 @@
     JSON.stringify(rowPack ?? null),
     layoutWidth,
     portraitActive,
+    phoneKeepsWideCards,
     foldableCards,
     portraitScale,
     lineMeasurer,
@@ -649,6 +645,7 @@
   });
   const layoutInput = $derived<SceneLayoutInput>({
     ...sceneInput,
+    ...(phoneKeepsWideCards ? { phoneKeepsWideCards: true } : {}),
     cache: layoutCache ?? ownedCache,
     registry,
     flowTokens,
@@ -718,6 +715,7 @@
   const committedScale = $derived(!viewAll && !fullscreen && layoutResult.status === "laid-out"
     ? layoutResult.fit.erdScale
     : undefined);
+  const fitDrawingHeight = $derived(narrowCardFrame && portrait !== false && !fullscreen && !fitToWindow);
   const sceneFitInput = $derived({
     // Before the frame is measured (server render, hidden mount) the fit
     // box is the nominal 16:9 box of the layout target width.
@@ -728,7 +726,7 @@
     architecture,
     ...(narrowCardsFit ? { portrait: true } : narrowLayout ? { narrowFrame: true } : {}),
     ...(fullscreenViewHeight === undefined ? {} : { viewHeight: fullscreenViewHeight }),
-    ...(viewAll ? { unconstrained: true } : {}),
+    ...(fitDrawingHeight ? { fitDrawingHeight: true } : viewAll ? { unconstrained: true } : {}),
     maxDisplayScale: sceneMaxDisplayScale(semanticDocument, maxDisplayScale, layoutResult.status === "laid-out" ? layoutResult.fit.erdScale : undefined),
     ...(effectiveMinReadableScale === undefined ? {} : { minReadableScale: effectiveMinReadableScale }),
     ...(fitToWindow ? { fitToWindow: true } : {}),
@@ -1157,7 +1155,7 @@
   /* ── camera (Z-1–Z-8) ──────────────────────────────────────────── */
 
   const measured = $derived(frameWidth !== undefined && windowHeight !== undefined);
-  const portraitFullHeight = $derived(portraitActive && !fullscreen && !fitToWindow && !viewAll && cameraBounds !== undefined && cameraBounds.width > 0);
+  const portraitFullHeight = $derived(!fitDrawingHeight && portraitActive && !fullscreen && !fitToWindow && !viewAll && cameraBounds !== undefined && cameraBounds.width > 0);
   const fitInput = $derived({
     ...(cameraBounds === undefined ? {} : { bounds: cameraBounds }),
     ...sceneFitInput,
@@ -1645,7 +1643,7 @@
     return `;--st-diagram-overview-edge-label-size:${size}px;--st-diagram-overview-edge-label-line-height:${lineHeight}px`;
   });
   const viewportStyle = $derived(
-    `height:${viewportHeight}px;${fullscreen ? "" : fitToWindow ? "max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;" : ownsFrameHeight || portraitFullHeight ? "" : `aspect-ratio:${narrowLayout ? NARROW_FIT_ASPECT : FIT_ASPECT};`}overflow-x:${placement.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom};--st-diagram-label-line-height:${edgeLabelLineHeight}px${metricPaintVars}${overviewLabelPaintVars}${flowSteps.length > 0 ? `;--st-diagramSceneFigure-flowHit:${flowHitSize(zoom, flowTokens)}px` : ""}`,
+    `height:${viewportHeight}px;${fullscreen ? "" : fitToWindow ? "max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;" : ownsFrameHeight || fitDrawingHeight || portraitFullHeight ? "" : `aspect-ratio:${narrowLayout ? NARROW_FIT_ASPECT : FIT_ASPECT};`}overflow-x:${placement.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom};--st-diagram-label-line-height:${edgeLabelLineHeight}px${metricPaintVars}${overviewLabelPaintVars}${flowSteps.length > 0 ? `;--st-diagramSceneFigure-flowHit:${flowHitSize(zoom, flowTokens)}px` : ""}`,
   );
   const worldStyle = $derived(
     `transform:translate(${placement.translateX}px,${placement.translateY}px) scale(${zoom})`,

@@ -4,7 +4,7 @@
 with Chrome for Testing and `puppeteer-core`, matching the graph golden setup.
 The runner refuses execution outside GitHub CI. Never run it locally.
 
-The 80 cases (two frameworks across the viewport cases in `scenes.js`) mount
+The 82 cases (two frameworks across the viewport cases in `scenes.js`) mount
 the actual Svelte and Vue `DiagramSceneFigure` sources with the production theme:
 architecture and ontology h-cond fixtures, each folded and unfolded, an ERD-style
 ontology whose class cards sit in two nested zones (with and without a route
@@ -17,8 +17,10 @@ with free-cell legend and fan-out comb, `h2-example-b` with inherited stage
 columns and fan-in comb, `h2-aspect-16-9` targeting `16:9 ± 2%`, and
 `h2-stacked-zones` verifying DE3-L7 horizontal centring inside widened stacked
 zones and nested sub-zones), at
-1440×900 and 390×844. The three-card scene also checks automatic portrait
-packing at 414×736 and 432×768. `overlay.html` in this harness presents all 14 H2
+1440×900 and 390×844. The three-card scene also checks responsive packing at
+414×736 and 432×768. At 390×844 the nine-card ArchiMate case checks the default
+inline fit, including two-card rows and connector labels, before and after View all.
+`overlay.html` in this harness presents all 14 H2
 reference scenes side-by-side with their tagged `T-` / `NE-` residuals and live
 T-09 / T-49 / T-50 / T-37 / T-45 offset readouts. They
 use browser font measurement and stable animation frames without interaction

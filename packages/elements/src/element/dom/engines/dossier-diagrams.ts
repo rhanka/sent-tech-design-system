@@ -1,5 +1,5 @@
 import { mount, unmount } from "svelte";
-import { DEFAULT_SCENE_TARGET_WIDTH, resolveSceneLocale } from "@sentropic/diagram-canvas/diagramSceneModel";
+import { isNarrowCardScene, resolveSceneLocale } from "@sentropic/diagram-canvas/diagramSceneModel";
 import DiagramSceneFigure from "@sentropic/design-system-svelte/DiagramSceneFigure.svelte";
 import { canonicalJson } from "@sentropic/focus/editing";
 import { getProfilePainter, type ProfilePainterKey } from "@sentropic/diagram-canvas/profile-painters";
@@ -131,25 +131,17 @@ export function createDossierDiagram(
       // Mount after attaching the dossier so the figure can measure its frame
       // and inherit theme tokens on its first layout.
       const { containers: _containers, legendTitle, flows, ...props } = layout;
-      // DS-1: default the Portrait 9:16 mode on for a narrow viewport (<= 480 px).
-      // The figure's toolbar toggle lets the user switch it either way.
-      // Flow, sequence and ERD scenes size their own layout (process column
-      // pin, time-space matrix, phone panel plan). ArchiMate scenes participate
-      // in Portrait 9:16 just like generic card scenes.
-      const profileRefs = layout.document.profileRefs;
-      const selfSized = profileRefs.length === 1 && (profileRefs[0] === "process@1" || profileRefs[0] === "dataflow@1"
-        || profileRefs[0] === "state@1" || profileRefs[0] === "sequence@1" || profileRefs[0] === "erd@1");
-      const viewWidth = owner.defaultView?.innerWidth;
-      const portraitDefault = !selfSized && viewWidth !== undefined && viewWidth <= 480 ? true : undefined;
+      // Dossier compositions already stack their zones in the portrait reader.
+      // Unpinned layouts use the figure's automatic portrait mode.
+      const portrait = (props.hints?.composition !== undefined || props.targetWidth !== undefined)
+        && isNarrowCardScene(target.clientWidth, props.document.profileRefs) ? true : undefined;
       instance = mount(DiagramSceneFigure, {
         target,
         props: {
-          // Keep the live layout at the same nominal width as the SVG fallback.
-          targetWidth: DEFAULT_SCENE_TARGET_WIDTH,
           ...props,
           ...(legendLocale === undefined ? {} : { locale: legendLocale }),
           ...(flows === undefined ? {} : { flows }),
-          ...(portraitDefault === undefined ? {} : { portrait: portraitDefault }),
+          ...(portrait === undefined ? {} : { portrait }),
           onRouteLabels: true,
           label: title,
           labels: { ...LABELS, legend: legendTitle ?? LABELS.legend },
