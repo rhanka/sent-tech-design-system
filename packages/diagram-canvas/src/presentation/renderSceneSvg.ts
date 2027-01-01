@@ -26,6 +26,7 @@ import {
   sceneNodesOnPlane,
   sceneUsesFlowConnectors,
   type SceneLayoutInput,
+  type SceneModel,
   type PhoneLegendsBelowFrame,
   type SceneNodeModel,
 } from './diagramSceneModel.js';
@@ -64,6 +65,11 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
   phoneLegendsBelowFrame?: PhoneLegendsBelowFrame;
   /** Optional lower diagramScene.maxDisplayScale token for a static theme. */
   maxDisplayScale?: number;
+  /** Customize standalone paint while preserving the laid-out drawing and its viewBox. */
+  paint?: (scene: SceneModel, bounds: { x: number; y: number; width: number; height: number }) => {
+    node: (node: SceneNodeModel, markup: string) => string;
+    label: (occurrence: string) => string | undefined;
+  };
   /** Inspect the exact component geometry used for the nested SVG. */
   onComponentLayout?: (node: SceneNodeModel, layout: CardLayout | ZoneLayout) => void;
 } = {}) {
@@ -157,6 +163,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
   const viewHeight = drawingHeight + (linkLegendHeight + rolesHeight) / fit.zoom;
   const viewX = frameX - padWest - (viewWidth - drawingWidth) / 2;
   const viewY = frameY - padNorth;
+  const paintOverride = options.paint?.(scene, { x: viewX - westShift, y: viewY, width: viewWidth, height: viewHeight });
   // Defect B: r7 shafts, leaders and legend swatches are world-unit geometry
   // (no vector-effect), so the validated ratio holds at every zoom. v1 and
   // flow scenes keep their pinned paint (REQ-R7-28).
@@ -220,7 +227,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
     const authoredLegendAttr=scene.r7Connectors&&node.presentation?.form==='legend'
       ? ' data-authored-legend=""'+(scene.locale === undefined && input.legendTitle === undefined ? '' : legendLang)
       : '';
-    const placed=(content:string)=>`<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${content}</g>`;
+    const placed=(content:string)=>`<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${paintOverride?.node(node, content) ?? content}</g>`;
     const element=sceneElement(node,()=>node.rect,elementContext);
     if(element.role==='label'){
       if(node.kind==='legend-key'&&node.swatch!==undefined){
@@ -249,6 +256,8 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
   const frames=sceneNodesOnPlane(scene.nodes,'frame').map(drawNode).join('');
   const boxes=sceneNodesOnPlane(scene.nodes,'box').map(drawNode).join('');
   const labels=scene.labels.map(label=>{
+    const custom = paintOverride?.label(label.occurrence);
+    if (custom !== undefined) return custom;
     const b=label.box;
     const surface=label.pill?.surface ?? "var(--st-component-diagramScene-labelSurface, #ffffff)";
     const ink=label.pill?.text ?? "var(--st-component-diagramScene-labelText, #172033)";

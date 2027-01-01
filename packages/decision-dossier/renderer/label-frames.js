@@ -38,7 +38,7 @@ const fittedAt = new WeakMap()
 /** Fit every link label of a mounted drawing to the font the reader's browser paints. */
 export function fitLabelFrames(svg) {
   const matrix = svg.getScreenCTM()
-  const labels = [...svg.querySelectorAll("[data-scene-label]")]
+  const labels = [...svg.querySelectorAll("[data-scene-label]:not([data-phone-label])")]
   const painted = svg.getBoundingClientRect().width
   if (!matrix || !labels.length || !painted || fittedAt.get(svg) === painted) return
   fittedAt.set(svg, painted)

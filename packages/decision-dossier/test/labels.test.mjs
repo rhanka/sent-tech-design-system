@@ -51,7 +51,10 @@ async function foldedZones(input, variant) {
   return drawing.split('data-scene-kind="zone"').slice(1).map(zone => ({
     box: numbers(zone.match(/<rect x="1" y="1" (width="[^"]+" height="[^"]+")/)[1]),
     at: numbers(zone.match(/transform="translate\(([^)]+)\)"/)[1]),
-    sizes: roles.map(role => Number(zone.match(new RegExp(`<text[^>]*st-diagramCard-${role}[^>]*>`))[0].match(/font-size="([\d.]+)/)[1])),
+    sizes: roles.flatMap(role => {
+      const tag = zone.match(new RegExp(`<text[^>]*st-diagramCard-${role}[^>]*>`))?.[0];
+      return tag ? [Number(tag.match(/font-size="([\d.]+)/)[1])] : [];
+    }),
     words: [...zone.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(([, text]) => text).join(" "),
   }));
 }
@@ -64,12 +67,18 @@ for (const variant of ["wide", "phone"]) {
     const plain = await foldedZones(foldedFamily(same), variant);
     const family = await foldedZones(foldedFamily(mixed), variant);
     assert.equal(family.length, 4);
-    for (const zone of plain) assert.deepEqual(zone.sizes, [22, 32, 24, 24], "titles on one line keep the normal type");
+    if (variant === "wide") for (const zone of plain) assert.deepEqual(zone.sizes, [22, 32, 24, 24], "titles on one line keep the normal type");
     for (const [index, zone] of family.entries()) {
-      assert.deepEqual(zone.sizes, [18, 24, 20, 18], "a title on two lines brings the family to the compact type");
+      if (variant === "wide") {
+        assert.deepEqual(zone.sizes, [18, 24, 20, 18], "a title on two lines brings the family to the compact type");
+        assert.equal(zone.words, `Store ${mixed[index]} Pots, seeds and hand tools 2 tools`);
+      } else {
+        assert.equal(zone.sizes.length, 2);
+        assert.deepEqual(zone.sizes, plain[index].sizes);
+        assert.equal(zone.words, `Store ${mixed[index]}`);
+      }
       assert.deepEqual(zone.box, [458, 198]);
       assert.deepEqual(zone.at, plain[index].at);
-      assert.equal(zone.words, `Store ${mixed[index]} Pots, seeds and hand tools 2 tools`);
     }
     const columns = [...new Set(family.map(zone => zone.at[0]))];
     const rows = [...new Set(family.map(zone => zone.at[1]))];

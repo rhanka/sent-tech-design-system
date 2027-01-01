@@ -8,6 +8,7 @@ import { ARCHIMATE_CARD } from "../../diagram-canvas/src/layout/archimateGeometr
 import { FIXED_CARD_HEIGHT } from "../../diagram-canvas/src/layout/measure.ts"
 import { PHONE_MAX_WIDTH } from "../../diagram-canvas/src/layout/types.ts"
 import { portraitArchitecture } from "../../diagram-canvas/src/views/layouts/dossierPortrait.ts"
+import { phoneDrawingText, phoneViewText } from "./phone-text.js"
 import { drawingDiagnostics, drawingShape, frameKinds } from "./drawing-geometry.js"
 import { foldsToExpand } from "./fold-states.js"
 import { frameCost, onRuler, spacingMetrics, spacings, wideHints } from "./drawing-spacing.js"
@@ -37,8 +38,9 @@ export function drawingFrame(drawing, prefix, locale, { collapsed, selected, spa
     if (!plan) throw new Error(error)
     // The surrounding stage supplies the accessible name for this SVG.
     const { "aria-label": _title, ...attrs } = plan.root.attrs
-    const svg = serializeView({ root: { ...plan.root, attrs: { ...attrs, role: "group" },
-      children: plan.root.children.filter(child => child.tag !== "title") } })
+    const painted = drawing.portrait ? phoneViewText(plan, drawing) : plan
+    const svg = serializeView({ root: { ...painted.root, attrs: { ...attrs, role: "group" },
+      children: painted.root.children.filter(child => child.tag !== "title") } })
     const legend = plan.legend && { ...plan.legend, svg: serializeView({ root: plan.legend.root }) }
     const { boxes, links } = plan.facts
     const problems = drawingDiagnostics(boundsOf(svg), boxes.map(box => ({
@@ -107,7 +109,7 @@ function nativeFrame(drawing, prefix, locale, collapsed, reuse, spacing) {
     presentation: closed, collapsed: [...folds, ...empty], reuse, straightLinks: true, levelCards: archimate, framedLabels: true, packOrientation: "rows",
     metrics: { ...input.metrics, ...(spacing && spacingMetrics(spacing, archimate)), ...(thinLinks(drawing) && THIN_LINKS) },
     ...(autoPortrait && { targetWidth: 390, compactPortrait: true, phoneKeepsWideCards: true }),
-  }, { title: drawing.title, onComponentLayout: (node, layout) => components.set(node.occurrence, layout.box) })
+  }, { title: drawing.title, paint: drawing.portrait ? phoneDrawingText : undefined, onComponentLayout: (node, layout) => components.set(node.occurrence, layout.box) })
   // The standalone printer has document-local IDs. Inline figures share a document.
   const kinds = new Map(scene.nodes.map(node => [node.occurrence, node.kind]))
   const group = svg.replace(/ role="img" aria-label="[^"]*"/, ' role="group"')

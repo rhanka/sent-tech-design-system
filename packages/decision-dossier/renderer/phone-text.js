@@ -1,0 +1,219 @@
+import { CARD_GEOMETRY, defaultCardMeasure } from "../../diagram-canvas/src/presentation/diagramCardModel.ts"
+import { serializeView } from "../../diagram-canvas/src/presentation/renderSceneSvg.ts"
+import { fitText } from "../../diagram-canvas/src/layout/archimateText.ts"
+import { clampToRect, distanceToPolyline, padRect, polylineIntersectsRect, rectCenter, rectContainsRect, rectsIntersect } from "../../diagram-canvas/src/geometry.ts"
+
+// The 390 px dossier column leaves 320 px of SVG after the page and stage insets.
+const fittedWidth = 320
+const escape = text => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;")
+const widthOf = (text, role, size) =>
+  Math.max(...defaultCardMeasure(text, role, Infinity).lineWidths) * size / CARD_GEOMETRY[role].size
+
+const textSlot = /<text ((?:class="st-diagram(?:Card|Zone)-|data-archimate-role=")(kicker|title|body|detail|footer|subtitle)"[^>]*)>([^<]*)<\/text>/g
+
+/** Wrap within the existing slot width and card height, allowing room for both headings. */
+function headingLayout({ width, height }, headings, unit, top) {
+  const inset = 3 * unit
+  const painted = new Map()
+  let y = Math.max(inset, top)
+  for (const { role, text, x, anchor } of headings) {
+    const size = (role === "kicker" ? 9.02 : 10) * unit
+    const available = anchor === "middle" ? 2 * Math.min(x - inset, width - x - inset)
+      : anchor === "end" ? x - inset : width - x - inset
+    const lineHeight = 1.15 * size
+    const reserve = role === "kicker" && headings.some(heading => heading.role === "title") ? 11.5 * unit : 0
+    const maxLines = Math.max(1, Math.floor((height - inset - y - reserve) / lineHeight))
+    const lines = fitText(line => widthOf(line, role, size), text, available, maxLines).lines
+    painted.set(role, lines.map(text => {
+      const baseline = y + 0.84 * size
+      y += lineHeight
+      return { text, baseline, size }
+    }))
+  }
+  return painted
+}
+
+/** Rewrap the header in the existing card, preserving its icon, toggle and shell. */
+function cardText(node, markup, unit) {
+  const slots = [...markup.matchAll(textSlot)]
+  if (!slots.length) return markup
+  const frame = node.kind === "zone" && !node.collapsed
+  const first = slots[0][1]
+  const top = Number(/\by="([^"]+)"/.exec(first)[1]) - Number(/font-size="([^"]+)"/.exec(first)[1]) * 0.8
+  const headings = ["kicker", "title"].flatMap(role => {
+    const matches = slots.filter(slot => slot[2] === role)
+    if (!matches.length) return []
+    const attributes = matches[0][1]
+    const x = Number(/\bx="([^"]+)"/.exec(attributes)[1])
+    const archimate = attributes.startsWith("data-archimate-role")
+    const anchor = archimate && !frame && x > node.rect.width / 4 ? "middle" : "start"
+    const source = role === "title" ? node.presentation?.text.title ?? node.text : node.presentation?.text.kicker
+    const text = source || matches.map(slot => slot[3]).join(" ")
+      .replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", '"').replaceAll("&amp;", "&")
+    const style = attributes.replace(/ (?:y|font-size|text-anchor)="[^"]*"/g, "")
+    return [{ role, x, anchor, text: archimate && role === "kicker" ? text.toUpperCase() : text, style }]
+  })
+  const lines = headingLayout(node.rect, headings, unit, top)
+  return markup.replace(textSlot, (_, attributes, role) => {
+    const { style, anchor } = headings.find(heading => heading.role === role) ?? {}
+    const text = lines.get(role) ?? []
+    lines.delete(role)
+    return text.map(({ text, baseline, size }) =>
+      `<text ${style} y="${baseline}" font-size="${size}" text-anchor="${anchor}">${escape(text)}</text>`).join(" ")
+  }).replace(/<line class="st-diagramCard-rule"[^>]*\/>/g, "")
+}
+
+function labelShapes(label, size, unit) {
+  const text = label.title ?? label.lines.join(" ")
+  const choices = [[text]]
+  // Try a line break where a full line cannot be seated near the route.
+  const words = text.split(/\s+/)
+  for (let i = 1; i < words.length; i++) choices.push([words.slice(0, i).join(" "), words.slice(i).join(" ")])
+  return choices.map(lines => ({
+    lines,
+    width: Math.max(...lines.map(line => widthOf(line, "body", size))) + 6 * unit,
+    height: (lines.length * 11 + 2.25) * unit,
+  }))
+}
+
+function samples(points, step) {
+  return points.slice(1).flatMap((end, i) => {
+    const start = points[i]
+    const count = Math.max(1, Math.ceil(Math.hypot(end.x - start.x, end.y - start.y) / step))
+    return Array.from({ length: count + 1 }, (_, n) => ({
+      x: start.x + (end.x - start.x) * n / count,
+      y: start.y + (end.y - start.y) * n / count,
+    }))
+  })
+}
+
+function seats(label, edge, bounds, obstacles, otherEdges, unit, size) {
+  const step = 4 * unit
+  const route = samples(edge.points, step)
+  const anchor = rectCenter(label.box)
+  const candidates = []
+  for (const shape of labelShapes(label, size, unit)) {
+    const { width, height } = shape
+    const x0 = bounds.x + width / 2 + unit
+    const y0 = bounds.y + height / 2 + unit
+    const x1 = bounds.x + bounds.width - width / 2 - unit
+    const y1 = bounds.y + bounds.height - height / 2 - unit
+    const centers = [anchor, ...route]
+    for (let x = x0; x <= x1; x += step) {
+      for (let y = y0; y <= y1; y += step) centers.push({ x, y })
+    }
+    for (const center of centers) {
+      const box = { x: center.x - width / 2, y: center.y - height / 2, width, height }
+      const clearance = padRect(box, unit)
+      if (!rectContainsRect(bounds, clearance) || obstacles.some(card => rectsIntersect(clearance, card))) continue
+      const onRoute = polylineIntersectsRect(edge.points, box)
+      const distance = onRoute ? 0 : distanceToPolyline(center, edge.points)
+      const foreign = otherEdges.some(other => polylineIntersectsRect(other.points, clearance))
+      const score = distance * 3 + Math.hypot(center.x - anchor.x, center.y - anchor.y) * 0.25
+        + (foreign ? 20 * unit : 0) + (shape.lines.length - 1) * 9 * unit
+      candidates.push({ box, shape, score, onRoute })
+    }
+  }
+  return { candidates: candidates.sort((a, b) => a.score - b.score), route }
+}
+
+function placeLabels(scene, bounds, unit, key) {
+  const size = 9.02 * unit
+  const obstacles = scene.nodes.flatMap(({ kind, rect, collapsed }) => {
+    if (kind !== "zone" || collapsed) return [rect]
+    const { x, y, width, height } = rect
+    // An open zone can hold labels inside its border and below its header.
+    return [{ x, y, width, height: Math.min(height, 25 * unit) },
+      { x, y, width: unit, height }, { x: x + width - unit, y, width: unit, height },
+      { x, y: y + height - unit, width, height: unit }]
+  })
+  const byId = new Map(scene.edges.map(edge => [edge.occurrence, edge]))
+  const choices = scene.labels.flatMap(label => {
+    const edge = byId.get(label.occurrence)
+    if (!edge || edge.points.length < 2 || label.bundle) return []
+    return [{ label, ...seats(label, edge, bounds, obstacles, scene.edges.filter(other => other !== edge), unit, size) }]
+  }).sort((a, b) => a.candidates.length - b.candidates.length)
+  const placed = []
+  const markup = new Map()
+  for (const { label, candidates, route } of choices) {
+    for (const { box, shape, onRoute } of candidates) {
+      if (placed.some(other => rectsIntersect(padRect(box, unit), other))) continue
+      let leader
+      if (!onRoute) {
+        const center = rectCenter(box)
+        const points = [...route].sort((a, b) => Math.hypot(a.x - center.x, a.y - center.y) - Math.hypot(b.x - center.x, b.y - center.y))
+        const start = points.find(point => ![...obstacles, ...placed].some(other => polylineIntersectsRect([point, clampToRect(point, box)], other)))
+        if (!start) continue
+        const end = clampToRect(start, box)
+        leader = { tag: "path", attrs: { d: `M${start.x} ${start.y}L${end.x} ${end.y}`, fill: "none",
+          stroke: "var(--st-semantic-text-secondary, #475569)", "stroke-width": unit } }
+      }
+      placed.push(box)
+      const { x, y, width, height } = box
+      const lines = shape.lines.map((line, i) => ({
+        tag: "text", content: line, attrs: { "text-anchor": "middle", x: width / 2, y: (10.1 + 11 * i) * unit,
+          textLength: widthOf(line, "body", size), lengthAdjust: "spacingAndGlyphs" },
+      }))
+      const frame = { tag: "rect", attrs: { "data-label-frame": "", width, height, rx: 3,
+        fill: "var(--st-component-diagramScene-labelSurface, #fff)",
+        stroke: "var(--st-component-diagramScene-labelBorder, #94a3b8)", "stroke-width": 1 } }
+      const group = { tag: "g", attrs: { [key]: label.occurrence, "data-phone-label": "",
+        transform: `translate(${x} ${y})`, "aria-label": label.title ?? label.lines.join(" "),
+        "font-size": size, fill: "var(--st-component-diagramScene-labelText, #172033)" },
+        children: [frame, ...lines] }
+      markup.set(label.occurrence, leader ? { tag: "g", attrs: {}, children: [leader, group] } : group)
+      break
+    }
+  }
+  return markup
+}
+
+export function phoneDrawingText(scene, bounds) {
+  const unit = bounds.width / fittedWidth
+  const labels = placeLabels(scene, bounds, unit, "data-scene-label")
+  return {
+    node: (node, markup) => cardText(node, markup, unit),
+    label: id => labels.has(id) ? serializeView({ root: labels.get(id) }) : undefined,
+  }
+}
+
+/** A dossier can also embed the retained DiagramView shape tree. */
+export function phoneViewText(plan, drawing) {
+  const [x, y, width, height] = plan.root.attrs.viewBox.split(" ").map(Number)
+  const unit = width / fittedWidth
+  const { boxes, links } = plan.facts
+  const nodes = boxes.map(box => ({ kind: box.container ? "zone" : "card", rect: box.rect }))
+  const edges = links.map(link => ({ ...link, occurrence: link.id }))
+  const labels = links.flatMap(({ id, label }) => label ? [{ ...label, occurrence: id, title: label.text }] : [])
+  const seats = placeLabels({ nodes, edges, labels }, { x, y, width, height }, unit, "data-label")
+  const cards = new Map(drawing.scene.cards?.map(card => [card.id, card]))
+  const layouts = new Map(boxes.map(box => [box.id, box.rect]))
+  const rewriteCard = (shape, rect, card) => {
+    const children = shape.children
+    if (!children) return shape
+    const headings = ["kicker", "title"].flatMap(role => {
+      const lines = children.filter(child => child.tag === "text" && child.attrs["data-slot"] === role)
+      const first = lines[0]
+      if (!first) return []
+      const text = card?.[role] || lines.map(line => line.content).join(" ")
+      return [{ role, text, x: first.attrs.x, anchor: first.attrs["text-anchor"], first }]
+    })
+    const first = headings[0]?.first
+    const lines = first ? headingLayout(rect, headings, unit, first.attrs.y - first.attrs["font-size"] * 0.8) : new Map()
+    return { ...shape, children: children.flatMap(child => {
+      if (child.tag === "svg") return [rewriteCard(child, rect, card)]
+      const role = child.attrs["data-slot"]
+      if (child.tag !== "text" || !role) return [child]
+      const slot = lines.get(role) ?? []
+      lines.delete(role)
+      return slot.map(({ text, baseline, size }) =>
+        ({ ...child, attrs: { ...child.attrs, y: baseline, "font-size": size }, content: text }))
+    }) }
+  }
+  const root = { ...plan.root, children: plan.root.children.map(shape => {
+    const id = shape.attrs["data-card"]
+    if (drawing.notation === "atlas" && layouts.has(id)) return rewriteCard(shape, layouts.get(id), cards.get(id))
+    return seats.get(shape.attrs["data-label"]) ?? shape
+  }) }
+  return { ...plan, root }
+}

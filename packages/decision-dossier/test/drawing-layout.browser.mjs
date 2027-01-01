@@ -45,10 +45,13 @@ function inspect(figure) {
   const labels = [...svg.querySelectorAll('[data-scene-label]')].map(label => {
     const rect = label.querySelector('rect')
     const frame = box(rect)
+    const text = [...label.querySelectorAll('text')]
     const reach = link => Math.min(...link.points.map(([x, y]) => far(frame, x, y)))
     return {
-      id: label.dataset.sceneLabel, lines: label.querySelectorAll('text').length, radius: rect.getAttribute('rx'),
-      inside: [...label.querySelectorAll('text')].every(text => box(text).left >= frame.left && box(text).right <= frame.right),
+      id: label.dataset.sceneLabel, frame, lines: text.length,
+      size: Math.min(...text.map(line => parseFloat(getComputedStyle(line).fontSize) * line.getScreenCTM().a)), radius: rect.getAttribute('rx'),
+      inside: text.every(line => box(line).left >= frame.left && box(line).right <= frame.right),
+      verticalFit: text.every(line => box(line).top >= frame.top - 0.1 && box(line).bottom <= frame.bottom + 0.1),
       own: reach(links.find(link => link.id === label.dataset.sceneLabel)),
       card: Math.min(...cards.map(card => Math.hypot(Math.max(card.left - frame.right, 0, frame.left - card.right),
         Math.max(card.top - frame.bottom, 0, frame.top - card.bottom)))),
@@ -82,9 +85,20 @@ for (const width of [390, 1280]) for (const javaScriptEnabled of [true, false]) 
         if (process.env.DOSSIER_TEST_OUTPUT && javaScriptEnabled) await figure.screenshot({ path: join(output, `${id}-${width}.png`) })
         assert.equal(labels.length, links.length)
         for (const label of labels) {
-          assert.equal(label.lines, 1, label.id + ' takes one line')
           assert.equal(label.radius, '3', label.id + ' has a straight frame')
           assert(label.inside, label.id + ' keeps its text in its frame')
+          if (width === 390) {
+            assert(label.size >= 9, label.id + ' is readable on the phone')
+            assert(label.verticalFit, label.id + ' keeps its lines within the frame')
+            assert(label.card > 0, label.id + ' clears the cards')
+            for (const other of labels.filter(other => other !== label)) {
+              const a = label.frame, b = other.frame
+              assert(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top,
+                label.id + ' clears ' + other.id)
+            }
+            continue
+          }
+          assert.equal(label.lines, 1, label.id + ' takes one line')
           assert(label.own < 1, label.id + ' sits on its link')
           assert(label.card >= line - 1, `${label.id} is ${label.card.toFixed(1)} px from a card, one line is ${line.toFixed(1)} px`)
           assert(label.foreign >= line - 1.5, `${label.id} is ${label.foreign.toFixed(1)} px from another link, one line is ${line.toFixed(1)} px`)
@@ -112,7 +126,8 @@ for (const width of [390, 1280]) test(`an empty zone is a card like the others, 
     assert.equal(sizes.length, 4)
     assert.equal(new Set(sizes).size, 1, sizes.join(', '))
     const spare = figure.locator('[data-scene-occurrence="occurrence:e.spare"]')
-    assert.match(await spare.textContent(), /Nothing in stock/)
+    if (width === 390) assert.equal(await spare.locator('[data-archimate-role=body]').count(), 0)
+    else assert.match(await spare.textContent(), /Nothing in stock/)
     assert.equal(await spare.locator('[data-toggle]').count(), 0)
   } finally {
     await page.close()
@@ -125,8 +140,8 @@ for (const width of [390, 1280]) test(`authored places hold on a wide screen onl
     await page.goto(pathToFileURL(path).href)
     await page.locator('#dossier[data-dossier-ready]').waitFor()
     const { across, places, labels } = await page.locator('[data-dossier-drawing="garden-ruler"]:visible').evaluate(inspect)
-    for (const label of labels) assert.equal(label.lines, 1, label.id + ' takes one line')
     if (width === 390) return assert.equal(across, 2)
+    for (const label of labels) assert.equal(label.lines, 1, label.id + ' takes one line')
     // Measured on the r11 reference.
     const reference = [[0, 0], [1.94, 0], [0, 3.19], [1.94, 3.19], [4.42, 3.19]]
     places.forEach(([x, y], index) => {

@@ -23,10 +23,10 @@ const drawings = ["wide", "phone"].flatMap(variant => {
   return [...states].map(([key, svg]) => ({ name: `${variant} ${key}`, svg, open: zones.filter((_, index) => key[index] === "0").map(nameOf) }));
 });
 
-test("an open ArchiMate zone shows its subtitle", () => {
+test("open ArchiMate zones draw their subtitles on wide screens", () => {
   for (const { name, svg, open } of drawings) {
     const shown = [...svg.matchAll(/data-archimate-role="subtitle"[^>]*>([^<]+)</g)].map(match => match[1]);
-    assert.deepEqual(shown.toSorted(), open.map(zone => subtitles.get(zone)).toSorted(), name);
+    assert.deepEqual(shown.toSorted(), name.startsWith("wide") ? open.map(zone => subtitles.get(zone)).toSorted() : [], name);
   }
 });
 
