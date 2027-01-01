@@ -24,25 +24,7 @@ function distanceFromBox(box, points) {
   )
 }
 
-function columnsOf(cards) {
-  const edges = [...new Set(cards.flatMap(card => [card.y, card.y + card.height]))].sort((a, b) => a - b)
-  const sorted = [...cards].sort((a, b) => a.x + a.width - b.x - b.width)
-  let widest = 0
-  for (let index = 1; index < edges.length; index++) {
-    const y = (edges[index] + edges[index - 1]) / 2
-    let occupied = -Infinity
-    let across = 0
-    for (const card of sorted) {
-      if (y <= card.y + slack || y >= card.y + card.height - slack || card.x < occupied - slack) continue
-      occupied = card.x + card.width
-      across++
-    }
-    widest = Math.max(widest, across)
-  }
-  return widest
-}
-
-export function drawingDiagnostics(bounds, nodes, routes, labels, { inline = false, portrait = false } = {}) {
+export function drawingDiagnostics(bounds, nodes, routes, labels) {
   const problems = []
   const frames = new Map(nodes.filter(node => node.frame).map(node => [node.id, node.box]))
   for (const node of nodes) {
@@ -51,17 +33,12 @@ export function drawingDiagnostics(bounds, nodes, routes, labels, { inline = fal
       problems.push(`${node.frame ? "zone" : "card"}-outside-zone: ${node.id} leaves ${node.parent}`)
     }
   }
-  if (portrait) {
-    const cards = nodes.filter(node => node.card).map(node => node.box)
-    const columns = columnsOf(cards)
-    if (cards.length > 1 && columns !== 2) problems.push(`portrait-columns: expected two cards across, found ${columns}`)
-  }
   const byId = new Map(routes.map(route => [route.id, route.points]))
   for (const { id, box, leader } of labels) {
     if (!contains(bounds, box)) problems.push(`label-outside-drawing: ${id}`)
-    if (leader?.length >= 2 && !inline) continue
+    if (leader?.length >= 2) continue
     const distance = distanceFromBox(box, byId.get(id) ?? [])
-    if (distance > (inline ? slack : labelDistanceLimit)) {
+    if (distance > labelDistanceLimit) {
       problems.push(`label-detached: ${id} is ${distance.toFixed(1)} units from its line`)
     }
   }

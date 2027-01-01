@@ -22,6 +22,11 @@ const previousStaticRenderers = [{
   styleDigest: '2851ab0f0c9ceddf38e67f386e85270f8efab3f468967602d36f36cc0f1fcfaa',
   unpackedInteractionsDigest: '73218e60991be21aced56564a77e69a8caf9dd7f50fde5ab0ae4cddd2938e7a9',
   interactionsSize: 1326819,
+}, {
+  scriptDigest: 'b65ef366ff1ac382520ee0d5fefab5e9a4c14b97329ddd0add0edf098d5c54dc',
+  styleDigest: '946cb7a5ed5748805f2b23a99b395952b1db9e0293ae70d734e72ae823641fdd',
+  unpackedInteractionsDigest: '2d8983ee83c7e6a5bf4300d4578d3de2b72a304df6f1e21eca29e6039819bf60',
+  interactionsSize: 1411822,
 }]
 
 function hasCurrentInteractions(interactions) {

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { phoneCards, phoneProblems } from "../dist/validation.mjs";
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
@@ -375,16 +376,32 @@ test("both drawing contracts validate phoneScene and include its static content 
   assert((await check(wrongNative, images)).refusals.some(issue => issue.path.endsWith("/phoneScene")));
 });
 
-test("an authored two-column phone scene fits by scaling the complete SVG", async () => {
+test("phones get the drawing as cards, two across, with the link targets", async () => {
   const input = change(document => {
-    const data = document.context.visuals[0].data;
-    data.phoneScene = structuredClone(data.scene);
+    document.context.visuals.push(structuredClone(nativeDiagram));
   });
   const page = await build(input, images);
-  const figure = page.match(/data-dossier-drawing="atlas"[^>]+data-variant="phone"[\s\S]*?class="st-diagramView-stage"[^>]*>(?:\s|<!---->)*<svg[^>]+viewBox="([^"]+)"[^>]* width="([^"]+)"/);
-  assert(figure, "phone drawing is present in the static HTML");
-  const [, , width, height] = figure[1].split(" ").map(Number);
-  assert(Number(figure[2]) > 430, "the intrinsic SVG exceeds the old displayed-width budget");
-  assert(width / height > 9 / 16, "the short drawing does not reserve a 9:16 frame");
+  const phone = id => page.slice(page.indexOf(`data-dossier-drawing="${id}" data-variant="phone"`)).split("</details>")[0].replace(/<!--.*?-->/g, "").replace(/\s+/g, " ");
+  for (const id of ["atlas", "water-network"]) {
+    assert(!phone(id).includes("<svg"), "the phone view holds no scaled drawing");
+    assert.match(phone(id), /--dossier-phone-title:15px;--dossier-phone-text:13px;--dossier-phone-kicker:12px;--dossier-phone-link:12.5px/);
+  }
+  assert.match(phone("atlas"), /data-phone-link="eau">Eau → <b>Bac<\/b>/);
+  assert.match(phone("water-network"), /Water level → <b>Rain tank<\/b>/);
+  assert(phone("water-network").indexOf("Rain tank") < phone("water-network").indexOf("Potting shed"), "the authored root order is kept");
   assert(verify(page).ok);
+});
+
+test("phone cards pair up, and a small or single-column view is refused", () => {
+  const card = (id, parent) => ({ id, title: id, type: "node", parent });
+  const visual = cards => ({ kind: "component", data: { scene: { cards, links: [] } } });
+  const nodes = phoneCards(visual([card("a"), card("zone"), card("b", "zone"), card("c", "zone"), card("d"), card("e")]));
+  assert.deepEqual(nodes.map(node => [node.id, node.wide]), [["a", true], ["zone", true], ["d", false], ["e", false]]);
+  assert.deepEqual(nodes[1].children.map(node => node.wide), [false, false]);
+  const single = phoneCards(visual([card("north"), card("oak", "north"), card("south"), card("elm", "south")]));
+  assert.deepEqual(single.map(node => node.wide), [false, false], "zones with one card share a row");
+  assert.deepEqual(phoneProblems(nodes), []);
+  assert.deepEqual(phoneProblems(phoneCards(visual([card("alone")]))), []);
+  assert.deepEqual(phoneProblems(nodes, { title: 13, text: 11, kicker: 11, link: 10 }).map(problem => problem.code), Array(4).fill("phone-text-size"));
+  assert.deepEqual(phoneProblems(single.map(node => ({ ...node, wide: true, children: [] }))).map(problem => problem.code), ["phone-columns"]);
 });

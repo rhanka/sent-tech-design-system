@@ -1,4 +1,5 @@
 export { parseDossierText } from '@sentropic/diagram-canvas/decision-dossier'
+export { phoneCards, phoneProblems } from './phone-cards.js'
 export { planView } from '@sentropic/diagram-canvas/views'
 
 import { dossierSceneInput } from '@sentropic/diagram-canvas/decision-dossier/scene'

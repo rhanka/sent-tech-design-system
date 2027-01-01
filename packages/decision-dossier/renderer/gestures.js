@@ -13,10 +13,10 @@ export function attachDrawings(root, dossier, locale) {
   const fr = locale === "fr"
   const percentage = new Intl.NumberFormat(locale, { style: "percent" })
 
-  for (const figure of root.querySelectorAll("[data-dossier-drawing]")) {
+  for (const figure of root.querySelectorAll('[data-dossier-drawing][data-variant="wide"]')) {
     const visual = visuals.get(figure.dataset.dossierDrawing)
-    const drawing = drawingVariant(visual, figure.dataset.variant)
-    const prefix = "dossier-drawing-" + visual.id + "-" + figure.dataset.variant
+    const drawing = drawingVariant(visual)
+    const prefix = "dossier-drawing-" + visual.id + "-wide"
     const stage = figure.querySelector(".st-diagramView-stage")
     const svg = () => stage.firstElementChild
     const readout = figure.querySelector("[data-drawing-zoom]")
@@ -26,7 +26,7 @@ export function attachDrawings(root, dossier, locale) {
     let pinch
     let moved = false
 
-    const fitWidth = () => drawing.portrait ? stage.clientWidth : Math.min(Number(svg().getAttribute("width")), stage.clientWidth)
+    const fitWidth = () => Math.min(Number(svg().getAttribute("width")), stage.clientWidth)
 
     function syncZoom() {
       const fit = fitWidth()
@@ -39,7 +39,7 @@ export function attachDrawings(root, dossier, locale) {
     }
 
     function setZoom(action, factor, x = stage.clientWidth / 2, y = stage.clientHeight / 2) {
-      const intrinsic = Math.max(Number(svg().getAttribute("width")), drawing.portrait ? svg().viewBox.baseVal.width : 0)
+      const intrinsic = Number(svg().getAttribute("width"))
       const fit = fitWidth()
       const current = svg().getBoundingClientRect().width
       if (!current || !fit) return

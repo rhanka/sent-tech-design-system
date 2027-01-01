@@ -1,5 +1,5 @@
 import schema from './DecisionDossier.v2.json' with { type: 'json' }
-import { layoutDossierScene, parseDossierText, planView } from './dist/validation.mjs'
+import { layoutDossierScene, parseDossierText, phoneCards, phoneProblems, planView } from './dist/validation.mjs'
 import validateStructure from './dist/structure.mjs'
 import { embedImage } from './images.mjs'
 import { decisionDeclaration, declarationLimit, hasHiddenCharacters } from './declaration.mjs'
@@ -212,6 +212,11 @@ async function validateDrawing(drawing, path, report, member) {
   }
 }
 
+// Phones show a drawing as cards. Run this once the scenes themselves are accepted.
+function validatePhone(visual, path, report) {
+  for (const { code, message } of phoneProblems(phoneCards(visual))) report(code, path, message, 'catalog')
+}
+
 function drawingSizeAdvice(visual, path, warn, member) {
   for (const field of ['cards', 'links']) {
     const threshold = schema.$defs.scene.properties[field]['x-advice-maxItems']
@@ -334,15 +339,18 @@ export async function prepare(input, { imageBaseDir } = {}) {
   }
   for (const [visual, path] of visuals(document)) {
     register(visual.id, path)
+    const accepted = refusals.length
     if (visual.kind === 'diagram') {
       validateSceneVisual(visual, path, report, 'scene')
       if (visual.phoneScene) validateSceneVisual(visual, path, report, 'phoneScene')
+      if (refusals.length === accepted) validatePhone(visual, path, report)
     } else if (visual.component === 'DiagramView') {
       for (const member of ['scene', 'phoneScene']) {
         if (!visual.data[member]) continue
         drawingSizeAdvice(visual, path, warn, member)
         await validateDrawing(visual, path, report, member)
       }
+      if (refusals.length === accepted) validatePhone(visual, path, report)
     }
     else {
       const field = path + '/data/src'

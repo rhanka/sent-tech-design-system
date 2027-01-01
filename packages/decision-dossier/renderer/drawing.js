@@ -5,14 +5,12 @@ import { renderSceneSvg } from "../../diagram-canvas/src/presentation/renderScen
 import { getProfilePainter } from '@sentropic/diagram-canvas/profile-painters'
 import { connectorPath, parseConnectorPath, sceneLabelOptions, DEFAULT_EDGE_CORNER_RADIUS } from "@sentropic/diagram-canvas/diagramSceneModel"
 import { ARCHIMATE_GAP } from "../../diagram-canvas/src/layout/archimateGeometry.ts"
-import { PHONE_MAX_WIDTH } from "../../diagram-canvas/src/layout/types.ts"
-import { portraitArchitecture } from "../../diagram-canvas/src/views/layouts/dossierPortrait.ts"
 import { drawingDiagnostics } from "./drawing-geometry.js"
 
-export function drawingVariant(visual, variant) {
+/** The drawing for screens over 600 px. Phones show phone-cards.js instead. */
+export function drawingVariant(visual) {
   const { phoneScene, ...wide } = visual.kind === "diagram" ? visual : visual.data
-  if (variant === "wide") return wide
-  return { ...wide, scene: phoneScene ?? wide.scene, portrait: true, autoPortrait: !phoneScene }
+  return wide
 }
 
 export function foldsToExpand(drawing, containers, collapsed) {
@@ -21,9 +19,9 @@ export function foldsToExpand(drawing, containers, collapsed) {
     : collapsed.some(id => containers.includes(id))
 }
 
-function boundsOf(svg, shiftX = 0) {
+function boundsOf(svg) {
   const [x, y, width, height] = /^<svg[^>]+viewBox="([^"]+)"/.exec(svg)[1].split(/\s+/).map(Number)
-  return { x: x - shiftX, y, width, height }
+  return { x, y, width, height }
 }
 
 export function drawingFrame(drawing, prefix, locale, { collapsed, selected } = {}) {
@@ -31,7 +29,6 @@ export function drawingFrame(drawing, prefix, locale, { collapsed, selected } = 
     const { controls, plan, error, collapsed: folds } = new DiagramViewHost(() => {}).render({
       scene: drawing.scene, layout: drawing.layout, notation: drawing.notation,
       title: drawing.title, prefix, locale, collapsed, selected,
-      portraitLayout: drawing.portrait ? portraitArchitecture : undefined,
     })
     if (!plan) throw new Error(error)
     // The surrounding stage supplies the accessible name for this SVG.
@@ -42,7 +39,7 @@ export function drawingFrame(drawing, prefix, locale, { collapsed, selected } = 
     const { boxes, links } = plan.facts
     const problems = drawingDiagnostics(boundsOf(svg), boxes.map(box => ({
       id: box.id, box: box.rect, parent: box.parents[0], frame: box.container, card: !box.container && !box.hung,
-    })), links, links.flatMap(link => link.label ? [{ id: link.id, box: link.label.box }] : []), { portrait: drawing.portrait && collapsed === undefined })
+    })), links, links.flatMap(link => link.label ? [{ id: link.id, box: link.label.box }] : []))
     return { svg, legend, controls, problems, containers: plan.containers, collapsed: folds }
   }
 
@@ -64,20 +61,11 @@ export function drawingFrame(drawing, prefix, locale, { collapsed, selected } = 
 function nativeFrame(drawing, prefix, locale, collapsed, gap) {
   const { containers, collapsed: initial, ...input } = dossierSceneInput(drawing)
   const folds = collapsed ?? initial
-  const autoPortrait = drawing.portrait && (drawing.autoPortrait || input.hints?.composition === undefined)
-  const archimate = input.document.profileRefs.includes("archimate@2")
-  const inline = drawing.portrait && archimate
-  const relations = input.presentation.relations
-  const presentation = inline && relations ? {
-    ...input.presentation,
-    relations: Object.fromEntries(Object.entries(relations).map(([id, style]) => [id, { ...style, labelPlacement: "on-link" }])),
-  } : input.presentation
   const components = new Map()
   const { svg, scene, result } = renderSceneSvg({
     ...input, ...sceneLabelOptions(input.document.profileRefs, undefined, locale),
-    presentation, collapsed: folds, onRouteLabels: true,
+    collapsed: folds, onRouteLabels: true,
     ...(gap && { metrics: { ...input.metrics, rowGapInline: gap, rowGapBlock: gap, zoneGutter: gap, gapMax: gap * 2 } }),
-    ...(autoPortrait && { targetWidth: 390, compactPortrait: true, phoneKeepsWideCards: true }),
   }, { title: drawing.title, onComponentLayout: (node, layout) => components.set(node.occurrence, layout.box) })
   // The standalone printer has document-local IDs. Inline figures share a document.
   const kinds = new Map(scene.nodes.map(node => [node.occurrence, node.kind]))
@@ -88,9 +76,8 @@ function nativeFrame(drawing, prefix, locale, collapsed, gap) {
     .replace(/<g data-scene-occurrence="([^"]+)"/g,
     (tag, id) => kinds.has(id) ? tag + ` data-scene-kind="${kinds.get(id)}"` : tag).replace(/\b(id="|url\(#)(scene-arrow[\w-]*|scene-connector-mask)(?=["\)])/g,
     (_, attribute, id) => attribute + prefix + "-" + id)
-  const westShift = (autoPortrait ? 390 : input.targetWidth) <= PHONE_MAX_WIDTH ? Math.max(0, -(scene.bounds?.x ?? 0)) : 0
   const radius = input.metrics?.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS
-  const problems = drawingDiagnostics(boundsOf(group, westShift), scene.nodes.map(node => {
+  const problems = drawingDiagnostics(boundsOf(group), scene.nodes.map(node => {
     const id = node.occurrence
     const occurrence = result.view.entityOccurrences[id]
     const parent = result.view.groups[occurrence?.group]?.occurrence
@@ -101,8 +88,7 @@ function nativeFrame(drawing, prefix, locale, collapsed, gap) {
   }), scene.edges.map(edge => ({
     id: edge.occurrence,
     points: edge.r7 && !edge.archimate ? parseConnectorPath(connectorPath(edge.points, radius, edge.head?.pullbackWorld)) : edge.points,
-  })), scene.labels.map(label => ({ id: label.occurrence, box: label.box, leader: label.erdPill ? undefined : label.leader })),
-  { inline, portrait: drawing.portrait && collapsed === undefined })
+  })), scene.labels.map(label => ({ id: label.occurrence, box: label.box, leader: label.erdPill ? undefined : label.leader })))
   const fr = locale === "fr"
   const folded = foldsToExpand(drawing, containers, folds)
   const control = (action, en, french, text) => ({ action, label: fr ? french : en, text: text ?? (fr ? french : en) })

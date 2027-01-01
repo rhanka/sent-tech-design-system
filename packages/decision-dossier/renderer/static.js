@@ -2,6 +2,7 @@ import { render } from "svelte/server"
 import App from "./App.svelte"
 import Figures from "./Figures.svelte"
 import { drawingFrame, drawingVariant } from "./drawing.js"
+import { phoneCards } from "./phone-cards.js"
 
 export function renderPage(envelope, settings) {
   const dossier = envelope.root.document
@@ -11,24 +12,21 @@ export function renderPage(envelope, settings) {
   for (const block of blocks) {
     for (const visual of block.visuals ?? []) {
       if (visual.kind === "diagram" || visual.component === "DiagramView") {
-        const variants = []
-        for (const variant of ["wide", "phone"]) {
-          const drawing = drawingVariant(visual, variant)
-          const prefix = "dossier-drawing-" + visual.id + "-" + variant
-          const report = message => problems.push({ id: visual.id, variant, message })
-          try {
-            const frame = drawingFrame(drawing, prefix, settings.locale)
-            for (const problem of frame.problems) report(problem)
-            if (frame.containers.length) {
-              const folded = drawingFrame(drawing, prefix, settings.locale, { collapsed: frame.containers })
-              for (const problem of folded.problems) report("Folded drawing: " + problem)
-            }
-            variants.push({ variant, drawing, frame })
-          } catch (error) {
-            report(error.message)
+        const drawing = drawingVariant(visual)
+        const prefix = "dossier-drawing-" + visual.id + "-wide"
+        const report = message => problems.push({ id: visual.id, variant: "wide", message })
+        try {
+          const frame = drawingFrame(drawing, prefix, settings.locale)
+          for (const problem of frame.problems) report(problem)
+          if (frame.containers.length) {
+            const folded = drawingFrame(drawing, prefix, settings.locale, { collapsed: frame.containers })
+            for (const problem of folded.problems) report("Folded drawing: " + problem)
           }
+          const props = { visual, drawing, frame, cards: phoneCards(visual), locale: settings.locale }
+          figures.set(visual.id, "<div>" + render(Figures, { props }).body + "</div>")
+        } catch (error) {
+          report(error.message)
         }
-        figures.set(visual.id, "<div>" + render(Figures, { props: { visual, variants, locale: settings.locale } }).body + "</div>")
       }
     }
   }

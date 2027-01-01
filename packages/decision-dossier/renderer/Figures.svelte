@@ -4,18 +4,30 @@
   import IconButton from "@sentropic/design-system-svelte/IconButton.svelte"
   import Tooltip from "@sentropic/design-system-svelte/Tooltip.svelte"
   import { foldsToExpand, profileTable } from "./drawing.js"
+  import PhoneCards from "./PhoneCards.svelte"
 
-  let { visual, locale, variants } = $props()
+  let { visual, drawing, frame, cards, locale } = $props()
   const fr = $derived(locale === "fr")
   const fullscreen = $derived(fr ? "Plein écran" : "Full screen")
   const icons = { out: "zoom-out", in: "zoom-in", fit: "scan" }
   const percentage = $derived(new Intl.NumberFormat(locale, { style: "percent" }))
+  const phoneScene = $derived(visual.kind === "diagram" ? visual.phoneScene : visual.data.phoneScene)
+  const titled = $derived(visual.kind === "diagram" || visual.caption === drawing.title)
 </script>
 
-{#each variants as { variant, drawing, frame } (variant)}
+{#snippet alternative(scene)}
+  <details class="dossier-drawing-text">
+    <summary>{fr ? "Lire le schéma en texte" : "Read the diagram as text"}</summary>
+    <p>{drawing.textAlternative ?? drawing.alt}</p>
+    {#if drawing.kind === "diagram"}
+      <div class="dossier-profile-table">{@html profileTable(scene)}</div>
+    {/if}
+  </details>
+{/snippet}
+
   <div class={drawing.kind === "diagram" ? "st-diagramSceneFigure" : "st-diagramView"}
     data-dossier-drawing={visual.id}
-    data-variant={variant}
+    data-variant="wide"
     data-containers={JSON.stringify(frame.containers)} data-collapsed={JSON.stringify(frame.collapsed)}
     data-view-all={drawing.kind === "diagram" ? "true" : undefined}>
     <div class="st-diagramView-controls dossier-drawing-controls" role="group" aria-label={'Zoom ' + percentage.format(1)}>
@@ -44,7 +56,7 @@
     {/if}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div class="st-diagramView-stage" role="region" tabindex="0"
-      aria-label={visual.kind === "diagram" || visual.caption === drawing.title
+      aria-label={titled
         ? (fr ? "Schéma interactif" : "Interactive diagram") : drawing.title}>
       {@html frame.svg}
     </div>
@@ -61,12 +73,9 @@
         <div data-neighbour-buttons></div>
       </div>
     {/if}
-    <details class="dossier-drawing-text">
-      <summary>{fr ? "Lire le schéma en texte" : "Read the diagram as text"}</summary>
-      <p>{drawing.textAlternative ?? drawing.alt}</p>
-      {#if drawing.kind === "diagram"}
-        <div class="dossier-profile-table">{@html profileTable(drawing.scene)}</div>
-      {/if}
-    </details>
+    {@render alternative(drawing.scene)}
   </div>
-{/each}
+<div data-dossier-drawing={visual.id} data-variant="phone">
+  <PhoneCards nodes={cards} label={titled ? (fr ? "Schéma en cartes" : "Diagram as cards") : drawing.title} />
+  {@render alternative(phoneScene ?? drawing.scene)}
+</div>
