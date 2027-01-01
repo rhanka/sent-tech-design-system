@@ -6,7 +6,6 @@
   import { getProfilePainter } from "@sentropic/diagram-canvas/profile-painters";
   import {
     drawElement,
-    foldedTypeMatches,
     sceneElement,
     sceneNotation,
     sceneMaxDisplayScale,
@@ -243,10 +242,10 @@
     /** Controlled fold state: collapsed occurrence ids. */
     collapsed?: readonly SceneOccurrenceRef[];
     /**
-     * Opt-in: folded zones of one anatomy paint the same type sizes, in unchanged boxes. They wrap
-     * against the static renderer's measurer, so both drawings agree whatever font the page has.
+     * Opt-in: one box and one set of type sizes for all cards and folded zones. Text wraps against
+     * the static renderer's measurer, so both drawings agree whatever font the page has.
      */
-    matchFoldedType?: boolean;
+    equalCards?: "drawing" | "visible";
     /** Initial collapsed occurrence ids when `collapsed` is not controlled. */
     defaultFolds?: readonly SceneOccurrenceRef[];
     title?: string;
@@ -319,7 +318,7 @@
     measure = defaultCardMeasure,
     measureLines,
     collapsed,
-    matchFoldedType = false,
+    equalCards,
     defaultFolds,
     title,
     label,
@@ -593,16 +592,17 @@
   const effectiveMetrics = $derived({ ...tokenMetrics, ...metrics });
   const staticMeasure = sceneCardMeasure(defaultCardMeasure);
   const staticLines: LineMeasurer = cardLineMeasurer(staticMeasure);
-  /** Folded zones of a matched scene, when the host injects no measurer of its own. */
-  const staticFolds = $derived(matchFoldedType && measureLines === undefined && measure === defaultCardMeasure);
+  /** Cards that share one box, when the host injects no measurer of its own. */
+  const staticCards = $derived(equalCards !== undefined && measureLines === undefined && measure === defaultCardMeasure);
   const lineMeasurer = $derived.by<LineMeasurer>(() => {
     const lines: LineMeasurer = measureLines ?? cardLineMeasurer(effectiveMeasure);
-    return staticFolds
-      ? Object.assign((request: Parameters<LineMeasurer>[0]) => (request.folded ? staticLines : lines)(request), { version: `${lines.version}:static-folds` })
+    return staticCards
+      ? Object.assign((request: Parameters<LineMeasurer>[0]) =>
+        (request.role === "edge-label" || request.role === "flow-badge" ? lines : staticLines)(request), { version: `${lines.version}:static-cards` })
       : lines;
   });
   function measureForCard(folded: boolean): CardLineMeasure {
-    if (folded && staticFolds) return staticMeasure;
+    if (staticCards) return staticMeasure;
     return measureLines === undefined ? effectiveMeasure : cardMeasureFromLines(measureLines, folded, effectiveMeasure);
   }
   const r7Mode = $derived(architecture || isR7ConnectorPresentation(effectivePresentation, view, semanticDocument));
@@ -628,6 +628,7 @@
     layoutWidth,
     portraitActive,
     foldableCards,
+    equalCards,
     portraitScale,
     lineMeasurer,
     lineMeasurer.version,
@@ -663,6 +664,7 @@
     metrics: effectiveMetrics,
     ...(portraitActive ? { compactPortrait: true } : {}),
     ...(foldableCards ? { foldableCards: true } : {}),
+    ...(equalCards === undefined ? {} : { equalCards }),
   });
   const layoutInput = $derived<SceneLayoutInput>({
     ...sceneInput,
@@ -1614,11 +1616,11 @@
     onFoldChange?.(next, { occurrence, collapsed: !wasCollapsed });
   }
 
-  const baseContext = $derived<ElementContext>({
+  const elementContext = $derived<ElementContext>({
     document: semanticDocument,
     live: true,
     measureFor: measureForCard,
-    measure: effectiveMeasure,
+    measure: staticCards ? staticMeasure : effectiveMeasure,
     strings,
     onToggle: toggleFold,
     foldableCards,
@@ -1628,8 +1630,6 @@
     r7Connectors: scene?.r7Connectors,
     resolveGlyph,
   });
-  const elementContext = $derived<ElementContext>(matchFoldedType && scene !== undefined
-    ? { ...baseContext, compactZones: foldedTypeMatches(scene.nodes, baseContext) } : baseContext);
 
   const erdTable = $derived(semanticDocument.profileRefs.includes("erd@1") ? getProfilePainter("erd").renderErdTable(semanticDocument) : "");
   const processTable = $derived(semanticDocument.profileRefs.includes("process@1") ? getProfilePainter("process").renderProcessTable(semanticDocument) : "");

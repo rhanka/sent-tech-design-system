@@ -7,6 +7,7 @@ import { DIAGRAM_SCENE_SPACING as spacing } from './spacing.generated.js';
  * one call (direction chosen, zoom, warnings), never persisted content.
  */
 
+import type { CardFit } from "../presentation/diagramCardModel.js";
 import {
   diagnostic,
   type Diagnostic,
@@ -298,6 +299,13 @@ export interface LayoutOptions {
    * to a header-only box when listed in `collapsed`, reflowing the layout.
    */
   readonly foldableCards?: boolean;
+  /**
+   * One box and one set of type sizes for the cards of a generic drawing,
+   * folded containers and leaf cards alike. `"drawing"` chooses them for every
+   * card a reader can reveal, so no fold changes them; `"visible"` only for the
+   * cards on screen. Text that fits no shared box refuses the layout.
+   */
+  readonly equalCards?: "drawing" | "visible";
   /** Effective host readability floor for automatic portrait packing. */
   readonly minReadableScale?: number;
   /** The view reference of the produced view. Defaults to `view:layout`. */
@@ -430,6 +438,8 @@ export type LayoutRefusalCode =
   | "layout-hint-invalid"
   | "measure-lines-missing"
   | "stretch-unstable"
+  /** The text of a card does not fit the box shared by the cards of the drawing. */
+  | "card-text-overflow"
   | "row-pack-invalid"
   /**
    * No ERD grid skeleton could be committed (DESIGN-r2 §6.7): exhausted
@@ -456,6 +466,8 @@ export type LayoutResult =
       readonly warnings: readonly LayoutWarning[];
       /** Implicit compact cards promoted to the scene's full footprint. */
       readonly fullSizeCards?: Readonly<Record<string, true>>;
+      /** Box and type sizes shared by the cards and folded containers of the drawing (`equalCards`). */
+      readonly cardFits?: Readonly<Record<string, CardFit>>;
       /**
        * Shared line-layout output (M3 §4.6.3/§5.6). Present on measured
        * views only; the compatibility path carries no `measurements` key.

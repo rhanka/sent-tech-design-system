@@ -81,7 +81,7 @@
     width,
     height,
     foldedWidth,
-    compactType,
+    cardFit,
     measure = defaultCardMeasure,
     drawing,
     onToggle,
@@ -117,7 +117,7 @@
     ...(width === undefined ? {} : { width }),
     ...(height === undefined ? {} : { height }),
     ...(foldedWidth === undefined ? {} : { foldedWidth }),
-    ...(compactType ? { compactType: true } : {}),
+    ...(cardFit === undefined ? {} : { cardFit }),
   });
 
   // Children geometry is host layout data (§6.1): the Svelte zone paints

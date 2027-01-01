@@ -32,7 +32,7 @@ import {
 import { PHONE_MAX_WIDTH } from '../layout/types.js';
 import { cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, sceneCardMeasure, type CardLineMeasure, type CardLayout, type ZoneLayout } from './diagramCardModel.js';
 import { renderCardSvg, toggleStyle } from './renderCardSvg.js';
-import { foldedTypeMatches, leaderKey, sceneElement, sceneLinks, sceneMarkers, sceneMaxDisplayScale, sceneNotation, type ElementContext, type LinkPlan, type PlanAttributes } from './notation.js';
+import { leaderKey, sceneElement, sceneLinks, sceneMarkers, sceneMaxDisplayScale, sceneNotation, type ElementContext, type LinkPlan, type PlanAttributes } from './notation.js';
 import { withArchimateMetrics } from '../layout/archimateGeometry.js';
 import { renderZoneSvg } from './renderZoneSvg.js';
 import { getDiagramGlyph } from './registry.js';
@@ -215,13 +215,12 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
     completeText:result.fit.narrowCards===true&&!architecture&&input.compactPortrait!==true,
     containerPadding:input.metrics?.containerPadding,r7Connectors:scene.r7Connectors,resolveGlyph:input.resolveGlyph??getDiagramGlyph,
   };
-  const elements=input.matchFoldedType===true?{...elementContext,compactZones:foldedTypeMatches(scene.nodes,elementContext)}:elementContext;
   const drawNode=(node:SceneNodeModel)=>{
     const authoredLegendAttr=scene.r7Connectors&&node.presentation?.form==='legend'
       ? ' data-authored-legend=""'+(scene.locale === undefined && input.legendTitle === undefined ? '' : legendLang)
       : '';
     const placed=(content:string)=>`<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${content}</g>`;
-    const element=sceneElement(node,()=>node.rect,elements);
+    const element=sceneElement(node,()=>node.rect,elementContext);
     if(element.role==='label'){
       if(node.kind==='legend-key'&&node.swatch!==undefined){
         const swY=(node.rect.height-16)/2;

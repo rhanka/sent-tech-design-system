@@ -545,8 +545,8 @@ export interface SceneLayoutInput extends ScenePresentationLabels {
   /** Opt-in: seat every regular edge label ON its route polyline with no leader; default off. */
   readonly onRouteLabels?: boolean;
   readonly previousOrientation?: SceneOrientations;
-  /** Opt-in: folded zones of one anatomy paint the same type sizes, in unchanged boxes; default off. */
-  readonly matchFoldedType?: boolean;
+  /** Opt-in: one box and one set of type sizes for all cards and folded containers; default off. */
+  readonly equalCards?: LayoutOptions["equalCards"];
 }
 
 /** The flow profiles share a connector painter and portrait glyph. */
@@ -611,6 +611,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
       processRowWrap: input.processRowWrap,
       compactPortrait: input.compactPortrait,
       foldableCards: input.foldableCards,
+      equalCards: input.equalCards,
       previousOrientation: input.previousOrientation,
       reportSurfaceSame: input.reportSurfaceSame,
       conventions: input.conventions,
@@ -1042,7 +1043,9 @@ export function resolveSceneAtZoom(
   const nodes: SceneNodeModel[] = rawNodes.map((node) => {
     const entry = resolved.presentation.entities[node.occurrence];
     const fullSizeCard = entry?.form === "card" && result.fullSizeCards?.[node.occurrence] === true;
-    const presentation = fullSizeCard ? { ...entry, anatomy: "v1" as const, align: "left" as const } : entry;
+    const cardFit = result.cardFits?.[node.occurrence];
+    const presentation = fullSizeCard ? { ...entry, anatomy: "v1" as const, align: "left" as const }
+      : entry && cardFit ? { ...entry, cardFit } : entry;
     const form = presentation?.form;
     const titled = presentation?.text.title !== undefined && presentation.text.title !== "";
     const entity = input.document.entities[node.entity];

@@ -408,6 +408,7 @@ export function buildLayoutKeyRecord(args: {
     ...(options.architectureLinks ? { architectureLinks: true } : {}),
     ...(options.compactPortrait === true ? { compactPortrait: true } : {}),
     ...(options.foldableCards === true ? { foldableCards: true } : {}),
+    ...(options.equalCards === undefined ? {} : { equalCards: options.equalCards }),
     ...(args.includeTargetWidth ? { targetWidth: options.targetWidth } : {}),
     ...(args.includeTargetWidth && options.minReadableScale !== undefined
       ? { minReadableScale: options.minReadableScale }

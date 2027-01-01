@@ -124,7 +124,7 @@ import { ARCHIMATE_CHEVRON_DEPTH, ARCHIMATE_CARD, ARCHIMATE_GAP, ARCHIMATE_JUNCT
 /** Relation types of archimate@2 that share one head through a fan. */
 const ARCHIMATE_FAN_TYPES: ReadonlySet<string> = new Set(["composition", "aggregation", "specialization"]);
 import { DIAGRAM_SCENE_SPACING } from "./spacing.generated.js";
-import { anatomyCardGeometry, anatomyZoneGeometry, CARD_GEOMETRY, cardMeasureFromLines, COMPLETE_CARD_GEOMETRY, ZONE_GEOMETRY, zoneDepthSurface, zoneDescriptionOf, type DiagramAnatomy } from "../presentation/diagramCardModel.js";
+import { anatomyCardGeometry, anatomyZoneGeometry, CARD_GEOMETRY, cardFitAnatomy, cardMeasureFromLines, COMPLETE_CARD_GEOMETRY, ZONE_GEOMETRY, zoneDepthSurface, zoneDescriptionOf, type CardFit, type DiagramAnatomy } from "../presentation/diagramCardModel.js";
 import {
   authoredLinkLabel,
   edgeLabelOf,
@@ -911,18 +911,23 @@ function layoutMeasuredPass(
   const twoUpPortrait = (typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) &&
     narrowCards && options.compactPortrait === true && options.phoneKeepsWideCards === true;
   const completeText = narrowCards && options.compactPortrait !== true && !options.architectureLinks;
-  const cardWidthOf = (occurrence: OccurrenceRef): number =>
-    anatomyCardGeometry(occurrenceAnatomy(occurrence)).width;
+  let cardFits: Readonly<Record<string, CardFit>> | undefined;
+  const cardWidthOf = (occurrence: OccurrenceRef): number => {
+    const fit = cardFits?.[occurrence];
+    return anatomyCardGeometry(fit ? cardFitAnatomy(fit) : occurrenceAnatomy(occurrence)).width;
+  };
   const narrowScale = resolveMinReadableScale(options.minReadableScale, 1);
   const sceneBoxCache = planCtx?.shared?.sceneBoxCache ?? new Map<string, ReturnType<typeof measureSceneBox>>();
   const sceneBoxAt = (id: OccurrenceRef, width: number | undefined, collapsed: boolean, rowHeight?: number) => {
     const foldableCard = options.foldableCards === true;
-    const key = `${id}|${width}|${collapsed}|${foldableCard}` + (rowHeight === undefined ? "" : `|${rowHeight}`);
+    const fit = cardFits?.[id];
+    const fitKey = fit === undefined ? "" : `|${fit}`;
+    const key = `${id}|${width}|${collapsed}|${foldableCard}${fitKey}` + (rowHeight === undefined ? "" : `|${rowHeight}`);
     let box = sceneBoxCache.get(key);
     if (box === undefined) {
       const rawEntry = presentation.entities[id];
       const archimateEntity = document.entities[projected.entityOccurrences[id]?.entity!];
-      const entry = rawEntry === undefined ? undefined : { ...rawEntry, anatomy: occurrenceAnatomy(id) };
+      const entry = rawEntry === undefined ? undefined : { ...rawEntry, anatomy: occurrenceAnatomy(id), ...(fit && { cardFit: fit }) };
       const kind = kinds.get(keyOf(id)!);
       const expanded = kind === "container-expanded" || kind === "legend-expanded";
       const fullHeight = fullSizeCards?.[id] ? uniformFullHeight : undefined;
@@ -946,7 +951,7 @@ function layoutMeasuredPass(
       sceneBoxCache.set(key, box);
       if (width === undefined && collapsed) {
         // Placement can reuse the measurement at the width chosen by the card.
-        sceneBoxCache.set(`${id}|${box.width}|true|${foldableCard}`, box);
+        sceneBoxCache.set(`${id}|${box.width}|true|${foldableCard}${fitKey}`, box);
       }
     }
     return box;
@@ -1045,7 +1050,7 @@ function layoutMeasuredPass(
   // the retained source.
   const occurrenceOf = (entity: EntityRef): OccurrenceRef => occurrenceRef(`e.${localIdOf(entity)}`);
   // Authored 16:9 grids rely on their individual card measurements for text and aspect.
-  if (!retained && hints.composition?.aspect !== "16:9" && sourceView?.presentation.anatomy === "v2") {
+  if (!retained && options.equalCards === undefined && hints.composition?.aspect !== "16:9" && sourceView?.presentation.anatomy === "v2") {
     const groups = new Set(Object.values(sourceView.groups).map(group => group.occurrence));
     const leaves = Object.values(sourceView.entityOccurrences).filter(({ id, entity }) => {
       const entry = presentation.entities[id];
@@ -1257,6 +1262,31 @@ function layoutMeasuredPass(
   };
   const kinds = new Map<EntityRef, OccurrenceKind>();
   for (const id of graph.nodes.keys()) kinds.set(id, classify(id));
+
+  if (options.equalCards !== undefined && !retained) {
+    const members = [...graph.nodes.keys()].flatMap((entity) => {
+      const id = representativeOf(entity);
+      const entry = presentation.entities[id];
+      const source = document.entities[projected.entityOccurrences[id]?.entity!];
+      const leaf = kinds.get(entity) === "leaf";
+      if (!entry?.text.title || entry.fixedComponent || entry.bandLayer || (source && usesArchimateNotation(source)) ||
+          (leaf ? entry.form !== "card" : entry.form !== "container" && entry.form !== "legend") ||
+          (options.equalCards === "visible" && !(visible(entity) && (leaf || isCollapsed(entity))))) return [];
+      return [{ id, entry, leaf, profile: source?.profile }];
+    });
+    const misfits = (fit: CardFit) => members.filter(({ id, entry, leaf, profile }) =>
+      measureSceneBox({ ...entry, anatomy: occurrenceAnatomy(id), cardFit: fit }, id, undefined, !leaf, measure, metrics.containerPadding,
+        false, undefined, false, profile).diagnostics.some(({ code, severity }) => code.endsWith("-overflow") && severity !== "info"));
+    const fits: readonly CardFit[] = members.some(({ id }) => occurrenceAnatomy(id) !== "v2") ? ["v1", "v1-compact", "v1-dense"] : ["v2", "v1", "v1-compact", "v1-dense"];
+    const fit = fits.find((candidate) => misfits(candidate).length === 0);
+    if (fit === undefined) {
+      return refusedLayout(misfits(fits.at(-1)!).map(({ id, entry }) => ({
+        code: "card-text-overflow", path: `presentation.entities.${id}`, refs: [id],
+        message: `Shorten the text of the card "${entry.text.title}". All cards of a drawing share one ${FIXED_CARD_WIDTH} × ${FIXED_CARD_HEIGHT} box, and its text does not fit.`,
+      })));
+    }
+    cardFits = Object.fromEntries(members.map(({ id }) => [id, fit]));
+  }
 
   const containerEntities = new Set<EntityRef>();
   for (const node of graph.nodes.values()) {
@@ -2108,7 +2138,8 @@ function layoutMeasuredPass(
       southUExtraMap?: ReadonlyMap<EntityRef, number>,
     ): string => {
       const uKey = southUExtraKey(entity, southUExtraMap);
-      const base = `${nominalPlan!.planDigest}|${entity}|${descendantFoldKey(entity)}|${inheritedKey ?? ""}`;
+      const fitKey = cardFits === undefined ? "" : `|${Object.values(cardFits)[0] ?? ""}`;
+      const base = `${nominalPlan!.planDigest}|${entity}|${descendantFoldKey(entity)}|${inheritedKey ?? ""}${fitKey}`;
       return uKey === "" ? base : `${base}|u=${uKey}`;
     };
     const restoreMemoEntry = (entry: SubtreeMemoEntry): void => {
@@ -2420,6 +2451,7 @@ function layoutMeasuredPass(
           }
           return Math.max(gapAfterOf(last) ?? acrossBase, activeWiden?.get(`${run.key}|across|${String(shelf)}`) ?? 0);
         },
+        options.equalCards !== undefined,
       );
       packedRuns.set(run.key, { run, rows, shelves, boxes, positions: seated.positions, width: seated.width, alongBase, acrossBase });
       return { width: seated.width, height: seated.height };
@@ -2458,6 +2490,7 @@ function layoutMeasuredPass(
           rowGaps,
           zoneGutter,
           widen: hostWiden,
+          alignCards: options.equalCards !== undefined,
           headerOffsetOf,
           ...(isRootGrid && sigmaColsMap !== undefined ? { sigmaCols: sigmaColsMap } : {}),
           ...(isRootGrid && sigmaBandsMap !== undefined ? { sigmaBands: sigmaBandsMap } : {}),
@@ -2578,6 +2611,7 @@ function layoutMeasuredPass(
         rowGaps,
         zoneGutter,
         widen: hostWiden,
+        alignCards: options.equalCards !== undefined,
         headerOffsetOf,
         ...(isRootGrid && sigmaColsMap !== undefined ? { sigmaCols: sigmaColsMap } : {}),
         ...(isRootGrid && sigmaBandsMap !== undefined ? { sigmaBands: sigmaBandsMap } : {}),
@@ -2660,7 +2694,7 @@ function layoutMeasuredPass(
         const anatomyWidth = cardWidthOf(occurrence);
         // A leaf wider than the phone frame is never capped below its anatomy.
         const narrowCap = folded ? narrowZoneMax : (options.phoneKeepsWideCards === true && anatomyWidth > narrowZoneMax ? anatomyWidth : narrowLeafMax);
-        const cap = options.compactPortrait === true || fullSizeCards?.[occurrence] ? Infinity : (narrowRestackActive && !arch ? narrowCap : Infinity);
+        const cap = options.compactPortrait === true || fullSizeCards?.[occurrence] || cardFits?.[occurrence] ? Infinity : (narrowRestackActive && !arch ? narrowCap : Infinity);
         const foldedWidth = cap <= anatomyWidth ? cap : undefined;
         let measured = entry === undefined ? { width: FIXED_CARD_WIDTH, height: FIXED_CARD_HEIGHT }
           : sceneBoxAt(occurrence, folded ? foldedWidth : anatomyWidth, folded || leafCollapsed);
@@ -6063,6 +6097,7 @@ function layoutMeasuredPass(
     const result: LayoutResult = {
       status: "laid-out",
       ...(fullSizeCards === undefined ? {} : { fullSizeCards }),
+      ...(cardFits === undefined ? {} : { cardFits }),
       ...(hasFlows ? { badgeBoxes: marks.badges, arrowBoxes: marks.arrows, flowBundles: flowPlan.bundles, flowTargets: marks.targets, flowRepairPasses: 0 as const } : {}),
       view,
       fit: {

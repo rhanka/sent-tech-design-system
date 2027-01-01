@@ -69,8 +69,9 @@ export function seatPortraitShelves(
   orientation: PackOrientation,
   alongGap: (shelf: number, slot: number) => number,
   acrossGap: (shelf: number) => number,
+  alignSlots = false,
 ): SeatedShelves {
-  const seated = seatShelves(boxes, shelves, orientation, alongGap, acrossGap);
+  const seated = seatShelves(boxes, shelves, orientation, alongGap, acrossGap, alignSlots);
   const positions = seated.positions.slice();
   const rows = orientation === "rows";
   const crossSize = (index: number) => rows ? boxes[index]!.height : boxes[index]!.width;

@@ -5,7 +5,7 @@ import {
   anatomyCardGeometry,
   anatomyZoneGeometry,
   layoutCard, layoutZone, projectCardProps, projectZoneProps, lineBoxHeight, cardMeasureFromLines, zoneDescriptionOf, WRAP_TOLERANCE,
-  CARD_GEOMETRY, type AlignPinned, type AnatomyPinned, type CardLineMeasure, type DepthPinned,
+  CARD_GEOMETRY, type AlignPinned, type AnatomyPinned, type CardFitPinned, type CardLineMeasure, type DepthPinned,
 } from "../presentation/diagramCardModel.js";
 import { DEFAULT_ALLOCATED_LINES, type HeaderMeasurement, type LineMeasurer, type LineLayout } from "./measure.js";
 
@@ -13,7 +13,7 @@ import { DEFAULT_ALLOCATED_LINES, type HeaderMeasurement, type LineMeasurer, typ
 const WHOLE = Number.MAX_SAFE_INTEGER;
 
 export function measureSceneBox(
-  presentation: (EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned) | undefined, occurrence: OccurrenceRef,
+  presentation: (EntityPresentation & AnatomyPinned & AlignPinned & CardFitPinned & DepthPinned) | undefined, occurrence: OccurrenceRef,
   width: number | undefined, collapsed: boolean, measure: LineMeasurer, containerPadding?: number, completeText = false, fixedHeight?: number,
   foldableCard = false, profile?: string, rowHeight?: number,
 ) {

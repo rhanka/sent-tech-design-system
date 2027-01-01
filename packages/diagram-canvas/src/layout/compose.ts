@@ -17,6 +17,7 @@ import type {
 
 import type { Rect } from "../transform.js";
 import type { ResolvedRowGaps } from "./hints.js";
+import { slotStarts } from "./pack.js";
 
 /**
  * Narrow restack for phone widths (F1): when `targetWidth <= PHONE_MAX_WIDTH`
@@ -222,6 +223,8 @@ export interface GridLayoutInput {
   readonly rowGaps: ResolvedRowGaps;
   readonly zoneGutter: number;
   readonly widen?: ReadonlyMap<string, number> | undefined;
+  /** Put cards at the top of their row and keep one set of column starts across bands (`equalCards`). */
+  readonly alignCards?: boolean | undefined;
   /** Optional plan slack per root track id (H2.6). */
   readonly sigmaCols?: ReadonlyMap<string, number> | undefined;
   readonly sigmaBands?: ReadonlyMap<string, number> | undefined;
@@ -324,6 +327,10 @@ export function distributeWholeExcess(sizes: number[], start: number, end: numbe
     sizes[idx] = (sizes[idx] ?? 0) + share + (idx === end ? remainder : 0);
   }
 }
+
+/** Cards of an aligned grid sit at the top of their row unless the author chose otherwise. */
+const cardAlign = (authored: LayoutCellAlign | undefined, expandedContainer: boolean, alignCards: boolean | undefined) =>
+  effectiveAlign(authored ?? (alignCards && !expandedContainer ? "start" : undefined), expandedContainer);
 
 function effectiveAlign(
   authored: LayoutCellAlign | undefined,
@@ -519,6 +526,7 @@ export function layoutGridScope(input: GridLayoutInput): GridLayoutResult {
     headerOffsetOf,
     inheritedContributions,
     onStageColumnsResolved,
+    alignCards,
   } = input;
 
   const visibleSet = new Set<EntityRef>(visibleChildren);
@@ -614,6 +622,7 @@ export function layoutGridScope(input: GridLayoutInput): GridLayoutResult {
       headerOffsetOf,
       inheritedContributions,
       onStageColumnsResolved,
+      alignCards,
     });
   }
 
@@ -636,6 +645,7 @@ export function layoutGridScope(input: GridLayoutInput): GridLayoutResult {
     sigmaBands,
     freeCellItem,
     headerOffsetOf,
+    alignCards,
   });
 }
 
@@ -822,6 +832,7 @@ function lastActiveBandAtOrBefore(
 }
 
 function layoutStagedGrid(args: {
+  readonly alignCards: boolean | undefined;
   readonly exteriorGutter: GridLayoutInput["exteriorGutter"];
   readonly scope: string;
   readonly runKey: string;
@@ -1204,7 +1215,7 @@ function layoutStagedGrid(args: {
     const slotH = bandStarts[c.bandEnd]! + bandHeights[c.bandEnd]! - slotY;
     const spansColumns = c.colEnd > c.colStart;
     const justify = effectiveAlign(c.cell?.justify, c.isExpanded, spansColumns);
-    const align = effectiveAlign(c.cell?.align, c.isExpanded);
+    const align = cardAlign(c.cell?.align, c.isExpanded, args.alignCards);
     const alignedX = alignWithin(slotX, slotW, c.width, justify, c.isExpanded);
     const alignedY = alignWithin(slotY, slotH, c.height, align, c.isExpanded);
     placements.push({
@@ -1505,6 +1516,7 @@ function layoutStagedGrid(args: {
 }
 
 function layoutUnstagedGrid(args: {
+  readonly alignCards: boolean | undefined;
   readonly scope: string;
   readonly runKey: string;
   readonly grid: LayoutGrid;
@@ -1587,7 +1599,7 @@ function layoutUnstagedGrid(args: {
         height: sz.height,
         isContainer: isContainer(entity),
         isExpanded: exp,
-        align: effectiveAlign(cell?.align, exp),
+        align: cardAlign(cell?.align, exp, args.alignCards),
       };
     });
     let cursorX = 0;
@@ -1618,6 +1630,23 @@ function layoutUnstagedGrid(args: {
       hasContainer: measured.some((item) => item.isContainer),
     });
   });
+
+  if (args.alignCards) {
+    const starts = slotStarts(activeBands.map((band) => band.items.map((item) => item.width)),
+      (band, slot) => activeBands[band]!.intraGaps[slot]!.gap);
+    activeBands.forEach((band, index) => {
+      const last = band.items.length - 1;
+      activeBands[index] = {
+        ...band,
+        items: band.items.map((item, slot) => ({ ...item, relX: starts[slot]! })),
+        intraGaps: band.intraGaps.map((gap, slot) => {
+          const startX = starts[slot]! + band.items[slot]!.width;
+          return { ...gap, startX, gap: starts[slot + 1]! - startX };
+        }),
+        width: starts[last]! + band.items[last]!.width,
+      };
+    });
+  }
 
   const startPeripherals = startPeripheralsRaw
     .map((col) => buildPeripheral(col, declBandToActive, activeBands.length))
@@ -1725,7 +1754,8 @@ function layoutUnstagedGrid(args: {
       .filter((idx) => idx >= 0);
     const itemWidths = band.items.map((item) => item.width);
     const itemStretchedX = band.items.map(() => false);
-    if (mainSigmaX > 0 && bandSlackX > 0 && expandedIdx.length > 0) {
+    // Aligned bands keep their column starts, so their zones do not absorb the reserve.
+    if (!args.alignCards && mainSigmaX > 0 && bandSlackX > 0 && expandedIdx.length > 0) {
       const share = Math.floor(bandSlackX / expandedIdx.length);
       const rem = bandSlackX - share * expandedIdx.length;
       expandedIdx.forEach((idx, k) => {
