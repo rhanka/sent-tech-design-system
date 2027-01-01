@@ -42,7 +42,7 @@ function fullDatasetWith(search?: StudioDataset["search"]): StudioDataset {
     id: "demo", label: "Demo", revision: "full", graph: fullGraph, taxonomy,
     layoutDispatch: "sync",
     ...(search ? { search } : {}),
-  } as StudioDataset;
+  };
 }
 
 describe("B1 in-place dataset replacement", () => {
@@ -86,7 +86,7 @@ describe("B1 in-place dataset replacement", () => {
     const c = createStudio({ dataset: windowWithSearch });
     c.dispatch({ type: "question", value: "alpha" });
     c.dispatch({ type: "search" });
-    const staleSignal = staleSearch.mock.calls[0]![1] as AbortSignal;
+    const staleSignal = (staleSearch.mock.calls as any)[0][1] as AbortSignal;
     const freshSearch = vi.fn(async () => ({ results: [{ id: "b", label: "fresh" }] }));
     c.update({ dataset: fullDatasetWith(freshSearch) });
     expect(staleSignal.aborted).toBe(true);
@@ -110,7 +110,7 @@ describe("B1 in-place dataset replacement", () => {
     c.dispatch({ type: "view", value: "reconciliation" });
     void c.model.decision.submit?.("accept");
     expect(c.model.decision.pending).toBe(true);
-    const decideSignal = decide.mock.calls[0]![1] as AbortSignal;
+    const decideSignal = (decide.mock.calls as any)[0][1] as AbortSignal;
     c.update({ dataset: { ...fullDatasetWith(), queue } as StudioDataset,
       review: { authorized: true, decide: decide as never } });
     expect(decideSignal.aborted).toBe(true);

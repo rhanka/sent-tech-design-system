@@ -78,6 +78,8 @@ export interface StudioDataset {
   scene?: Graph
   /** Full corpus size, when known for a bounded scene. The window limit is not a total. */
   corpusNodeCount?: number
+  /** Layout dispatch mode honored by the canvas layout client (`"sync"` = no worker). */
+  layoutDispatch?: 'auto' | 'sync'
   taxonomy?: Record<string, unknown>
   forests?: Record<string, unknown>
   profile?: {
