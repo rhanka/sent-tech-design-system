@@ -12,10 +12,18 @@ const widthOf = (text, role, size) =>
 const textSlot = /<text ((?:class="st-diagram(?:Card|Zone)-|data-archimate-role=")(kicker|title|body|detail|footer|subtitle)"[^>]*)>([^<]*)<\/text>/g
 
 /** Wrap within the existing slot width and card height, allowing room for both headings. */
-function headingLayout({ width, height }, headings, unit, top, toggleX) {
+function headingLayout(rect, headings, unit, top, toggleX) {
+  const normal = fitHeadings(rect, headings, unit, Math.max(3 * unit, top), toggleX, 1.15, 3)
+  if (!normal.hidden) return normal.painted
+  const compact = fitHeadings(rect, headings, unit, 2 * unit, toggleX, 1.05, 1)
+  return compact.hidden < normal.hidden ? compact.painted : normal.painted
+}
+
+function fitHeadings({ width, height }, headings, unit, top, toggleX, leading, bottomInset) {
   const inset = 3 * unit
   const painted = new Map()
-  let y = Math.max(inset, top)
+  let y = top
+  let hidden = 0
   for (const { role, text, x, anchor } of headings) {
     const size = (role === "kicker" ? 9.02 : 10) * unit
     let left = inset, right = width - inset
@@ -28,17 +36,18 @@ function headingLayout({ width, height }, headings, unit, top, toggleX) {
     const origin = Math.max(left, Math.min(right, x))
     const available = anchor === "middle" ? 2 * Math.min(origin - left, right - origin)
       : anchor === "end" ? origin - left : right - origin
-    const lineHeight = 1.15 * size
-    const reserve = role === "kicker" && headings.some(heading => heading.role === "title") ? 11.5 * unit : 0
-    const maxLines = Math.max(1, Math.floor((height - inset - y - reserve) / lineHeight))
-    const lines = fitText(line => widthOf(line, role, size), text, available, maxLines).lines
-    painted.set(role, lines.map(text => {
+    const lineHeight = leading * size
+    const reserve = role === "kicker" && headings.some(heading => heading.role === "title") ? leading * 10 * unit : 0
+    const maxLines = Math.max(1, Math.floor((height - bottomInset * unit - y - reserve) / lineHeight))
+    const fitted = fitText(line => widthOf(line, role, size), text, available, maxLines)
+    hidden += fitted.hiddenLength
+    painted.set(role, fitted.lines.map(text => {
       const baseline = y + 0.84 * size
       y += lineHeight
       return { text, baseline, size, x: origin }
     }))
   }
-  return painted
+  return { painted, hidden }
 }
 
 const translatedX = transform => {
@@ -170,12 +179,13 @@ function placeLabels(scene, bounds, unit, key) {
         tag: "text", content: line, attrs: { "text-anchor": "middle", x: width / 2, y: (10.1 + 11 * i) * unit,
           textLength: widthOf(line, "body", size), lengthAdjust: "spacingAndGlyphs" },
       }))
-      const frame = { tag: "rect", attrs: { "data-label-frame": "", width, height, rx: 3,
-        fill: "var(--st-component-diagramScene-labelSurface, #fff)",
-        stroke: "var(--st-component-diagramScene-labelBorder, #94a3b8)", "stroke-width": 1 } }
+      const frame = { tag: "rect", attrs: { width, height, ...(label.pill && { rx: shape.lines.length > 1 ? 10 : height / 2 }),
+        fill: label.pill?.surface ?? "var(--st-component-diagramScene-labelSurface, #ffffff)",
+        stroke: label.pill?.stroke ?? "var(--st-component-diagramScene-labelBorder, #cbd5e1)",
+        "stroke-width": label.pill?.width, "vector-effect": label.pill?.nonScaling ? "non-scaling-stroke" : undefined } }
       const group = { tag: "g", attrs: { [key]: label.occurrence, "data-phone-label": "",
         transform: `translate(${x} ${y})`, "aria-label": label.title ?? label.lines.join(" "),
-        "font-size": size, fill: "var(--st-component-diagramScene-labelText, #172033)" },
+        "font-size": size, fill: label.pill?.text ?? "var(--st-component-diagramScene-labelText, #172033)" },
         children: [frame, ...lines] }
       markup.set(label.occurrence, leader ? { tag: "g", attrs: {}, children: [leader, group] } : group)
       break
@@ -188,6 +198,7 @@ export function phoneDrawingText(scene, bounds) {
   const unit = bounds.width / fittedWidth
   const labels = placeLabels(scene, bounds, unit, "data-scene-label")
   return {
+    smallLabels: scene.labels.filter(label => !label.bundle && !label.erdPill && !labels.has(label.occurrence)).length,
     node: (node, markup) => cardText(node, markup, unit),
     label: id => labels.has(id) ? serializeView({ root: labels.get(id) }) : undefined,
   }

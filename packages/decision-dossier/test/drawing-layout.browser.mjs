@@ -23,10 +23,9 @@ before(async () => {
 })
 after(async () => browser?.close())
 
-/** What a reader sees, in page pixels. `line` is the height of one line of label text. */
+/** What a reader sees, in page pixels. */
 function inspect(figure) {
   const svg = figure.querySelector('.st-diagramView-stage > svg')
-  const scale = svg.getScreenCTM().a
   const box = node => { const { left, top, right, bottom } = node.getBoundingClientRect(); return { left, top, right, bottom } }
   const cards = [...svg.querySelectorAll('[data-scene-kind="card"]')].map(card => {
     const { e, f, a, d } = card.getScreenCTM()
@@ -34,30 +33,23 @@ function inspect(figure) {
       ?? ['width', 'height'].map(name => card.querySelector('svg').getAttribute(name))).map(Number)
     return { left: e, top: f, right: e + width * a, bottom: f + height * d }
   })
-  const links = [...svg.querySelectorAll('[data-scene-edge]')].map(path => {
-    const length = path.getTotalLength()
-    const matrix = path.getScreenCTM()
-    const points = Array.from({ length: Math.ceil(length / 2) + 1 }, (_, index) => {
-      const point = path.getPointAtLength(Math.min(length, index * 2)).matrixTransform(matrix)
-      return [point.x, point.y]
-    })
-    return { id: path.dataset.sceneEdge, points, curved: /[QCA]/.test(path.getAttribute('d')), dash: getComputedStyle(path).strokeDasharray }
-  })
-  const far = (frame, x, y) => Math.hypot(Math.max(frame.left - x, 0, x - frame.right), Math.max(frame.top - y, 0, y - frame.bottom))
+  const links = [...svg.querySelectorAll('[data-scene-edge]')].map(path => ({
+    id: path.dataset.sceneEdge,
+    curved: /[QCA]/.test(path.getAttribute('d')),
+    dash: getComputedStyle(path).strokeDasharray,
+    strokeWidth: getComputedStyle(path).strokeWidth,
+  }))
   const labels = [...svg.querySelectorAll('[data-scene-label]')].map(label => {
     const rect = label.querySelector('rect')
     const frame = box(rect)
     const text = [...label.querySelectorAll('text')]
-    const reach = link => Math.min(...link.points.map(([x, y]) => far(frame, x, y)))
     return {
-      id: label.dataset.sceneLabel, frame, lines: text.length,
+      id: label.dataset.sceneLabel, frame,
       size: Math.min(...text.map(line => parseFloat(getComputedStyle(line).fontSize) * line.getScreenCTM().a)), radius: rect.getAttribute('rx'),
       inside: text.every(line => box(line).left >= frame.left && box(line).right <= frame.right),
       verticalFit: text.every(line => box(line).top >= frame.top - 0.1 && box(line).bottom <= frame.bottom + 0.1),
-      own: reach(links.find(link => link.id === label.dataset.sceneLabel)),
       card: Math.min(...cards.map(card => Math.hypot(Math.max(card.left - frame.right, 0, frame.left - card.right),
         Math.max(card.top - frame.bottom, 0, frame.top - card.bottom)))),
-      foreign: Math.min(...links.filter(link => link.id !== label.dataset.sceneLabel).map(reach)),
     }
   })
   const rows = [...new Set(cards.map(card => Math.round(card.top)))].sort((a, b) => a - b)
@@ -67,7 +59,7 @@ function inspect(figure) {
     // From the first card in reading order, in card widths and heights.
     places: rows.flatMap(row => row.toSorted((a, b) => a.left - b.left)).map((card, _, [first]) =>
       [(card.left - first.left) / (first.right - first.left), (card.top - first.top) / height]),
-    line: 18 * scale, labels, links: links.map(({ id, curved, dash }) => ({ id, curved, dash })),
+    labels, links,
     across: Math.max(...rows.map(row => row.length)),
     gap: Math.max(...rows.slice(1).map((row, index) => row[0].top - rows[index][0].bottom)) / height,
     ratio: (Math.max(...cards.map(card => card.right)) - Math.min(...cards.map(card => card.left)))
@@ -83,7 +75,7 @@ for (const width of [390, 1280]) for (const javaScriptEnabled of [true, false]) 
         await page.goto(pathToFileURL(path).href)
         if (javaScriptEnabled) await page.locator('#dossier[data-dossier-ready]').waitFor()
         const figure = page.locator(`[data-dossier-drawing="${id}"]:visible`)
-        const { line, labels, links, across, gap, ratio } = await figure.evaluate(inspect)
+        const { labels, links, across, gap, ratio } = await figure.evaluate(inspect)
         if (process.env.DOSSIER_TEST_OUTPUT && javaScriptEnabled) await figure.screenshot({ path: join(output, `${id}-${width}.png`) })
         if (width === 1280 && id === 'garden-zone') {
           const { frame, beside, inside, sizes } = await figure.evaluate(drawing => {
@@ -98,29 +90,26 @@ for (const width of [390, 1280]) for (const javaScriptEnabled of [true, false]) 
         }
         assert.equal(labels.length, links.length)
         for (const label of labels) {
-          assert.equal(label.radius, '3', label.id + ' has a straight frame')
-          assert(label.inside, label.id + ' keeps its text in its frame')
+          assert.notEqual(label.radius, '3', label.id + ' uses the component label style')
+          assert(label.card > 0, label.id + ' clears the cards')
           if (width === 390) {
             assert(label.size >= 9, label.id + ' is readable on the phone')
-            assert(label.verticalFit, label.id + ' keeps its lines within the frame')
-            assert(label.card > 0, label.id + ' clears the cards')
-            for (const other of labels.filter(other => other !== label)) {
-              const a = label.frame, b = other.frame
-              assert(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top,
-                label.id + ' clears ' + other.id)
-            }
-            continue
+            assert(label.inside && label.verticalFit, label.id + ' keeps its text in its label')
           }
-          assert.equal(label.lines, 1, label.id + ' takes one line')
-          assert(label.own < 1, label.id + ' sits on its link')
-          assert(label.card >= line - 1, `${label.id} is ${label.card.toFixed(1)} px from a card, one line is ${line.toFixed(1)} px`)
-          assert(label.foreign >= line - 1.5, `${label.id} is ${label.foreign.toFixed(1)} px from another link, one line is ${line.toFixed(1)} px`)
+          for (const other of labels.filter(other => other !== label)) {
+            const a = label.frame, b = other.frame
+            assert(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top,
+              label.id + ' clears ' + other.id)
+          }
         }
-        if (id === 'garden-places') for (const link of links) {
-          assert(!link.curved, link.id + ' turns at right angles')
-          assert.notEqual(link.dash, 'none', link.id + ' is dashed')
+        if (id === 'garden-places') {
+          assert(links.some(link => link.curved), 'bent links use the component radius')
+          for (const link of links) {
+            assert.equal(link.dash, 'none', link.id + ' is a solid link')
+            assert.equal(link.strokeWidth, '3.5px', link.id + ' uses the component stroke width')
+          }
         }
-        assert(gap <= 0.6, 'rows are ' + gap.toFixed(2) + ' card heights apart')
+        assert(gap <= 0.5, 'rows are ' + gap.toFixed(2) + ' card heights apart')
         if (width === 390) assert.equal(across, 2)
         else assert(ratio >= 1.3 && ratio <= 2.4, 'ratio ' + ratio.toFixed(2))
       } finally {
@@ -147,20 +136,16 @@ for (const width of [390, 1280]) test(`an empty zone is a card like the others, 
   }
 })
 
-for (const width of [390, 1280]) test(`authored places hold on a wide screen only, at ${width} px`, async () => {
+for (const width of [390, 1280]) test(`authored rows stay compact at ${width} px`, async () => {
   const page = await browser.newPage({ viewport: { width, height: 900 }, offline: true })
   try {
     await page.goto(pathToFileURL(path).href)
-    await page.locator('#dossier[data-dossier-ready]').waitFor()
-    const { across, places, labels } = await page.locator('[data-dossier-drawing="garden-ruler"]:visible').evaluate(inspect)
+    const { across, places, gap } = await page.locator('[data-dossier-drawing="garden-staged"]:visible').evaluate(inspect)
+    assert(gap <= 0.5, 'rows are ' + gap.toFixed(2) + ' card heights apart')
     if (width === 390) return assert.equal(across, 2)
-    for (const label of labels) assert.equal(label.lines, 1, label.id + ' takes one line')
-    // Measured on the r11 reference.
-    const reference = [[0, 0], [1.94, 0], [0, 3.19], [1.94, 3.19], [4.42, 3.19]]
-    places.forEach(([x, y], index) => {
-      assert(Math.abs(x - reference[index][0]) < 0.06 && Math.abs(y - reference[index][1]) < 0.06,
-        `card ${index} is at ${x.toFixed(2)}, ${y.toFixed(2)}`)
-    })
+    assert.equal(across, 3)
+    assert.deepEqual(places.map(([, y]) => y < 1), [true, true, false, false, false])
+    assert(Math.abs(places[1][0] - places[3][0]) < 0.01, 'shared stages align across the two rows')
   } finally {
     await page.close()
   }

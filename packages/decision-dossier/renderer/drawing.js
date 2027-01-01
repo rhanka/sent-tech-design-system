@@ -11,7 +11,7 @@ import { portraitArchitecture } from "../../diagram-canvas/src/views/layouts/dos
 import { phoneDrawingText, phoneViewText } from "./phone-text.js"
 import { drawingDiagnostics, drawingShape, frameKinds } from "./drawing-geometry.js"
 import { foldsToExpand } from "./fold-states.js"
-import { frameCost, onRuler, spacingMetrics, spacings, wideHints } from "./drawing-spacing.js"
+import { frameCost, spacingMetrics, spacings, wideHints } from "./drawing-spacing.js"
 
 export function drawingVariant(visual, variant) {
   const { phoneScene, ...wide } = visual.kind === "diagram" ? visual : visual.data
@@ -56,10 +56,9 @@ export function drawingFrame(drawing, prefix, locale, { collapsed, selected, spa
   }
   const archimate = drawing.scene.profileRefs.includes("archimate@2")
   if (!archimate && !drawing.scene.profileRefs.includes("generic@2")) return nativeFrame(drawing, prefix, locale, collapsed, reuse)
-  const ruler = !drawing.portrait && onRuler(dossierSceneInput(drawing).hints)
   let best
   let refusal
-  for (const candidate of spacings({ archimate, ruler, cardHeight: archimate ? ARCHIMATE_CARD.height : FIXED_CARD_HEIGHT })) {
+  for (const candidate of spacings({ archimate, cardHeight: archimate ? ARCHIMATE_CARD.height : FIXED_CARD_HEIGHT })) {
     try {
       const frame = nativeFrame(drawing, prefix, locale, collapsed, reuse, candidate)
       const cost = frameCost(frame, !drawing.portrait)
@@ -74,12 +73,6 @@ export function drawingFrame(drawing, prefix, locale, { collapsed, selected, spa
   return best.frame
 }
 
-// The dashes of page.css need right-angle bends.
-const THIN_LINKS = { edgeCornerRadius: 0 }
-
-/** Generic drawings use thin dashed links. ArchiMate and the flow profiles give a meaning to their lines. */
-export const thinLinks = drawing => drawing.kind === "diagram" && drawing.scene.profileRefs.includes("generic@2")
-
 /** A grouping with nothing inside is drawn closed: one card like the others, with its text, and nothing to unfold. */
 function emptyGroupings({ entities, relations }) {
   const parents = new Set(Object.values(relations).flatMap(({ endpoints }) => endpoints.filter(end => end.role === "parent").map(end => end.target)))
@@ -93,12 +86,7 @@ function nativeFrame(drawing, prefix, locale, collapsed, reuse, spacing) {
   const folds = collapsed ?? initial
   const autoPortrait = drawing.portrait && (drawing.autoPortrait || input.hints?.composition === undefined)
   const archimate = input.document.profileRefs.includes("archimate@2")
-  const inline = drawing.portrait && archimate
-  const relations = input.presentation.relations
-  const presentation = inline && relations ? {
-    ...input.presentation,
-    relations: Object.fromEntries(Object.entries(relations).map(([id, style]) => [id, { ...style, labelPlacement: "on-link" }])),
-  } : input.presentation
+  const { presentation } = input
   const empty = archimate ? emptyGroupings(input.document) : []
   const containers = zones.filter(id => !empty.includes(id))
   const closed = empty.length ? { ...presentation, entities: { ...presentation.entities,
@@ -106,12 +94,18 @@ function nativeFrame(drawing, prefix, locale, collapsed, reuse, spacing) {
   const components = new Map()
   // Beside an open ArchiMate zone, align the card with the first card inside
   // the zone. The frame and its header sit above that card row.
+  let smallLabels
+  const paint = drawing.portrait ? (scene, bounds) => {
+    const text = phoneDrawingText(scene, bounds)
+    smallLabels = text.smallLabels
+    return text
+  } : undefined
   const { svg, scene, result } = renderSceneSvg({
     ...input, ...sceneLabelOptions(input.document.profileRefs, undefined, locale),
-    presentation: closed, collapsed: [...folds, ...empty], reuse, straightLinks: true, dossierArchimate: archimate, levelCards: archimate, framedLabels: true, packOrientation: "rows",
-    metrics: { ...input.metrics, ...(spacing && spacingMetrics(spacing, archimate)), ...(thinLinks(drawing) && THIN_LINKS) },
+    presentation: closed, collapsed: [...folds, ...empty], reuse, dossierArchimate: archimate, levelCards: archimate, packOrientation: "rows",
+    metrics: { ...input.metrics, ...(spacing && spacingMetrics(spacing)) },
     ...(autoPortrait && { targetWidth: 390, compactPortrait: true, phoneKeepsWideCards: true }),
-  }, { title: drawing.title, paint: drawing.portrait ? phoneDrawingText : undefined, onComponentLayout: (node, layout) => components.set(node.occurrence, layout.box) })
+  }, { title: drawing.title, paint, onComponentLayout: (node, layout) => components.set(node.occurrence, layout.box) })
   // The standalone printer has document-local IDs. Inline figures share a document.
   const kinds = new Map(scene.nodes.map(node => [node.occurrence, node.kind]))
   const group = svg.replace(/ role="img" aria-label="[^"]*"/, ' role="group"')
@@ -122,7 +116,7 @@ function nativeFrame(drawing, prefix, locale, collapsed, reuse, spacing) {
     (tag, id) => kinds.has(id) ? tag + ` data-scene-kind="${kinds.get(id)}"` : tag).replace(/\b(id="|url\(#)(scene-arrow[\w-]*|scene-connector-mask)(?=["\)])/g,
     (_, attribute, id) => attribute + prefix + "-" + id)
   const westShift = (autoPortrait ? 390 : input.targetWidth) <= PHONE_MAX_WIDTH ? Math.max(0, -(scene.bounds?.x ?? 0)) : 0
-  const radius = thinLinks(drawing) ? THIN_LINKS.edgeCornerRadius : input.metrics?.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS
+  const radius = input.metrics?.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS
   const nodes = frameKinds(scene.nodes.map(node => {
     const id = node.occurrence
     const occurrence = result.view.entityOccurrences[id]
@@ -130,7 +124,8 @@ function nativeFrame(drawing, prefix, locale, collapsed, reuse, spacing) {
     const component = components.get(id)
     const box = component ? { ...node.rect, width: Math.max(component.width, node.rect.width),
       height: Math.max(component.height, node.rect.height) } : node.rect
-    return { id, parent, box, frame: node.kind === "zone" && !node.collapsed, card: node.kind === "card" }
+    const header = Boolean(node.presentation?.text.title || node.text)
+    return { id, parent, box, header, frame: node.kind === "zone" && !node.collapsed, card: node.kind === "card" }
   }))
   const routes = scene.edges.map(edge => ({
     id: edge.occurrence,
@@ -138,12 +133,12 @@ function nativeFrame(drawing, prefix, locale, collapsed, reuse, spacing) {
   }))
   const labels = scene.labels.map(label => ({ id: label.occurrence, box: label.box, leader: label.erdPill ? undefined : label.leader }))
   const problems = drawingDiagnostics(boundsOf(group, westShift), nodes, routes, labels,
-    { inline, portrait: drawing.portrait && collapsed === undefined })
+    { portrait: drawing.portrait && collapsed === undefined })
   const fr = locale === "fr"
   const folded = foldsToExpand(drawing, containers, folds)
   const control = (action, en, french, text) => ({ action, label: fr ? french : en, text: text ?? (fr ? french : en) })
   return {
-    svg: group, containers, collapsed: folds, problems, spacing,
+    svg: group, containers, collapsed: folds, problems, spacing, smallLabels,
     shape: drawingShape(nodes, routes, labels),
     controls: [
       control("out", "Zoom out", "Dézoomer", "−"),

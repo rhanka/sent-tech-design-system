@@ -86,19 +86,6 @@ main nav .st-tooltip:is(.theme-light, .theme-dark) .st-tooltip__content {
 .dossier-drawing-text { padding-inline: 8px; }
 
 [data-dossier-drawing] [vector-effect="non-scaling-stroke"] { vector-effect: none; }
-[data-dossier-drawing] [data-label-frame] {
-  --st-component-diagramScene-labelBorder: var(--st-semantic-text-tertiary, #94a3b8);
-  vector-effect: non-scaling-stroke;
-}
-/* Link sizes are drawing units. A phone draws smaller, so its links are larger in the drawing. */
-[data-dossier-drawing][data-thin-links] {
-  --dossier-link-width: 1.35px;
-  --dossier-link-dash: 4 5;
-}
-[data-dossier-drawing][data-thin-links][data-variant="phone"] { --dossier-link-width: 2px; --dossier-link-dash: 6 7; }
-[data-dossier-drawing][data-thin-links] .st-diagramView-stage {
-  background: color-mix(in srgb, var(--st-semantic-text-primary, #0f172a) 9%, var(--st-semantic-surface-default, #ffffff));
-}
 [data-dossier-drawing] :is([data-card], [data-scene-kind="card"], [data-scene-kind="zone"]) > :is(rect[rx], svg > rect[rx][stroke]) { rx: 0; ry: 0; }
 [data-dossier-drawing] :is([data-card], [data-scene-kind="card"], [data-scene-kind="zone"]) rect[stroke] + rect[x="0"][y="0"][fill]:not([stroke]) {
   display: none;
@@ -110,10 +97,4 @@ main nav .st-tooltip:is(.theme-light, .theme-dark) .st-tooltip__content {
 }
 .dossier-drawing-text dt { font-weight: 600; }
 .dossier-drawing-text dd { margin: 0 0 0.5rem; }
-[data-dossier-drawing][data-thin-links] [data-scene-edge]:not([data-edge-emphasis]) {
-  stroke: var(--st-semantic-text-secondary, #475569);
-  stroke-width: var(--dossier-link-width);
-  stroke-dasharray: var(--dossier-link-dash);
-}
-[data-dossier-drawing][data-variant="phone"] [data-label-frame] { stroke-width: 2.5px; vector-effect: none; }
 .dossier-profile-table table { width: 100%; table-layout: fixed; overflow-wrap: anywhere; }

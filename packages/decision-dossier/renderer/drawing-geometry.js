@@ -3,7 +3,7 @@ import { distanceToPolyline, polylineIntersectsRect } from "../../diagram-canvas
 const labelDistanceLimit = 24
 const slack = 0.5
 /** Room between the rows of a drawing, in card heights. */
-export const CARD_GAP_LIMIT = 0.6
+export const CARD_GAP_LIMIT = 0.5
 /** Width over height of a drawing on a wide screen, around 16:9. */
 export const WIDE_RATIO = [1.3, 2.4]
 /** Free room around a link label: one line of its own text. */
@@ -83,6 +83,18 @@ export function frameKinds(nodes) {
   return nodes.map(node => parents.has(node.id) ? { ...node, frame: true, card: false } : node)
 }
 
+/** Reserved label bands divide the otherwise empty space between card rows. */
+function emptyGap(top, bottom, labels) {
+  let largest = 0
+  for (const label of labels) {
+    if (label.y >= bottom) break
+    if (label.y + label.height <= top) continue
+    largest = Math.max(largest, label.y - top)
+    top = Math.max(top, label.y + label.height)
+  }
+  return Math.max(largest, bottom - top)
+}
+
 /** Shape of a laid-out drawing: its ratio, the largest gap between rows, and the labels too close to something else. */
 export function drawingShape(nodes, routes, labels) {
   const cards = nodes.filter(node => !node.frame).map(node => node.box)
@@ -97,7 +109,17 @@ export function drawingShape(nodes, routes, labels) {
     else rows.push({ y: card.y, height: card.height })
   }
   const tall = cards.map(card => card.height).sort((a, b) => a - b)[cards.length >> 1] ?? 1
-  const gap = Math.max(0, ...rows.slice(1).map((row, index) => row.y - rows[index].y - rows[index].height)) / tall
+  const firstInZone = new Map()
+  for (const { parent, box } of nodes) {
+    firstInZone.set(parent, Math.min(box.y, firstInZone.get(parent) ?? Infinity))
+  }
+  const headers = nodes.flatMap(({ id, frame, box, header }) => {
+    const first = firstInZone.get(id)
+    return frame && header && first > box.y ? [{ y: box.y, height: first - box.y }] : []
+  })
+  const ink = [...headers, ...labels.map(({ box }) => box)].sort((a, b) => a.y - b.y)
+  const gap = Math.max(0, ...rows.slice(1).map((row, index) =>
+    emptyGap(rows[index].y + rows[index].height, row.y, ink))) / tall
   const crowded = labels.flatMap(({ id, box }) => {
     const room = grow(box, labelRoom - slack)
     const near = []

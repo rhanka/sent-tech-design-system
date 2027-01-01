@@ -35,10 +35,10 @@ function withGrid(scene, root) {
 }
 
 /**
- * The same drawing, its cards placed by the author on a ruler of ten steps:
+ * The same drawing, its cards placed by the author in a grid with ten stages:
  * two cards above, three below, the last one further right.
  */
-function onRuler(visual, id) {
+function withPlaces(visual, id) {
   const drawing = { ...structuredClone(visual), id };
   const step = (from, to) => ({ column: "s" + from, ...(to && { to_column: "s" + to, justify: "end" }) });
   withGrid(drawing.scene, {
@@ -87,7 +87,7 @@ export function labelledLinks() {
       ["gauge", "alarm", "triggers"], ["alarm", "screen", "shows on"],
     ]),
   ];
-  input.root.document.context.visuals.push(onRuler(input.root.document.context.visuals[0], "garden-ruler"),
+  input.root.document.context.visuals.push(withPlaces(input.root.document.context.visuals[0], "garden-staged"),
     inZone(linkedDrawing("garden-zone", "archimate@2", [["gauge", "Gauge"], ["screen", "Screen"], ["valve", "Valve"]],
       [["gauge", "screen", "shows on"], ["valve", "gauge", "feeds"]]), ["gauge", "screen", "valve"]),
     withZone(linkedDrawing("garden-spare", "archimate@2", [["gauge", "Gauge"], ["screen", "Screen"], ["valve", "Valve"]],

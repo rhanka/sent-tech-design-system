@@ -65,9 +65,9 @@ const places = [{
   ["lamps", "tomatoes", "Light"], ["crates", "apples", "Sorted apples"], ["ladder", "rake", "Returned at night"],
 ]];
 
-/** Two places above and three below, on a ruler of ten steps. */
+/** Two places above and three below, in an authored grid. */
 const step = (from, to) => ({ column: "s" + from, ...(to && { to_column: "s" + to, justify: "end" }) });
-const ruler = { root: {
+const stagedGrid = { root: {
   stage_columns: Array.from({ length: 10 }, (_, index) => "s" + (index + 1)),
   transverse_bands: [{ id: "top", items: ["entity:shed", "entity:greenhouse"] }, { id: "low", items: ["entity:cellar", "entity:yard", "entity:orchard"] }],
   cells: { "entity:shed": step(1), "entity:greenhouse": step(2, 5), "entity:cellar": step(1), "entity:yard": step(2, 5), "entity:orchard": step(6, 10) },
@@ -78,7 +78,7 @@ export function nestedZones() {
   const input = structuredClone(example);
   input.root.document.context.visuals = [
     zonedDrawing("garden-map", "generic@2", ...places),
-    zonedDrawing("garden-places", "generic@2", ...places, { grids: ruler }),
+    zonedDrawing("garden-places", "generic@2", ...places, { grids: stagedGrid }),
     zonedDrawing("garden-sheet", "archimate@2", {
       sensing: ["gauge", "probe"], control: ["clock", "valve"], record: ["journal", "archive"], display: ["screen", "alarm"], care: ["planner", "stock"],
     }, [
