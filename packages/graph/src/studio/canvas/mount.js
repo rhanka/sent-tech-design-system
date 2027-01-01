@@ -183,7 +183,9 @@ export function mountCanvas(container, view) {
   let current;
   let lastDataset = controller.model.dataset;
   function update(m) {
+    let datasetChanged = false;
     if (m.dataset && m.dataset !== lastDataset) {
+      datasetChanged = true;
       // In-place dataset replacement (window -> full): refresh the layout
       // snapshot identity and the theme profile the payload is built from.
       lastDataset = m.dataset;
@@ -202,9 +204,18 @@ export function mountCanvas(container, view) {
     ctx.centerOnIds = m.comparison?.selectedIds ?? [];
     ctx.focusId = graph.focusId;
     if (ctx.mounted) {
-      ctx.sceneChanged();
+      // A live dataset replacement (window -> full) must not refit: keep the
+      // camera the user moved to instead of the fit target applyPayload sets.
+      const preservedCamera = datasetChanged ? { ...ctx.camera } : null;
+      ctx.keepCamera = !!preservedCamera;
+      try {
+        ctx.sceneChanged();
+      } finally {
+        ctx.keepCamera = false;
+      }
       ctx.selectionChanged();
       if (restore) { ctx.camera = restore; ctx.applyCamera(); }
+      else if (preservedCamera) { ctx.camera = preservedCamera; ctx.applyCamera(); }
       updateBadge();
     }
   }

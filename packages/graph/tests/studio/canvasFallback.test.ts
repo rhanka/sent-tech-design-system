@@ -385,13 +385,14 @@ describe("mountCanvas WebGL fallback", () => {
   const badge = () => container.querySelector(".st-studio__backend")!;
   const labels = () => container.querySelector(".st-studio__labels")!;
 
-  function boot({ scene = smallScene, locale = "en", selectedIds = [] as string[], labelMode }: any = {}) {
+  function boot({ scene = smallScene, locale = "en", selectedIds = [] as string[], labelMode, props = {} }: any = {}) {
     container = fakeDoc.createElement("div");
     fakeDoc.body.append(container);
     view = createStudioView({
       dataset: { id: "demo", label: "Demo", revision: "1", scene },
       locale,
       state: { activeView: "workspace", selection: { types: [], communities: [], entities: selectedIds } },
+      ...props,
     });
     cleanup = mountCanvas(container as any, view);
     if (labelMode) {
@@ -746,5 +747,51 @@ describe("mountCanvas WebGL fallback", () => {
     allowWebgl = true;
     badge().click();
     expect(badge().textContent).toBe("Render: WebGL2 (beta)");
+  });
+
+  it("B2 keeps the moved camera when a window dataset is replaced by the full dataset on a live canvas", () => {
+    const webgl = makeFakeRenderer(WEBGL2_BACKEND);
+    createGraphRendererMock.mockImplementation((canvas: FakeElement, opts: any) => {
+      canvas.getContext(opts.backend === WEBGL2_BACKEND ? "webgl2" : "2d");
+      return webgl;
+    });
+
+    const windowScene = {
+      nodes: smallScene.nodes,
+      edges: [{ source: "fixture-a", target: "fixture-b" }],
+      stats: { windowed: true },
+    };
+    const ctx = boot({ scene: windowScene });
+    expect(webgl.fitView).toHaveBeenCalledTimes(1);
+    view.controller.dispatch({ type: "open", value: "fixture-a" });
+
+    // Pan the live canvas: the camera moves away from the fit target.
+    ctx.handlePointerDown({ pointerId: 1, clientX: 5, clientY: 5 });
+    ctx.handlePointerMove({ clientX: 45, clientY: 25 });
+    ctx.handlePointerUp({});
+    const movedCamera = { x: 12, y: 34, zoom: 2 };
+    ctx.camera = movedCamera;
+    ctx.applyCamera();
+    const savedState = view.controller.model.state;
+    const fitCalls = webgl.fitView.mock.calls.length;
+
+    const fullDataset = {
+      id: "demo", label: "Demo", revision: "full",
+      graph: {
+        nodes: [
+          ...smallScene.nodes,
+          { id: "fixture-c", label: "Invented C", x: 5080, y: 5000 },
+        ],
+        links: [{ source: "fixture-b", target: "fixture-c" }],
+      },
+    };
+    view.controller.update({ dataset: fullDataset, state: savedState });
+
+    expect(view.controller.model.dataset).toBe(fullDataset);
+    expect(view.controller.model.state.selection.entities).toEqual(["fixture-a"]);
+    expect(ctx.camera).toEqual(movedCamera);
+    expect(webgl.lastCamera).toEqual(movedCamera);
+    expect(webgl.fitView.mock.calls.length).toBe(fitCalls);
+    expect(webgl.lastGraph.nodeIds).toContain("fixture-c");
   });
 });

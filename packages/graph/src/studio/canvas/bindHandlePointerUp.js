@@ -82,7 +82,10 @@ export function bindHandlePointerUp(ctx) {
     ctx.captureForceBaseBuffer();
     ctx.ensureRenderer();
     ctx.resizeCanvas();
-    ctx.applyPayload();
+    // Dataset replacement on a live canvas (window -> full) keeps the
+    // user's camera: mount sets keepCamera around sceneChanged.
+    if (ctx.keepCamera) ctx.applyPayloadNoFit();
+    else ctx.applyPayload();
   }
 
   function captureForceBaseBuffer() {
