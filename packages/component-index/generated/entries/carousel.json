@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:ed87b4b6d149b9a46683fad9f730d133d2464a00523410c591966552f1721afc",
+      "digest": "sha256:d9d32194652d75030839c74fe15b7b5183313be5ab0f781897e26d940943a8db",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/Carousel.ts",
@@ -40,7 +40,7 @@
     "en": "Navigate images or host-rendered 3D previews from a continuous position.",
     "fr": "Navigation entre des images ou des aperçus 3D pilotés par une position continue."
   },
-  "digest": "sha256:a1b5960ab19c6e62eee1ffb4c78f91b742f2f9728e4d46587076eab73e8d8344",
+  "digest": "sha256:3193c1580a31ea92c929172080bf63518f6950d0bd03856c308ec041cf03405f",
   "displayName": "Carousel",
   "format": "component-entry/v1",
   "frameworks": [

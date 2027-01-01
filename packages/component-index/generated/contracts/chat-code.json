@@ -1,7 +1,7 @@
 {
   "componentId": "chat-code",
   "contractSource": "derived",
-  "digest": "sha256:7f3c4ea69d4b15c934a3631e76050f5fb3feb54a0f30c8e31298a9f65811a536",
+  "digest": "sha256:40c7fdd7fbfa8ba3295c22b4c10528219f0aa6eff568aaf46c45e4be364ddd10",
   "entryDigest": "sha256:911af074f5a1ccbc7a8c4591eb6eef2589afdb0d6f8c05afe7e7ba219d760a55",
   "format": "component-contract/v1",
   "frameworks": {
@@ -197,6 +197,9 @@
                     "const": "idle"
                   },
                   {
+                    "const": "failed"
+                  },
+                  {
                     "const": "working"
                   },
                   {
@@ -207,9 +210,6 @@
                   },
                   {
                     "const": "completed"
-                  },
-                  {
-                    "const": "failed"
                   },
                   {
                     "type": "string"

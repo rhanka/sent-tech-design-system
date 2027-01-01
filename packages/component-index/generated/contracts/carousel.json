@@ -1,8 +1,8 @@
 {
   "componentId": "carousel",
   "contractSource": "derived",
-  "digest": "sha256:d71cc91aefa88d3081dc40a6268e446def8c21ee3199a43cc415f6fa44f8dd29",
-  "entryDigest": "sha256:a1b5960ab19c6e62eee1ffb4c78f91b742f2f9728e4d46587076eab73e8d8344",
+  "digest": "sha256:e335575d2992306aa1e9eeaa9f8b21135ea76c027a21786d1843c6ab11dcd77c",
+  "entryDigest": "sha256:3193c1580a31ea92c929172080bf63518f6950d0bd03856c308ec041cf03405f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -1266,7 +1266,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:527a7cdbe82f2edb9c3f3fcadf867fb8e27a4d6b24923adc7fd2d509eb39bfe2",
+        "declarationDigest": "sha256:94665282d64b838f1922df9a521a3c4a3c03bd5db89ff43fac27282b96ddc0d1",
         "declarationPath": "packages/components-vue/dist/Carousel.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "CarouselProps",

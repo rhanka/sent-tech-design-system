@@ -1,7 +1,7 @@
 {
   "componentId": "message-status-badge",
   "contractSource": "derived",
-  "digest": "sha256:89a40df958fc1edb5af5fde9c21024fd7a12e5056f4402ab7ccb717b02b8d260",
+  "digest": "sha256:ba08012bcda66aecaa1342807d0d73ffd274aab203c6c4de27342cf5af7a0fe9",
   "entryDigest": "sha256:2ff7599ab39eeb0f8d9debf7badf69ea8603b250cceb3d383cce66ad5f5637b7",
   "format": "component-contract/v1",
   "frameworks": {
@@ -27,9 +27,9 @@
               "error",
               "idle",
               "pending",
+              "failed",
               "processing",
               "completed",
-              "failed",
               "streaming",
               "sent"
             ]
@@ -86,9 +86,9 @@
               "error",
               "idle",
               "pending",
+              "failed",
               "processing",
               "completed",
-              "failed",
               "streaming",
               "sent"
             ]
@@ -152,9 +152,9 @@
           },
           "status": {
             "enum": [
-              "completed",
-              "failed",
               "pending",
+              "failed",
+              "completed",
               "processing"
             ]
           },
@@ -212,9 +212,9 @@
               "error",
               "idle",
               "pending",
+              "failed",
               "processing",
               "completed",
-              "failed",
               "streaming",
               "sent"
             ]
@@ -260,9 +260,9 @@
                   "error",
                   "idle",
                   "pending",
+                  "failed",
                   "processing",
                   "completed",
-                  "failed",
                   "streaming",
                   "sent"
                 ]

@@ -1,7 +1,7 @@
 {
   "componentId": "chat-session-list",
   "contractSource": "derived",
-  "digest": "sha256:4a9b40b605cc5607912674c6791ec3d4f2192a734e2cb70b8bd81ffed4718b90",
+  "digest": "sha256:d2b3f138d4ab2637497b4683cc8fafd253b52f20b36a55a5e78aec1270f56f10",
   "entryDigest": "sha256:def7c024aad2344090a4016391e00f499fa7c86e72065ec7d0e43e55d605842f",
   "format": "component-contract/v1",
   "frameworks": {
@@ -112,6 +112,9 @@
                     "const": "idle"
                   },
                   {
+                    "const": "failed"
+                  },
+                  {
                     "const": "working"
                   },
                   {
@@ -122,9 +125,6 @@
                   },
                   {
                     "const": "completed"
-                  },
-                  {
-                    "const": "failed"
                   },
                   {
                     "type": "string"

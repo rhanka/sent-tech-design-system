@@ -1,7 +1,7 @@
 {
   "componentId": "chat-tool-call",
   "contractSource": "derived",
-  "digest": "sha256:73e3b2acf7b08453642f678452142a5c42e24fe7fb034e97afdaf85a99b4f1d8",
+  "digest": "sha256:e96b9b41a51d9c9f86a8a2aabbfa2501ffc624eba47e73514e2932bf7e2aed89",
   "entryDigest": "sha256:e423652db9a671ddfe27d6ee6120e1e578a3013bbc9e8985804ffa8b245b5533",
   "format": "component-contract/v1",
   "frameworks": {
@@ -122,9 +122,9 @@
           },
           "status": {
             "enum": [
-              "completed",
-              "failed",
               "pending",
+              "failed",
+              "completed",
               "running",
               "processing"
             ]
