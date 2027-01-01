@@ -1323,41 +1323,6 @@ function layoutMeasuredPass(
     const { width, height } = anatomyCardGeometry(occurrenceAnatomy(representativeOf(id)));
     return { width, height };
   });
-  if (!retained) {
-    const members = [...graph.nodes.keys()].flatMap((entity) => {
-      const id = representativeOf(entity);
-      const drawn = presentation.entities[id];
-      const entry = drawn && { ...drawn, text: options.foldedText?.[id] ?? drawn.text };
-      const source = document.entities[projected.entityOccurrences[id]?.entity!];
-      const leaf = kinds.get(entity) === "leaf";
-      if (!entry?.text.title || entry.fixedComponent || entry.bandLayer || (source && usesArchimateNotation(source)) ||
-          (leaf ? entry.form !== "card" : entry.form !== "container" && entry.form !== "legend") ||
-          (options.equalCards !== "drawing" && !(visible(entity) && (leaf || isCollapsed(entity))))) return [];
-      return [{ id, entry, leaf, profile: source?.profile }];
-    });
-    const misfits = (fit: CardFit) => members.filter(({ id, entry, leaf, profile }) =>
-      measureSceneBox({ ...entry, anatomy: occurrenceAnatomy(id), cardFit: fit }, id, undefined, !leaf, measure, metrics.containerPadding,
-        false, undefined, false, profile).diagnostics.some(({ code, severity }) => code.endsWith("-overflow") && severity !== "info"));
-    // Without `equalCards`, cards that already share one box keep it and only take one set of type sizes.
-    const sameBoxFits = (): readonly CardFit[] => {
-      if (members.every(({ leaf }) => leaf)) return [];
-      const boxes = members.map(({ id, leaf }) => sceneBoxAt(id, undefined, !leaf));
-      const fit = (["v2", "v1"] as const).find((anatomy) => boxes.every(({ width, height }) =>
-        width === anatomyCardGeometry(anatomy).width && height === anatomyCardGeometry(anatomy).height));
-      const mixed = [0, 1, 2, 3].some((slot) => new Set(boxes.flatMap(({ typeSizes }) => typeSizes?.[slot] ?? [])).size > 1);
-      return !mixed || fit === undefined ? [] : fit === "v2" ? ["v2", "v2-compact"] : ["v1", "v1-compact", "v1-dense"];
-    };
-    const fits: readonly CardFit[] = options.equalCards === undefined ? sameBoxFits() : members.some(({ id }) => occurrenceAnatomy(id) !== "v2") ? ["v1", "v1-compact", "v1-dense"] : ["v2", "v1", "v1-compact", "v1-dense"];
-    const fit = fits.find((candidate) => misfits(candidate).length === 0);
-    if (fit === undefined && options.equalCards !== undefined) {
-      return refusedLayout(misfits(fits.at(-1)!).map(({ id, entry }) => ({
-        code: "card-text-overflow", path: `presentation.entities.${id}`, refs: [id],
-        message: `Shorten the text of the card "${entry.text.title}". All cards of a drawing share one ${FIXED_CARD_WIDTH} × ${FIXED_CARD_HEIGHT} box, and its text does not fit.`,
-      })));
-    }
-    if (fit !== undefined) cardFits = Object.fromEntries(members.map(({ id }) => [id, fit]));
-  }
-
   // Phone restack gate (owner rule: wide views stay byte-identical to
   // origin/main). Hoisted above the tab floor so both the zone width floor and
   // the painter's tab inset read the same flag; `hints` is the raw options
@@ -1505,6 +1470,42 @@ function layoutMeasuredPass(
         Array.isArray(composition.grids.root.stage_columns) &&
         composition.grids.root.stage_columns.length > 1 &&
         rootOrder.length > 2);
+  if (!retained) {
+    const members = [...graph.nodes.keys()].flatMap((entity) => {
+      const id = representativeOf(entity);
+      const drawn = presentation.entities[id];
+      const entry = drawn && { ...drawn, text: options.foldedText?.[id] ?? drawn.text };
+      const source = document.entities[projected.entityOccurrences[id]?.entity!];
+      const leaf = kinds.get(entity) === "leaf";
+      if (!entry?.text.title || entry.fixedComponent || entry.bandLayer || (source && usesArchimateNotation(source)) ||
+          (leaf ? entry.form !== "card" : entry.form !== "container" && entry.form !== "legend") ||
+          (options.equalCards !== "drawing" && !(visible(entity) && (leaf || isCollapsed(entity))))) return [];
+      return [{ id, entry, leaf, profile: source?.profile }];
+    });
+    const misfits = (fit: CardFit) => members.filter(({ id, entry, leaf, profile }) =>
+      measureSceneBox({ ...entry, anatomy: occurrenceAnatomy(id), cardFit: fit }, id, undefined, !leaf, measure, metrics.containerPadding,
+        false, undefined, false, profile).diagnostics.some(({ code, severity }) => code.endsWith("-overflow") && severity !== "info"));
+    // Without `equalCards`, cards that already share one box keep it and only take one set of type sizes.
+    const sameBoxFits = (): readonly CardFit[] => {
+      // The phone restack gives a folded card the width of the column, not its own.
+      if (members.every(({ leaf }) => leaf) || (narrowRestackActive && !arch)) return [];
+      const boxes = members.map(({ id, leaf }) => sceneBoxAt(id, undefined, !leaf));
+      const fit = (["v2", "v1"] as const).find((anatomy) => boxes.every(({ width, height }) =>
+        width === anatomyCardGeometry(anatomy).width && height === anatomyCardGeometry(anatomy).height));
+      const mixed = [0, 1, 2, 3].some((slot) => new Set(boxes.flatMap(({ typeSizes }) => typeSizes?.[slot] ?? [])).size > 1);
+      return !mixed || fit === undefined ? [] : fit === "v2" ? ["v2", "v2-compact"] : ["v1", "v1-compact", "v1-dense"];
+    };
+    const fits: readonly CardFit[] = options.equalCards === undefined ? sameBoxFits() : members.some(({ id }) => occurrenceAnatomy(id) !== "v2") ? ["v1", "v1-compact", "v1-dense"] : ["v2", "v1", "v1-compact", "v1-dense"];
+    const fit = fits.find((candidate) => misfits(candidate).length === 0);
+    if (fit === undefined && options.equalCards !== undefined) {
+      return refusedLayout(misfits(fits.at(-1)!).map(({ id, entry }) => ({
+        code: "card-text-overflow", path: `presentation.entities.${id}`, refs: [id],
+        message: `Shorten the text of the card "${entry.text.title}". All cards of a drawing share one ${FIXED_CARD_WIDTH} × ${FIXED_CARD_HEIGHT} box, and its text does not fit.`,
+      })));
+    }
+    if (fit !== undefined) cardFits = Object.fromEntries(members.map(({ id }) => [id, fit]));
+  }
+
   // Reserve the phone column for zones and its padded interior for leaves.
   const narrowZoneMax = options.targetWidth - 10;
   const narrowLeafMax = narrowZoneMax - 2 * contentInset;

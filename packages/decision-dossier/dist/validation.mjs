@@ -30030,55 +30030,7 @@ function QE(e, t, n, r, i) {
 			width: n,
 			height: r
 		};
-	});
-	if (!u) {
-		let n = [...ue.nodes.keys()].flatMap((n) => {
-			let r = he(n), i = a.entities[r], o = i && {
-				...i,
-				text: t.foldedText?.[r] ?? i.text
-			}, s = e.entities[G.entityOccurrences[r]?.entity], c = K.get(n) === "leaf";
-			return !o?.text.title || o.fixedComponent || o.bandLayer || s && Dp(s) || (c ? o.form !== "card" : o.form !== "container" && o.form !== "legend") || t.equalCards !== "drawing" && !(me(n) && (c || be(n))) ? [] : [{
-				id: r,
-				entry: o,
-				leaf: c,
-				profile: s?.profile
-			}];
-		}), r = (e) => n.filter(({ id: t, entry: n, leaf: r, profile: i }) => ME({
-			...n,
-			anatomy: c(t),
-			cardFit: e
-		}, t, void 0, !r, l, N.containerPadding, !1, void 0, !1, i).diagnostics.some(({ code: e, severity: t }) => e.endsWith("-overflow") && t !== "info")), i = t.equalCards === void 0 ? (() => {
-			if (n.every(({ leaf: e }) => e)) return [];
-			let e = n.map(({ id: e, leaf: t }) => y(e, void 0, !t)), t = ["v2", "v1"].find((t) => e.every(({ width: e, height: n }) => e === Qu(t).width && n === Qu(t).height));
-			return ![
-				0,
-				1,
-				2,
-				3
-			].some((t) => new Set(e.flatMap(({ typeSizes: e }) => e?.[t] ?? [])).size > 1) || t === void 0 ? [] : t === "v2" ? ["v2", "v2-compact"] : [
-				"v1",
-				"v1-compact",
-				"v1-dense"
-			];
-		})() : n.some(({ id: e }) => c(e) !== "v2") ? [
-			"v1",
-			"v1-compact",
-			"v1-dense"
-		] : [
-			"v2",
-			"v1",
-			"v1-compact",
-			"v1-dense"
-		], o = i.find((e) => r(e).length === 0);
-		if (o === void 0 && t.equalCards !== void 0) return eu(r(i.at(-1)).map(({ id: e, entry: t }) => ({
-			code: "card-text-overflow",
-			path: `presentation.entities.${e}`,
-			refs: [e],
-			message: `Shorten the text of the card "${t.text.title}". All cards of a drawing share one 460 × 200 box, and its text does not fit.`
-		})));
-		o !== void 0 && (m = Object.fromEntries(n.map(({ id: e }) => [e, o])));
-	}
-	let J = !(!De && Ee && t.hints?.keepStageColumns === !0) && Ee && $l(t.targetWidth), Oe = {}, ke = (e, t) => gE(e.stretch, t), Ae = (e) => {
+	}), J = !(!De && Ee && t.hints?.keepStageColumns === !0) && Ee && $l(t.targetWidth), Oe = {}, ke = (e, t) => gE(e.stretch, t), Ae = (e) => {
 		let t = R, n = -1, r = (i, a, o) => {
 			let s = ke(i, o);
 			uE(i).includes(e) && a > n && (t = s, n = a);
@@ -30154,7 +30106,55 @@ function QE(e, t, n, r, i) {
 	}, ze = (e) => {
 		let t = K.get(e);
 		return t === "container-expanded" || t === "legend-expanded";
-	}, Be = pE([...ue.nodes.keys()].filter((e) => me(e) && q(e) === void 0).sort(cD), P.rootOrder), Ve = !De && Ee && P.keepStageColumns === !0, He = !f && !Ve && (J ? F?.grids !== void 0 && Be.length > 0 : t.targetWidth <= 390 && F?.grids.root !== void 0 && Array.isArray(F.grids.root.stage_columns) && F.grids.root.stage_columns.length > 1 && Be.length > 2), Ue = t.targetWidth - 10, We = Ue - 2 * B, Ge = () => He && (S || t.phoneKeepsWideCards === !0) && [...K].some(([e, t]) => t === "leaf" && h(he(e)) > Ue), Ke = (e) => {
+	}, Be = pE([...ue.nodes.keys()].filter((e) => me(e) && q(e) === void 0).sort(cD), P.rootOrder), Ve = !De && Ee && P.keepStageColumns === !0, He = !f && !Ve && (J ? F?.grids !== void 0 && Be.length > 0 : t.targetWidth <= 390 && F?.grids.root !== void 0 && Array.isArray(F.grids.root.stage_columns) && F.grids.root.stage_columns.length > 1 && Be.length > 2);
+	if (!u) {
+		let n = [...ue.nodes.keys()].flatMap((n) => {
+			let r = he(n), i = a.entities[r], o = i && {
+				...i,
+				text: t.foldedText?.[r] ?? i.text
+			}, s = e.entities[G.entityOccurrences[r]?.entity], c = K.get(n) === "leaf";
+			return !o?.text.title || o.fixedComponent || o.bandLayer || s && Dp(s) || (c ? o.form !== "card" : o.form !== "container" && o.form !== "legend") || t.equalCards !== "drawing" && !(me(n) && (c || be(n))) ? [] : [{
+				id: r,
+				entry: o,
+				leaf: c,
+				profile: s?.profile
+			}];
+		}), r = (e) => n.filter(({ id: t, entry: n, leaf: r, profile: i }) => ME({
+			...n,
+			anatomy: c(t),
+			cardFit: e
+		}, t, void 0, !r, l, N.containerPadding, !1, void 0, !1, i).diagnostics.some(({ code: e, severity: t }) => e.endsWith("-overflow") && t !== "info")), i = t.equalCards === void 0 ? (() => {
+			if (n.every(({ leaf: e }) => e) || He && !S) return [];
+			let e = n.map(({ id: e, leaf: t }) => y(e, void 0, !t)), t = ["v2", "v1"].find((t) => e.every(({ width: e, height: n }) => e === Qu(t).width && n === Qu(t).height));
+			return ![
+				0,
+				1,
+				2,
+				3
+			].some((t) => new Set(e.flatMap(({ typeSizes: e }) => e?.[t] ?? [])).size > 1) || t === void 0 ? [] : t === "v2" ? ["v2", "v2-compact"] : [
+				"v1",
+				"v1-compact",
+				"v1-dense"
+			];
+		})() : n.some(({ id: e }) => c(e) !== "v2") ? [
+			"v1",
+			"v1-compact",
+			"v1-dense"
+		] : [
+			"v2",
+			"v1",
+			"v1-compact",
+			"v1-dense"
+		], o = i.find((e) => r(e).length === 0);
+		if (o === void 0 && t.equalCards !== void 0) return eu(r(i.at(-1)).map(({ id: e, entry: t }) => ({
+			code: "card-text-overflow",
+			path: `presentation.entities.${e}`,
+			refs: [e],
+			message: `Shorten the text of the card "${t.text.title}". All cards of a drawing share one 460 × 200 box, and its text does not fit.`
+		})));
+		o !== void 0 && (m = Object.fromEntries(n.map(({ id: e }) => [e, o])));
+	}
+	let Ue = t.targetWidth - 10, We = Ue - 2 * B, Ge = () => He && (S || t.phoneKeepsWideCards === !0) && [...K].some(([e, t]) => t === "leaf" && h(he(e)) > Ue), Ke = (e) => {
 		let t = e, n = q(t);
 		for (; n !== void 0;) t = n, n = q(t);
 		return t;
