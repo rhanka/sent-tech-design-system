@@ -111,8 +111,13 @@ export function createReviewActions(deps) {
           changes.push({ rowId: row.rowId, changes: [...result.changes] });
         }
         if (result?.stale) {
-          restoreMerge();
-          failed.push(row.rowId);
+          // valid:true + stale:true: the host wrote/accepted the row,
+          // only the view is out of date. The row counts successful
+          // (merge NOT undone, onApply below includes it); the batch
+          // still stops and the rest stay unattempted. valid:false +
+          // stale:true is a real failure: merge undone, row failed.
+          if (result.valid === true) successful.push(row.rowId);
+          else { restoreMerge(); failed.push(row.rowId); }
           deps.setStale(true);
           stopped = true;
           continue;

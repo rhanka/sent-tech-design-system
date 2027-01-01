@@ -117,6 +117,38 @@ it("stops on stale and reports the unattempted remainder", async () => {
   c.destroy();
 });
 
+// Lot13 A: valid:true + stale:true means the host wrote/accepted the row
+// but the view is now out of date: row counts successful (merge NOT
+// undone, onApply includes it), batch stops, remainder unattempted.
+it("lot13 A: valid+stale bulk row is successful, stops the batch, remainder unattempted", async () => {
+  const run = vi.fn(async ({ rowId }: { rowId: string }) =>
+    rowId === "r2" ? { valid: true, stale: true } : { valid: true, stale: false });
+  const { c } = setup({ patch: { authorized: true, run }, state: { checked: ["r1", "r2", "r3"] } });
+  const report = await c.model.patchActions.run("apply", "accept", true);
+  expect(run).toHaveBeenCalledTimes(2);
+  expect(report).toEqual({ attempted: ["r1", "r2"], successful: ["r1", "r2"], failed: [], unattempted: ["r3"] });
+  expect(c.model.queue?.items.map(r => r.rowId)).toEqual(["r3"]);
+  expect(c.model.state.checked).toEqual(["r3"]);
+  expect(c.model.patchActions.enabled).toBe(false);
+  c.destroy();
+});
+
+it("lot13 A: valid+stale single apply keeps the merge (no restore) and applies the row", async () => {
+  const restore = vi.fn();
+  const player = Object.assign(vi.fn(async () => {}), { restore });
+  const { c } = setup({ patch: { authorized: true,
+    run: vi.fn(async () => ({ valid: true, stale: true })) } });
+  c.setMergePlayer(player);
+  const report = await c.model.patchActions.run("apply", "accept");
+  expect(player).toHaveBeenCalledTimes(1);
+  expect(restore).not.toHaveBeenCalled();
+  expect(report.successful).toEqual(["r1"]);
+  expect(report.failed).toEqual([]);
+  expect(c.model.queue?.items.map(r => r.rowId)).toEqual(["r2", "r3"]);
+  expect(c.model.patchActions.enabled).toBe(false);
+  c.destroy();
+});
+
 it("awaits the merge player only for single accept/apply, before the host call", async () => {
   const order: string[] = [];
   let releasePlayer!: () => void;

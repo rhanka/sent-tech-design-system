@@ -19,6 +19,14 @@ export type PatchRequest = {
   stage: 'validate' | 'dry-run' | 'apply'
   verdict: 'accept' | 'reject'
 }
+/**
+ * Result of one `patch.run` call. `valid: true` = the host wrote or
+ * accepted the row. `stale: true` = the host view is out of date, so
+ * the batch stops after this row. Both together (`valid: true,
+ * stale: true`) count the row as successful (merge preview NOT
+ * undone, `onApply` includes it) and stop the batch; `valid: false,
+ * stale: true` is a failure (merge undone) that also stops the batch.
+ */
 export type PatchResult = { valid: boolean; stale: boolean; message?: string; changes?: string[] }
 export interface Entity {
   id: string
