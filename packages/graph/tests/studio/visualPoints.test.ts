@@ -54,6 +54,38 @@ describe("point 1: names at the opening fit, bounded node size", () => {
     ctx.updateLabels();
     expect(ctx.labels.map((l: any) => l.label).sort()).toEqual(["Boxy", "Round"]);
   });
+
+  it("limits labels on a narrow canvas and clamps them inside it", () => {
+    const ids = Array.from({ length: 12 }, (_, i) => "n" + i);
+    const ctx: any = {
+      labelMode: "plain",
+      labelsHidden: false,
+      hoveredNodeId: "n11",
+      focusId: null,
+      selectedIds: [],
+      draggingNodeId: null,
+      labelEligibleIds: ids,
+      labelMaxChars: undefined,
+      NODE_RADIUS: 3,
+      nodeDegrees: ids.map((_, i) => i),
+      camera: { x: 0, y: 0, zoom: 1 },
+      canvas: { width: 390, height: 600, getBoundingClientRect: () => ({ width: 390, height: 600 }) },
+      payload: {
+        renderGraph: { positions: new Float32Array(ids.flatMap((_, i) => [i * 100 - 5000, 0])) },
+        nodeIndexById: new Map(ids.map((id, i) => [id, i])),
+        nodeById: new Map(ids.map(id => [id, { id, label: "Node " + id, shape: "dot" }])),
+        style: { nodeSizes: ids.map(() => 3), nodeLabels: ids.map(() => "") },
+      },
+    };
+    bindScheduleResize(ctx);
+    ctx.updateLabels();
+    expect(ctx.labels.length).toBeLessThanOrEqual(8);
+    expect(ctx.labels.some((l: any) => l.id === "n11")).toBe(true);
+    for (const label of ctx.labels) {
+      expect(label.x).toBeGreaterThanOrEqual(44);
+      expect(label.x).toBeLessThanOrEqual(390 - 44);
+    }
+  });
 });
 
 describe("point 4: empty selection sections folded; point 6: no raw id alone", () => {

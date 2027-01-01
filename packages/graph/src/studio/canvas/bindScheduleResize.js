@@ -66,6 +66,15 @@ export function bindScheduleResize(ctx) {
     );
     const ids = new Set(ctx.labelEligibleIds);
     for (const id of activeIds) ids.add(id);
+    // Narrow canvas (phone): all eligible names overlap into illegibility.
+    // Keep the active ones plus the highest-degree hubs (8 total).
+    const rect = ctx.canvas.getBoundingClientRect();
+    if (rect.width > 0 && rect.width < 480 && ids.size > 8) {
+      const degree = id => ctx.nodeDegrees?.[ctx.payload.nodeIndexById?.get(id)] ?? 0;
+      const ranked = [...ids].sort((a, b) =>
+        (activeIds.has(b) - activeIds.has(a)) || (degree(b) - degree(a)));
+      for (const id of ranked.slice(8)) ids.delete(id);
+    }
     const next = [];
     for (const id of ids) {
       const idx = ctx.payload.nodeIndexById?.get(id);
@@ -81,11 +90,14 @@ export function bindScheduleResize(ctx) {
       if (!screen) continue;
       const radius = (ctx.payload.style?.nodeSizes?.[idx] ?? ctx.NODE_RADIUS) * ctx.camera.zoom;
       const fullLabel = node?.label ?? id;
+      // Keep labels inside the canvas instead of clipping at the edges.
+      const clampedX = rect.width > 88
+        ? Math.max(44, Math.min(rect.width - 44, screen.x)) : screen.x;
       next.push({
         id,
         label: truncateLabel(fullLabel, ctx.labelMaxChars),
         fullLabel,
-        x: screen.x,
+        x: clampedX,
         y: screen.y - radius - 4,
         active: activeIds.has(id),
       });
