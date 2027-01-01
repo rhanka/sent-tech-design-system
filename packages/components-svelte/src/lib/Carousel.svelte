@@ -74,7 +74,7 @@
   $effect(() => {
     const instance = mounted;
     const motion = calm;
-    untrack(() => { if (motion) instance?.controller.syncMotion(); });
+    untrack(() => { if (motion !== undefined) instance?.controller.syncMotion(); });
   });
 </script>
 
