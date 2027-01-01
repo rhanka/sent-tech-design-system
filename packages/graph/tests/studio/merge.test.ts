@@ -79,6 +79,19 @@ describe("merge preview player (lot 11)", () => {
     expect(frames.pending()).toBe(0);
   });
 
+  it("B4 restore() after a completed tween puts the original positions/style back", async () => {
+    const frames = makeFrames();
+    const { ctx, posCalls, styleCalls } = makeCtx(frames);
+    const play = playerFor(ctx, frames);
+    const pending = play({ from: "a", into: "b" }, new AbortController().signal);
+    frames.step(520);
+    await pending;
+    expect(posCalls[posCalls.length - 1]).toEqual([100, 200, 100, 200]);
+    play.restore();
+    expect(posCalls[posCalls.length - 1]).toEqual([0, 0, 100, 200]);
+    expect(styleCalls[styleCalls.length - 1][3]).toBe(255);
+  });
+
   it("resolves immediately for reduced motion, with no frames", async () => {
     const frames = makeFrames();
     const { ctx, posCalls } = makeCtx(frames);

@@ -794,4 +794,55 @@ describe("mountCanvas WebGL fallback", () => {
     expect(webgl.fitView.mock.calls.length).toBe(fitCalls);
     expect(webgl.lastGraph.nodeIds).toContain("fixture-c");
   });
+
+  it("B4 restores the candidate node when the merge tween completes but patch.run fails", async () => {
+    const webgl = makeFakeRenderer(WEBGL2_BACKEND);
+    createGraphRendererMock.mockImplementation((canvas: FakeElement, opts: any) => {
+      canvas.getContext(opts.backend === WEBGL2_BACKEND ? "webgl2" : "2d");
+      return webgl;
+    });
+    // The merge player reads globalThis.requestAnimationFrame; drive it by hand.
+    let rafCb: ((t: number) => void) | null = null;
+    fakeWin.matchMedia = (query: string) => ({
+      matches: !query.includes("prefers-reduced-motion"),
+      addEventListener() {}, removeEventListener() {},
+    });
+    vi.stubGlobal("requestAnimationFrame", (cb: (t: number) => void) => { rafCb = cb; return 7; });
+    vi.stubGlobal("cancelAnimationFrame", () => { rafCb = null; });
+
+    const run = vi.fn(async () => ({ valid: false, stale: false, message: "Rejected" }));
+    const ctx = boot({
+      props: {
+        dataset: {
+          id: "demo", label: "Demo", revision: "1", graph: smallScene,
+          queue: { items: [{ rowId: "r1", leftId: "fixture-a", rightId: "fixture-b" }], total: 1 },
+        },
+        patch: { authorized: true, run },
+        state: { activeView: "reconciliation" },
+      },
+    });
+    expect(ctx.renderer).toBe(webgl);
+    const idxA = ctx.payload.nodeIndexById.get("fixture-a");
+    const idxB = ctx.payload.nodeIndexById.get("fixture-b");
+    expect(Number.isInteger(idxA) && Number.isInteger(idxB)).toBe(true);
+    const originalPositions = new Float32Array(webgl.lastPositions);
+    const originalAlpha = webgl.lastStyle.nodeColors[idxA * 4 + 3];
+
+    const pending = view.controller.model.patchActions.run("apply", "accept");
+    expect(run).not.toHaveBeenCalled();
+    expect(rafCb).not.toBeNull();
+    const tick = rafCb!;
+    rafCb = null;
+    tick(performance.now() + 600); // completes the 520 ms tween: a collapses onto b
+    const collapsed = webgl.lastPositions;
+    expect(collapsed[idxA * 2]).toBeCloseTo(collapsed[idxB * 2]);
+    expect(collapsed[idxA * 2 + 1]).toBeCloseTo(collapsed[idxB * 2 + 1]);
+    expect(run).not.toHaveBeenCalled();
+
+    const report = await pending;
+    expect(report.failed).toEqual(["r1"]);
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(webgl.lastPositions).toEqual(originalPositions);
+    expect(webgl.lastStyle.nodeColors[idxA * 4 + 3]).toBe(originalAlpha);
+  });
 });

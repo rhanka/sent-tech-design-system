@@ -72,9 +72,14 @@ export function createReviewActions(deps) {
         }
         attempted.push(row.rowId);
         // Merge preview plays only for a single accept/apply, before the host call.
+        let mergePlayerUsed = null;
+        const restoreMerge = () => {
+          try { mergePlayerUsed?.restore?.(); } catch { /* best-effort visual restore */ }
+        };
         if (!bulk && stage === "apply" && verdict === "accept") {
           const player = deps.getPlayer();
           if (player) {
+            mergePlayerUsed = player;
             try {
               await player({ from: row.leftId, into: row.rightId }, signal);
             } catch (error) {
@@ -84,6 +89,7 @@ export function createReviewActions(deps) {
               failed.push(row.rowId); note(row.rowId, error); continue;
             }
             if (signal.aborted || deps.isDisposed()) {
+              restoreMerge();
               attempted.pop(); unattempted.push(row.rowId); stopped = true; continue;
             }
           }
@@ -92,6 +98,7 @@ export function createReviewActions(deps) {
         try {
           result = await patchRun({ rowId: row.rowId, stage, verdict }, signal);
         } catch (error) {
+          restoreMerge();
           if (signal.aborted || deps.isDisposed()) {
             attempted.pop(); unattempted.push(row.rowId); stopped = true;
           } else { failed.push(row.rowId); note(row.rowId, error); }
@@ -104,13 +111,14 @@ export function createReviewActions(deps) {
           changes.push({ rowId: row.rowId, changes: [...result.changes] });
         }
         if (result?.stale) {
+          restoreMerge();
           failed.push(row.rowId);
           deps.setStale(true);
           stopped = true;
           continue;
         }
         if (result?.valid === true) successful.push(row.rowId);
-        else failed.push(row.rowId);
+        else { restoreMerge(); failed.push(row.rowId); }
       }
       report = buildReport();
       if (stage === "apply" && successful.length) deps.onApply([...successful]);

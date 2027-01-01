@@ -129,6 +129,10 @@ export function createMergePlayer(ctx, options = {}) {
   play.cancel = () => {
     active?.cancel(abortError());
   };
+  // Restore the payload positions/style after a COMPLETED tween whose host
+  // submission then failed: succeed() leaves the last interpolated frame on
+  // the renderer, and the identical cached scene never triggers a repaint.
+  play.restore = () => restore();
   return play;
 }
 
@@ -136,5 +140,6 @@ export function bindMerge(ctx) {
   const player = createMergePlayer(ctx);
   ctx.playMerge = player;
   ctx.cancelMerge = () => player.cancel();
+  ctx.restoreMerge = () => player.restore();
   return player;
 }
