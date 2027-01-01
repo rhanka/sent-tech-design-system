@@ -129,7 +129,10 @@ export function createStudio(props) {
     if (!query || !ds?.search) { answer = null; return; }
     request = new AbortController();
     const { signal } = request;
-    const live = () => !signal.aborted && currentDataset === ds && !disposed;
+    // A fresh dataset object for the same id+revision (a host refresh) does
+    // not invalidate the in-flight search; a different id/revision does.
+    const live = () => !signal.aborted && !disposed && currentDataset
+      && currentDataset.id === ds?.id && currentDataset.revision === ds?.revision;
     answer = { pending: true };
     try {
       const result = await ds.search(query, signal);
@@ -252,10 +255,19 @@ export function createStudio(props) {
       if (next.dataset && next.dataset !== previousDataset) {
         stop();
         patchActions.reset();
-        request?.abort();
-        request = undefined;
-        decisionRequest?.abort();
-        decisionRequest = decisionError = undefined;
+        // Abort in-flight work only when the dataset identity (id+revision)
+        // actually changes (window -> full, model switch). A fresh object
+        // for the same id+revision is a host refresh: pending search/decide
+        // work for that revision stays valid (see review.test.ts).
+        const replaced = !previousDataset
+          || previousDataset.id !== next.dataset.id
+          || previousDataset.revision !== next.dataset.revision;
+        if (replaced) {
+          request?.abort();
+          request = undefined;
+          decisionRequest?.abort();
+          decisionRequest = decisionError = undefined;
+        }
         answer = undefined;
         loadDataset(next.dataset);
       }
