@@ -129,6 +129,6 @@
     "parse5": "8.0.1",
     "playwright-core": "1.60.0",
     "postcss": "8.5.32",
-    "ts-json-schema-generator": "2.9.0"
+    "ts-json-schema-generator": "3.0.0"
   }
 }
