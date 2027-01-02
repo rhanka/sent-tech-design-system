@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-zone",
   "contractSource": "derived",
-  "digest": "sha256:1a2d1c018103ee26e1b753abbc07495e837c5b2cbabe4722f7ff145f3d4cb53e",
+  "digest": "sha256:5bf90efd907c18bc97174f67ed728689959320055b7f8b5c95da2201e4140ad4",
   "entryDigest": "sha256:79a2ae6f873966adfee906b450e3b2624e7a88b46fd5e1e1e99eaf14eac7aa97",
   "format": "component-contract/v1",
   "frameworks": {
@@ -293,6 +293,9 @@
           },
           "completeText": {
             "description": "Wrap every populated slot for portrait layout.",
+            "type": "boolean"
+          },
+          "componentFootprint": {
             "type": "boolean"
           },
           "containerPadding": {
@@ -724,6 +727,9 @@
           },
           "completeText": {
             "description": "Wrap every populated slot for portrait layout.",
+            "type": "boolean"
+          },
+          "componentFootprint": {
             "type": "boolean"
           },
           "containerPadding": {
