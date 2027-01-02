@@ -2165,7 +2165,10 @@ export function resolveSceneAtPaintZoom(
   viewport: SceneViewport,
   isProcess: boolean,
 ): SceneModel {
-  if (result.componentFootprints && result.fit.narrowCards) {
+  // The width-only fast path is only valid when no height constraint
+  // shapes the fit; height-constrained or fit-to-window viewports take
+  // the full sceneFit path below.
+  if (result.componentFootprints && result.fit.narrowCards && viewport.viewHeight === undefined && viewport.fitToWindow !== true) {
     // World strokes and heads are fixed. Only repaint if an exterior
     // label has expanded the measured width past the reading floor.
     const zoom = Math.min(result.fit.zoom, viewport.viewWidth / (result.fit.width + 4));

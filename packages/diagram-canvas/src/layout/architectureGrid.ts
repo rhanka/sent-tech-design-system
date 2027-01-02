@@ -94,7 +94,7 @@ export function architectureGrid(
   const measured = links.map(link => ({ ...link, run: horizontalRun(link.labels) }));
   const pairs = portrait ? measured : measured.filter(l => !spans.has(l.from) && !spans.has(l.to));
   if (!cards.length) return portrait ? {
-    shelves: spanning.map(i => [i]), x: [], y: spanning.map(() => spacing.zoneGutter), sideGap: undefined,
+    shelves: spanning.map(i => [i]), x: [], y: spanning.slice(1).map(() => spacing.zoneGutter), sideGap: undefined,
   } : undefined;
   const candidates = [];
   // Fill from the last (potentially incomplete) row with the endpoints

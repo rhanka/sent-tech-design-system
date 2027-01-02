@@ -927,7 +927,7 @@ function layoutMeasuredPass(
   const narrowCards = !retained && isNarrowLayoutWidth(options.targetWidth);
   const twoUpPortrait = narrowCards && (automaticArchitecture ||
     (options.compactPortrait === true && options.phoneKeepsWideCards === true));
-  const completeText = !automaticArchitecture && narrowCards && options.compactPortrait !== true && !options.architectureLinks;
+  const completeText = narrowCards && options.compactPortrait !== true && !options.architectureLinks;
   const cardWidthOf = (occurrence: OccurrenceRef): number =>
     anatomyCardGeometry(occurrenceAnatomy(occurrence)).width;
   const narrowScale = resolveMinReadableScale(options.minReadableScale, 1);
@@ -1447,7 +1447,7 @@ function layoutMeasuredPass(
     return kind === "container-expanded" || kind === "legend-expanded";
   };
   // Seat detached legends against the final drawing, after routing.
-  const detachedLegend = automaticArchitecture ? [...graph.nodes.keys()].find(id =>
+  const detachedLegend = automaticArchitecture ? [...graph.nodes.keys()].sort(byString).find(id =>
     visible(id) && kinds.get(id) === "legend-expanded" && placementParentOf(id) === undefined &&
     !graph.edges.some(edge => edge.source.entity === id || edge.target.entity === id)) : undefined;
   const detachedLegendGap = 4;
@@ -5801,8 +5801,6 @@ function layoutMeasuredPass(
     // Under a nominal composition plan (S-2 step 5), inner gutters (below "root") stay frozen to the plan.
     // The H2.6 closing aspect reserve is a scene margin, not a channel: routing
     // never widens it and never reports it as unresolved.
-    const maxLabelGapX = 0.3 * CARD_GEOMETRY.width;
-    const maxLabelGapY = 0.8 * CARD_GEOMETRY.height;
     const isFrozenInnerGutter = (gutterId: string): boolean =>
       (nominalPlan !== undefined && !gutterId.startsWith(`${ROOT_LEVEL_KEY}|`)) ||
       gutterId.endsWith("|along|__reserve__");
@@ -5872,7 +5870,7 @@ function layoutMeasuredPass(
             ? Math.min(gutter.max, DIAGRAM_SCENE_SPACING.gapBlockMaxR7)
             : gutter.max;
         const axisCap = automaticArchitecture
-          ? Math.min(effectiveMax, gutter.horizontal ? maxLabelGapY : maxLabelGapX) : effectiveMax;
+          ? Math.min(effectiveMax, gutter.horizontal ? MAX_CARD_GAP_Y : MAX_CARD_GAP_X) : effectiveMax;
         const needed = (gutter.horizontal ? entry.size.height : entry.size.width) + 2 * metrics.labelMargin;
         if (needed > axisCap || needed <= gutter.gap) continue;
         requested.set(gutter.id, Math.max(requested.get(gutter.id) ?? 0, needed));
