@@ -369,7 +369,7 @@ it("finding 4: a folded leaf card stays folded with foldableCards", () => {
 });
 
 function titledPairScene(
-  title: string, options: { collapsed?: readonly string[]; foldableCards?: boolean } = {},
+  title: string, options: { collapsed?: readonly string[]; foldableCards?: boolean; footer?: string; body?: string } = {},
 ): SceneLayoutInput {
   const profile = "generic@2";
   const names = ["alpha", "beta"];
@@ -391,7 +391,8 @@ function titledPairScene(
       contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN, legends: {}, categoryTokens: [],
       entities: Object.fromEntries(names.map(name => [occurrenceRef(`e.${name}`), {
         form: "card", anatomy: "v2", icon: "window",
-        text: { kicker: "Ops", title: titles[name]!, body: "Retained card description" },
+        text: { kicker: "Ops", title: titles[name]!, body: options.body ?? "Retained card description",
+          ...(options.footer ? { footer: options.footer } : {}) },
       }])),
     },
     collapsed: (options.collapsed ?? []).map(name => occurrenceRef(`e.${name}`)),
@@ -435,6 +436,80 @@ it("whole titles: folded and open cards keep long titles whole at 460 within 200
       }
     }
   }
+});
+
+// The titles named by the fourth review (defects 2, 3 and 4): whole text,
+// no cut word, 460 wide and at most 200 high, at both widths, folded and
+// open, with and without footer, short and long body. The one combination
+// that cannot fit whole — the ten-word title open with a painted footer
+// needs five 24 px lines above the footer reserve (209.6 px > 200) — is
+// the permitted last shortening: body and kicker yield first, then the
+// title is cut to the painted budget with no word split.
+describe.each([true, false])("review titles stay whole on %s cards", folded => {
+  it("at 1440 and 390, with and without footer, short and long body", () => {
+    const tenWords = "Enterprise Regional Payment Reconciliation Verification Governance Settlement Reporting Monitoring Platform";
+    const titles = [
+      tenWords,
+      "Distributed Transaction Settlement Monitoring Governance Ledger Engine",
+      "InteroperabilityHub",
+      "InteroperabilityEngine",
+      "SupercalifragilisticHubs",
+      "SupercalifragilisticEngine",
+    ];
+    const shortBody = "Retained card description";
+    const longBody = "Retained card description for payment reconciliation verification and settlement monitoring across every regional service platform in production today";
+    for (const targetWidth of [1440, 390]) {
+      for (const title of titles) {
+        for (const footer of [undefined, "packages/payments"]) {
+          for (const body of [shortBody, longBody]) {
+            const input = titledPairScene(title, {
+              ...(folded ? { foldableCards: true, collapsed: ["alpha"] } : {}),
+              ...(footer ? { footer } : {}), body,
+            });
+            let card: ReturnType<typeof layoutCard> | undefined;
+            const { scene } = renderSceneSvg({ ...input, targetWidth }, {
+              onComponentLayout(node, layout) {
+                if (String(node.occurrence) !== "occurrence:e.alpha") return;
+                card = "collapsed" in layout ? layout.card : layout;
+              },
+            });
+            const where = `${title} folded=${folded} footer=${footer !== undefined} longBody=${body === longBody} width=${targetWidth}`;
+            const alpha = scene.nodes.find(node => String(node.occurrence) === "occurrence:e.alpha")!;
+            expect(card, where).toBeDefined();
+            expect(card!.box.width, where).toBe(460);
+            expect(card!.box.height, where).toBeLessThanOrEqual(200);
+            expect(alpha.rect.width, where).toBe(460);
+            expect(alpha.rect.height, where).toBeLessThanOrEqual(200);
+            if (folded) expect(alpha.collapsed, where).toBe(true);
+            if (footer && !folded) expect(card!.footerLines.length, where).toBeGreaterThan(0);
+            if (folded) expect(card!.footerLines, where).toEqual([]);
+            // No painted word is cut: every word on a title line is a title word.
+            const titleWords = new Set(title.split(" "));
+            for (const line of card!.title) {
+              for (const word of line.text.replaceAll("…", "").split(" ").filter(Boolean)) {
+                expect(titleWords.has(word), `${where}: cut word ${word}`).toBe(true);
+              }
+            }
+            const joined = card!.title.map(line => line.text).join(" ");
+            const diagnostics = card!.diagnostics.map(d => `${d.slot}:${d.reason}`);
+            if (!folded && footer !== undefined && title === tenWords) {
+              expect(card!.kicker, where).toEqual([]);
+              expect(card!.body, where).toEqual([]);
+              expect(card!.title.length, where).toBe(4);
+              expect(joined.endsWith("…"), where).toBe(true);
+              expect(title.startsWith(joined.replaceAll("…", "")), where).toBe(true);
+              expect(diagnostics, where).toContain("body:title-priority");
+              expect(diagnostics, where).toContain("title:truncated");
+            } else {
+              expect(joined, where).toBe(title);
+              expect(joined, where).not.toContain("…");
+              expect(diagnostics, where).not.toContain("title:truncated");
+            }
+          }
+        }
+      }
+    }
+  });
 });
 
 it("finding 4: a folded leaf card keeps 460 width and its whole seven-word title within 200", () => {
