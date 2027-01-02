@@ -265,3 +265,145 @@ it("uses room beside the shaft while keeping the pill on the link between two ca
   expect(polylineIntersectsRect(links[1]!.points, pill!.box)).toBe(false);
   expect(cards.some(card => rectsIntersect(card, pill!.box))).toBe(false);
 });
+
+// Generic scenes for the drawing-25 robustness findings. Assertions are on
+// presence and overlap, never on exact geometry.
+function sceneOf(
+  cards: readonly string[],
+  links: readonly { id: string; from: string; to: string; label: string }[],
+  containers: readonly { name: string; members: readonly string[] }[] = [],
+  options: { collapsed?: readonly string[]; foldableCards?: boolean; targetWidth?: number } = {},
+): SceneLayoutInput {
+  const profile = "generic@2";
+  const names = [...new Set([...cards, ...containers.map(c => c.name)])];
+  const contained: SemanticDocument["relations"][string][] = containers.flatMap(c =>
+    c.members.map((m): SemanticDocument["relations"][string] => ({
+      id: relationRef(`contains-${m}`), profile, type: "contains", attributes: {},
+      endpoints: [{ role: "parent", target: entityRef(c.name) }, { role: "child", target: entityRef(m) }],
+    })));
+  const rels = [...contained, ...links.map((l): SemanticDocument["relations"][string] => ({
+    id: relationRef(l.id), profile, type: "link", attributes: { label: text(l.label) },
+    endpoints: [{ role: "source", target: entityRef(l.from) }, { role: "target", target: entityRef(l.to) }],
+  }))];
+  return {
+    document: {
+      ...createDocument({ documentId: documentRef("robustness25"), profileRefs: [profile] }),
+      entities: Object.fromEntries(names.map(name => [entityRef(name), {
+        id: entityRef(name), profile, type: containers.some(c => c.name === name) ? "container" : "node",
+        attributes: { name: text(name) },
+      }])),
+      relations: Object.fromEntries(rels.map(r => [r.id, r])),
+    },
+    presentation: {
+      contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN, legends: {}, categoryTokens: [],
+      entities: Object.fromEntries(names.map(name => [occurrenceRef(`e.${name}`), {
+        form: containers.some(c => c.name === name) ? "container" : "card", anatomy: "v2", icon: "window",
+        text: { kicker: "Ops", title: name, body: "Retained card description" },
+      }])),
+    },
+    collapsed: (options.collapsed ?? containers.map(c => c.name)).map(name => occurrenceRef(`e.${name}`)),
+    registry: shippedSceneRegistry, bindings: shippedSceneBindings,
+    ...(options.foldableCards ? { foldableCards: true } : {}),
+    ...(options.targetWidth ? { targetWidth: options.targetWidth } : {}),
+  };
+}
+
+// Open zone frames are backgrounds a label may sit inside; cards and
+// folded zones are the solid boxes a label must never cover.
+const labelHitsCard = (scene: ReturnType<typeof renderSceneSvg>["scene"]) =>
+  scene.labels.filter(label => scene.nodes.some(node =>
+    (node.kind === "card" || node.collapsed) && rectsIntersect(node.rect, label.box)));
+
+it("finding 1: corner legend still gets a place when routes lie on every bounds edge", () => {
+  const bounds = { x: 0, y: 0, width: 1000, height: 600 };
+  const card = { width: 400, height: 200 };
+  const nodes = [
+    { ...card, x: 50, y: 50 }, { ...card, x: 550, y: 50 },
+    { ...card, x: 50, y: 350 }, { ...card, x: 550, y: 350 },
+  ];
+  const routes = [
+    [{ x: 0, y: 0 }, { x: 1000, y: 0 }], [{ x: 0, y: 600 }, { x: 1000, y: 600 }],
+    [{ x: 0, y: 0 }, { x: 0, y: 600 }], [{ x: 1000, y: 0 }, { x: 1000, y: 600 }],
+  ];
+  const legend = cornerLegendRect({ width: 200, height: 100 }, bounds, nodes, [], routes, 16 / 9);
+  expect(legend).toBeDefined();
+  expect(nodes.some(node => rectsIntersect(node, legend))).toBe(false);
+  expect(routes.some(route => polylineIntersectsRect(route, legend))).toBe(false);
+});
+
+it("finding 4: a folded leaf card stays folded with foldableCards", () => {
+  const input = sceneOf(["alpha", "beta"], [
+    { id: "sync", from: "alpha", to: "beta", label: "Sync" },
+  ], [], { foldableCards: true, collapsed: ["alpha"] });
+  const { scene } = renderSceneSvg({ ...input, targetWidth: 1440 });
+  const alpha = scene.nodes.find(node => String(node.occurrence) === "occurrence:e.alpha")!;
+  expect(alpha.collapsed).toBe(true);
+  expect(alpha.rect.height).toBeLessThan(200);
+});
+
+it("finding 2: a long unbreakable label never covers a card", () => {
+  const token = "https://services.example.org/architecture/v2/reconciliation/pipeline/events/dispatch/synchronization/endpoint/latest";
+  const { scene } = renderSceneSvg({
+    ...sceneOf(["alpha", "beta"], [{ id: "l1", from: "alpha", to: "beta", label: token }]),
+    targetWidth: 1440,
+  });
+  expect(scene.labels).toHaveLength(1);
+  expect(scene.labels[0]!.lines.join(" ")).toBe(token);
+  expect(labelHitsCard(scene)).toEqual([]);
+  expect(scene.labels[0]!.leader).toBeDefined();
+});
+
+it("finding 2: a long multi-word phone label wraps at spaces clear of cards", () => {
+  const label = "Comprehensive quarterly financial reconciliation and statutory compliance verification workflow for external audit";
+  const { scene } = renderSceneSvg(sceneOf(["a", "b"], [
+    { id: "l1", from: "a", to: "b", label },
+  ], [], { targetWidth: 390 }));
+  expect(scene.labels).toHaveLength(1);
+  expect(scene.labels[0]!.lines.join(" ")).toBe(label);
+  expect(labelHitsCard(scene)).toEqual([]);
+});
+
+it("finding 2: a collapsed-container bundle chip never covers a card", () => {
+  const { scene } = renderSceneSvg(sceneOf(["m1", "m2", "target"], [
+    { id: "l1", from: "m1", to: "target", label: "First publication" },
+    { id: "l2", from: "m2", to: "target", label: "Second publication" },
+  ], [{ name: "zone", members: ["m1", "m2"] }]));
+  expect(scene.labels.length).toBeGreaterThan(0);
+  expect(labelHitsCard(scene)).toEqual([]);
+  const text = scene.labels.map(label => label.lines.join(" ")).join(" ");
+  expect(text).toContain("First publication");
+  expect(text).toContain("Second publication");
+});
+
+it("finding 3: nested open blocks on phone keep every label clear of cards", () => {
+  const { scene } = renderSceneSvg(sceneOf(["c1", "c2", "ext"], [
+    { id: "inside", from: "c1", to: "c2", label: "Inside" },
+    { id: "out", from: "c2", to: "ext", label: "Out" },
+  ], [
+    { name: "inner", members: ["c1", "c2"] },
+    { name: "outer", members: ["inner"] },
+  ], { collapsed: [], targetWidth: 390 }));
+  expect(scene.labels.map(label => label.lines.join(" ")).sort()).toEqual(["Inside", "Out"]);
+  expect(labelHitsCard(scene)).toEqual([]);
+});
+
+function denseScene(cards: number, span: number): SceneLayoutInput {
+  const names = Array.from({ length: cards }, (_, i) => `c${String(i).padStart(2, "0")}`);
+  const links = [] as { id: string; from: string; to: string; label: string }[];
+  for (let d = 1; d <= span; d++) for (let i = 0; i < cards; i++) {
+    links.push({ id: `l${d}-${i}`, from: names[i]!, to: names[(i + d) % cards]!, label: "Publication" });
+  }
+  return { ...sceneOf(names, links), targetWidth: 1440 };
+}
+
+it("finding 5: crowded faces keep every dense-scene label present and clear of cards", () => {
+  const { scene } = renderSceneSvg(denseScene(20, 4));
+  expect(scene.labels).toHaveLength(80);
+  expect(labelHitsCard(scene)).toEqual([]);
+}, 120_000);
+
+it("finding 6: the 24-card 96-link scene renders every label clear of cards", () => {
+  const { scene } = renderSceneSvg(denseScene(24, 4));
+  expect(scene.labels).toHaveLength(96);
+  expect(labelHitsCard(scene)).toEqual([]);
+}, 120_000);
