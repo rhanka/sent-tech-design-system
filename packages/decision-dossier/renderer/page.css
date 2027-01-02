@@ -87,4 +87,7 @@ main nav .st-tooltip:is(.theme-light, .theme-dark) .st-tooltip__content {
 [data-neighbour-buttons] { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 
 [data-dossier-drawing] [vector-effect="non-scaling-stroke"] { vector-effect: none; }
+/* The fold-button focus ring stays 2 px on screen (M4): more specific than
+   the blanket rule above, same declaration as the shared fold rules. */
+[data-dossier-drawing] [data-fold-button]:focus-visible>rect:first-of-type { vector-effect: non-scaling-stroke; }
 .dossier-profile-table table { width: 100%; table-layout: fixed; overflow-wrap: anywhere; }

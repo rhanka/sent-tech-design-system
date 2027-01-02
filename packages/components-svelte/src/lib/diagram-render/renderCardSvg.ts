@@ -231,6 +231,7 @@ export type CardSvgResult =
 export function renderCardSvg(
   props: DiagramCardProps,
   measure: CardLineMeasure = defaultCardMeasure,
+  opts: { sceneStyles?: boolean } = {},
 ): CardSvgResult {
   const { content, layout } = renderCardContent(props, measure);
   const g = { ...anatomyCardGeometry(layout.anatomyFallback ?? props.anatomy), width: layout.box.width, height: layout.box.height };
@@ -243,7 +244,7 @@ export function renderCardSvg(
   const firstOverflow = overflowSlots.length === 0 ? undefined : overflowSlots[0];
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramCard" data-entity="${escapeXml(props.entityId)}"${props.tone === undefined ? "" : ` data-tone="${escapeXml(props.tone)}"`}${props.proposed === true ? ' data-proposed="true"' : ""}${firstOverflow === undefined ? "" : ` data-card-overflow="${firstOverflow}"`}${unknownIcon ? ` data-card-icon-unknown=""` : ""} width="${g.width}" height="${g.height}" viewBox="0 0 ${g.width} ${g.height}" role="img" aria-label="${escapeXml(props.title)}" aria-description="${escapeXml(cardFullText(props))}" style="font-family:${FONT_STACK}">` +
-    (props.toggle ? `<style>${toggleStyle}</style>` : "") + content +
+    (props.toggle && !opts.sceneStyles ? `<style>${toggleStyle}</style>` : "") + content +
     `</svg>`;
   return {
     kind: "rendered",

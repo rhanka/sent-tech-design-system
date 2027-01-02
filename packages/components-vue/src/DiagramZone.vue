@@ -146,7 +146,7 @@ const v2HeaderVars = ";--st-component-diagramCard-iconSize:var(--st-component-di
 // zone background and becomes invisible), switch the toggle's hover token to
 // secondaryHoverBackground — scoped strictly to `.st-diagramZone-header` so
 // nested children and v1/surface1 zones stay byte-identical to 0.41.5.
-const surface2ToggleHoverVars = ";--st-component-control-hoverBackground:var(--st-component-button-secondaryHoverBackground, var(--st-semantic-action-secondaryHover, var(--st-semantic-border-subtle)));--st-component-iconButton-hoverBackground:var(--st-component-button-secondaryHoverBackground, var(--st-semantic-action-secondaryHover, var(--st-semantic-border-subtle)))";
+const surface2ToggleHoverVars = ";--st-component-control-hoverBackground:var(--st-component-button-secondaryHoverBackground, var(--st-semantic-action-secondaryHover, #e2e8f0));--st-component-iconButton-hoverBackground:var(--st-component-button-secondaryHoverBackground, var(--st-semantic-action-secondaryHover, #e2e8f0))";
 const hasSurface2 = computed(() => (zoneProps.value.depth !== undefined || zoneProps.value.depthParityStart !== undefined) && layout.value.surface === "surface2");
 const headerStyle = computed(() => header.value === undefined
     ? undefined

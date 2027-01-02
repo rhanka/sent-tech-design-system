@@ -230,7 +230,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
     }
     if(element.props.drawing!==undefined)return placed(element.props.drawing.markup);
     const measure=measureFor(node.collapsed);
-    const rendered=element.role==='container'?renderZoneSvg(element.props,{measure,sceneStyles:true}):renderCardSvg(element.props,measure);
+    const rendered=element.role==='container'?renderZoneSvg(element.props,{measure,sceneStyles:true}):renderCardSvg(element.props,measure,{sceneStyles:true});
     if(rendered.kind!=='rendered')throw new Error('Content must never refuse a component');
     options.onComponentLayout?.(node,rendered.layout);
     const cl=node.combinedLegend;

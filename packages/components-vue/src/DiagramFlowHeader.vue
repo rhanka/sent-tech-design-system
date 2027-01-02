@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import DiagramControlGlyph from './DiagramControlGlyph.vue';
+import DiagramFoldToggle from './DiagramFoldToggle.vue';
 import type { DiagramCardProps, LaidOutLine } from '@sentropic/diagram-canvas/diagramCardModel';
 defineProps<{
   data: { kicker: readonly LaidOutLine[]; title: readonly LaidOutLine[]; headerTextWidth: number; headerBlockHeight: number };
@@ -20,9 +20,7 @@ defineProps<{
       <span v-for="(line, index) in data.title" :key="`t:${index}`" class="st-diagramCard-title">{{ line.text }}</span>
     </div>
     <div v-if="card.toggle !== undefined" class="st-diagramCard-toggle" :style="toggleOffset === undefined ? undefined : `margin-top:${toggleOffset}px`">
-      <button type="button" class="st-iconButton st-iconButton--sm st-iconButton--ghost" :aria-label="card.toggle.label" :aria-expanded="!card.toggle.collapsed" @click="card.toggle.onToggle">
-        <DiagramControlGlyph :plus="card.toggle.collapsed" :style="{ width: 'var(--st-component-button-anatomy-density-sm-fontSize)', height: 'var(--st-component-button-anatomy-density-sm-fontSize)' }" />
-      </button>
+      <DiagramFoldToggle v-bind="card.toggle" />
     </div>
   </div>
 </template>
