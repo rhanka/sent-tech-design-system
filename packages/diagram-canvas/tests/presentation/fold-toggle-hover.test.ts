@@ -55,6 +55,8 @@ const PROBES = `<svg width="2" height="2" aria-hidden="true"><rect id="probe-rai
 
 /** Promotion shared with the dossier renderer: `promoteFoldToggle` (foldToggle.ts). */
 
+let rawSceneSvg = "";
+
 function sceneMarkup(): string {
   const fixture = r7CategoryToneFixture({ folded: true });
   const { svg } = renderSceneSvg({
@@ -67,6 +69,7 @@ function sceneMarkup(): string {
     collapsed: fixture.defaultFolds,
     targetWidth: 1000,
   });
+  rawSceneSvg = svg;
   return promoteFoldToggle(svg);
 }
 
@@ -177,6 +180,8 @@ describe("fold toggle hover (real Chromium)", () => {
       `<!doctype html><style>${LIGHT_TOKENS}${DARK_TOKENS}${extraCss}</style>${PROBES}${body}`;
     files.scene = join(dir, "scene.html");
     await writeFile(files.scene, html(`<div class="st-diagramSceneFigure">${scene}</div>`));
+    files.sceneInert = join(dir, "scene-inert.svg");
+    await writeFile(files.sceneInert, rawSceneSvg);
     files.dossier = join(dir, "dossier.html");
     await writeFile(
       files.dossier,
@@ -207,6 +212,8 @@ describe("fold toggle hover (real Chromium)", () => {
     if (cardResult.kind !== "rendered") throw new Error("card fixture did not render");
     files.cardSvg = join(dir, "card.svg");
     await writeFile(files.cardSvg, cardResult.svg);
+    files.cardStripped = join(dir, "card-stripped.svg");
+    await writeFile(files.cardStripped, cardResult.svg.replace(/<style>[\s\S]*?<\/style>/g, ""));
     files.cardActive = join(dir, "card-active.html");
     await writeFile(files.cardActive, `<!doctype html><body style="margin:0;background:#fff">${promoteFoldToggle(cardResult.svg)}</body>`);
 
@@ -582,6 +589,51 @@ window.syncZoom();</script>`,
     } finally {
       await active.close();
     }
+
+    // No stylesheet at all (sanitizer stripped every <style>): the target's own
+    // fill attribute alone must keep it invisible.
+    const stripped = await browser.newPage({ viewport: { width: 700, height: 400 } });
+    try {
+      await stripped.goto(`file://${files.cardStripped!}`);
+      await stripped.waitForSelector("rect.hit");
+      const g = await geometry(stripped);
+      const sample = { x: g.visible.x + g.visible.w + 4, y: g.visible.y + g.visible.h + 4 };
+      expect(inside(g.hit, sample.x, sample.y)).toBe(true);
+      expect(inside(g.visible, sample.x, sample.y)).toBe(false);
+      const png = await stripped.locator("svg").screenshot();
+      const [painted, background] = await samplePng(stripped, png, [
+        { x: sample.x - g.svg.x, y: sample.y - g.svg.y },
+        { x: 12, y: g.svg.h - 12 },
+      ]);
+      expect(painted).toEqual(background);
+    } finally {
+      await stripped.close();
+    }
+
+    // Inert standalone scene SVG: the down-right half of the mirrored pair sits
+    // inside the hit rect, the up-left half outside it; both are container
+    // background, so the painted pixels must match.
+    const scenePage = await browser.newPage({ viewport: { width: 1200, height: 900 } });
+    try {
+      await scenePage.goto(`file://${files.sceneInert!}`);
+      await scenePage.waitForSelector("rect.hit");
+      const g = await geometry(scenePage);
+      const inHit = { x: g.visible.x + g.visible.w + 4, y: g.visible.y + g.visible.h + 4 };
+      const mirrored = { x: g.visible.x - 4, y: g.visible.y - 4 };
+      expect(inside(g.hit, inHit.x, inHit.y)).toBe(true);
+      expect(inside(g.visible, inHit.x, inHit.y)).toBe(false);
+      expect(inside(g.hit, mirrored.x, mirrored.y)).toBe(false);
+      const png = await scenePage.screenshot({
+        clip: { x: g.svg.x, y: g.svg.y, width: g.svg.w, height: g.svg.h },
+      });
+      const [painted, background] = await samplePng(scenePage, png, [
+        { x: inHit.x - g.svg.x, y: inHit.y - g.svg.y },
+        { x: mirrored.x - g.svg.x, y: mirrored.y - g.svg.y },
+      ]);
+      expect(painted).toEqual(background);
+    } finally {
+      await scenePage.close();
+    }
   }, 120000);
 
   it("works under strict style-src 'self' with linked shipped stylesheets only", async () => {
@@ -641,6 +693,7 @@ window.syncZoom();</script>`,
           expanded: toggle.getAttribute("aria-expanded"),
           focused: document.activeElement === toggle,
           focusedOccurrence: activeOccurrence,
+          cursor: getComputedStyle(toggle).cursor,
           fill: cs.fill,
           stroke: cs.stroke,
           refused: (figure.querySelector("[data-drawing-error]") as HTMLElement)?.hidden === false,
@@ -650,6 +703,7 @@ window.syncZoom();</script>`,
       expect(initial.containers.length).toBeGreaterThan(0);
       expect(initial.collapsed).toEqual([]);
       expect(initial.expanded).toBe("true");
+      expect(initial.cursor).toBe("pointer");
 
       // Hover through the bundled gestures page: visible square fills.
       const toggleBox = await page.locator('[data-fold-button][role="button"]').first().boundingBox();
