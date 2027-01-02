@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, type Browser, type Page } from "playwright-core";
@@ -9,6 +9,8 @@ import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../sr
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 import { planView, serializeView } from "../../src/views/index.js";
 import { r7CategoryToneFixture } from "../../test-support/r7CategoryToneFixture.js";
+import { bpmnFixtures } from "../../src/views/fixtures/index.js";
+import { gardenTypeKey } from "../views/type-key-fixture.js";
 
 // Real-hover contract for the +/- fold button (BRIEF-BOUTON items 2-4):
 // rest transparent with no border, hover grey fill from the ghost icon-button
@@ -139,6 +141,7 @@ function expectButtonContract(result: Awaited<ReturnType<typeof hoverAndMeasure>
 describe("fold toggle hover (real Chromium)", () => {
   let browser: Browser;
   let dir: string;
+  let legendSvg = "";
   const files: Record<string, string> = {};
 
   beforeAll(async () => {
@@ -174,6 +177,65 @@ describe("fold toggle hover (real Chromium)", () => {
     );
     files.raw = join(dir, "raw.html");
     await writeFile(files.raw, `<!doctype html><body style="margin:0;background:#fff">${serializeView(plan)}</body>`);
+
+    // BPMN collapsed marker: no fold button painted, so no stylesheet at all.
+    const bpmnFx = bpmnFixtures.find((f) => f.id === "fold-marker")!;
+    const bpmnSvg = serializeView(await planView(bpmnFx.graph, {
+      title: "Diagram", prefix: "a-", notation: "bpmn", layout: "workflow", collapsed: bpmnFx.collapsed,
+    }));
+    expect(bpmnSvg).not.toContain("<style");
+    expect(bpmnSvg).not.toContain("data-fold-button");
+    files.bpmn = join(dir, "bpmn.html");
+    await writeFile(files.bpmn, html(bpmnSvg));
+
+    // Legend-wrapped drawing: fit must come from the drawing, not the wrapper.
+    const legendPlan = await planView(gardenTypeKey("en"), {
+      title: "G", prefix: "g-", layout: "architecture", notation: "archimate",
+      typeKey: true, collapsed: ["garden"], containerWidth: 420,
+    });
+    legendSvg = serializeView(legendPlan);
+    files.legend = join(dir, "legend.html");
+    await writeFile(files.legend, html(`<div style="width:420px">${legendSvg}</div>`));
+
+    // Live dossier stage at 390 px: shipped sheets (page.css + host.css) and
+    // the real gestures zoom publisher (applied-scale.js, inlined).
+    const hostCss = await readFile(new URL("../../contracts/host.css", import.meta.url), "utf8");
+    const bpmnCss = await readFile(new URL("../../contracts/bpmn.css", import.meta.url), "utf8");
+    const widePlan = await planView(gardenTypeKey("en"), {
+      title: "G", prefix: "g-", layout: "architecture", notation: "archimate",
+      collapsed: ["garden"], containerWidth: 1000,
+    });
+    const liveSvg = serializeView(widePlan).replace(/<style>[\s\S]*?<\/style>/, "");
+    const appliedScaleJs = (await readFile(
+      new URL("../../../decision-dossier/renderer/applied-scale.js", import.meta.url), "utf8",
+    )).replace("export function", "function");
+    files.dossier390 = join(dir, "dossier390.html");
+    await writeFile(files.dossier390, html(
+      `<div data-dossier-drawing data-variant="phone" style="width:390px"><div class="st-diagramView-stage">${liveSvg}</div></div>` +
+      `<script>${appliedScaleJs}
+const stageEl = document.querySelector(".st-diagramView-stage");
+const drawingEl = stageEl.querySelector("svg");
+window.syncZoom = () => { const applied = appliedDiagramScale(drawingEl); if (applied) stageEl.style.setProperty("--st-diagram-zoom", String(applied)); };
+new ResizeObserver(window.syncZoom).observe(stageEl);
+window.syncZoom();</script>`,
+      pageCss + hostCss,
+    ));
+
+    // Two SVGs on one page plus foreign host content reusing the toggle class.
+    files.two = join(dir, "two.html");
+    await writeFile(files.two, html(scene + bpmnSvg +
+      `<div class="st-diagramCard-toggle" role="button" id="foreign"><svg width="60" height="30"><rect id="foreign-1" width="20" height="20" fill="red"/><rect id="foreign-hit" class="hit" x="10" y="10" width="5" height="5" fill="blue"/></svg></div>`));
+
+    // Strict CSP live page: linked shipped stylesheets only, no <style>, no
+    // style attributes in the drawing tree.
+    await writeFile(join(dir, "tokens.css"), LIGHT_TOKENS);
+    await writeFile(join(dir, "host.css"), hostCss);
+    await writeFile(join(dir, "bpmn.css"), bpmnCss);
+    const cspSvg = liveSvg.replace(/ style="--st-diagram-fit:[^"]*"/, "");
+    files.csp = join(dir, "csp.html");
+    await writeFile(files.csp, `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'">` +
+      `<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="host.css">` +
+      `<div class="st-diagramView"><div class="st-diagramView-stage">${cspSvg}</div></div>`);
     const executablePath =
       process.env["PAGES_TEST_CHROMIUM"] ?? (existsSync(CHROME_CACHE) ? CHROME_CACHE : undefined);
     browser = await chromium.launch(executablePath ? { executablePath } : {});
@@ -181,6 +243,7 @@ describe("fold toggle hover (real Chromium)", () => {
 
   afterAll(async () => {
     await browser?.close();
+    if (dir) await rm(dir, { recursive: true, force: true });
   });
 
   it("fills the visible square on hover in a raw standalone SVG", async () => {
@@ -211,6 +274,163 @@ describe("fold toggle hover (real Chromium)", () => {
       } finally {
         await page.close();
       }
+    }
+  }, 120000);
+
+  it("leaves BPMN collapsed markers square, outline-only and unstyled", async () => {
+    const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
+    try {
+      await page.goto(`file://${files.bpmn!}`);
+      await page.waitForSelector('.st-diagramCard-toggle[data-toggle="true"]');
+      const readMarker = () => page.evaluate(() => {
+        const marker = document.querySelector('.st-diagramCard-toggle[data-toggle="true"]')!;
+        const rect = marker.querySelector("rect")!;
+        const cs = getComputedStyle(rect);
+        return {
+          rx: parseFloat(cs.rx) || 0, fill: cs.fill, stroke: cs.stroke, strokeWidth: cs.strokeWidth,
+          hasFoldAttr: marker.hasAttribute("data-fold-button"),
+          styleEls: marker.ownerSVGElement?.querySelectorAll("style").length ?? -1,
+        };
+      });
+      const rest = await readMarker();
+      expect(rest.rx).toBe(0);
+      expect(rest.fill).toBe("rgba(0, 0, 0, 0)");
+      expect(rest.stroke).not.toBe("none");
+      expect(rest.hasFoldAttr).toBe(false);
+      expect(rest.styleEls).toBe(0);
+      const box = await page.locator('.st-diagramCard-toggle[data-toggle="true"]').first().boundingBox();
+      expect(box).not.toBeNull();
+      await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+      await page.waitForTimeout(300);
+      const hover = await readMarker();
+      expect(hover.fill).toBe("rgba(0, 0, 0, 0)");
+      expect(hover.rx).toBe(0);
+      await page.evaluate(() => document.querySelector('.st-diagramCard-toggle[data-toggle="true"]')!.focus());
+      await page.waitForTimeout(150);
+      const focused = await readMarker();
+      expect(focused.stroke).toBe(rest.stroke);
+      expect(focused.strokeWidth).toBe(rest.strokeWidth);
+    } finally {
+      await page.close();
+    }
+  }, 120000);
+
+  it("keeps a 44 px target on a legend-wrapped drawing at its applied scale", async () => {
+    expect(legendSvg.match(/--st-diagram-fit:/g)).toHaveLength(1);
+    expect(/<svg[^>]*>/.exec(legendSvg)![0]).not.toContain("--st-diagram-fit");
+    const fit = Number(/--st-diagram-fit:([\d.]+)/.exec(legendSvg)![1]);
+    expect(fit).toBeGreaterThan(0);
+    expect(fit).toBeLessThan(1);
+    const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+    try {
+      await page.goto(`file://${files.legend!}`);
+      await page.waitForSelector('.st-diagramCard-toggle[role="button"]');
+      const m = await measure(page);
+      const hit = m.rects.find((rect) => rect.cls === "hit")!;
+      expect(hit.w).toBeGreaterThanOrEqual(43.9);
+      expect(hit.h).toBeGreaterThanOrEqual(43.9);
+    } finally {
+      await page.close();
+    }
+  }, 120000);
+
+  it("keeps a 44 px target in a 390 px dossier stage, at fit and after zoom", async () => {
+    const page = await browser.newPage({ viewport: { width: 420, height: 900 } });
+    try {
+      await page.goto(`file://${files.dossier390!}`);
+      await page.waitForSelector('[data-fold-button]');
+      const hitSize = () => page.evaluate(() => {
+        const hit = document.querySelector("[data-fold-button] rect.hit")!;
+        const r = hit.getBoundingClientRect();
+        return { w: r.width, h: r.height };
+      });
+      const atFit = await hitSize();
+      expect(atFit.w).toBeGreaterThanOrEqual(43.9);
+      expect(atFit.h).toBeGreaterThanOrEqual(43.9);
+      // Zoom like gestures.setZoom: pin the stage width, then republish scale.
+      await page.evaluate(() => {
+        const stage = document.querySelector(".st-diagramView-stage")!;
+        stage.setAttribute("style", `${stage.getAttribute("style") ?? ""};--st-view-width:780px`);
+        (window as unknown as { syncZoom: () => void }).syncZoom();
+      });
+      await page.waitForTimeout(300);
+      const zoomed = await hitSize();
+      expect(zoomed.w).toBeGreaterThanOrEqual(43.9);
+      expect(zoomed.h).toBeGreaterThanOrEqual(43.9);
+    } finally {
+      await page.close();
+    }
+  }, 120000);
+
+  it("does not leak fold rules to a sibling BPMN svg or foreign host content", async () => {
+    const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+    try {
+      await page.goto(`file://${files.two!}`);
+      await page.waitForSelector('[data-fold-button]');
+      const foreign = await page.evaluate(() => {
+        const plain = document.getElementById("foreign-1")!;
+        const hit = document.getElementById("foreign-hit")!;
+        return {
+          plainFill: getComputedStyle(plain).fill,
+          hitFill: getComputedStyle(hit).fill,
+          hitW: hit.getBoundingClientRect().width,
+        };
+      });
+      expect(foreign.plainFill).toBe("rgb(255, 0, 0)");
+      expect(foreign.hitFill).toBe("rgb(0, 0, 255)");
+      expect(foreign.hitW).toBe(5);
+      const marker = page.locator('.st-diagramCard-toggle[data-toggle="true"]:not([data-fold-button])').first();
+      const mbox = await marker.boundingBox();
+      expect(mbox).not.toBeNull();
+      await page.mouse.move(mbox!.x + mbox!.width / 2, mbox!.y + mbox!.height / 2);
+      await page.waitForTimeout(300);
+      const markerState = await page.evaluate(() => {
+        const el = document.querySelector('.st-diagramCard-toggle[data-toggle="true"]:not([data-fold-button])')!;
+        const rect = el.querySelector("rect")!;
+        const cs = getComputedStyle(rect);
+        return { rx: parseFloat(cs.rx) || 0, fill: cs.fill };
+      });
+      expect(markerState.rx).toBe(0);
+      expect(markerState.fill).toBe("rgba(0, 0, 0, 0)");
+    } finally {
+      await page.close();
+    }
+  }, 120000);
+
+  it("works under strict style-src 'self' with linked shipped stylesheets only", async () => {
+    const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+    const errors: string[] = [];
+    page.on("console", (msg) => { if (msg.type() === "error") errors.push(msg.text()); });
+    page.on("pageerror", (err) => errors.push(String(err)));
+    try {
+      await page.goto(`file://${files.csp!}`);
+      await page.waitForSelector('[data-fold-button]');
+      // Live hosts publish the applied scale at runtime (CSSOM, not markup).
+      await page.evaluate(() => {
+        const stage = document.querySelector(".st-diagramView-stage")!;
+        const svg = stage.querySelector("svg")!;
+        const applied = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+        stage.style.setProperty("--st-diagram-zoom", String(applied));
+      });
+      const tree = await page.evaluate(() => ({
+        styleEls: document.querySelectorAll("style").length,
+        toggleStyleAttr: document.querySelector("[data-fold-button]")!.getAttribute("style"),
+      }));
+      expect(tree.styleEls).toBe(0);
+      expect(tree.toggleStyleAttr).toBeNull();
+      const rest = await measure(page);
+      const box = await page.locator('[data-fold-button]').first().boundingBox();
+      expect(box).not.toBeNull();
+      await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+      await page.waitForTimeout(300);
+      const hover = await measure(page);
+      await page.evaluate(() => document.querySelector('[data-fold-button]')!.focus());
+      await page.waitForTimeout(150);
+      const focused = await measure(page);
+      expectButtonContract({ rest, hover, focused }, false);
+      expect(errors.filter((e) => e.includes("Content Security Policy"))).toEqual([]);
+    } finally {
+      await page.close();
     }
   }, 120000);
 });
