@@ -1,5 +1,5 @@
 import type { EntityRef, RelationRef } from "@sentropic/diagram-core";
-import { clamp, clampToRect, expandRect, intervalOverlap, manhattanDistance, normaliseRect, normalizedOverlap, polylineIntersectsRect, polylineLength, rectCenter, rectContainsRect, rectFromPoints, rectsIntersect, rectUnion, segmentBounds, segmentDistance } from '../geometry.js';
+import { clamp, clampToRect, expandRect, intervalOverlap, manhattanDistance, normaliseRect, polylineIntersectsRect, polylineLength, rectCenter, rectContainsRect, rectFromPoints, rectsIntersect, rectUnion, segmentBounds, segmentDistance } from '../geometry.js';
 import { centeredLabelBox, pad, placePackedLabel } from '../layout/labels.js';
 import { resolveConnectorHead, type SceneEdgeHead } from '../layout/connectorHead.js';
 import { fullSharesSegment, LexHeap, routeEdges, routesConflict } from '../layout/route.js';
@@ -752,9 +752,13 @@ export function placeFixedRouteLabel<T extends LabelBox & { readonly occurrence:
 export function attachPortraitLabels<T extends LabelBox & { readonly occurrence: string }>(
   labels: readonly T[], routes: readonly LabelRoute[], shapes: readonly Rect[],
   clearance: number, cornerRadius: number, limit?: Rect, requireLeader: boolean | "clear" = false,
+  precomputedRouteObstacles?: readonly (readonly Rect[])[], maxSearchPops?: number,
 ): T[] {
   const obstacles = shapes.map(normaliseRect);
-  const routeObstacles = routes.map(route => routeBounds(route.points, cornerRadius, route.extraMargin));
+  // Callers racing many trial placements against the same routes pass the
+  // per-route bounds once instead of recomputing them on every trial.
+  const routeObstacles = precomputedRouteObstacles
+    ?? routes.map(route => routeBounds(route.points, cornerRadius, route.extraMargin));
   const taken: Rect[] = [];
   return labels.map(label => {
     const index = routes.findIndex(route => route.occurrence === label.occurrence);
@@ -788,34 +792,49 @@ export function attachPortraitLabels<T extends LabelBox & { readonly occurrence:
       taken.push(placement.box);
       return { ...label, box: placement.box };
     }
-    const cleared = searchLabelClearance(label, [...foreign, ...routeObstacles[index]!], clearance, limit, true);
+    const cleared = searchLabelClearance(label, [...foreign, ...routeObstacles[index]!], clearance, limit, true, maxSearchPops);
     taken.push(cleared.box);
-    const centre = rectCenter(cleared.box);
-    let leader: readonly Vec2[] | undefined;
-    let distance = Infinity;
-    let obstructed = true;
-    for (const [index, b] of route.paintPoints.slice(1).entries()) {
-      const a = route.paintPoints[index]!;
-      const dx = b.x - a.x, dy = b.y - a.y;
-      const lengthSquared = dx * dx + dy * dy;
-      if (lengthSquared === 0) continue;
-      const projected = ((centre.x - a.x) * dx + (centre.y - a.y) * dy) / lengthSquared;
-      // Rounded turns are sampled in paintPoints. Attach at a curve sample
-      // instead of interpolating on a chord that may lie off the paint.
-      const t = dx !== 0 && dy !== 0 ? Number(projected >= 0.5) : clamp(projected, 0, 1);
-      const anchor = { x: a.x + t * dx, y: a.y + t * dy };
-      const end = clampToRect(anchor, cleared.box);
-      const gap = segmentDistance(anchor, end);
-      const path = [anchor, end];
-      const crossesObstacle = foreign.some(shape => polylineIntersectsRect(path, shape));
-      if (requireLeader === "clear" && crossesObstacle) continue;
-      if ((crossesObstacle && !obstructed) || (crossesObstacle === obstructed && gap >= distance)) continue;
-      distance = gap;
-      obstructed = crossesObstacle;
-      leader = path;
-    }
-    return leader === undefined || distance === 0 ? cleared : { ...cleared, leader };
+    const leader = portraitLabelLeader(route.paintPoints, cleared.box, foreign, requireLeader);
+    return leader === undefined ? cleared : { ...cleared, leader };
   });
+}
+
+/**
+ * Leader from the nearest paint sample of a route to a cleared label box.
+ * `"clear"` mode keeps only anchors whose leader crosses no foreign
+ * obstacle; other modes keep the least obstructed anchor. Returns
+ * `undefined` when no anchor qualifies or the box touches the route.
+ * Extracted so callers racing both modes over one cleared box (the
+ * automatic-grid callout fallback) share a single clearance search.
+ */
+export function portraitLabelLeader(
+  paintPoints: readonly Vec2[], box: Rect, foreign: readonly Rect[], mode: boolean | "clear",
+): readonly Vec2[] | undefined {
+  const centre = rectCenter(box);
+  let leader: readonly Vec2[] | undefined;
+  let distance = Infinity;
+  let obstructed = true;
+  for (const [index, b] of paintPoints.slice(1).entries()) {
+    const a = paintPoints[index]!;
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const lengthSquared = dx * dx + dy * dy;
+    if (lengthSquared === 0) continue;
+    const projected = ((centre.x - a.x) * dx + (centre.y - a.y) * dy) / lengthSquared;
+    // Rounded turns are sampled in paintPoints. Attach at a curve sample
+    // instead of interpolating on a chord that may lie off the paint.
+    const t = dx !== 0 && dy !== 0 ? Number(projected >= 0.5) : clamp(projected, 0, 1);
+    const anchor = { x: a.x + t * dx, y: a.y + t * dy };
+    const end = clampToRect(anchor, box);
+    const gap = segmentDistance(anchor, end);
+    const path = [anchor, end];
+    const crossesObstacle = foreign.some(shape => polylineIntersectsRect(path, shape));
+    if (mode === "clear" && crossesObstacle) continue;
+    if ((crossesObstacle && !obstructed) || (crossesObstacle === obstructed && gap >= distance)) continue;
+    distance = gap;
+    obstructed = crossesObstacle;
+    leader = path;
+  }
+  return leader === undefined || distance === 0 ? undefined : leader;
 }
 
 /** Keep measured label sizes and routes; move only labels whose paint would
@@ -837,7 +856,7 @@ export function clearSceneLabels<T extends LabelBox>(
 }
 
 function searchLabelClearance<T extends LabelBox>(
-  label: T, bounds: Rect[], clearance: number, limit?: Rect, allowVerticalOverflow = false,
+  label: T, bounds: Rect[], clearance: number, limit?: Rect, allowVerticalOverflow = false, maxPops?: number,
 ): T {
   // Normalise each obstacle once, rather than allocating two rectangles for
   // every candidate/obstacle pair during the search. Use these same bounds
@@ -850,20 +869,71 @@ function searchLabelClearance<T extends LabelBox>(
   const startX = allowVerticalOverflow && limit !== undefined
     ? Math.min(Math.max(box.x, limit.x), rightmost) : box.x;
   const pending = new LexHeap();
-  const visited = new Set<string>([`${startX},${box.y}`]);
+  // Numeric visited keys: the sweep adds thousands of positions on dense
+  // scenes, and string keys dominated its cost. Same exact float equality.
+  const visited = new Map<number, Set<number>>([[startX, new Set([box.y])]]);
   pending.push(Math.abs(startX - box.x), box.y, startX);
   const add = (x: number, y: number) => {
     if (!inside(x, y)) return;
-    const key = `${x},${y}`;
-    if (visited.has(key)) return;
-    visited.add(key);
+    let ys = visited.get(x);
+    if (ys === undefined) visited.set(x, ys = new Set());
+    if (ys.has(y)) return;
+    ys.add(y);
     pending.push(Math.abs(x - box.x) + Math.abs(y - box.y), y, x);
   };
+  // Normalised padded-box spans, hoisted out of the pop loop: the area at a
+  // choice is the box span shifted to the choice, padded by the clearance.
+  const padW = box.width + 2 * clearance, padH = box.height + 2 * clearance;
+  const spanX = padW < 0 ? padW : 0, spanW = Math.abs(padW);
+  const spanY = padH < 0 ? padH : 0, spanH = Math.abs(padH);
+  // Spatial buckets over the bounds: dense searches pop thousands of
+  // positions, each previously scanning every bound. Candidates come from
+  // the cells overlapped by the padded area and are tested in array-index
+  // order, so the first hit — and every step derived from it — is exactly
+  // the linear scan's. (Cell-key collisions only widen the candidate set;
+  // the overlap predicate still decides.)
+  const CELL = 128;
+  const buckets = new Map<number, number[]>();
+  bounds.forEach((rect, index) => {
+    const x0 = Math.floor(rect.x / CELL), x1 = Math.floor((rect.x + rect.width) / CELL);
+    const y0 = Math.floor(rect.y / CELL), y1 = Math.floor((rect.y + rect.height) / CELL);
+    for (let cx = x0; cx <= x1; cx++) for (let cy = y0; cy <= y1; cy++) {
+      const key = cx * 1000003 + cy;
+      const cell = buckets.get(key);
+      if (cell === undefined) buckets.set(key, [index]); else cell.push(index);
+    }
+  });
+  const firstHit = (ax: number, ay: number): Rect | undefined => {
+    let best = Infinity;
+    let hit: Rect | undefined;
+    const x0 = Math.floor(ax / CELL), x1 = Math.floor((ax + spanW) / CELL);
+    const y0 = Math.floor(ay / CELL), y1 = Math.floor((ay + spanH) / CELL);
+    for (let cx = x0; cx <= x1; cx++) for (let cy = y0; cy <= y1; cy++) {
+      const cell = buckets.get(cx * 1000003 + cy);
+      if (cell === undefined) continue;
+      for (const index of cell) {
+        if (index >= best) continue;
+        const obstacle = bounds[index]!;
+        if (ax < obstacle.x + obstacle.width && obstacle.x < ax + spanW
+          && ay < obstacle.y + obstacle.height && obstacle.y < ay + spanH) {
+          best = index;
+          hit = obstacle;
+          if (best === 0) return hit;
+        }
+      }
+    }
+    return hit;
+  };
+  let pops = 0;
   while (pending.size > 0) {
+    // Bounded trial searches (callout races) give up after this many pops
+    // and return the label at its start box; the caller ranks that result
+    // like any other and may retry uncapped when nothing clear was found.
+    if (maxPops !== undefined && ++pops > maxPops) return label;
     const y = pending.peekLength();
     const choice = { x: pending.pop(), y };
-    const area = normaliseRect(pad({ ...box, ...choice }, clearance));
-    const hit = bounds.find(obstacle => normalizedOverlap(area, obstacle));
+    const ax = choice.x + spanX - clearance, ay = choice.y + spanY - clearance;
+    const hit = firstHit(ax, ay);
     if (hit === undefined && inside(choice.x, choice.y)) {
       const placed = { ...box, x: choice.x, y: choice.y };
       bounds.push(normaliseRect(placed));

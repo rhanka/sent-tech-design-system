@@ -395,6 +395,7 @@ function titledPairScene(
     },
     collapsed: (options.collapsed ?? []).map(name => occurrenceRef(`e.${name}`)),
     registry: shippedSceneRegistry, bindings: shippedSceneBindings,
+    measureLines: cardLineMeasurer(sceneCardMeasure(defaultCardMeasure)),
     ...(options.foldableCards ? { foldableCards: true } : {}),
   };
 }
