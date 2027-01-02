@@ -571,7 +571,9 @@ export function cornerLegendRect(
     return { fit: aspect < 1 ? width : Math.max(width, height * aspect), area: width * height };
   };
   const blocked = (rect: Rect) => {
-    const padded = expandRect(rect, gap);
+    // A route only touching the clearance boundary is not an obstacle, matching
+    // the 0.5 tolerance rectsOverlapWithClearance applies to nodes and labels.
+    const padded = expandRect(rect, gap - 0.5);
     if (nodes.some(node => rectsOverlapWithClearance(rect, node, gap)) ||
         labels.some(label => rectsOverlapWithClearance(rect, label, gap)) ||
         routes.some(route => polylineIntersectsRect(route, padded))) return true;
@@ -580,10 +582,30 @@ export function cornerLegendRect(
     return (sameRow.some(node => node.x < rect.x) && sameRow.some(node => node.x > rect.x)) ||
       (sameColumn.some(node => node.y < rect.y) && sameColumn.some(node => node.y > rect.y));
   };
-  return candidates.sort((a, b) => {
+  const byExtent = (a: Rect, b: Rect) => {
     const first = extent(a), second = extent(b);
     return first.fit - second.fit || first.area - second.area;
-  }).find(rect => !blocked(rect))!;
+  };
+  const free = candidates.sort(byExtent).find(rect => !blocked(rect));
+  if (free) return free;
+  // Guaranteed last resort: outside every node, label and route point, so a
+  // place always exists even when routes lie on all four edges of bounds.
+  let minX = bounds.x, minY = bounds.y, maxX = right, maxY = bottom;
+  for (const rect of [...nodes, ...labels]) {
+    minX = Math.min(minX, rect.x); minY = Math.min(minY, rect.y);
+    maxX = Math.max(maxX, rect.x + rect.width); maxY = Math.max(maxY, rect.y + rect.height);
+  }
+  for (const route of routes) for (const point of route) {
+    minX = Math.min(minX, point.x); minY = Math.min(minY, point.y);
+    maxX = Math.max(maxX, point.x); maxY = Math.max(maxY, point.y);
+  }
+  const lastResorts: Rect[] = [
+    { ...size, x: minX - size.width - gap, y: bounds.y },
+    { ...size, x: maxX + gap, y: bounds.y },
+    { ...size, x: bounds.x, y: minY - size.height - gap },
+    { ...size, x: bounds.x, y: maxY + gap },
+  ];
+  return lastResorts.sort(byExtent)[0]!;
 }
 
 /** Row metrics shared by standalone legends and legends inside an authored card. */
