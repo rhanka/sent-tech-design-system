@@ -680,8 +680,8 @@ const totalGzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSy
 // Each cap is ceil(measured / 1024) + 2 KiB, giving a ~2 KiB margin on raw
 // and ~1.9 KiB locally on gzip (above the +1,181-byte CI zlib delta).
 const baseRawBudget = 1270 * 1024;
-// Raised on 2026-12-30: confirmation dialog and alignment rules measure 339,292 gzip bytes in CI.
-const baseGzipBudget = 334 * 1024;
+// Raised on 2027-01-02: the kit now includes the same narrow-screen layout as pages; it measures 345,627 gzip bytes in CI.
+const baseGzipBudget = 340 * 1024;
 if (baseRawBytes > baseRawBudget || baseGzipBytes > baseGzipBudget) {
   throw new Error(
     `Focus kit base exceeds its budget: ${baseRawBytes}/${baseRawBudget} raw and ${baseGzipBytes}/${baseGzipBudget} gzip bytes`,
