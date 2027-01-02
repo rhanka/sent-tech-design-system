@@ -113,6 +113,7 @@ import {
   linkLegendBoxStyle,
   buildSceneLinkLegend,
   collectLegendEntityMarks,
+  cornerLegendRect,
   findLegendPocket,
   inferLegendLocale,
   localizeLegendTitle,
@@ -1937,6 +1938,7 @@ export function resolveSceneAtZoom(
             },
           };
         });
+  const useCornerLegend = result.componentFootprints && effectiveLegendAnchor === "auto";
   let linkLegend = hasVisibleAuthoredLegend
     ? undefined
     : result.legendResolved
@@ -1969,15 +1971,21 @@ export function resolveSceneAtZoom(
           anchor: effectiveLegendAnchor,
           includeArchimate: input.legend !== undefined,
         });
+  if (useCornerLegend && linkLegend && bounds) {
+    const measured = { ...linkLegend, width: linkLegend.rect.width, height: linkLegend.rect.height };
+    const pocket = cornerLegendRect(measured, bounds, nodes.map(node => node.rect), clearedLabelBoxes,
+      edges.map(edge => edge.points), result.fit.narrowCards ? 9 / 16 : 16 / 9);
+    linkLegend = placeSceneLinkLegend(measured, "pocket", bounds, pocket);
+  }
   // Keep an expanded automatic key at the top. An open portrait
   // drawing can scroll, so put the key outside its functional column.
-  if (automatic && labels.length > 0 && effectiveLegendAnchor === "auto" && collapsed.size === 0 && bounds &&
+  if (!useCornerLegend && automatic && labels.length > 0 && effectiveLegendAnchor === "auto" && collapsed.size === 0 && bounds &&
       linkLegend?.anchor === "pocket" && (result.fit.narrowCards || linkLegend.rect.y > bounds.y)) {
     linkLegend = placeSceneLinkLegend({ ...linkLegend, width: linkLegend.rect.width, height: linkLegend.rect.height }, "right", bounds);
   }
   // Use the measured frame, even with a pinned layout or in full screen.
   // The legend is a sibling of the camera and must stay out of every fit pass.
-  if (linkLegend && narrowFrame && (phoneLegendsBelowFrame === "all" || phoneLegendsBelowFrame === "links")) {
+  if (!useCornerLegend && linkLegend && narrowFrame && (phoneLegendsBelowFrame === "all" || phoneLegendsBelowFrame === "links")) {
     linkLegend = { ...linkLegend, anchor: "bottom", belowFrame: true };
   } else if (linkLegend !== undefined) {
     bounds = bounds === undefined ? linkLegend.rect : rectUnion(bounds, linkLegend.rect);
@@ -2157,6 +2165,17 @@ export function resolveSceneAtPaintZoom(
   viewport: SceneViewport,
   isProcess: boolean,
 ): SceneModel {
+  if (result.componentFootprints && result.fit.narrowCards) {
+    // Architecture strokes and heads use world geometry, so the measured
+    // width suffices to size the labels without a reference paint pass.
+    const zoom = Math.min(result.fit.zoom, viewport.viewWidth / (result.fit.width + 4));
+    const resolved = resolveSceneAtZoom(result, input, zoom, viewport.viewWidth, viewport.phoneLegendsBelowFrame);
+    const bounds = resolved.bounds;
+    return bounds === undefined ? resolved : {
+      ...resolved,
+      bounds: { ...bounds, height: Math.max(bounds.height, bounds.width * 16 / 9) },
+    };
+  }
   let scene = resolveScene(result, input, viewport);
   // Bounded loop mirroring the fitToWindow pass in resolveScene.
   if (scene.r7Connectors && !isProcess) {

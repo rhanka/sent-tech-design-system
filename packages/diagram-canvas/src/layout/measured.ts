@@ -859,9 +859,6 @@ export function layoutMeasured(
   return repaired.status === "laid-out" ? { ...repaired, flowRepairPasses: 1 } : repaired;
 }
 
-// The standalone Focus reader does not use the decision dossier phone plan.
-declare const __ST_FOCUS_DOSSIER__: boolean;
-
 function layoutMeasuredPass(
   document: SemanticDocument,
   options: LayoutOptions,
@@ -911,8 +908,8 @@ function layoutMeasuredPass(
   if (typeof retained === "string") return refusedLayout([{ code: "document-invalid", path: "authoredGeometry", message: retained }]);
   const automaticArchitecture = !retained && options.architectureLinks === true && !options.hints?.composition;
   const narrowCards = !retained && isNarrowLayoutWidth(options.targetWidth);
-  const twoUpPortrait = (typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) &&
-    narrowCards && options.compactPortrait === true && options.phoneKeepsWideCards === true;
+  const twoUpPortrait = narrowCards && (automaticArchitecture ||
+    (options.compactPortrait === true && options.phoneKeepsWideCards === true));
   const completeText = !automaticArchitecture && narrowCards && options.compactPortrait !== true && !options.architectureLinks;
   const cardWidthOf = (occurrence: OccurrenceRef): number =>
     anatomyCardGeometry(occurrenceAnatomy(occurrence)).width;
@@ -2313,7 +2310,37 @@ function layoutMeasuredPass(
             return ("run" in item ? item.gapAfter : undefined)
               ?? (zoneRule ? (leftZone || rightZone ? rowGaps.zoneX : levelCardX) : baseX);
           };
-          if (twoUpPortrait) {
+          if (automaticArchitecture && twoUpPortrait) {
+            const spanning: number[][] = [];
+            const slots: number[] = [];
+            run.items.forEach((item, index) => {
+              if ("run" in item || isStretchedBox(item.entity)) spanning.push([index]);
+              else slots.push(index);
+            });
+            const itemIds = new Map(slots.flatMap(index => {
+              const item = run.items[index]!;
+              return "entity" in item ? [[item.entity, index] as const] : [];
+            }));
+            const ownerAtLevel = (id: EntityRef): EntityRef | undefined => {
+              for (let entity: EntityRef | undefined = id; entity !== undefined; entity = placementParentOf(entity)) {
+                if (itemIds.has(entity)) return entity;
+              }
+              return undefined;
+            };
+            const pairKey = (from: EntityRef, to: EntityRef) => from < to ? from + "|" + to : to + "|" + from;
+            const weights = new Map<string, number>();
+            for (const edge of drawnEdges) {
+              const from = ownerAtLevel(edge.source.entity), to = ownerAtLevel(edge.target.entity);
+              if (from === undefined || to === undefined || from === to) continue;
+              const key = pairKey(from, to);
+              weights.set(key, (weights.get(key) ?? 0) + 1);
+            }
+            const ordered = sortNarrowStackByAdjacency([...itemIds.keys()], (from, to) => weights.get(pairKey(from, to)) ?? 0)
+              .map(id => itemIds.get(id)!);
+            const paired = portraitRows(ordered.map(index => boxes[index]!), () => baseX)
+              .map(row => row.map(index => ordered[index]!));
+            shelves = [...spanning, ...paired];
+          } else if (twoUpPortrait) {
             const spansRow = (item: RunItem) => "run" in item || spansPortraitRow(item.entity, placedChildrenOf);
             shelves = portraitRows(boxes, index =>
               spansRow(run.items[index]!) || spansRow(run.items[index + 1]!) ? Infinity : gapOf(index));
@@ -4509,7 +4536,7 @@ function layoutMeasuredPass(
     // and vertical aisles, avoiding side margins.
     let portraitBarriers = sortedBarriers;
     let portraitSpec: PortraitCorridorSpec | undefined;
-    if (options.compactPortrait === true && !isArchimateDocument(document)) {
+    if (!automaticArchitecture && options.compactPortrait === true && !isArchimateDocument(document)) {
       const topZones = rootOrder
         .filter((id) => kinds.get(id) === "container-expanded" && rects.has(id))
         .map((id) => ({ id, rect: rects.get(id)! }))

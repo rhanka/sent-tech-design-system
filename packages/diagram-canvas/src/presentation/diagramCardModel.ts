@@ -1283,6 +1283,7 @@ function layoutCardAt(
   originSlot = false,
   recoverTitle?: CardLayout,
   compactType = false,
+  fixedFootprintSize = false,
 ): CardLayout {
   const icon = props.icon ?? "base";
   const suppressed = icon === "none";
@@ -1290,7 +1291,7 @@ function layoutCardAt(
   props = { ...props, autoSize: props.autoSize ?? true, icon: missing ? "unknown" : icon,
     iconGlyph: suppressed ? { face: "" } : props.iconGlyph ?? getDiagramGlyph(icon) ?? getDiagramGlyph("unknown")! };
   let base: CardGeometry = anatomyCardGeometry(anatomy);
-  const fixedSize = compactType ? CARD_GEOMETRY : supportsAuthoredGeometry ? props.fixedSize : undefined;
+  const fixedSize = fixedFootprintSize ? CARD_GEOMETRY : supportsAuthoredGeometry ? props.fixedSize : undefined;
   if (compactType) {
     const normal = base;
     base = { ...base, iconSize: CARD_GEOMETRY_V2.iconSize, title: { ...base.title, size: 24 }, kicker: { ...base.kicker, size: 18 },
@@ -1624,8 +1625,11 @@ export function layoutCard(props: DiagramCardProps, measure: CardLineMeasure): C
     const natural = layoutCard({ ...props, componentFootprint: false }, measure);
     if (natural.box.width === CARD_GEOMETRY.width && natural.box.height === CARD_GEOMETRY.height &&
         !truncated(natural, "title") && !truncated(natural, "body")) return natural;
-    return layoutCardAt({ ...props, collapsed: false, titlePriority: true }, measure, "v1",
-      resolveDiagramAlign(props.anatomy, props.align), false, undefined, true);
+    const fixed = { ...props, collapsed: false, titlePriority: true };
+    const align = resolveDiagramAlign(props.anatomy, props.align);
+    const fitted = layoutCardAt(fixed, measure, "v1", align, false, undefined, false, true);
+    if (!truncated(fitted, "title") && !truncated(fitted, "body")) return fitted;
+    return layoutCardAt(fixed, measure, "v1", align, false, undefined, true, true);
   }
   const align = resolveDiagramAlign(props.anatomy, props.align);
   const primary = layoutCardAt(props, measure, props.anatomy, align);
