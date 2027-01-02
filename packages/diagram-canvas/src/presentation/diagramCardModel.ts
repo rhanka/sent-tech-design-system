@@ -1636,8 +1636,18 @@ function layoutCardAt(
 export function layoutCard(props: DiagramCardProps, measure: CardLineMeasure): CardLayout {
   if (props.componentFootprint) {
     // A title can consume the last body line without a "truncated" reason.
-    // Include that case and collapsed subtitles in the fit check.
-    const fits = (card: CardLayout) => !card.diagnostics.some(d => d.code === "card-overflow" &&
+    // Include that case and collapsed subtitles in the fit check. A word
+    // char-split across title lines carries no such diagnostic either, so
+    // reject it too: the cascade then reaches the smallest existing title
+    // size, where the word fits whole whenever it can; a word too wide
+    // even there keeps the last candidate, still cut.
+    const cutsWord = (card: CardLayout) => {
+      const scale = 32 / (card.title[0]?.size ?? 32);
+      return props.title.split(/\s+/u).filter(Boolean).some(word =>
+        !card.title.some(line => line.text.includes(word))
+        && (() => { const m = measure(word, "title", card.headerTextWidth * scale, 1); return m.lines.length > 1 || m.tooWide; })());
+    };
+    const fits = (card: CardLayout) => !cutsWord(card) && !card.diagnostics.some(d => d.code === "card-overflow" &&
       (d.reason === "truncated" || d.reason === "title-priority"));
     const natural = layoutCard({ ...props, componentFootprint: false }, measure);
     // A folded leaf card stays folded, but keeps the column width and the
