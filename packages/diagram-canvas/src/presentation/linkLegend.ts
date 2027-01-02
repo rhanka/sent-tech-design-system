@@ -565,10 +565,10 @@ export function cornerLegendRect(
       candidates.push({ ...size, x, y: y === bounds.y ? bounds.y - size.height - gap : bottom + gap });
     }
   }
-  const cost = (rect: Rect): number => {
+  const extent = (rect: Rect) => {
     const width = Math.max(right, rect.x + rect.width) - Math.min(bounds.x, rect.x);
     const height = Math.max(bottom, rect.y + rect.height) - Math.min(bounds.y, rect.y);
-    return Math.max(width, height * aspect);
+    return { fit: aspect < 1 ? width : Math.max(width, height * aspect), area: width * height };
   };
   const blocked = (rect: Rect) => {
     const padded = expandRect(rect, gap);
@@ -580,7 +580,10 @@ export function cornerLegendRect(
     return (sameRow.some(node => node.x < rect.x) && sameRow.some(node => node.x > rect.x)) ||
       (sameColumn.some(node => node.y < rect.y) && sameColumn.some(node => node.y > rect.y));
   };
-  return candidates.sort((a, b) => cost(a) - cost(b)).find(rect => !blocked(rect))!;
+  return candidates.sort((a, b) => {
+    const first = extent(a), second = extent(b);
+    return first.fit - second.fit || first.area - second.area;
+  }).find(rect => !blocked(rect))!;
 }
 
 /** Row metrics shared by standalone legends and legends inside an authored card. */

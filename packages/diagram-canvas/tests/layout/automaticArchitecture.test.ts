@@ -143,6 +143,7 @@ it("uses an empty corner before expanding the frame for a legend", () => {
   const size = { width: 240, height: 100 };
   const legend = cornerLegendRect(size, bounds, nodes, [], [], 16 / 9);
   expect(legend).toEqual({ ...size, x: 780, y: 400 });
+  expect(cornerLegendRect(size, bounds, nodes, [], [], 9 / 16)).toEqual(legend);
   const routes = [[{ x: 780, y: 440 }, { x: 1020, y: 440 }]];
   const outside = cornerLegendRect(size, bounds, nodes, [], routes, 16 / 9);
   expect(polylineIntersectsRect(routes[0]!, outside)).toBe(false);
