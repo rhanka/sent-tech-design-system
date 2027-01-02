@@ -89,41 +89,47 @@ export function placeArchitectureLabels(
         const mid = (lo + hi) / 2;
         const overlapsPair = siblings.some(run => run.horizontal === horizontal && run.lo < hi && run.hi > lo
           && Math.abs(axis - run.axis) < across * 2 + 4);
-        const events: [number, number][] = [[lo, 0], [hi, 0]];
-        const reserve = (r: Rect, weight: number, pad: number) => {
-          const low = r[axes.cross];
-          if (axis + across + pad <= low || axis - across - pad >= low + r[axes.depth]) return;
-          const a = r[axes.along] - half - pad;
-          const b = a + r[axes.span] + 2 * (half + pad);
-          if (b > lo && a < hi) events.push([Math.max(lo, a), weight], [Math.min(hi, b), -weight]);
-        };
-        for (const rect of blocked) reserve(rect, content ? 1_000_000 : 10_000, fixedCaptions ? 6 : 3);
-        for (const rect of foreign) reserve(rect, content ? 100_000 : 100, 0);
-        events.sort(([a], [b]) => a - b);
-        let penalty = 0;
-        for (let i = 0; i + 1 < events.length; i++) {
-          const [start, delta] = events[i]!, end = events[i + 1]![0];
-          penalty += delta;
-          if (start === end || penalty > score) continue;
-          const centre = clamp(mid, start, end);
-          const overhang = Math.max(0, half - Math.min(centre - lo, hi - centre));
-          if (fixedCaptions && (penalty > 0 || overhang > 0)) continue;
-          // Prefer wrapping to obscuring over half the visible shaft; when cleanWrap
-          // is on, never split a word or expand a short label to 3+ lines solely to
-          // clear the obscurity/foreign-rail threshold.
-          const obscures = portrait && half * 4 > shaft;
-          const manyLines = avoidTallStack && option.lines.length >= 3;
-          const x = (horizontal ? centre : axis) - width / 2;
-          const y = (horizontal ? axis : centre) - height / 2;
-          const outside = content === undefined ? 0 :
-            Math.max(0, content.x - x, x + width - content.x - content.width);
-          const cost = outside * 3 + (content && !horizontal ? 6 : 0) + penalty + (obscures ? 200 : 0) + (overlapsPair ? 1000 : 0) + (splitWord ? (cleanWrap ? 500 : 50) : 0) + (manyLines ? 350 : 0) + option.lines.length * 2 + Math.abs(centre - mid) / (hi - lo)
-            + Math.min(20, overhang / 5) + 50 / (hi - lo);
-          if (cost >= score) continue;
-          score = cost;
-          crosses = penalty > 0;
-          const { leader: _leader, ...rest } = option;
-          best = { ...rest, box: { x, y, width, height }, onRoute: true };
+        // Let a pill lean into adjoining free space while the shaft still
+        // crosses its frame. Try its centred position first.
+        const lean = Math.max(0, across - 10);
+        for (const shift of content && lean > 0 ? [0, -lean, lean] : [0]) {
+          const pillAxis = axis + shift;
+          const events: [number, number][] = [[lo, 0], [hi, 0]];
+          const reserve = (r: Rect, weight: number, pad: number) => {
+            const low = r[axes.cross];
+            if (pillAxis + across + pad <= low || pillAxis - across - pad >= low + r[axes.depth]) return;
+            const a = r[axes.along] - half - pad;
+            const b = a + r[axes.span] + 2 * (half + pad);
+            if (b > lo && a < hi) events.push([Math.max(lo, a), weight], [Math.min(hi, b), -weight]);
+          };
+          for (const rect of blocked) reserve(rect, content ? 1_000_000 : 10_000, fixedCaptions ? 6 : 3);
+          for (const rect of foreign) reserve(rect, content ? 100_000 : 100, 0);
+          events.sort(([a], [b]) => a - b);
+          let penalty = 0;
+          for (let i = 0; i + 1 < events.length; i++) {
+            const [start, delta] = events[i]!, end = events[i + 1]![0];
+            penalty += delta;
+            if (start === end || penalty > score) continue;
+            const centre = clamp(mid, start, end);
+            const overhang = Math.max(0, half - Math.min(centre - lo, hi - centre));
+            if ((fixedCaptions || shift !== 0) && (penalty > 0 || overhang > 0)) continue;
+            // Prefer wrapping to obscuring over half the visible shaft; when cleanWrap
+            // is on, never split a word or expand a short label to 3+ lines solely to
+            // clear the obscurity/foreign-rail threshold.
+            const obscures = portrait && half * 4 > shaft;
+            const manyLines = avoidTallStack && option.lines.length >= 3;
+            const x = (horizontal ? centre : pillAxis) - width / 2;
+            const y = (horizontal ? pillAxis : centre) - height / 2;
+            const outside = content === undefined ? 0 :
+              Math.max(0, content.x - x, x + width - content.x - content.width);
+            const cost = outside * 3 + Math.abs(shift) / 3 + (content && !horizontal ? 6 : 0) + penalty + (obscures ? 200 : 0) + (overlapsPair ? 1000 : 0) + (splitWord ? (cleanWrap ? 500 : 50) : 0) + (manyLines ? 350 : 0) + option.lines.length * 2 + Math.abs(centre - mid) / (hi - lo)
+              + Math.min(20, overhang / 5) + 50 / (hi - lo);
+            if (cost >= score) continue;
+            score = cost;
+            crosses = penalty > 0;
+            const { leader: _leader, ...rest } = option;
+            best = { ...rest, box: { x, y, width, height }, onRoute: true };
+          }
         }
       }
     }

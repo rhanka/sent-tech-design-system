@@ -4,6 +4,7 @@ import {
   occurrenceRef, relationRef, text, type SemanticDocument,
 } from "@sentropic/diagram-core";
 import { manhattanDistance, polylineIntersectsRect, rectContainsRect, rectsIntersect } from "../../src/geometry.js";
+import { placeArchitectureLabels, pinnedArchitectureLabelMeasure } from "../../src/presentation/architectureLabels.js";
 import { cardLineMeasurer, defaultCardMeasure, layoutCard, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
 import { cornerLegendRect } from "../../src/presentation/linkLegend.js";
 import { shippedSceneBindings, shippedSceneRegistry, type SceneLayoutInput } from "../../src/presentation/diagramSceneModel.js";
@@ -93,6 +94,14 @@ describe.each(examples)("automatic architecture for $document.documentId", input
       expect((overviewEdgeLabelSize ?? 18) * 390 / bounds!.width).toBeGreaterThanOrEqual(7.8);
       const frame = nodes.find(node => node.kind === "zone" && !node.collapsed);
       const cards = nodes.filter(node => node.kind === "card" || node.collapsed);
+      for (const edge of edges) {
+        for (const { rect } of cards) {
+          const interior = { x: rect.x + 1, y: rect.y + 1, width: rect.width - 2, height: rect.height - 2 };
+          expect(polylineIntersectsRect(edge.points, interior)).toBe(false);
+          const leader = labels.find(label => label.occurrence === edge.occurrence)?.leader;
+          if (leader) expect(polylineIntersectsRect(leader, interior)).toBe(false);
+        }
+      }
       const inside = frame ? cards.filter(node => rectContainsRect(frame.rect, node.rect)) : [];
       for (const group of [inside, cards.filter(node => !inside.includes(node))]) {
         if (group.length < 2) continue;
@@ -159,4 +168,23 @@ it("keeps the standard title size when the body needs denser typesetting", () =>
   expect(card.box).toEqual({ width: 460, height: 200 });
   expect(card.title).toMatchObject([{ text: "Registry", size: 32 }]);
   expect(card.body.map(line => line.text).join(" ")).toBe(body);
+});
+
+it("uses room beside the shaft while keeping the pill on the link between two cards", () => {
+  const cards = [{ x: 0, y: 0, width: 460, height: 200 }, { x: 0, y: 360, width: 460, height: 200 }];
+  const occurrence = "occurrence:r.transfer" as const;
+  const links = [
+    { occurrence, pairKey: "transfer", points: [{ x: 120, y: 200 }, { x: 120, y: 360 }], strokeWidth: 3.5, cornerRadius: 16 },
+    { occurrence: "occurrence:r.review", pairKey: "review", points: [{ x: 150, y: 200 }, { x: 150, y: 360 }], strokeWidth: 3.5, cornerRadius: 16 },
+  ];
+  const [pill] = placeArchitectureLabels([
+    { occurrence, lines: ["Dispatch"], box: { x: 75, y: 260, width: 90, height: 30 } },
+  ], links, cards, 1, true, false, pinnedArchitectureLabelMeasure, false, true, false,
+  { x: 0, y: 0, width: 460, height: 560 });
+  expect(pill!.leader).toBeUndefined();
+  expect(pill!.onRoute).toBe(true);
+  expect(pill!.box.x).toBeLessThan(120);
+  expect(pill!.box.x + pill!.box.width).toBeGreaterThan(120);
+  expect(polylineIntersectsRect(links[1]!.points, pill!.box)).toBe(false);
+  expect(cards.some(card => rectsIntersect(card, pill!.box))).toBe(false);
 });
