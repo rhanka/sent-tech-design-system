@@ -220,7 +220,8 @@ describe("fold toggle hover (real Chromium)", () => {
     // BPMN collapsed marker: no fold button painted, so no stylesheet at all.
     const bpmnFx = bpmnFixtures.find((f) => f.id === "fold-marker")!;
     const bpmnSvg = serializeView(await planView(bpmnFx.graph, {
-      title: "Diagram", prefix: "a-", notation: "bpmn", layout: "workflow", collapsed: bpmnFx.collapsed,
+      title: "Diagram", prefix: "a-", notation: "bpmn", layout: "workflow",
+      ...(bpmnFx.collapsed ? { collapsed: bpmnFx.collapsed } : {}),
     }));
     expect(bpmnSvg).not.toContain("<style");
     expect(bpmnSvg).not.toContain("data-fold-button");
@@ -402,7 +403,7 @@ window.syncZoom();</script>`,
       await page.goto(`file://${files.bpmn!}`);
       await page.waitForSelector('.st-diagramCard-toggle[data-toggle="true"]');
       const readMarker = () => page.evaluate(() => {
-        const marker = document.querySelector('.st-diagramCard-toggle[data-toggle="true"]')!;
+        const marker = document.querySelector<SVGGElement>('.st-diagramCard-toggle[data-toggle="true"]')!;
         const rect = marker.querySelector("rect")!;
         const cs = getComputedStyle(rect);
         return {
@@ -424,7 +425,7 @@ window.syncZoom();</script>`,
       const hover = await readMarker();
       expect(hover.fill).toBe("rgba(0, 0, 0, 0)");
       expect(hover.rx).toBe(0);
-      await page.evaluate(() => document.querySelector('.st-diagramCard-toggle[data-toggle="true"]')!.focus());
+      await page.locator('.st-diagramCard-toggle[data-toggle="true"]').first().focus();
       await page.waitForTimeout(150);
       const focused = await readMarker();
       expect(focused.stroke).toBe(rest.stroke);
@@ -651,7 +652,7 @@ window.syncZoom();</script>`,
       await page.waitForSelector('[data-fold-button]');
       // Live hosts publish the applied scale at runtime (CSSOM, not markup).
       await page.evaluate(() => {
-        const stage = document.querySelector(".st-diagramView-stage")!;
+        const stage = document.querySelector<HTMLDivElement>(".st-diagramView-stage")!;
         const svg = stage.querySelector("svg")!;
         const applied = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
         stage.style.setProperty("--st-diagram-zoom", String(applied));
@@ -668,7 +669,7 @@ window.syncZoom();</script>`,
       await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
       await page.waitForTimeout(300);
       const hover = await measure(page);
-      await page.evaluate(() => document.querySelector('[data-fold-button]')!.focus());
+      await page.locator('[data-fold-button]').first().focus();
       await page.waitForTimeout(150);
       const focused = await measure(page);
       expectButtonContract({ rest, hover, focused }, false);
