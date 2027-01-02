@@ -343,6 +343,141 @@ function connect(
   return { points, docks: { source, target: target.dock } };
 }
 
+interface CorridorSegment {
+  readonly id: RelationRef;
+  readonly index: number;
+  readonly across: number;
+  readonly lo: number;
+  readonly hi: number;
+}
+
+const manhattanLength = (points: readonly Vec2[]): number =>
+  points.slice(1).reduce((sum, p, i) => sum + Math.abs(p.x - points[i]!.x) + Math.abs(p.y - points[i]!.y), 0);
+
+function segmentsCross(a: Vec2, b: Vec2, c: Vec2, d: Vec2): boolean {
+  const aVertical = a.x === b.x, cVertical = c.x === d.x;
+  if (aVertical === cVertical) {
+    // Parallel: only a collinear overlap counts as a conflict.
+    if (aVertical && a.x !== c.x) return false;
+    if (!aVertical && a.y !== c.y) return false;
+    const [aLo, aHi] = aVertical ? [Math.min(a.y, b.y), Math.max(a.y, b.y)] : [Math.min(a.x, b.x), Math.max(a.x, b.x)];
+    const [cLo, cHi] = aVertical ? [Math.min(c.y, d.y), Math.max(c.y, d.y)] : [Math.min(c.x, d.x), Math.max(c.x, d.x)];
+    return Math.min(aHi, cHi) > Math.max(aLo, cLo);
+  }
+  const vert = aVertical ? [a, b] : [c, d];
+  const horiz = aVertical ? [c, d] : [a, b];
+  const vx = vert[0]!.x, hy = horiz[0]!.y;
+  return vx >= Math.min(horiz[0]!.x, horiz[1]!.x) && vx <= Math.max(horiz[0]!.x, horiz[1]!.x)
+    && hy >= Math.min(vert[0]!.y, vert[1]!.y) && hy <= Math.max(vert[0]!.y, vert[1]!.y);
+}
+
+/**
+ * Spread parallel runs in one corridor evenly across its free width,
+ * symmetric about its middle, at no less than the existing pitch
+ * (drawing 26 item 3). A group moves atomically: every affected route
+ * keeps its exact length and gains no crossing with any other route.
+ * Card footprints (460x200 in automatic grids) define the corridor
+ * bands; larger frames spanning the corridor do not split it.
+ */
+export function spreadCorridorRuns(
+  routes: ReadonlyMap<RelationRef, readonly Vec2[]>,
+  rects: ReadonlyMap<EntityRef, Rect>,
+  pitch: number,
+  gap: number,
+): ReadonlyMap<RelationRef, readonly Vec2[]> {
+  const cards = [...rects.values()].filter(r => r.width <= 480 && r.height >= 150 && r.height <= 220);
+  if (!cards.length || pitch <= 0) return routes;
+  const out = new Map(routes);
+  let changed = false;
+  for (const vertical of [true, false]) {
+    const intervals = cards.map(r => vertical ? [r.x, r.x + r.width] : [r.y, r.y + r.height] as const)
+      .sort((a, b) => a[0] - b[0]);
+    const merged: [number, number][] = [];
+    for (const [lo, hi] of intervals) {
+      const last = merged.at(-1);
+      if (last && lo <= last[1]) last[1] = Math.max(last[1], hi);
+      else merged.push([lo, hi]);
+    }
+    const bands: [number, number][] = [];
+    for (let i = 1; i < merged.length; i++) {
+      const lo = merged[i - 1]![1], hi = merged[i]![0];
+      if (hi - lo > 2 * gap) bands.push([lo, hi]);
+    }
+    if (!bands.length) continue;
+    const segments: CorridorSegment[] = [];
+    for (const [id, points] of routes) {
+      for (let i = 0; i + 1 < points.length; i++) {
+        const a = points[i]!, b = points[i + 1]!;
+        const isVertical = a.x === b.x;
+        if (isVertical !== vertical || (vertical ? a.x === b.x && a.y === b.y : a.y === b.y && a.x === b.x)) continue;
+        const across = vertical ? a.x : a.y;
+        const lo = vertical ? Math.min(a.y, b.y) : Math.min(a.x, b.x);
+        const hi = vertical ? Math.max(a.y, b.y) : Math.max(a.x, b.x);
+        if (hi - lo < 1) continue;
+        const band = bands.find(([l, r]) => across > l && across < r);
+        if (!band) continue;
+        segments.push({ id, index: i, across, lo, hi });
+      }
+    }
+    if (segments.length < 2) continue;
+    // Group by band, then by overlapping along-ranges (transitive chain).
+    const groups: { band: [number, number]; members: CorridorSegment[] }[] = [];
+    for (const segment of segments) {
+      const across = segment.across;
+      const band = bands.find(([l, r]) => across > l && across < r)!;
+      const group = groups.find(g => g.band === band && g.members.some(m => segment.lo < m.hi && m.lo < segment.hi));
+      if (group) group.members.push(segment);
+      else groups.push({ band, members: [segment] });
+    }
+    for (const { band, members } of groups) {
+      if (members.length < 2) continue;
+      const [l, r] = band;
+      const usableLo = l + gap, usableHi = r - gap;
+      const span = (members.length - 1) * pitch;
+      if (span > usableHi - usableLo) continue;
+      const sorted = [...members].sort((a, b) => a.across - b.across || (a.id < b.id ? -1 : 1) || a.index - b.index);
+      const centre = (l + r) / 2;
+      const start = Math.min(Math.max(centre - span / 2, usableLo), usableHi - span);
+      const targets = sorted.map((_, i) => start + i * pitch);
+      if (sorted.every((s, i) => Math.abs(s.across - targets[i]!) < 1e-9)) continue;
+      const moved = new Map(out);
+      const affected = new Set(sorted.map(s => s.id));
+      for (const id of affected) {
+        const points = out.get(id)!.map(p => ({ ...p }));
+        for (const s of sorted.filter(m => m.id === id)) {
+          const target = targets[sorted.indexOf(s)]!;
+          points[s.index]![vertical ? "x" : "y"] = target;
+          points[s.index + 1]![vertical ? "x" : "y"] = target;
+        }
+        moved.set(id, points);
+      }
+      let ok = true;
+      for (const id of affected) {
+        if (Math.abs(manhattanLength(moved.get(id)!) - manhattanLength(out.get(id)!)) > 1e-6) { ok = false; break; }
+      }
+      if (!ok) continue;
+      // No new crossing (or collinear overlap) with any other route.
+      const memberKeys = new Set(sorted.map(s => `${s.id}#${s.index}`));
+      crossingCheck: for (const s of sorted) {
+        const a = moved.get(s.id)![s.index]!, b = moved.get(s.id)![s.index + 1]!;
+        for (const [otherId, otherPoints] of out) {
+          if (otherId === s.id) continue;
+          for (let i = 0; i + 1 < otherPoints.length; i++) {
+            if (memberKeys.has(`${otherId}#${i}`)) continue;
+            const c = otherPoints[i]!, d = otherPoints[i + 1]!;
+            if (segmentsCross(a, b, c, d)
+              && !segmentsCross(out.get(s.id)![s.index]!, out.get(s.id)![s.index + 1]!, c, d)) { ok = false; break crossingCheck; }
+          }
+        }
+      }
+      if (!ok) continue;
+      for (const id of affected) out.set(id, moved.get(id)!);
+      changed = true;
+    }
+  }
+  return changed ? out : routes;
+}
+
 /** Transactional so an impossible or authored connection keeps the existing
  * obstacle-aware router, its port semantics and its capacity diagnostics. */
 export function architectureRoutes(
@@ -433,6 +568,9 @@ export function architectureRoutes(
       used.corners.push(...points.slice(1, -1));
       for (let i = 1; i < points.length; i++) used.tracks.push(track(points[i - 1]!, points[i]!));
     }
-    if (routes.size === requests.length) return { routes, docks: chosen, escaped, obstructed: [] };
+    if (routes.size === requests.length) {
+      const spread = grid ? spreadCorridorRuns(routes, rects, pitch, gap) : routes;
+      return { routes: spread, docks: chosen, escaped, obstructed: [] };
+    }
   }
 }
