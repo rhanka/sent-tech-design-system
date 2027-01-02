@@ -1,7 +1,7 @@
 <script lang="ts">
   import IconButton from "./IconButton.svelte";
   import { Minus, Plus } from "./lucide/index.js";
-  import { foldToggleStyle, type FoldToggleProps } from "./diagramCardModel.js";
+  import { foldToggleHoverStyle, foldToggleStyle, type FoldToggleProps } from "./diagramCardModel.js";
 
   let { label, collapsed, onToggle, profile, headerHeight, side }: FoldToggleProps = $props();
 </script>
@@ -10,7 +10,7 @@
   size="sm"
   variant="ghost"
   class={profile && `st-diagram${profile}-toggle`}
-  style={profile && foldToggleStyle(headerHeight, side)}
+  style={profile && `${foldToggleStyle(headerHeight, side)};${foldToggleHoverStyle}`}
   aria-label={label}
   aria-expanded={!collapsed}
   onclick={onToggle}

@@ -1,3 +1,4 @@
+import { FOLD_TOGGLE_HOVER_FILL } from "./diagramCardModel.js";
 import { escapeXml } from "./xmlEscape.js";
 
 // A live host promotes the glyph to a button and publishes camera zoom.
@@ -6,7 +7,7 @@ import { escapeXml } from "./xmlEscape.js";
 // and this stylesheet must survive that round-trip unchanged.
 export const toggleStyle = `
 .st-diagramCard-toggle[role="button"]{cursor:pointer;outline:none}
-.st-diagramCard-toggle[role="button"]:hover rect:first-of-type{fill:var(--st-component-control-hoverBackground, var(--st-semantic-surface-subtle))}
+.st-diagramCard-toggle[role="button"]:hover rect:first-of-type{fill:${FOLD_TOGGLE_HOVER_FILL}}
 .st-diagramCard-toggle:focus-visible rect:first-of-type{stroke:var(--st-component-iconButton-focusRing, var(--st-semantic-border-interactive));stroke-width:2;vector-effect:non-scaling-stroke}
 .st-diagramCard-toggle rect{rx:var(--st-component-iconButton-radius, .375rem)}
 .st-diagramCard-toggle[role="button"] rect.hit{fill:transparent;stroke:none;width:max(44px,44px / var(--st-diagram-zoom,var(--st-diagram-fit,1)));height:max(44px,44px / var(--st-diagram-zoom,var(--st-diagram-fit,1)));transform-box:fill-box;transform:translate(-50%,-50%)}

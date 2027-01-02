@@ -314,6 +314,20 @@ export function foldToggleStyle(headerHeight?: number, side: FoldToggleProps["si
   return `position:absolute;${side}:${CARD_GEOMETRY.toggleInset}px;top:${y}px`;
 }
 
+/**
+ * Hover fill of the visible fold-toggle square: the ghost icon button's token
+ * (`--st-component-control-hoverBackground`, as consumed by `IconButton`),
+ * widened so token-less hosts still resolve the same grey. The literal is the
+ * light value of `--st-semantic-action-secondaryHover` (slate 20, `#e2e8f0`);
+ * dark token sheets resolve it through the variables above, never the literal.
+ */
+export const FOLD_TOGGLE_HOVER_FILL =
+  "var(--st-component-iconButton-hoverBackground,var(--st-component-control-hoverBackground,var(--st-component-button-secondaryHoverBackground,var(--st-semantic-action-secondaryHover,#e2e8f0))))";
+
+/** Inline custom properties HTML fold toggles set so the ghost button's hover resolves the shared fill outside a token sheet. */
+export const foldToggleHoverStyle =
+  "--st-component-iconButton-hoverBackground:var(--st-component-button-secondaryHoverBackground,var(--st-semantic-action-secondaryHover,#e2e8f0));--st-component-control-hoverBackground:var(--st-component-button-secondaryHoverBackground,var(--st-semantic-action-secondaryHover,#e2e8f0))";
+
 /** Profile headers share the card control. Centre it in shorter ERD bands. */
 export function foldToggleBox(width: number, headerHeight?: number, side: FoldToggleProps["side"] = "right") {
   const { toggleBoxSize: size, toggleInset: inset } = CARD_GEOMETRY;

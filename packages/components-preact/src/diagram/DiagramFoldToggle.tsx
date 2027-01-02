@@ -1,4 +1,4 @@
-import { foldToggleStyle, type FoldToggleProps } from "@sentropic/diagram-canvas/diagramCardModel";
+import { foldToggleHoverStyle, foldToggleStyle, type FoldToggleProps } from "@sentropic/diagram-canvas/diagramCardModel";
 import { Minus, Plus } from "lucide-preact";
 import { IconButton } from "../IconButton.js";
 import { css } from "./css.js";
@@ -11,7 +11,7 @@ export function DiagramFoldToggle({ label, collapsed, onToggle, profile, headerH
       size="sm"
       variant="ghost"
       className={profile && `st-diagram${profile}-toggle`}
-      style={profile && css(foldToggleStyle(headerHeight, side))}
+      style={profile && css(`${foldToggleStyle(headerHeight, side)};${foldToggleHoverStyle}`)}
       aria-label={label}
       aria-expanded={!collapsed}
       onClick={() => onToggle?.()}

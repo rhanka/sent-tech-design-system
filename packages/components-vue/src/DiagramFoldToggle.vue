@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import IconButton from './IconButton.vue';
 import DiagramControlGlyph from './DiagramControlGlyph.vue';
-import { foldToggleStyle, type FoldToggleProps } from './diagramCardModel.js';
+import { foldToggleHoverStyle, foldToggleStyle, type FoldToggleProps } from './diagramCardModel.js';
 
 defineProps<FoldToggleProps>();
 </script>
@@ -11,7 +11,7 @@ defineProps<FoldToggleProps>();
     size="sm"
     variant="ghost"
     :class="profile && `st-diagram${profile}-toggle`"
-    :style="profile && foldToggleStyle(headerHeight, side)"
+    :style="profile && `${foldToggleStyle(headerHeight, side)};${foldToggleHoverStyle}`"
     :aria-label="label"
     :aria-expanded="!collapsed"
     @click="onToggle"
