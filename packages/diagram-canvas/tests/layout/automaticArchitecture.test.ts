@@ -6,13 +6,20 @@ import {
 import { manhattanDistance, polylineIntersectsRect, rectContainsRect, rectsIntersect } from "../../src/geometry.js";
 import { placeArchitectureLabels, pinnedArchitectureLabelMeasure } from "../../src/presentation/architectureLabels.js";
 import { cardLineMeasurer, defaultCardMeasure, layoutCard, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
+import { architectureGrid } from "../../src/layout/architectureGrid.js";
+import { DEFAULT_EDGE_CORNER_RADIUS, paintedConnectorPoints } from "../../src/presentation/connectorPath.js";
+import { straightRuns } from "../../src/presentation/sceneLabelClearance.js";
 import { cornerLegendRect } from "../../src/presentation/linkLegend.js";
 import { shippedSceneBindings, shippedSceneRegistry, type SceneLayoutInput } from "../../src/presentation/diagramSceneModel.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 
-function diagram(zone: string, members: readonly string[], roots: readonly string[]): SceneLayoutInput {
+function diagram(
+  zone: string, members: readonly string[], roots: readonly string[],
+  onward: readonly string[] = [],
+): SceneLayoutInput {
   const profile = "generic@2";
-  const title = (name: string) => name === zone ? `${name} for regional services` : name;
+  const container = (name: string) => members.length > 0 && name === zone;
+  const title = (name: string) => container(name) ? `${name} for regional services` : name;
   const local = (name: string) => name.toLowerCase().replaceAll(" ", "-");
   const idOf = (name: string) => entityRef(local(name));
   const occurrenceOf = (name: string) => occurrenceRef(`e.${local(name)}`);
@@ -26,14 +33,15 @@ function diagram(zone: string, members: readonly string[], roots: readonly strin
     endpoints: [{ role: "source", target: idOf(from) }, { role: "target", target: idOf(to) }],
   });
   const relations = [...contained,
-    link("transfer", members[0]!, roots[0]!, "Independent publications"),
+    link("transfer", members[0] ?? zone, roots[0]!, "Independent publications"),
     link("review", roots[0]!, roots[1]!, "Review requests"),
+    ...onward.map((label, i) => link(`delivery-${i}`, roots[i + 1]!, roots[i + 2]!, label)),
   ];
   return {
     document: {
       ...createDocument({ documentId: documentRef(local(zone)), profileRefs: [profile] }),
       entities: Object.fromEntries(nodeNames.map(name => [idOf(name), {
-        id: idOf(name), profile, type: name === zone ? "container" : "node",
+        id: idOf(name), profile, type: container(name) ? "container" : "node",
         attributes: { name: text(title(name)) },
       }])),
       relations: Object.fromEntries(relations.map(relation => [relation.id, relation])),
@@ -41,14 +49,14 @@ function diagram(zone: string, members: readonly string[], roots: readonly strin
     presentation: {
       contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN, legends: {}, categoryTokens: [],
       entities: Object.fromEntries(nodeNames.map(name => [occurrenceOf(name), {
-        form: name === zone ? "container" : "card", anatomy: "v2", icon: "window",
+        form: container(name) ? "container" : "card", anatomy: "v2", icon: "window",
         text: { kicker: "Operations", title: title(name), body: "Retained card description" },
       }])),
       relations: {
         [relationRef("review")]: { strokeStyle: "dashed" },
       },
     },
-    collapsed: [occurrenceOf(zone)],
+    collapsed: members.length ? [occurrenceOf(zone)] : [],
     registry: shippedSceneRegistry, bindings: shippedSceneBindings,
     measureLines: cardLineMeasurer(sceneCardMeasure(defaultCardMeasure)),
   };
@@ -143,6 +151,75 @@ describe.each(examples)("automatic architecture for $document.documentId", input
       expect(label.box.height).toBeGreaterThan(22 * label.lines.length);
     }
   });
+});
+
+const deliveryLabels = [
+  "Joint approval for publication", "Notification history", "Inventory and schedules",
+  "Release authorization", "Support desk requests",
+];
+
+describe.each([
+  { zone: "Dispatch", roots: ["Books", "Receipt"], columns: 2 },
+  { zone: "Library", roots: ["Books", "Receipt", "Billing", "Workshop"], columns: 3, flat: true },
+  { zone: "Fulfilment", roots: ["Stock", "Orders", "Billing", "Workshop"], columns: 3 },
+  { zone: "Reservations", roots: ["Books", "Receipt", "Billing", "Workshop", "Compliance", "Archive", "Support"], columns: 3 },
+])("component grid for $zone", ({ zone, roots, columns, flat }) => {
+  const onward = deliveryLabels.slice(0, roots.length - 2);
+  const input = diagram(zone, flat ? [] : ["Intake", "Inspection"], roots, onward);
+  it.each([1440, 390])("reserves lanes and places each intact label on a painted straight at width %i", targetWidth => {
+    const { scene } = renderSceneSvg({ ...input, targetWidth });
+    const { nodes, edges, labels, bounds, linkLegend } = scene;
+    const cards = nodes.map(node => node.rect);
+    const xs = [...new Set(cards.map(c => c.x))].sort((a, b) => a - b);
+    const ys = [...new Set(cards.map(c => c.y))].sort((a, b) => a - b);
+    expect(cards).toHaveLength(roots.length + 1);
+    expect(xs).toHaveLength(targetWidth === 390 ? 2 : columns);
+    expect(ys).toHaveLength(Math.ceil(cards.length / xs.length));
+    for (const card of cards) expect(card).toMatchObject({ width: 460, height: 200 });
+    for (const y of ys.slice(0, -1)) expect(cards.filter(card => card.y === y)).toHaveLength(xs.length);
+    for (const [i, x] of xs.slice(1).entries()) {
+      expect(x - xs[i]! - 460).toBeGreaterThanOrEqual(96);
+      expect(x - xs[i]! - 460).toBeLessThanOrEqual(138);
+    }
+    for (const [i, y] of ys.slice(1).entries()) {
+      expect(y - ys[i]! - 200).toBeGreaterThanOrEqual(96);
+      expect(y - ys[i]! - 200).toBeLessThanOrEqual(160);
+    }
+    const legend = linkLegend!.rect;
+    expect([bounds!.x, bounds!.x + bounds!.width - legend.width]).toContain(legend.x);
+    expect([bounds!.y, bounds!.y + bounds!.height - legend.height]).toContain(legend.y);
+    expect(cards.some(rect => rectsIntersect(legend, rect))).toBe(false);
+    expect(edges.some(edge => polylineIntersectsRect(edge.points, legend))).toBe(false);
+    expect(labels.map(l => l.lines.join(" ")).sort()).toEqual(["Independent publications", "Review requests", ...onward].sort());
+    expect(edges).toHaveLength(labels.length);
+    for (const edge of edges) {
+      const label = labels.find(l => l.occurrence === edge.occurrence)!;
+      const { box } = label;
+      expect(label.leader).toBeUndefined();
+      expect(label.onRoute).toBe(true);
+      const painted = paintedConnectorPoints(edge.points, DEFAULT_EDGE_CORNER_RADIUS, edge.head!.pullbackWorld);
+      expect(straightRuns(painted).some(({ axes, axis, lo, hi }) =>
+        box[axes.cross] < axis && axis < box[axes.cross] + box[axes.depth]
+        && lo + 4 < box[axes.along] && box[axes.along] + box[axes.span] < hi - 4,
+      )).toBe(true);
+      expect(edge.points.slice(1).every((p, i) => p.x === edge.points[i]!.x || p.y === edge.points[i]!.y)).toBe(true);
+      expect(edge.points.slice(2, -1).every((p, i) => manhattanDistance(p, edge.points[i + 1]!) >= 40)).toBe(true);
+      expect(cards.some(({ x, y }) => polylineIntersectsRect(edge.points, { x: x + 1, y: y + 1, width: 458, height: 198 }))).toBe(false);
+      expect([...cards, legend].some(rect => rectsIntersect(rect, box))).toBe(false);
+      expect(edges.some(other => other !== edge && polylineIntersectsRect(other.points, box))).toBe(false);
+      expect(labels.some(other => other !== label && rectsIntersect(other.box, box))).toBe(false);
+    }
+  });
+});
+
+it("widens a column only to a label that fits within the cap", () => {
+  const layout = (width: number) => architectureGrid(Array(2).fill({ width: 460, height: 200 }), [
+    { from: 0, to: 1, labels: [{ width, height: 30, lines: ["Label"], overflow: false }] },
+  ], undefined, 16 / 9, [], 0, 0, false)!;
+  expect(layout(50).x).toEqual([96]);
+  expect(layout(100).x).toEqual([127]);
+  expect(layout(111).x).toEqual([138]);
+  expect(layout(200).x).toEqual([96]);
 });
 
 it("uses an empty corner before expanding the frame for a legend", () => {

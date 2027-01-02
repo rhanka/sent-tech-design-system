@@ -4,7 +4,7 @@ import type { Rect, Vec2 } from "../transform.js";
 import { simplifyElbowPoints, DEFAULT_EDGE_CORNER_RADIUS } from "../presentation/connectorPath.js";
 import { CONNECTOR_HEAD_SPECS } from "./connectorHead.js";
 import { SIDE_NORMAL, type Dock, type EdgeDocks } from "./dock.js";
-import { horizontalRun } from "./architectureGrid.js";
+import { horizontalRun, LABEL_RUN } from "./architectureGrid.js";
 import type { LineLayout } from "./measure.js";
 import { LexHeap, type RouteRequest } from "./route.js";
 
@@ -418,11 +418,11 @@ export function architectureRoutes(
         break;
       }
       const { points } = found;
-      if (grid && points.length === 2) {
-        const a = points[0]!, b = points[1]!, horizontal = a.y === b.y;
+      if (grid && points.length === 2 && points[0]!.y === points[1]!.y) {
+        const a = points[0]!, b = points[1]!;
         const length = manhattanDistance(a, b);
-        const label = grid.labels.get(request.id)?.find(l => (horizontal ? l.width : l.height) + 27 <= length);
-        if (horizontal && label) used.labels.push({
+        const label = grid.labels.get(request.id)?.find(l => l.width + LABEL_RUN <= length);
+        if (label) used.labels.push({
           x: (a.x + b.x - label.width) / 2, y: (a.y + b.y - label.height) / 2,
           width: label.width, height: label.height,
         });

@@ -13,7 +13,7 @@ import { CONNECTOR_HEAD_SPECS, resolveConnectorHead } from "./connectorHead.js";
 import { DEFAULT_EDGE_CORNER_RADIUS } from "../presentation/connectorPath.js";
 import { pinnedArchitectureLabelMeasure, placeArchitectureLabels } from "../presentation/architectureLabels.js";
 import { architectureRoutes, arrivalRun, type PortraitCorridorSpec } from "./architectureRoutes.js";
-import { diagramAnatomyOf, hasCompleteR7Entities, isR7ConnectorPresentation } from "../r7Mode.js";
+import { diagramAnatomyOf, missingR7EntityFields, isR7ConnectorPresentation } from "../r7Mode.js";
 /**
  * Measured diagram layout (M3 §4.6–§4.8, layout half of §5.6; placement by
  * SPEC_EVOL_DC2A §3–§4).
@@ -917,8 +917,12 @@ function layoutMeasuredPass(
   const automaticArchitecture = !retained && sourceView === undefined && options.architectureLinks === true &&
     isPresentationContractV2Pin(presentation.contractPin) && presentation.edgeLabelWrap !== "legacy" &&
     !options.hints?.composition && !options.hints?.grouping && !options.hints?.ordering && !options.hints?.rootOrder &&
-    hasCompleteR7Entities(Object.fromEntries(Object.entries(presentation.entities).map(([id, entry]) =>
-      [id, entry.form === "container" ? { ...entry, text: { ...entry.text, subtitle: zoneDescriptionOf(entry.text) ?? entry.text.subtitle ?? "" } } : entry])));
+    Object.values(presentation.entities).some(entry => entry.form === "card" || entry.form === "container") &&
+    Object.values(presentation.entities).every(entry => {
+      const text = entry.form === "container"
+        ? { ...entry.text, subtitle: zoneDescriptionOf(entry.text) ?? entry.text.subtitle ?? "" } : entry.text;
+      return missingR7EntityFields(entry.form, text).length === 0;
+    });
 
   const narrowCards = !retained && isNarrowLayoutWidth(options.targetWidth);
   const twoUpPortrait = narrowCards && (automaticArchitecture ||
@@ -1867,8 +1871,8 @@ function layoutMeasuredPass(
   // `free-cell` legend contributes its measured box to its cell's tracks on
   // the very first sizing sweep — and a fold removing the second connector
   // style narrows that column on the same call, with memo on or off.
-  const requestedLegend = composition?.legend === "host" ? options.legend : composition?.legend;
-  const effectiveLegendAnchor = composition === undefined ? "none"
+  const requestedLegend = cardGrid || composition?.legend === "host" ? options.legend : composition?.legend;
+  const effectiveLegendAnchor = composition === undefined && !cardGrid ? "none"
     : requestedLegend ?? (isArchimate ? "none" : r7Routing ? "auto" : "right");
   const authoredLegend = [...graph.nodes.keys()].find((id) => {
     if (!visible(id)) return false;
@@ -2333,7 +2337,7 @@ function layoutMeasuredPass(
             exitColumn: exitColumn(edge.source.entity, from) ?? exitColumn(edge.target.entity, to),
           }];
         });
-        const legend = run.key === ROOT_LEVEL_KEY && detachedLegend ? sizeBox(detachedLegend) : undefined;
+        const legend = run.key !== ROOT_LEVEL_KEY ? undefined : detachedLegend ? sizeBox(detachedLegend) : stateMeasuredLegend;
         const grid = architectureGrid(boxes, links, legend, packOptions.targetAspect, spanning, chromeWidth, chromeHeight, narrowCards);
         // A frame facing the next row puts its busiest exits on that face.
         if (grid && !links.length && !spanning.length && outbound.size) {

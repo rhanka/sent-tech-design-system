@@ -8,24 +8,28 @@ export const MAX_CARD_GAP_Y = FIXED_CARD_HEIGHT * 0.8;
 export const LABEL_RUN = 15 + 2 * 6;
 
 export interface GridLink {
-  from: number;
-  to: number;
-  labels: readonly LineLayout[];
-  exitColumn?: number | undefined;
+  readonly from: number;
+  readonly to: number;
+  readonly labels: readonly LineLayout[];
+  readonly exitColumn?: number | undefined;
 }
+
+type MeasuredLink = GridLink & { readonly run: number };
 
 export function horizontalRun(labels: readonly LineLayout[]) {
   // Limit the stack to a half-face, leaving room for the opposite port.
-  return labels.length ? Math.ceil(Math.min(...labels.filter(l => l.height <= FIXED_CARD_HEIGHT / 2 - spacing.routeSpacing).map(l => l.width)) + LABEL_RUN) : 0;
+  if (!labels.length) return 0;
+  const widths = labels.filter(l => l.height <= FIXED_CARD_HEIGHT / 2 - spacing.routeSpacing).map(l => l.width);
+  return Math.ceil(Math.min(...widths) + LABEL_RUN);
 }
 
-function connectionCost(order: readonly number[], columns: number, links: readonly GridLink[], portrait: boolean) {
+function connectionCost(order: readonly number[], columns: number, links: readonly MeasuredLink[], portrait: boolean) {
   const positions: number[] = [];
   order.forEach((slot, index) => { positions[slot] = index; });
   const x = (i: number) => positions[i]! % columns;
   const y = (i: number) => Math.floor(positions[i]! / columns);
   let cost = 0;
-  for (const { from, to, labels } of links) {
+  for (const { from, to, run } of links) {
     if (positions[from] === undefined || positions[to] === undefined) continue;
     const dx = Math.abs(x(from) - x(to)), dy = Math.abs(y(from) - y(to));
     // A row cut needs a departure and arrival lane. Penalise diagonal
@@ -33,14 +37,18 @@ function connectionCost(order: readonly number[], columns: number, links: readon
     cost += dx + 2 * dy;
     if (dx && dy) cost += 2;
     else if (dx + dy > 1) cost++;
-    else if (!dy && horizontalRun(labels) > MAX_CARD_GAP_X) cost += portrait ? 1 : 0.5;
+    else if (!dy && run > MAX_CARD_GAP_X) cost += portrait ? 1 : 0.5;
   }
   if (portrait) for (const link of links) {
     const i = positions[link.from] === undefined ? link.to : link.from;
     if (positions[i] === undefined || link.exitColumn === undefined) continue;
     cost += 2 * Math.abs(link.exitColumn - x(i)) + 3 * y(i);
   }
+  // The crossing estimate is quadratic. Large levels retain input order
+  // and use the linear distance and turn estimate alone.
+  if (links.length > 64) return cost;
   for (const a of links) {
+    if (positions[a.from] === undefined || positions[a.to] === undefined) continue;
     if (x(a.from) === x(a.to) || y(a.from) === y(a.to)) continue;
     for (const b of links) {
       if (x(a.from) !== x(b.from) || x(a.to) !== x(b.to)) continue;
@@ -52,7 +60,7 @@ function connectionCost(order: readonly number[], columns: number, links: readon
 
 /** Keep the incoming order for equivalent grids. A bounded exchange pass
  * avoids both permutation search and speculative calls to the router. */
-function arrange(slots: number[], columns: number, links: readonly GridLink[], portrait: boolean) {
+function arrange(slots: number[], columns: number, links: readonly MeasuredLink[], portrait: boolean) {
   let cost = connectionCost(slots, columns, links, portrait);
   if (links.length && slots.length <= 16 && links.length <= 64) {
     for (let sweep = 0; sweep < 3; sweep++) {
@@ -75,20 +83,25 @@ export function architectureGrid(
   boxes: readonly PackBox[], links: readonly GridLink[], legend: PackBox | undefined, aspect: number,
   spanning: readonly number[], chromeWidth: number, chromeHeight: number, portrait: boolean,
 ) {
-  const cards = boxes.map((_, i) => i).filter(i => !spanning.includes(i));
-  const pairs = portrait ? links : links.filter(l => !spanning.includes(l.from) && !spanning.includes(l.to));
+  const spans = new Set(spanning);
+  const cards = boxes.map((_, i) => i).filter(i => !spans.has(i));
+  const measured = links.map(link => ({ ...link, run: horizontalRun(link.labels) }));
+  const pairs = portrait ? measured : measured.filter(l => !spans.has(l.from) && !spans.has(l.to));
   if (!cards.length) return portrait ? {
     shelves: spanning.map(i => [i]), x: [], y: spanning.map(() => spacing.zoneGutter), sideGap: undefined,
   } : undefined;
   const candidates = [];
+  // Fill from the last (potentially incomplete) row with the endpoints
+  // in relation order. This preserves a chain even when lexical ordering
+  // separates its neighbours and a single pair exchange cannot restore it.
+  const linked = [...new Set([...pairs.flatMap(l => [l.from, l.to]), ...cards])].filter(i => !spans.has(i)).reverse();
   for (let columns = Math.min(2, cards.length); columns <= (portrait ? Math.min(2, cards.length) : cards.length); columns++) {
-    const order = cards.slice();
+    let order = cards.slice();
     let cost = arrange(order, columns, pairs, portrait);
-    const reverse = cards.slice().reverse();
-    const reversedCost = arrange(reverse, columns, pairs, portrait);
-    if (reversedCost < cost) {
-      order.splice(0, order.length, ...reverse);
-      cost = reversedCost;
+    const seeds = pairs.length && cards.length <= 16 && pairs.length <= 64 ? [cards.slice().reverse(), linked.slice()] : [];
+    for (const seed of seeds) {
+      const score = arrange(seed, columns, pairs, portrait);
+      if (score < cost) { order = seed; cost = score; }
     }
     // If a block leaves room beside it, compare docking the end of the
     // row there with keeping the full strip below the block.
@@ -107,14 +120,13 @@ export function architectureGrid(
       const x: number[] = Array(columns - 1).fill(spacing.gapMin);
       const y: number[] = Array(shelves.length - 1).fill(spacing.zoneGutter);
       const banks: number[] = Array(shelves.length).fill(0);
-      for (const { from, to, labels } of links) {
+      for (const { from, to, labels, run } of measured) {
         const i = row[from]!, j = row[to]!, l = col[from]!, r = col[to]!;
         if (i !== j) {
           if (labels.length) for (let k = Math.min(i, j); k < Math.max(i, j); k++) y[k] = MAX_CARD_GAP_Y;
         } else if (l !== r) {
-          const need = horizontalRun(labels);
           const at = Math.min(l, r);
-          if (Math.abs(l - r) === 1 && need <= MAX_CARD_GAP_X) x[at] = Math.max(x[at]!, need);
+          if (Math.abs(l - r) === 1 && run <= MAX_CARD_GAP_X) x[at] = Math.max(x[at]!, run);
           else banks[i] = banks[i]! + 1;
         }
       }

@@ -578,7 +578,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
   const hasAuthoredLegend =
     (architecture || isR7ConnectorPresentation(resolved.presentation, input.view, input.document)) &&
     Object.values(resolved.presentation.entities).some((entry) => entry.form === "legend");
-  const forwardLegendMeta = input.hints?.composition !== undefined || hasAuthoredLegend;
+  const forwardLegendMeta = input.hints?.composition !== undefined || architecture || hasAuthoredLegend;
   const archimateLayoutMetrics = withArchimateMetrics(input.document, input.metrics);
   const explicitLocale = legendInputLocale(input);
   const legendTitle = localizeLegendTitle(input.legendTitle, explicitLocale);
@@ -613,7 +613,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
       previousOrientation: input.previousOrientation,
       reportSurfaceSame: input.reportSurfaceSame,
       conventions: input.conventions,
-      legend: input.hints?.composition === undefined ? undefined : input.legend,
+      legend: architecture || input.hints?.composition !== undefined ? input.legend : undefined,
     }),
     ...(forwardLegendMeta && defined({
       legendTitle, legendLabels: input.legendLabels, legendLocale: explicitLocale,
