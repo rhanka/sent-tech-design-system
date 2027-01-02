@@ -372,12 +372,17 @@ function segmentsCross(a: Vec2, b: Vec2, c: Vec2, d: Vec2): boolean {
 }
 
 /**
- * Spread parallel runs in one corridor evenly across its free width,
- * symmetric about its middle, at no less than the existing pitch
- * (drawing 26 item 3). A group moves atomically: every affected route
- * keeps its exact length and gains no crossing with any other route.
- * Card footprints (460x200 in automatic grids) define the corridor
- * bands; larger frames spanning the corridor do not split it.
+ * Spread parallel runs in one free space evenly (drawing 26 item 3,
+ * pass 3 point 0): n lines in a space of width W sit at W*i/(n+1), so
+ * the distance to each wall equals the distance between lines and a
+ * single line is in the middle. When that spacing would fall below
+ * the existing pitch, the group keeps the pitch, centred. Walls are
+ * every rect footprint (cards, block borders and block contents):
+ * each run's space is bounded by the nearest walls on either side
+ * whose along-range overlaps it, and a group never moves a line into
+ * or across a wall it did not already enter. A group moves atomically:
+ * every affected route keeps its exact length and gains no crossing
+ * with any other route. Docks (route endpoints) never move.
  */
 export function spreadCorridorRuns(
   routes: ReadonlyMap<RelationRef, readonly Vec2[]>,
@@ -385,17 +390,23 @@ export function spreadCorridorRuns(
   pitch: number,
   gap: number,
 ): ReadonlyMap<RelationRef, readonly Vec2[]> {
-  const cards = [...rects.values()].filter(r => r.width <= 480 && r.height >= 150 && r.height <= 220);
-  if (!cards.length || pitch <= 0) return routes;
+  const walls = [...rects.values()];
+  if (!walls.length || pitch <= 0) return routes;
   const out = new Map(routes);
   let changed = false;
   for (const vertical of [true, false]) {
-    // Each run's corridor is bounded by the nearest card footprints on
+    // Each run's space is bounded by the nearest wall footprints on
     // either side whose along-range overlaps the run — global interval
-    // merging would hide corridors inside stacked zones.
+    // merging would hide corridors inside stacked zones, and card-only
+    // bounds would let a line drift across a block border that lies
+    // between the cards. A wall containing the run on the across axis
+    // is its compartment, not a bound, and never updates either side.
     const segments: (CorridorSegment & { band: [number, number] })[] = [];
     for (const [id, points] of routes) {
       for (let i = 0; i + 1 < points.length; i++) {
+        // Docks never move: a segment touching a route endpoint keeps
+        // its across coordinate.
+        if (i === 0 || i + 1 === points.length - 1) continue;
         const a = points[i]!, b = points[i + 1]!;
         const isVertical = a.x === b.x;
         if (isVertical !== vertical || (vertical ? a.x === b.x && a.y === b.y : a.y === b.y && a.x === b.x)) continue;
@@ -404,11 +415,11 @@ export function spreadCorridorRuns(
         const hi = vertical ? Math.max(a.y, b.y) : Math.max(a.x, b.x);
         if (hi - lo < 1) continue;
         let bandLo = -Infinity, bandHi = Infinity;
-        for (const card of cards) {
-          const [cLo, cHi] = vertical ? [card.y, card.y + card.height] : [card.x, card.x + card.width];
+        for (const wall of walls) {
+          const [cLo, cHi] = vertical ? [wall.y, wall.y + wall.height] : [wall.x, wall.x + wall.width];
           if (!(cLo < hi && lo < cHi)) continue;
           const [before, after] = vertical
-            ? [card.x + card.width, card.x] : [card.y + card.height, card.y];
+            ? [wall.x + wall.width, wall.x] : [wall.y + wall.height, wall.y];
           if (before <= across && before > bandLo) bandLo = before;
           if (after >= across && after < bandHi) bandHi = after;
         }
@@ -417,7 +428,7 @@ export function spreadCorridorRuns(
         segments.push({ id, index: i, across, lo, hi, band: [bandLo, bandHi] });
       }
     }
-    if (segments.length < 2) continue;
+    if (!segments.length) continue;
     // Group by band, then by overlapping along-ranges (transitive chain).
     const groups: { band: [number, number]; members: typeof segments }[] = [];
     for (const segment of segments) {
@@ -427,23 +438,23 @@ export function spreadCorridorRuns(
       else groups.push({ band: segment.band, members: [segment] });
     }
     for (const { band, members } of groups) {
-      if (members.length < 2) continue;
       const [l, r] = band;
-      const usableLo = l + gap, usableHi = r - gap;
       const sorted = [...members].sort((a, b) => a.across - b.across || (a.id < b.id ? -1 : 1) || a.index - b.index);
-      // Evenly across the usable width when that fits at the pitch,
-      // otherwise centred at the pitch. Never compress a pair below its
-      // original spacing: names centred on neighbouring runs would then
-      // overlap where they previously staggered clear.
-      const usable = usableHi - usableLo;
-      const even = usable / (members.length - 1);
-      const spacing = even >= pitch ? even : pitch;
-      const span = (members.length - 1) * spacing;
-      if (span > usable) continue;
-      if (sorted.some((s, i) => i > 0 && spacing < s.across - sorted[i - 1]!.across - 1e-9)) continue;
-      const centre = (l + r) / 2;
-      const start = Math.min(Math.max(centre - span / 2, usableLo), usableHi - span);
-      const targets = sorted.map((_, i) => start + i * spacing);
+      // n lines in a space of width W sit at W*i/(n+1): the distance
+      // to each wall equals the distance between lines, and a single
+      // line is in the middle. When that spacing falls below the
+      // existing pitch, keep the pitch, centred, provided the group
+      // still fits with the border clearance to each wall.
+      const width = r - l;
+      const even = width / (members.length + 1);
+      let targets: number[];
+      if (even >= pitch) {
+        targets = sorted.map((_, i) => l + even * (i + 1));
+      } else {
+        const start = (l + r) / 2 - (members.length - 1) * pitch / 2;
+        if (start - l < gap - 1e-9 || r - (start + (members.length - 1) * pitch) < gap - 1e-9) continue;
+        targets = sorted.map((_, i) => start + i * pitch);
+      }
       if (sorted.every((s, i) => Math.abs(s.across - targets[i]!) < 1e-9)) continue;
       const moved = new Map(out);
       const affected = new Set(sorted.map(s => s.id));
@@ -461,8 +472,61 @@ export function spreadCorridorRuns(
         if (Math.abs(manhattanLength(moved.get(id)!) - manhattanLength(out.get(id)!)) > 1e-6) { ok = false; break; }
       }
       if (!ok) continue;
+      // Never move a line into or across a wall it did not already
+      // enter: cards, block borders and block contents are walls.
+      const entersWall = (across: number, lo: number, hi: number) => walls.some(w => {
+        const [wAcrossLo, wAcrossHi, wLo, wHi] = vertical
+          ? [w.x, w.x + w.width, w.y, w.y + w.height]
+          : [w.y, w.y + w.height, w.x, w.x + w.width];
+        return across > wAcrossLo && across < wAcrossHi && Math.min(hi, wHi) > Math.max(lo, wLo);
+      });
+      for (const s of sorted) {
+        const target = targets[sorted.indexOf(s)]!;
+        if (entersWall(target, s.lo, s.hi) && !entersWall(s.across, s.lo, s.hi)) { ok = false; break; }
+      }
+      if (!ok) continue;
+      // No segment of an affected route may shrink below the router's
+      // own 40-unit straight minimum (a jog created by moving one bend
+      // but not its neighbour reads as a small hook).
+      const segLen = (pts: readonly Vec2[], i: number) => Math.abs(pts[i + 1]!.x - pts[i]!.x) + Math.abs(pts[i + 1]!.y - pts[i]!.y);
+      for (const id of affected) {
+        const before = out.get(id)!, after = moved.get(id)!;
+        for (let i = 0; i + 1 < before.length; i++) {
+          // Interior segments only (first/last are dock approaches).
+          if (i >= 1 && i + 1 < before.length - 1
+            && segLen(after, i) < 40 - 1e-9 && segLen(before, i) >= 40 - 1e-9) { ok = false; break; }
+          if (segLen(after, i) < 1 && segLen(before, i) >= 1) { ok = false; break; }
+        }
+        if (!ok) break;
+      }
+      if (!ok) continue;
+      const memberKeys = new Set(sorted.map(s => `${s.id}#${String(s.index)}`));
+      const memberByKey = new Map(sorted.map((s, i) => [`${String(s.id)}#${String(s.index)}`, { seg: s, target: targets[i]! }]));
+      // No moved line may come within the pitch of a parallel segment
+      // it was at least a pitch away from (members among themselves
+      // are already pitch apart by construction).
+      parallelCheck: for (const s of sorted) {
+        const target = targets[sorted.indexOf(s)]!;
+        for (const [otherId, otherPoints] of out) {
+          for (let i = 0; i + 1 < otherPoints.length; i++) {
+            if (memberKeys.has(`${String(otherId)}#${String(i)}`) && otherId === s.id && i === s.index) continue;
+            const c = otherPoints[i]!, d = otherPoints[i + 1]!;
+            if ((c.x === d.x) !== vertical) continue;
+            const otherAcross = vertical ? c.x : c.y;
+            const otherLo = vertical ? Math.min(c.y, d.y) : Math.min(c.x, d.x);
+            const otherHi = vertical ? Math.max(c.y, d.y) : Math.max(c.x, d.x);
+            if (Math.min(s.hi, otherHi) <= Math.max(s.lo, otherLo)) continue;
+            const member = memberByKey.get(`${String(otherId)}#${String(i)}`);
+            const newOther = member ? member.target : otherAcross;
+            const oldOther = member ? member.seg.across : otherAcross;
+            if (Math.abs(target - newOther) < pitch - 1e-9 && Math.abs(s.across - oldOther) >= pitch - 1e-9) {
+              ok = false; break parallelCheck;
+            }
+          }
+        }
+      }
+      if (!ok) continue;
       // No new crossing (or collinear overlap) with any other route.
-      const memberKeys = new Set(sorted.map(s => `${s.id}#${s.index}`));
       crossingCheck: for (const s of sorted) {
         const a = moved.get(s.id)![s.index]!, b = moved.get(s.id)![s.index + 1]!;
         for (const [otherId, otherPoints] of out) {
