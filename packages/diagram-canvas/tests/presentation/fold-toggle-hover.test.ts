@@ -6,6 +6,7 @@ import { chromium, type Browser, type Page } from "playwright-core";
 import { m3ProfileRegistry, shippedExecutorBindings } from "@sentropic/diagram-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
+import { renderCardSvg } from "../../src/presentation/renderCardSvg.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 import { planView, serializeView } from "../../src/views/index.js";
 import { r7CategoryToneFixture } from "../../test-support/r7CategoryToneFixture.js";
@@ -115,6 +116,27 @@ async function hoverAndMeasure(page: Page, file: string, dark: boolean) {
   return { rest, hover, focused };
 }
 
+/** Read real painted pixels from a screenshot (BRIEF-BOUTON-3 item 1). */
+async function samplePng(page: Page, png: Buffer, points: { x: number; y: number }[]) {
+  return page.evaluate(async ({ b64, pts }) => {
+    const img = new Image();
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error("png decode failed"));
+      img.src = `data:image/png;base64,${b64}`;
+    });
+    const canvas = document.createElementNS("http://www.w3.org/1999/xhtml", "canvas") as HTMLCanvasElement;
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(img, 0, 0);
+    return pts.map((p) => {
+      const d = ctx.getImageData(Math.round(p.x), Math.round(p.y), 1, 1).data;
+      return [d[0]!, d[1]!, d[2]!, d[3]!];
+    });
+  }, { b64: png.toString("base64"), pts: points });
+}
+
 function expectButtonContract(result: Awaited<ReturnType<typeof hoverAndMeasure>>, dark: boolean) {
   const visible = (r: Awaited<ReturnType<typeof measure>>) => r.rects.find((rect) => rect.cls !== "hit")!;
   const hit = (r: Awaited<ReturnType<typeof measure>>) => r.rects.find((rect) => rect.cls === "hit")!;
@@ -177,6 +199,18 @@ describe("fold toggle hover (real Chromium)", () => {
     );
     files.raw = join(dir, "raw.html");
     await writeFile(files.raw, `<!doctype html><body style="margin:0;background:#fff">${serializeView(plan)}</body>`);
+
+    // Exported card SVG for the pixel test: inert file and promoted (active) page.
+    const cardResult = renderCardSvg({
+      entityId: "card", title: "Title", body: ["Body"],
+      toggle: { collapsed: true, label: "Expand" },
+    }, defaultCardMeasure);
+    expect(cardResult.kind).toBe("rendered");
+    if (cardResult.kind !== "rendered") throw new Error("card fixture did not render");
+    files.cardSvg = join(dir, "card.svg");
+    await writeFile(files.cardSvg, cardResult.svg);
+    files.cardActive = join(dir, "card-active.html");
+    await writeFile(files.cardActive, `<!doctype html><body style="margin:0;background:#fff">${promote(cardResult.svg)}</body>`);
 
     // BPMN collapsed marker: no fold button painted, so no stylesheet at all.
     const bpmnFx = bpmnFixtures.find((f) => f.id === "fold-marker")!;
@@ -394,6 +428,66 @@ window.syncZoom();</script>`,
       expect(markerState.fill).toBe("rgba(0, 0, 0, 0)");
     } finally {
       await page.close();
+    }
+  }, 120000);
+
+  it("paints nothing in the touch target of an exported SVG opened alone, inert and active", async () => {
+    const geometry = (page: Page) => page.evaluate(() => {
+      const svg = document.querySelector("svg")!;
+      const toggle = document.querySelector(".st-diagramCard-toggle")!;
+      const visible = toggle.querySelector(":scope > rect:not(.hit)")!;
+      const hit = toggle.querySelector(":scope > rect.hit")!;
+      const box = (el: Element) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; };
+      return { svg: box(svg), visible: box(visible), hit: box(hit) };
+    });
+    const inside = (r: { x: number; y: number; w: number; h: number }, x: number, y: number) =>
+      x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h;
+
+    // Inert: the exported .svg file alone, no stylesheet beyond its own.
+    const page = await browser.newPage({ viewport: { width: 700, height: 400 } });
+    try {
+      await page.goto(`file://${files.cardSvg!}`);
+      await page.waitForSelector("rect.hit");
+      const g = await geometry(page);
+      const sample = { x: g.visible.x + g.visible.w + 4, y: g.visible.y + g.visible.h + 4 };
+      expect(inside(g.hit, sample.x, sample.y)).toBe(true);
+      expect(inside(g.visible, sample.x, sample.y)).toBe(false);
+      const png = await page.locator("svg").screenshot();
+      const [painted, background] = await samplePng(page, png, [
+        { x: sample.x - g.svg.x, y: sample.y - g.svg.y },
+        { x: 12, y: g.svg.h - 12 },
+      ]);
+      expect(painted).toEqual(background);
+    } finally {
+      await page.close();
+    }
+
+    // Active: same exported SVG promoted to a button and hovered.
+    const active = await browser.newPage({ viewport: { width: 700, height: 400 } });
+    try {
+      await active.goto(`file://${files.cardActive!}`);
+      await active.waitForSelector('.st-diagramCard-toggle[role="button"]');
+      const toggle = active.locator('.st-diagramCard-toggle[role="button"]').first();
+      const box = await toggle.boundingBox();
+      expect(box).not.toBeNull();
+      await active.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+      await active.waitForTimeout(300);
+      const g = await geometry(active);
+      const corner = { x: g.hit.x + 2, y: g.hit.y + 2 };
+      const onVisible = { x: g.visible.x + 3, y: g.visible.y + 3 };
+      expect(inside(g.hit, corner.x, corner.y)).toBe(true);
+      expect(inside(g.visible, corner.x, corner.y)).toBe(false);
+      expect(inside(g.visible, onVisible.x, onVisible.y)).toBe(true);
+      const png = await active.locator("svg").screenshot();
+      const [hitCorner, visibleHover, background] = await samplePng(active, png, [
+        { x: corner.x - g.svg.x, y: corner.y - g.svg.y },
+        { x: onVisible.x - g.svg.x, y: onVisible.y - g.svg.y },
+        { x: 12, y: g.svg.h - 12 },
+      ]);
+      expect(hitCorner).toEqual(background);
+      expect(visibleHover).not.toEqual(background);
+    } finally {
+      await active.close();
     }
   }, 120000);
 

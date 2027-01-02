@@ -38,5 +38,5 @@ export function toggleGlyph(
   const size = FOLD_TOGGLE_GLYPH_SIZE;
   const inset = center - size / 2;
   const glyph = `<g transform="translate(${inset} ${inset}) scale(${size / 24})" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${FOLD_TOGGLE_MINUS_PATH}"/>${toggle.collapsed ? `<path d="${FOLD_TOGGLE_PLUS_PATH}"/>` : ""}</g>`;
-  return `<g class="st-diagramCard-toggle" data-toggle="true" data-fold-button="" data-collapsed="${toggle.collapsed}" transform="translate(${box.x} ${box.y})" color="var(--st-component-iconButton-text, ${escapeXml(fallback)})" aria-hidden="true"><title>${escapeXml(toggle.label)}</title><rect width="${box.size}" height="${box.size}" rx="6" fill="transparent"/>${glyph}<rect class="hit" x="${center}" y="${center}" width="44" height="44"/></g>`;
+  return `<g class="st-diagramCard-toggle" data-toggle="true" data-fold-button="" data-collapsed="${toggle.collapsed}" transform="translate(${box.x} ${box.y})" color="var(--st-component-iconButton-text, ${escapeXml(fallback)})" aria-hidden="true"><title>${escapeXml(toggle.label)}</title><rect width="${box.size}" height="${box.size}" rx="6" fill="transparent"/>${glyph}<rect class="hit" x="${center}" y="${center}" width="44" height="44" fill="transparent"/></g>`;
 }
