@@ -56,7 +56,7 @@ function needDist() {
     }
   }
   // Check that the checkout archives will include their main entry points.
-  for (const workspace of ["graph", "diagram-core", "diagram-canvas", "themes", "tokens"]) {
+  for (const workspace of ["graph", "diagram-core", "diagram-canvas", "themes", "tokens", "carousel-core"]) {
     try {
       readFileSync(path.join(REPO_ROOT, "packages", workspace, "dist", "index.js"));
     } catch {
@@ -188,12 +188,15 @@ async function main() {
   // Review-core is deliberately not packed: the workspace is 0.3.0, but
   // Svelte pins exactly 0.2.1, which is published, so it comes from npm.
   // Canvas needs the checkout's Diagram Core, which has yet to be published.
+  // Carousel core 0.1.0 likewise has yet to be published, so — like Diagram
+  // Core — its checkout tarball is installed directly at Svelte's exact pin.
   // Rich-text 0.1.1 resolves from npm.
   pack("packages/graph");
   pack("packages/diagram-core");
   pack("packages/diagram-canvas");
   pack("packages/themes");
   pack("packages/tokens");
+  pack("packages/carousel-core");
   pack("packages/components-svelte");
   const svelteTgz = readdirSync(work).find((name) => name.startsWith("sentropic-design-system-svelte-"));
   const graphTgz = readdirSync(work).find((name) => name.startsWith("sentropic-graph-"));
@@ -201,12 +204,13 @@ async function main() {
   const canvasTgz = readdirSync(work).find((name) => name.startsWith("sentropic-diagram-canvas-"));
   const themesTgz = readdirSync(work).find((name) => name.startsWith("sentropic-design-system-themes-"));
   const tokensTgz = readdirSync(work).find((name) => name.startsWith("sentropic-design-system-tokens-"));
-  if (!svelteTgz || !graphTgz || !diagramCoreTgz || !canvasTgz || !themesTgz || !tokensTgz) {
+  const carouselCoreTgz = readdirSync(work).find((name) => name.startsWith("sentropic-design-system-carousel-core-"));
+  if (!svelteTgz || !graphTgz || !diagramCoreTgz || !canvasTgz || !themesTgz || !tokensTgz || !carouselCoreTgz) {
     fail("pack", "workspace tarballs missing");
     process.exitCode = 1;
     return;
   }
-  ok(`packed ${svelteTgz}, ${graphTgz}, ${diagramCoreTgz}, ${canvasTgz}, ${themesTgz} and ${tokensTgz}`);
+  ok(`packed ${svelteTgz}, ${graphTgz}, ${diagramCoreTgz}, ${canvasTgz}, ${themesTgz}, ${tokensTgz} and ${carouselCoreTgz}`);
 
   const host = mkdtempSync(path.join(tmpdir(), "frame-layer-host-"));
   const tools = ["svelte", "vite", "@sveltejs/vite-plugin-svelte", "jsdom", "typescript"];
@@ -220,6 +224,7 @@ async function main() {
   dependencies["@sentropic/diagram-canvas"] = `file:${path.join(work, canvasTgz)}`;
   dependencies["@sentropic/design-system-themes"] = `file:${path.join(work, themesTgz)}`;
   dependencies["@sentropic/design-system-tokens"] = `file:${path.join(work, tokensTgz)}`;
+  dependencies["@sentropic/design-system-carousel-core"] = `file:${path.join(work, carouselCoreTgz)}`;
   writeFileSync(path.join(host, "package.json"), JSON.stringify({ private: true, type: "module", dependencies }, null, 2));
   execFileSync("npm", ["install", "--workspaces=false", "--ignore-scripts", "--no-audit", "--no-fund"], {
     cwd: host,
@@ -258,6 +263,20 @@ async function main() {
     fail("core-version", `svelte pin is ${svelteManifest.dependencies?.[core]}, want exact 0.2.1`);
   } else {
     ok("svelte pins exact review-core 0.2.1");
+  }
+  const carouselCoreName = "@sentropic/design-system-carousel-core";
+  const installedCarouselCore = installed[`node_modules/${carouselCoreName}`];
+  if (installedCarouselCore?.version !== "0.1.0" ||
+      !installedCarouselCore?.resolved?.startsWith("file:") ||
+      !installedCarouselCore.resolved.endsWith(`/${carouselCoreTgz}`)) {
+    fail("carousel-core", `expected the checkout carousel-core 0.1.0 archive, got ${installedCarouselCore?.version}`);
+  } else {
+    ok("Svelte resolves the checkout Carousel Core 0.1.0");
+  }
+  if (installed[`node_modules/${components}/node_modules/${carouselCoreName}`] !== undefined) {
+    fail("carousel-core", "nested carousel-core copy under the svelte package");
+  } else {
+    ok("no nested carousel-core copy under the svelte package");
   }
 
   // 3. Installed archives in SSR and client builds with a single core graph.

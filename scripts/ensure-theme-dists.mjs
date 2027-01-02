@@ -55,7 +55,8 @@ function sourceHash(pkgDir) {
     for (const e of entries) {
       if (SKIP.has(e.name) || SKIP_PREFIXES.some((prefix) => e.name.startsWith(prefix))) continue;
       const p = join(d, e.name);
-      if (p === join(root, "packages/components-react/src/diagram-port")) continue;
+      if (p === join(root, "packages/components-react/src/diagram-port") ||
+        p === join(root, "packages/components-react/src/carousel-port")) continue;
       if (e.isDirectory()) walk(p);
       else if (e.isFile()) files.push(p);
     }
@@ -72,7 +73,7 @@ function sourceHash(pkgDir) {
       const jsx = join(root, "packages/components-preact");
       walk(join(jsx, "src/diagram"));
       for (const part of ["src/DiagramCard.tsx", "src/DiagramZone.tsx", "src/DiagramSceneFigure.tsx",
-        "react/runtime.ts", "react/signals.ts", "scripts/emit-react.mjs"]) files.push(join(jsx, part));
+        "src/Carousel.tsx", "react/runtime.ts", "react/signals.ts", "scripts/emit-react.mjs"]) files.push(join(jsx, part));
     }
   }
   // Vue builds share their compiler/lint implementation at repository level.
@@ -108,7 +109,8 @@ function storedHash(pkgDir) {
 function hasPublishedEntries(workspace) {
   // The source-level parity guard also needs the emitted JSX after a cache restore.
   if (workspace.name === "@sentropic/design-system-react" &&
-      !existsSync(join(workspace.dir, "src/diagram-port/DiagramSceneFigure.tsx"))) return false;
+      ["src/diagram-port/DiagramSceneFigure.tsx", "src/carousel-port/Carousel.tsx"]
+        .some(path => !existsSync(join(workspace.dir, path)))) return false;
   const targets = [];
   const collect = (value) => {
     if (typeof value === "string") targets.push(value);

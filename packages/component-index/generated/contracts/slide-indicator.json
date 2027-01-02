@@ -1,7 +1,7 @@
 {
   "componentId": "slide-indicator",
   "contractSource": "derived",
-  "digest": "sha256:d6db0983cf6d661d675ae2a29849f603f85369663c91aa295cc9eecac9e9fc21",
+  "digest": "sha256:9e2ce6c3296054dff0a6ebc938e1dcd41b9d114bc115dad2b7bbe9e415fcdd6e",
   "entryDigest": "sha256:bf22f24d1d1bec0f57eaded0fef02c7b436c305758748875d3e75f15daff2ced",
   "format": "component-contract/v1",
   "frameworks": {
@@ -50,8 +50,8 @@
           },
           "variant": {
             "enum": [
-              "bars",
-              "dots"
+              "dots",
+              "bars"
             ]
           }
         },
@@ -279,8 +279,8 @@
           },
           "variant": {
             "enum": [
-              "bars",
-              "dots"
+              "dots",
+              "bars"
             ]
           }
         },

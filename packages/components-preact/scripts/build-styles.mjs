@@ -116,9 +116,21 @@ const STYLE_BLOCK = /^[ \t]*<style[^>]*>([\s\S]*?)<\/style>/gm;
 /** The same question as a boolean — a `/g` regex cannot be reused with `.test`. */
 const HAS_STYLE_BLOCK = /^[ \t]*<style[^>]*>/m;
 
+// Components whose baseline stylesheet does not live beside the Svelte
+// component. `Carousel` is the one case: the Svelte component renders the
+// shared track markup with no `<style>` block of its own, and its rules are
+// the carousel-core package's stylesheet — the same file a Svelte consumer
+// imports as `@sentropic/design-system-carousel-core/styles.css`. Composing
+// that file here keeps the port's promise that its one stylesheet covers
+// every barrel export, instead of exempting Carousel from the gate.
+export const EXTERNAL_BASELINES = {
+  Carousel: resolve(packageDir, "..", "carousel-core", "src", "carousel.css"),
+};
+
 // Whether a Svelte baseline can be composed at all: a `<style>` block, or a
 // stylesheet it imports (`Icon`'s rules live in `icon.css`, all `:global`).
 export function carriesStyles(name, svelteLibDir = defaultSvelteLibDir) {
+  if (EXTERNAL_BASELINES[name] !== undefined) return existsSync(EXTERNAL_BASELINES[name]);
   const file = join(svelteLibDir, `${name}.svelte`);
   if (!existsSync(file)) return false;
   const source = readFileSync(file, "utf8");
@@ -321,6 +333,11 @@ export function styleBlocks(source, file = "component.svelte", dir, included = n
 export function composeStyles(svelteLibDir = defaultSvelteLibDir, baseline = coverage(exportedComponents(), svelteLibDir)) {
   const included = new Set();
   const sections = baseline.map((name) => {
+    const external = EXTERNAL_BASELINES[name];
+    if (external !== undefined) {
+      const css = unwrapGlobal(dedent(readFileSync(external, "utf8")));
+      return `/* --- ${name}: packages/carousel-core/src/carousel.css --- */\n${css}`;
+    }
     const relative = `packages/components-svelte/src/lib/${name}.svelte`;
     const source = readFileSync(join(svelteLibDir, `${name}.svelte`), "utf8");
     const css = styleBlocks(source, relative, svelteLibDir, included).join("\n\n");

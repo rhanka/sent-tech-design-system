@@ -124,7 +124,7 @@ test("main passes when every pinned @sentropic/* version is on npm", () => {
 test('Preact checks every required dependency and leaves only Studio to the separate graph consumer', () => {
   const preact = JSON.parse(readFileSync(new URL('../packages/components-preact/package.json', import.meta.url), 'utf8'));
   assert.deepEqual(collectRuntimeDeps(preact).map(dep => dep.name).sort(),
-    ['@preact/signals', '@sentropic/design-system-themes', '@sentropic/diagram-canvas', 'lucide-preact', 'preact']);
+    ['@preact/signals', '@sentropic/design-system-carousel-core', '@sentropic/design-system-themes', '@sentropic/diagram-canvas', 'lucide-preact', 'preact']);
   for (const manifest of [
     { ...preact, peerDependenciesMeta: {} },
     { ...preact, dependencies: { ...preact.dependencies, '@sentropic/graph': '0.5.0' } },

@@ -1,7 +1,7 @@
 {
   "componentId": "chat-thread",
   "contractSource": "derived",
-  "digest": "sha256:0b7e634e8e8f62b99c2a7b8571bc1e1835b4dd89ff493eeaa5b5b56f78bcd400",
+  "digest": "sha256:e3429a20c7f62913b6f00640b9898da79912c27dc8f44bf6202a798c5c80a6ec",
   "entryDigest": "sha256:5c02aed51c1b5392b73527c8513ffedec62306b6b640f0868811f75bdec57899",
   "format": "component-contract/v1",
   "frameworks": {
@@ -46,9 +46,9 @@
                     "error",
                     "idle",
                     "pending",
+                    "failed",
                     "processing",
                     "completed",
-                    "failed",
                     "streaming",
                     "sent"
                   ]
@@ -150,9 +150,9 @@
                     "error",
                     "idle",
                     "pending",
+                    "failed",
                     "processing",
                     "completed",
-                    "failed",
                     "streaming",
                     "sent"
                   ]
@@ -216,9 +216,9 @@
               },
               "status": {
                 "enum": [
-                  "completed",
-                  "failed",
                   "pending",
+                  "failed",
+                  "completed",
                   "processing"
                 ]
               }
@@ -333,9 +333,9 @@
                     "error",
                     "idle",
                     "pending",
+                    "failed",
                     "processing",
                     "completed",
-                    "failed",
                     "streaming",
                     "sent"
                   ]
@@ -393,9 +393,9 @@
                       "error",
                       "idle",
                       "pending",
+                      "failed",
                       "processing",
                       "completed",
-                      "failed",
                       "streaming",
                       "sent"
                     ]

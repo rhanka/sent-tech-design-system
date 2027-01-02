@@ -92,6 +92,7 @@ execFileSync("npm", ["run", "build", "-w", "@sentropic/graph"], { cwd: repo, std
 // Its diagram figure types against Diagram Canvas, which builds on Diagram Core.
 tscBuild(join(repo, "packages", "diagram-core"));
 tscBuild(join(repo, "packages", "diagram-canvas"));
+tscBuild(join(repo, "packages", "carousel-core"));
 tscBuild(join(repo, "packages", "components-preact"));
 tscBuild(join(repo, "packages", "dataviz-core"));
 tscBuild(join(repo, "packages", "dataviz-preact"));

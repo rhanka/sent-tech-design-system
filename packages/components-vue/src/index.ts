@@ -780,3 +780,6 @@ export type { LabelledIconButtonProps } from "./LabelledIconButton.vue";
 export { default as WebFrame } from "./WebFrame.vue";
 export type { WebFrameProps, WebFrameConfig, WebFrameSandboxToken, WebFrameReferrerPolicy, WebFrameLoading } from "./WebFrame.vue";
 export { default as CellDecorationIcon, type CellDecorationIconProps } from './CellDecorationIcon.vue';
+
+export { default as Carousel } from "./Carousel.vue";
+export type { CarouselProps, CarouselItem } from "./Carousel.vue";

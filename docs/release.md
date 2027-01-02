@@ -21,6 +21,7 @@ Sent Tech Design System releases public npm packages from this private workspace
 - `@sentropic/scene` (tag `scene-v<version>`, independent of the other DS packages)
 - `@sentropic/dataviz-core`, `@sentropic/dataviz-svelte`, `@sentropic/dataviz-react`, `@sentropic/dataviz-vue`, `@sentropic/dataviz-angular` (family tag `dataviz-v<version>`, independent adapter tags `dataviz-svelte-v<version>` and `dataviz-vue-v<version>`)
 - `@sentropic/design-system-rich-text` (tag `rich-text-v<version>`)
+- `@sentropic/design-system-carousel-core` (tag `carousel-core-v<version>`, before the five component adapters)
 - `@sentropic/design-system-review-core` (tag `review-core-v<version>`, before `svelte`)
 - `@sentropic/design-system-elements` (tag `elements-v<version>`)
 - `@sentropic/design-system-citation-core` (tag `citation-core-v<version>`, independent of the other DS packages)

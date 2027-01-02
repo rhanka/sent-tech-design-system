@@ -621,6 +621,17 @@ export const COMPONENTS: ComponentEntry[] = [
     }
   },
   {
+    name: "Carousel",
+    slug: "carousel",
+    status: "documented",
+    category: "navigation",
+    groupSlug: "carousel",
+    description: {
+      fr: "Navigation entre des images ou des aperçus 3D pilotés par une position continue.",
+      en: "Navigate images or host-rendered 3D previews from a continuous position."
+    }
+  },
+  {
     name: "Tabs",
     slug: "tabs",
     status: "documented",

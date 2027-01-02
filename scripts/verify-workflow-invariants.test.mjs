@@ -278,6 +278,9 @@ const DECLARED_TOKEN_BOOTSTRAPS = {
     // successful `npm publish`. Measured 404 (never published) on 2026-10-30.
     removeWhen: "@sentropic/design-system-rich-text has had a first successful npm publish",
   },
+  "carousel-core-publish.yml": {
+    removeWhen: "@sentropic/design-system-carousel-core has had a first successful npm publish",
+  },
   "diagram-core-publish.yml": {
     // Remove this entry — and the bootstrap step/secret it names in the
     // workflow — the day @sentropic/diagram-core has a first successful
@@ -524,6 +527,7 @@ test("the AC-L7a tarball guard runs in a built CI job and pack-smoke shards cove
     "@sentropic/design-system-elements",
     "@sentropic/design-system-rich-text",
     "@sentropic/design-system-review-core",
+    "@sentropic/design-system-carousel-core",
     "@sentropic/design-system-citation-core",
     "@sentropic/design-system-citation-svelte",
     "@sentropic/design-system-preact",

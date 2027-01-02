@@ -271,6 +271,11 @@ const packages = [
     ],
   },
   {
+    name: "@sentropic/design-system-carousel-core",
+    requiredFiles: ["dist/index.js", "dist/index.d.ts", "src/carousel.css", "NOTICE"],
+    absentPatterns: ["\\.map$", "\\.srchash$", "\\.test\\."],
+  },
+  {
     name: reviewCoreName,
     // SPEC-r6 DS-7: framework-neutral zero-dependency review core.
     requiredFiles: ["dist/index.js", "dist/index.d.ts", "dist/adapter.d.ts", "dist/fixture-adapter.js"],
@@ -486,6 +491,7 @@ const deepVerify = {
       "@sentropic/graph",
       "@sentropic/design-system-rich-text",
       reviewCoreName,
+      "@sentropic/design-system-carousel-core",
       "@sentropic/design-system-themes",
       "@sentropic/diagram-canvas",
     ],
@@ -522,6 +528,7 @@ const deepVerify = {
   // until release (ETARGET otherwise) — so that tarball is packed locally;
   // the walk pulls its own local closure (incl. review-core) with it.
   [reviewCoreName]: { closure: [], peers: [] },
+  "@sentropic/design-system-carousel-core": { closure: [], peers: [] },
   // DESIGN cited-viewer lot 01a: dependency-free by construction, so the
   // install is genuine with nothing beside it — but the claim of the lot is a
   // CLEAN consumer, not a deep import, so its gate installs the tarball into a
@@ -532,7 +539,7 @@ const deepVerify = {
   },
   "@sentropic/design-system-elements": { closure: ["@sentropic/dataviz-core", "@sentropic/design-system-svelte"], peers: [] },
   "@sentropic/design-system-react": {
-    closure: ["@sentropic/design-system-themes", "@sentropic/design-system-tokens", "@sentropic/diagram-canvas"],
+    closure: ["@sentropic/design-system-carousel-core", "@sentropic/design-system-themes", "@sentropic/design-system-tokens", "@sentropic/diagram-canvas"],
     peers: [
       ["react", reactManifest.devDependencies.react],
       ["react-dom", reactManifest.devDependencies["react-dom"]],
@@ -540,7 +547,7 @@ const deepVerify = {
   },
   "@sentropic/design-system-preact": {
     // The strict consumer proves the main entry and types work without Studio's peer.
-    closure: ["@sentropic/design-system-themes", "@sentropic/design-system-tokens", "@sentropic/diagram-canvas"],
+    closure: ["@sentropic/design-system-carousel-core", "@sentropic/design-system-themes", "@sentropic/design-system-tokens", "@sentropic/diagram-canvas"],
     // The consumer app (cv) runs Preact + Signals, and both are declared as
     // peerDependencies of the package.
     peers: [
@@ -549,11 +556,11 @@ const deepVerify = {
     ],
   },
   "@sentropic/design-system-vue": {
-    closure: ["@sentropic/design-system-themes", "@sentropic/design-system-tokens", "@sentropic/diagram-canvas", "@sentropic/graph", "@sentropic/design-system-rich-text", reviewCoreName],
+    closure: ["@sentropic/design-system-carousel-core", "@sentropic/design-system-themes", "@sentropic/design-system-tokens", "@sentropic/diagram-canvas", "@sentropic/graph", "@sentropic/design-system-rich-text", reviewCoreName],
     peers: [["vue", vueManifest.devDependencies.vue]],
   },
   "@sentropic/design-system-angular": {
-    closure: ["@sentropic/design-system-themes", "@sentropic/design-system-tokens", "@sentropic/diagram-canvas", "@sentropic/design-system-preact"],
+    closure: ["@sentropic/design-system-carousel-core", "@sentropic/design-system-themes", "@sentropic/design-system-tokens", "@sentropic/diagram-canvas", "@sentropic/design-system-preact"],
     peers: [
       ["@angular/core", angularManifest.devDependencies["@angular/core"]],
       // @angular/compiler is an OPTIONAL peer of @angular/core and a real

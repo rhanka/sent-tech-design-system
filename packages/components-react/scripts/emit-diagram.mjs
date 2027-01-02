@@ -19,3 +19,9 @@ for (const file of ["runtime.ts", "signals.ts"]) {
 for (const name of ["Button", "IconButton", "classNames"]) {
   writeFileSync(join(target, name + ".ts"), 'export { ' + name + ' } from "../' + name + '.js";\n');
 }
+
+const carouselTarget = resolve(import.meta.dirname, "../src/carousel-port");
+mkdirSync(carouselTarget, { recursive: true });
+const carousel = readFileSync(join(source, "src/Carousel.tsx"), "utf8");
+writeFileSync(join(carouselTarget, "Carousel.tsx"), rewriteSpecifiers(carousel, "Carousel.tsx").text);
+writeFileSync(join(carouselTarget, "runtime.ts"), readFileSync(join(source, "react/runtime.ts")));

@@ -2967,6 +2967,20 @@
     "status": "complete"
    }
   },
+  "carousel": {
+   "svelte": {
+    "status": "partial"
+   },
+   "react": {
+    "status": "partial"
+   },
+   "vue": {
+    "status": "partial"
+   },
+   "angular": {
+    "status": "partial"
+   }
+  },
   "tabs": {
    "svelte": {
     "status": "partial"

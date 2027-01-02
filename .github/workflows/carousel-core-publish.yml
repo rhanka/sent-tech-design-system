@@ -1,0 +1,133 @@
+name: Carousel Core Publish
+
+# Publish this core before the adapters that pin it. The bootstrap secret
+# serves @sentropic/design-system-carousel-core on its first publication.
+# After the first publish, configure Trusted Publishing and remove the bootstrap.
+
+on:
+  push:
+    tags: ["carousel-core-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - name: Build workspace for package smoke
+        run: npm run build
+      - name: Verify carousel-core package
+        run: |
+          npm --workspace @sentropic/design-system-carousel-core run build
+          npm --workspace @sentropic/design-system-carousel-core run check
+          npm --workspace @sentropic/design-system-carousel-core test
+      - name: Verify publishable licensing
+        run: npm run licensing:check
+      - name: Smoke packed packages
+        run: npm run pack:smoke
+
+  release-guard:
+    needs: verify
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/carousel-core-v')
+    env:
+      RELEASE_BRANCH: ${{ github.event.repository.default_branch }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Verify tag is merged into default branch
+        run: |
+          git fetch origin "${RELEASE_BRANCH}:refs/remotes/origin/${RELEASE_BRANCH}"
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" "origin/${RELEASE_BRANCH}"; then
+            echo "::error::Refusing to publish ${TAG}: ${GITHUB_SHA} is not merged into origin/${RELEASE_BRANCH}."
+            exit 1
+          fi
+      - name: Verify carousel-core version matches tag
+        run: |
+          EXPECTED="${TAG#carousel-core-v}"
+          ACTUAL=$(node -p "require('./packages/carousel-core/package.json').version")
+          if [ "$EXPECTED" != "$ACTUAL" ]; then
+            echo "::error::Tag ${TAG} expects ${EXPECTED} but packages/carousel-core is ${ACTUAL}."
+            exit 1
+          fi
+          echo "carousel-core version matches ${EXPECTED}"
+
+  publish:
+    needs: release-guard
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/carousel-core-v')
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      # Used only for the first publication.
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - name: Upgrade npm
+        run: npm install -g npm@11.6.2
+      - name: Install and build
+        run: |
+          npm ci
+          npm --workspace @sentropic/design-system-carousel-core run build
+      - name: Dist import closure (packed package with registry dependencies)
+        run: npm run dist:import-closure -- --workspaces=@sentropic/design-system-carousel-core
+      - name: Bootstrap npm auth for first publish (inactive without secret)
+        if: ${{ env.NPM_TOKEN != '' }}
+        run: npm config set //registry.npmjs.org/:_authToken "${NPM_TOKEN}"
+      - name: Publish carousel-core package
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          # Skipped when the version is already on npm; never republished.
+          VERSION="${TAG#carousel-core-v}"
+          if npm view "@sentropic/design-system-carousel-core@${VERSION}" version --silent > /dev/null 2>&1; then
+            echo "@sentropic/design-system-carousel-core@${VERSION} is already on npm: skipped."
+          else
+            npm publish --workspace @sentropic/design-system-carousel-core --access public
+          fi
+
+  post-publish-check:
+    needs: publish
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/carousel-core-v')
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - name: Wait for npm propagation
+        run: |
+          VERSION="${TAG#carousel-core-v}"
+          for attempt in {1..20}; do
+            if npm view "@sentropic/design-system-carousel-core@${VERSION}" version --silent > /dev/null 2>&1; then
+              echo "@sentropic/design-system-carousel-core@${VERSION} is available from npm."
+              exit 0
+            fi
+            echo "Waiting for npm propagation, attempt ${attempt}/20..."
+            sleep 15
+          done
+          echo "::error::Timed out waiting for npm propagation."
+          exit 1
+      - name: Verify jsDelivr serves the pinned package (AC-L7b CDN gate)
+        run: |
+          VERSION="${TAG#carousel-core-v}"
+          node scripts/verify-jsdelivr-published.mjs --package @sentropic/design-system-carousel-core --version "${VERSION}" --attempts 20 --delay-ms 15000

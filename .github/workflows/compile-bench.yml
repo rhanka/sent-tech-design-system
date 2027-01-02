@@ -15,6 +15,7 @@ on:
     paths:
       - "tools/compile-bench/**"
       - "packages/compile-kit/**"
+      - "packages/carousel-core/**"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/compile-bench.yml"
@@ -22,6 +23,7 @@ on:
     paths:
       - "tools/compile-bench/**"
       - "packages/compile-kit/**"
+      - "packages/carousel-core/**"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/compile-bench.yml"

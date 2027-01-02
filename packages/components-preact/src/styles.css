@@ -4494,6 +4494,192 @@ button.st-appChrome__drawerLink {
   transform: var(--st-component-card-anatomy-states-hover-transform, translateY(-1px));
 }
 
+/* --- Carousel: packages/carousel-core/src/carousel.css --- */
+/* Adapted from STP Games. See NOTICE and LICENSE for attribution. */
+.st-carousel {
+  color: var(--st-component-carousel-text, var(--st-semantic-text-primary, inherit));
+  min-inline-size: 0;
+}
+
+.st-carousel__stage {
+  position: relative;
+  isolation: isolate;
+}
+
+.st-carousel__background {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.st-carousel__track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  gap: var(--st-component-carousel-gap, var(--st-foundation-spacing-2, 0.5rem));
+  padding-inline: var(--st-component-carousel-inset, clamp(1.5rem, 12%, 4rem));
+  overflow: auto hidden;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: inline mandatory;
+  scrollbar-width: none;
+  touch-action: pan-y pinch-zoom;
+}
+
+.st-carousel__track[data-carousel-dragging] {
+  scroll-snap-type: none;
+}
+
+.st-carousel__item {
+  min-inline-size: 0;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+
+.st-carousel__controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--st-component-carousel-gap, var(--st-foundation-spacing-2, 0.5rem));
+  margin-block-start: var(--st-foundation-spacing-3, 0.75rem);
+}
+
+.st-carousel__controls > button {
+  flex: none;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  font: inherit;
+  color: var(--st-component-carousel-control-text, var(--st-component-button-secondaryText, inherit));
+  background: var(--st-component-carousel-control-background, var(--st-component-button-secondaryBackground, transparent));
+  border: var(--st-component-button-anatomy-shape-borderWidth, 1px) solid var(--st-component-carousel-control-border, var(--st-component-button-secondaryBorder, currentColor));
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.st-carousel__controls button:disabled {
+  color: var(--st-semantic-text-muted, GrayText);
+  cursor: default;
+}
+
+.st-carousel__track:focus-visible,
+.st-carousel__controls button:focus-visible {
+  outline: var(--st-component-carousel-focus, var(--st-component-button-anatomy-focus-outline, 2px solid currentColor));
+  outline-offset: var(--st-component-button-anatomy-focus-offset, 2px);
+}
+
+.st-carousel__track:focus-visible {
+  outline-offset: calc(-1 * var(--st-component-button-anatomy-focus-offset, 2px));
+}
+
+.st-carousel__dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  min-inline-size: 44px;
+}
+
+.st-carousel__dots button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.st-carousel__dots button::before {
+  content: "";
+  inline-size: var(--st-foundation-spacing-2, 0.5rem);
+  block-size: var(--st-foundation-spacing-2, 0.5rem);
+  box-sizing: border-box;
+  border: var(--st-component-button-anatomy-shape-borderWidth, 1px) solid var(--st-semantic-text-secondary, currentColor);
+  border-radius: 50%;
+}
+
+.st-carousel__dots button[aria-current]::before {
+  background: var(--st-component-carousel-dot-active, var(--st-semantic-text-primary, currentColor));
+  border-color: var(--st-component-carousel-dot-active, var(--st-semantic-text-secondary, currentColor));
+}
+
+.st-carousel__announcement {
+  position: absolute;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.st-carousel__controls:dir(rtl) > button span {
+  display: inline-block;
+  scale: -1 1;
+}
+
+
+.st-carousel__stage[data-stage="3d"] {
+  min-block-size: var(--st-component-carousel-stage-size, 12rem);
+}
+
+.st-carousel__stage[data-stage="3d"] .st-carousel__track {
+  min-block-size: inherit;
+}
+
+.st-carousel__image {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  max-block-size: var(--st-component-carousel-image-max-size, 24rem);
+  object-fit: var(--st-component-carousel-image-fit, contain);
+}
+
+@media (max-width: 12rem) {
+  .st-carousel__controls {
+    flex-wrap: wrap;
+  }
+}
+
+.st-carousel__stage[data-carousel-awaiting-model] .st-carousel__background {
+  visibility: hidden;
+}
+
+.st-carousel__waiting {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.st-carousel__still {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.st-carousel__progress {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline-end: 0.75rem;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border: 1px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .st-carousel__progress:not([hidden]) {
+    animation: st-carousel-progress 800ms linear infinite;
+  }
+}
+
+@keyframes st-carousel-progress {
+  to { transform: rotate(1turn); }
+}
+
 /* --- ChatComposer: packages/components-svelte/src/lib/ChatComposer.svelte --- */
 .st-chatComposer {
   box-sizing: border-box;

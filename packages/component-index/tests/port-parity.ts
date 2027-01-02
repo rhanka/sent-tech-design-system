@@ -220,6 +220,7 @@ export function readPorts(packages: string): Components[] {
     // shared types from this checkout even when the shard has no sibling dists.
     paths: {
       "@sentropic/design-system-preact": [files[1]!],
+      "@sentropic/design-system-carousel-core": [join(packages, "carousel-core/src/index.ts")],
       "@sentropic/diagram-canvas/diagramSceneModel": [join(packages, "diagram-canvas/src/presentation/diagramSceneModel.ts")],
     },
   });

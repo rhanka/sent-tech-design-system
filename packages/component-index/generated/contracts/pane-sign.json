@@ -1,7 +1,7 @@
 {
   "componentId": "pane-sign",
   "contractSource": "derived",
-  "digest": "sha256:45d3dc9dd1991f139eb3326920b9798db247f9de4af2c11ea87faa4878892242",
+  "digest": "sha256:54d318e576fcf02155c964a9c99dad7bcf93f1132dc01b93ebdbf10514ab308e",
   "entryDigest": "sha256:bc5b84d897e30cfa0c65f60b172b154103e83a0589100cba20908d9278afb5f1",
   "format": "component-contract/v1",
   "frameworks": {
@@ -16,7 +16,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:66e9c05f7267e6a20c3f047afa9d471f4ad2bc10a021417ffe036ec8c158dcac",
+        "declarationDigest": "sha256:c8c3e86505f67d2d3f6046561439c98ef430696cc3edb490bb00c21a94ebfc33",
         "declarationPath": "packages/components-angular/dist/PaneSign.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "PaneSignProps",
@@ -39,7 +39,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:bdd2d5bc4868d9e67e04063d0bd1364b34747ddf8ab3ba44b1e1d87dbbdc89d4",
+        "declarationDigest": "sha256:5ea90b3170d3795e97a732a2dbaa84fd1be32e728e67947c69474a4176f2fce9",
         "declarationPath": "packages/components-react/dist/PaneSign.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "PaneSignProps",

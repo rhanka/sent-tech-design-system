@@ -1,11 +1,11 @@
 {
   "counts": {
     "byRenderable": {
-      "doc-only": 236,
+      "doc-only": 237,
       "https": 0,
       "mcp": 0
     },
-    "entries": 236
+    "entries": 237
   },
   "entries": [
     {
@@ -757,6 +757,33 @@
         "vue": "match"
       },
       "path": "entries/card.json",
+      "producerId": "sentropic-ds",
+      "renderable": "doc-only",
+      "scope": "generic",
+      "status": "documented",
+      "visibility": "public"
+    },
+    {
+      "category": "navigation",
+      "componentId": "carousel",
+      "dataClass": "public-safe",
+      "deliveryChannels": [
+        "source"
+      ],
+      "digest": "sha256:3193c1580a31ea92c929172080bf63518f6950d0bd03856c308ec041cf03405f",
+      "frameworks": [
+        "svelte",
+        "react",
+        "vue",
+        "angular"
+      ],
+      "parity": {
+        "angular": "match",
+        "react": "match",
+        "svelte": "source-of-truth",
+        "vue": "match"
+      },
+      "path": "entries/carousel.json",
       "producerId": "sentropic-ds",
       "renderable": "doc-only",
       "scope": "generic",
@@ -6315,6 +6342,6 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "registryRevision": "sha256:7193f18e191875b162b02951334779d4ecae30d8c909f2a5818a8210e8e17277",
-  "sourceCommit": "57bebc9d6070e8e990b222970f4c8824d7b54f4a"
+  "registryRevision": "sha256:1693581b4ada85eaab9c7bfabcb191d9a0028111532b59a0c4499d1871df5fdc",
+  "sourceCommit": "84e2cb8492e14ad8b9664d2e1a2910d595597a14"
 }

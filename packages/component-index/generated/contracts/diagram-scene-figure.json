@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:5073977e02cf980fcd5d5a25563f5be562dcb735c7b5e81fcd43f331cac03445",
+  "digest": "sha256:058128079c11d7b53458feb4578d803a5f30a2adf14f2eab2080c104e4c78910",
   "entryDigest": "sha256:ef24964386e698da3d694823e1bd573c734fc33e11031f6e3cf2ec07b21a8bfa",
   "format": "component-contract/v1",
   "frameworks": {
@@ -16558,8 +16558,8 @@
               },
               "kind": {
                 "enum": [
-                  "peripheral-start",
                   "stage",
+                  "peripheral-start",
                   "peripheral-end",
                   "band",
                   "trailing"
