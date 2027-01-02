@@ -97,7 +97,7 @@ import {
 import { measureBundleLabel, type BundleLabelGroup } from "../layout/bundleLabel.js";
 import { centeredLabelBox, edgeLabelPlacement, LABEL_CLEARANCE_REFERENCE_SCALE, type LabelEntry } from "../layout/labels.js";
 import { clamp, distanceToPolyline, expandRect, intervalOverlap, polylineIntersectsRect, padRect, polylineLength, rectCenter, segmentDistance } from "../geometry.js";
-import { type LineLayout, edgeLabelWraps, measureWholeEdgeLabel, preservesEdgeLabelWords } from "../layout/measure.js";
+import { type LineLayout, architectureLabelOptions, edgeLabelWraps, measureWholeEdgeLabel, preservesEdgeLabelWords } from "../layout/measure.js";
 import {
   resolveCategoryTokenToPaint,
   resolveDirectDiagramTone,
@@ -1163,6 +1163,10 @@ export function resolveSceneAtZoom(
   const processDefaultLabelSize = isFlowDoc ? 12 : undefined;
   const effectiveInputLabelSize = input.metrics?.edgeLabelSize ?? processDefaultLabelSize;
   const edgeLabelMeasure = scaleEdgeLabelMeasurer(input.measureLines, r7Connectors ? effectiveInputLabelSize : undefined, DEFAULT_EDGE_LABEL_SIZE);
+  // The standalone Focus reader supplies the pinned dossier measurer and
+  // omits the browser font probe. Only the other hosts can use live advances.
+  const liveMeasure = (typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) && input.measureLines.version?.startsWith("computed-font:")
+    ? input.measureLines : undefined;
   // The Focus dossier builds its presentation from the document and has no
   // caller for the canvas-only legacy wrap mode.
   const wholeWords = (typeof __ST_FOCUS_DOSSIER__ !== "undefined" && __ST_FOCUS_DOSSIER__) || input.presentation.edgeLabelWrap !== "legacy";
@@ -1415,7 +1419,29 @@ export function resolveSceneAtZoom(
     const bundle = result.edgeBundles?.[id];
     const chip = bundle?.relations === undefined ? undefined
       : bundle.chip ?? measureBundleLabel(bundle.relations, edgeLabelMeasure, input.metrics?.bundleLabelMaxWidth, bundle.members.length, false);
-    labels.push({ occurrence: id as SceneOccurrenceRef, lines: info.lines, box: scaledBox, ...(erd ? { erd: true } : {}), ...(erd && result.erdLabels !== undefined ? { erdPill: true as const, erdPhone: result.fit.erdPhone } : {}), ...("leader" in placement ? { leader: placement.leader as readonly Vec2[] } : {}),
+    // The placement box was sized for the wrap the layout chose, while
+    // `info.lines` was remeasured at the wide allocation: mixing the two
+    // paints one line inside a two-line box (or wider than its box). Take
+    // lines and box from the one wrap nearest the placed box instead.
+    let lines = info.lines;
+    let finalBox = scaledBox;
+    if (automatic && r7Connectors && bundle === undefined && !erd) {
+      const options = architectureLabelOptions(info.text, liveMeasure ?? pinnedArchitectureLabelMeasure, labelScale);
+      let match = options[0]!;
+      let distance = Infinity;
+      for (const option of options) {
+        const gap = Math.abs(option.width - scaledBox.width) + Math.abs(option.height - scaledBox.height);
+        if (gap < distance) { distance = gap; match = option; }
+      }
+      lines = match.lines;
+      finalBox = {
+        x: scaledBox.x + (scaledBox.width - match.width) / 2,
+        y: scaledBox.y + (scaledBox.height - match.height) / 2,
+        width: match.width,
+        height: match.height,
+      };
+    }
+    labels.push({ occurrence: id as SceneOccurrenceRef, lines, box: finalBox, ...(erd ? { erd: true } : {}), ...(erd && result.erdLabels !== undefined ? { erdPill: true as const, erdPhone: result.fit.erdPhone } : {}), ...("leader" in placement ? { leader: placement.leader as readonly Vec2[] } : {}),
       ...(bundle === undefined ? {} : { title: bundle.title }),
       ...(chip === undefined ? {} : { bundle: labelScale === 1 ? chip : scaleChip(chip) }) });
   }
@@ -1523,10 +1549,6 @@ export function resolveSceneAtZoom(
   // Prefer on-route positions inside the stacked phone column.
   const clearLimit = result.fit.phone ? bounds : undefined;
   const pillPadding = margin / 2 * (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE;
-  // The standalone Focus reader supplies the pinned dossier measurer and
-  // omits the browser font probe. Only the other hosts can use live advances.
-  const liveMeasure = (typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) && input.measureLines.version?.startsWith("computed-font:")
-    ? input.measureLines : undefined;
   let linkLabels: SceneLabelPlacement | undefined;
   if (placeLinkLabels && labels.length > 0) {
     // The shared parallel-channel solver can spread more than two lanes.

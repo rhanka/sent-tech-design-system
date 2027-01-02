@@ -50,12 +50,16 @@ function variants(label: SceneLabelModel, scale: number, composed: boolean, meas
   const { bundle, ...plain } = label;
   const text = bundle?.header ?? label.lines.join(" ");
   const widths = [Infinity, 196, 160, 144, 132, 126, 120, 108, 94, 84, 74, 66, 60, 56, 52, 46, 40, 36, 32, 28, 22, 20];
-  // A count-only bundle already includes padding, so its raw height is not a line height.
-  const measured = label.box.height / (Math.max(1, label.lines.length) * scale);
   if (automatic) return architectureLabelOptions(text, measure, scale).map(({ lines, width, height }) =>
     ({ ...plain, lines, box: { ...label.box, width, height } }));
-  const lineHeight = bundle || measured <= 22.001 ? 22 : measured;
-  return edgeLabelWraps(text, widths, 12, measure, false, 12).map(layout => {
+  const wraps = edgeLabelWraps(text, widths, 12, measure, false, 12);
+  // The line height comes from the measurer wraps themselves, never from
+  // the incoming box: a box sized for another wrap (more lines than the
+  // incoming `lines`) would poison every option height derived from it.
+  const first = wraps[0];
+  const wrapLineHeight = first && first.lines.length > 0 ? first.height / first.lines.length : 0;
+  const lineHeight = bundle || !(wrapLineHeight >= 22.001) ? 22 : wrapLineHeight;
+  return wraps.map(layout => {
     // Authored grids cannot spread tracks. Reserve room for browser
     // glyph advances in addition to the two six-unit text insets.
     const width = (layout.width + (composed ? 18 : 12)) * scale;
