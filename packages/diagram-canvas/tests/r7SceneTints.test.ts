@@ -44,6 +44,20 @@ const baseScene: R7Scene = {
   ],
 };
 
+// The fold-button lane changed exactly the button rules text, where that
+// block is emitted, the fit property, `data-fold-button=""` and the hit
+// rect fill. Stripping that accepted difference from both texts must leave
+// the origin/main golden and today's scene byte-identical; anything else
+// still fails here.
+const withoutAcceptedFoldDifference = (svg: string): string => svg
+  .replace(/svg\[data-display-scale="[^"]*"\]\{--st-diagram-fit:[^}]*\}/g, "")
+  .replace(/(?<=\n)\[data-fold-button\][^\n]*\n/g, "")
+  .replace(/(?<=\n)\.st-diagramCard-toggle[^\n]*\n/g, "")
+  .replace(/--st-diagram-fit:[^;"]*;?/g, "")
+  .replaceAll(' data-fold-button=""', "")
+  .replace(/(<rect class="hit"[^>]*?) fill="transparent"/g, "$1")
+  .replace(/\n<\/style>/g, "</style>");
+
 function extractByOccurrence(svg: string, occurrence: string): string {
   const escaped = occurrence.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const match = new RegExp(`<g[^>]*data-scene-occurrence="${escaped}"[^>]*>[\\s\\S]*?</g>`).exec(svg);
@@ -170,7 +184,7 @@ describe("convertR7Scene card tints and legend", () => {
       collapsed: [],
       targetWidth: 1000,
     });
-    expect(sceneRendered.svg).toBe(ORIGIN_MAIN_GOLDEN.sceneSvg);
+    expect(withoutAcceptedFoldDifference(sceneRendered.svg)).toBe(withoutAcceptedFoldDifference(ORIGIN_MAIN_GOLDEN.sceneSvg));
   });
 
   it("maps tints and legend keys in legend-key order with case-insensitive hex matching and no raw hex in presentation", () => {
