@@ -1,7 +1,7 @@
 {
   "anatomy": {
     "contractId": "diagram-anatomy/v1",
-    "digest": "sha256:a61dcff65de4c9fe3d862a594df146892296eab7518e18232195c5902c3378df",
+    "digest": "sha256:bc8a90b4b8be27194dc6d2b6583b51863782b56b3462dbcf3bd32ab1a43ca33d",
     "path": "packages/diagram-canvas/contracts/diagram-anatomy.v1.json"
   },
   "category": "layout",
@@ -10,7 +10,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:010f9e26bda04f105026101529d502c77d207611b144224efc5764e736b21056",
+      "digest": "sha256:9c389dee70d538d092d70292a1a7bc8bbfb45171668b0cfe9d699f4ca19c4b91",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/DiagramZone.svelte",
@@ -18,7 +18,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:a3c0625c0607129c250896c6f41d662122860afe94d7c8b7ab0eedc269df25d5",
+      "digest": "sha256:706eea88d3bfc1a0aaea6b96d3fb280792edeeffe3fe8d4aa6096a5f1472816a",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/DiagramZone.vue",
@@ -29,7 +29,7 @@
     "en": "Foldable diagram wrapper card: collapsed, the 460×200 atomic card with a “+” button; expanded, frame with header, rule and child cards.",
     "fr": "Carte enveloppante pliable de diagramme : repliée, la carte atomique 460×200 avec bouton « + » ; dépliée, cadre avec en-tête, filet et cartes enfants."
   },
-  "digest": "sha256:79a2ae6f873966adfee906b450e3b2624e7a88b46fd5e1e1e99eaf14eac7aa97",
+  "digest": "sha256:3593023f7564a12ce9f3f8b347a925fb295418cb51bfae4ec38052987f346dd7",
   "displayName": "DiagramZone",
   "format": "component-entry/v1",
   "frameworks": [
