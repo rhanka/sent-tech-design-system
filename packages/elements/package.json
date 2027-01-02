@@ -126,7 +126,7 @@
     "axe-core": "4.10.3",
     "fflate": "0.8.3",
     "marked": "17.0.6",
-    "parse5": "8.0.1",
+    "parse5": "8.1.1",
     "playwright-core": "1.60.0",
     "postcss": "8.5.32",
     "ts-json-schema-generator": "2.9.0"
