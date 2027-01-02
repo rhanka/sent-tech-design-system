@@ -75,6 +75,7 @@ st-diagram-view { display: block; min-width: 0 }
 [data-fold-button][role="button"]{cursor:pointer;outline:none}
 [data-fold-button][role="button"]:hover>rect:first-of-type{fill:var(--st-component-control-hoverBackground, var(--st-semantic-surface-subtle))}
 [data-fold-button]:focus-visible>rect:first-of-type{stroke:var(--st-component-iconButton-focusRing, var(--st-semantic-border-interactive));stroke-width:2;vector-effect:non-scaling-stroke}
+[data-fold-button]>rect:first-of-type{rx:var(--st-component-iconButton-radius, .375rem)}
 [data-fold-button][role="button"]>rect.hit{fill:transparent;stroke:none;width:max(44px,44px / var(--st-diagram-zoom,var(--st-diagram-fit,1)));height:max(44px,44px / var(--st-diagram-zoom,var(--st-diagram-fit,1)));transform-box:fill-box;transform:translate(-50%,-50%)}
 .st-diagramView-stage [data-fold-button]:focus-visible { outline: none }
 /* The target can grow over spare space. Text painted above it keeps its own clicks. */

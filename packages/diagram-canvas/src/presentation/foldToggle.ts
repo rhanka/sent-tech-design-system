@@ -16,6 +16,7 @@ export const toggleStyle = `
 [data-fold-button][role="button"]{cursor:pointer;outline:none}
 [data-fold-button][role="button"]:hover>rect:first-of-type{fill:var(--st-component-control-hoverBackground, var(--st-semantic-surface-subtle))}
 [data-fold-button]:focus-visible>rect:first-of-type{stroke:var(--st-component-iconButton-focusRing, var(--st-semantic-border-interactive));stroke-width:2;vector-effect:non-scaling-stroke}
+[data-fold-button]>rect:first-of-type{rx:var(--st-component-iconButton-radius, .375rem)}
 [data-fold-button][role="button"]>rect.hit{fill:transparent;stroke:none;width:max(44px,44px / var(--st-diagram-zoom,var(--st-diagram-fit,1)));height:max(44px,44px / var(--st-diagram-zoom,var(--st-diagram-fit,1)));transform-box:fill-box;transform:translate(-50%,-50%)}
 `;
 
@@ -56,5 +57,5 @@ export function toggleGlyph(
   const size = FOLD_TOGGLE_GLYPH_SIZE;
   const inset = center - size / 2;
   const glyph = `<g transform="translate(${inset} ${inset}) scale(${size / 24})" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${FOLD_TOGGLE_MINUS_PATH}"/>${toggle.collapsed ? `<path d="${FOLD_TOGGLE_PLUS_PATH}"/>` : ""}</g>`;
-  return `<g class="st-diagramCard-toggle" data-toggle="true" data-fold-button="" data-collapsed="${toggle.collapsed}" transform="translate(${box.x} ${box.y})" color="var(--st-component-iconButton-text, ${escapeXml(fallback)})" aria-hidden="true"><title>${escapeXml(toggle.label)}</title><rect width="${box.size}" height="${box.size}" rx="6" fill="transparent"/>${glyph}<rect class="hit" x="${center}" y="${center}" width="44" height="44" fill="transparent"/></g>`;
+  return `<g class="st-diagramCard-toggle" data-toggle="true" data-collapsed="${toggle.collapsed}" data-fold-button="" transform="translate(${box.x} ${box.y})" color="var(--st-component-iconButton-text, ${escapeXml(fallback)})" aria-hidden="true"><title>${escapeXml(toggle.label)}</title><rect width="${box.size}" height="${box.size}" fill="transparent"/>${glyph}<rect class="hit" x="${center}" y="${center}" width="44" height="44" fill="transparent"/></g>`;
 }

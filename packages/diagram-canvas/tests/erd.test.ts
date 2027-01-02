@@ -293,7 +293,7 @@ describe('ERD measured layout and SVG', () => {
     for (const collapsed of [false, true]) {
       const card = measureErdCard(document, entity, collapsed);
       const svg = renderErdCardSvg(card);
-      expect(svg).toContain(`data-collapsed="${collapsed}" transform="translate(${card.width - 40} 2)"`);
+      expect(svg).toContain(`data-collapsed="${collapsed}" data-fold-button="" transform="translate(${card.width - 40} 2)"`);
       expect(svg.indexOf('data-toggle=')).toBeGreaterThan(svg.indexOf('data-erd-card-accent='));
       expect(svg).toContain(`class="st-diagramCard-toggle" data-toggle="true" data-collapsed="${collapsed}"`);
       expect(svg).toContain(`<rect width="32" height="32" fill="transparent"/><g transform="translate(9 9) scale(${14 / 24})"`);
