@@ -323,9 +323,12 @@ function verifyEmittedGraph(chunk, emittedPath, label, { forbidLazyPainters = fa
     if (renderedModules.some(([id]) => normalizePath(id).endsWith("/diagram-core/dist/profiles/bpmn3.js"))) {
       throw new Error(`${label} includes the editable BPMN profile`);
     }
-    // One rendering everywhere: the kit must ship the portrait layout,
-    // not exclude it.
-    if (!renderedModules.some(([id]) => /[\\/]diagram-canvas[\\/]dist[\\/](?:layout|views[\\/]layouts)[\\/]dossierPortrait\.js$/.test(normalizePath(id)))) {
+    // One rendering everywhere: the kit must ship the portrait layout
+    // from layout/, never the standalone views/ layout engine.
+    if (renderedModules.some(([id]) => /\/diagram-canvas\/dist\/views\/layouts\/dossierPortrait\.js$/.test(normalizePath(id)))) {
+      throw new Error("The Focus kit includes the standalone views dossier portrait layout");
+    }
+    if (!renderedModules.some(([id]) => /\/diagram-canvas\/dist\/layout\/dossierPortrait\.js$/.test(normalizePath(id)))) {
       throw new Error("The Focus kit is missing the decision dossier portrait layout");
     }
     // This read-only kit never applies a presentation. Keep the catalogue's
