@@ -160,6 +160,8 @@ describe("fold toggle hover (real Chromium)", () => {
   let browser: Browser;
   let dir: string;
   let legendSvg = "";
+  let wideLegendSvg = "";
+  let wideLegendScale = 0;
   const files: Record<string, string> = {};
 
   beforeAll(async () => {
@@ -226,6 +228,29 @@ describe("fold toggle hover (real Chromium)", () => {
     legendSvg = serializeView(legendPlan);
     files.legend = join(dir, "legend.html");
     await writeFile(files.legend, html(`<div style="width:420px">${legendSvg}</div>`));
+
+    // Legend wider than the capped drawing (B3 remaining case): the 560 px
+    // type key exceeds plan.width * plan.maxDisplayScale, so the drawing is
+    // really applied at the cap, not at width / plan.width.
+    const smallGraph: Parameters<typeof planView>[0] = {
+      cards: [
+        { id: "frame", type: "facility", title: "Frame", container: true, marker: { kind: "archimate", name: "facility" } },
+        { id: "leaf", type: "application-component", title: "Leaf", parent: "frame", marker: { kind: "archimate", name: "application-component" } },
+        { id: "peer", type: "business-actor", title: "Peer", marker: { kind: "archimate", name: "business-actor" } },
+      ],
+      links: [{ id: "l", from: "peer", to: "leaf", type: "association", label: "Uses" }],
+      legend: [{ label: "Daily monitoring", tone: "blue" }],
+    };
+    const wideLegendPlan = await planView(smallGraph, {
+      title: "G", prefix: "g-", layout: "architecture", notation: "archimate",
+      typeKey: true, collapsed: ["frame"], containerWidth: 900,
+    });
+    const keyWidth = Number(wideLegendPlan.legend!.root.attrs.width);
+    expect(keyWidth).toBeGreaterThan(wideLegendPlan.width * wideLegendPlan.maxDisplayScale);
+    wideLegendSvg = serializeView(wideLegendPlan);
+    wideLegendScale = Math.min(keyWidth / wideLegendPlan.width, wideLegendPlan.maxDisplayScale);
+    files.legendWide = join(dir, "legend-wide.html");
+    await writeFile(files.legendWide, html(`<div style="width:900px">${wideLegendSvg}</div>`));
 
     // Live dossier stage at 390 px: shipped sheets (page.css + host.css) and
     // the real gestures zoom publisher (applied-scale.js, inlined).
@@ -414,6 +439,21 @@ window.syncZoom();</script>`,
       await page.waitForSelector('.st-diagramCard-toggle[role="button"]');
       const m = await measure(page);
       const hit = m.rects.find((rect) => rect.cls === "hit")!;
+      expect(hit.w).toBeGreaterThanOrEqual(43.9);
+      expect(hit.h).toBeGreaterThanOrEqual(43.9);
+    } finally {
+      await page.close();
+    }
+  }, 120000);
+
+  it("keeps a 44 px target when the legend is wider than the capped drawing", async () => {
+    const fit = Number(/--st-diagram-fit:([\d.]+)/.exec(wideLegendSvg)![1]);
+    expect(fit).toBeCloseTo(wideLegendScale, 12);
+    const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+    try {
+      await page.goto(`file://${files.legendWide!}`);
+      await page.waitForSelector('.st-diagramCard-toggle[role="button"]');
+      const hit = (await measure(page)).rects.find((rect) => rect.cls === "hit")!;
       expect(hit.w).toBeGreaterThanOrEqual(43.9);
       expect(hit.h).toBeGreaterThanOrEqual(43.9);
     } finally {

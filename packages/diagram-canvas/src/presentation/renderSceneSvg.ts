@@ -365,7 +365,7 @@ export function serializeView(plan: import("../views/scene.js").ViewPlan): strin
   const scale = Math.min(width / plan.width, plan.maxDisplayScale);
   const drawing = { ...plan.root, attrs: { ...plan.root.attrs, width, height: plan.height * scale } };
   const height = plan.height * scale + Number(key.attrs.height);
-  const styledDrawing = withToggleStyle(print(drawing), width / plan.width);
+  const styledDrawing = withToggleStyle(print(drawing), scale);
   const outer = `<svg${attributes({
     xmlns: plan.root.attrs.xmlns, role: "img", "aria-label": plan.root.attrs["aria-label"],
     "font-family": plan.root.attrs["font-family"], width, height, viewBox: [0, 0, width, height].join(" "),
