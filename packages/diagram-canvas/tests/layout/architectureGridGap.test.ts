@@ -16,18 +16,18 @@ const link = (from: number, to: number, heights: readonly number[]): GridLink =>
 describe("architecture grid row gaps (drawing 26 item 2b)", () => {
   it("holds one-line names at the base gutter, not the 160 ceiling", () => {
     const grid = architectureGrid(boxes, [link(0, 2, [30, 52])], undefined, 16 / 9, [], 0, 0, true);
-    expect(grid.y).toEqual([96]);
+    expect(grid!.y).toEqual([96]);
   });
 
   it("opens only to the tallest smallest pill, counted once", () => {
     const grid = architectureGrid(boxes,
       [link(0, 2, [74]), link(1, 3, [52]), link(0, 1, []), link(2, 3, [])], undefined, 16 / 9, [], 0, 0, true);
     // 74 + 2*15 border clearance + 27 arrowhead run-up, not 74+52 and not 160.
-    expect(grid.y).toEqual([131]);
+    expect(grid!.y).toEqual([131]);
   });
 
   it("opens nothing for an unlabelled crossing", () => {
     const grid = architectureGrid(boxes, [{ from: 0, to: 2, labels: [] }], undefined, 16 / 9, [], 0, 0, true);
-    expect(grid.y).toEqual([96]);
+    expect(grid!.y).toEqual([96]);
   });
 });
