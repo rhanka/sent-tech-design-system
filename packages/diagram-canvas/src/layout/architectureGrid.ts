@@ -62,10 +62,10 @@ function connectionCost(order: readonly number[], columns: number, links: readon
 
 /** Keep the incoming order for equivalent grids. A bounded exchange pass
  * avoids both permutation search and speculative calls to the router.
- * `budget` caps the total number of swap evaluations for one column
- * count (every seed of that count shares it), so no column count can
- * starve the wider ones and the worst case stays linear in the budget
- * instead of columns × seeds × sweeps × swaps × links². */
+ * `budget` caps the number of swap evaluations for one seed at one
+ * column count, so no column count can starve the wider ones and the
+ * worst case stays linear in the budget instead of columns × seeds ×
+ * sweeps × swaps × links². */
 function arrange(slots: number[], columns: number, links: readonly MeasuredLink[], portrait: boolean, budget: { left: number }) {
   let cost = connectionCost(slots, columns, links, portrait);
   if (links.length && slots.length <= 16 && links.length <= 64) {
@@ -103,17 +103,22 @@ export function architectureGrid(
   // separates its neighbours and a single pair exchange cannot restore it.
   const linked = [...new Set([...pairs.flatMap(l => [l.from, l.to]), ...cards])].filter(i => !spans.has(i)).reverse();
   // Each column count gets its own bounded share of the 8000-evaluation
-  // swap budget, so wider counts are never starved by narrower ones.
+  // swap budget, so wider counts are never starved by narrower ones, and
+  // the share is split evenly across the seeds of that count — with a
+  // floor of three full sweeps per seed, so the chain-preserving
+  // `linked` seed (evaluated last) is never starved by the earlier ones
+  // before completing its passes.
   const firstColumns = Math.min(2, cards.length);
   const lastColumns = portrait ? firstColumns : cards.length;
   const share = Math.ceil(8000 / (lastColumns - firstColumns + 1));
+  const seedCount = pairs.length && cards.length <= 16 && pairs.length <= 64 ? 3 : 1;
+  const perSeed = Math.max(Math.ceil(share / seedCount), 3 * (cards.length * (cards.length - 1)) / 2);
   for (let columns = firstColumns; columns <= lastColumns; columns++) {
-    const budget = { left: share };
     let order = cards.slice();
-    let cost = arrange(order, columns, pairs, portrait, budget);
+    let cost = arrange(order, columns, pairs, portrait, { left: perSeed });
     const seeds = pairs.length && cards.length <= 16 && pairs.length <= 64 ? [cards.slice().reverse(), linked.slice()] : [];
     for (const seed of seeds) {
-      const score = arrange(seed, columns, pairs, portrait, budget);
+      const score = arrange(seed, columns, pairs, portrait, { left: perSeed });
       if (score < cost) { order = seed; cost = score; }
     }
     // If a block leaves room beside it, compare docking the end of the
