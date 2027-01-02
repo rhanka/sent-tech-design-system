@@ -2169,12 +2169,7 @@ export function resolveSceneAtPaintZoom(
     // Architecture strokes and heads use world geometry, so the measured
     // width suffices to size the labels without a reference paint pass.
     const zoom = Math.min(result.fit.zoom, viewport.viewWidth / (result.fit.width + 4));
-    const resolved = resolveSceneAtZoom(result, input, zoom, viewport.viewWidth, viewport.phoneLegendsBelowFrame);
-    const bounds = resolved.bounds;
-    return bounds === undefined ? resolved : {
-      ...resolved,
-      bounds: { ...bounds, height: Math.max(bounds.height, bounds.width * 16 / 9) },
-    };
+    return resolveSceneAtZoom(result, input, zoom, viewport.viewWidth, viewport.phoneLegendsBelowFrame);
   }
   let scene = resolveScene(result, input, viewport);
   // Bounded loop mirroring the fitToWindow pass in resolveScene.

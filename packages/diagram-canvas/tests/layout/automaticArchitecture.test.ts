@@ -82,8 +82,14 @@ describe.each(examples)("automatic architecture for $document.documentId", input
       const drawing = renderSceneSvg(phone);
       const dossier = renderSceneSvg({ ...phone, compactPortrait: true, onRouteLabels: true, phoneKeepsWideCards: true });
       expect(dossier.svg).toBe(drawing.svg);
-      const { bounds, nodes, overviewEdgeLabelSize } = drawing.scene;
-      expect(bounds!.width / bounds!.height).toBeCloseTo(9 / 16, 2);
+      const { bounds, nodes, edges, labels, linkLegend, overviewEdgeLabelSize } = drawing.scene;
+      const inkBottom = Math.max(
+        ...nodes.map(node => node.rect.y + node.rect.height),
+        ...edges.flatMap(edge => edge.points.map(point => point.y)),
+        ...labels.map(label => label.box.y + label.box.height),
+        ...(linkLegend ? [linkLegend.rect.y + linkLegend.rect.height] : []),
+      );
+      expect(bounds!.y + bounds!.height - inkBottom).toBeLessThanOrEqual(16);
       expect((overviewEdgeLabelSize ?? 18) * 390 / bounds!.width).toBeGreaterThanOrEqual(7.8);
       const frame = nodes.find(node => node.kind === "zone" && !node.collapsed);
       const cards = nodes.filter(node => node.kind === "card" || node.collapsed);

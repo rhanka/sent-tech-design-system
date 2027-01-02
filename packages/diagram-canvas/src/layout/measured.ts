@@ -2438,6 +2438,39 @@ function layoutMeasuredPass(
       };
       const portraitGapX = Math.min(CARD_GEOMETRY.width * 0.3, Math.max(zone ? Math.min(rowGaps.cardX, zoneGutter) : levelCardX,
         ...[...(activeWiden ?? [])].filter(([key]) => key.startsWith(run.key + "|along|0")).map(([, gap]) => gap)));
+      const portraitGapY = new Map<number, number>();
+      if (automaticArchitecture && twoUpPortrait && rows && run.key === ROOT_LEVEL_KEY) {
+        const rowByEntity = new Map<EntityRef, number>();
+        const sizes = shelves.map((shelf, row) => {
+          let width = 0;
+          let height = 0;
+          for (const slot of shelf) {
+            const item = run.items[slot]!;
+            if ("entity" in item) rowByEntity.set(item.entity, row);
+            width += boxes[slot]!.width;
+            height = Math.max(height, boxes[slot]!.height);
+          }
+          return { width: width + (shelf.length - 1) * portraitGapX, height };
+        });
+        const rowOf = (id: EntityRef): number | undefined => {
+          for (let entity: EntityRef | undefined = id; entity !== undefined; entity = placementParentOf(entity)) {
+            const row = rowByEntity.get(entity);
+            if (row !== undefined) return row;
+          }
+          return undefined;
+        };
+        const linkedGaps = new Set<number>();
+        for (const edge of drawnEdges) {
+          if (!edgeLayouts.has(edge.occurrence as unknown as RelationRef)) continue;
+          const from = rowOf(edge.source.entity), to = rowOf(edge.target.entity);
+          if (from === undefined || to === undefined) continue;
+          for (let row = Math.min(from, to); row < Math.max(from, to); row++) linkedGaps.add(row);
+        }
+        const width = Math.max(0, ...sizes.map(size => size.width));
+        const height = sizes.reduce((sum, size) => sum + size.height, 0) + (sizes.length - 1) * acrossBase;
+        const reserve = Math.max(0, (width * 16 / 9 - height) / Math.max(1, linkedGaps.size));
+        for (const row of linkedGaps) portraitGapY.set(row, acrossBase + reserve);
+      }
       const seated = (twoUpPortrait ? seatPortraitShelves : seatShelves)(
         boxes,
         shelves,
@@ -2469,11 +2502,11 @@ function layoutMeasuredPass(
             const nextShelf = shelves[shelf + 1]!;
             const currentZone = shelfHasZone(run, shelves[shelf]!);
             const nextZone = shelfHasZone(run, nextShelf);
-            if (currentZone && nextZone) return Math.min(cap, zoneGutter);
-            const base = currentZone || nextZone ? zoneAcrossBase : cardAcrossBase;
+            if (currentZone && nextZone) return Math.min(cap, Math.max(zoneGutter, portraitGapY.get(shelf) ?? 0));
+            const base = Math.max(currentZone || nextZone ? zoneAcrossBase : cardAcrossBase, portraitGapY.get(shelf) ?? 0);
             return Math.min(cap, Math.max(gapAfterOf(last) ?? base, activeWiden?.get(`${run.key}|across|${String(shelf)}`) ?? 0));
           }
-          return Math.min(cap, Math.max(gapAfterOf(last) ?? acrossBase, activeWiden?.get(`${run.key}|across|${String(shelf)}`) ?? 0));
+          return Math.min(cap, Math.max(gapAfterOf(last) ?? acrossBase, portraitGapY.get(shelf) ?? 0, activeWiden?.get(`${run.key}|across|${String(shelf)}`) ?? 0));
         },
       );
       packedRuns.set(run.key, { run, rows, shelves, boxes, positions: seated.positions, width: seated.width, alongBase, acrossBase });
