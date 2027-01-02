@@ -323,8 +323,10 @@ function verifyEmittedGraph(chunk, emittedPath, label, { forbidLazyPainters = fa
     if (renderedModules.some(([id]) => normalizePath(id).endsWith("/diagram-core/dist/profiles/bpmn3.js"))) {
       throw new Error(`${label} includes the editable BPMN profile`);
     }
-    if (renderedModules.some(([id]) => /[\\/]diagram-canvas[\\/]dist[\\/](?:layout|views[\\/]layouts)[\\/]dossierPortrait\.js$/.test(id))) {
-      throw new Error("The Focus kit includes decision dossier portrait layout");
+    // One rendering everywhere: the kit must ship the portrait layout,
+    // not exclude it.
+    if (!renderedModules.some(([id]) => /[\\/]diagram-canvas[\\/]dist[\\/](?:layout|views[\\/]layouts)[\\/]dossierPortrait\.js$/.test(normalizePath(id)))) {
+      throw new Error("The Focus kit is missing the decision dossier portrait layout");
     }
     // This read-only kit never applies a presentation. Keep the catalogue's
     // pinned adapter source out of the base while retaining it for editing.
