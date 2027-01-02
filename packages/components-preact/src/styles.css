@@ -474,7 +474,7 @@
 }
 
 .st-filterBar__clearAll:focus-visible {
-  outline: 2px solid var(--st-semantic-border-interactive);
+  outline: 2px solid var(--st-semantic-border-interactive, #2563eb);
   outline-offset: 2px;
 }
 
