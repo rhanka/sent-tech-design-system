@@ -6,6 +6,7 @@ import type { Rect, Vec2 } from "../transform.js";
 import type { SceneLabelModel } from "./diagramSceneModel.js";
 import { cardLineMeasurer, defaultCardMeasure } from "./diagramCardModel.js";
 import { paintedConnectorPoints } from "./connectorPath.js";
+import { DIAGRAM_SCENE_SPACING } from "../layout/spacing.generated.js";
 
 declare const __ST_FOCUS_DOSSIER__: boolean;
 
@@ -102,6 +103,42 @@ function rowBandMiddle(cards: readonly Rect[] | undefined, axis: number, half: n
 }
 
 /**
+ * Crossings on a link's own painted straights: a foreign perpendicular run
+ * meeting this run in its interior. The clearance a pill must keep from the
+ * crossing point is one bridge arc radius (4x the hopping shaft's stroke
+ * width, as in `linkBridges`) plus the route border clearance.
+ */
+function ownRunCrossings(links: readonly Link[], routes: ReadonlyMap<string, ReturnType<typeof straightRuns>>) {
+  const { routeBorderClearance } = DIAGRAM_SCENE_SPACING;
+  const radiusFor = (width: number) => Math.min(20, Math.max(5, 4 * width));
+  const byLink = new Map<string, { horizontal: boolean; axis: number; along: number; clear: number }[]>();
+  for (const link of links) {
+    const found: { horizontal: boolean; axis: number; along: number; clear: number }[] = [];
+    for (const run of routes.get(link.occurrence) ?? []) {
+      for (const other of links) {
+        if (other.occurrence === link.occurrence) continue;
+        for (const foreign of routes.get(other.occurrence) ?? []) {
+          if (foreign.horizontal === run.horizontal) continue;
+          // Crossing point of the two straights: the perpendicular run's
+          // axis along this run, this run's axis along the foreign run.
+          const along = foreign.axis;
+          const foreignAlong = run.axis;
+          if (along <= run.lo + 0.5 || along >= run.hi - 0.5) continue;
+          if (foreignAlong <= foreign.lo + 0.5 || foreignAlong >= foreign.hi - 0.5) continue;
+          const hopping = run.horizontal ? link : other;
+          found.push({
+            horizontal: run.horizontal, axis: run.axis, along,
+            clear: radiusFor(hopping.strokeWidth) + routeBorderClearance,
+          });
+        }
+      }
+    }
+    if (found.length) byLink.set(link.occurrence, found);
+  }
+  return byLink;
+}
+
+/**
  * Sweep the centres a pill can occupy on each painted straight. Subtract
  * card, header, head and previously seated pill intervals, then prefer
  * centres that also clear every foreign shaft. In a saturated bank the
@@ -119,6 +156,7 @@ export function placeArchitectureLabels(
 ) {
   const blocked = [...shapes, ...links.flatMap(connectorHeadBoxes)];
   const routes = new Map(links.map(link => [link.occurrence, runs(link)]));
+  const crossingsByLink = ownRunCrossings(links, routes);
   const ink = links.flatMap(link => routeBounds(link.points, link.cornerRadius, link.strokeWidth / 2 + 4)
     .map(box => ({ ...box, occurrence: link.occurrence })));
   const length = (id: string) => routes.get(id)?.reduce((sum, run) => sum + run.hi - run.lo, 0) ?? 0;
@@ -213,10 +251,26 @@ export function placeArchitectureLabels(
           return b > startAt && a < endAt
             ? [{ low: r[axes.cross], high: r[axes.cross] + r[axes.depth], pad, a, b, weight }] : [];
         });
+        // A pill keeps one arc radius plus the border clearance from every
+        // crossing on its own run (drawing 26 pass 2, point 3): centres
+        // whose box comes closer are reserved away. The weight sits below
+        // covering a foreign shaft and far below covering a card, so a run
+        // with no stretch that clears everything still seats its name, and
+        // clearing the crossing also unblocks the bridge arc under it. The
+        // layout pass (prepared wraps) keeps its pass-1 seats untouched:
+        // only the final paint placement moves names off crossings, so gap
+        // sizing and detour seating are unchanged.
+        const runCrossings = (crossingsByLink.get(label.occurrence) ?? [])
+          .filter(c => c.horizontal === horizontal && c.axis === axis && c.along > lo && c.along < hi);
+        const crossingReserved = prepared ? [] : runCrossings.flatMap(c => intervals(
+          [horizontal ? { x: c.along, y: c.axis, width: 0, height: 0 } : { x: c.axis, y: c.along, width: 0, height: 0 }],
+          content ? 50_000 : 50, c.clear + 1));
         const reserved = [
           ...intervals(runBlocked, content ? 1_000_000 : 10_000, fixedCaptions ? 6 : 3),
           ...intervals(runForeign, content ? 100_000 : 100, 0),
+          ...crossingReserved,
         ];
+        const crossingIdx = new Set(crossingReserved.map((_, k) => reserved.length - crossingReserved.length + k));
         // Sweep the reserve intervals in position order without rebuilding
         // and sorting an event list per shift: starts sorted by `a` and
         // ends sorted by `b` merge into the same critical positions, and
@@ -233,13 +287,17 @@ export function placeArchitectureLabels(
             included[iv.i] = pillAxis + across + iv.pad <= iv.low || pillAxis - across - iv.pad >= iv.high ? 0 : 1;
           }
           let penalty = 0;
+          let crossingPenalty = 0;
           let prev = startAt;
           let si = 0, ei = 0;
           const nextStart = () => { while (si < byStart.length && !included[byStart[si]!.i]) si++; return si < byStart.length ? Math.max(startAt, byStart[si]!.a) : Infinity; };
           const nextEnd = () => { while (ei < byEnd.length && !included[byEnd[ei]!.i]) ei++; return ei < byEnd.length ? Math.min(endAt, byEnd[ei]!.b) : Infinity; };
+          const applyAt = (pos: number) => {
+            while (nextStart() === pos) { const iv = byStart[si]!; penalty += iv.weight; if (crossingIdx.has(iv.i)) crossingPenalty += iv.weight; si++; }
+            while (nextEnd() === pos) { const iv = byEnd[ei]!; penalty -= iv.weight; if (crossingIdx.has(iv.i)) crossingPenalty -= iv.weight; ei++; }
+          };
           // Deltas at the initial position apply before the first segment.
-          while (nextStart() === prev) { penalty += byStart[si]!.weight; si++; }
-          while (nextEnd() === prev) { penalty -= byEnd[ei]!.weight; ei++; }
+          applyAt(prev);
           let end = Math.min(nextStart(), nextEnd(), endAt);
           while (prev < endAt) {
             const start = prev;
@@ -260,15 +318,16 @@ export function placeArchitectureLabels(
                   + Math.min(20, overhang / 5) + 50 / (hi - lo);
                 if (cost < score) {
                   score = cost;
-                  crosses = penalty > 0;
+                  // Near a crossing is not crossing a foreign shaft: only the
+                  // card/head/foreign part of the penalty discards a layout seat.
+                  crosses = penalty - crossingPenalty > 0;
                   const { leader: _leader, ...rest } = option;
                   best = { ...rest, box: { x, y, width, height }, onRoute: true };
                 }
               }
             }
             prev = end;
-            while (nextStart() === prev) { penalty += byStart[si]!.weight; si++; }
-            while (nextEnd() === prev) { penalty -= byEnd[ei]!.weight; ei++; }
+            applyAt(prev);
             end = Math.min(nextStart(), nextEnd(), endAt);
           }
         }
