@@ -16511,61 +16511,61 @@ function Uh(e, t, n, r, i = !1, a, o = !1, s = !1) {
 		neededPx: 1,
 		allocatedPx: 0
 	});
-	let k = e.kicker === void 0 ? [] : O(e.kicker, "kicker", T, y.allocatedLines.kicker), A = x - y.headerInset, j = e.footer === void 0 ? [] : e.legacyFooterCaption === !0 && !e.completeText ? O(e.footer, "footer", A, y.allocatedLines.footer) : i ? Mh(e.footer, "footer", A, t) : Ph(e.footer, A, t), M = bh(y.footer.size), N = Math.max(0, j.length - y.allocatedLines.footer), P = e.footer === void 0 ? y.borderWidth + y.padding : bh(y.footer.size) + y.ruleHeight + 2 * y.ruleMargin + y.borderWidth + y.footerBottomInset, F = e.titlePriority === !0, I = bh(y.title.size), L = bh(y.kicker.size), R = bh(y.body.size), z = !F || e.completeText || _ ? 0 : t(e.title, "title", w, 2 ** 53 - 1).lines.length, B = 2 ** 53 - 1, V = (e, t, n = y.allocatedLines.title) => Math.max(1, Math.min(n, Math.floor((y.height - b - y.gap - P - e * R - t * L) / I))), H = +(e.body.length > 0), U = V(H, k.length), W = 0, ee = 0;
-	z > U && z <= V(0, 0, B) && (H > 0 && z <= V(0, k.length, B) ? W = H : (W = H, ee = k.length), U = V(H - W, k.length - ee, B));
-	let te = a ? Mh(e.title, "title", w, t) : O(e.title, "title", w, U), ne = ee > 0 ? e.kicker === void 0 ? [] : O(e.kicker, "kicker", T, k.length - ee, "kicker", "title-priority") : k, re = jh({
+	let k = e.kicker === void 0 ? [] : O(e.kicker, "kicker", T, y.allocatedLines.kicker), A = x - y.headerInset, j = e.footer === void 0 ? [] : e.legacyFooterCaption === !0 && !e.completeText ? O(e.footer, "footer", A, y.allocatedLines.footer) : i ? Mh(e.footer, "footer", A, t) : Ph(e.footer, A, t), M = bh(y.footer.size), N = Math.max(0, j.length - y.allocatedLines.footer), P = e.footer === void 0 ? y.borderWidth + y.padding : bh(y.footer.size) + y.ruleHeight + 2 * y.ruleMargin + y.borderWidth + y.footerBottomInset, F = e.titlePriority === !0, I = bh(y.title.size), L = bh(y.kicker.size), R = bh(y.body.size), z = !F || e.completeText || _ ? 0 : t(e.title, "title", w, 2 ** 53 - 1).lines.length, B = 2 ** 53 - 1, V = F && e.collapsed === !0 && !f, H = V ? y.borderWidth + y.padding : P, U = (e, t, n = y.allocatedLines.title) => Math.max(1, Math.min(n, Math.floor((y.height - b - (F && e === 0 ? 0 : y.gap) - H - e * R - t * L) / I))), W = +(e.body.length > 0 && !V), ee = U(W, k.length), te = 0, ne = 0;
+	z > ee && (te = W, z > U(0, k.length, B) && (ne = k.length), ee = U(W - te, k.length - ne, B));
+	let re = a ? Mh(e.title, "title", w, t) : O(e.title, "title", w, ee), ie = ne > 0 ? e.kicker === void 0 ? [] : O(e.kicker, "kicker", T, k.length - ne, "kicker", "title-priority") : k, G = jh({
 		hasIcon: h,
-		kickerLines: ne.length,
-		titleLines: te.length,
+		kickerLines: ie.length,
+		titleLines: re.length,
 		iconSize: y.iconSize,
 		geometry: y
-	}), ie = re.kickerHeight, G = re.titleHeight, ae = re.blockHeight, oe = b + re.textTopOffset, K = h ? {
+	}), ae = G.kickerHeight, oe = G.titleHeight, K = G.blockHeight, se = b + G.textTopOffset, ce = h ? {
 		x: y.headerInset,
-		y: b + re.iconTopOffset,
+		y: b + G.iconTopOffset,
 		size: y.iconSize
-	} : void 0, se = bh(y.body.size), ce = e.collapsed === !0 && !f, le = ce ? b + ae : b + ae + y.gap, ue = m === "subtitle", { bodyTextX: de, bodyWidth: fe } = Bh(y, y.width, n, m), pe = de + fe / 2, me = [], he = 0;
-	if (!ce) for (let [n, r] of e.body.entries()) {
-		let i = t(r, "body", fe, y.allocatedLines.body);
-		me.push(...i.lines), n >= e.body.length - (e.detailCount ?? 0) && (he += i.lines.length);
+	} : void 0, le = bh(y.body.size), ue = e.collapsed === !0 && !f, de = ue ? b + K : b + K + y.gap, fe = m === "subtitle", { bodyTextX: pe, bodyWidth: me } = Bh(y, y.width, n, m), he = pe + me / 2, ge = [], _e = 0;
+	if (!ue) for (let [n, r] of e.body.entries()) {
+		let i = t(r, "body", me, y.allocatedLines.body);
+		ge.push(...i.lines), n >= e.body.length - (e.detailCount ?? 0) && (_e += i.lines.length);
 	}
-	let ge = ue ? "collapsed-subtitle" : "body", _e = e.body.join("\n"), ve = !ce && (e.completeText || a && te.length > y.allocatedLines.title) ? Mh(_e, "body", fe, t) : void 0, q = le + (ve?.length ?? a?.body.length ?? 0) * se + (e.footer === void 0 ? y.borderWidth + y.padding : P + N * M), ye = ce ? b + ae + y.padding + y.borderWidth : f?.height ?? (e.completeText ? Math.max(y.height, q) : Math.max(y.height + N * M, a ? Math.ceil(q) : 0)), be = e.completeTitle && !_ && !ce && !f, xe = be || e.completeText && !ce && !f ? Math.max(ye, e.height ?? 0) : ye, Se = Math.min((te.length - U) * G, ae - (h ? y.iconSize : 0)), Ce = be && (a ? ye > a.box.height : e.completeText && q > y.height && q - Se <= y.height), we = xe - y.borderWidth - y.footerBottomInset, Te = [], Ee;
-	if (!ce && e.footer !== void 0) {
+	let ve = fe ? "collapsed-subtitle" : "body", q = e.body.join("\n"), ye = !ue && (e.completeText || a && re.length > y.allocatedLines.title) ? Mh(q, "body", me, t) : void 0, be = de + (ye?.length ?? a?.body.length ?? 0) * le + (e.footer === void 0 ? y.borderWidth + y.padding : P + N * M), xe = ue ? b + K + y.padding + y.borderWidth : f?.height ?? (e.completeText ? Math.max(y.height, be) : Math.max(y.height + N * M, a ? Math.ceil(be) : 0)), Se = e.completeTitle && !_ && !ue && !f, Ce = Se || e.completeText && !ue && !f ? Math.max(xe, e.height ?? 0) : xe, we = Math.min((re.length - ee) * oe, K - (h ? y.iconSize : 0)), Te = Se && (a ? xe > a.box.height : e.completeText && be > y.height && be - we <= y.height), Ee = Ce - y.borderWidth - y.footerBottomInset, De = [], Oe;
+	if (!ue && e.footer !== void 0) {
 		let e = r === "center" ? "middle" : "start", t = e === "middle" ? y.headerInset + A / 2 : y.headerInset, n = j.length * M;
-		Te = j.map((r, i) => ({
+		De = j.map((r, i) => ({
 			text: r,
 			x: t,
-			baseline: xh(we - n + i * M, y.footer.size),
+			baseline: xh(Ee - n + i * M, y.footer.size),
 			size: y.footer.size,
 			weight: y.footer.weight,
 			secondary: !1,
 			anchor: e
-		})), Ee = we - n - y.ruleHeight - y.ruleMargin;
+		})), Oe = Ee - n - y.ruleHeight - y.ruleMargin;
 	}
-	let De = ce ? le : Ee === void 0 ? xe - y.borderWidth - y.padding : Ee - y.ruleMargin, Oe = ce ? 0 : Math.max(0, Math.floor((De - le - (xe - ye)) / se)), ke = ce ? [] : ve ?? O(_e, "body", fe, Oe, ge, W > 0 ? "title-priority" : "truncated"), Ae = le + Math.max(0, (De - le - ke.length * se) / 2), je = me.length - he, Me = ke.map((t, n) => ({
+	let ke = ue ? de : Oe === void 0 ? Ce - y.borderWidth - y.padding : Oe - y.ruleMargin, Ae = ue ? 0 : Math.max(0, Math.floor((ke - de - (Ce - xe)) / le)), je = ue ? [] : ye ?? O(q, "body", me, Ae, ve, te > 0 ? "title-priority" : "truncated"), Me = de + Math.max(0, (ke - de - je.length * le) / 2), Ne = ge.length - _e, Pe = je.map((t, n) => ({
 		text: t,
-		x: pe,
-		baseline: xh(Ae + n * se, y.body.size),
+		x: he,
+		baseline: xh(Me + n * le, y.body.size),
 		size: y.body.size,
 		weight: y.body.weight,
-		secondary: !ue && n >= je && (e.detailCount ?? 0) > 0,
+		secondary: !fe && n >= Ne && (e.detailCount ?? 0) > 0,
 		anchor: "middle"
-	})), Ne = Ae + ke.length * se, Pe = ne.map((e, t) => ({
+	})), Fe = Me + je.length * le, Ie = ie.map((e, t) => ({
 		text: e,
 		x: D,
-		baseline: xh(oe + t * ie, y.kicker.size),
+		baseline: xh(se + t * ae, y.kicker.size),
 		size: y.kicker.size,
 		weight: y.kicker.weight,
 		secondary: !0,
 		anchor: E
-	})), Fe = oe + ne.length * ie, Ie = te.map((e, t) => ({
+	})), Le = se + ie.length * ae, Re = re.map((e, t) => ({
 		text: e,
 		x: D,
-		baseline: xh(Fe + t * G, y.title.size),
+		baseline: xh(Le + t * oe, y.title.size),
 		size: y.title.size,
 		weight: y.title.weight,
 		secondary: !1,
 		anchor: E
-	})), Le = e.toggle === void 0 ? void 0 : wh(y.width);
+	})), ze = e.toggle === void 0 ? void 0 : wh(y.width);
 	return {
 		icon: {
 			name: e.icon,
@@ -16573,43 +16573,49 @@ function Uh(e, t, n, r, i = !1, a, o = !1, s = !1) {
 		},
 		box: {
 			width: y.width,
-			height: xe
+			height: Ce
 		},
-		...Ce ? { grewForTitle: !0 } : {},
+		...Te ? { grewForTitle: !0 } : {},
 		contentTop: b,
 		contentRight: x,
-		...K === void 0 ? {} : { iconBox: K },
+		...ce === void 0 ? {} : { iconBox: ce },
 		headerTextX: C,
 		headerTextWidth: w,
-		kicker: Pe,
-		title: Ie,
-		headerBlockHeight: ae,
-		bodyX: de,
-		bodyWidth: fe,
+		kicker: Ie,
+		title: Re,
+		headerBlockHeight: K,
+		bodyX: pe,
+		bodyWidth: me,
 		bodyArea: {
-			top: le,
-			bottom: De
+			top: de,
+			bottom: ke
 		},
-		body: Me,
-		bodyBottom: Ne,
-		...Ee === void 0 ? {} : { ruleY: Ee },
+		body: Pe,
+		bodyBottom: Fe,
+		...Oe === void 0 ? {} : { ruleY: Oe },
 		ruleX1: y.ruleInsetStart,
 		ruleX2: y.width - y.ruleInsetEnd,
-		footerLines: Te,
-		footerBottom: we,
-		...Le === void 0 ? {} : { toggleBox: Le },
+		footerLines: De,
+		footerBottom: Ee,
+		...ze === void 0 ? {} : { toggleBox: ze },
 		diagnostics: p
 	};
 }
 function Wh(e, t) {
 	if (e.componentFootprint) {
-		let n = (e) => !e.diagnostics.some((e) => e.code === "card-overflow" && (e.reason === "truncated" || e.reason === "title-priority")), r = Wh({
+		let n = (n) => {
+			let r = 32 / (n.title[0]?.size ?? 32);
+			return e.title.split(/\s+/u).filter(Boolean).some((e) => !n.title.some((t) => t.text.includes(e)) && (() => {
+				let i = t(e, "title", n.headerTextWidth * r, 1);
+				return i.lines.length > 1 || i.tooWide;
+			})());
+		}, r = (e) => !n(e) && !e.diagnostics.some((e) => e.code === "card-overflow" && (e.reason === "truncated" || e.reason === "title-priority")), i = Wh({
 			...e,
 			componentFootprint: !1
 		}, t);
 		if (e.collapsed === !0) {
-			if (r.box.width === $h.width && r.box.height <= $h.height && n(r)) return r;
-			let i = yh(e.anatomy, e.align), a = {
+			if (i.box.width === $h.width && i.box.height <= $h.height && r(i)) return i;
+			let n = yh(e.anatomy, e.align), a = {
 				...e,
 				titlePriority: !0
 			}, o;
@@ -16618,20 +16624,20 @@ function Wh(e, t) {
 				"body",
 				"dense",
 				!0
-			]) if (o = Uh(a, t, "v1", i, !1, void 0, e), n(o) && o.box.width === $h.width && o.box.height <= $h.height) return o;
+			]) if (o = Uh(a, t, "v1", n, !1, void 0, e), r(o) && o.box.width === $h.width && o.box.height <= $h.height) return o;
 			return o;
 		}
-		if (r.box.width === $h.width && r.box.height === $h.height && n(r)) return r;
-		let i = {
+		if (i.box.width === $h.width && i.box.height === $h.height && r(i)) return i;
+		let a = {
 			...e,
 			collapsed: !1,
 			titlePriority: !0
-		}, a = yh(e.anatomy, e.align), o = Uh(i, t, "v1", a, !1, void 0, !1, !0);
-		if (n(o)) return o;
-		let s = Uh(i, t, "v1", a, !1, void 0, "body", !0);
-		if (n(s)) return s;
-		let c = Uh(i, t, "v1", a, !1, void 0, "dense", !0);
-		return n(c) ? c : Uh(i, t, "v1", a, !1, void 0, !0, !0);
+		}, o = yh(e.anatomy, e.align), s = Uh(a, t, "v1", o, !1, void 0, !1, !0);
+		if (r(s)) return s;
+		let c = Uh(a, t, "v1", o, !1, void 0, "body", !0);
+		if (r(c)) return c;
+		let l = Uh(a, t, "v1", o, !1, void 0, "dense", !0);
+		return r(l) ? l : Uh(a, t, "v1", o, !1, void 0, !0, !0);
 	}
 	let n = yh(e.anatomy, e.align), r = Uh(e, t, e.anatomy, n);
 	if (Qh && e.fixedSize) return r;
