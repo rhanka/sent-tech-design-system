@@ -1631,9 +1631,21 @@ export function layoutCard(props: DiagramCardProps, measure: CardLineMeasure): C
     const fits = (card: CardLayout) => !card.diagnostics.some(d => d.code === "card-overflow" &&
       (d.reason === "truncated" || d.reason === "title-priority"));
     const natural = layoutCard({ ...props, componentFootprint: false }, measure);
-    // A folded leaf card stays folded: the fixed footprint below is built
-    // expanded, so it must never replace a collapsed layout.
-    if (props.collapsed === true) return natural;
+    // A folded leaf card stays folded, but keeps the column width and the
+    // compact title cascade of the open card (460 wide, never over 200
+    // tall, whole title): the natural v2 box is only 352 wide and the v1
+    // recoverTitle fallback grows a long title past 200 at full size.
+    if (props.collapsed === true) {
+      if (natural.box.width === CARD_GEOMETRY.width && natural.box.height <= CARD_GEOMETRY.height && fits(natural)) return natural;
+      const align = resolveDiagramAlign(props.anatomy, props.align);
+      const fixed = { ...props, titlePriority: true };
+      let folded: CardLayout | undefined;
+      for (const compact of [false, "body", "dense", true] as const) {
+        folded = layoutCardAt(fixed, measure, "v1", align, false, undefined, compact);
+        if (fits(folded) && folded.box.width === CARD_GEOMETRY.width && folded.box.height <= CARD_GEOMETRY.height) return folded;
+      }
+      return folded!;
+    }
     if (natural.box.width === CARD_GEOMETRY.width && natural.box.height === CARD_GEOMETRY.height &&
         fits(natural)) return natural;
     const fixed = { ...props, collapsed: false, titlePriority: true };
