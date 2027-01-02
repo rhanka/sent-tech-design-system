@@ -10,7 +10,7 @@ import { architectureGrid } from "../../src/layout/architectureGrid.js";
 import { DEFAULT_EDGE_CORNER_RADIUS, paintedConnectorPoints } from "../../src/presentation/connectorPath.js";
 import { straightRuns } from "../../src/presentation/sceneLabelClearance.js";
 import { cornerLegendRect } from "../../src/presentation/linkLegend.js";
-import { shippedSceneBindings, shippedSceneRegistry, type SceneLayoutInput } from "../../src/presentation/diagramSceneModel.js";
+import { layoutScene, resolveSceneAtPaintZoom, sceneFit, shippedSceneBindings, shippedSceneRegistry, type SceneLayoutInput } from "../../src/presentation/diagramSceneModel.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 
 function diagram(
@@ -314,6 +314,12 @@ const labelHitsCard = (scene: ReturnType<typeof renderSceneSvg>["scene"]) =>
   scene.labels.filter(label => scene.nodes.some(node =>
     (node.kind === "card" || node.collapsed) && rectsIntersect(node.rect, label.box)));
 
+// A callout leader must never be drawn across a solid card.
+const leaderHitsCard = (scene: ReturnType<typeof renderSceneSvg>["scene"]) =>
+  scene.labels.filter(label => label.leader && scene.nodes.some(node =>
+    (node.kind === "card" || node.collapsed) && polylineIntersectsRect(label.leader!,
+      { x: node.rect.x + 1, y: node.rect.y + 1, width: node.rect.width - 2, height: node.rect.height - 2 })));
+
 it("finding 1: corner legend still gets a place when routes lie on every bounds edge", () => {
   const bounds = { x: 0, y: 0, width: 1000, height: 600 };
   const card = { width: 400, height: 200 };
@@ -331,6 +337,25 @@ it("finding 1: corner legend still gets a place when routes lie on every bounds 
   expect(routes.some(route => polylineIntersectsRect(route, legend))).toBe(false);
 });
 
+it("finding 1: the last-resort corner sits outside routes lying beyond every bounds edge", () => {
+  const bounds = { x: 0, y: 0, width: 1000, height: 600 };
+  const card = { width: 400, height: 200 };
+  const nodes = [
+    { ...card, x: 50, y: 50 }, { ...card, x: 550, y: 50 },
+    { ...card, x: 50, y: 350 }, { ...card, x: 550, y: 350 },
+  ];
+  // Routes outside the bounds block every in-bounds candidate by more
+  // than the clearance, so only the guaranteed outside last resort fits.
+  const routes = [
+    [{ x: -10, y: -10 }, { x: 1010, y: -10 }], [{ x: -10, y: 610 }, { x: 1010, y: 610 }],
+    [{ x: -10, y: -10 }, { x: -10, y: 610 }], [{ x: 1010, y: -10 }, { x: 1010, y: 610 }],
+  ];
+  const legend = cornerLegendRect({ width: 200, height: 100 }, bounds, nodes, [], routes, 16 / 9);
+  expect(legend).toBeDefined();
+  expect(nodes.some(node => rectsIntersect(node, legend))).toBe(false);
+  expect(routes.some(route => polylineIntersectsRect(route, legend))).toBe(false);
+});
+
 it("finding 4: a folded leaf card stays folded with foldableCards", () => {
   const input = sceneOf(["alpha", "beta"], [
     { id: "sync", from: "alpha", to: "beta", label: "Sync" },
@@ -338,7 +363,21 @@ it("finding 4: a folded leaf card stays folded with foldableCards", () => {
   const { scene } = renderSceneSvg({ ...input, targetWidth: 1440 });
   const alpha = scene.nodes.find(node => String(node.occurrence) === "occurrence:e.alpha")!;
   expect(alpha.collapsed).toBe(true);
-  expect(alpha.rect.height).toBeLessThan(200);
+  expect(alpha.rect.width).toBe(460);
+  expect(alpha.rect.height).toBeLessThanOrEqual(200);
+});
+
+it("finding 4: a folded leaf card keeps 460 width and its whole seven-word title within 200", () => {
+  const title = "One Two Three Four Five Six Seven";
+  const card = layoutCard({
+    entityId: "e.alpha", icon: "window", anatomy: "v2", componentFootprint: true, collapsed: true,
+    kicker: "Ops", title, body: ["Retained card description"], footer: "Service operations",
+  }, defaultCardMeasure);
+  expect(card.box.width).toBe(460);
+  expect(card.box.height).toBeLessThanOrEqual(200);
+  expect(card.title.map(line => line.text).join(" ")).toBe(title);
+  expect(card.body).toEqual([]);
+  expect(card.diagnostics.filter(d => d.code === "card-overflow")).toEqual([]);
 });
 
 it("finding 2: a long unbreakable label never covers a card", () => {
@@ -351,6 +390,7 @@ it("finding 2: a long unbreakable label never covers a card", () => {
   expect(scene.labels[0]!.lines.join(" ")).toBe(token);
   expect(labelHitsCard(scene)).toEqual([]);
   expect(scene.labels[0]!.leader).toBeDefined();
+  expect(leaderHitsCard(scene)).toEqual([]);
 });
 
 it("finding 2: a long multi-word phone label wraps at spaces clear of cards", () => {
@@ -361,6 +401,7 @@ it("finding 2: a long multi-word phone label wraps at spaces clear of cards", ()
   expect(scene.labels).toHaveLength(1);
   expect(scene.labels[0]!.lines.join(" ")).toBe(label);
   expect(labelHitsCard(scene)).toEqual([]);
+  expect(leaderHitsCard(scene)).toEqual([]);
 });
 
 it("finding 2: a collapsed-container bundle chip never covers a card", () => {
@@ -368,8 +409,9 @@ it("finding 2: a collapsed-container bundle chip never covers a card", () => {
     { id: "l1", from: "m1", to: "target", label: "First publication" },
     { id: "l2", from: "m2", to: "target", label: "Second publication" },
   ], [{ name: "zone", members: ["m1", "m2"] }]));
-  expect(scene.labels.length).toBeGreaterThan(0);
+  expect(scene.labels).toHaveLength(1);
   expect(labelHitsCard(scene)).toEqual([]);
+  expect(leaderHitsCard(scene)).toEqual([]);
   const text = scene.labels.map(label => label.lines.join(" ")).join(" ");
   expect(text).toContain("First publication");
   expect(text).toContain("Second publication");
@@ -384,7 +426,29 @@ it("finding 3: nested open blocks on phone keep every label clear of cards", () 
     { name: "outer", members: ["inner"] },
   ], { collapsed: [], targetWidth: 390 }));
   expect(scene.labels.map(label => label.lines.join(" ")).sort()).toEqual(["Inside", "Out"]);
+  expect(scene.labels).toHaveLength(2);
   expect(labelHitsCard(scene)).toEqual([]);
+  expect(leaderHitsCard(scene)).toEqual([]);
+});
+
+it("finding 7: short-window viewports keep edge labels at the reading floor", () => {
+  const input = { ...sceneOf(["a", "b"], [{ id: "l1", from: "a", to: "b", label: "Link" }], [], { targetWidth: 390 }),
+    measureLines: cardLineMeasurer(sceneCardMeasure(defaultCardMeasure)) };
+  const result = layoutScene(input);
+  expect(result.status).toBe("laid-out");
+  if (result.status !== "laid-out") return;
+  const bounds = { x: 0, y: 0, width: result.fit.width, height: result.fit.height };
+  const viewports = [
+    { viewWidth: 390, windowHeight: 300, unconstrained: true, portrait: true, architecture: true },
+    { viewWidth: 390, windowHeight: 300, fitFullWidth: true, portrait: false, architecture: true },
+    { viewWidth: 390, windowHeight: 844, maxDisplayScale: 0.25, portrait: true, architecture: true },
+  ];
+  for (const viewport of viewports) {
+    const scene = resolveSceneAtPaintZoom(result, input, viewport, false);
+    const realZoom = sceneFit({ bounds, ...viewport }).zoom;
+    const cssPx = (scene.overviewEdgeLabelSize ?? 18) * realZoom;
+    expect(cssPx).toBeGreaterThanOrEqual(8);
+  }
 });
 
 function denseScene(cards: number, span: number): SceneLayoutInput {
