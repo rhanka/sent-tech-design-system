@@ -1,5 +1,6 @@
 import { edgeLabelWraps, architectureLabelOptions, type LineLayout, type LineMeasurer } from "../layout/measure.js";
-import { clamp } from "../geometry.js";
+import { measureBundleLabel } from "../layout/bundleLabel.js";
+import { clamp, rectsIntersect } from "../geometry.js";
 import { attachPortraitLabels, connectorHeadBoxes, routeBounds, straightRuns } from "./sceneLabelClearance.js";
 import type { Rect, Vec2 } from "../transform.js";
 import type { SceneLabelModel } from "./diagramSceneModel.js";
@@ -22,7 +23,30 @@ export const pinnedArchitectureLabelMeasure = cardLineMeasurer(defaultCardMeasur
 // Use the computed face when a live host supplies font measurements. Static
 // and cached layouts keep the pinned advances without remeasuring the scene.
 function variants(label: SceneLabelModel, scale: number, composed: boolean, measure: LineMeasurer, automatic: boolean) {
-  if (label.bundle?.groups.length) return [label];
+  if (label.bundle?.groups.length) {
+    if (!automatic) return [label];
+    // Wrap each relation at spaces into narrower chips before any callout:
+    // keep every row, never cut a word, and let the sweep seat the chip.
+    const relations = label.bundle.groups.map(group => group.lines.join(" "));
+    const baseWidth = label.box.width / scale;
+    const seen = new Set([label.lines.join("\n")]);
+    const options = [label];
+    for (const fraction of [0.75, 0.55, 0.4]) {
+      const chip = measureBundleLabel(relations, measure, baseWidth * fraction, relations.length);
+      const key = chip.layout.lines.join("\n");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      options.push({
+        ...label, lines: chip.layout.lines,
+        box: { ...label.box, width: chip.layout.width * scale, height: chip.layout.height * scale },
+        bundle: {
+          header: chip.header,
+          groups: chip.groups.map(group => ({ ...group, top: group.top * scale, height: group.height * scale })),
+        },
+      });
+    }
+    return options;
+  }
   const { bundle, ...plain } = label;
   const text = bundle?.header ?? label.lines.join(" ");
   const widths = [Infinity, 196, 160, 144, 132, 126, 120, 108, 94, 84, 74, 66, 60, 56, 52, 46, 40, 36, 32, 28, 22, 20];
@@ -170,6 +194,27 @@ export function placeArchitectureLabels(
       const { onRoute: _onRoute, ...callout } = crowded || measuredCallout ? options[0]! : best;
       const [cleared] = attachPortraitLabels([callout], routes, blocked, 10, own.cornerRadius, undefined, true);
       if (cleared) best = cleared;
+    }
+    // On an automatic grid a label that cannot sit on its route (or only by
+    // covering a card) must never paint over a card: after the layout has
+    // had its bounded chances to widen a gap and the wraps above have been
+    // tried on the shaft, place a callout beside the route, clear of cards.
+    if (content && (!best || shapes.some(shape => rectsIntersect(shape, best!.box)))) {
+      const routes = links.map(link => ({
+        occurrence: link.occurrence, points: link.points, extraMargin: link.strokeWidth / 2,
+        paintPoints: paintedConnectorPoints(link.points, link.cornerRadius, link.head?.pullbackWorld),
+      }));
+      const byWidth = [...options].sort((a, b) => a.box.width - b.box.width || a.box.height - b.box.height);
+      const candidates = [...(best ? [best] : []), ...byWidth].slice(0, 3);
+      for (const candidate of candidates) {
+        const { onRoute: _onRoute, leader: _leader, ...callout } = candidate;
+        const [cleared] = attachPortraitLabels([callout], routes, blocked, 10, own.cornerRadius, undefined, true);
+        if (cleared && !shapes.some(shape => rectsIntersect(shape, cleared.box))) {
+          best = cleared;
+          crosses = false;
+          break;
+        }
+      }
     }
     if (best && !(prepared && crosses)) {
       seats.set(label.occurrence, best);

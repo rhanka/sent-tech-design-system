@@ -17,9 +17,11 @@ export interface GridLink {
 type MeasuredLink = GridLink & { readonly run: number };
 
 export function horizontalRun(labels: readonly LineLayout[]) {
-  // Limit the stack to a half-face, leaving room for the opposite port.
+  // A wrap taller than a half-face can still seat on a widened shaft; the
+  // grid caps the gap at MAX_CARD_GAP_X and the painter falls back to a
+  // callout when even the narrowest wrap cannot fit the cap.
   if (!labels.length) return 0;
-  const widths = labels.filter(l => l.height <= FIXED_CARD_HEIGHT / 2 - spacing.routeSpacing).map(l => l.width);
+  const widths = labels.map(l => l.width);
   return Math.ceil(Math.min(...widths) + LABEL_RUN);
 }
 
