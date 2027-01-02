@@ -1718,17 +1718,21 @@ function layoutMeasuredPass(
   }
   // Parallel labelled leaf links need room to wrap two independent pills.
   // These caps apply only to leaf rows. Sibling zones still use zoneGutter.
+  // Drawing 26 item 2b: the two pills stand side by side, so each axis is
+  // opened only to the larger of their smallest wraps (plus margins),
+  // never to the cap on that ground alone. Applied once the wraps exist.
+  let parallelPairEdges: string[] | undefined;
   if (arch && !composition) {
-    const pairs = new Set<string>();
+    const pairs = new Map<string, string>();
     for (const edge of drawnEdges) {
       if (kinds.get(edge.source.entity) !== "leaf" || kinds.get(edge.target.entity) !== "leaf") continue;
       const pair = [edge.source.entity, edge.target.entity].sort().join("|");
-      if (pairs.has(pair)) {
-        if (hints.cardGapX === undefined) rowGaps.cardX = rowGaps.maxX;
-        if (hints.cardGapY === undefined) rowGaps.cardY = Math.min(rowGaps.maxY, DIAGRAM_SCENE_SPACING.gapBlockMaxR7);
+      const first = pairs.get(pair);
+      if (first !== undefined) {
+        parallelPairEdges = [first, edge.occurrence as string];
         break;
       }
-      pairs.add(pair);
+      pairs.set(pair, edge.occurrence as string);
     }
   }
   // Keep the mixed-size zone packer for wide overviews with multiple open blocks.
@@ -1791,6 +1795,25 @@ function layoutMeasuredPass(
       wrappedLabels.set(occurrenceId, architectureLabelOptions(label, pinnedArchitectureLabelMeasure, gridLabelSize / DEFAULT_EDGE_LABEL_SIZE));
     }
     labelSizes.set(occurrenceId, { width: layout.width, height: layout.height });
+  }
+  if (parallelPairEdges !== undefined) {
+    const pairWraps = parallelPairEdges.map(id =>
+      wrappedLabels.get(id as unknown as RelationRef) ?? []);
+    if (pairWraps.some(wraps => wraps.length > 0)) {
+      const smallest = (wraps: readonly LineLayout[], pick: (layout: LineLayout) => number) =>
+        wraps.length ? Math.min(...wraps.map(pick)) : 0;
+      if (hints.cardGapX === undefined) {
+        const needX = Math.max(...pairWraps.map(wraps => smallest(wraps, layout => layout.width))) + LABEL_RUN;
+        rowGaps.cardX = Math.max(rowGaps.cardX, Math.min(rowGaps.maxX, Math.ceil(needX)));
+      }
+      if (hints.cardGapY === undefined) {
+        const needY = Math.max(...pairWraps.map(wraps => smallest(wraps, layout => layout.height))) + 2 * metrics.labelMargin;
+        rowGaps.cardY = Math.max(rowGaps.cardY, Math.min(Math.min(rowGaps.maxY, DIAGRAM_SCENE_SPACING.gapBlockMaxR7), Math.ceil(needY)));
+      }
+    } else {
+      if (hints.cardGapX === undefined) rowGaps.cardX = rowGaps.maxX;
+      if (hints.cardGapY === undefined) rowGaps.cardY = Math.min(rowGaps.maxY, DIAGRAM_SCENE_SPACING.gapBlockMaxR7);
+    }
   }
   // When a newly opted-in composed scene carries a label wider than the default
   // gap, widen only the gap that carries it (pill width + 2 * routeSpacing).

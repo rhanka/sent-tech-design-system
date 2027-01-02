@@ -138,14 +138,37 @@ export function architectureGrid(
       const x: number[] = Array(columns - 1).fill(spacing.gapMin);
       const y: number[] = Array(shelves.length - 1).fill(spacing.zoneGutter);
       const banks: number[] = Array(shelves.length).fill(0);
+      const crossings: number[] = Array(shelves.length - 1).fill(0);
       for (const { from, to, labels, run } of measured) {
         const i = row[from]!, j = row[to]!, l = col[from]!, r = col[to]!;
         if (i !== j) {
-          if (labels.length) for (let k = Math.min(i, j); k < Math.max(i, j); k++) y[k] = MAX_CARD_GAP_Y;
+          // Only what the gap must hold (drawing 26 item 2b): the smallest
+          // pill of each crossing name plus its border clearances and
+          // arrowhead run-up, and room for the horizontal runs routed
+          // there at minimum spacing (one track per crossing link: every
+          // crossing route bends or runs horizontally somewhere in the
+          // space it traverses). The name can slide into any crossed gap,
+          // so each crossed gap is opened to that need (never the 160
+          // ceiling); names side by side in one gap take the maximum,
+          // never the sum, and the routing rounds widen a gap further
+          // only where a label proves it needs more.
+          for (let k = Math.min(i, j); k < Math.max(i, j); k++) crossings[k] = crossings[k]! + 1;
+          if (labels.length) {
+            const need = Math.min(MAX_CARD_GAP_Y,
+              Math.min(...labels.map(label => label.height)) + 2 * spacing.routeBorderClearance + LABEL_RUN);
+            for (let k = Math.min(i, j); k < Math.max(i, j); k++) y[k] = Math.max(y[k]!, need);
+          }
         } else if (l !== r) {
           const at = Math.min(l, r);
           if (Math.abs(l - r) === 1 && run <= MAX_CARD_GAP_X) x[at] = Math.max(x[at]!, run);
           else banks[i] = banks[i]! + 1;
+        }
+      }
+      for (let k = 0; k < y.length; k++) {
+        const tracks = crossings[k]!;
+        if (tracks > 1) {
+          const trackNeed = 2 * spacing.routeBorderClearance + LABEL_RUN + (tracks - 1) * spacing.labelBand;
+          y[k] = Math.max(y[k]!, Math.min(MAX_CARD_GAP_Y, trackNeed));
         }
       }
       const rowWidth = (shelf: number[]) => shelf.reduce((sum, slot, i) => sum + boxes[slot]!.width + (i ? x[i - 1]! : 0), 0);
@@ -160,6 +183,12 @@ export function architectureGrid(
       if (legend && (width - Math.min(rowWidth(shelves[0]!), rowWidth(shelves.at(-1)!)) < legend.width + 16 || legend.height > FIXED_CARD_HEIGHT)) {
         fit = Math.min(Math.max(width + legend.width + 16, h * aspect), Math.max(width, (h + legend.height + 16) * aspect));
       }
+      // Penalise candidates much taller than the target aspect:
+      // minimising the larger frame side alone lets a tall arrangement
+      // win on size once the gaps shrink to what they must hold. Wide
+      // arrangements are not penalised: the widest natural grid is the
+      // desktop norm the cost choice below already prefers.
+      fit *= 1 + Math.max(0, (aspect - width / Math.max(1, h)) / aspect);
       candidates.push({ shelves, x, y, fit, cost, sideGap });
     }
   }
