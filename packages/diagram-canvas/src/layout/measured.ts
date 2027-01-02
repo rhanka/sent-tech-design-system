@@ -8,7 +8,7 @@ import { inheritedAnatomy, persistableDiagramPresentation } from "./persistableP
 import { authoredLayout } from "./authoredSupport.js";
 import { portraitRows, restackPortraitGrid, seatPortraitShelves, spansPortraitRow } from "./dossierPortrait.js";
 import { architectureRoutes, arrivalRun, type PortraitCorridorSpec } from "./architectureRoutes.js";
-import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
+import { diagramAnatomyOf, hasCompleteR7Entities, isR7ConnectorPresentation } from "../r7Mode.js";
 /**
  * Measured diagram layout (M3 §4.6–§4.8, layout half of §5.6; placement by
  * SPEC_EVOL_DC2A §3–§4).
@@ -906,7 +906,15 @@ function layoutMeasuredPass(
   const retained = authoredLayout && options.authoredGeometry && sourceView
     ? authoredLayout.retainedRects(sourceView, options.authoredGeometry) : undefined;
   if (typeof retained === "string") return refusedLayout([{ code: "document-invalid", path: "authoredGeometry", message: retained }]);
-  const automaticArchitecture = !retained && options.architectureLinks === true && !options.hints?.composition;
+  // The full component footprint applies to automatic architecture scenes
+  // with complete component copy. Compact notation and authored packing
+  // retain their presentation and layout contracts.
+  const automaticArchitecture = !retained && sourceView === undefined && options.architectureLinks === true &&
+    isPresentationContractV2Pin(presentation.contractPin) && presentation.edgeLabelWrap !== "legacy" &&
+    !options.hints?.composition && !options.hints?.grouping && !options.hints?.ordering && !options.hints?.rootOrder &&
+    hasCompleteR7Entities(Object.fromEntries(Object.entries(presentation.entities).map(([id, entry]) =>
+      [id, entry.form === "container" ? { ...entry, text: { ...entry.text, subtitle: zoneDescriptionOf(entry.text) ?? entry.text.subtitle ?? "" } } : entry])));
+
   const narrowCards = !retained && isNarrowLayoutWidth(options.targetWidth);
   const twoUpPortrait = narrowCards && (automaticArchitecture ||
     (options.compactPortrait === true && options.phoneKeepsWideCards === true));
@@ -2428,11 +2436,14 @@ function layoutMeasuredPass(
         const item = run.items[slot]!;
         return "run" in item ? item.gapAfter : undefined;
       };
+      const portraitGapX = Math.min(CARD_GEOMETRY.width * 0.3, Math.max(zone ? Math.min(rowGaps.cardX, zoneGutter) : levelCardX,
+        ...[...(activeWiden ?? [])].filter(([key]) => key.startsWith(run.key + "|along|0")).map(([, gap]) => gap)));
       const seated = (twoUpPortrait ? seatPortraitShelves : seatShelves)(
         boxes,
         shelves,
         orientation,
         (shelf, slot) => {
+          if (automaticArchitecture && twoUpPortrait) return portraitGapX;
           const leftSlot = shelves[shelf]![slot]!;
           const rightSlot = shelves[shelf]![slot + 1]!;
           if (zoneRule) {
@@ -2452,16 +2463,17 @@ function layoutMeasuredPass(
           );
         },
         (shelf) => {
+          const cap = automaticArchitecture && twoUpPortrait ? CARD_GEOMETRY.height * 0.8 : Infinity;
           const last = shelves[shelf]![shelves[shelf]!.length - 1]!;
           if (zoneRule) {
             const nextShelf = shelves[shelf + 1]!;
             const currentZone = shelfHasZone(run, shelves[shelf]!);
             const nextZone = shelfHasZone(run, nextShelf);
-            if (currentZone && nextZone) return zoneGutter;
+            if (currentZone && nextZone) return Math.min(cap, zoneGutter);
             const base = currentZone || nextZone ? zoneAcrossBase : cardAcrossBase;
-            return Math.max(gapAfterOf(last) ?? base, activeWiden?.get(`${run.key}|across|${String(shelf)}`) ?? 0);
+            return Math.min(cap, Math.max(gapAfterOf(last) ?? base, activeWiden?.get(`${run.key}|across|${String(shelf)}`) ?? 0));
           }
-          return Math.max(gapAfterOf(last) ?? acrossBase, activeWiden?.get(`${run.key}|across|${String(shelf)}`) ?? 0);
+          return Math.min(cap, Math.max(gapAfterOf(last) ?? acrossBase, activeWiden?.get(`${run.key}|across|${String(shelf)}`) ?? 0));
         },
       );
       packedRuns.set(run.key, { run, rows, shelves, boxes, positions: seated.positions, width: seated.width, alongBase, acrossBase });
@@ -6263,7 +6275,7 @@ function layoutMeasuredPass(
   // H2 F-2 / R-9 (PR #327 P2 #5): gate post-pass orientation retry per planned level
   // (`!nominalPlan?.autoPackLevels[key]` and non-composed grid/stack levels) rather than whole-scene.
   if (
-    routeSpacing > 0 &&
+    !(automaticArchitecture && twoUpPortrait) && routeSpacing > 0 &&
     filteredGraph.nodes.size <= 25 &&
     outcome.result.status === "laid-out" &&
     (outcome.result.routeSpacing?.conflictCount ?? 0) > 0
