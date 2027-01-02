@@ -264,7 +264,7 @@ export function placeArchitectureLabels(
           .filter(c => c.horizontal === horizontal && c.axis === axis && c.along > lo && c.along < hi);
         const crossingReserved = prepared ? [] : runCrossings.flatMap(c => intervals(
           [horizontal ? { x: c.along, y: c.axis, width: 0, height: 0 } : { x: c.axis, y: c.along, width: 0, height: 0 }],
-          content ? 50_000 : 50, c.clear + 1));
+          5, c.clear + 1));
         const reserved = [
           ...intervals(runBlocked, content ? 1_000_000 : 10_000, fixedCaptions ? 6 : 3),
           ...intervals(runForeign, content ? 100_000 : 100, 0),
@@ -304,7 +304,11 @@ export function placeArchitectureLabels(
             if (penalty <= score) {
               const centre = clamp(target, start, end);
               const overhang = Math.max(0, half - Math.min(centre - lo, hi - centre));
-              if (!((fixedCaptions || shift !== 0) && (penalty > 0 || overhang > 0))) {
+              // A shifted or fixed seat is refused only for a card, head or
+              // foreign-shaft penalty: a crossing-only penalty keeps the seat
+              // as a fallback (its cost still loses to any fully clear seat),
+              // instead of pushing the name onto a foreign shaft or a callout.
+              if (!((fixedCaptions || shift !== 0) && (penalty - crossingPenalty > 0 || overhang > 0))) {
                 // Prefer wrapping to obscuring over half the visible shaft; when cleanWrap
                 // is on, never split a word or expand a short label to 3+ lines solely to
                 // clear the obscurity/foreign-rail threshold.
@@ -495,13 +499,18 @@ export function placeArchitectureLabels(
       }
       const scored = pool.map((cand, i) => ({ cand, i, ...scoreOf(cand) }));
       const perfect = scored.filter(s => s.perfect);
-      const picked = perfect.find(s => s.i < originalCount)
-        ?? perfect.sort((a, b) => a.leaderLen - b.leaderLen || a.i - b.i)[0]
-        ?? scored.sort((a, b) => a.cardHits - b.cardHits || a.labelHits - b.labelHits
-          || a.leaderCardHits - b.leaderCardHits || a.foreignHits - b.foreignHits
-          || a.leaderLen - b.leaderLen || a.i - b.i)[0];
+      // An on-route sweep seat that covers no card stays on its route even
+      // when it grazes an already placed pill: a leader callout beside the
+      // route is the worse outcome (the name leaves its own line).
+      const seatedScored = best?.onRoute ? scored.at(-1) : undefined;
+      const picked = seatedScored && seatedScored.cardHits === 0 ? seatedScored
+        : perfect.find(s => s.i < originalCount)
+          ?? perfect.sort((a, b) => a.leaderLen - b.leaderLen || a.i - b.i)[0]
+          ?? scored.sort((a, b) => a.cardHits - b.cardHits || a.labelHits - b.labelHits
+            || a.leaderCardHits - b.leaderCardHits || a.foreignHits - b.foreignHits
+            || a.leaderLen - b.leaderLen || a.i - b.i)[0];
       if (picked) {
-        best = picked.cand;
+        best = picked === seatedScored ? { ...picked.cand, onRoute: true } : picked.cand;
         crosses = false;
       }
     }
