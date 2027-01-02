@@ -4,6 +4,8 @@ import type { Rect, Vec2 } from "../transform.js";
 import { simplifyElbowPoints, DEFAULT_EDGE_CORNER_RADIUS } from "../presentation/connectorPath.js";
 import { CONNECTOR_HEAD_SPECS } from "./connectorHead.js";
 import { SIDE_NORMAL, type Dock, type EdgeDocks } from "./dock.js";
+import { horizontalRun } from "./architectureGrid.js";
+import type { LineLayout } from "./measure.js";
 import { LexHeap, type RouteRequest } from "./route.js";
 
 const EPS = 1e-5;
@@ -12,6 +14,11 @@ const EPS = 1e-5;
 export function arrivalRun(stroke: number, radius = DEFAULT_EDGE_CORNER_RADIUS): number {
   const head = CONNECTOR_HEAD_SPECS.default;
   return Math.ceil(3 * stroke * head.lengthCss / head.strokeCss + radius);
+}
+
+interface GridRouting {
+  readonly labels: ReadonlyMap<RelationRef, readonly LineLayout[]>;
+  readonly bounds: Rect;
 }
 
 interface Terminal {
@@ -68,7 +75,7 @@ export interface PortraitCorridorSpec {
 function connect(
   from: EntityRef, to: EntityRef, rects: ReadonlyMap<EntityRef, Rect>,
   barriers: readonly Rect[], request: RouteRequest, used: Reservation, pitch: number, gap: number, bank: number, portPitch: number,
-  portrait?: PortraitCorridorSpec, wallRunGap = gap, isZone?: (id: EntityRef) => boolean,
+  portrait?: PortraitCorridorSpec, wallRunGap = gap, isZone?: (id: EntityRef) => boolean, grid?: GridRouting,
 ) {
   const isInterZone = portrait !== undefined && portrait.interZone.has(request.id);
   const xs = new Set<number>(), ys = new Set<number>();
@@ -150,8 +157,9 @@ function connect(
       const span = exit.x ? r.height : r.width;
       // Prefer the centre even when the facing edge is slightly offset.
       // Additional slots are symmetric about that centre, one pitch apart.
-      const offset = Math.min(span / 2 - gap, Math.ceil(span / (4 * pitch)) * pitch);
+      const offset = grid ? span / 4 : Math.min(span / 2 - gap, Math.ceil(span / (4 * pitch)) * pitch);
       const slots = from === to ? [sign * pitch / 2, sign * 1.5 * pitch]
+        : grid ? [bank * offset, 0, -offset, offset, -2 * offset + 2 * pitch, 2 * offset - 2 * pitch]
         : [0, -1, 1, -2, 2, -3, 3].map(delta => bank * offset + portPitch * delta);
       const facePenalty = isInterZone && (side === "west" || side === "east") ? 2000 : 0;
       for (const shift of slots) {
@@ -170,7 +178,7 @@ function connect(
         const offsetCost = sign > 0 ? 6 : 3;
         result.push({ dock: { entity, point, exit, side, order: result.length, anchor: 0.5 + shift / span },
           stub, cost: run + Math.abs(shift - bank * offset) * offsetCost + facePenalty });
-        if (shift === bank * offset && !used.ports.length) break;
+        if (!grid && shift === bank * offset && !used.ports.length) break;
       }
     }
     return result;
@@ -199,6 +207,56 @@ function connect(
   }
   const ends = terminals(to, arrival, 1);
   if (!starts.length || !ends.length) return;
+  if (grid && from !== to) {
+    const sourceBox = rects.get(from)!;
+    const labels = grid.labels.get(request.id) ?? [];
+    const across = horizontalRun(labels);
+    const row = sourceBox.y === dest.y;
+    const down = Math.sign(dest.y - sourceBox.y);
+    // Prefer an uninterrupted run between facing docks. Both sides use
+    // the same offset, including the two banks of an opposite pair.
+    for (const { dock: source } of starts) {
+      const a = source.point, n = source.exit;
+      for (const { dock: target } of ends) {
+        const b = target.point;
+        if (target.exit.x !== -n.x || target.exit.y !== -n.y) continue;
+        const distance = (b.x - a.x) * n.x + (b.y - a.y) * n.y;
+        if (distance < arrival || (n.x ? a.y !== b.y || distance < across : a.x !== b.x)) continue;
+        if (clear(a, b, sourceBox, dest)) return { points: [a, b], docks: { source, target } };
+      }
+    }
+    // Two bends suffice to pass an intervening card, carry an over-wide
+    // label beside a row, or cross the channel between staggered faces.
+    const side = sourceBox.y - grid.bounds.y <= grid.bounds.y + grid.bounds.height - sourceBox.y - sourceBox.height ? -1 : 1;
+    const lanePitch = pitch + (labels[0]?.height ?? 0);
+    const start = row ? sourceBox.y + (side > 0 ? sourceBox.height : 0) : 0;
+    const channels = row
+      ? [0, 1, 2, 3].map(i => start + side * (arrival + pitch + i * lanePitch))
+      : [(sourceBox.y + dest.y + (down > 0 ? sourceBox.height : dest.height)) / 2];
+    for (const y of channels) {
+      let best, score = Infinity;
+      for (const { dock: source } of starts) {
+        const a = source.point, u = { x: a.x, y };
+        if ((y - a.y) * source.exit.y < gap || !clear(a, u, sourceBox)) continue;
+        for (const { dock: target } of ends) {
+          const b = target.point, v = { x: b.x, y };
+          if ((y - b.y) * target.exit.y < arrival || !clear(v, b, dest)) continue;
+          if (Math.abs(a.x - b.x) < Math.max(40, across === Infinity ? 0 : across + 2 * DEFAULT_EDGE_CORNER_RADIUS) || !clear(u, v)) continue;
+          const turns = [track(a, u), track(u, v), track(v, b)];
+          let cost = Math.abs(source.anchor - 0.5) + Math.abs(target.anchor - 0.5);
+          for (const leg of turns) for (const t of used.tracks) {
+            if (leg.horizontal !== t.horizontal && t.lo <= leg.coordinate && leg.coordinate <= t.hi &&
+                leg.lo <= t.coordinate && t.coordinate <= leg.hi) cost += 2;
+          }
+          if (cost < score) {
+            score = cost;
+            best = { points: [a, u, v, b], docks: { source, target } };
+          }
+        }
+      }
+      if (best) return best;
+    }
+  }
   const X = [...xs].sort((a, b) => a - b), Y = [...ys].sort((a, b) => a - b);
   const cols = X.length, cells = cols * Y.length;
   // Bound the working set. A larger graph stays with the general router.
@@ -277,7 +335,7 @@ function connect(
 export function architectureRoutes(
   rects: ReadonlyMap<EntityRef, Rect>, barriers: readonly Rect[], requests: readonly RouteRequest[],
   docks: ReadonlyMap<RelationRef, EdgeDocks>, pitch: number, gap: number, preferredPitch: number,
-  portrait?: PortraitCorridorSpec, preferDirect = false, wallRunGap = gap, isZone?: (id: EntityRef) => boolean,
+  portrait?: PortraitCorridorSpec, preferDirect = false, wallRunGap = gap, isZone?: (id: EntityRef) => boolean, grid?: GridRouting,
 ) {
   if (requests.length === 0 || pitch <= 0 || gap <= 0) return;
   const order = requests.slice();
@@ -313,7 +371,7 @@ export function architectureRoutes(
   const priorityById = new Map<RelationRef, number>();
   for (const req of order) {
     const dist = manhattanDistance(req.start, req.end);
-    priorityById.set(req.id, pairs.get(req.pairKey)?.length === 2 ? dist : preferDirect && isDirect(req) ? 1e9 + dist : Number.MAX_VALUE);
+    priorityById.set(req.id, grid ? (isDirect(req) ? 0 : 1e9) + dist : pairs.get(req.pairKey)?.length === 2 ? dist : preferDirect && isDirect(req) ? 1e9 + dist : Number.MAX_VALUE);
   }
   order.sort((a, b) => priorityById.get(a.id)! - priorityById.get(b.id)! || (b.endStubLength ?? 0) - (a.endStubLength ?? 0));
   // Try the preferred label space first. A crowded face may need its
@@ -329,10 +387,10 @@ export function architectureRoutes(
           request.passable.has(source.entity) || request.passable.has(target.entity)) return;
       const pair = pairs.get(request.pairKey)!;
       const bank = pair.length === 2 ? (request.id === pair[0] ? -1 : 1) : 0;
-      let found = connect(source.entity, target.entity, rects, barriers, request, used, pitch, gap, bank, portPitch, portrait, wallRunGap, isZone);
+      let found = connect(source.entity, target.entity, rects, barriers, request, used, pitch, gap, bank, portPitch, portrait, wallRunGap, isZone, grid);
       if (!found && request.within) {
         const { within: _limit, ...relaxed } = request;
-        found = connect(source.entity, target.entity, rects, barriers, relaxed, used, pitch, gap, bank, portPitch, portrait, wallRunGap, isZone);
+        found = connect(source.entity, target.entity, rects, barriers, relaxed, used, pitch, gap, bank, portPitch, portrait, wallRunGap, isZone, grid);
         escaped.push(request.id);
       }
       if (!found) {

@@ -1,4 +1,4 @@
-import { edgeLabelWraps, spaceWrappedLabel, type LineMeasurer } from "../layout/measure.js";
+import { edgeLabelWraps, architectureLabelOptions, type LineMeasurer } from "../layout/measure.js";
 import { clamp } from "../geometry.js";
 import { attachPortraitLabels, connectorHeadBoxes, routeBounds, straightRuns } from "./sceneLabelClearance.js";
 import type { Rect, Vec2 } from "../transform.js";
@@ -28,17 +28,13 @@ function variants(label: SceneLabelModel, scale: number, composed: boolean, meas
   const widths = [Infinity, 196, 160, 144, 132, 126, 120, 108, 94, 84, 74, 66, 60, 56, 52, 46, 40, 36, 32, 28, 22, 20];
   // A count-only bundle already includes padding, so its raw height is not a line height.
   const measured = label.box.height / (Math.max(1, label.lines.length) * scale);
-  const lineHeight = automatic || bundle || measured <= 22.001 ? 22 : measured;
-  const layouts = automatic
-    ? [...new Map([Infinity, 240, 180, 144, 120, 100, 80, 60].map(width => {
-        const layout = spaceWrappedLabel(text, width / scale, measure);
-        return [layout.lines.join("\n"), layout] as const;
-      })).values()].filter(layout => layout.lines.length <= 5)
-    : edgeLabelWraps(text, widths, 12, measure, false, 12);
-  return layouts.map(layout => {
+  if (automatic) return architectureLabelOptions(text, measure, scale).map(({ lines, width, height }) =>
+    ({ ...plain, lines, box: { ...label.box, width, height } }));
+  const lineHeight = bundle || measured <= 22.001 ? 22 : measured;
+  return edgeLabelWraps(text, widths, 12, measure, false, 12).map(layout => {
     // Authored grids cannot spread tracks. Reserve room for browser
     // glyph advances in addition to the two six-unit text insets.
-    const width = (automatic ? layout.width * 1.09 + 20 : layout.width + (composed ? 18 : 12)) * scale;
+    const width = (layout.width + (composed ? 18 : 12)) * scale;
     const height = (lineHeight * layout.lines.length + 8) * scale;
     return { ...plain, lines: layout.lines, box: { ...label.box, width, height } };
   });
@@ -94,13 +90,15 @@ export function placeArchitectureLabels(
         const lean = Math.max(0, across - 10);
         for (const shift of content && lean > 0 ? [0, -lean, lean] : [0]) {
           const pillAxis = axis + shift;
-          const events: [number, number][] = [[lo, 0], [hi, 0]];
+          const startAt = content ? lo + half + 5 : lo, endAt = content ? hi - half - 5 : hi;
+          if (startAt >= endAt) continue;
+          const events: [number, number][] = [[startAt, 0], [endAt, 0]];
           const reserve = (r: Rect, weight: number, pad: number) => {
             const low = r[axes.cross];
             if (pillAxis + across + pad <= low || pillAxis - across - pad >= low + r[axes.depth]) return;
             const a = r[axes.along] - half - pad;
             const b = a + r[axes.span] + 2 * (half + pad);
-            if (b > lo && a < hi) events.push([Math.max(lo, a), weight], [Math.min(hi, b), -weight]);
+            if (b > startAt && a < endAt) events.push([Math.max(startAt, a), weight], [Math.min(endAt, b), -weight]);
           };
           for (const rect of blocked) reserve(rect, content ? 1_000_000 : 10_000, fixedCaptions ? 6 : 3);
           for (const rect of foreign) reserve(rect, content ? 100_000 : 100, 0);
@@ -145,7 +143,7 @@ export function placeArchitectureLabels(
     // A live font can leave no clear seat on a retained wide route. Use a
     // readable callout instead of stacking fragments across another shaft.
     const measuredCallout = (typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) && crosses && !portrait && !composed && allowMeasuredCallouts;
-    if (best && ((content === undefined && score >= 10_000) || (crosses && (content !== undefined || composed || crowded || measuredCallout)))) {
+    if (!content && best && (score >= 10_000 || (crosses && (composed || crowded || measuredCallout)))) {
       const routes = links.map(link => ({
         occurrence: link.occurrence, points: link.points, extraMargin: link.strokeWidth / 2,
         paintPoints: paintedConnectorPoints(link.points, link.cornerRadius, link.head?.pullbackWorld),

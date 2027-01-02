@@ -7,6 +7,9 @@ import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_LINK_EMPHASIS_STROKE_WIDTH, FIT_PAINT_
 import { inheritedAnatomy, persistableDiagramPresentation } from "./persistablePresentation.js";
 import { authoredLayout } from "./authoredSupport.js";
 import { portraitRows, restackPortraitGrid, seatPortraitShelves, spansPortraitRow } from "./dossierPortrait.js";
+import { architectureGrid } from "./architectureGrid.js";
+import { architectureLabelOptions } from "./measure.js";
+import { pinnedArchitectureLabelMeasure } from "../presentation/architectureLabels.js";
 import { architectureRoutes, arrivalRun, type PortraitCorridorSpec } from "./architectureRoutes.js";
 import { diagramAnatomyOf, hasCompleteR7Entities, isR7ConnectorPresentation } from "../r7Mode.js";
 /**
@@ -1723,6 +1726,7 @@ function layoutMeasuredPass(
   }
   // A whole bank of parallel links needs the channel solver to
   // allocate individual tracks before seating the labels.
+  const cardGrid = automaticArchitecture && !narrowCards && rootOrder.length > 1 && !rootOrder.some(isStretchedBox);
   const parallelChannel = arch && drawnEdges.length > 2 && kinds.size === 2;
   const portClaims = new Map<string, number>();
   if (hasFlows) for (const edge of drawnEdges) for (const end of projected.relationOccurrences[edge.occurrence]!.endpoints) {
@@ -1776,7 +1780,7 @@ function layoutMeasuredPass(
     const occurrenceId = edge.occurrence as unknown as RelationRef;
     edgeLayouts.set(occurrenceId, layout);
     if (automaticArchitecture && chip === undefined) {
-      wrappedLabels.set(occurrenceId, [138, 110, 88, 64].map(width => spaceWrappedLabel(label, width - 20, edgeLabelMeasure)));
+      wrappedLabels.set(occurrenceId, architectureLabelOptions(label, pinnedArchitectureLabelMeasure));
     }
     labelSizes.set(occurrenceId, { width: layout.width, height: layout.height });
   }
@@ -2291,7 +2295,14 @@ function layoutMeasuredPass(
       let orientation: LevelOrientation;
       let shelves: readonly (readonly number[])[];
       const forcedOrientation = run.mode === "auto" ? orientationOverrides?.get(run.key) : undefined;
-      if (narrowCards && run.mode !== "columns") {
+      const grid = cardGrid && run.key === ROOT_LEVEL_KEY ? architectureGrid(boxes, drawnEdges.map(edge => ({
+        from: rootOrder.indexOf(edge.source.entity), to: rootOrder.indexOf(edge.target.entity),
+        labels: wrappedLabels.get(edge.occurrence as unknown as RelationRef) ?? [],
+      })), detachedLegend ? sizeBox(detachedLegend) : undefined, packOptions.targetAspect) : undefined;
+      if (grid) {
+        orientation = "rows";
+        shelves = grid.shelves;
+      } else if (narrowCards && run.mode !== "columns") {
         // P1d (TB with subgraphs, measured path): a flowchart declaring TB
         // stacks vertically (one per row) so triage sits below intake;
         // LR keeps the two-up narrowCardRows. Wide keeps auto orientation.
@@ -2476,6 +2487,7 @@ function layoutMeasuredPass(
         shelves,
         orientation,
         (shelf, slot) => {
+          if (grid) return grid.x[slot]!;
           if (automaticArchitecture && twoUpPortrait) return portraitGapX;
           const leftSlot = shelves[shelf]![slot]!;
           const rightSlot = shelves[shelf]![slot + 1]!;
@@ -2496,6 +2508,7 @@ function layoutMeasuredPass(
           );
         },
         (shelf) => {
+          if (grid) return grid.y[shelf]!;
           const cap = automaticArchitecture && twoUpPortrait ? CARD_GEOMETRY.height * 0.8 : Infinity;
           const last = shelves[shelf]![shelves[shelf]!.length - 1]!;
           if (zoneRule) {
@@ -4644,8 +4657,10 @@ function layoutMeasuredPass(
         portraitSpec = { minX, maxX, innerMinX, innerMaxX, aisleXs, corridorYs, interZone, zones: topZoneIds };
       }
     }
+    const { xmin, ymin, width: gridWidth, height: gridHeight } = unionOf(rects, new Map(), new Map());
+    const gridRouting = cardGrid ? { labels: wrappedLabels, bounds: { x: xmin, y: ymin, width: gridWidth, height: gridHeight } } : undefined;
     const architecture = chooseFaces && !parallelChannel && !combPlan && !layerStack
-      ? architectureRoutes(rects, portraitBarriers, requests, finalDocks, routeSpacing, borderClearance, portPitch, portraitSpec, nativeComposed, nativeComposed ? 2 * routeSpacing : borderClearance, (id) => kinds.get(id) !== "leaf")
+      ? architectureRoutes(rects, portraitBarriers, requests, finalDocks, routeSpacing, borderClearance, portPitch, portraitSpec, nativeComposed, nativeComposed ? 2 * routeSpacing : borderClearance, (id) => kinds.get(id) !== "leaf", gridRouting)
       : undefined;
     if (architecture) {
       // Only discard south-U container demand when architectureRoutes actually ran.
@@ -5339,7 +5354,7 @@ function layoutMeasuredPass(
       const wraps = wrappedLabels.get(entry.id);
       if (wraps !== undefined && choice === undefined) {
         for (const wrap of wraps) {
-          const size = { width: wrap.width * 1.09 + 20, height: wrap.height + 8 };
+          const size = { width: wrap.width, height: wrap.height };
           choice = placePackedLabel({ ...entry, size }, fixedShapes, taken, metrics.labelMargin);
           if (choice !== undefined) break;
         }
@@ -6308,7 +6323,7 @@ function layoutMeasuredPass(
   // H2 F-2 / R-9 (PR #327 P2 #5): gate post-pass orientation retry per planned level
   // (`!nominalPlan?.autoPackLevels[key]` and non-composed grid/stack levels) rather than whole-scene.
   if (
-    !(automaticArchitecture && twoUpPortrait) && routeSpacing > 0 &&
+    !automaticArchitecture && routeSpacing > 0 &&
     filteredGraph.nodes.size <= 25 &&
     outcome.result.status === "laid-out" &&
     (outcome.result.routeSpacing?.conflictCount ?? 0) > 0

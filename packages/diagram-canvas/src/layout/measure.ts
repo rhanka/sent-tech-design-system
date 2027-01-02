@@ -110,6 +110,28 @@ export function spaceWrappedLabel(text: string, width: number, measure: LineMeas
     overflow: measuredWidth > width };
 }
 
+/** Sizes used by the grid, the router and the final on-shaft sweep.
+ * Keep the text margin even at the narrowest whole-word wrap. */
+export function architectureLabelOptions(text: string, measure: LineMeasurer, scale = 1) {
+  const advances = new Map<string, LineLayout>();
+  const probe: LineMeasurer = request => {
+    let layout = advances.get(request.text);
+    if (!layout) {
+      layout = measure(request);
+      advances.set(request.text, layout);
+    }
+    return layout;
+  };
+  const wraps = new Map<string, LineLayout>();
+  for (const width of [Infinity, 320, 240, 180, 144, 120, 100, 80, 60, 0]) {
+    const wrap = spaceWrappedLabel(text, width / scale, probe);
+    wraps.set(wrap.lines.join("\n"), {
+      ...wrap, width: (wrap.width * 1.09 + 20) * scale, height: (22 * wrap.lines.length + 8) * scale,
+    });
+  }
+  return [...wraps.values()];
+}
+
 /** Keep the measurer's wrap unless it cuts an unbreakable piece. */
 export function measureWholeEdgeLabel(measure: LineMeasurer, request: MeasureRequest): LineLayout {
   const layout = measure(request);
