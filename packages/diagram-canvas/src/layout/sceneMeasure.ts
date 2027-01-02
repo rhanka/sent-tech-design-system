@@ -15,7 +15,7 @@ const WHOLE = Number.MAX_SAFE_INTEGER;
 export function measureSceneBox(
   presentation: (EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned) | undefined, occurrence: OccurrenceRef,
   width: number | undefined, collapsed: boolean, measure: LineMeasurer, containerPadding?: number, completeText = false, fixedHeight?: number,
-  foldableCard = false, profile?: string, rowHeight?: number,
+  foldableCard = false, profile?: string, rowHeight?: number, componentFootprint = false,
 ) {
   const zone = presentation?.form === "container" || presentation?.form === "legend";
   const measured = new Map<string, LineLayout>();
@@ -45,9 +45,10 @@ export function measureSceneBox(
   const props = projected.kind === "label" ? { entityId: occurrence, title: presentation?.text.title ?? "", body: [] } : projected.props;
   const fixedSize = supportsAuthoredGeometry && width !== undefined && fixedHeight !== undefined ? { width, height: fixedHeight } : undefined;
   const layout = projected.kind === "zone"
-    ? layoutZone({ ...projected.props, autoSize: !fixedSize, ...(fixedSize && { height: fixedSize.height }), completeText, preferAtomic: true }, cardMeasure)
+    ? layoutZone({ ...projected.props, componentFootprint, autoSize: !fixedSize, ...(fixedSize && { height: fixedSize.height }), completeText, preferAtomic: true }, cardMeasure)
     : layoutCard({
         ...props,
+        componentFootprint,
         autoSize: true,
         ...(fixedSize && { fixedSize }),
         ...(rowHeight === undefined ? {} : { height: rowHeight }),

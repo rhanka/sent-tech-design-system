@@ -113,6 +113,7 @@ import {
   linkLegendBoxStyle,
   buildSceneLinkLegend,
   collectLegendEntityMarks,
+  cornerLegendRect,
   findLegendPocket,
   inferLegendLocale,
   localizeLegendTitle,
@@ -577,7 +578,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
   const hasAuthoredLegend =
     (architecture || isR7ConnectorPresentation(resolved.presentation, input.view, input.document)) &&
     Object.values(resolved.presentation.entities).some((entry) => entry.form === "legend");
-  const forwardLegendMeta = input.hints?.composition !== undefined || hasAuthoredLegend;
+  const forwardLegendMeta = input.hints?.composition !== undefined || architecture || hasAuthoredLegend;
   const archimateLayoutMetrics = withArchimateMetrics(input.document, input.metrics);
   const explicitLocale = legendInputLocale(input);
   const legendTitle = localizeLegendTitle(input.legendTitle, explicitLocale);
@@ -612,7 +613,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
       previousOrientation: input.previousOrientation,
       reportSurfaceSame: input.reportSurfaceSame,
       conventions: input.conventions,
-      legend: input.hints?.composition === undefined ? undefined : input.legend,
+      legend: architecture || input.hints?.composition !== undefined ? input.legend : undefined,
     }),
     ...(forwardLegendMeta && defined({
       legendTitle, legendLabels: input.legendLabels, legendLocale: explicitLocale,
@@ -653,6 +654,7 @@ export interface SceneNodeModel {
   readonly z?: number;
   readonly presentation?: SceneEntityPresentation;
   readonly fullSizeCard?: true;
+  readonly componentFootprint?: true;
   /** Distance up to the preceding band on this column grid. */
   readonly columnRise?: number;
   /** Text of a node with no card form (L-R12 label) or of a legend key. */
@@ -1125,6 +1127,8 @@ export function resolveSceneAtZoom(
       entity: node.entity,
       kind,
       ...(fullSizeCard ? { fullSizeCard: true as const } : {}),
+      ...(result.componentFootprints && (entry?.form === "card" || (entry?.form === "container" && isCollapsed))
+        ? { componentFootprint: true as const } : {}),
       ...(previousBand ? { columnRise: node.rect.y - previousBand.rect.y - previousBand.rect.height } : {}),
       ...(foldOccurrence === node.occurrence ? {} : { foldOccurrence }),
       collapsed: (kind === "zone" || kind === "erd" || (kind === "card" && input.foldableCards === true)) && isCollapsed,
@@ -1563,9 +1567,12 @@ export function resolveSceneAtZoom(
     // A font load can change the advances even if the seed boxes match.
     // Only automatic grids can add lanes. Keep retained views on their
     // layout routes so overview labels do not enlarge the fitted frame.
-    const allowDetours = profile === "generic@2"
+    const allowDetours = !result.componentFootprints && profile === "generic@2"
       && input.view === undefined && !result.composition && !parallelChannel;
-    const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions, liveMeasure?.version, allowDetours]);
+    const content = result.componentFootprints ? nodes.filter(node =>
+      node.kind !== "legend-key" && node.presentation?.form !== "legend")
+      .reduce<Rect | undefined>((union, node) => union ? rectUnion(union, node.rect) : node.rect, undefined) : undefined;
+    const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions, liveMeasure?.version, allowDetours, content]);
     let memo = labelPlacementByLayout.get(result);
     if (memo === undefined) {
       memo = new Map();
@@ -1579,8 +1586,8 @@ export function resolveSceneAtZoom(
             // its leader would trigger the detour pass and bend a straight link.
             labels: placeArchitectureLabels(labels, connectors, shapes,
               (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE,
-              !!result.fit.narrowCards, !!result.composition, liveMeasure, false, input.onRouteLabels === true,
-              liveMeasure !== undefined && !allowDetours),
+              !!result.fit.narrowCards, !!result.composition, liveMeasure, false, result.componentFootprints || input.onRouteLabels === true,
+              liveMeasure !== undefined && !allowDetours, content),
             rerouted: new Map(),
           }
         : placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
@@ -1651,7 +1658,7 @@ export function resolveSceneAtZoom(
   // ERD planned pills, process anchored pills, bundles, and ArchiMate
   // specialization captions keep their authored placement.
   let clearedLabels = (() => {
-    if (input.onRouteLabels !== true || keepsPlannedPills || keepsAnchoredPills) return rawClearedLabels;
+    if (result.componentFootprints || input.onRouteLabels !== true || keepsPlannedPills || keepsAnchoredPills) return rawClearedLabels;
     const painted = new Map<SceneOccurrenceRef, readonly Vec2[]>();
     const paintedOf = (e: SceneEdgeModel) => {
       let p = painted.get(e.occurrence);
@@ -1931,6 +1938,7 @@ export function resolveSceneAtZoom(
             },
           };
         });
+  const useCornerLegend = result.componentFootprints && effectiveLegendAnchor === "auto";
   let linkLegend = hasVisibleAuthoredLegend
     ? undefined
     : result.legendResolved
@@ -1963,15 +1971,21 @@ export function resolveSceneAtZoom(
           anchor: effectiveLegendAnchor,
           includeArchimate: input.legend !== undefined,
         });
+  if (useCornerLegend && linkLegend && bounds) {
+    const measured = { ...linkLegend, width: linkLegend.rect.width, height: linkLegend.rect.height };
+    const pocket = cornerLegendRect(measured, bounds, nodes.map(node => node.rect), clearedLabelBoxes,
+      edges.map(edge => edge.points), result.fit.narrowCards ? 9 / 16 : 16 / 9);
+    linkLegend = placeSceneLinkLegend(measured, "pocket", bounds, pocket);
+  }
   // Keep an expanded automatic key at the top. An open portrait
   // drawing can scroll, so put the key outside its functional column.
-  if (automatic && labels.length > 0 && effectiveLegendAnchor === "auto" && collapsed.size === 0 && bounds &&
+  if (!useCornerLegend && automatic && labels.length > 0 && effectiveLegendAnchor === "auto" && collapsed.size === 0 && bounds &&
       linkLegend?.anchor === "pocket" && (result.fit.narrowCards || linkLegend.rect.y > bounds.y)) {
     linkLegend = placeSceneLinkLegend({ ...linkLegend, width: linkLegend.rect.width, height: linkLegend.rect.height }, "right", bounds);
   }
   // Use the measured frame, even with a pinned layout or in full screen.
   // The legend is a sibling of the camera and must stay out of every fit pass.
-  if (linkLegend && narrowFrame && (phoneLegendsBelowFrame === "all" || phoneLegendsBelowFrame === "links")) {
+  if (!useCornerLegend && linkLegend && narrowFrame && (phoneLegendsBelowFrame === "all" || phoneLegendsBelowFrame === "links")) {
     linkLegend = { ...linkLegend, anchor: "bottom", belowFrame: true };
   } else if (linkLegend !== undefined) {
     bounds = bounds === undefined ? linkLegend.rect : rectUnion(bounds, linkLegend.rect);
@@ -2151,6 +2165,28 @@ export function resolveSceneAtPaintZoom(
   viewport: SceneViewport,
   isProcess: boolean,
 ): SceneModel {
+  // The width-only fast path is only valid when no height constraint
+  // shapes the fit: take it only when the real fit zoom (every viewport
+  // parameter applied) equals the width-only fit zoom (portrait width
+  // fit with default caps and floors). Height-constrained, window-capped
+  // or fit-to-window viewports take the full sceneFit path below.
+  const fitBounds = { x: 0, y: 0, width: result.fit.width, height: result.fit.height };
+  const widthOnlyZoom = result.componentFootprints && result.fit.narrowCards
+    ? sceneFit({ bounds: fitBounds, viewWidth: viewport.viewWidth, windowHeight: viewport.windowHeight,
+      portrait: true, ...defined({ architecture: viewport.architecture, narrowFrame: viewport.narrowFrame }) }).zoom
+    : undefined;
+  const realFitZoom = widthOnlyZoom !== undefined && viewport.viewHeight === undefined && viewport.fitToWindow !== true
+    ? sceneFit({ bounds: fitBounds, ...viewport }).zoom : undefined;
+  if (widthOnlyZoom !== undefined && realFitZoom === widthOnlyZoom) {
+    // World strokes and heads are fixed. Only repaint if an exterior
+    // label has expanded the measured width past the reading floor.
+    const zoom = Math.min(result.fit.zoom, viewport.viewWidth / (result.fit.width + 4));
+    const scene = resolveSceneAtZoom(result, input, zoom, viewport.viewWidth, viewport.phoneLegendsBelowFrame);
+    const painted = scene.bounds && viewport.viewWidth / (scene.bounds.width + 4);
+    const size = scene.overviewEdgeLabelSize ?? input.metrics?.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
+    return painted && painted < zoom && painted * size < MIN_EDGE_LABEL_CSS_PX
+      ? resolveSceneAtZoom(result, input, painted, viewport.viewWidth, viewport.phoneLegendsBelowFrame) : scene;
+  }
   let scene = resolveScene(result, input, viewport);
   // Bounded loop mirroring the fitToWindow pass in resolveScene.
   if (scene.r7Connectors && !isProcess) {

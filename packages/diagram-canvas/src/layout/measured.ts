@@ -7,8 +7,13 @@ import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_LINK_EMPHASIS_STROKE_WIDTH, FIT_PAINT_
 import { inheritedAnatomy, persistableDiagramPresentation } from "./persistablePresentation.js";
 import { authoredLayout } from "./authoredSupport.js";
 import { portraitRows, restackPortraitGrid, seatPortraitShelves, spansPortraitRow } from "./dossierPortrait.js";
+import { architectureGrid, LABEL_RUN, MAX_CARD_GAP_X, MAX_CARD_GAP_Y } from "./architectureGrid.js";
+import { architectureLabelOptions } from "./measure.js";
+import { CONNECTOR_HEAD_SPECS, resolveConnectorHead } from "./connectorHead.js";
+import { DEFAULT_EDGE_CORNER_RADIUS } from "../presentation/connectorPath.js";
+import { pinnedArchitectureLabelMeasure, placeArchitectureLabels } from "../presentation/architectureLabels.js";
 import { architectureRoutes, arrivalRun, type PortraitCorridorSpec } from "./architectureRoutes.js";
-import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
+import { diagramAnatomyOf, missingR7EntityFields, isR7ConnectorPresentation } from "../r7Mode.js";
 /**
  * Measured diagram layout (M3 §4.6–§4.8, layout half of §5.6; placement by
  * SPEC_EVOL_DC2A §3–§4).
@@ -130,6 +135,7 @@ import {
   edgeLabelOf,
   linkStyle,
   collectLegendEntityMarks,
+  cornerLegendRect,
   findLegendPocket,
   inferLegendLocale,
   legendTitleLanguage,
@@ -153,6 +159,7 @@ import {
   measureHeader,
   preservesEdgeLabelWords,
   scaleEdgeLabelMeasurer,
+  spaceWrappedLabel,
   SWATCH_ALLOCATION,
   TOGGLE_ALLOCATION,
   UNWRAPPED_PROBE_WIDTH,
@@ -857,9 +864,6 @@ export function layoutMeasured(
   return repaired.status === "laid-out" ? { ...repaired, flowRepairPasses: 1 } : repaired;
 }
 
-// The standalone Focus reader does not use the decision dossier phone plan.
-declare const __ST_FOCUS_DOSSIER__: boolean;
-
 function layoutMeasuredPass(
   document: SemanticDocument,
   options: LayoutOptions,
@@ -907,9 +911,22 @@ function layoutMeasuredPass(
   const retained = authoredLayout && options.authoredGeometry && sourceView
     ? authoredLayout.retainedRects(sourceView, options.authoredGeometry) : undefined;
   if (typeof retained === "string") return refusedLayout([{ code: "document-invalid", path: "authoredGeometry", message: retained }]);
+  // The full component footprint applies to automatic architecture scenes
+  // with complete component copy. Compact notation and authored packing
+  // retain their presentation and layout contracts.
+  const automaticArchitecture = !retained && sourceView === undefined && options.architectureLinks === true &&
+    isPresentationContractV2Pin(presentation.contractPin) && presentation.edgeLabelWrap !== "legacy" &&
+    !options.hints?.composition && !options.hints?.grouping && !options.hints?.ordering && !options.hints?.rootOrder &&
+    Object.values(presentation.entities).some(entry => entry.form === "card" || entry.form === "container") &&
+    Object.values(presentation.entities).every(entry => {
+      const text = entry.form === "container"
+        ? { ...entry.text, subtitle: zoneDescriptionOf(entry.text) ?? entry.text.subtitle ?? "" } : entry.text;
+      return missingR7EntityFields(entry.form, text).length === 0;
+    });
+
   const narrowCards = !retained && isNarrowLayoutWidth(options.targetWidth);
-  const twoUpPortrait = (typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) &&
-    narrowCards && options.compactPortrait === true && options.phoneKeepsWideCards === true;
+  const twoUpPortrait = narrowCards && (automaticArchitecture ||
+    (options.compactPortrait === true && options.phoneKeepsWideCards === true));
   const completeText = narrowCards && options.compactPortrait !== true && !options.architectureLinks;
   const cardWidthOf = (occurrence: OccurrenceRef): number =>
     anatomyCardGeometry(occurrenceAnatomy(occurrence)).width;
@@ -930,7 +947,8 @@ function layoutMeasuredPass(
         id, fullHeight === undefined ? width : CARD_GEOMETRY.width, collapsed, measure, metrics.containerPadding,
         completeText,
         fullHeight ?? fixed?.get(keyOf(id)!)?.height,
-        foldableCard && kind === "leaf", archimateEntity?.profile, fullHeight ?? rowHeight);
+        foldableCard && kind === "leaf", archimateEntity?.profile, fullHeight ?? rowHeight,
+        automaticArchitecture && (kind === "leaf" || kind === "container-collapsed"));
       // ArchiMate keeps one card size per sheet and 72 above the first row.
       if (archimateEntity && usesArchimateNotation(archimateEntity, rawEntry?.fixedComponent)) {
         if (kind === "leaf" || collapsed) {
@@ -997,9 +1015,10 @@ function layoutMeasuredPass(
   const globalStretch = hints.stretch ?? false;
   // Row-pack tunes automatic placement. Authored rectangles bypass packing.
   const rowPack = resolveRowPack(options.rowPack);
-  // The margin inside an expanded zone needs space for one full arrival
-  // and its wall clearance. The gutter between two zones stays fixed.
-  const contentInset = arch && !composition
+  // Portrait rows share the outer arrival with their gutter. Leave the
+  // same wall clearance on all four sides of a nested frame. Wide zones
+  // keep room for a full arrival inside the frame.
+  const contentInset = automaticArchitecture && narrowCards ? 2 * borderClearance : arch && !composition
     ? Math.max(0, metrics.containerPadding - DIAGRAM_SCENE_SPACING.containerPadding) + arrivalRun(metrics.linkStrokeWidth ?? 3.5) + borderClearance
     : metrics.containerPadding;
   const baseGaps = resolveRowGaps(hints, metrics);
@@ -1427,9 +1446,16 @@ function layoutMeasuredPass(
     const kind = kinds.get(id);
     return kind === "container-expanded" || kind === "legend-expanded";
   };
+  // Seat detached legends against the final drawing, after routing.
+  const detachedLegend = automaticArchitecture ? [...graph.nodes.keys()].sort(byString).find(id =>
+    visible(id) && kinds.get(id) === "legend-expanded" && placementParentOf(id) === undefined &&
+    !graph.edges.some(edge => edge.source.entity === id || edge.target.entity === id)) : undefined;
+  const detachedLegendGap = 4;
+  const detachedLegendInset = 12;
+  const detachedLegendRowHeight = 26;
   // §6.4: declaration order of the root level; unlisted roots follow in UTF-16 order.
   const rootOrder = resolveOrder(
-    [...graph.nodes.keys()].filter((id) => visible(id) && placementParentOf(id) === undefined).sort(byString),
+    [...graph.nodes.keys()].filter((id) => visible(id) && id !== detachedLegend && placementParentOf(id) === undefined).sort(byString),
     hints.rootOrder,
   );
   // F1 narrow restack: below the phone width, a composed root grid with more
@@ -1705,8 +1731,10 @@ function layoutMeasuredPass(
       pairs.add(pair);
     }
   }
-  // A whole bank of parallel links needs the channel solver to
-  // allocate individual tracks before seating the labels.
+  // Keep the mixed-size zone packer for wide overviews with multiple open blocks.
+  const cardGrid = automaticArchitecture && (narrowCards || rootOrder.filter(isStretchedBox).length <= 1);
+  const gridLabelSize = Math.max(metrics.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE,
+    narrowCards ? 8.16 * (2 * CARD_GEOMETRY.width + MAX_CARD_GAP_X + (rootOrder.some(isStretchedBox) ? 4 * borderClearance : 0) + 4) / options.targetWidth : 0);
   const parallelChannel = arch && drawnEdges.length > 2 && kinds.size === 2;
   const portClaims = new Map<string, number>();
   if (hasFlows) for (const edge of drawnEdges) for (const end of projected.relationOccurrences[edge.occurrence]!.endpoints) {
@@ -1741,13 +1769,15 @@ function layoutMeasuredPass(
   const edgeLabelMeasure = scaleEdgeLabelMeasurer(measure, r7Routing ? metrics.edgeLabelSize : undefined, DEFAULT_EDGE_LABEL_SIZE);
   const labelSizes = new Map<RelationRef, { width: number; height: number }>();
   const edgeLayouts = new Map<RelationRef, LineLayout>();
+  const wrappedLabels = new Map<RelationRef, readonly LineLayout[]>();
   for (const edge of drawnEdges) {
     if (flowPlan.bundles.some((bundle) => bundle.carrier === edge.occurrence)) continue;
     const label = edgeBundles[edge.occurrence]?.label ?? edgeLabelOf(document, edge.relation);
     if (label === undefined) continue;
     const bundle = edgeBundles[edge.occurrence];
     const chip = bundle?.relations === undefined ? undefined : measureBundleLabel(bundle.relations, edgeLabelMeasure, metrics.bundleLabelMaxWidth, bundle.members.length, false);
-    const layout = chip === undefined ? edgeLabelMeasure({
+    const layout = chip === undefined ? automaticArchitecture
+      ? spaceWrappedLabel(label, EDGE_LABEL_WIDTH, edgeLabelMeasure) : edgeLabelMeasure({
       text: label,
       role: "edge-label",
       availableWidth: EDGE_LABEL_WIDTH,
@@ -1757,6 +1787,9 @@ function layoutMeasuredPass(
     if (bundle !== undefined && chip !== undefined) bundle.chip = chip;
     const occurrenceId = edge.occurrence as unknown as RelationRef;
     edgeLayouts.set(occurrenceId, layout);
+    if (automaticArchitecture && chip === undefined) {
+      wrappedLabels.set(occurrenceId, architectureLabelOptions(label, pinnedArchitectureLabelMeasure, gridLabelSize / DEFAULT_EDGE_LABEL_SIZE));
+    }
     labelSizes.set(occurrenceId, { width: layout.width, height: layout.height });
   }
   // When a newly opted-in composed scene carries a label wider than the default
@@ -1819,7 +1852,7 @@ function layoutMeasuredPass(
   // headers. Reserve tracks at the sides of their common parent. This is
   // outside the sibling gutter and has no effect on leaf dimensions.
   const bypasses = new Map<EntityRef, number>();
-  if (arch && narrowCards && !composition) {
+  if (!cardGrid && arch && narrowCards && !composition) {
     for (const edge of drawnEdges) {
       const from = edge.source.entity, to = edge.target.entity;
       const parent = sharedContainerOf(from, to);
@@ -1828,7 +1861,7 @@ function layoutMeasuredPass(
       }
     }
   }
-  const sideInset = (id: EntityRef) => !bypasses.has(id) ? contentInset : Math.max(contentInset,
+  const sideInset = (id: EntityRef) => cardGrid && id !== detachedLegend ? 2 * borderClearance : !bypasses.has(id) ? contentInset : Math.max(contentInset,
     2 * borderClearance + (Math.ceil((bypasses.get(id) ?? 0) / 2) - 1) * routeSpacing);
   const lineHeightOf = (role: TextRole): number =>
     measure({ text: "Mg", role, availableWidth: 1000, allocatedLines: 1, folded: false }).height;
@@ -1838,8 +1871,8 @@ function layoutMeasuredPass(
   // `free-cell` legend contributes its measured box to its cell's tracks on
   // the very first sizing sweep — and a fold removing the second connector
   // style narrows that column on the same call, with memo on or off.
-  const requestedLegend = composition?.legend === "host" ? options.legend : composition?.legend;
-  const effectiveLegendAnchor = composition === undefined ? "none"
+  const requestedLegend = cardGrid || composition?.legend === "host" ? options.legend : composition?.legend;
+  const effectiveLegendAnchor = composition === undefined && !cardGrid ? "none"
     : requestedLegend ?? (isArchimate ? "none" : r7Routing ? "auto" : "right");
   const authoredLegend = [...graph.nodes.keys()].find((id) => {
     if (!visible(id)) return false;
@@ -1931,6 +1964,7 @@ function layoutMeasuredPass(
   interface FrozenRun {
     readonly orientation: LevelOrientation;
     readonly shelves: readonly (readonly number[])[];
+    readonly grid?: ReturnType<typeof architectureGrid>;
   }
   interface PassPlan {
     readonly frozen: ReadonlyMap<string, FrozenRun>;
@@ -2270,7 +2304,56 @@ function layoutMeasuredPass(
       let orientation: LevelOrientation;
       let shelves: readonly (readonly number[])[];
       const forcedOrientation = run.mode === "auto" ? orientationOverrides?.get(run.key) : undefined;
-      if (narrowCards && run.mode !== "columns") {
+      const grid = cardGrid && run.items.length > 1 ? frozen?.grid ?? (() => {
+        const slots = new Map<EntityRef, number>();
+        const spanning: number[] = [];
+        run.items.forEach((item, i) => {
+          if ("entity" in item) {
+            slots.set(item.entity, i);
+            if (isStretchedBox(item.entity)) spanning.push(i);
+          }
+        });
+        const slotOf = (id: EntityRef) => {
+          for (let e: EntityRef | undefined = id; e !== undefined; e = placementParentOf(e)) {
+            const slot = slots.get(e);
+            if (slot !== undefined) return slot;
+          }
+        };
+        const exitColumn = (id: EntityRef, slot: number | undefined) => {
+          if (slot === undefined || !spanning.includes(slot)) return undefined;
+          const item = run.items[slot]!;
+          if (!("entity" in item)) return undefined;
+          const children = packedRuns.get(levelKeyOf(item.entity));
+          const index = children?.run.items.findIndex(i => "entity" in i && i.entity === id);
+          return children?.shelves.find(row => row.includes(index!))?.indexOf(index!);
+        };
+        const outbound = new Map<number, number>();
+        const links = drawnEdges.flatMap(edge => {
+          const from = slotOf(edge.source.entity), to = slotOf(edge.target.entity);
+          const local = from ?? to;
+          if (local !== undefined && (from === undefined || to === undefined)) outbound.set(local, (outbound.get(local) ?? 0) + 1);
+          return from === undefined || to === undefined || from === to ? [] : [{
+            from, to, labels: wrappedLabels.get(edge.occurrence as unknown as RelationRef) ?? [],
+            exitColumn: exitColumn(edge.source.entity, from) ?? exitColumn(edge.target.entity, to),
+          }];
+        });
+        const legend = run.key !== ROOT_LEVEL_KEY ? undefined : detachedLegend ? sizeBox(detachedLegend) : stateMeasuredLegend;
+        const grid = architectureGrid(boxes, links, legend, packOptions.targetAspect, spanning, chromeWidth, chromeHeight, narrowCards);
+        // A frame facing the next row puts its busiest exits on that face.
+        if (grid && !links.length && !spanning.length && outbound.size) {
+          const rows = grid.shelves;
+          for (const col of rows[0]!.keys()) {
+            const column = rows.filter(row => row[col] !== undefined);
+            const sorted = column.map(row => row[col]!).sort((a, b) => (outbound.get(a) ?? 0) - (outbound.get(b) ?? 0));
+            column.forEach((row, i) => { row[col] = sorted[i]!; });
+          }
+        }
+        return grid;
+      })() : undefined;
+      if (grid) {
+        orientation = "rows";
+        shelves = grid.shelves;
+      } else if (narrowCards && run.mode !== "columns") {
         // P1d (TB with subgraphs, measured path): a flowchart declaring TB
         // stacks vertically (one per row) so triage sits below intake;
         // LR keeps the two-up narrowCardRows. Wide keeps auto orientation.
@@ -2354,7 +2437,7 @@ function layoutMeasuredPass(
         orientation = "rows";
         shelves = [shelves.flat()];
       }
-      chosen.set(run.key, { orientation, shelves });
+      chosen.set(run.key, { orientation, shelves, grid });
       if (planCtx?.mode === "nominal-plan" && plan === undefined && run.key !== ROOT_LEVEL_KEY) {
         const entityShelves = shelves
           .map((shelf) =>
@@ -2390,6 +2473,11 @@ function layoutMeasuredPass(
         shelves,
         orientation,
         (shelf, slot) => {
+          if (grid) {
+            const gap = shelf === 0 && grid.sideGap !== undefined ? grid.sideGap : grid.x[slot]!;
+            const key = `${run.key}|along|${slot}`;
+            return Math.max(gap, activeWiden?.get(key) ?? 0, activeWiden?.get(`${key}|${shelf}`) ?? 0);
+          }
           const leftSlot = shelves[shelf]![slot]!;
           const rightSlot = shelves[shelf]![slot + 1]!;
           if (zoneRule) {
@@ -2409,6 +2497,7 @@ function layoutMeasuredPass(
           );
         },
         (shelf) => {
+          if (grid) return Math.max(grid.y[shelf]!, activeWiden?.get(`${run.key}|across|${shelf}`) ?? 0);
           const last = shelves[shelf]![shelves[shelf]!.length - 1]!;
           if (zoneRule) {
             const nextShelf = shelves[shelf + 1]!;
@@ -2707,8 +2796,12 @@ function layoutMeasuredPass(
           extraH = authoredCombinedLegendMeasure.headerGap + authoredCombinedLegendMeasure.rowGap + rowsH;
         }
         outerWidths.set(id, width);
-        const keys = ordered.length * LEGEND_KEY_HEIGHT + Math.max(0, ordered.length - 1) * gaps.cardGapY;
-        const size = { width, height: zoneGeo.headerInset + headerHeight + contentInset + keys + extraH + contentInset };
+        const detached = id === detachedLegend;
+        const rowHeight = detached ? detachedLegendRowHeight : LEGEND_KEY_HEIGHT;
+        const rowGap = detached ? detachedLegendGap : gaps.cardGapY;
+        const padding = detached ? detachedLegendInset : contentInset;
+        const keys = ordered.length * rowHeight + Math.max(0, ordered.length - 1) * rowGap;
+        const size = { width, height: zoneGeo.headerInset + headerHeight + keys + extraH + 2 * padding };
         packedSizes.set(id, size);
         return size;
       }
@@ -2808,6 +2901,7 @@ function layoutMeasuredPass(
       }
       rootRun = buildLevelRun(undefined, rootOrder);
       sizeRun(rootRun, 0, 0);
+      if (detachedLegend !== undefined) sizeBox(detachedLegend);
       if (options.compactPortrait === true && !twoUpPortrait && composition === undefined) {
         // DS-1 Portrait 9:16: normalize all stacked top-level zones to the
         // widest zone so every zone shares the exact same left x and width.
@@ -3095,12 +3189,15 @@ function layoutMeasuredPass(
       const contentY = y + zoneGeo.headerInset + header.height + contentInset;
       if (kind === "legend-expanded") {
         legendInner.set(id, inner);
+        const detached = id === detachedLegend;
+        const rowHeight = detached ? detachedLegendRowHeight : LEGEND_KEY_HEIGHT;
+        const rowGap = detached ? detachedLegendGap : gaps.cardGapY;
         orderedChildrenOf(id).forEach((key, index) => {
           rects.set(key, {
-            x: baseContentX,
-            y: contentY + index * (LEGEND_KEY_HEIGHT + gaps.cardGapY),
+            x: detached ? x + CONTENT_INSET : baseContentX,
+            y: contentY + (detached ? detachedLegendInset - contentInset : 0) + index * (rowHeight + rowGap),
             width: inner,
-            height: LEGEND_KEY_HEIGHT,
+            height: rowHeight,
           });
         });
         return;
@@ -3248,7 +3345,7 @@ function layoutMeasuredPass(
       }
     };
     for (const id of [...graph.nodes.keys()].sort(byString)) {
-      if (!visible(id)) continue;
+      if (!visible(id) || id === detachedLegend) continue;
       const kind = kinds.get(id)!;
       const occurrence = representativeOf(id);
       const text = slotTexts(document, presentation, occurrence, id);
@@ -4485,7 +4582,7 @@ function layoutMeasuredPass(
     // and vertical aisles, avoiding side margins.
     let portraitBarriers = sortedBarriers;
     let portraitSpec: PortraitCorridorSpec | undefined;
-    if (options.compactPortrait === true && !isArchimateDocument(document)) {
+    if (!automaticArchitecture && options.compactPortrait === true && !isArchimateDocument(document)) {
       const topZones = rootOrder
         .filter((id) => kinds.get(id) === "container-expanded" && rects.has(id))
         .map((id) => ({ id, rect: rects.get(id)! }))
@@ -4548,8 +4645,10 @@ function layoutMeasuredPass(
         portraitSpec = { minX, maxX, innerMinX, innerMaxX, aisleXs, corridorYs, interZone, zones: topZoneIds };
       }
     }
+    const { xmin, ymin, width: gridWidth, height: gridHeight } = unionOf(rects, new Map(), new Map());
+    const gridRouting = automaticArchitecture ? { labels: wrappedLabels, bounds: { x: xmin, y: ymin, width: gridWidth, height: gridHeight } } : undefined;
     const architecture = chooseFaces && !parallelChannel && !combPlan && !layerStack
-      ? architectureRoutes(rects, portraitBarriers, requests, finalDocks, routeSpacing, borderClearance, portPitch, portraitSpec, nativeComposed, nativeComposed ? 2 * routeSpacing : borderClearance, (id) => kinds.get(id) !== "leaf")
+      ? architectureRoutes(rects, portraitBarriers, requests, finalDocks, routeSpacing, borderClearance, portPitch, portraitSpec, nativeComposed, nativeComposed ? 2 * routeSpacing : borderClearance, (id) => kinds.get(id) !== "leaf", gridRouting)
       : undefined;
     if (architecture) {
       // Only discard south-U container demand when architectureRoutes actually ran.
@@ -5166,6 +5265,30 @@ function layoutMeasuredPass(
         };
       });
     const unplaced: typeof entries = [];
+    // Compute the envelope for the legend and fit using the same shaft
+    // intervals as paint. A centred provisional box can add a whole label
+    // width to the phone when a vertical run hugs the outside of a card.
+    if (cardGrid && wrappedLabels.size && !parallelChannel) {
+      const cornerRadius = metrics.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS;
+      const cssSpec = CONNECTOR_HEAD_SPECS.default;
+      const links = drawnEdges.map(edge => {
+        const points = retryRoutes.get(edge.occurrence as unknown as RelationRef)!;
+        const head = resolveConnectorHead({ points, cornerRadius, cssSpec, clearanceZoom: 1, worldStroke: cssSpec.strokeCss });
+        return { occurrence: edge.occurrence, points, cornerRadius, strokeWidth: cssSpec.strokeCss,
+          pairKey: [edge.source.entity, edge.target.entity].sort().join("|"), ...(head && { head }) };
+      });
+      const labels = links.flatMap(({ occurrence }) => {
+        const first = wrappedLabels.get(occurrence as unknown as RelationRef)?.[0];
+        return first ? [{ occurrence, lines: first.lines, box: { x: 0, y: 0, width: first.width, height: first.height } }] : [];
+      });
+      const { xmin: x, ymin: y, width, height } = unionOf(rects, new Map(), new Map());
+      for (const label of placeArchitectureLabels(labels, links, fixedShapes, gridLabelSize / DEFAULT_EDGE_LABEL_SIZE,
+        narrowCards, false, pinnedArchitectureLabelMeasure, false, true, false, { x, y, width, height }, wrappedLabels)) {
+        if (!label.onRoute) continue;
+        labelBoxes.set(label.occurrence as unknown as RelationRef, label.box);
+        taken.push(label.box);
+      }
+    }
     if (combPlan !== undefined) {
       for (const comb of combPlan.groups) {
         if (comb.label === undefined) continue;
@@ -5238,6 +5361,10 @@ function layoutMeasuredPass(
     const detourClearance = routeSpacing > 0 ? borderClearance : 0;
     for (const entry of entries) {
       if (combCarrierPlaced.has(String(entry.id))) continue;
+      if (cardGrid && !parallelChannel && wrappedLabels.has(entry.id)) {
+        if (!labelBoxes.has(entry.id)) unplaced.push(entry);
+        continue;
+      }
       const edge = drawnEdges.find((candidate) => (candidate.occurrence as string) === entry.id)!;
       let choice = placePackedLabel(entry, fixedShapes, taken, metrics.labelMargin);
       // Folding can put several labelled links between generic@1 groups. If
@@ -5651,7 +5778,7 @@ function layoutMeasuredPass(
         zoneRule && gutter.horizontal
           ? Math.min(gutter.max, DIAGRAM_SCENE_SPACING.gapBlockMaxR7)
           : gutter.max;
-      const expected = (zoneRule && gutter.zone) || (architecture && !composition)
+      const expected = cardGrid ? gutter.gap : (zoneRule && gutter.zone) || (architecture && !composition)
         ? gutter.base
         : (() => {
             const placedFloor = Math.max(0, ...intersecting.map(box => (gutter.horizontal ? box.height : box.width) + 2 * metrics.labelMargin).filter(needed => needed <= effectiveMax));
@@ -5691,6 +5818,31 @@ function layoutMeasuredPass(
     const requested = new Map<string, number>();
     const probed: Rect[] = [...taken];
     for (const entry of unplaced) {
+      if (cardGrid) {
+        // A blocked pill can use one extra gap. Charge its smallest
+        // feasible shortfall to a strip the shaft actually traverses.
+        const wraps = wrappedLabels.get(entry.id) ?? [];
+        let best: { id: string; gap: number; extra: number } | undefined;
+        for (const gutter of gutters) {
+          const cap = gutter.horizontal ? MAX_CARD_GAP_Y : MAX_CARD_GAP_X;
+          if (gutter.gap >= cap) continue;
+          for (let i = 1; i < entry.route.length; i++) {
+            const a = entry.route[i - 1]!, b = entry.route[i]!;
+            if (!gutter.strips.some(strip => rectsIntersect(strip, segmentBounds(a, b)))) continue;
+            const parallel = gutter.horizontal === (a.y === b.y);
+            const run = Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+            for (const { width, height } of wraps) {
+              const depth = gutter.horizontal ? height : width;
+              if (parallel && run < (gutter.horizontal ? width : height) + LABEL_RUN) continue;
+              const need = Math.ceil(depth + (parallel ? 2 * metrics.labelMargin : LABEL_RUN));
+              const extra = need - gutter.gap;
+              if (extra > 0 && need <= cap && (!best || extra < best.extra)) best = { id: gutter.id, gap: need, extra };
+            }
+          }
+        }
+        if (best) requested.set(best.id, Math.max(requested.get(best.id) ?? 0, best.gap));
+        continue;
+      }
       const southNeeded = potentialSouthUDemand.get(entry.id);
       if (southNeeded !== undefined) {
         southUDemand.set(
@@ -5717,14 +5869,17 @@ function layoutMeasuredPass(
           zoneRule && gutter.horizontal
             ? Math.min(gutter.max, DIAGRAM_SCENE_SPACING.gapBlockMaxR7)
             : gutter.max;
+        const axisCap = automaticArchitecture
+          ? Math.min(effectiveMax, gutter.horizontal ? MAX_CARD_GAP_Y : MAX_CARD_GAP_X) : effectiveMax;
         const needed = (gutter.horizontal ? entry.size.height : entry.size.width) + 2 * metrics.labelMargin;
-        if (needed > effectiveMax || needed <= gutter.gap) continue;
+        if (needed > axisCap || needed <= gutter.gap) continue;
         requested.set(gutter.id, Math.max(requested.get(gutter.id) ?? 0, needed));
       }
     }
 
     for (const channel of channels) {
-      if ((architecture && !composition) || (zoneRule && channel.zone) || isFrozenInnerGutter(channel.id)) {
+      if (cardGrid) continue;
+      if ((architecture && !automaticArchitecture && !composition) || (zoneRule && channel.zone) || isFrozenInnerGutter(channel.id)) {
         requested.delete(channel.id);
         continue;
       }
@@ -5883,6 +6038,16 @@ function layoutMeasuredPass(
           },
         });
       }
+    }
+
+    if (detachedLegend !== undefined) {
+      const { xmin: x, ymin: y, width, height } = unionOf(rects, retryRoutes, labelBoxes);
+      const { x: left, y: top } = cornerLegendRect(
+        packedSizes.get(detachedLegend)!, { x, y, width, height },
+        [...rects.values()], [...labelBoxes.values()], [...retryRoutes.values()],
+        narrowCards ? 9 / 16 : 16 / 9,
+      );
+      seatBox(detachedLegend, left, top);
     }
 
     // Emit the view plus measurements.
@@ -6063,6 +6228,7 @@ function layoutMeasuredPass(
     const result: LayoutResult = {
       status: "laid-out",
       ...(fullSizeCards === undefined ? {} : { fullSizeCards }),
+      ...(automaticArchitecture ? { componentFootprints: true as const } : {}),
       ...(hasFlows ? { badgeBoxes: marks.badges, arrowBoxes: marks.arrows, flowBundles: flowPlan.bundles, flowTargets: marks.targets, flowRepairPasses: 0 as const } : {}),
       view,
       fit: {
@@ -6104,6 +6270,8 @@ function layoutMeasuredPass(
   // No shelf, gutter widening or orientation retries can move authored boxes.
   if (fixed) return first.result;
   const frozen = first.chosen;
+  if (cardGrid) return first.requested.size === 0 ? first.result
+    : runPass({ frozen, widen: first.requested, external: new Set() }).result;
   const widen = new Map<string, number>();
   const external = new Set<string>();
   const southUExtra = new Map<EntityRef, number>(nominalSouthUExtraMap ?? []);
@@ -6189,7 +6357,7 @@ function layoutMeasuredPass(
   // H2 F-2 / R-9 (PR #327 P2 #5): gate post-pass orientation retry per planned level
   // (`!nominalPlan?.autoPackLevels[key]` and non-composed grid/stack levels) rather than whole-scene.
   if (
-    routeSpacing > 0 &&
+    !automaticArchitecture && routeSpacing > 0 &&
     filteredGraph.nodes.size <= 25 &&
     outcome.result.status === "laid-out" &&
     (outcome.result.routeSpacing?.conflictCount ?? 0) > 0

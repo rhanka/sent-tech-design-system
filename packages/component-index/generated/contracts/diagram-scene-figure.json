@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:058128079c11d7b53458feb4578d803a5f30a2adf14f2eab2080c104e4c78910",
+  "digest": "sha256:bc438305305d56a05c260cefd2c8e30d9cb5634e25292b27cd76a01dba3aded8",
   "entryDigest": "sha256:ef24964386e698da3d694823e1bd573c734fc33e11031f6e3cf2ec07b21a8bfa",
   "format": "component-contract/v1",
   "frameworks": {
@@ -3881,6 +3881,9 @@
                       "$ref": "#/$defs/LayoutCombGroup"
                     },
                     "type": "array"
+                  },
+                  "componentFootprints": {
+                    "const": true
                   },
                   "composition": {
                     "$ref": "#/$defs/LayoutCompositionReport",
@@ -9525,6 +9528,9 @@
                       "$ref": "#/$defs/LayoutCombGroup"
                     },
                     "type": "array"
+                  },
+                  "componentFootprints": {
+                    "const": true
                   },
                   "composition": {
                     "$ref": "#/$defs/LayoutCompositionReport",
@@ -15586,6 +15592,9 @@
                     },
                     "type": "array"
                   },
+                  "componentFootprints": {
+                    "const": true
+                  },
                   "composition": {
                     "$ref": "#/$defs/LayoutCompositionReport",
                     "description": "Composition track lines, cell rects, plan digest and painted-gap report (H2.3+)."
@@ -15950,6 +15959,9 @@
                       "$ref": "#/$defs/LayoutCombGroup"
                     },
                     "type": "array"
+                  },
+                  "componentFootprints": {
+                    "const": true
                   },
                   "composition": {
                     "$ref": "#/$defs/LayoutCompositionReport",

@@ -90,6 +90,48 @@ export function edgeLabelWraps(text: string, widths: readonly number[], allocate
   return [...wraps.values()];
 }
 
+/** Wrap on whitespace, using measured advances for seating and painting. */
+export function spaceWrappedLabel(text: string, width: number, measure: LineMeasurer): LineLayout {
+  const probe = (line: string) => measure({
+    text: line, role: "edge-label", folded: false, availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1,
+  });
+  const words = text.trim().split(/\s+/u);
+  const lines: string[] = [];
+  let current = words[0]!;
+  for (const word of words.slice(1)) {
+    const candidate = current + " " + word;
+    if (probe(candidate).width <= width) current = candidate;
+    else { lines.push(current); current = word; }
+  }
+  lines.push(current);
+  const metrics = lines.map(probe);
+  const measuredWidth = Math.max(0, ...metrics.map(line => line.width));
+  return { lines, width: measuredWidth, height: metrics.reduce((height, line) => height + line.height, 0),
+    overflow: measuredWidth > width };
+}
+
+/** Sizes used by the grid, the router and the final on-shaft sweep.
+ * Keep the text margin even at the narrowest whole-word wrap. */
+export function architectureLabelOptions(text: string, measure: LineMeasurer, scale = 1) {
+  const advances = new Map<string, LineLayout>();
+  const probe: LineMeasurer = request => {
+    let layout = advances.get(request.text);
+    if (!layout) {
+      layout = measure(request);
+      advances.set(request.text, layout);
+    }
+    return layout;
+  };
+  const wraps = new Map<string, LineLayout>();
+  for (const width of [Infinity, 320, 240, 180, 144, 120, 100, 80, 60, 0]) {
+    const wrap = spaceWrappedLabel(text, width / scale, probe);
+    wraps.set(wrap.lines.join("\n"), {
+      ...wrap, width: (wrap.width * 1.09 + 20) * scale, height: (22 * wrap.lines.length + 8) * scale,
+    });
+  }
+  return [...wraps.values()];
+}
+
 /** Keep the measurer's wrap unless it cuts an unbreakable piece. */
 export function measureWholeEdgeLabel(measure: LineMeasurer, request: MeasureRequest): LineLayout {
   const layout = measure(request);

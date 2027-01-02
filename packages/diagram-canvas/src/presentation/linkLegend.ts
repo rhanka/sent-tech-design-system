@@ -545,6 +545,69 @@ export function findLegendPocket(
   return undefined;
 }
 
+/** Find a free drawing corner, minimizing the dimensions needed to fit the target frame. */
+export function cornerLegendRect(
+  size: Pick<Rect, "width" | "height">,
+  bounds: Rect,
+  nodes: readonly Rect[],
+  labels: readonly Rect[],
+  routes: readonly (readonly Vec2[])[],
+  aspect: number,
+): Rect {
+  const gap = 16;
+  const right = bounds.x + bounds.width;
+  const bottom = bounds.y + bounds.height;
+  const candidates: Rect[] = [];
+  for (const x of [bounds.x, right - size.width]) {
+    for (const y of [bounds.y, bottom - size.height]) {
+      candidates.push({ ...size, x, y });
+      candidates.push({ ...size, x: x === bounds.x ? bounds.x - size.width - gap : right + gap, y });
+      candidates.push({ ...size, x, y: y === bounds.y ? bounds.y - size.height - gap : bottom + gap });
+    }
+  }
+  const extent = (rect: Rect) => {
+    const width = Math.max(right, rect.x + rect.width) - Math.min(bounds.x, rect.x);
+    const height = Math.max(bottom, rect.y + rect.height) - Math.min(bounds.y, rect.y);
+    return { fit: aspect < 1 ? width : Math.max(width, height * aspect), area: width * height };
+  };
+  const blocked = (rect: Rect) => {
+    // A route only touching the clearance boundary is not an obstacle, matching
+    // the 0.5 tolerance rectsOverlapWithClearance applies to nodes and labels.
+    const padded = expandRect(rect, gap - 0.5);
+    if (nodes.some(node => rectsOverlapWithClearance(rect, node, gap)) ||
+        labels.some(label => rectsOverlapWithClearance(rect, label, gap)) ||
+        routes.some(route => polylineIntersectsRect(route, padded))) return true;
+    const sameRow = nodes.filter(node => node.y < rect.y + rect.height && node.y + node.height > rect.y);
+    const sameColumn = nodes.filter(node => node.x < rect.x + rect.width && node.x + node.width > rect.x);
+    return (sameRow.some(node => node.x < rect.x) && sameRow.some(node => node.x > rect.x)) ||
+      (sameColumn.some(node => node.y < rect.y) && sameColumn.some(node => node.y > rect.y));
+  };
+  const byExtent = (a: Rect, b: Rect) => {
+    const first = extent(a), second = extent(b);
+    return first.fit - second.fit || first.area - second.area;
+  };
+  const free = candidates.sort(byExtent).find(rect => !blocked(rect));
+  if (free) return free;
+  // Guaranteed last resort: outside every node, label and route point, so a
+  // place always exists even when routes lie on all four edges of bounds.
+  let minX = bounds.x, minY = bounds.y, maxX = right, maxY = bottom;
+  for (const rect of [...nodes, ...labels]) {
+    minX = Math.min(minX, rect.x); minY = Math.min(minY, rect.y);
+    maxX = Math.max(maxX, rect.x + rect.width); maxY = Math.max(maxY, rect.y + rect.height);
+  }
+  for (const route of routes) for (const point of route) {
+    minX = Math.min(minX, point.x); minY = Math.min(minY, point.y);
+    maxX = Math.max(maxX, point.x); maxY = Math.max(maxY, point.y);
+  }
+  const lastResorts: Rect[] = [
+    { ...size, x: minX - size.width - gap, y: bounds.y },
+    { ...size, x: maxX + gap, y: bounds.y },
+    { ...size, x: bounds.x, y: minY - size.height - gap },
+    { ...size, x: bounds.x, y: maxY + gap },
+  ];
+  return lastResorts.sort(byExtent)[0]!;
+}
+
 /** Row metrics shared by standalone legends and legends inside an authored card. */
 export function legendRowMetrics(measured: MeasuredSceneLinkLegend) {
   return {

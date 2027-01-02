@@ -454,6 +454,7 @@ export type LayoutResult =
       readonly view: ViewDocument;
       readonly fit: LayoutFit;
       readonly warnings: readonly LayoutWarning[];
+      readonly componentFootprints?: true;
       /** Implicit compact cards promoted to the scene's full footprint. */
       readonly fullSizeCards?: Readonly<Record<string, true>>;
       /**

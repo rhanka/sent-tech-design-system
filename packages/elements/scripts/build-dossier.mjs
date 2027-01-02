@@ -323,8 +323,13 @@ function verifyEmittedGraph(chunk, emittedPath, label, { forbidLazyPainters = fa
     if (renderedModules.some(([id]) => normalizePath(id).endsWith("/diagram-core/dist/profiles/bpmn3.js"))) {
       throw new Error(`${label} includes the editable BPMN profile`);
     }
-    if (renderedModules.some(([id]) => /[\\/]diagram-canvas[\\/]dist[\\/](?:layout|views[\\/]layouts)[\\/]dossierPortrait\.js$/.test(id))) {
-      throw new Error("The Focus kit includes decision dossier portrait layout");
+    // One rendering everywhere: the kit must ship the portrait layout
+    // from layout/, never the standalone views/ layout engine.
+    if (renderedModules.some(([id]) => /\/diagram-canvas\/dist\/views\/layouts\/dossierPortrait\.js$/.test(normalizePath(id)))) {
+      throw new Error("The Focus kit includes the standalone views dossier portrait layout");
+    }
+    if (!renderedModules.some(([id]) => /\/diagram-canvas\/dist\/layout\/dossierPortrait\.js$/.test(normalizePath(id)))) {
+      throw new Error("The Focus kit is missing the decision dossier portrait layout");
     }
     // This read-only kit never applies a presentation. Keep the catalogue's
     // pinned adapter source out of the base while retaining it for editing.
@@ -675,8 +680,8 @@ const totalGzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSy
 // Each cap is ceil(measured / 1024) + 2 KiB, giving a ~2 KiB margin on raw
 // and ~1.9 KiB locally on gzip (above the +1,181-byte CI zlib delta).
 const baseRawBudget = 1270 * 1024;
-// Raised on 2026-12-30: confirmation dialog and alignment rules measure 339,292 gzip bytes in CI.
-const baseGzipBudget = 334 * 1024;
+// Raised on 2027-01-02: the kit now includes the same narrow-screen layout as pages; it measures 345,627 gzip bytes in CI.
+const baseGzipBudget = 340 * 1024;
 if (baseRawBytes > baseRawBudget || baseGzipBytes > baseGzipBudget) {
   throw new Error(
     `Focus kit base exceeds its budget: ${baseRawBytes}/${baseRawBudget} raw and ${baseGzipBytes}/${baseGzipBudget} gzip bytes`,

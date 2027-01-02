@@ -401,6 +401,7 @@ export interface DiagramCardProps extends LegacyFooterCaption {
   readonly complete?: "description" | "subtitle";
   /** Try compact type before growing a folded box or a component with an origin. */
   readonly preferAtomic?: boolean;
+  readonly componentFootprint?: boolean;
   /** Width already reserved by scene placement for a complete folded card. */
   readonly foldedWidth?: number;
   /**
@@ -1281,6 +1282,8 @@ function layoutCardAt(
   align: "left" | "center",
   originSlot = false,
   recoverTitle?: CardLayout,
+  compactType: boolean | "body" | "dense" = false,
+  fixedFootprintSize = false,
 ): CardLayout {
   const icon = props.icon ?? "base";
   const suppressed = icon === "none";
@@ -1288,7 +1291,23 @@ function layoutCardAt(
   props = { ...props, autoSize: props.autoSize ?? true, icon: missing ? "unknown" : icon,
     iconGlyph: suppressed ? { face: "" } : props.iconGlyph ?? getDiagramGlyph(icon) ?? getDiagramGlyph("unknown")! };
   let base: CardGeometry = anatomyCardGeometry(anatomy);
-  const fixedSize = supportsAuthoredGeometry ? props.fixedSize : undefined;
+  const fixedSize = fixedFootprintSize ? CARD_GEOMETRY : supportsAuthoredGeometry ? props.fixedSize : undefined;
+  if (compactType) {
+    const normal = base;
+    base = { ...base, iconSize: CARD_GEOMETRY_V2.iconSize, title: compactType !== true ? base.title : { ...base.title, size: 24 }, kicker: { ...base.kicker, size: 18 },
+      body: { ...base.body, size: 20 }, footer: { ...base.footer, size: 18 } };
+    if (compactType === "dense") {
+      base = { ...base, padding: 6, gap: 2, ruleMargin: 2, footerBottomInset: 4,
+        body: { ...base.body, size: 18 } };
+    }
+    const original = measure;
+    measure = (text, role, width, lines) => {
+      const scale = base[role].size / normal[role].size;
+      const result = original(text, role, width / scale, lines);
+      return result.lineWidths === undefined ? result
+        : { ...result, lineWidths: result.lineWidths.map(value => value * scale) };
+    };
+  }
   if (fixedSize) base = { ...base, width: fixedSize.width, height: fixedSize.height };
   if (originSlot) {
     // Two body lines and two origin lines fit beneath the 70-unit header.
@@ -1341,7 +1360,7 @@ function layoutCardAt(
   const contentTop = g.borderWidth + g.padding;
   const contentRight = g.width - g.borderWidth - g.padding;
   const compactToggle = props.toggle?.collapsed === false && bodyMode === "leaf" && props.complete === undefined;
-  const { headerTextX, headerTextWidth } = cardHeaderText(base, g.width, hasIcon, toggle && !compactToggle, props.completeText);
+  const { headerTextX, headerTextWidth } = cardHeaderText(base, g.width, hasIcon, toggle && !compactToggle, props.completeText, !!compactType);
   const kickerTextWidth = compactToggle ? headerTextWidth - (base.toggleBoxSize + 4) : headerTextWidth;
   const headerAnchor: "start" | "middle" = align === "center" ? "middle" : "start";
   const headerLineX = align === "center" ? headerTextX + headerTextWidth / 2 : headerTextX;
@@ -1396,24 +1415,33 @@ function layoutCardAt(
   const titleLinesNeeded = !titlePriority || props.completeText || complete
     ? 0 // opt-out, or complete boxes wrap whole and size themselves; no yielding applies
     : measure(props.title, "title", headerTextWidth, Number.MAX_SAFE_INTEGER).lines.length;
-  const budgetWith = (bodyLines: number, kickerLines: number) => Math.max(1, Math.min(g.allocatedLines.title,
-    Math.floor((g.height - contentTop - g.gap - footerReserve
+  // The allocated title lines cap the frozen behaviour. Under title
+  // priority a whole title may instead use every line the box height
+  // leaves once lower slots yield: the yield budgets below are uncapped,
+  // so a folded card fills its 200 px with title lines and an open card
+  // gives up body lines (then the kicker) before the title is shortened.
+  const WHOLE_TITLE = Number.MAX_SAFE_INTEGER;
+  // One budget counting only what is really painted: a folded card paints
+  // neither footer nor body (so no footer reserve, gap or body reserve),
+  // and the gap exists only while a body line remains below the header.
+  // Title-priority only: without the pin the frozen budget is unchanged.
+  const foldedPainted = titlePriority && props.collapsed === true && !fixedSize;
+  const paintedFooterReserve = foldedPainted ? g.borderWidth + g.padding : footerReserve;
+  const budgetWith = (bodyLines: number, kickerLines: number, cap: number = g.allocatedLines.title) => Math.max(1, Math.min(cap,
+    Math.floor((g.height - contentTop - (titlePriority && bodyLines === 0 ? 0 : g.gap) - paintedFooterReserve
       - bodyLines * bodyLineHeight - kickerLines * kickerLineHeight) / titleLineHeight)));
-  const reservedBodyLines = props.body.length > 0 ? 1 : 0;
+  const reservedBodyLines = props.body.length > 0 && !foldedPainted ? 1 : 0;
   let titleBudget = budgetWith(reservedBodyLines, kickerTexts.length);
-  // Yield only when the title fits completely with some yield: a yield that
-  // cannot save the title would ellipsize a lower slot for nothing, and the
-  // title then truncates with reason "truncated" and the build refuses.
+  // Yield in order — body lines first, then the kicker, and only then is
+  // the title shortened to whatever the painted budget still leaves.
   let yieldedBodyLines = 0;
   let yieldedKickerLines = 0;
-  if (titleLinesNeeded > titleBudget && titleLinesNeeded <= budgetWith(0, 0)) {
-    if (reservedBodyLines > 0 && titleLinesNeeded <= budgetWith(0, kickerTexts.length)) {
-      yieldedBodyLines = reservedBodyLines;
-    } else {
-      yieldedBodyLines = reservedBodyLines;
+  if (titleLinesNeeded > titleBudget) {
+    yieldedBodyLines = reservedBodyLines;
+    if (titleLinesNeeded > budgetWith(0, kickerTexts.length, WHOLE_TITLE)) {
       yieldedKickerLines = kickerTexts.length;
     }
-    titleBudget = budgetWith(reservedBodyLines - yieldedBodyLines, kickerTexts.length - yieldedKickerLines);
+    titleBudget = budgetWith(reservedBodyLines - yieldedBodyLines, kickerTexts.length - yieldedKickerLines, WHOLE_TITLE);
   }
   const titleTexts = recoverTitle
     ? wrapCompleteSlot(props.title, "title", headerTextWidth, measure)
@@ -1606,6 +1634,49 @@ function layoutCardAt(
  * 0.41.5) on overflow instead of dropping slots.
  */
 export function layoutCard(props: DiagramCardProps, measure: CardLineMeasure): CardLayout {
+  if (props.componentFootprint) {
+    // A title can consume the last body line without a "truncated" reason.
+    // Include that case and collapsed subtitles in the fit check. A word
+    // char-split across title lines carries no such diagnostic either, so
+    // reject it too: the cascade then reaches the smallest existing title
+    // size, where the word fits whole whenever it can; a word too wide
+    // even there keeps the last candidate, still cut.
+    const cutsWord = (card: CardLayout) => {
+      const scale = 32 / (card.title[0]?.size ?? 32);
+      return props.title.split(/\s+/u).filter(Boolean).some(word =>
+        !card.title.some(line => line.text.includes(word))
+        && (() => { const m = measure(word, "title", card.headerTextWidth * scale, 1); return m.lines.length > 1 || m.tooWide; })());
+    };
+    const fits = (card: CardLayout) => !cutsWord(card) && !card.diagnostics.some(d => d.code === "card-overflow" &&
+      (d.reason === "truncated" || d.reason === "title-priority"));
+    const natural = layoutCard({ ...props, componentFootprint: false }, measure);
+    // A folded leaf card stays folded, but keeps the column width and the
+    // compact title cascade of the open card (460 wide, never over 200
+    // tall, whole title): the natural v2 box is only 352 wide and the v1
+    // recoverTitle fallback grows a long title past 200 at full size.
+    if (props.collapsed === true) {
+      if (natural.box.width === CARD_GEOMETRY.width && natural.box.height <= CARD_GEOMETRY.height && fits(natural)) return natural;
+      const align = resolveDiagramAlign(props.anatomy, props.align);
+      const fixed = { ...props, titlePriority: true };
+      let folded: CardLayout | undefined;
+      for (const compact of [false, "body", "dense", true] as const) {
+        folded = layoutCardAt(fixed, measure, "v1", align, false, undefined, compact);
+        if (fits(folded) && folded.box.width === CARD_GEOMETRY.width && folded.box.height <= CARD_GEOMETRY.height) return folded;
+      }
+      return folded!;
+    }
+    if (natural.box.width === CARD_GEOMETRY.width && natural.box.height === CARD_GEOMETRY.height &&
+        fits(natural)) return natural;
+    const fixed = { ...props, collapsed: false, titlePriority: true };
+    const align = resolveDiagramAlign(props.anatomy, props.align);
+    const fitted = layoutCardAt(fixed, measure, "v1", align, false, undefined, false, true);
+    if (fits(fitted)) return fitted;
+    const compact = layoutCardAt(fixed, measure, "v1", align, false, undefined, "body", true);
+    if (fits(compact)) return compact;
+    const dense = layoutCardAt(fixed, measure, "v1", align, false, undefined, "dense", true);
+    if (fits(dense)) return dense;
+    return layoutCardAt(fixed, measure, "v1", align, false, undefined, true, true);
+  }
   const align = resolveDiagramAlign(props.anatomy, props.align);
   const primary = layoutCardAt(props, measure, props.anatomy, align);
   if (supportsAuthoredGeometry && props.fixedSize) return primary;
@@ -1853,6 +1924,7 @@ export interface DiagramZoneProps extends LegacyFooterCaption {
   readonly y?: number;
   readonly width?: number;
   readonly height?: number;
+  readonly componentFootprint?: boolean;
   readonly foldedWidth?: number;
   /**
    * Opt-in title priority (owner decision 20/12 « Garder l'avant »), carried
@@ -1907,6 +1979,7 @@ export function zoneCollapsedCardProps(props: DiagramZoneProps): DiagramCardProp
     ...(supportsAuthoredGeometry && props.autoSize === false && props.foldedWidth !== undefined && props.height !== undefined
       ? { fixedSize: { width: props.foldedWidth, height: props.height } } : {}),
     bodyMode: "subtitle",
+    ...(props.componentFootprint ? { componentFootprint: true } : {}),
   };
 }
 

@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:70d776dea142e2c8f0785d648e72bcc90475d1cc503c3f167283b133f2cc5410",
+  "digest": "sha256:58e9a8f943202709465b2425dc37ab33d563c35862f41e973591bbe4fefc846d",
   "entryDigest": "sha256:73775fbe79e6d7f3f51ba45ed976202adfe276192c6940bf564970c9d98391a8",
   "format": "component-contract/v1",
   "frameworks": {
@@ -318,6 +318,9 @@
           },
           "completeTitle": {
             "description": "Wrap the full title of a scene card, growing its height if needed.",
+            "type": "boolean"
+          },
+          "componentFootprint": {
             "type": "boolean"
           },
           "detailCount": {
@@ -747,6 +750,9 @@
           },
           "completeTitle": {
             "description": "Wrap the full title of a scene card, growing its height if needed.",
+            "type": "boolean"
+          },
+          "componentFootprint": {
             "type": "boolean"
           },
           "detailCount": {

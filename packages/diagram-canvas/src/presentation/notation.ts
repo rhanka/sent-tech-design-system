@@ -244,7 +244,7 @@ export function sceneElement(
     if (projected.kind === "label" && drawing === undefined) return { role: "label" };
     return { role: "container", props: {
       ...(projected.kind === "zone" ? projected.props : { entityId: node.entity, title: node.text, ...frame }),
-      ...paint, autoSize: !fixed, height, measure: collapsed ? context.measureFor(true) : context.measure,
+      ...paint, ...(node.componentFootprint ? { componentFootprint: true } : {}), autoSize: !fixed, height, measure: collapsed ? context.measureFor(true) : context.measure,
     } };
   }
   const projected = projectCardProps(node.presentation, { ...options, profile: document.entities[node.entity]?.profile });
@@ -253,6 +253,7 @@ export function sceneElement(
   return { role: "card", props: {
     ...(projected.kind === "card" ? projected.props : { entityId: node.entity, title: node.text, body: [] }),
     ...paint,
+    ...(node.componentFootprint ? { componentFootprint: true } : {}),
     autoSize: true,
     ...(folds ? { collapsed, toggle: { collapsed, label: label(node.text), onToggle: () => context.onToggle?.(node) } } : {}),
     ...(supportsAuthoredGeometry && (fixed || node.fullSizeCard) ? { fixedSize: node.rect } : {}),
