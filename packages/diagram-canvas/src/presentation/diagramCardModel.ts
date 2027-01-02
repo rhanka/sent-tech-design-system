@@ -1421,21 +1421,24 @@ function layoutCardAt(
   // so a folded card fills its 200 px with title lines and an open card
   // gives up body lines (then the kicker) before the title is shortened.
   const WHOLE_TITLE = Number.MAX_SAFE_INTEGER;
+  // One budget counting only what is really painted: a folded card paints
+  // neither footer nor body (so no footer reserve, gap or body reserve),
+  // and the gap exists only while a body line remains below the header.
+  // Title-priority only: without the pin the frozen budget is unchanged.
+  const foldedPainted = titlePriority && props.collapsed === true && !fixedSize;
+  const paintedFooterReserve = foldedPainted ? g.borderWidth + g.padding : footerReserve;
   const budgetWith = (bodyLines: number, kickerLines: number, cap: number = g.allocatedLines.title) => Math.max(1, Math.min(cap,
-    Math.floor((g.height - contentTop - g.gap - footerReserve
+    Math.floor((g.height - contentTop - (titlePriority && bodyLines === 0 ? 0 : g.gap) - paintedFooterReserve
       - bodyLines * bodyLineHeight - kickerLines * kickerLineHeight) / titleLineHeight)));
-  const reservedBodyLines = props.body.length > 0 ? 1 : 0;
+  const reservedBodyLines = props.body.length > 0 && !foldedPainted ? 1 : 0;
   let titleBudget = budgetWith(reservedBodyLines, kickerTexts.length);
-  // Yield only when the title fits completely with some yield: a yield that
-  // cannot save the title would ellipsize a lower slot for nothing, and the
-  // title then truncates with reason "truncated" and the build refuses.
+  // Yield in order — body lines first, then the kicker, and only then is
+  // the title shortened to whatever the painted budget still leaves.
   let yieldedBodyLines = 0;
   let yieldedKickerLines = 0;
-  if (titleLinesNeeded > titleBudget && titleLinesNeeded <= budgetWith(0, 0, WHOLE_TITLE)) {
-    if (reservedBodyLines > 0 && titleLinesNeeded <= budgetWith(0, kickerTexts.length, WHOLE_TITLE)) {
-      yieldedBodyLines = reservedBodyLines;
-    } else {
-      yieldedBodyLines = reservedBodyLines;
+  if (titleLinesNeeded > titleBudget) {
+    yieldedBodyLines = reservedBodyLines;
+    if (titleLinesNeeded > budgetWith(0, kickerTexts.length, WHOLE_TITLE)) {
       yieldedKickerLines = kickerTexts.length;
     }
     titleBudget = budgetWith(reservedBodyLines - yieldedBodyLines, kickerTexts.length - yieldedKickerLines, WHOLE_TITLE);
