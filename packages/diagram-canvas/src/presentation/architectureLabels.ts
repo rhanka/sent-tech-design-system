@@ -73,6 +73,35 @@ function runs(link: Link) {
 }
 
 /**
+ * Middle of the free band between two card rows crossed by a vertical run:
+ * merge the y-intervals of every card the label's horizontal span overlaps,
+ * then take the gap between consecutive intervals that the run actually
+ * crosses (largest overlap). Undefined when no such band exists.
+ */
+function rowBandMiddle(cards: readonly Rect[] | undefined, axis: number, half: number, lo: number, hi: number): number | undefined {
+  if (!cards?.length) return undefined;
+  const intervals = cards
+    .filter(card => card.x < axis + half && card.x + card.width > axis - half)
+    .map(card => [card.y, card.y + card.height] as const)
+    .sort((a, b) => a[0] - b[0]);
+  if (intervals.length < 2) return undefined;
+  const merged: [number, number][] = [];
+  for (const [top, bottom] of intervals) {
+    const last = merged.at(-1);
+    if (last && top <= last[1]) last[1] = Math.max(last[1], bottom);
+    else merged.push([top, bottom]);
+  }
+  let best: number | undefined;
+  let bestOverlap = 0;
+  for (let i = 1; i < merged.length; i++) {
+    const gapTop = merged[i - 1]![1], gapBottom = merged[i]![0];
+    const overlap = Math.min(hi, gapBottom) - Math.max(lo, gapTop);
+    if (overlap > bestOverlap) { bestOverlap = overlap; best = (gapTop + gapBottom) / 2; }
+  }
+  return best;
+}
+
+/**
  * Sweep the centres a pill can occupy on each painted straight. Subtract
  * card, header, head and previously seated pill intervals, then prefer
  * centres that also clear every foreign shaft. In a saturated bank the
@@ -86,6 +115,7 @@ export function placeArchitectureLabels(
   allowMeasuredCallouts = false,
   content?: Rect,
   prepared?: ReadonlyMap<string, readonly LineLayout[]>,
+  cards?: readonly Rect[],
 ) {
   const blocked = [...shapes, ...links.flatMap(connectorHeadBoxes)];
   const routes = new Map(links.map(link => [link.occurrence, runs(link)]));
@@ -133,6 +163,11 @@ export function placeArchitectureLabels(
         const half = option.box[axes.span] / 2;
         const across = option.box[axes.depth] / 2;
         const mid = (lo + hi) / 2;
+        // On a vertical run crossing the space between two card rows, the
+        // preferred centre is the middle of that space (drawing 26 item 2);
+        // the sweep then takes the nearest free height when it is taken.
+        const bandMiddle = horizontal ? undefined : rowBandMiddle(cards, axis, across, lo, hi);
+        const target = bandMiddle ?? mid;
         const overlapsPair = siblings.some(run => run.horizontal === horizontal && run.lo < hi && run.hi > lo
           && Math.abs(axis - run.axis) < across * 2 + 4);
         // Let a pill lean into adjoining free space while the shaft still
@@ -209,7 +244,7 @@ export function placeArchitectureLabels(
           while (prev < endAt) {
             const start = prev;
             if (penalty <= score) {
-              const centre = clamp(mid, start, end);
+              const centre = clamp(target, start, end);
               const overhang = Math.max(0, half - Math.min(centre - lo, hi - centre));
               if (!((fixedCaptions || shift !== 0) && (penalty > 0 || overhang > 0))) {
                 // Prefer wrapping to obscuring over half the visible shaft; when cleanWrap
@@ -221,7 +256,7 @@ export function placeArchitectureLabels(
                 const y = (horizontal ? pillAxis : centre) - height / 2;
                 const outside = content === undefined ? 0 :
                   Math.max(0, content.x - x, x + width - content.x - content.width);
-                const cost = outside * 3 + Math.abs(shift) / 3 + (content && !horizontal ? 6 : 0) + penalty + (obscures ? 200 : 0) + (overlapsPair ? 1000 : 0) + (splitWord ? (cleanWrap ? 500 : 50) : 0) + (manyLines ? 350 : 0) + option.lines.length * 2 + Math.abs(centre - mid) / (hi - lo)
+                const cost = outside * 3 + Math.abs(shift) / 3 + (content && !horizontal ? 6 : 0) + penalty + (obscures ? 200 : 0) + (overlapsPair ? 1000 : 0) + (splitWord ? (cleanWrap ? 500 : 50) : 0) + (manyLines ? 350 : 0) + option.lines.length * 2 + (bandMiddle === undefined ? Math.abs(centre - mid) / (hi - lo) : Math.abs(centre - bandMiddle) / 4)
                   + Math.min(20, overhang / 5) + 50 / (hi - lo);
                 if (cost < score) {
                   score = cost;

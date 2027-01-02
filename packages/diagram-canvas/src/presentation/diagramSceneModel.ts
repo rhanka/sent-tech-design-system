@@ -1609,7 +1609,8 @@ export function resolveSceneAtZoom(
             labels: placeArchitectureLabels(labels, connectors, shapes,
               (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE,
               !!result.fit.narrowCards, !!result.composition, liveMeasure, false, result.componentFootprints || input.onRouteLabels === true,
-              liveMeasure !== undefined && !allowDetours, content),
+              liveMeasure !== undefined && !allowDetours, content, undefined,
+              nodes.filter(node => node.kind === "card" || node.collapsed).map(node => node.rect)),
             rerouted: new Map(),
           }
         : placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);

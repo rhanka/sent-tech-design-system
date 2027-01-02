@@ -5282,8 +5282,11 @@ function layoutMeasuredPass(
         return first ? [{ occurrence, lines: first.lines, box: { x: 0, y: 0, width: first.width, height: first.height } }] : [];
       });
       const { xmin: x, ymin: y, width, height } = unionOf(rects, new Map(), new Map());
+      const cardRects = [...rects]
+        .filter(([id]) => { const kind = kinds.get(id); return kind === "leaf" || kind === "container-collapsed"; })
+        .map(([, rect]) => rect);
       for (const label of placeArchitectureLabels(labels, links, fixedShapes, gridLabelSize / DEFAULT_EDGE_LABEL_SIZE,
-        narrowCards, false, pinnedArchitectureLabelMeasure, false, true, false, { x, y, width, height }, wrappedLabels)) {
+        narrowCards, false, pinnedArchitectureLabelMeasure, false, true, false, { x, y, width, height }, wrappedLabels, cardRects)) {
         if (!label.onRoute) continue;
         labelBoxes.set(label.occurrence as unknown as RelationRef, label.box);
         taken.push(label.box);
