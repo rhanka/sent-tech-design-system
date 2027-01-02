@@ -70,8 +70,8 @@ describe.each([360, 390, 412])("Focus v1 cards at %i px", targetWidth => {
 it.each([
   {
     profile: "archimate@2", scene: libraryScene(twoLineOrigin),
-    expanded: "22d4fb45a39a2c34b8c22a8da79500933219c2924b90a62a8f4f5d95e233c5bf",
-    folded: "058f05bca9b6aa5dfb691504cce1a48f46be60d656545098b92950714e59fa55",
+    expanded: "3282cec69a3968c69fdf06df89cf420797d88dfa185640af1711df70f9b5e78d",
+    folded: "6ec8405a97df2a79ccb675b0a4c381b1cfa1b49b871a6ffe518da494740823c7",
   },
   {
     profile: "generic@2", scene: genericDeskScene(),

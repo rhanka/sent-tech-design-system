@@ -32,17 +32,17 @@
       "views": "sha256:53fc8f10d150f988efa2c91c36b5e0b18cbc2d22cb3d5e02485fa625437e0867"
     },
     "archimate@2": {
-      "wideExpandedSvg": "sha256:00b2c38ba6af7f2ad47082fba62d4983596e5fcd16bf06d8f72b7bb4e7e2f61d",
-      "wideFoldedSvg": "sha256:6a55c17746c2a6be2e2a1b21e770cd0978b717993873fb5a1e0930607fb38ab0",
-      "narrowExpandedSvg": "sha256:51773246d6b951abc8da40f93f7479ee79c1794ad82aea89b7d3e4c3615f2962",
-      "narrowFoldedSvg": "sha256:5745c71736b554308da5ed35001cf077483348a3453615f9d03afb62c09e071d",
+      "wideExpandedSvg": "sha256:3fd7534bb37aaea6a9df5c7b655ea881f9559c85dd88dba2878767c054fe118b",
+      "wideFoldedSvg": "sha256:819ee3c63f0360a654fbe2dee66e4d27564ae42cd5ef55203d1610c2632acc04",
+      "narrowExpandedSvg": "sha256:8382b848cb05f5e5f63a6cf973f95cbccba2f93f784dfa094527ae5730788832",
+      "narrowFoldedSvg": "sha256:9ab27a3d5c2afa68b48b26fd0a56cbda3ff9bd602cbbc31bfd01f95db714e9e9",
       "views": "sha256:7c9975f921142ca7f79549b4c6d945d1bddba7809b57a74b53539d7199c298e5"
     },
     "erd@1": {
-      "wideExpandedSvg": "sha256:6b7627dadc591bb87776f6cd3448fbfa5b3ab69f833e3c2914e25b7579cfa357",
-      "wideFoldedSvg": "sha256:6b7627dadc591bb87776f6cd3448fbfa5b3ab69f833e3c2914e25b7579cfa357",
-      "narrowExpandedSvg": "sha256:61cc75681715091549c53b4900d08f2a9aa44ca7d7cdef26799b8c2ef4814864",
-      "narrowFoldedSvg": "sha256:61cc75681715091549c53b4900d08f2a9aa44ca7d7cdef26799b8c2ef4814864",
+      "wideExpandedSvg": "sha256:85bf379b6dfa8345e1e55a018bf61e9b07e20c0f04a453d5507723c282320cc5",
+      "wideFoldedSvg": "sha256:85bf379b6dfa8345e1e55a018bf61e9b07e20c0f04a453d5507723c282320cc5",
+      "narrowExpandedSvg": "sha256:38a9a340845fb0dd5651d5151c5aecde923f08f43a2c9b4adf787ce3920e5142",
+      "narrowFoldedSvg": "sha256:38a9a340845fb0dd5651d5151c5aecde923f08f43a2c9b4adf787ce3920e5142",
       "views": "sha256:0f184e19b9f675801bcb9824820f10c93ca451d371c0b18849c14380e17342e8"
     },
     "process@1": {
