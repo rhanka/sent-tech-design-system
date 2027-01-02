@@ -4,7 +4,7 @@ import {
   occurrenceRef, relationRef, text, type SemanticDocument,
 } from "@sentropic/diagram-core";
 import { manhattanDistance, polylineIntersectsRect, rectContainsRect, rectsIntersect } from "../../src/geometry.js";
-import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
+import { cardLineMeasurer, defaultCardMeasure, layoutCard, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
 import { cornerLegendRect } from "../../src/presentation/linkLegend.js";
 import { shippedSceneBindings, shippedSceneRegistry, type SceneLayoutInput } from "../../src/presentation/diagramSceneModel.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
@@ -148,4 +148,15 @@ it("uses an empty corner before expanding the frame for a legend", () => {
   const outside = cornerLegendRect(size, bounds, nodes, [], routes, 16 / 9);
   expect(polylineIntersectsRect(routes[0]!, outside)).toBe(false);
   expect(nodes.some(node => rectsIntersect(outside, node))).toBe(false);
+});
+
+it("keeps the standard title size when the body needs denser typesetting", () => {
+  const body = "Registration and processing for domestic and overseas requests";
+  const card = layoutCard({
+    entityId: "registry", icon: "window", anatomy: "v2", componentFootprint: true,
+    kicker: "Service", title: "Registry", body: [body], footer: "Service operations",
+  }, defaultCardMeasure);
+  expect(card.box).toEqual({ width: 460, height: 200 });
+  expect(card.title).toMatchObject([{ text: "Registry", size: 32 }]);
+  expect(card.body.map(line => line.text).join(" ")).toBe(body);
 });

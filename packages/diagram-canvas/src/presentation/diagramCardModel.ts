@@ -1282,7 +1282,7 @@ function layoutCardAt(
   align: "left" | "center",
   originSlot = false,
   recoverTitle?: CardLayout,
-  compactType = false,
+  compactType: boolean | "body" = false,
   fixedFootprintSize = false,
 ): CardLayout {
   const icon = props.icon ?? "base";
@@ -1294,7 +1294,7 @@ function layoutCardAt(
   const fixedSize = fixedFootprintSize ? CARD_GEOMETRY : supportsAuthoredGeometry ? props.fixedSize : undefined;
   if (compactType) {
     const normal = base;
-    base = { ...base, iconSize: CARD_GEOMETRY_V2.iconSize, title: { ...base.title, size: 24 }, kicker: { ...base.kicker, size: 18 },
+    base = { ...base, iconSize: CARD_GEOMETRY_V2.iconSize, title: compactType === "body" ? base.title : { ...base.title, size: 24 }, kicker: { ...base.kicker, size: 18 },
       body: { ...base.body, size: 20 }, footer: { ...base.footer, size: 18 } };
     const original = measure;
     measure = (text, role, width, lines) => {
@@ -1629,6 +1629,8 @@ export function layoutCard(props: DiagramCardProps, measure: CardLineMeasure): C
     const align = resolveDiagramAlign(props.anatomy, props.align);
     const fitted = layoutCardAt(fixed, measure, "v1", align, false, undefined, false, true);
     if (!truncated(fitted, "title") && !truncated(fitted, "body")) return fitted;
+    const compact = layoutCardAt(fixed, measure, "v1", align, false, undefined, "body", true);
+    if (!truncated(compact, "title") && !truncated(compact, "body")) return compact;
     return layoutCardAt(fixed, measure, "v1", align, false, undefined, true, true);
   }
   const align = resolveDiagramAlign(props.anatomy, props.align);
