@@ -333,25 +333,30 @@ export function serializeView(plan: import("../views/scene.js").ViewPlan): strin
     if (!shape.children && shape.content === undefined) return open + "/>";
     return open + ">" + escape(shape.content ?? "") + (shape.children ?? []).map(print).join("") + `</${shape.tag}>`;
   };
-  const withToggleStyle = (svg: string): string => {
-    if (!svg.includes('data-fold-button')) return svg;
-    // Publish the display scale so the shared hit-rect rule keeps a 44 px
-    // on-screen target at this root's own zoom (the scene serializer does
-    // the same through its data-display-scale rule).
-    const opening = /<svg[^>]*>/.exec(svg)?.[0] ?? "";
-    if (!opening) return svg;
-    const width = Number(/\bwidth="([\d.]+)"/.exec(opening)?.[1]);
-    const viewWidth = Number(/\bviewBox="[^"\s]+\s+[^"\s]+\s+([\d.]+)/.exec(opening)?.[1]);
-    const fit = width > 0 && viewWidth > 0 ? width / viewWidth : 0;
+  // Embed the shared fold-button stylesheet in the DRAWING svg only, when a
+  // real fold button is painted, and publish the scale really applied to
+  // that drawing (`fit` = its rendered width / its viewBox width) so the
+  // hit-rect rule keeps a 44 px on-screen target. The legend wrapper around
+  // it has its own 1:1 viewBox and must never be mistaken for the drawing.
+  const withToggleStyle = (drawingSvg: string, fit: number): string => {
+    if (!drawingSvg.includes('data-fold-button')) return drawingSvg;
+    const opening = /<svg[^>]*>/.exec(drawingSvg)?.[0] ?? "";
+    if (!opening) return drawingSvg;
     const tag = fit > 0 && /\bstyle="/.test(opening)
       ? opening.replace(/\bstyle="/, `style="--st-diagram-fit:${fit};`)
       : fit > 0
         ? opening.replace(/>$/, ` style="--st-diagram-fit:${fit}">`)
         : opening;
-    const styled = svg.includes("[data-fold-button]{") ? svg : svg.replace(opening, () => tag + `<style>${toggleStyle}</style>`);
-    return styled === svg ? svg.replace(opening, () => tag) : styled;
+    return drawingSvg.includes("[data-fold-button]{")
+      ? drawingSvg.replace(opening, () => tag)
+      : drawingSvg.replace(opening, () => tag + `<style>${toggleStyle}</style>`);
   };
-  if (!plan.legend) return withToggleStyle(print(plan.root));
+  const rootFit = (attrs: import("../views/model.js").Attrs): number => {
+    const width = Number(attrs.width);
+    const viewWidth = Number(String(attrs.viewBox ?? "").trim().split(/\s+/)[2]);
+    return width > 0 && viewWidth > 0 ? width / viewWidth : 0;
+  };
+  if (!plan.legend) return withToggleStyle(print(plan.root), rootFit(plan.root.attrs));
   const key = plan.legend.root;
   const keyWidth = Number(key.attrs.width);
   const width = plan.legend.typeKey
@@ -360,8 +365,10 @@ export function serializeView(plan: import("../views/scene.js").ViewPlan): strin
   const scale = Math.min(width / plan.width, plan.maxDisplayScale);
   const drawing = { ...plan.root, attrs: { ...plan.root.attrs, width, height: plan.height * scale } };
   const height = plan.height * scale + Number(key.attrs.height);
-  return withToggleStyle(print({ tag: "svg", attrs: {
+  const styledDrawing = withToggleStyle(print(drawing), width / plan.width);
+  const outer = `<svg${attributes({
     xmlns: plan.root.attrs.xmlns, role: "img", "aria-label": plan.root.attrs["aria-label"],
     "font-family": plan.root.attrs["font-family"], width, height, viewBox: [0, 0, width, height].join(" "),
-  }, children: [drawing, { ...key, attrs: { ...key.attrs, y: plan.height * scale } }] }));
+  })}>`;
+  return outer + styledDrawing + print({ ...key, attrs: { ...key.attrs, y: plan.height * scale } }) + "</svg>";
 }
