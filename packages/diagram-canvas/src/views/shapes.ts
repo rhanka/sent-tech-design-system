@@ -1,4 +1,4 @@
-import { FOLD_TOGGLE_MINUS_PATH, FOLD_TOGGLE_PLUS_PATH } from "../presentation/foldToggle.js";
+import { FOLD_TOGGLE_MINUS, FOLD_TOGGLE_PLUS } from "../presentation/foldToggle.js";
 import { haloWidth } from "./fileLabel.js";
 import type { Attrs, CardPlan, Guide, LabelStyle, Rect, Shape, TextLine, Toggle } from "./model.js";
 import { drawArrow, path, rect, toneInk, RAISED, SUBTLE, BORDER, TEXT, TEXT_MUTED, HAIRLINE } from "./notations/shared.js";
@@ -30,7 +30,7 @@ function toggleShape({ x, y, size, ink, kind }: NonNullable<CardPlan["toggle"]>,
       : rect(c - 12, c - 12, 24, 24, { rx: 4, fill: "transparent" }),
     marker ? path(`M${c - arm} ${c}H${c + arm}${collapsed ? `M${c} ${c - arm}V${c + arm}` : ""}`, { stroke: "currentColor", "stroke-width": 2.6, fill: "none" })
       : group({ transform: translate(c - 12, c - 12), fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" },
-        [path(FOLD_TOGGLE_MINUS_PATH), ...(collapsed ? [path(FOLD_TOGGLE_PLUS_PATH)] : [])]),
+        [path(FOLD_TOGGLE_MINUS.d), ...(collapsed ? [path(FOLD_TOGGLE_PLUS.d)] : [])]),
     { tag: "rect", attrs: { class: "hit", x: c, y: c, ...(marker ? {} : { fill: "transparent" }) } },
   ]);
 }

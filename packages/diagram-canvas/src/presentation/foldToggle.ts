@@ -20,9 +20,15 @@ export const toggleStyle = `
 [data-fold-button][role="button"]>rect.hit{fill:transparent;stroke:none;width:max(44px,44px / var(--st-diagram-zoom,var(--st-diagram-fit,1)));height:max(44px,44px / var(--st-diagram-zoom,var(--st-diagram-fit,1)));transform-box:fill-box;transform:translate(-50%,-50%)}
 `;
 
-/** Lucide Minus/Plus path data (24x24 viewBox) shared by every toggle glyph. */
-export const FOLD_TOGGLE_MINUS_PATH = "M5 12h14";
-export const FOLD_TOGGLE_PLUS_PATH = "M12 5v14";
+/**
+ * Lucide Minus/Plus path data (24x24 viewBox) shared by every toggle glyph.
+ * Keep the `d: "..."` object-property form: the third-party-notice scanner
+ * (`PATH_DATA_RE` in `scripts/generate-third-party-notices.mjs`) only
+ * recognises `d="..."` and `d: "..."`, so a bare string constant is invisible
+ * to it and the lucide notice would be dropped on regeneration.
+ */
+export const FOLD_TOGGLE_MINUS = { d: "M5 12h14" } as const;
+export const FOLD_TOGGLE_PLUS = { d: "M12 5v14" } as const;
 /** Rendered glyph size in card-local units. */
 export const FOLD_TOGGLE_GLYPH_SIZE = 14;
 
@@ -56,6 +62,6 @@ export function toggleGlyph(
   // plain groups inside the scene's single SVG viewport.
   const size = FOLD_TOGGLE_GLYPH_SIZE;
   const inset = center - size / 2;
-  const glyph = `<g transform="translate(${inset} ${inset}) scale(${size / 24})" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${FOLD_TOGGLE_MINUS_PATH}"/>${toggle.collapsed ? `<path d="${FOLD_TOGGLE_PLUS_PATH}"/>` : ""}</g>`;
+  const glyph = `<g transform="translate(${inset} ${inset}) scale(${size / 24})" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${FOLD_TOGGLE_MINUS.d}"/>${toggle.collapsed ? `<path d="${FOLD_TOGGLE_PLUS.d}"/>` : ""}</g>`;
   return `<g class="st-diagramCard-toggle" data-toggle="true" data-collapsed="${toggle.collapsed}" data-fold-button="" transform="translate(${box.x} ${box.y})" color="var(--st-component-iconButton-text, ${escapeXml(fallback)})" aria-hidden="true"><title>${escapeXml(toggle.label)}</title><rect width="${box.size}" height="${box.size}" fill="transparent"/>${glyph}<rect class="hit" x="${center}" y="${center}" fill="transparent"/></g>`;
 }
