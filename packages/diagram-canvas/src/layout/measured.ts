@@ -130,6 +130,7 @@ import {
   edgeLabelOf,
   linkStyle,
   collectLegendEntityMarks,
+  cornerLegendRect,
   findLegendPocket,
   inferLegendLocale,
   legendTitleLanguage,
@@ -907,10 +908,11 @@ function layoutMeasuredPass(
   const retained = authoredLayout && options.authoredGeometry && sourceView
     ? authoredLayout.retainedRects(sourceView, options.authoredGeometry) : undefined;
   if (typeof retained === "string") return refusedLayout([{ code: "document-invalid", path: "authoredGeometry", message: retained }]);
+  const automaticArchitecture = !retained && options.architectureLinks === true && !options.hints?.composition;
   const narrowCards = !retained && isNarrowLayoutWidth(options.targetWidth);
   const twoUpPortrait = (typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) &&
     narrowCards && options.compactPortrait === true && options.phoneKeepsWideCards === true;
-  const completeText = narrowCards && options.compactPortrait !== true && !options.architectureLinks;
+  const completeText = !automaticArchitecture && narrowCards && options.compactPortrait !== true && !options.architectureLinks;
   const cardWidthOf = (occurrence: OccurrenceRef): number =>
     anatomyCardGeometry(occurrenceAnatomy(occurrence)).width;
   const narrowScale = resolveMinReadableScale(options.minReadableScale, 1);
@@ -930,7 +932,8 @@ function layoutMeasuredPass(
         id, fullHeight === undefined ? width : CARD_GEOMETRY.width, collapsed, measure, metrics.containerPadding,
         completeText,
         fullHeight ?? fixed?.get(keyOf(id)!)?.height,
-        foldableCard && kind === "leaf", archimateEntity?.profile, fullHeight ?? rowHeight);
+        foldableCard && kind === "leaf", archimateEntity?.profile, fullHeight ?? rowHeight,
+        automaticArchitecture && (kind === "leaf" || kind === "container-collapsed"));
       // ArchiMate keeps one card size per sheet and 72 above the first row.
       if (archimateEntity && usesArchimateNotation(archimateEntity, rawEntry?.fixedComponent)) {
         if (kind === "leaf" || collapsed) {
@@ -1427,9 +1430,16 @@ function layoutMeasuredPass(
     const kind = kinds.get(id);
     return kind === "container-expanded" || kind === "legend-expanded";
   };
+  // Seat detached legends against the final drawing, after routing.
+  const detachedLegend = automaticArchitecture ? [...graph.nodes.keys()].find(id =>
+    visible(id) && kinds.get(id) === "legend-expanded" && placementParentOf(id) === undefined &&
+    !graph.edges.some(edge => edge.source.entity === id || edge.target.entity === id)) : undefined;
+  const detachedLegendGap = 4;
+  const detachedLegendInset = 12;
+  const detachedLegendRowHeight = 26;
   // §6.4: declaration order of the root level; unlisted roots follow in UTF-16 order.
   const rootOrder = resolveOrder(
-    [...graph.nodes.keys()].filter((id) => visible(id) && placementParentOf(id) === undefined).sort(byString),
+    [...graph.nodes.keys()].filter((id) => visible(id) && id !== detachedLegend && placementParentOf(id) === undefined).sort(byString),
     hints.rootOrder,
   );
   // F1 narrow restack: below the phone width, a composed root grid with more
@@ -2707,8 +2717,12 @@ function layoutMeasuredPass(
           extraH = authoredCombinedLegendMeasure.headerGap + authoredCombinedLegendMeasure.rowGap + rowsH;
         }
         outerWidths.set(id, width);
-        const keys = ordered.length * LEGEND_KEY_HEIGHT + Math.max(0, ordered.length - 1) * gaps.cardGapY;
-        const size = { width, height: zoneGeo.headerInset + headerHeight + contentInset + keys + extraH + contentInset };
+        const detached = id === detachedLegend;
+        const rowHeight = detached ? detachedLegendRowHeight : LEGEND_KEY_HEIGHT;
+        const rowGap = detached ? detachedLegendGap : gaps.cardGapY;
+        const padding = detached ? detachedLegendInset : contentInset;
+        const keys = ordered.length * rowHeight + Math.max(0, ordered.length - 1) * rowGap;
+        const size = { width, height: zoneGeo.headerInset + headerHeight + keys + extraH + 2 * padding };
         packedSizes.set(id, size);
         return size;
       }
@@ -2808,6 +2822,7 @@ function layoutMeasuredPass(
       }
       rootRun = buildLevelRun(undefined, rootOrder);
       sizeRun(rootRun, 0, 0);
+      if (detachedLegend !== undefined) sizeBox(detachedLegend);
       if (options.compactPortrait === true && !twoUpPortrait && composition === undefined) {
         // DS-1 Portrait 9:16: normalize all stacked top-level zones to the
         // widest zone so every zone shares the exact same left x and width.
@@ -3095,12 +3110,15 @@ function layoutMeasuredPass(
       const contentY = y + zoneGeo.headerInset + header.height + contentInset;
       if (kind === "legend-expanded") {
         legendInner.set(id, inner);
+        const detached = id === detachedLegend;
+        const rowHeight = detached ? detachedLegendRowHeight : LEGEND_KEY_HEIGHT;
+        const rowGap = detached ? detachedLegendGap : gaps.cardGapY;
         orderedChildrenOf(id).forEach((key, index) => {
           rects.set(key, {
             x: baseContentX,
-            y: contentY + index * (LEGEND_KEY_HEIGHT + gaps.cardGapY),
+            y: contentY + (detached ? detachedLegendInset - contentInset : 0) + index * (rowHeight + rowGap),
             width: inner,
-            height: LEGEND_KEY_HEIGHT,
+            height: rowHeight,
           });
         });
         return;
@@ -3248,7 +3266,7 @@ function layoutMeasuredPass(
       }
     };
     for (const id of [...graph.nodes.keys()].sort(byString)) {
-      if (!visible(id)) continue;
+      if (!visible(id) || id === detachedLegend) continue;
       const kind = kinds.get(id)!;
       const occurrence = representativeOf(id);
       const text = slotTexts(document, presentation, occurrence, id);
@@ -5885,6 +5903,16 @@ function layoutMeasuredPass(
       }
     }
 
+    if (detachedLegend !== undefined) {
+      const { xmin: x, ymin: y, width, height } = unionOf(rects, retryRoutes, labelBoxes);
+      const { x: left, y: top } = cornerLegendRect(
+        packedSizes.get(detachedLegend)!, { x, y, width, height },
+        [...rects.values()], [...labelBoxes.values()], [...retryRoutes.values()],
+        narrowCards ? 9 / 16 : 16 / 9,
+      );
+      seatBox(detachedLegend, left, top);
+    }
+
     // Emit the view plus measurements.
     const placedView = buildMeasuredView(
       document,
@@ -6063,6 +6091,7 @@ function layoutMeasuredPass(
     const result: LayoutResult = {
       status: "laid-out",
       ...(fullSizeCards === undefined ? {} : { fullSizeCards }),
+      ...(automaticArchitecture ? { componentFootprints: true as const } : {}),
       ...(hasFlows ? { badgeBoxes: marks.badges, arrowBoxes: marks.arrows, flowBundles: flowPlan.bundles, flowTargets: marks.targets, flowRepairPasses: 0 as const } : {}),
       view,
       fit: {

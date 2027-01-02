@@ -455,7 +455,8 @@ export type LayoutResult =
       readonly fit: LayoutFit;
       readonly warnings: readonly LayoutWarning[];
       /** Implicit compact cards promoted to the scene's full footprint. */
-      readonly fullSizeCards?: Readonly<Record<string, true>>;
+      readonly componentFootprints?: true;
+  readonly fullSizeCards?: Readonly<Record<string, true>>;
       /**
        * Shared line-layout output (M3 §4.6.3/§5.6). Present on measured
        * views only; the compatibility path carries no `measurements` key.

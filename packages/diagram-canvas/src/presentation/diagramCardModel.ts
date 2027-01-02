@@ -401,6 +401,7 @@ export interface DiagramCardProps extends LegacyFooterCaption {
   readonly complete?: "description" | "subtitle";
   /** Try compact type before growing a folded box or a component with an origin. */
   readonly preferAtomic?: boolean;
+  readonly componentFootprint?: boolean;
   /** Width already reserved by scene placement for a complete folded card. */
   readonly foldedWidth?: number;
   /**
@@ -1281,6 +1282,7 @@ function layoutCardAt(
   align: "left" | "center",
   originSlot = false,
   recoverTitle?: CardLayout,
+  compactType = false,
 ): CardLayout {
   const icon = props.icon ?? "base";
   const suppressed = icon === "none";
@@ -1288,7 +1290,19 @@ function layoutCardAt(
   props = { ...props, autoSize: props.autoSize ?? true, icon: missing ? "unknown" : icon,
     iconGlyph: suppressed ? { face: "" } : props.iconGlyph ?? getDiagramGlyph(icon) ?? getDiagramGlyph("unknown")! };
   let base: CardGeometry = anatomyCardGeometry(anatomy);
-  const fixedSize = supportsAuthoredGeometry ? props.fixedSize : undefined;
+  const fixedSize = compactType ? CARD_GEOMETRY : supportsAuthoredGeometry ? props.fixedSize : undefined;
+  if (compactType) {
+    const normal = base;
+    base = { ...base, iconSize: CARD_GEOMETRY_V2.iconSize, title: { ...base.title, size: 24 }, kicker: { ...base.kicker, size: 18 },
+      body: { ...base.body, size: 20 }, footer: { ...base.footer, size: 18 } };
+    const original = measure;
+    measure = (text, role, width, lines) => {
+      const scale = base[role].size / normal[role].size;
+      const result = original(text, role, width / scale, lines);
+      return result.lineWidths === undefined ? result
+        : { ...result, lineWidths: result.lineWidths.map(value => value * scale) };
+    };
+  }
   if (fixedSize) base = { ...base, width: fixedSize.width, height: fixedSize.height };
   if (originSlot) {
     // Two body lines and two origin lines fit beneath the 70-unit header.
@@ -1341,7 +1355,7 @@ function layoutCardAt(
   const contentTop = g.borderWidth + g.padding;
   const contentRight = g.width - g.borderWidth - g.padding;
   const compactToggle = props.toggle?.collapsed === false && bodyMode === "leaf" && props.complete === undefined;
-  const { headerTextX, headerTextWidth } = cardHeaderText(base, g.width, hasIcon, toggle && !compactToggle, props.completeText);
+  const { headerTextX, headerTextWidth } = cardHeaderText(base, g.width, hasIcon, toggle && !compactToggle, props.completeText, compactType);
   const kickerTextWidth = compactToggle ? headerTextWidth - (base.toggleBoxSize + 4) : headerTextWidth;
   const headerAnchor: "start" | "middle" = align === "center" ? "middle" : "start";
   const headerLineX = align === "center" ? headerTextX + headerTextWidth / 2 : headerTextX;
@@ -1606,6 +1620,13 @@ function layoutCardAt(
  * 0.41.5) on overflow instead of dropping slots.
  */
 export function layoutCard(props: DiagramCardProps, measure: CardLineMeasure): CardLayout {
+  if (props.componentFootprint) {
+    const natural = layoutCard({ ...props, componentFootprint: false }, measure);
+    if (natural.box.width === CARD_GEOMETRY.width && natural.box.height === CARD_GEOMETRY.height &&
+        !truncated(natural, "title") && !truncated(natural, "body")) return natural;
+    return layoutCardAt({ ...props, collapsed: false, titlePriority: true }, measure, "v1",
+      resolveDiagramAlign(props.anatomy, props.align), false, undefined, true);
+  }
   const align = resolveDiagramAlign(props.anatomy, props.align);
   const primary = layoutCardAt(props, measure, props.anatomy, align);
   if (supportsAuthoredGeometry && props.fixedSize) return primary;
@@ -1853,6 +1874,7 @@ export interface DiagramZoneProps extends LegacyFooterCaption {
   readonly y?: number;
   readonly width?: number;
   readonly height?: number;
+  readonly componentFootprint?: boolean;
   readonly foldedWidth?: number;
   /**
    * Opt-in title priority (owner decision 20/12 « Garder l'avant »), carried
@@ -1907,6 +1929,7 @@ export function zoneCollapsedCardProps(props: DiagramZoneProps): DiagramCardProp
     ...(supportsAuthoredGeometry && props.autoSize === false && props.foldedWidth !== undefined && props.height !== undefined
       ? { fixedSize: { width: props.foldedWidth, height: props.height } } : {}),
     bodyMode: "subtitle",
+    ...(props.componentFootprint ? { componentFootprint: true } : {}),
   };
 }
 

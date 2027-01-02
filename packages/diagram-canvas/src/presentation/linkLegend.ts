@@ -545,6 +545,44 @@ export function findLegendPocket(
   return undefined;
 }
 
+/** Find a free drawing corner, minimizing the dimensions needed to fit the target frame. */
+export function cornerLegendRect(
+  size: Pick<Rect, "width" | "height">,
+  bounds: Rect,
+  nodes: readonly Rect[],
+  labels: readonly Rect[],
+  routes: readonly (readonly Vec2[])[],
+  aspect: number,
+): Rect {
+  const gap = 16;
+  const right = bounds.x + bounds.width;
+  const bottom = bounds.y + bounds.height;
+  const candidates: Rect[] = [];
+  for (const x of [bounds.x, right - size.width]) {
+    for (const y of [bounds.y, bottom - size.height]) {
+      candidates.push({ ...size, x, y });
+      candidates.push({ ...size, x: x === bounds.x ? bounds.x - size.width - gap : right + gap, y });
+      candidates.push({ ...size, x, y: y === bounds.y ? bounds.y - size.height - gap : bottom + gap });
+    }
+  }
+  const cost = (rect: Rect): number => {
+    const width = Math.max(right, rect.x + rect.width) - Math.min(bounds.x, rect.x);
+    const height = Math.max(bottom, rect.y + rect.height) - Math.min(bounds.y, rect.y);
+    return Math.max(width, height * aspect);
+  };
+  const blocked = (rect: Rect) => {
+    const padded = expandRect(rect, gap);
+    if (nodes.some(node => rectsOverlapWithClearance(rect, node, gap)) ||
+        labels.some(label => rectsOverlapWithClearance(rect, label, gap)) ||
+        routes.some(route => polylineIntersectsRect(route, padded))) return true;
+    const sameRow = nodes.filter(node => node.y < rect.y + rect.height && node.y + node.height > rect.y);
+    const sameColumn = nodes.filter(node => node.x < rect.x + rect.width && node.x + node.width > rect.x);
+    return (sameRow.some(node => node.x < rect.x) && sameRow.some(node => node.x > rect.x)) ||
+      (sameColumn.some(node => node.y < rect.y) && sameColumn.some(node => node.y > rect.y));
+  };
+  return candidates.sort((a, b) => cost(a) - cost(b)).find(rect => !blocked(rect))!;
+}
+
 /** Row metrics shared by standalone legends and legends inside an authored card. */
 export function legendRowMetrics(measured: MeasuredSceneLinkLegend) {
   return {

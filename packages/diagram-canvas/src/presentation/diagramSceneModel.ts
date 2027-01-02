@@ -653,6 +653,7 @@ export interface SceneNodeModel {
   readonly z?: number;
   readonly presentation?: SceneEntityPresentation;
   readonly fullSizeCard?: true;
+  readonly componentFootprint?: true;
   /** Distance up to the preceding band on this column grid. */
   readonly columnRise?: number;
   /** Text of a node with no card form (L-R12 label) or of a legend key. */
@@ -1125,6 +1126,8 @@ export function resolveSceneAtZoom(
       entity: node.entity,
       kind,
       ...(fullSizeCard ? { fullSizeCard: true as const } : {}),
+      ...(result.componentFootprints && (entry?.form === "card" || (entry?.form === "container" && isCollapsed))
+        ? { componentFootprint: true as const } : {}),
       ...(previousBand ? { columnRise: node.rect.y - previousBand.rect.y - previousBand.rect.height } : {}),
       ...(foldOccurrence === node.occurrence ? {} : { foldOccurrence }),
       collapsed: (kind === "zone" || kind === "erd" || (kind === "card" && input.foldableCards === true)) && isCollapsed,
