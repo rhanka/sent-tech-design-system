@@ -333,10 +333,24 @@ export function serializeView(plan: import("../views/scene.js").ViewPlan): strin
     if (!shape.children && shape.content === undefined) return open + "/>";
     return open + ">" + escape(shape.content ?? "") + (shape.children ?? []).map(print).join("") + `</${shape.tag}>`;
   };
-  const withToggleStyle = (svg: string): string =>
-    svg.includes('data-toggle="true"') && !svg.includes(".st-diagramCard-toggle")
-      ? svg.replace(/<svg[^>]*>/, tag => tag + `<style>${toggleStyle}</style>`)
-      : svg;
+  const withToggleStyle = (svg: string): string => {
+    if (!svg.includes('data-toggle="true"')) return svg;
+    // Publish the display scale so the shared hit-rect rule keeps a 44 px
+    // on-screen target at this root's own zoom (the scene serializer does
+    // the same through its data-display-scale rule).
+    const opening = /<svg[^>]*>/.exec(svg)?.[0] ?? "";
+    if (!opening) return svg;
+    const width = Number(/\bwidth="([\d.]+)"/.exec(opening)?.[1]);
+    const viewWidth = Number(/\bviewBox="[^"\s]+\s+[^"\s]+\s+([\d.]+)/.exec(opening)?.[1]);
+    const fit = width > 0 && viewWidth > 0 ? width / viewWidth : 0;
+    const tag = fit > 0 && /\bstyle="/.test(opening)
+      ? opening.replace(/\bstyle="/, `style="--st-diagram-fit:${fit};`)
+      : fit > 0
+        ? opening.replace(/>$/, ` style="--st-diagram-fit:${fit}">`)
+        : opening;
+    const styled = svg.includes(".st-diagramCard-toggle") ? svg : svg.replace(opening, () => tag + `<style>${toggleStyle}</style>`);
+    return styled === svg ? svg.replace(opening, () => tag) : styled;
+  };
   if (!plan.legend) return withToggleStyle(print(plan.root));
   const key = plan.legend.root;
   const keyWidth = Number(key.attrs.width);
