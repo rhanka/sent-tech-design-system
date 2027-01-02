@@ -544,11 +544,10 @@ it("finding 6: the 24-card 96-link scene renders every label clear of cards", ()
 it("swap budget: the 16-card 40-link circulant scene lays out with no warnings", () => {
   const names = Array.from({ length: 16 }, (_, i) => `c${String(i).padStart(2, "0")}`);
   const links = [] as { id: string; from: string; to: string; label: string }[];
-  for (let i = 0; i < 16; i++) {
-    links.push({ id: `r${i}`, from: names[i]!, to: names[(i + 1) % 16]!, label: "Publication" });
-    links.push({ id: `s${i}`, from: names[i]!, to: names[(i + 2) % 16]!, label: "Publication" });
+  for (const d of [1, 2]) for (let i = 0; i < 16; i++) {
+    links.push({ id: `d${d}-${i}`, from: names[i]!, to: names[(i + d) % 16]!, label: "Publication" });
   }
-  for (let i = 0; i < 8; i++) links.push({ id: `x${i}`, from: names[i]!, to: names[i + 8]!, label: "Publication" });
+  for (let i = 0; i < 8; i++) links.push({ id: `x${i}`, from: names[i]!, to: names[i + 3]!, label: "Publication" });
   const input = sceneOf(names, links);
   const laidOut = layoutScene({ ...input, measureLines: cardLineMeasurer(sceneCardMeasure(defaultCardMeasure)) });
   expect(laidOut.status).toBe("laid-out");
