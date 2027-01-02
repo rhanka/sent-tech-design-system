@@ -249,10 +249,10 @@ it("keeps the standard title size when the body needs denser typesetting", () =>
 
 it("uses room beside the shaft while keeping the pill on the link between two cards", () => {
   const cards = [{ x: 0, y: 0, width: 460, height: 200 }, { x: 0, y: 360, width: 460, height: 200 }];
-  const occurrence = "occurrence:r.transfer" as const;
+  const occurrence = occurrenceRef("r.transfer");
   const links = [
     { occurrence, pairKey: "transfer", points: [{ x: 120, y: 200 }, { x: 120, y: 360 }], strokeWidth: 3.5, cornerRadius: 16 },
-    { occurrence: "occurrence:r.review", pairKey: "review", points: [{ x: 150, y: 200 }, { x: 150, y: 360 }], strokeWidth: 3.5, cornerRadius: 16 },
+    { occurrence: occurrenceRef("r.review"), pairKey: "review", points: [{ x: 150, y: 200 }, { x: 150, y: 360 }], strokeWidth: 3.5, cornerRadius: 16 },
   ];
   const [pill] = placeArchitectureLabels([
     { occurrence, lines: ["Dispatch"], box: { x: 75, y: 260, width: 90, height: 30 } },
@@ -303,6 +303,7 @@ function sceneOf(
     },
     collapsed: (options.collapsed ?? containers.map(c => c.name)).map(name => occurrenceRef(`e.${name}`)),
     registry: shippedSceneRegistry, bindings: shippedSceneBindings,
+    measureLines: cardLineMeasurer(sceneCardMeasure(defaultCardMeasure)),
     ...(options.foldableCards ? { foldableCards: true } : {}),
     ...(options.targetWidth ? { targetWidth: options.targetWidth } : {}),
   };
