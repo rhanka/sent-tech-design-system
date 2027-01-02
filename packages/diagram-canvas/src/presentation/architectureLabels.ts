@@ -133,18 +133,30 @@ export function placeArchitectureLabels(
           for (const rect of blocked) addEdges(rect, 3);
           for (const rect of foreign) addEdges(rect, 0);
         }
-        for (const shift of shifts) {
+        // Bound the sweep: blocker-edge shifts beyond the cap are dropped
+        // nearest-first, and reserve intervals are computed once per option
+        // instead of once per shift. Below the cap the sweep is unchanged.
+        const shiftList = shifts.size > 32
+          ? [0, -lean, lean, ...[...shifts].filter(s => s !== 0 && Math.abs(s) !== lean)
+            .sort((a, b) => Math.abs(a) - Math.abs(b) || a - b).slice(0, 29)]
+          : [...shifts];
+        const intervals = (rects: readonly Rect[], weight: number, pad: number) => rects.flatMap(r => {
+          const a = r[axes.along] - half - pad;
+          const b = a + r[axes.span] + 2 * (half + pad);
+          return b > startAt && a < endAt
+            ? [{ low: r[axes.cross], high: r[axes.cross] + r[axes.depth], pad, a, b, weight }] : [];
+        });
+        const reserved = [
+          ...intervals(blocked, content ? 1_000_000 : 10_000, fixedCaptions ? 6 : 3),
+          ...intervals(foreign, content ? 100_000 : 100, 0),
+        ];
+        for (const shift of shiftList) {
           const pillAxis = axis + shift;
           const events: [number, number][] = [[startAt, 0], [endAt, 0]];
-          const reserve = (r: Rect, weight: number, pad: number) => {
-            const low = r[axes.cross];
-            if (pillAxis + across + pad <= low || pillAxis - across - pad >= low + r[axes.depth]) return;
-            const a = r[axes.along] - half - pad;
-            const b = a + r[axes.span] + 2 * (half + pad);
-            if (b > startAt && a < endAt) events.push([Math.max(startAt, a), weight], [Math.min(endAt, b), -weight]);
-          };
-          for (const rect of blocked) reserve(rect, content ? 1_000_000 : 10_000, fixedCaptions ? 6 : 3);
-          for (const rect of foreign) reserve(rect, content ? 100_000 : 100, 0);
+          for (const iv of reserved) {
+            if (pillAxis + across + iv.pad <= iv.low || pillAxis - across - iv.pad >= iv.high) continue;
+            events.push([Math.max(startAt, iv.a), iv.weight], [Math.min(endAt, iv.b), -iv.weight]);
+          }
           events.sort(([a], [b]) => a - b);
           let penalty = 0;
           for (let i = 0; i + 1 < events.length; i++) {

@@ -61,13 +61,17 @@ function connectionCost(order: readonly number[], columns: number, links: readon
 }
 
 /** Keep the incoming order for equivalent grids. A bounded exchange pass
- * avoids both permutation search and speculative calls to the router. */
-function arrange(slots: number[], columns: number, links: readonly MeasuredLink[], portrait: boolean) {
+ * avoids both permutation search and speculative calls to the router.
+ * `budget` caps the total number of swap evaluations across every column
+ * count and seed of one grid search, so the worst case stays linear in
+ * the budget instead of columns × seeds × sweeps × swaps × links². */
+function arrange(slots: number[], columns: number, links: readonly MeasuredLink[], portrait: boolean, budget: { left: number }) {
   let cost = connectionCost(slots, columns, links, portrait);
   if (links.length && slots.length <= 16 && links.length <= 64) {
-    for (let sweep = 0; sweep < 3; sweep++) {
+    sweeps: for (let sweep = 0; sweep < 3; sweep++) {
       let changed = false;
       for (let i = 0; i < slots.length; i++) for (let j = i + 1; j < slots.length; j++) {
+        if (budget.left-- <= 0) break sweeps;
         const a = slots[i]!, b = slots[j]!;
         slots[i] = b;
         slots[j] = a;
@@ -97,12 +101,13 @@ export function architectureGrid(
   // in relation order. This preserves a chain even when lexical ordering
   // separates its neighbours and a single pair exchange cannot restore it.
   const linked = [...new Set([...pairs.flatMap(l => [l.from, l.to]), ...cards])].filter(i => !spans.has(i)).reverse();
+  const budget = { left: 8000 };
   for (let columns = Math.min(2, cards.length); columns <= (portrait ? Math.min(2, cards.length) : cards.length); columns++) {
     let order = cards.slice();
-    let cost = arrange(order, columns, pairs, portrait);
+    let cost = arrange(order, columns, pairs, portrait, budget);
     const seeds = pairs.length && cards.length <= 16 && pairs.length <= 64 ? [cards.slice().reverse(), linked.slice()] : [];
     for (const seed of seeds) {
-      const score = arrange(seed, columns, pairs, portrait);
+      const score = arrange(seed, columns, pairs, portrait, budget);
       if (score < cost) { order = seed; cost = score; }
     }
     // If a block leaves room beside it, compare docking the end of the
