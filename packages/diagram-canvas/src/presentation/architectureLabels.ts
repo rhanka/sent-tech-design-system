@@ -1,6 +1,6 @@
 import { edgeLabelWraps, architectureLabelOptions, type LineLayout, type LineMeasurer } from "../layout/measure.js";
 import { measureBundleLabel } from "../layout/bundleLabel.js";
-import { clamp, rectsIntersect } from "../geometry.js";
+import { clamp, polylineIntersectsRect, polylineLength, rectsIntersect } from "../geometry.js";
 import { attachPortraitLabels, connectorHeadBoxes, routeBounds, straightRuns } from "./sceneLabelClearance.js";
 import type { Rect, Vec2 } from "../transform.js";
 import type { SceneLabelModel } from "./diagramSceneModel.js";
@@ -89,6 +89,7 @@ export function placeArchitectureLabels(
     .map(box => ({ ...box, occurrence: link.occurrence })));
   const length = (id: string) => routes.get(id)?.reduce((sum, run) => sum + run.hi - run.lo, 0) ?? 0;
   const seats = new Map<string, SceneLabelModel>();
+  const placedBoxes: Rect[] = [];
   for (const label of [...labels].sort((a, b) => length(a.occurrence) - length(b.occurrence))) {
     let best: SceneLabelModel | undefined;
     let score = Infinity;
@@ -208,29 +209,82 @@ export function placeArchitectureLabels(
       if (cleared) best = cleared;
     }
     // On an automatic grid a label that cannot sit on its route (or only by
-    // covering a card) must never paint over a card: after the layout has
-    // had its bounded chances to widen a gap and the wraps above have been
-    // tried on the shaft, place a callout beside the route, clear of cards.
-    if (content && (!best || shapes.some(shape => rectsIntersect(shape, best!.box)))) {
-      const routes = links.map(link => ({
+    // covering a card or an already placed label) must never paint over
+    // either: after the layout has had its bounded chances to widen a gap
+    // and the wraps above have been tried on the shaft, place a callout
+    // beside the route. The layout pass (prepared) discards any result
+    // that is not on its route, so it skips this fallback entirely and a
+    // discarded callout never pollutes `blocked`. In the paint pass a
+    // callout must avoid cards, placed labels and foreign routes with a
+    // leader clear of cards whenever such a place exists; otherwise keep
+    // the placement with the fewest card hits, then label hits, then the
+    // shortest leader.
+    if (content && !prepared && (!best || shapes.some(shape => rectsIntersect(shape, best!.box))
+      || placedBoxes.some(box => rectsIntersect(box, best!.box)))) {
+      const ownRuns = routes.get(label.occurrence) ?? [];
+      const labelRoutes = links.map(link => ({
         occurrence: link.occurrence, points: link.points, extraMargin: link.strokeWidth / 2,
         paintPoints: paintedConnectorPoints(link.points, link.cornerRadius, link.head?.pullbackWorld),
       }));
       const byWidth = [...options].sort((a, b) => a.box.width - b.box.width || a.box.height - b.box.height);
       const candidates = [...(best ? [best] : []), ...byWidth].slice(0, 3);
-      for (const candidate of candidates) {
+      const pool: SceneLabelModel[] = [];
+      const attach = (candidate: SceneLabelModel, mode: boolean | "clear") => {
         const { onRoute: _onRoute, leader: _leader, ...callout } = candidate;
-        const [cleared] = attachPortraitLabels([callout], routes, blocked, 10, own.cornerRadius, undefined, true);
-        if (cleared && !shapes.some(shape => rectsIntersect(shape, cleared.box))) {
-          best = cleared;
-          crosses = false;
-          break;
+        const [cleared] = attachPortraitLabels([callout], labelRoutes, blocked, 10, own.cornerRadius, undefined, mode);
+        if (cleared) pool.push(cleared);
+      };
+      for (const candidate of candidates) attach(candidate, true);
+      const originalCount = pool.length;
+      for (const candidate of candidates) attach(candidate, "clear");
+      const scoreOf = (cand: SceneLabelModel) => {
+        const cardHits = shapes.filter(shape => rectsIntersect(shape, cand.box)).length;
+        const labelHits = placedBoxes.filter(box => rectsIntersect(box, cand.box)).length;
+        const foreignHits = foreign.filter(rect => rectsIntersect(rect, cand.box)).length;
+        const leaderCardHits = cand.leader ? shapes.filter(shape => polylineIntersectsRect(cand.leader!, shape)).length : 0;
+        const leaderLen = cand.leader ? polylineLength(cand.leader) : Infinity;
+        return { cardHits, labelHits, foreignHits, leaderCardHits, leaderLen,
+          perfect: cardHits === 0 && labelHits === 0 && foreignHits === 0 && leaderCardHits === 0 && cand.leader !== undefined };
+      };
+      // No clear-leader placement from the seated sizes: try seeds beside
+      // each straight of the own route, narrowest sizes first.
+      if (!pool.slice(0, originalCount).some(cand => scoreOf(cand).perfect)) {
+        seedLoop:
+        for (const run of ownRuns) {
+          for (const option of byWidth.slice(0, 2)) {
+            const { onRoute: _onRoute, leader: _leader, ...seed } = option;
+            const half = option.box[run.axes.span] / 2, across = option.box[run.axes.depth] / 2;
+            const alongs = [...new Set([(run.lo + run.hi) / 2,
+              clamp((run.lo + run.hi) / 2, run.lo + half + 5, run.hi - half - 5)])];
+            for (const along of alongs) for (const side of [1, -1]) {
+              const cross = run.axis + side * (across + 12);
+              const box = run.horizontal
+                ? { x: along - option.box.width / 2, y: cross - option.box.height / 2, width: option.box.width, height: option.box.height }
+                : { x: cross - option.box.width / 2, y: along - option.box.height / 2, width: option.box.width, height: option.box.height };
+              attach({ ...seed, box }, "clear");
+              if (scoreOf(pool.at(-1)!).perfect) break seedLoop;
+            }
+          }
         }
+      }
+      if (best) {
+        const { onRoute: _onRoute, leader: _leader, ...seated } = best;
+        pool.push(seated);
+      }
+      const scored = pool.map((cand, i) => ({ cand, i, ...scoreOf(cand) }));
+      const perfect = scored.filter(s => s.perfect);
+      const picked = perfect.find(s => s.i < originalCount)
+        ?? perfect.sort((a, b) => a.leaderLen - b.leaderLen || a.i - b.i)[0]
+        ?? scored.sort((a, b) => a.cardHits - b.cardHits || a.labelHits - b.labelHits || a.leaderLen - b.leaderLen || a.i - b.i)[0];
+      if (picked) {
+        best = picked.cand;
+        crosses = false;
       }
     }
     if (best && !(prepared && crosses)) {
       seats.set(label.occurrence, best);
       blocked.push(best.box);
+      placedBoxes.push(best.box);
     }
   }
   return labels.map(label => seats.get(label.occurrence) ?? label);
