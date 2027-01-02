@@ -36,6 +36,7 @@ interface Reservation {
   readonly tracks: Track[];
   readonly corners: Vec2[];
   readonly ports: Vec2[];
+  readonly labels: Rect[];
 }
 
 function outside(p: Vec2, r: Rect): boolean {
@@ -122,6 +123,7 @@ function connect(
     };
     for (const [rect, z] of blocks) add(rect, false, z);
     for (const rect of walls) add(rect, true);
+    for (const label of used.labels) add(label, false);
     for (const t of used.tracks) {
       if (horizontal === t.horizontal && Math.abs(coord - t.coordinate) < pitch - EPS) spans.push(t);
     }
@@ -161,8 +163,14 @@ function connect(
       const slots = from === to ? [sign * pitch / 2, sign * 1.5 * pitch]
         : grid ? [bank * offset, 0, -offset, offset, -2 * offset + 2 * pitch, 2 * offset - 2 * pitch]
         : [0, -1, 1, -2, 2, -3, 3].map(delta => bank * offset + portPitch * delta);
+      if (grid && from !== to) {
+        const other = rects.get(entity === from ? to : from)!;
+        // Offset rows and framed children can still share an axis.
+        const delta = exit.x ? other.y - r.y : other.x - r.x;
+        if (delta !== 0 && Math.abs(delta) < span) slots.push(delta / 2);
+      }
       const facePenalty = isInterZone && (side === "west" || side === "east") ? 2000 : 0;
-      for (const shift of slots) {
+      for (const shift of grid ? new Set(slots) : slots) {
         if (Math.abs(shift) + gap > span / 2) continue;
         const point = {
           x: r.x + (exit.x + 1) * r.width / 2 + (exit.y ? shift : 0),
@@ -175,7 +183,7 @@ function connect(
         ys.add(stub.y);
         // Prefer moving the departure when the two ends compete for a
         // centre. Keep the symmetric pair slots as the preferred anchors.
-        const offsetCost = sign > 0 ? 6 : 3;
+        const offsetCost = grid ? 1 : sign > 0 ? 6 : 3;
         result.push({ dock: { entity, point, exit, side, order: result.length, anchor: 0.5 + shift / span },
           stub, cost: run + Math.abs(shift - bank * offset) * offsetCost + facePenalty });
         if (!grid && shift === bank * offset && !used.ports.length) break;
@@ -267,6 +275,7 @@ function connect(
   const heap = new LexHeap();
   const costs = new Float64Array(2 * cells).fill(Infinity);
   const previous = new Int32Array(2 * cells);
+  const straight = grid ? new Float64Array(2 * cells) : undefined;
   const done = new Uint8Array(2 * cells);
   const goals = new Map(ends.map(t => [cell(t.stub), t]));
   let best = Infinity, last = -1, target: Terminal | undefined;
@@ -276,6 +285,8 @@ function connect(
     const estimate = cost + Math.max(0, dest.x - p.x, p.x - dest.x - dest.width)
       + Math.max(0, dest.y - p.y, p.y - dest.y - dest.height);
     if (estimate >= best) return;
+    if (straight) straight[i] = parent < 0 ? Infinity : manhattanDistance(p, point(parent % cells)) +
+      ((i < cells) === (parent < cells) ? straight[parent]! : 0);
     previous[i] = parent;
     costs[i] = cost;
     heap.push(estimate, cost, i);
@@ -291,14 +302,14 @@ function connect(
       segmentDistance(p, q) < pitch - EPS);
     const end = goals.get(c);
     const before = previous[i]! < 0 ? starts[-1 - previous[i]!]!.dock.point : point(previous[i]! % cells);
-    if (end && (canTurn || state(end) === i) &&
+    if (end && ((canTurn && (!straight || straight[i]! >= 40)) || state(end) === i) &&
         (before.x - p.x) * end.dock.exit.x + (before.y - p.y) * end.dock.exit.y >= -EPS) {
       const score = cost + end.cost + (state(end) === i ? 0 : pitch);
       if (score < best) { best = score; last = i; target = end; }
     }
     for (const horizontal of [true, false]) {
       const turn = horizontal !== (i < cells);
-      if (turn && !canTurn) continue;
+      if (turn && (!canTurn || (straight && straight[i]! < 40))) continue;
       const step = horizontal ? 1 : cols;
       for (const next of [c - step, c + step]) {
         if (next < 0 || next >= cells || (horizontal && Math.floor(c / cols) !== Math.floor(next / cols))) continue;
@@ -380,7 +391,7 @@ export function architectureRoutes(
     const portPitch = pass < 2 ? preferredPitch : pitch;
     const routes = new Map<RelationRef, readonly Vec2[]>(), chosen = new Map<RelationRef, EdgeDocks>();
     const escaped: RelationRef[] = [];
-    const used: Reservation = { tracks: [], corners: [], ports: [] };
+    const used: Reservation = { tracks: [], corners: [], ports: [], labels: [] };
     for (const request of order) {
       const { source, target } = docks.get(request.id)!;
       if (source.port || target.port || request.flowRank !== undefined ||
@@ -405,6 +416,15 @@ export function architectureRoutes(
         break;
       }
       const { points } = found;
+      if (grid && points.length === 2) {
+        const a = points[0]!, b = points[1]!, horizontal = a.y === b.y;
+        const length = manhattanDistance(a, b);
+        const label = grid.labels.get(request.id)?.find(l => (horizontal ? l.width : l.height) + 27 <= length);
+        if (horizontal && label) used.labels.push({
+          x: (a.x + b.x - label.width) / 2, y: (a.y + b.y - label.height) / 2,
+          width: label.width, height: label.height,
+        });
+      }
       routes.set(request.id, points);
       chosen.set(request.id, found.docks);
       used.ports.push(points[0]!, points.at(-1)!);

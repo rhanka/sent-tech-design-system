@@ -1726,7 +1726,7 @@ function layoutMeasuredPass(
   }
   // A whole bank of parallel links needs the channel solver to
   // allocate individual tracks before seating the labels.
-  const cardGrid = automaticArchitecture && !narrowCards && rootOrder.length > 1 && !rootOrder.some(isStretchedBox);
+  const cardGrid = automaticArchitecture && !narrowCards && rootOrder.filter(isStretchedBox).length <= 1;
   const parallelChannel = arch && drawnEdges.length > 2 && kinds.size === 2;
   const portClaims = new Map<string, number>();
   if (hasFlows) for (const edge of drawnEdges) for (const end of projected.relationOccurrences[edge.occurrence]!.endpoints) {
@@ -1853,7 +1853,7 @@ function layoutMeasuredPass(
       }
     }
   }
-  const sideInset = (id: EntityRef) => !bypasses.has(id) ? contentInset : Math.max(contentInset,
+  const sideInset = (id: EntityRef) => cardGrid && id !== detachedLegend ? 2 * borderClearance : !bypasses.has(id) ? contentInset : Math.max(contentInset,
     2 * borderClearance + (Math.ceil((bypasses.get(id) ?? 0) / 2) - 1) * routeSpacing);
   const lineHeightOf = (role: TextRole): number =>
     measure({ text: "Mg", role, availableWidth: 1000, allocatedLines: 1, folded: false }).height;
@@ -2295,10 +2295,43 @@ function layoutMeasuredPass(
       let orientation: LevelOrientation;
       let shelves: readonly (readonly number[])[];
       const forcedOrientation = run.mode === "auto" ? orientationOverrides?.get(run.key) : undefined;
-      const grid = cardGrid && run.key === ROOT_LEVEL_KEY ? architectureGrid(boxes, drawnEdges.map(edge => ({
-        from: rootOrder.indexOf(edge.source.entity), to: rootOrder.indexOf(edge.target.entity),
-        labels: wrappedLabels.get(edge.occurrence as unknown as RelationRef) ?? [],
-      })), detachedLegend ? sizeBox(detachedLegend) : undefined, packOptions.targetAspect) : undefined;
+      const grid = cardGrid && run.items.length > 1 ? (() => {
+        const slots = new Map<EntityRef, number>();
+        const spanning: number[] = [];
+        run.items.forEach((item, i) => {
+          if ("entity" in item) {
+            slots.set(item.entity, i);
+            if (isStretchedBox(item.entity)) spanning.push(i);
+          }
+        });
+        const slotOf = (id: EntityRef) => {
+          for (let e: EntityRef | undefined = id; e !== undefined; e = placementParentOf(e)) {
+            const slot = slots.get(e);
+            if (slot !== undefined) return slot;
+          }
+        };
+        const outbound = new Map<number, number>();
+        const links = drawnEdges.flatMap(edge => {
+          const from = slotOf(edge.source.entity), to = slotOf(edge.target.entity);
+          const local = from ?? to;
+          if (local !== undefined && (from === undefined || to === undefined)) outbound.set(local, (outbound.get(local) ?? 0) + 1);
+          return from === undefined || to === undefined || from === to ? [] : [{
+            from, to, labels: wrappedLabels.get(edge.occurrence as unknown as RelationRef) ?? [],
+          }];
+        });
+        const legend = run.key === ROOT_LEVEL_KEY && detachedLegend ? sizeBox(detachedLegend) : undefined;
+        const grid = architectureGrid(boxes, links, legend, packOptions.targetAspect, spanning, chromeWidth, chromeHeight);
+        // A frame facing the next row puts its busiest exits on that face.
+        if (grid && !links.length && !spanning.length && outbound.size) {
+          const rows = grid.shelves;
+          for (const col of rows[0]!.keys()) {
+            const column = rows.filter(row => row[col] !== undefined);
+            const sorted = column.map(row => row[col]!).sort((a, b) => (outbound.get(a) ?? 0) - (outbound.get(b) ?? 0));
+            column.forEach((row, i) => { row[col] = sorted[i]!; });
+          }
+        }
+        return grid;
+      })() : undefined;
       if (grid) {
         orientation = "rows";
         shelves = grid.shelves;
@@ -2487,7 +2520,7 @@ function layoutMeasuredPass(
         shelves,
         orientation,
         (shelf, slot) => {
-          if (grid) return grid.x[slot]!;
+          if (grid) return shelf === 0 && grid.sideGap !== undefined ? grid.sideGap : grid.x[slot]!;
           if (automaticArchitecture && twoUpPortrait) return portraitGapX;
           const leftSlot = shelves[shelf]![slot]!;
           const rightSlot = shelves[shelf]![slot + 1]!;
@@ -3206,7 +3239,7 @@ function layoutMeasuredPass(
         const rowGap = detached ? detachedLegendGap : gaps.cardGapY;
         orderedChildrenOf(id).forEach((key, index) => {
           rects.set(key, {
-            x: baseContentX,
+            x: detached ? x + CONTENT_INSET : baseContentX,
             y: contentY + (detached ? detachedLegendInset - contentInset : 0) + index * (rowHeight + rowGap),
             width: inner,
             height: rowHeight,
@@ -5847,7 +5880,7 @@ function layoutMeasuredPass(
     }
 
     for (const channel of channels) {
-      if ((architecture && !automaticArchitecture && !composition) || (zoneRule && channel.zone) || isFrozenInnerGutter(channel.id)) {
+      if ((architecture && (!automaticArchitecture || cardGrid) && !composition) || (zoneRule && channel.zone) || isFrozenInnerGutter(channel.id)) {
         requested.delete(channel.id);
         continue;
       }

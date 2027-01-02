@@ -1282,7 +1282,7 @@ function layoutCardAt(
   align: "left" | "center",
   originSlot = false,
   recoverTitle?: CardLayout,
-  compactType: boolean | "body" = false,
+  compactType: boolean | "body" | "dense" = false,
   fixedFootprintSize = false,
 ): CardLayout {
   const icon = props.icon ?? "base";
@@ -1294,8 +1294,12 @@ function layoutCardAt(
   const fixedSize = fixedFootprintSize ? CARD_GEOMETRY : supportsAuthoredGeometry ? props.fixedSize : undefined;
   if (compactType) {
     const normal = base;
-    base = { ...base, iconSize: CARD_GEOMETRY_V2.iconSize, title: compactType === "body" ? base.title : { ...base.title, size: 24 }, kicker: { ...base.kicker, size: 18 },
+    base = { ...base, iconSize: CARD_GEOMETRY_V2.iconSize, title: compactType !== true ? base.title : { ...base.title, size: 24 }, kicker: { ...base.kicker, size: 18 },
       body: { ...base.body, size: 20 }, footer: { ...base.footer, size: 18 } };
+    if (compactType === "dense") {
+      base = { ...base, padding: 6, gap: 2, ruleMargin: 2, footerBottomInset: 4,
+        body: { ...base.body, size: 18 } };
+    }
     const original = measure;
     measure = (text, role, width, lines) => {
       const scale = base[role].size / normal[role].size;
@@ -1356,7 +1360,7 @@ function layoutCardAt(
   const contentTop = g.borderWidth + g.padding;
   const contentRight = g.width - g.borderWidth - g.padding;
   const compactToggle = props.toggle?.collapsed === false && bodyMode === "leaf" && props.complete === undefined;
-  const { headerTextX, headerTextWidth } = cardHeaderText(base, g.width, hasIcon, toggle && !compactToggle, props.completeText, compactType);
+  const { headerTextX, headerTextWidth } = cardHeaderText(base, g.width, hasIcon, toggle && !compactToggle, props.completeText, !!compactType);
   const kickerTextWidth = compactToggle ? headerTextWidth - (base.toggleBoxSize + 4) : headerTextWidth;
   const headerAnchor: "start" | "middle" = align === "center" ? "middle" : "start";
   const headerLineX = align === "center" ? headerTextX + headerTextWidth / 2 : headerTextX;
@@ -1622,15 +1626,21 @@ function layoutCardAt(
  */
 export function layoutCard(props: DiagramCardProps, measure: CardLineMeasure): CardLayout {
   if (props.componentFootprint) {
+    // A title can consume the last body line without a "truncated" reason.
+    // Include that case and collapsed subtitles in the fit check.
+    const fits = (card: CardLayout) => !card.diagnostics.some(d => d.code === "card-overflow" &&
+      (d.reason === "truncated" || d.reason === "title-priority"));
     const natural = layoutCard({ ...props, componentFootprint: false }, measure);
     if (natural.box.width === CARD_GEOMETRY.width && natural.box.height === CARD_GEOMETRY.height &&
-        !truncated(natural, "title") && !truncated(natural, "body")) return natural;
+        fits(natural)) return natural;
     const fixed = { ...props, collapsed: false, titlePriority: true };
     const align = resolveDiagramAlign(props.anatomy, props.align);
     const fitted = layoutCardAt(fixed, measure, "v1", align, false, undefined, false, true);
-    if (!truncated(fitted, "title") && !truncated(fitted, "body")) return fitted;
+    if (fits(fitted)) return fitted;
     const compact = layoutCardAt(fixed, measure, "v1", align, false, undefined, "body", true);
-    if (!truncated(compact, "title") && !truncated(compact, "body")) return compact;
+    if (fits(compact)) return compact;
+    const dense = layoutCardAt(fixed, measure, "v1", align, false, undefined, "dense", true);
+    if (fits(dense)) return dense;
     return layoutCardAt(fixed, measure, "v1", align, false, undefined, true, true);
   }
   const align = resolveDiagramAlign(props.anatomy, props.align);
