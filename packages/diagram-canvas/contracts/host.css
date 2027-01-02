@@ -68,28 +68,18 @@ st-diagram-view { display: block; min-width: 0 }
   transform-box: fill-box;
   transform: translate(-50%, -50%);
 }
-.st-diagramView-stage [data-fold-button] {
-  --st-fold-target: 32px;
-}
-.st-diagramView-stage [data-fold-button] > rect.hit {
-  width: max(var(--st-fold-target), var(--st-fold-target) / var(--st-diagram-zoom, 1));
-  height: max(var(--st-fold-target), var(--st-fold-target) / var(--st-diagram-zoom, 1));
-}
-.st-diagramView-stage [data-fold-button]:hover > rect:first-of-type {
-  fill: var(--st-component-control-hoverBackground, var(--st-semantic-surface-subtle));
-}
+/* Fold-button rules: verbatim toggleStyle from presentation/foldToggle.ts
+   (a diagram-canvas test asserts this text is present unchanged). Every
+   selector requires the button's own marker attribute. */
+[data-fold-button]{--st-component-control-hoverBackground:var(--st-component-button-secondaryHoverBackground,var(--st-semantic-action-secondaryHover,#e2e8f0));--st-component-iconButton-focusRing:var(--st-semantic-border-interactive,#2563eb)}
+[data-fold-button][role="button"]{cursor:pointer;outline:none}
+[data-fold-button][role="button"]:hover>rect:first-of-type{fill:var(--st-component-control-hoverBackground, var(--st-semantic-surface-subtle))}
+[data-fold-button]:focus-visible>rect:first-of-type{stroke:var(--st-component-iconButton-focusRing, var(--st-semantic-border-interactive));stroke-width:2;vector-effect:non-scaling-stroke}
+[data-fold-button][role="button"]>rect.hit{fill:transparent;stroke:none;width:max(44px,44px / var(--st-diagram-zoom,var(--st-diagram-fit,1)));height:max(44px,44px / var(--st-diagram-zoom,var(--st-diagram-fit,1)));transform-box:fill-box;transform:translate(-50%,-50%)}
 .st-diagramView-stage [data-fold-button]:focus-visible { outline: none }
-.st-diagramView-stage [data-fold-button]:focus-visible > rect:first-of-type {
-  stroke: var(--st-component-iconButton-focusRing, var(--st-semantic-feedback-info, currentColor));
-  stroke-width: 2;
-  vector-effect: non-scaling-stroke;
-}
 /* The target can grow over spare space. Text painted above it keeps its own clicks. */
 .st-diagramView-stage [data-fold-button] ~ text[data-slot] {
   pointer-events: bounding-box;
-}
-@media (pointer: coarse), (max-width: 600px) {
-  .st-diagramView-stage [data-fold-button] { --st-fold-target: 44px }
 }
 /* Only the reader's diagram chooser is native. Nested editor selects
    use the design system's field styles in every framework. */

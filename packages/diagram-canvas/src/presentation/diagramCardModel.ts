@@ -314,24 +314,6 @@ export function foldToggleStyle(headerHeight?: number, side: FoldToggleProps["si
   return `position:absolute;${side}:${CARD_GEOMETRY.toggleInset}px;top:${y}px`;
 }
 
-/**
- * Hover fill of the visible fold-toggle square. The ghost `IconButton`
- * consumes `--st-component-control-hoverBackground`, but shipped themes map
- * it to `--st-semantic-surface-subtle` (`#f8fafc` / `oklch(19% …)`) — the
- * near-invisible fill measured on dossiers. The existing surface2 remaps in
- * the card/zone hosts already switch this toggle to
- * `--st-component-button-secondaryHoverBackground` (`#e2e8f0` / `oklch(28% …)`);
- * the chain therefore prefers that token, then the ghost control token, and
- * ends in the light literal of `--st-semantic-action-secondaryHover` so
- * token-less hosts resolve the same grey. Dark sheets resolve via variables.
- */
-export const FOLD_TOGGLE_HOVER_FILL =
-  "var(--st-component-iconButton-hoverBackground,var(--st-component-button-secondaryHoverBackground,var(--st-semantic-action-secondaryHover,var(--st-component-control-hoverBackground,#e2e8f0))))";
-
-/** Inline custom properties HTML fold toggles set so the ghost button's hover resolves the shared fill outside a token sheet. */
-export const foldToggleHoverStyle =
-  "--st-component-iconButton-hoverBackground:var(--st-component-button-secondaryHoverBackground,var(--st-semantic-action-secondaryHover,#e2e8f0));--st-component-control-hoverBackground:var(--st-component-button-secondaryHoverBackground,var(--st-semantic-action-secondaryHover,#e2e8f0))";
-
 /** Profile headers share the card control. Centre it in shorter ERD bands. */
 export function foldToggleBox(width: number, headerHeight?: number, side: FoldToggleProps["side"] = "right") {
   const { toggleBoxSize: size, toggleInset: inset } = CARD_GEOMETRY;
