@@ -51,9 +51,9 @@ function distance(x: number, y: number, box: Rect): number {
   return Math.max(box.x - x, x - box.x - box.width, box.y - y, y - box.y - box.height, 0);
 }
 
-/** The horizontal shaft always passes over. Break the vertical stroke at
- * the crest so the arc is legible even over a tinted or transparent frame.
- * Verticals closer than two radii share one wider (elliptical) hop. */
+/** The horizontal shaft always passes over with a small arc, as in Sparx;
+ * the vertical shaft stays whole underneath. Verticals closer than two
+ * radii share one wider (elliptical) hop. */
 export function bridgePaths(paths: ReadonlyMap<string, string>, options?: BridgeOptions): ReadonlyMap<string, string> {
   if (!options || options.mode === "off") return paths;
   const { horizontal, vertical, bends } = runs(paths);
@@ -102,12 +102,6 @@ export function bridgePaths(paths: ReadonlyMap<string, string>, options?: Bridge
         (distance(start, y, other) < clearance || distance(end, y, other) < clearance))) continue;
       const from = h.direction > 0 ? start : end, to = h.direction > 0 ? end : start;
       h.edits.push({ at: centre, path: `L${from} ${y} A${rx} ${radius} 0 0 ${h.direction > 0 ? 1 : 0} ${to} ${y} ` });
-      for (const v of cluster) {
-        const x = v.x;
-        const crest = radius * Math.sqrt(Math.max(0, 1 - ((x - centre) / rx) ** 2));
-        const dy = v.direction * HALF_GAP;
-        v.edits.push({ at: y, path: `L${x} ${y - crest - dy} M${x} ${y - crest + dy} ` });
-      }
       count++;
     }
   }

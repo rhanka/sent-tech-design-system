@@ -7,14 +7,14 @@ import { ownerInput } from "../layout/dc2a/owner-fixtures.js";
 const crossing = new Map([["h", "M0 60 L240 60"], ["v", "M60 0 L60 120"]]);
 
 describe("link bridges", () => {
-  it("jumps up regardless of direction, gaps the underpass and preserves endpoints", () => {
+  it("jumps up regardless of direction, leaves the vertical whole and preserves endpoints", () => {
     expect(bridgePaths(crossing, { mode: "on" })).toEqual(new Map([
       ["h", "M0 60 L52 60 A8 8 0 0 1 68 60 L240 60"],
-      ["v", "M60 0 L60 46 M60 58 L60 120"],
+      ["v", "M60 0 L60 120"],
     ]));
     const reverse = new Map([["h", "M240 60 L0 60"], ["v", "M60 120 L60 0"]]);
     expect(bridgePaths(reverse, { mode: "on" }).get("h")).toContain("A8 8 0 0 0 52 60");
-    expect(bridgePaths(reverse, { mode: "on" }).get("v")).toContain("L60 58 M60 46");
+    expect(bridgePaths(reverse, { mode: "on" }).get("v")).toBe("M60 120 L60 0");
   });
 
   it("counts three eligible crossings for auto and orders multiple jumps by shaft direction", () => {
@@ -79,8 +79,8 @@ describe("link bridges", () => {
     // One elliptical hop from 92 to 120 over both verticals (rx 14, ry 8).
     expect(painted.get("h")).toContain("A14 8 0 0 1 120 60");
     expect((painted.get("h")!.match(/A\d/g) ?? []).length).toBe(1);
-    expect(painted.get("v1")).toContain("M100 ");
-    expect(painted.get("v2")).toContain("M112 ");
+    expect(painted.get("v1")).toBe("M100 0 L100 120");
+    expect(painted.get("v2")).toBe("M112 0 L112 120");
   });
 
   it("scales the radius to the painted stroke width", () => {
