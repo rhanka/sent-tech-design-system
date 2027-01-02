@@ -74,11 +74,41 @@ function runs(link: Link) {
 }
 
 /**
- * Middle of the free band between two card rows crossed by a vertical run:
- * merge the y-intervals of every card the label's horizontal span overlaps,
- * then take the gap between consecutive intervals that the run actually
- * crosses (largest overlap). Undefined when no such band exists.
+ * Middles of every free band the run crosses (drawing 26 item 2, pass 3
+ * point 1): merge the along-intervals of every card the label's span
+ * overlaps across the run, then take each gap between consecutive
+ * intervals that the run actually crosses (positive overlap), middle
+ * first. A vertical run meets row bands, a horizontal run column bands.
+ * Empty when no such band exists.
  */
+function bandMiddles(
+  cards: readonly Rect[] | undefined, horizontal: boolean, axis: number, half: number, lo: number, hi: number,
+): number[] {
+  if (!cards?.length) return [];
+  const intervals = cards
+    .filter(card => horizontal
+      ? card.y < axis + half && card.y + card.height > axis - half
+      : card.x < axis + half && card.x + card.width > axis - half)
+    .map(card => horizontal
+      ? [card.x, card.x + card.width] as const
+      : [card.y, card.y + card.height] as const)
+    .sort((a, b) => a[0] - b[0]);
+  if (intervals.length < 2) return [];
+  const merged: [number, number][] = [];
+  for (const [top, bottom] of intervals) {
+    const last = merged.at(-1);
+    if (last && top <= last[1]) last[1] = Math.max(last[1], bottom);
+    else merged.push([top, bottom]);
+  }
+  const middles: number[] = [];
+  for (let i = 1; i < merged.length; i++) {
+    const gapTop = merged[i - 1]![1], gapBottom = merged[i]![0];
+    if (Math.min(hi, gapBottom) - Math.max(lo, gapTop) > 0) middles.push((gapTop + gapBottom) / 2);
+  }
+  return middles;
+}
+
+/** Largest-overlap band middle (the pass-1 layout-pass target). */
 function rowBandMiddle(cards: readonly Rect[] | undefined, axis: number, half: number, lo: number, hi: number): number | undefined {
   if (!cards?.length) return undefined;
   const intervals = cards
@@ -204,8 +234,23 @@ export function placeArchitectureLabels(
         // On a vertical run crossing the space between two card rows, the
         // preferred centre is the middle of that space (drawing 26 item 2);
         // the sweep then takes the nearest free height when it is taken.
-        const bandMiddle = horizontal ? undefined : rowBandMiddle(cards, axis, across, lo, hi);
-        const target = bandMiddle ?? mid;
+        // Pass 3 point 1 (paint pass only, like the crossing reserve): every
+        // band the run crosses is a candidate middle, so a name displaced
+        // from a contested middle takes the middle of another band on its
+        // own run instead of the edge of the contested one. The layout pass
+        // keeps the single largest-overlap band, unchanged.
+        const bandMiddle = horizontal || prepared ? (horizontal ? undefined : rowBandMiddle(cards, axis, across, lo, hi)) : undefined;
+        // Row bands only: a vertical run crossing several row spaces can
+        // take another space's middle; horizontal runs keep run-middle.
+        // A band middle inside the crossing clearance of a crossing on
+        // this run is not a free middle (a foreign shaft runs along it),
+        // so it is not a candidate target.
+        const runBandCrossings = (crossingsByLink.get(label.occurrence) ?? [])
+          .filter(c => c.horizontal === horizontal && c.axis === axis && c.along > lo && c.along < hi);
+        const bandTargets = prepared || horizontal ? [] : bandMiddles(cards, horizontal, axis, across, lo, hi)
+          .filter(m => !runBandCrossings.some(c => Math.abs(m - c.along) < half + c.clear + 1));
+        const targets = bandTargets.length ? bandTargets : bandMiddle !== undefined ? [bandMiddle] : [mid];
+        const target = targets[0]!;
         const overlapsPair = siblings.some(run => run.horizontal === horizontal && run.lo < hi && run.hi > lo
           && Math.abs(axis - run.axis) < across * 2 + 4);
         // Let a pill lean into adjoining free space while the shaft still
@@ -302,7 +347,17 @@ export function placeArchitectureLabels(
           while (prev < endAt) {
             const start = prev;
             if (penalty <= score) {
-              const centre = clamp(target, start, end);
+              // Nearest candidate middle in this segment; ties break to
+              // the centre closest to the middle of the line (run).
+              let centre = clamp(target, start, end);
+              let bandDist = Math.abs(centre - target);
+              for (const t of targets) {
+                const c = clamp(t, start, end);
+                const d = Math.abs(c - t);
+                if (d < bandDist - 1e-9 || (d <= bandDist + 1e-9 && Math.abs(c - mid) < Math.abs(centre - mid))) {
+                  centre = c; bandDist = d;
+                }
+              }
               const overhang = Math.max(0, half - Math.min(centre - lo, hi - centre));
               // A shifted or fixed seat is refused only for a card, head or
               // foreign-shaft penalty: a crossing-only penalty keeps the seat
@@ -318,7 +373,7 @@ export function placeArchitectureLabels(
                 const y = (horizontal ? pillAxis : centre) - height / 2;
                 const outside = content === undefined ? 0 :
                   Math.max(0, content.x - x, x + width - content.x - content.width);
-                const cost = outside * 3 + Math.abs(shift) / 3 + (content && !horizontal ? 6 : 0) + penalty + (obscures ? 200 : 0) + (overlapsPair ? 1000 : 0) + (splitWord ? (cleanWrap ? 500 : 50) : 0) + (manyLines ? 350 : 0) + option.lines.length * 2 + (bandMiddle === undefined ? Math.abs(centre - mid) / (hi - lo) : Math.abs(centre - bandMiddle) / 4)
+                const cost = outside * 3 + Math.abs(shift) / 3 + (content && !horizontal ? 6 : 0) + penalty + (obscures ? 200 : 0) + (overlapsPair ? 1000 : 0) + (splitWord ? (cleanWrap ? 500 : 50) : 0) + (manyLines ? 350 : 0) + option.lines.length * 2 + (bandTargets.length ? bandDist / 4 + Math.abs(centre - mid) / (hi - lo) * 0.001 : bandMiddle === undefined ? Math.abs(centre - mid) / (hi - lo) : Math.abs(centre - bandMiddle) / 4)
                   + Math.min(20, overhang / 5) + 50 / (hi - lo);
                 if (cost < score) {
                   score = cost;
