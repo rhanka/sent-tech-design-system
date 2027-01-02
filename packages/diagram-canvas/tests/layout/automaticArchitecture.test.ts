@@ -367,6 +367,74 @@ it("finding 4: a folded leaf card stays folded with foldableCards", () => {
   expect(alpha.rect.height).toBeLessThanOrEqual(200);
 });
 
+function titledPairScene(
+  title: string, options: { collapsed?: readonly string[]; foldableCards?: boolean } = {},
+): SceneLayoutInput {
+  const profile = "generic@2";
+  const names = ["alpha", "beta"];
+  const titles: Record<string, string> = { alpha: title, beta: "Beta" };
+  return {
+    document: {
+      ...createDocument({ documentId: documentRef("whole-titles25"), profileRefs: [profile] }),
+      entities: Object.fromEntries(names.map(name => [entityRef(name), {
+        id: entityRef(name), profile, type: "node", attributes: { name: text(titles[name]!) },
+      }])),
+      relations: {
+        [relationRef("sync")]: {
+          id: relationRef("sync"), profile, type: "link", attributes: { label: text("Sync") },
+          endpoints: [{ role: "source", target: entityRef("alpha") }, { role: "target", target: entityRef("beta") }],
+        },
+      },
+    },
+    presentation: {
+      contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN, legends: {}, categoryTokens: [],
+      entities: Object.fromEntries(names.map(name => [occurrenceRef(`e.${name}`), {
+        form: "card", anatomy: "v2", icon: "window",
+        text: { kicker: "Ops", title: titles[name]!, body: "Retained card description" },
+      }])),
+    },
+    collapsed: (options.collapsed ?? []).map(name => occurrenceRef(`e.${name}`)),
+    registry: shippedSceneRegistry, bindings: shippedSceneBindings,
+    ...(options.foldableCards ? { foldableCards: true } : {}),
+  };
+}
+
+it("whole titles: folded and open cards keep long titles whole at 460 within 200", () => {
+  const titles = [
+    "Very Long Folded Component Title For Architecture Service",
+    "Regional Payment Reconciliation Verification Service",
+    "One Two Three Four Five Six Seven Eight",
+  ];
+  for (const title of titles) {
+    for (const targetWidth of [1440, 390]) {
+      for (const folded of [true, false]) {
+        const input = titledPairScene(title, folded
+          ? { foldableCards: true, collapsed: ["alpha"] }
+          : { foldableCards: false });
+        let card: ReturnType<typeof layoutCard> | undefined;
+        const { scene } = renderSceneSvg({ ...input, targetWidth }, {
+          onComponentLayout(node, layout) {
+            if (String(node.occurrence) !== "occurrence:e.alpha") return;
+            card = "collapsed" in layout ? layout.card : layout;
+          },
+        });
+        const alpha = scene.nodes.find(node => String(node.occurrence) === "occurrence:e.alpha")!;
+        expect(card, `${title} folded=${folded} width=${targetWidth}`).toBeDefined();
+        expect(card!.title.map(line => line.text).join(" ")).toBe(title);
+        expect(card!.diagnostics.map(d => `${d.slot}:${d.reason}`)).not.toContain("title:truncated");
+        expect(card!.box.width).toBe(460);
+        expect(card!.box.height).toBeLessThanOrEqual(200);
+        expect(alpha.rect.width).toBe(460);
+        expect(alpha.rect.height).toBeLessThanOrEqual(200);
+        if (folded) {
+          expect(alpha.collapsed).toBe(true);
+          expect(card!.body).toEqual([]);
+        }
+      }
+    }
+  }
+});
+
 it("finding 4: a folded leaf card keeps 460 width and its whole seven-word title within 200", () => {
   const title = "One Two Three Four Five Six Seven";
   const card = layoutCard({

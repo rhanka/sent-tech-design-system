@@ -1415,7 +1415,13 @@ function layoutCardAt(
   const titleLinesNeeded = !titlePriority || props.completeText || complete
     ? 0 // opt-out, or complete boxes wrap whole and size themselves; no yielding applies
     : measure(props.title, "title", headerTextWidth, Number.MAX_SAFE_INTEGER).lines.length;
-  const budgetWith = (bodyLines: number, kickerLines: number) => Math.max(1, Math.min(g.allocatedLines.title,
+  // The allocated title lines cap the frozen behaviour. Under title
+  // priority a whole title may instead use every line the box height
+  // leaves once lower slots yield: the yield budgets below are uncapped,
+  // so a folded card fills its 200 px with title lines and an open card
+  // gives up body lines (then the kicker) before the title is shortened.
+  const WHOLE_TITLE = Number.MAX_SAFE_INTEGER;
+  const budgetWith = (bodyLines: number, kickerLines: number, cap: number = g.allocatedLines.title) => Math.max(1, Math.min(cap,
     Math.floor((g.height - contentTop - g.gap - footerReserve
       - bodyLines * bodyLineHeight - kickerLines * kickerLineHeight) / titleLineHeight)));
   const reservedBodyLines = props.body.length > 0 ? 1 : 0;
@@ -1425,14 +1431,14 @@ function layoutCardAt(
   // title then truncates with reason "truncated" and the build refuses.
   let yieldedBodyLines = 0;
   let yieldedKickerLines = 0;
-  if (titleLinesNeeded > titleBudget && titleLinesNeeded <= budgetWith(0, 0)) {
-    if (reservedBodyLines > 0 && titleLinesNeeded <= budgetWith(0, kickerTexts.length)) {
+  if (titleLinesNeeded > titleBudget && titleLinesNeeded <= budgetWith(0, 0, WHOLE_TITLE)) {
+    if (reservedBodyLines > 0 && titleLinesNeeded <= budgetWith(0, kickerTexts.length, WHOLE_TITLE)) {
       yieldedBodyLines = reservedBodyLines;
     } else {
       yieldedBodyLines = reservedBodyLines;
       yieldedKickerLines = kickerTexts.length;
     }
-    titleBudget = budgetWith(reservedBodyLines - yieldedBodyLines, kickerTexts.length - yieldedKickerLines);
+    titleBudget = budgetWith(reservedBodyLines - yieldedBodyLines, kickerTexts.length - yieldedKickerLines, WHOLE_TITLE);
   }
   const titleTexts = recoverTitle
     ? wrapCompleteSlot(props.title, "title", headerTextWidth, measure)
