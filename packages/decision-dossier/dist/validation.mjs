@@ -14620,11 +14620,11 @@ var qd, Jd = t((() => {
 //#endregion
 //#region ../diagram-canvas/src/presentation/foldToggle.ts
 function $d(e, t, n = "var(--st-semantic-text-primary)") {
-	let r = t.size / 2, i = r - 7, a = `<g transform="translate(${i} ${i}) scale(${14 / 24})" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ef}"/>${e.collapsed ? `<path d="${tf}"/>` : ""}</g>`;
-	return `<g class="st-diagramCard-toggle" data-toggle="true" data-collapsed="${e.collapsed}" data-fold-button="" transform="translate(${t.x} ${t.y})" color="var(--st-component-iconButton-text, ${Zd(n)})" aria-hidden="true"><title>${Zd(e.label)}</title><rect width="${t.size}" height="${t.size}" fill="transparent"/>${a}<rect class="hit" x="${r}" y="${r}" width="44" height="44" fill="transparent"/></g>`;
+	let r = t.size / 2, i = r - 7, a = `<g transform="translate(${i} ${i}) scale(${14 / 24})" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ef.d}"/>${e.collapsed ? `<path d="${tf.d}"/>` : ""}</g>`;
+	return `<g class="st-diagramCard-toggle" data-toggle="true" data-collapsed="${e.collapsed}" data-fold-button="" transform="translate(${t.x} ${t.y})" color="var(--st-component-iconButton-text, ${Zd(n)})" aria-hidden="true"><title>${Zd(e.label)}</title><rect width="${t.size}" height="${t.size}" fill="transparent"/>${a}<rect class="hit" x="${r}" y="${r}" fill="transparent"/></g>`;
 }
 var ef, tf, nf = t((() => {
-	Qd(), ef = "M5 12h14", tf = "M12 5v14";
+	Qd(), ef = { d: "M5 12h14" }, tf = { d: "M12 5v14" };
 }));
 //#endregion
 //#region ../diagram-canvas/src/presentation/erd.ts
@@ -15995,18 +15995,14 @@ function zm({ x: e, y: t, size: n, ink: r, kind: i }, { collapsed: a, label: o }
 			"stroke-width": 2,
 			"stroke-linecap": "round",
 			"stroke-linejoin": "round"
-		}, [om(ef), ...a ? [om(tf)] : []]),
+		}, [om(ef.d), ...a ? [om(tf.d)] : []]),
 		{
 			tag: "rect",
 			attrs: {
 				class: "hit",
 				x: s,
 				y: s,
-				...l ? {} : {
-					width: 44,
-					height: 44,
-					fill: "transparent"
-				}
+				...l ? {} : { fill: "transparent" }
 			}
 		}
 	]);

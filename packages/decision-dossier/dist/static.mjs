@@ -17361,11 +17361,11 @@ function bg(e) {
 	});
 }
 function xg(e, t, n = "var(--st-semantic-text-primary)") {
-	let r = t.size / 2, i = r - 7, a = `<g transform="translate(${i} ${i}) scale(${14 / 24})" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${Cg}"/>${e.collapsed ? `<path d="${wg}"/>` : ""}</g>`;
-	return `<g class="st-diagramCard-toggle" data-toggle="true" data-collapsed="${e.collapsed}" data-fold-button="" transform="translate(${t.x} ${t.y})" color="var(--st-component-iconButton-text, ${vg(n)})" aria-hidden="true"><title>${vg(e.label)}</title><rect width="${t.size}" height="${t.size}" fill="transparent"/>${a}<rect class="hit" x="${r}" y="${r}" width="44" height="44" fill="transparent"/></g>`;
+	let r = t.size / 2, i = r - 7, a = `<g transform="translate(${i} ${i}) scale(${14 / 24})" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${Cg.d}"/>${e.collapsed ? `<path d="${wg.d}"/>` : ""}</g>`;
+	return `<g class="st-diagramCard-toggle" data-toggle="true" data-collapsed="${e.collapsed}" data-fold-button="" transform="translate(${t.x} ${t.y})" color="var(--st-component-iconButton-text, ${vg(n)})" aria-hidden="true"><title>${vg(e.label)}</title><rect width="${t.size}" height="${t.size}" fill="transparent"/>${a}<rect class="hit" x="${r}" y="${r}" fill="transparent"/></g>`;
 }
 var Sg, Cg, wg, Tg = t((() => {
-	yg(), Sg = "\n[data-fold-button]{--st-component-control-hoverBackground:var(--st-component-button-secondaryHoverBackground,var(--st-semantic-action-secondaryHover,#e2e8f0));--st-component-iconButton-focusRing:var(--st-semantic-border-interactive,#2563eb)}\n[data-fold-button][role=\"button\"]{cursor:pointer;outline:none}\n[data-fold-button][role=\"button\"]:hover>rect:first-of-type{fill:var(--st-component-control-hoverBackground, var(--st-semantic-surface-subtle))}\n[data-fold-button]:focus-visible>rect:first-of-type{stroke:var(--st-component-iconButton-focusRing, var(--st-semantic-border-interactive));stroke-width:2;vector-effect:non-scaling-stroke}\n[data-fold-button]>rect:first-of-type{rx:var(--st-component-iconButton-radius, .375rem)}\n[data-fold-button][role=\"button\"]>rect.hit{fill:transparent;stroke:none;width:max(44px,44px / var(--st-diagram-zoom,var(--st-diagram-fit,1)));height:max(44px,44px / var(--st-diagram-zoom,var(--st-diagram-fit,1)));transform-box:fill-box;transform:translate(-50%,-50%)}\n", Cg = "M5 12h14", wg = "M12 5v14";
+	yg(), Sg = "\n[data-fold-button]{--st-component-control-hoverBackground:var(--st-component-button-secondaryHoverBackground,var(--st-semantic-action-secondaryHover,#e2e8f0));--st-component-iconButton-focusRing:var(--st-semantic-border-interactive,#2563eb)}\n[data-fold-button][role=\"button\"]{cursor:pointer;outline:none}\n[data-fold-button][role=\"button\"]:hover>rect:first-of-type{fill:var(--st-component-control-hoverBackground, var(--st-semantic-surface-subtle))}\n[data-fold-button]:focus-visible>rect:first-of-type{stroke:var(--st-component-iconButton-focusRing, var(--st-semantic-border-interactive));stroke-width:2;vector-effect:non-scaling-stroke}\n[data-fold-button]>rect:first-of-type{rx:var(--st-component-iconButton-radius, .375rem)}\n[data-fold-button][role=\"button\"]>rect.hit{fill:transparent;stroke:none;width:max(44px,44px / var(--st-diagram-zoom,var(--st-diagram-fit,1)));height:max(44px,44px / var(--st-diagram-zoom,var(--st-diagram-fit,1)));transform-box:fill-box;transform:translate(-50%,-50%)}\n", Cg = { d: "M5 12h14" }, wg = { d: "M12 5v14" };
 }));
 function Eg(e, t) {
 	let n = e[t];
@@ -18777,18 +18777,14 @@ function _y({ x: e, y: t, size: n, ink: r, kind: i }, { collapsed: a, label: o }
 			"stroke-width": 2,
 			"stroke-linecap": "round",
 			"stroke-linejoin": "round"
-		}, [Rv(Cg), ...a ? [Rv(wg)] : []]),
+		}, [Rv(Cg.d), ...a ? [Rv(wg.d)] : []]),
 		{
 			tag: "rect",
 			attrs: {
 				class: "hit",
 				x: s,
 				y: s,
-				...l ? {} : {
-					width: 44,
-					height: 44,
-					fill: "transparent"
-				}
+				...l ? {} : { fill: "transparent" }
 			}
 		}
 	]);
