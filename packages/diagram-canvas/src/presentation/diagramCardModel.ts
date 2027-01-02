@@ -315,14 +315,18 @@ export function foldToggleStyle(headerHeight?: number, side: FoldToggleProps["si
 }
 
 /**
- * Hover fill of the visible fold-toggle square: the ghost icon button's token
- * (`--st-component-control-hoverBackground`, as consumed by `IconButton`),
- * widened so token-less hosts still resolve the same grey. The literal is the
- * light value of `--st-semantic-action-secondaryHover` (slate 20, `#e2e8f0`);
- * dark token sheets resolve it through the variables above, never the literal.
+ * Hover fill of the visible fold-toggle square. The ghost `IconButton`
+ * consumes `--st-component-control-hoverBackground`, but shipped themes map
+ * it to `--st-semantic-surface-subtle` (`#f8fafc` / `oklch(19% …)`) — the
+ * near-invisible fill measured on dossiers. The existing surface2 remaps in
+ * the card/zone hosts already switch this toggle to
+ * `--st-component-button-secondaryHoverBackground` (`#e2e8f0` / `oklch(28% …)`);
+ * the chain therefore prefers that token, then the ghost control token, and
+ * ends in the light literal of `--st-semantic-action-secondaryHover` so
+ * token-less hosts resolve the same grey. Dark sheets resolve via variables.
  */
 export const FOLD_TOGGLE_HOVER_FILL =
-  "var(--st-component-iconButton-hoverBackground,var(--st-component-control-hoverBackground,var(--st-component-button-secondaryHoverBackground,var(--st-semantic-action-secondaryHover,#e2e8f0))))";
+  "var(--st-component-iconButton-hoverBackground,var(--st-component-button-secondaryHoverBackground,var(--st-semantic-action-secondaryHover,var(--st-component-control-hoverBackground,#e2e8f0))))";
 
 /** Inline custom properties HTML fold toggles set so the ghost button's hover resolves the shared fill outside a token sheet. */
 export const foldToggleHoverStyle =

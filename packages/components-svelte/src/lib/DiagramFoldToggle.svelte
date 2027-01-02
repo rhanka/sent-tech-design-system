@@ -10,7 +10,7 @@
   size="sm"
   variant="ghost"
   class={profile && `st-diagram${profile}-toggle`}
-  style={profile && `${foldToggleStyle(headerHeight, side)};${foldToggleHoverStyle}`}
+  style={profile ? `${foldToggleStyle(headerHeight, side)};${foldToggleHoverStyle}` : foldToggleHoverStyle}
   aria-label={label}
   aria-expanded={!collapsed}
   onclick={onToggle}

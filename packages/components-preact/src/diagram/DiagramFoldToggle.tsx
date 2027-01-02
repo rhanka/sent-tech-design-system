@@ -11,7 +11,7 @@ export function DiagramFoldToggle({ label, collapsed, onToggle, profile, headerH
       size="sm"
       variant="ghost"
       className={profile && `st-diagram${profile}-toggle`}
-      style={profile && css(`${foldToggleStyle(headerHeight, side)};${foldToggleHoverStyle}`)}
+      style={css(profile ? `${foldToggleStyle(headerHeight, side)};${foldToggleHoverStyle}` : foldToggleHoverStyle)}
       aria-label={label}
       aria-expanded={!collapsed}
       onClick={() => onToggle?.()}

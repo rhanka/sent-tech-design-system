@@ -27,6 +27,8 @@ const LIGHT_TOKENS = `:root{
   --st-semantic-border-strong:#64748b;
   --st-semantic-border-interactive:#2563eb;
   --st-semantic-action-secondaryHover:#e2e8f0;
+  --st-component-button-secondaryHoverBackground:#e2e8f0;
+  --st-component-control-hoverBackground:#f8fafc;
   --st-component-diagramZone-surface1:#ffffff;
   --st-component-diagramZone-surface2:#e9ebed;
 }`;
@@ -38,10 +40,12 @@ const DARK_TOKENS = `html[data-color-mode="dark"]{
   --st-semantic-border-strong:oklch(42% 0.016 250);
   --st-semantic-border-interactive:oklch(72% 0.13 242);
   --st-semantic-action-secondaryHover:oklch(28% 0.014 250);
+  --st-component-button-secondaryHoverBackground:oklch(28% 0.014 250);
+  --st-component-control-hoverBackground:oklch(19% 0.014 250);
   --st-component-diagramZone-surface1:oklch(21% 0.015 250);
   --st-component-diagramZone-surface2:oklch(19% 0.014 250);
 }`;
-const PROBES = `<svg width="2" height="2" aria-hidden="true"><rect id="probe-raised" width="1" height="1" fill="var(--st-semantic-surface-raised)"/><rect id="probe-hover" x="1" width="1" height="1" fill="var(--st-semantic-action-secondaryHover)"/></svg>`;
+const PROBES = `<svg width="2" height="2" aria-hidden="true"><rect id="probe-raised" width="1" height="1" fill="var(--st-semantic-surface-raised)"/><rect id="probe-hover" x="1" width="1" height="1" fill="var(--st-component-button-secondaryHoverBackground)"/></svg>`;
 
 /** Same promotion the dossier renderer and live hosts apply to engine glyphs. */
 function promote(svg: string): string {
