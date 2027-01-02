@@ -1,11 +1,14 @@
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { chromium, type Browser, type Page } from "playwright-core";
 import { m3ProfileRegistry, shippedExecutorBindings } from "@sentropic/diagram-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
+import { promoteFoldToggle } from "../../src/presentation/foldToggle.js";
 import { renderCardSvg } from "../../src/presentation/renderCardSvg.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 import { planView, serializeView } from "../../src/views/index.js";
@@ -50,14 +53,7 @@ const DARK_TOKENS = `html[data-color-mode="dark"]{
 }`;
 const PROBES = `<svg width="2" height="2" aria-hidden="true"><rect id="probe-raised" width="1" height="1" fill="var(--st-semantic-surface-raised)"/><rect id="probe-hover" x="1" width="1" height="1" fill="var(--st-component-button-secondaryHoverBackground)"/></svg>`;
 
-/** Same promotion the dossier renderer and live hosts apply to engine glyphs. */
-function promote(svg: string): string {
-  return svg.replace(
-    /(data-toggle="true"[^>]*?data-collapsed="(true|false)"[^>]+) aria-hidden="true">/g,
-    (_, attributes: string, collapsed: string) =>
-      attributes + ` role="button" tabindex="0" aria-expanded="${collapsed === "false"}">`,
-  );
-}
+/** Promotion shared with the dossier renderer: `promoteFoldToggle` (foldToggle.ts). */
 
 function sceneMarkup(): string {
   const fixture = r7CategoryToneFixture({ folded: true });
@@ -71,7 +67,7 @@ function sceneMarkup(): string {
     collapsed: fixture.defaultFolds,
     targetWidth: 1000,
   });
-  return promote(svg);
+  return promoteFoldToggle(svg);
 }
 
 const measure = (page: Page) =>
@@ -210,7 +206,7 @@ describe("fold toggle hover (real Chromium)", () => {
     files.cardSvg = join(dir, "card.svg");
     await writeFile(files.cardSvg, cardResult.svg);
     files.cardActive = join(dir, "card-active.html");
-    await writeFile(files.cardActive, `<!doctype html><body style="margin:0;background:#fff">${promote(cardResult.svg)}</body>`);
+    await writeFile(files.cardActive, `<!doctype html><body style="margin:0;background:#fff">${promoteFoldToggle(cardResult.svg)}</body>`);
 
     // BPMN collapsed marker: no fold button painted, so no stylesheet at all.
     const bpmnFx = bpmnFixtures.find((f) => f.id === "fold-marker")!;
@@ -252,6 +248,63 @@ const drawingEl = stageEl.querySelector("svg");
 window.syncZoom = () => { const applied = appliedDiagramScale(drawingEl); if (applied) stageEl.style.setProperty("--st-diagram-zoom", String(applied)); };
 new ResizeObserver(window.syncZoom).observe(stageEl);
 window.syncZoom();</script>`,
+      pageCss + hostCss,
+    ));
+
+    // Real dossier page code (BRIEF-BOUTON-3 item 2): the initial frame comes
+    // from the renderer's own drawingFrame(), and gestures.js (attachDrawings,
+    // with its activate/replaceDrawing fold wiring) is bundled from source by
+    // esbuild — only the Svelte runtime and the explore-only Svelte component
+    // it imports are stubbed. Hover, focus, Enter and Space run that code.
+    const { drawingFrame } = await import("../../../decision-dossier/renderer/drawing.js");
+    const dossierFixture = r7CategoryToneFixture({ folded: false });
+    const dossierVisual = {
+      id: "real-dossier", kind: "diagram", title: "Real dossier",
+      scene: dossierFixture.document, presentation: dossierFixture.presentation,
+      hints: dossierFixture.hints, collapsed: [] as string[],
+    };
+    const realFrame = drawingFrame(dossierVisual, "real-dossier-wide", "en");
+    expect(realFrame.containers.length).toBeGreaterThan(0);
+    expect(realFrame.problems).toEqual([]);
+    expect(realFrame.svg).toContain('role="button" tabindex="0" aria-expanded="true"');
+    const esbuild = createRequire(import.meta.url)("esbuild") as {
+      build: (options: Record<string, unknown>) => Promise<{ outputFiles: { text: string }[] }>;
+    };
+    const gesturesPath = fileURLToPath(new URL("../../../decision-dossier/renderer/gestures.js", import.meta.url));
+    const bundle = await esbuild.build({
+      stdin: {
+        contents: `import { attachDrawings } from ${JSON.stringify(gesturesPath)};\nglobalThis.attachDrawings = attachDrawings;`,
+        loader: "js", resolveDir: dirname(gesturesPath),
+      },
+      bundle: true, write: false, format: "iife", platform: "browser", target: "es2022",
+      plugins: [{
+        name: "fold-toggle-test-stubs",
+        setup(build: {
+          onResolve: (options: { filter: RegExp }, cb: () => { path: string; namespace: string }) => void;
+          onLoad: (options: { filter: RegExp; namespace: string }, cb: (args: { path: string }) => { contents: string; loader: string }) => void;
+        }) {
+          build.onResolve({ filter: /^svelte$/ }, () => ({ path: "svelte-stub", namespace: "stub" }));
+          build.onResolve({ filter: /\.svelte$/ }, () => ({ path: "component-stub", namespace: "stub" }));
+          build.onLoad({ filter: /.*/, namespace: "stub" }, (args: { path: string }) => ({
+            contents: args.path === "svelte-stub"
+              ? "export const flushSync = (fn) => fn(); export const mount = () => {};"
+              : "export default class {};",
+            loader: "js",
+          }));
+        },
+      }],
+    });
+    const bundleJs = bundle.outputFiles[0]!.text.replaceAll("</script", "<\\/script");
+    const visualJson = JSON.stringify(dossierVisual).replaceAll("</script", "<\\/script");
+    files.realDossier = join(dir, "real-dossier.html");
+    await writeFile(files.realDossier, html(
+      `<div data-dossier-drawing="real-dossier" data-variant="wide"` +
+      ` data-containers='${JSON.stringify(realFrame.containers)}' data-collapsed='${JSON.stringify(realFrame.collapsed)}'>` +
+      `<div class="st-diagramView-controls" role="group" aria-label="Zoom 100%"><span data-drawing-zoom aria-hidden="true">100%</span></div>` +
+      `<div class="st-diagramView-stage" role="region" tabindex="0" aria-label="Interactive diagram">${realFrame.svg}</div>` +
+      `<p hidden role="status" data-drawing-error>Fold refused</p></div>` +
+      `<script>${bundleJs}</script>` +
+      `<script>attachDrawings(document, { context: { visuals: [${visualJson}] }, questions: [], annexes: [] }, "en");</script>`,
       pageCss + hostCss,
     ));
 
@@ -523,6 +576,76 @@ window.syncZoom();</script>`,
       const focused = await measure(page);
       expectButtonContract({ rest, hover, focused }, false);
       expect(errors.filter((e) => e.includes("Content Security Policy"))).toEqual([]);
+    } finally {
+      await page.close();
+    }
+  }, 120000);
+
+  it("folds and unfolds by keyboard through the real dossier gestures code", async () => {
+    const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+    try {
+      await page.goto(`file://${files.realDossier!}`);
+      await page.waitForSelector('[data-dossier-drawing] [data-fold-button][role="button"]');
+      const state = (occurrence?: string) => page.evaluate((wanted) => {
+        const figure = document.querySelector("[data-dossier-drawing]")!;
+        const scope = wanted
+          ? figure.querySelector(`[data-scene-occurrence="${wanted}"]`)!
+          : figure;
+        const toggle = scope.querySelector<SVGGElement>('[data-fold-button][role="button"]')!;
+        const visible = toggle.querySelector(":scope > rect:first-of-type")!;
+        const cs = getComputedStyle(visible);
+        const activeOccurrence = document.activeElement?.closest?.("[data-scene-occurrence]")?.getAttribute("data-scene-occurrence");
+        return {
+          collapsed: JSON.parse(figure.getAttribute("data-collapsed") ?? "[]") as string[],
+          containers: JSON.parse(figure.getAttribute("data-containers") ?? "[]") as string[],
+          expanded: toggle.getAttribute("aria-expanded"),
+          focused: document.activeElement === toggle,
+          focusedOccurrence: activeOccurrence,
+          fill: cs.fill,
+          stroke: cs.stroke,
+          refused: (figure.querySelector("[data-drawing-error]") as HTMLElement)?.hidden === false,
+        };
+      }, occurrence);
+      const initial = await state();
+      expect(initial.containers.length).toBeGreaterThan(0);
+      expect(initial.collapsed).toEqual([]);
+      expect(initial.expanded).toBe("true");
+
+      // Hover through the bundled gestures page: visible square fills.
+      const toggleBox = await page.locator('[data-fold-button][role="button"]').first().boundingBox();
+      expect(toggleBox).not.toBeNull();
+      await page.mouse.move(toggleBox!.x + toggleBox!.width / 2, toggleBox!.y + toggleBox!.height / 2);
+      await page.waitForTimeout(300);
+      const hovered = await state();
+      expect(hovered.fill).not.toBe("rgba(0, 0, 0, 0)");
+
+      // Keyboard focus by Tab, then the focus ring paints on the square.
+      for (let i = 0; i < 40 && !(await state()).focused; i++) await page.keyboard.press("Tab");
+      await page.waitForTimeout(150);
+      const focused = await state();
+      expect(focused.focused).toBe(true);
+      expect(focused.stroke).not.toBe("none");
+      const containerId = focused.focusedOccurrence!;
+      expect(containerId).toBeTruthy();
+      expect(focused.containers).toContain(containerId);
+
+      // Enter folds the container through gestures.activate -> drawingFrame.
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(300);
+      const folded = await state(containerId);
+      expect(folded.refused).toBe(false);
+      expect(folded.collapsed).toEqual([containerId]);
+      expect(folded.expanded).toBe("false");
+      expect(folded.focused).toBe(true);
+
+      // Space unfolds it again.
+      await page.keyboard.press(" ");
+      await page.waitForTimeout(300);
+      const unfolded = await state(containerId);
+      expect(unfolded.refused).toBe(false);
+      expect(unfolded.collapsed).toEqual([]);
+      expect(unfolded.expanded).toBe("true");
+      expect(unfolded.focused).toBe(true);
     } finally {
       await page.close();
     }

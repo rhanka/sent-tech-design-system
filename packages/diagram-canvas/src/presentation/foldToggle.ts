@@ -25,6 +25,24 @@ export const FOLD_TOGGLE_PLUS_PATH = "M12 5v14";
 /** Rendered glyph size in card-local units. */
 export const FOLD_TOGGLE_GLYPH_SIZE = 14;
 
+/**
+ * Promote inert engine fold glyphs to buttons, whatever order their
+ * attributes are written in. This is the one promotion shared by the
+ * decision-dossier renderer and the tests: a glyph group carrying
+ * `data-toggle`, `data-fold-button`, `data-collapsed` and
+ * `aria-hidden="true"` gains `role="button"`, `tabindex="0"` and
+ * `aria-expanded` (the inverse of `data-collapsed`); every other
+ * attribute is left untouched and non-fold groups are unchanged.
+ */
+export function promoteFoldToggle(svg: string): string {
+  return svg.replace(/<g\b[^>]*\bdata-toggle="true"[^>]*>/g, (tag) => {
+    if (!/\bdata-fold-button\b/.test(tag) || !/\baria-hidden="true"/.test(tag)) return tag;
+    const collapsed = /\bdata-collapsed="(true|false)"/.exec(tag)?.[1];
+    if (!collapsed) return tag;
+    return tag.replace(/\baria-hidden="true"/, `role="button" tabindex="0" aria-expanded="${collapsed === "false"}"`);
+  });
+}
+
 /** The +/- toggle glyph in its slot box (card-local coordinates). */
 export function toggleGlyph(
   toggle: { collapsed: boolean; label: string },
