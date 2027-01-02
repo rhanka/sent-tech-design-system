@@ -196,7 +196,7 @@
   // to secondaryHoverBackground — scoped strictly to `.st-diagramZone-header`
   // so nested children and v1/surface1 zones stay byte-identical to 0.41.5.
   const surface2ToggleHoverVars =
-    ";--st-component-control-hoverBackground:var(--st-component-button-secondaryHoverBackground, var(--st-semantic-action-secondaryHover, #e2e8f0));--st-component-iconButton-hoverBackground:var(--st-component-button-secondaryHoverBackground, var(--st-semantic-action-secondaryHover, #e2e8f0))";
+    ";--st-component-control-hoverBackground:var(--st-component-button-secondaryHoverBackground, var(--st-semantic-action-secondaryHover, var(--st-semantic-border-subtle)));--st-component-iconButton-hoverBackground:var(--st-component-button-secondaryHoverBackground, var(--st-semantic-action-secondaryHover, var(--st-semantic-border-subtle)))";
   const hasSurface2 = $derived(
     (zoneProps.depth !== undefined || zoneProps.depthParityStart !== undefined) &&
       layout.surface === "surface2",

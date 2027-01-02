@@ -40,7 +40,7 @@ defineProps<FoldToggleProps>();
      ghost hover resolves to the visible secondary-hover grey on the fold
      button itself, from the shipped stylesheet — no inline style. */
   .st-iconButton[data-fold-button] {
-    --st-component-control-hoverBackground: var(--st-component-button-secondaryHoverBackground, var(--st-semantic-action-secondaryHover, #e2e8f0));
-    --st-component-iconButton-focusRing: var(--st-semantic-border-interactive, #2563eb);
+    --st-component-control-hoverBackground: var(--st-component-button-secondaryHoverBackground, var(--st-semantic-action-secondaryHover, var(--st-semantic-border-subtle)));
+    --st-component-iconButton-focusRing: var(--st-semantic-border-interactive);
   }
 </style>
