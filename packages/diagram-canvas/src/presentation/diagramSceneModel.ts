@@ -1566,9 +1566,12 @@ export function resolveSceneAtZoom(
     // A font load can change the advances even if the seed boxes match.
     // Only automatic grids can add lanes. Keep retained views on their
     // layout routes so overview labels do not enlarge the fitted frame.
-    const allowDetours = profile === "generic@2"
+    const allowDetours = !result.componentFootprints && profile === "generic@2"
       && input.view === undefined && !result.composition && !parallelChannel;
-    const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions, liveMeasure?.version, allowDetours]);
+    const content = result.componentFootprints ? nodes.filter(node =>
+      node.kind !== "legend-key" && node.presentation?.form !== "legend")
+      .reduce<Rect | undefined>((union, node) => union ? rectUnion(union, node.rect) : node.rect, undefined) : undefined;
+    const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions, liveMeasure?.version, allowDetours, content]);
     let memo = labelPlacementByLayout.get(result);
     if (memo === undefined) {
       memo = new Map();
@@ -1582,8 +1585,8 @@ export function resolveSceneAtZoom(
             // its leader would trigger the detour pass and bend a straight link.
             labels: placeArchitectureLabels(labels, connectors, shapes,
               (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE,
-              !!result.fit.narrowCards, !!result.composition, liveMeasure, false, input.onRouteLabels === true,
-              liveMeasure !== undefined && !allowDetours),
+              !!result.fit.narrowCards, !!result.composition, liveMeasure, false, result.componentFootprints || input.onRouteLabels === true,
+              liveMeasure !== undefined && !allowDetours, content),
             rerouted: new Map(),
           }
         : placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
@@ -1654,7 +1657,7 @@ export function resolveSceneAtZoom(
   // ERD planned pills, process anchored pills, bundles, and ArchiMate
   // specialization captions keep their authored placement.
   let clearedLabels = (() => {
-    if (input.onRouteLabels !== true || keepsPlannedPills || keepsAnchoredPills) return rawClearedLabels;
+    if (result.componentFootprints || input.onRouteLabels !== true || keepsPlannedPills || keepsAnchoredPills) return rawClearedLabels;
     const painted = new Map<SceneOccurrenceRef, readonly Vec2[]>();
     const paintedOf = (e: SceneEdgeModel) => {
       let p = painted.get(e.occurrence);

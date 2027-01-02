@@ -1,4 +1,4 @@
-import { edgeLabelWraps, type LineMeasurer } from "../layout/measure.js";
+import { edgeLabelWraps, spaceWrappedLabel, type LineMeasurer } from "../layout/measure.js";
 import { clamp } from "../geometry.js";
 import { attachPortraitLabels, connectorHeadBoxes, routeBounds, straightRuns } from "./sceneLabelClearance.js";
 import type { Rect, Vec2 } from "../transform.js";
@@ -21,18 +21,24 @@ export const pinnedArchitectureLabelMeasure = cardLineMeasurer(defaultCardMeasur
 
 // Use the computed face when a live host supplies font measurements. Static
 // and cached layouts keep the pinned advances without remeasuring the scene.
-function variants(label: SceneLabelModel, scale: number, composed: boolean, measure: LineMeasurer) {
+function variants(label: SceneLabelModel, scale: number, composed: boolean, measure: LineMeasurer, automatic: boolean) {
   if (label.bundle?.groups.length) return [label];
   const { bundle, ...plain } = label;
   const text = bundle?.header ?? label.lines.join(" ");
   const widths = [Infinity, 196, 160, 144, 132, 126, 120, 108, 94, 84, 74, 66, 60, 56, 52, 46, 40, 36, 32, 28, 22, 20];
   // A count-only bundle already includes padding, so its raw height is not a line height.
   const measured = label.box.height / (Math.max(1, label.lines.length) * scale);
-  const lineHeight = bundle || measured <= 22.001 ? 22 : measured;
-  return edgeLabelWraps(text, widths, 12, measure, false, 12).map(layout => {
+  const lineHeight = automatic || bundle || measured <= 22.001 ? 22 : measured;
+  const layouts = automatic
+    ? [...new Map([Infinity, 240, 180, 144, 120, 100, 80, 60].map(width => {
+        const layout = spaceWrappedLabel(text, width / scale, measure);
+        return [layout.lines.join("\n"), layout] as const;
+      })).values()].filter(layout => layout.lines.length <= 5)
+    : edgeLabelWraps(text, widths, 12, measure, false, 12);
+  return layouts.map(layout => {
     // Authored grids cannot spread tracks. Reserve room for browser
     // glyph advances in addition to the two six-unit text insets.
-    const width = (layout.width + (composed ? 18 : 12)) * scale;
+    const width = (automatic ? layout.width * 1.09 + 20 : layout.width + (composed ? 18 : 12)) * scale;
     const height = (lineHeight * layout.lines.length + 8) * scale;
     return { ...plain, lines: layout.lines, box: { ...label.box, width, height } };
   });
@@ -54,6 +60,7 @@ export function placeArchitectureLabels(
   fixedCaptions = false,
   cleanWrap = false,
   allowMeasuredCallouts = false,
+  content?: Rect,
 ) {
   const blocked = [...shapes, ...links.flatMap(connectorHeadBoxes)];
   const routes = new Map(links.map(link => [link.occurrence, runs(link)]));
@@ -66,7 +73,7 @@ export function placeArchitectureLabels(
     let score = Infinity;
     let crosses = false;
     const foreign = ink.filter(rect => rect.occurrence !== label.occurrence);
-    const options = fixedCaptions ? [label] : variants(label, scale, composed, measure);
+    const options = fixedCaptions ? [label] : variants(label, scale, composed, measure, content !== undefined);
     const own = links.find(link => link.occurrence === label.occurrence)!;
     const shaft = length(label.occurrence);
     const text = label.lines.join(" ");
@@ -90,8 +97,8 @@ export function placeArchitectureLabels(
           const b = a + r[axes.span] + 2 * (half + pad);
           if (b > lo && a < hi) events.push([Math.max(lo, a), weight], [Math.min(hi, b), -weight]);
         };
-        for (const rect of blocked) reserve(rect, 10_000, fixedCaptions ? 6 : 3);
-        for (const rect of foreign) reserve(rect, 100, 0);
+        for (const rect of blocked) reserve(rect, content ? 1_000_000 : 10_000, fixedCaptions ? 6 : 3);
+        for (const rect of foreign) reserve(rect, content ? 100_000 : 100, 0);
         events.sort(([a], [b]) => a - b);
         let penalty = 0;
         for (let i = 0; i + 1 < events.length; i++) {
@@ -106,13 +113,15 @@ export function placeArchitectureLabels(
           // clear the obscurity/foreign-rail threshold.
           const obscures = portrait && half * 4 > shaft;
           const manyLines = avoidTallStack && option.lines.length >= 3;
-          const cost = penalty + (obscures ? 200 : 0) + (overlapsPair ? 1000 : 0) + (splitWord ? (cleanWrap ? 500 : 50) : 0) + (manyLines ? 350 : 0) + option.lines.length * 2 + Math.abs(centre - mid) / (hi - lo)
+          const x = (horizontal ? centre : axis) - width / 2;
+          const y = (horizontal ? axis : centre) - height / 2;
+          const outside = content === undefined ? 0 :
+            Math.max(0, content.x - x, x + width - content.x - content.width);
+          const cost = outside * 3 + (content && !horizontal ? 6 : 0) + penalty + (obscures ? 200 : 0) + (overlapsPair ? 1000 : 0) + (splitWord ? (cleanWrap ? 500 : 50) : 0) + (manyLines ? 350 : 0) + option.lines.length * 2 + Math.abs(centre - mid) / (hi - lo)
             + Math.min(20, overhang / 5) + 50 / (hi - lo);
           if (cost >= score) continue;
           score = cost;
           crosses = penalty > 0;
-          const x = (horizontal ? centre : axis) - width / 2;
-          const y = (horizontal ? axis : centre) - height / 2;
           const { leader: _leader, ...rest } = option;
           best = { ...rest, box: { x, y, width, height }, onRoute: true };
         }
@@ -130,7 +139,7 @@ export function placeArchitectureLabels(
     // A live font can leave no clear seat on a retained wide route. Use a
     // readable callout instead of stacking fragments across another shaft.
     const measuredCallout = (typeof __ST_FOCUS_DOSSIER__ === "undefined" || !__ST_FOCUS_DOSSIER__) && crosses && !portrait && !composed && allowMeasuredCallouts;
-    if (best && (score >= 10_000 || (crosses && (composed || crowded || measuredCallout)))) {
+    if (best && ((content === undefined && score >= 10_000) || (crosses && (content !== undefined || composed || crowded || measuredCallout)))) {
       const routes = links.map(link => ({
         occurrence: link.occurrence, points: link.points, extraMargin: link.strokeWidth / 2,
         paintPoints: paintedConnectorPoints(link.points, link.cornerRadius, link.head?.pullbackWorld),

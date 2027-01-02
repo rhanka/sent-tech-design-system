@@ -154,6 +154,7 @@ import {
   measureHeader,
   preservesEdgeLabelWords,
   scaleEdgeLabelMeasurer,
+  spaceWrappedLabel,
   SWATCH_ALLOCATION,
   TOGGLE_ALLOCATION,
   UNWRAPPED_PROBE_WIDTH,
@@ -1751,13 +1752,15 @@ function layoutMeasuredPass(
   const edgeLabelMeasure = scaleEdgeLabelMeasurer(measure, r7Routing ? metrics.edgeLabelSize : undefined, DEFAULT_EDGE_LABEL_SIZE);
   const labelSizes = new Map<RelationRef, { width: number; height: number }>();
   const edgeLayouts = new Map<RelationRef, LineLayout>();
+  const wrappedLabels = new Map<RelationRef, readonly LineLayout[]>();
   for (const edge of drawnEdges) {
     if (flowPlan.bundles.some((bundle) => bundle.carrier === edge.occurrence)) continue;
     const label = edgeBundles[edge.occurrence]?.label ?? edgeLabelOf(document, edge.relation);
     if (label === undefined) continue;
     const bundle = edgeBundles[edge.occurrence];
     const chip = bundle?.relations === undefined ? undefined : measureBundleLabel(bundle.relations, edgeLabelMeasure, metrics.bundleLabelMaxWidth, bundle.members.length, false);
-    const layout = chip === undefined ? edgeLabelMeasure({
+    const layout = chip === undefined ? automaticArchitecture
+      ? spaceWrappedLabel(label, EDGE_LABEL_WIDTH, edgeLabelMeasure) : edgeLabelMeasure({
       text: label,
       role: "edge-label",
       availableWidth: EDGE_LABEL_WIDTH,
@@ -1767,6 +1770,9 @@ function layoutMeasuredPass(
     if (bundle !== undefined && chip !== undefined) bundle.chip = chip;
     const occurrenceId = edge.occurrence as unknown as RelationRef;
     edgeLayouts.set(occurrenceId, layout);
+    if (automaticArchitecture && chip === undefined) {
+      wrappedLabels.set(occurrenceId, [138, 110, 88, 64].map(width => spaceWrappedLabel(label, width - 20, edgeLabelMeasure)));
+    }
     labelSizes.set(occurrenceId, { width: layout.width, height: layout.height });
   }
   // When a newly opted-in composed scene carries a label wider than the default
@@ -5258,6 +5264,14 @@ function layoutMeasuredPass(
       if (combCarrierPlaced.has(String(entry.id))) continue;
       const edge = drawnEdges.find((candidate) => (candidate.occurrence as string) === entry.id)!;
       let choice = placePackedLabel(entry, fixedShapes, taken, metrics.labelMargin);
+      const wraps = wrappedLabels.get(entry.id);
+      if (wraps !== undefined && choice === undefined) {
+        for (const wrap of wraps) {
+          const size = { width: wrap.width * 1.09 + 20, height: wrap.height + 8 };
+          choice = placePackedLabel({ ...entry, size }, fixedShapes, taken, metrics.labelMargin);
+          if (choice !== undefined) break;
+        }
+      }
       // Folding can put several labelled links between generic@1 groups. If
       // a link has no slot on its initial route, let the existing detour and
       // redock search find one while keeping the other routes reserved.
@@ -5692,6 +5706,8 @@ function layoutMeasuredPass(
     // Under a nominal composition plan (S-2 step 5), inner gutters (below "root") stay frozen to the plan.
     // The H2.6 closing aspect reserve is a scene margin, not a channel: routing
     // never widens it and never reports it as unresolved.
+    const maxLabelGapX = 0.3 * CARD_GEOMETRY.width;
+    const maxLabelGapY = 0.8 * CARD_GEOMETRY.height;
     const isFrozenInnerGutter = (gutterId: string): boolean =>
       (nominalPlan !== undefined && !gutterId.startsWith(`${ROOT_LEVEL_KEY}|`)) ||
       gutterId.endsWith("|along|__reserve__");
@@ -5735,14 +5751,16 @@ function layoutMeasuredPass(
           zoneRule && gutter.horizontal
             ? Math.min(gutter.max, DIAGRAM_SCENE_SPACING.gapBlockMaxR7)
             : gutter.max;
+        const axisCap = automaticArchitecture
+          ? Math.min(effectiveMax, gutter.horizontal ? maxLabelGapY : maxLabelGapX) : effectiveMax;
         const needed = (gutter.horizontal ? entry.size.height : entry.size.width) + 2 * metrics.labelMargin;
-        if (needed > effectiveMax || needed <= gutter.gap) continue;
+        if (needed > axisCap || needed <= gutter.gap) continue;
         requested.set(gutter.id, Math.max(requested.get(gutter.id) ?? 0, needed));
       }
     }
 
     for (const channel of channels) {
-      if ((architecture && !composition) || (zoneRule && channel.zone) || isFrozenInnerGutter(channel.id)) {
+      if ((architecture && !automaticArchitecture && !composition) || (zoneRule && channel.zone) || isFrozenInnerGutter(channel.id)) {
         requested.delete(channel.id);
         continue;
       }

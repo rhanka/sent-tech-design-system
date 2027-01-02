@@ -90,6 +90,26 @@ export function edgeLabelWraps(text: string, widths: readonly number[], allocate
   return [...wraps.values()];
 }
 
+/** Wrap on whitespace, using measured advances for seating and painting. */
+export function spaceWrappedLabel(text: string, width: number, measure: LineMeasurer): LineLayout {
+  const probe = (line: string) => measure({
+    text: line, role: "edge-label", folded: false, availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1,
+  });
+  const words = text.trim().split(/\s+/u);
+  const lines: string[] = [];
+  let current = words[0]!;
+  for (const word of words.slice(1)) {
+    const candidate = current + " " + word;
+    if (probe(candidate).width <= width) current = candidate;
+    else { lines.push(current); current = word; }
+  }
+  lines.push(current);
+  const metrics = lines.map(probe);
+  const measuredWidth = Math.max(0, ...metrics.map(line => line.width));
+  return { lines, width: measuredWidth, height: metrics.reduce((height, line) => height + line.height, 0),
+    overflow: measuredWidth > width };
+}
+
 /** Keep the measurer's wrap unless it cuts an unbreakable piece. */
 export function measureWholeEdgeLabel(measure: LineMeasurer, request: MeasureRequest): LineLayout {
   const layout = measure(request);
