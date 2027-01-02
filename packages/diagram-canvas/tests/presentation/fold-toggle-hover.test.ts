@@ -356,8 +356,12 @@ window.syncZoom();</script>`,
     await writeFile(files.csp, `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'">` +
       `<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="host.css">` +
       `<div class="st-diagramView"><div class="st-diagramView-stage">${cspSvg}</div></div>`);
+    // CI shard jobs install no Playwright browser: they provide Chrome for
+    // Testing through PAGES_TEST_CHROMIUM / CHROME_BIN (see verify.yml).
+    // Fall back to the author's local cache, then Playwright's own download.
     const executablePath =
-      process.env["PAGES_TEST_CHROMIUM"] ?? (existsSync(CHROME_CACHE) ? CHROME_CACHE : undefined);
+      process.env["PAGES_TEST_CHROMIUM"] || process.env["CHROME_BIN"] ||
+      (existsSync(CHROME_CACHE) ? CHROME_CACHE : undefined);
     browser = await chromium.launch(executablePath ? { executablePath } : {});
   }, 120000);
 
