@@ -193,7 +193,7 @@ describe("authored geometry", () => {
     const off = renderSceneSvg(scene);
     const on = renderSceneSvg({ ...scene, linkBridges: "on" });
     expect(on.scene).toEqual(off.scene);
-    expect(on.svg).toContain("A8.75 8.75 0 0");
+    expect(on.svg).toContain("A14 14 0 0");
   });
 
   it.each([1440, 390])("retains an ArchiMate grouping by default and repacks only on request at %i", targetWidth => {

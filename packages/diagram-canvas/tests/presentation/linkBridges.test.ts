@@ -9,11 +9,11 @@ const crossing = new Map([["h", "M0 60 L240 60"], ["v", "M60 0 L60 120"]]);
 describe("link bridges", () => {
   it("jumps up regardless of direction, leaves the vertical whole and preserves endpoints", () => {
     expect(bridgePaths(crossing, { mode: "on" })).toEqual(new Map([
-      ["h", "M0 60 L52 60 A8 8 0 0 1 68 60 L240 60"],
+      ["h", "M0 60 L46 60 A14 14 0 0 1 74 60 L240 60"],
       ["v", "M60 0 L60 120"],
     ]));
     const reverse = new Map([["h", "M240 60 L0 60"], ["v", "M60 120 L60 0"]]);
-    expect(bridgePaths(reverse, { mode: "on" }).get("h")).toContain("A8 8 0 0 0 52 60");
+    expect(bridgePaths(reverse, { mode: "on" }).get("h")).toContain("A14 14 0 0 0 46 60");
     expect(bridgePaths(reverse, { mode: "on" }).get("v")).toBe("M60 120 L60 0");
   });
 
@@ -22,9 +22,9 @@ describe("link bridges", () => {
     expect(bridgePaths(crossing, { mode: "auto" })).toEqual(crossing);
     expect(bridgePaths(many, { mode: "off" })).toEqual(many);
     const paths = bridgePaths(many, { mode: "auto" });
-    expect(paths.get("h")?.match(/A8/g)).toHaveLength(3);
+    expect(paths.get("h")?.match(/A14/g)).toHaveLength(3);
     expect(paths).toEqual(bridgePaths(new Map([...many].reverse()), { mode: "on" }));
-    expect(paths.get("h")).toMatch(/L52 .*L112 .*L172 /);
+    expect(paths.get("h")).toMatch(/L46 .*L106 .*L166 /);
   });
 
   it("avoids bends, docks, coincident runs, labels, other shafts and frame borders", () => {
@@ -32,9 +32,9 @@ describe("link bridges", () => {
       const paths = new Map(crossing).set("other", extra);
       expect(bridgePaths(paths, { mode: "on" })).toEqual(paths);
     }
-    // A vertical 12 units away shares one wider hop (drawing 26 item 4).
+    // A vertical 12 units away shares one wider hop (drawing 26 items 4 and 2.2).
     const clustered = bridgePaths(new Map(crossing).set("other", "M72 0 L72 120"), { mode: "on" });
-    expect(clustered.get("h")).toContain("A14 8 0 0 1 80 60");
+    expect(clustered.get("h")).toContain("A20 14 0 0 1 86 60");
     for (const v of ["M60 0 L60 60", "M60 30 L60 120", "M10 36 Q60 36 60 52 L60 120"]) {
       const paths = new Map(crossing).set("v", v);
       expect(bridgePaths(paths, { mode: "on" })).toEqual(paths);
@@ -50,9 +50,9 @@ describe("link bridges", () => {
       { occurrence: "h", points: [{ x: 0, y: 60 }, { x: 240, y: 60 }], spec },
       { occurrence: "v", points: [{ x: 60, y: 0 }, { x: 60, y: 120 }], spec },
     ];
-    expect(renderArchimateShaftsByOccurrence(edges).get("h")).not.toContain("A8");
+    expect(renderArchimateShaftsByOccurrence(edges).get("h")).not.toContain("A8 8");
     const painted = renderArchimateShaftsByOccurrence(edges, { mode: "on" }).get("h")!;
-    expect(painted).toContain("A5 5");
+    expect(painted).toContain("A8 8");
     expect(painted).toContain('stroke-dasharray="7 5"');
     const endpoint = (svg: string) => svg.match(/L([\d.]+) 60"/)?.[1];
     expect(Number(endpoint(painted))).toBeLessThan(240);
@@ -65,8 +65,8 @@ describe("link bridges", () => {
     expect(renderSceneSvg({ ...input, linkBridges: "on" }).svg).toBe(before.svg);
     const off = renderSceneSvg({ ...input, linkBridges: "off" });
     expect(off.scene).toEqual(before.scene);
-    expect(off.svg).not.toContain("A8.75 8.75");
-    expect(before.svg).toContain("A8.75 8.75 0 0");
+    expect(off.svg).not.toContain("A14 14");
+    expect(before.svg).toContain("A14 14 0 0");
   });
 
   it("shares one wider hop over verticals closer than two radii", () => {
@@ -76,8 +76,8 @@ describe("link bridges", () => {
       ["v2", "M112 0 L112 120"],
     ]);
     const painted = bridgePaths(paths, { mode: "on" })!;
-    // One elliptical hop from 92 to 120 over both verticals (rx 14, ry 8).
-    expect(painted.get("h")).toContain("A14 8 0 0 1 120 60");
+    // One elliptical hop from 86 to 126 over both verticals (rx 20, ry 14).
+    expect(painted.get("h")).toContain("A20 14 0 0 1 126 60");
     expect((painted.get("h")!.match(/A\d/g) ?? []).length).toBe(1);
     expect(painted.get("v1")).toBe("M100 0 L100 120");
     expect(painted.get("v2")).toBe("M112 0 L112 120");
@@ -89,6 +89,6 @@ describe("link bridges", () => {
       ["v", "M120 0 L120 120"],
     ]);
     const painted = bridgePaths(paths, { mode: "on", widths: new Map([["h", 5]]) })!;
-    expect(painted.get("h")).toContain("A12.5 12.5 0 0 1");
+    expect(painted.get("h")).toContain("A20 20 0 0 1");
   });
 });

@@ -9,12 +9,12 @@ export interface BridgeOptions {
   readonly mode: LinkBridges;
   readonly borders?: readonly Rect[];
   readonly obstacles?: readonly Rect[];
-  /** Painted stroke width per occurrence; the hop radius is 2.5x it. */
+  /** Painted stroke width per occurrence; the hop radius is 4x it. */
   readonly widths?: ReadonlyMap<string, number>;
 }
 
 const AUTO_THRESHOLD = 3;
-const RADIUS = 8;
+const RADIUS = 14;
 const HALF_GAP = 6;
 const { routeSpacing, routeBorderClearance } = DIAGRAM_SCENE_SPACING;
 
@@ -59,7 +59,7 @@ export function bridgePaths(paths: ReadonlyMap<string, string>, options?: Bridge
   const { horizontal, vertical, bends } = runs(paths);
   const radiusFor = (id: string): number => {
     const width = options.widths?.get(id);
-    return width === undefined ? RADIUS : Math.min(16, Math.max(5, 2.5 * width));
+    return width === undefined ? RADIUS : Math.min(20, Math.max(5, 4 * width));
   };
   let count = 0;
   for (const h of horizontal) {
