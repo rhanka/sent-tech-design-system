@@ -33,8 +33,8 @@ describe("corridor run spreading (drawing 26 item 3)", () => {
   it("spreads three uneven runs evenly about the corridor middle", () => {
     const out = spreadCorridorRuns(routes, cards, 24, 15);
     const xs = ["a", "b", "c"].map(id => out.get(R(id))![1]!.x);
-    // Centre 529, pitch 24: 505, 529, 553.
-    expect(xs).toEqual([505, 529, 553]);
+    // Evenly across the usable width 475..583 about the middle 529.
+    expect(xs).toEqual([475, 529, 583]);
     for (const id of ["a", "b", "c"]) {
       expect(length(out.get(R(id))!)).toBe(length(routes.get(R(id))!));
       expect(out.get(R(id))![0]).toEqual(routes.get(R(id))![0]);

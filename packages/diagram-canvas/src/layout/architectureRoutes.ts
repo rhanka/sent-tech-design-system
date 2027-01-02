@@ -390,21 +390,10 @@ export function spreadCorridorRuns(
   const out = new Map(routes);
   let changed = false;
   for (const vertical of [true, false]) {
-    const intervals = cards.map(r => vertical ? [r.x, r.x + r.width] : [r.y, r.y + r.height] as const)
-      .sort((a, b) => a[0] - b[0]);
-    const merged: [number, number][] = [];
-    for (const [lo, hi] of intervals) {
-      const last = merged.at(-1);
-      if (last && lo <= last[1]) last[1] = Math.max(last[1], hi);
-      else merged.push([lo, hi]);
-    }
-    const bands: [number, number][] = [];
-    for (let i = 1; i < merged.length; i++) {
-      const lo = merged[i - 1]![1], hi = merged[i]![0];
-      if (hi - lo > 2 * gap) bands.push([lo, hi]);
-    }
-    if (!bands.length) continue;
-    const segments: CorridorSegment[] = [];
+    // Each run's corridor is bounded by the nearest card footprints on
+    // either side whose along-range overlaps the run — global interval
+    // merging would hide corridors inside stacked zones.
+    const segments: (CorridorSegment & { band: [number, number] })[] = [];
     for (const [id, points] of routes) {
       for (let i = 0; i + 1 < points.length; i++) {
         const a = points[i]!, b = points[i + 1]!;
@@ -414,31 +403,47 @@ export function spreadCorridorRuns(
         const lo = vertical ? Math.min(a.y, b.y) : Math.min(a.x, b.x);
         const hi = vertical ? Math.max(a.y, b.y) : Math.max(a.x, b.x);
         if (hi - lo < 1) continue;
-        const band = bands.find(([l, r]) => across > l && across < r);
-        if (!band) continue;
-        segments.push({ id, index: i, across, lo, hi });
+        let bandLo = -Infinity, bandHi = Infinity;
+        for (const card of cards) {
+          const [cLo, cHi] = vertical ? [card.y, card.y + card.height] : [card.x, card.x + card.width];
+          if (!(cLo < hi && lo < cHi)) continue;
+          const [before, after] = vertical
+            ? [card.x + card.width, card.x] : [card.y + card.height, card.y];
+          if (before <= across && before > bandLo) bandLo = before;
+          if (after >= across && after < bandHi) bandHi = after;
+        }
+        if (!Number.isFinite(bandLo) || !Number.isFinite(bandHi) || bandHi - bandLo <= 2 * gap) continue;
+        if (!(across > bandLo && across < bandHi)) continue;
+        segments.push({ id, index: i, across, lo, hi, band: [bandLo, bandHi] });
       }
     }
     if (segments.length < 2) continue;
     // Group by band, then by overlapping along-ranges (transitive chain).
-    const groups: { band: [number, number]; members: CorridorSegment[] }[] = [];
+    const groups: { band: [number, number]; members: typeof segments }[] = [];
     for (const segment of segments) {
-      const across = segment.across;
-      const band = bands.find(([l, r]) => across > l && across < r)!;
-      const group = groups.find(g => g.band === band && g.members.some(m => segment.lo < m.hi && m.lo < segment.hi));
+      const group = groups.find(g => g.band[0] === segment.band[0] && g.band[1] === segment.band[1] &&
+        g.members.some(m => segment.lo < m.hi && m.lo < segment.hi));
       if (group) group.members.push(segment);
-      else groups.push({ band, members: [segment] });
+      else groups.push({ band: segment.band, members: [segment] });
     }
     for (const { band, members } of groups) {
       if (members.length < 2) continue;
       const [l, r] = band;
       const usableLo = l + gap, usableHi = r - gap;
-      const span = (members.length - 1) * pitch;
-      if (span > usableHi - usableLo) continue;
       const sorted = [...members].sort((a, b) => a.across - b.across || (a.id < b.id ? -1 : 1) || a.index - b.index);
+      // Evenly across the usable width when that fits at the pitch,
+      // otherwise centred at the pitch. Never compress a pair below its
+      // original spacing: names centred on neighbouring runs would then
+      // overlap where they previously staggered clear.
+      const usable = usableHi - usableLo;
+      const even = usable / (members.length - 1);
+      const spacing = even >= pitch ? even : pitch;
+      const span = (members.length - 1) * spacing;
+      if (span > usable) continue;
+      if (sorted.some((s, i) => i > 0 && spacing < s.across - sorted[i - 1]!.across - 1e-9)) continue;
       const centre = (l + r) / 2;
       const start = Math.min(Math.max(centre - span / 2, usableLo), usableHi - span);
-      const targets = sorted.map((_, i) => start + i * pitch);
+      const targets = sorted.map((_, i) => start + i * spacing);
       if (sorted.every((s, i) => Math.abs(s.across - targets[i]!) < 1e-9)) continue;
       const moved = new Map(out);
       const affected = new Set(sorted.map(s => s.id));
