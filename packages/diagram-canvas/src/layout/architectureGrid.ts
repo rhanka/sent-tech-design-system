@@ -62,9 +62,10 @@ function connectionCost(order: readonly number[], columns: number, links: readon
 
 /** Keep the incoming order for equivalent grids. A bounded exchange pass
  * avoids both permutation search and speculative calls to the router.
- * `budget` caps the total number of swap evaluations across every column
- * count and seed of one grid search, so the worst case stays linear in
- * the budget instead of columns × seeds × sweeps × swaps × links². */
+ * `budget` caps the total number of swap evaluations for one column
+ * count (every seed of that count shares it), so no column count can
+ * starve the wider ones and the worst case stays linear in the budget
+ * instead of columns × seeds × sweeps × swaps × links². */
 function arrange(slots: number[], columns: number, links: readonly MeasuredLink[], portrait: boolean, budget: { left: number }) {
   let cost = connectionCost(slots, columns, links, portrait);
   if (links.length && slots.length <= 16 && links.length <= 64) {
@@ -101,8 +102,13 @@ export function architectureGrid(
   // in relation order. This preserves a chain even when lexical ordering
   // separates its neighbours and a single pair exchange cannot restore it.
   const linked = [...new Set([...pairs.flatMap(l => [l.from, l.to]), ...cards])].filter(i => !spans.has(i)).reverse();
-  const budget = { left: 8000 };
-  for (let columns = Math.min(2, cards.length); columns <= (portrait ? Math.min(2, cards.length) : cards.length); columns++) {
+  // Each column count gets its own bounded share of the 8000-evaluation
+  // swap budget, so wider counts are never starved by narrower ones.
+  const firstColumns = Math.min(2, cards.length);
+  const lastColumns = portrait ? firstColumns : cards.length;
+  const share = Math.ceil(8000 / (lastColumns - firstColumns + 1));
+  for (let columns = firstColumns; columns <= lastColumns; columns++) {
+    const budget = { left: share };
     let order = cards.slice();
     let cost = arrange(order, columns, pairs, portrait, budget);
     const seeds = pairs.length && cards.length <= 16 && pairs.length <= 64 ? [cards.slice().reverse(), linked.slice()] : [];

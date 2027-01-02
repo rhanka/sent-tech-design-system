@@ -134,12 +134,21 @@ export function placeArchitectureLabels(
           for (const rect of blocked) addEdges(rect, 3);
           for (const rect of foreign) addEdges(rect, 0);
         }
-        // Bound the sweep: blocker-edge shifts beyond the cap are dropped
-        // nearest-first, and reserve intervals are computed once per option
-        // instead of once per shift. Below the cap the sweep is unchanged.
+        // Bound the sweep: blocker-edge shifts beyond the cap are thinned
+        // evenly across the whole range (near and far edges kept, so a
+        // clear far-side shift survives), and reserve intervals are
+        // computed once per option instead of once per shift. Below the
+        // cap the sweep is unchanged.
         const shiftList = shifts.size > 32
-          ? [0, -lean, lean, ...[...shifts].filter(s => s !== 0 && Math.abs(s) !== lean)
-            .sort((a, b) => Math.abs(a) - Math.abs(b) || a - b).slice(0, 29)]
+          ? [0, -lean, lean, ...(() => {
+            const rest = [...shifts].filter(s => s !== 0 && Math.abs(s) !== lean).sort((a, b) => a - b);
+            const picked: number[] = [];
+            for (let i = 0; i < 29; i++) {
+              const s = rest[Math.floor(i * (rest.length - 1) / 28)]!;
+              if (!picked.includes(s)) picked.push(s);
+            }
+            return picked;
+          })()]
           : [...shifts];
         const intervals = (rects: readonly Rect[], weight: number, pad: number) => rects.flatMap(r => {
           const a = r[axes.along] - half - pad;

@@ -2166,9 +2166,18 @@ export function resolveSceneAtPaintZoom(
   isProcess: boolean,
 ): SceneModel {
   // The width-only fast path is only valid when no height constraint
-  // shapes the fit; height-constrained or fit-to-window viewports take
-  // the full sceneFit path below.
-  if (result.componentFootprints && result.fit.narrowCards && viewport.viewHeight === undefined && viewport.fitToWindow !== true) {
+  // shapes the fit: take it only when the real fit zoom (every viewport
+  // parameter applied) equals the width-only fit zoom (portrait width
+  // fit with default caps and floors). Height-constrained, window-capped
+  // or fit-to-window viewports take the full sceneFit path below.
+  const fitBounds = { x: 0, y: 0, width: result.fit.width, height: result.fit.height };
+  const widthOnlyZoom = result.componentFootprints && result.fit.narrowCards
+    ? sceneFit({ bounds: fitBounds, viewWidth: viewport.viewWidth, windowHeight: viewport.windowHeight,
+      portrait: true, ...defined({ architecture: viewport.architecture, narrowFrame: viewport.narrowFrame }) }).zoom
+    : undefined;
+  const realFitZoom = widthOnlyZoom !== undefined && viewport.viewHeight === undefined && viewport.fitToWindow !== true
+    ? sceneFit({ bounds: fitBounds, ...viewport }).zoom : undefined;
+  if (widthOnlyZoom !== undefined && realFitZoom === widthOnlyZoom) {
     // World strokes and heads are fixed. Only repaint if an exterior
     // label has expanded the measured width past the reading floor.
     const zoom = Math.min(result.fit.zoom, viewport.viewWidth / (result.fit.width + 4));
