@@ -547,10 +547,13 @@ window.syncZoom();</script>`,
     const page = await browser.newPage({ viewport: { width: 700, height: 400 } });
     try {
       await page.goto(`file://${files.cardSvg!}`);
-      await page.waitForSelector("rect.hit");
+      // No width/height attributes: only the active-button CSS sizes the hit
+      // rect, so inert it has no painted area and cannot overflow the card.
+      await page.waitForSelector("rect.hit", { state: "attached" });
       const g = await geometry(page);
       const sample = { x: g.visible.x + g.visible.w + 4, y: g.visible.y + g.visible.h + 4 };
-      expect(inside(g.hit, sample.x, sample.y)).toBe(true);
+      expect(g.hit.w).toBe(0);
+      expect(g.hit.h).toBe(0);
       expect(inside(g.visible, sample.x, sample.y)).toBe(false);
       const png = await page.locator("svg").screenshot();
       const [painted, background] = await samplePng(page, png, [
@@ -595,10 +598,11 @@ window.syncZoom();</script>`,
     const stripped = await browser.newPage({ viewport: { width: 700, height: 400 } });
     try {
       await stripped.goto(`file://${files.cardStripped!}`);
-      await stripped.waitForSelector("rect.hit");
+      await stripped.waitForSelector("rect.hit", { state: "attached" });
       const g = await geometry(stripped);
       const sample = { x: g.visible.x + g.visible.w + 4, y: g.visible.y + g.visible.h + 4 };
-      expect(inside(g.hit, sample.x, sample.y)).toBe(true);
+      expect(g.hit.w).toBe(0);
+      expect(g.hit.h).toBe(0);
       expect(inside(g.visible, sample.x, sample.y)).toBe(false);
       const png = await stripped.locator("svg").screenshot();
       const [painted, background] = await samplePng(stripped, png, [
@@ -610,17 +614,18 @@ window.syncZoom();</script>`,
       await stripped.close();
     }
 
-    // Inert standalone scene SVG: the down-right half of the mirrored pair sits
-    // inside the hit rect, the up-left half outside it; both are container
-    // background, so the painted pixels must match.
+    // Inert standalone scene SVG: the mirrored pair around the toggle sits on
+    // container background either way, so the painted pixels must match.
+    // (The inert hit rect itself is zero-sized: see the card case above.)
     const scenePage = await browser.newPage({ viewport: { width: 1200, height: 900 } });
     try {
       await scenePage.goto(`file://${files.sceneInert!}`);
-      await scenePage.waitForSelector("rect.hit");
+      await scenePage.waitForSelector("rect.hit", { state: "attached" });
       const g = await geometry(scenePage);
       const inHit = { x: g.visible.x + g.visible.w + 4, y: g.visible.y + g.visible.h + 4 };
       const mirrored = { x: g.visible.x - 4, y: g.visible.y - 4 };
-      expect(inside(g.hit, inHit.x, inHit.y)).toBe(true);
+      expect(g.hit.w).toBe(0);
+      expect(g.hit.h).toBe(0);
       expect(inside(g.visible, inHit.x, inHit.y)).toBe(false);
       expect(inside(g.hit, mirrored.x, mirrored.y)).toBe(false);
       const png = await scenePage.screenshot({
