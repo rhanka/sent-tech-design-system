@@ -1,5 +1,6 @@
 import { views } from "./gallery-data.js";
 import { planView, readBpmn, serializeView, viewNotations } from "@sentropic/diagram-canvas/views";
+import { toggleStyle } from "@sentropic/diagram-canvas/renderCardSvg";
 import { viewFixtures, bpmnFixtures, files } from "@sentropic/diagram-canvas/views/fixtures";
 import { gardenTypeKey } from "../../packages/diagram-canvas/tests/views/type-key-fixture.ts";
 
@@ -20,7 +21,14 @@ const next = () => new Promise(resolve => requestAnimationFrame(() => requestAni
 
 // Ignore framework hydration markers and the live accessibility layer.
 // Everything painted, including child order, baselines and IDs, must agree.
-function compare(live, expected, path = "svg") {
+// One difference is contractual, at the compared root only: the exported
+// drawing carries the fold-button rules block (the engine's toggleStyle)
+// as its first child, plus the --st-diagram-fit property on its style
+// attribute, exactly when a fold button is painted; the live drawing
+// never carries either (live hosts ship the rules in their stylesheet).
+// Both halves of that difference are asserted, then the remaining
+// children and declarations are compared as strictly as everything else.
+function compare(live, expected, path = "svg", root = false) {
   check(live.namespaceURI === expected.namespaceURI && live.localName === expected.localName, path + " tag");
   const attrs = element => Object.fromEntries([...element.attributes]
     .filter(({name}) => !(name === "style" && !element.style.cssText) && !name.startsWith("_ng") && name !== "aria-current" &&
@@ -28,12 +36,38 @@ function compare(live, expected, path = "svg") {
     .map(({name, value}) => [name, name === "style" ? value.replace(/[; ]/g, "") : value]));
   const a = attrs(live), b = attrs(expected);
   if (path === "svg") { check(a.role === "group", "interactive SVG"); delete a.role; delete b.role; }
+  let liveKids = [...live.children], expectedKids = [...expected.children];
+  if (root) {
+    const folded = expected.querySelector("[data-fold-button]") !== null;
+    check(!liveKids.some(kid => kid.localName === "style"), path + " live style element");
+    const styles = expectedKids.filter(kid => kid.localName === "style");
+    if (folded) {
+      check(styles.length === 1 && expectedKids[0] === styles[0], path + " exported style element");
+      check(styles[0].textContent === toggleStyle, path + " exported style text");
+    } else check(styles.length === 0, path + " exported style element");
+    expectedKids = expectedKids.filter(kid => kid.localName !== "style");
+    const fitPattern = /(?:^|;)\s*--st-diagram-fit:([^;]+?)\s*(?=$|;)/g;
+    const fitOf = element => [...(element.getAttribute("style") ?? "").matchAll(fitPattern)].map(m => m[1]);
+    const liveFit = fitOf(live);
+    check(liveFit.length === 0, path + " live fit property");
+    const fits = fitOf(expected);
+    if (folded) {
+      const viewWidth = Number(String(expected.getAttribute("viewBox") ?? "").trim().split(/\s+/)[2]);
+      const fit = Number(expected.getAttribute("width")) / viewWidth;
+      check(fits.length === 1 && Number(fits[0]) === fit && fit > 0, path + " exported fit property " + fits + " vs " + fit);
+    } else check(fits.length === 0, path + " exported fit property");
+    const cleaned = (expected.getAttribute("style") ?? "").replace(fitPattern, "");
+    // The fit declaration was consumed above; every other declaration on
+    // the exported root must still match the live root exactly.
+    if (cleaned.replace(/[; ]/g, "")) b.style = cleaned.replace(/[; ]/g, "");
+    else delete b.style;
+  }
   for (const key of new Set([...Object.keys(a), ...Object.keys(b)]))
     check(a[key] === b[key], path + " " + key + " " + a[key] + " vs " + b[key]);
-  check(live.children.length === expected.children.length, path + " children");
-  if (!live.children.length) check(live.textContent === expected.textContent, path + " content");
-  for (let i = 0; i < expected.children.length; ++i)
-    compare(live.children[i], expected.children[i], path + "/" + expected.children[i].localName + i);
+  check(liveKids.length === expectedKids.length, path + " children");
+  if (!liveKids.length) check(live.textContent === expected.textContent, path + " content");
+  for (let i = 0; i < expectedKids.length; ++i)
+    compare(liveKids[i], expectedKids[i], path + "/" + expectedKids[i].localName + i);
 }
 
 export async function suite(mount) {
@@ -62,14 +96,14 @@ export async function suite(mount) {
       const exported = parse(serializeView(plan)).lastElementChild;
       const live = key.querySelector("svg");
       exported.removeAttribute("y");
-      compare(live, exported, "key");
+      compare(live, exported, "key", true);
       const caption = legend.typeKey ? live.querySelector("text") : key.querySelector("summary");
       check(caption.textContent.trim() === legend.title, "translated legend");
       check(key.getBoundingClientRect().top >= main.querySelector(".st-diagramView-stage").getBoundingClientRect().bottom - 1, "key below stage");
       check(key.clientWidth === main.querySelector(".st-diagramView-stage").clientWidth, "full width key");
     }
     check(!main.querySelector("[role=alert]"), "unexpected error " + main.querySelector("[role=alert]")?.textContent);
-    compare(svg(), expected);
+    compare(svg(), expected, "svg", true);
     const scale = svg().getScreenCTM().a;
     check(scale <= 1.0001, "Fit enlarged the drawing to " + scale);
     check(document.documentElement.scrollWidth <= innerWidth, "page overflow");

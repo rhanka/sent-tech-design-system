@@ -166,6 +166,9 @@ export function drawing(source: ViewSource, options: ViewOptions, selected?: str
     return { ...shape, attrs: { ...shape.attrs, role: "group", tabindex: 0, "aria-label": reason ? `${name} · ${reason}` : name,
       "aria-current": String(key === selected) } };
   });
+  // No fold-toggle stylesheet in the live tree: hosts ship the shared rule
+  // text in their stylesheet (contracts/host.css); serializers embed the same
+  // text for standalone SVG files only.
   return { ...plan, root: { ...plan.root, attrs: { ...plan.root.attrs, role: "group" }, children: children ?? [] } };
 }
 

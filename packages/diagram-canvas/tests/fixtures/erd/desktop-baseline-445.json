@@ -3,8 +3,8 @@
   "note": "Desktop 16:9 frames from #445 with the shared ghost fold control, grids within the Atlas display ceiling and relationship labels measured at the scene text size.",
   "targetWidth": 1440,
   "digests": {
-    "erd-core-4": "07e993d111aedfabd28e8f65c47cc52ede472f7cf5cfe2e6d5a8e55c36ef2b2e",
-    "erd-hub-12": "45cb8f960c74cbbfff92ac0af4041ed9509e791c632052947e5e5b0949a646c9",
-    "engram:engram-spec@1": "2a402edaba9695ccc26e7070245483d0dc1b76cd7492098de3ebcd5fd282ad52"
+    "erd-core-4": "7a5b093402d212ae647025dc845a7e9bdad11107920c5795741afbf8acee7742",
+    "erd-hub-12": "b91f115ccd30bc1910559afe0d58040d80f5dc6f854f55a81c068d54a2cacbc3",
+    "engram:engram-spec@1": "b6f7a9574b7a806523145561abc1c67828addcf5ad2692f019b6bae997201460"
   }
 }

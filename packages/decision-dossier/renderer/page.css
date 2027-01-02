@@ -64,8 +64,6 @@ main nav .st-tooltip:is(.theme-light, .theme-dark) .st-tooltip__content {
 }
 [data-dossier-drawing] .st-diagramView-stage[data-zoomed] { max-height: 80vh; touch-action: none; overscroll-behavior: contain; }
 [data-dossier-drawing] .st-diagramView-stage > svg { width: var(--st-view-width, auto); touch-action: inherit; }
-[data-dossier-drawing] .st-diagramView-stage [data-toggle] > rect.hit { width: 44px; height: 44px; }
-[data-dossier-drawing] .st-diagramView-stage [data-scene-occurrence] [data-toggle] { cursor: pointer; }
 [data-dossier-drawing][data-variant="phone"] { display: none; }
 @media (max-width: 600px) {
   [data-dossier-drawing][data-variant="wide"] { display: none; }
@@ -88,4 +86,7 @@ main nav .st-tooltip:is(.theme-light, .theme-dark) .st-tooltip__content {
 [data-neighbour-buttons] { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 
 [data-dossier-drawing] [vector-effect="non-scaling-stroke"] { vector-effect: none; }
+/* The fold-button focus ring stays 2 px on screen (M4): more specific than
+   the blanket rule above, same declaration as the shared fold rules. */
+[data-dossier-drawing] [data-fold-button]:focus-visible>rect:first-of-type { vector-effect: non-scaling-stroke; }
 .dossier-profile-table table { width: 100%; table-layout: fixed; overflow-wrap: anywhere; }

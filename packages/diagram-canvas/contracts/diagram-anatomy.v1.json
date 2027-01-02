@@ -764,6 +764,7 @@
                     "aria-expanded": "false",
                     "aria-label": "Expand",
                     "class": "st-iconButton st-iconButton--sm st-iconButton--ghost",
+                    "data-fold-button": "",
                     "type": "button"
                   },
                   "children": [
@@ -1010,6 +1011,7 @@
                         "aria-expanded": "false",
                         "aria-label": "Toggle",
                         "class": "st-iconButton st-iconButton--sm st-iconButton--ghost",
+                        "data-fold-button": "",
                         "type": "button"
                       },
                       "children": [
@@ -1260,6 +1262,7 @@
                                 "aria-expanded": "true",
                                 "aria-label": "Toggle",
                                 "class": "st-iconButton st-iconButton--sm st-iconButton--ghost",
+                                "data-fold-button": "",
                                 "type": "button"
                               },
                               "children": [
@@ -1489,6 +1492,7 @@
                     "aria-expanded": "false",
                     "aria-label": "Expand",
                     "class": "st-iconButton st-iconButton--sm st-iconButton--ghost",
+                    "data-fold-button": "",
                     "type": "button"
                   },
                   "children": [
@@ -1735,6 +1739,7 @@
                         "aria-expanded": "false",
                         "aria-label": "Toggle",
                         "class": "st-iconButton st-iconButton--sm st-iconButton--ghost",
+                        "data-fold-button": "",
                         "type": "button"
                       },
                       "children": [
@@ -1985,6 +1990,7 @@
                                 "aria-expanded": "true",
                                 "aria-label": "Toggle",
                                 "class": "st-iconButton st-iconButton--sm st-iconButton--ghost",
+                                "data-fold-button": "",
                                 "type": "button"
                               },
                               "children": [

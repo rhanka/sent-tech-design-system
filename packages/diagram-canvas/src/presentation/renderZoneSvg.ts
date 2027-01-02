@@ -281,7 +281,7 @@ export function renderZoneSvg(
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramZoneSvg" width="${x + width}" height="${y + height}" viewBox="0 0 ${x + width} ${y + height}" role="img" aria-label="${escapeXml(props.title)}" aria-description="${escapeXml(zoneFullText(props))}" style="font-family:${FONT_STACK}${props.toggleLabel === undefined ? "" : ";overflow:visible"}">` +
     `<g class="st-diagramZone${layout.collapsed ? " st-diagramZone--collapsed" : " st-diagramZone--expanded"}" data-entity="${escapeXml(props.entityId)}" data-collapsed="${layout.collapsed ? "true" : "false"}"${props.tone === undefined ? "" : ` data-tone="${escapeXml(props.tone)}"`}${props.proposed === true ? ' data-proposed="true"' : ""}${firstOverflow === undefined ? "" : ` data-zone-overflow="${firstOverflow}"`}${unknownIcon ? ` data-zone-icon-unknown=""` : ""} transform="translate(${x} ${y})">` +
-    (!opts.sceneStyles && content.includes('data-toggle="true"') ? `<style>${toggleStyle}</style>` : "") + content +
+    (!opts.sceneStyles && content.includes('data-fold-button') ? `<style>${toggleStyle}</style>` : "") + content +
     `</g>` +
     `</svg>`;
   return { kind: "rendered", svg, diagnostics, layout };

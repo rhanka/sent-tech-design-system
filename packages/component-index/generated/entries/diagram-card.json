@@ -1,7 +1,7 @@
 {
   "anatomy": {
     "contractId": "diagram-anatomy/v1",
-    "digest": "sha256:a61dcff65de4c9fe3d862a594df146892296eab7518e18232195c5902c3378df",
+    "digest": "sha256:bc8a90b4b8be27194dc6d2b6583b51863782b56b3462dbcf3bd32ab1a43ca33d",
     "path": "packages/diagram-canvas/contracts/diagram-anatomy.v1.json"
   },
   "category": "layout",
@@ -29,7 +29,7 @@
     "en": "Atomic 460×200 diagram card: accent bar, 70 px icon, kicker, title, body lines, rule and footer, faithful to the hrpn kit.",
     "fr": "Carte atomique de diagramme 460×200 : barre d’accent, icône 70 px, kicker, titre, lignes de corps, filet et pied, fidèle au kit hrpn."
   },
-  "digest": "sha256:73775fbe79e6d7f3f51ba45ed976202adfe276192c6940bf564970c9d98391a8",
+  "digest": "sha256:21294c5f48fdabaae77c8fc5da222d88dba706562000c6e49779e926b61a0683",
   "displayName": "DiagramCard",
   "format": "component-entry/v1",
   "frameworks": [

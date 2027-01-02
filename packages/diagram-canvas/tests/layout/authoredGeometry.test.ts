@@ -215,7 +215,7 @@ describe("authored geometry", () => {
     const folded = renderSceneSvg({ ...props, collapsed: [z] });
     expect(folded.result.view.entityOccurrences[z]!.geometry).toEqual({ x: -30.5, y: 28, width: 260, height: 146.25 });
     for (const node of open.scene.nodes) expect(node.rect).toEqual(scene.view.entityOccurrences[node.occurrence]!.geometry);
-    expect(open.svg).toContain('data-collapsed="false" transform="translate(560 8)"');
+    expect(open.svg).toContain('data-collapsed="false" data-fold-button="" transform="translate(560 8)"');
     expect(renderSceneSvg({ ...props, authoredGeometry: false }).result.view.entityOccurrences[z]!.geometry)
       .not.toEqual(scene.view.entityOccurrences[z]!.geometry);
     expect(renderSceneSvg(props).svg).toBe(open.svg);

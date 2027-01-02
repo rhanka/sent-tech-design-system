@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-zone",
   "contractSource": "derived",
-  "digest": "sha256:5bf90efd907c18bc97174f67ed728689959320055b7f8b5c95da2201e4140ad4",
-  "entryDigest": "sha256:79a2ae6f873966adfee906b450e3b2624e7a88b46fd5e1e1e99eaf14eac7aa97",
+  "digest": "sha256:d5b4ac28b216d7a5bd92a2fcd3e3806f19f16066e157750ed16380f7baa24de0",
+  "entryDigest": "sha256:e6c819965c08e9e19df229529e386c838d5ca8a9ab454071ec9fda2752e83960",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

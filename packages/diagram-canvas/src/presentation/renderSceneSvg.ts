@@ -230,7 +230,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
     }
     if(element.props.drawing!==undefined)return placed(element.props.drawing.markup);
     const measure=measureFor(node.collapsed);
-    const rendered=element.role==='container'?renderZoneSvg(element.props,{measure,sceneStyles:true}):renderCardSvg(element.props,measure);
+    const rendered=element.role==='container'?renderZoneSvg(element.props,{measure,sceneStyles:true}):renderCardSvg(element.props,measure,{sceneStyles:true});
     if(rendered.kind!=='rendered')throw new Error('Content must never refuse a component');
     options.onComponentLayout?.(node,rendered.layout);
     const cl=node.combinedLegend;
@@ -321,7 +321,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
   const erdPaint=scene.nodes.some(node=>node.kind==="erd");
   const erdStyleTokens="--st-semantic-surface-default:#ffffff;--st-semantic-border-interactive:currentColor;--st-component-diagramErd-fontFamily:var(--st-font-sans,Inter,system-ui,sans-serif);--st-component-diagramErd-fontSize:18px;--st-component-diagramErd-titleFontSize:24px;--st-component-diagramErd-lineHeight:24px;--st-component-diagramErd-strokeWidth:1.5px";
   const paint=westShift>0?`<g transform="translate(${westShift} 0)">${paintInner}</g>`:paintInner;
-  const toggleCss=scene.nodes.some(node=>node.kind==='zone'||node.kind==='erd')?`svg[data-display-scale="${fit.zoom}"]{--st-diagram-fit:${fit.zoom}}${toggleStyle}`:'';
+  const toggleCss=paintInner.includes('data-fold-button')?`svg[data-display-scale="${fit.zoom}"]{--st-diagram-fit:${fit.zoom}}${toggleStyle}`:'';
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewX} ${viewY} ${viewWidth} ${viewHeight}" width="${viewWidth*fit.zoom}" height="${viewHeight*fit.zoom}" data-viewport-width="${viewportWidth}"${scene.locale === undefined ? "" : ` lang="${scene.locale}"`} data-display-scale="${fit.zoom}"${fit.pans?' data-pans="true"':''} role="img" aria-label="${escape(options.title??input.document.documentId)}" font-family="Inter, system-ui, sans-serif"><title>${escape(options.title??input.document.documentId)}</title><style>@font-face{font-family:Inter;src:local('Inter');font-weight:100 900}svg:root{--st-font-sans:Inter,system-ui,sans-serif;--st-semantic-surface-raised:#fff;--st-semantic-surface-subtle:#f8fafc;--st-component-diagramZone-surface1:#fff;--st-component-diagramZone-surface2:#e9ebed;--st-semantic-text-primary:#172033;--st-semantic-text-secondary:#475569;--st-semantic-border-strong:#64748b;--st-semantic-border-subtle:#cbd5e1;${scene.r7Connectors ? `--st-semantic-border-interactive:#2563eb;--st-semantic-feedback-info:#2563eb;--st-component-diagramScene-edgeStroke:#64748b;--st-component-diagramScene-linkStroke:${LINK_STROKE_FALLBACK};--st-component-diagramScene-linkStrokeWidth:3.5px;--st-component-diagramScene-linkRelatedStrokeWidth:3.5px;--st-component-diagramScene-linkPrimaryStrokeWidth:3.5px;--st-component-diagramScene-linkEmphasisStroke:${LINK_EMPHASIS_STROKE_FALLBACK};--st-component-diagramScene-linkEmphasisStrokeWidth:5px;--st-component-diagramScene-linkDashDashed:8 6;--st-component-diagramScene-linkDashDotted:2 5;--st-component-diagramScene-edgeCornerRadius:16px;--st-component-diagramScene-edgeLabelSize:18px;${diagramToneCssDefaults()}}` : `--st-semantic-feedback-info:#2563eb${erdPaint?";"+erdStyleTokens:""}}`}${toggleCss}</style><defs>${markerDefs}${maskDef}</defs>${paint}</svg>`;
   return {svg,result,scene};
 }
@@ -333,7 +333,30 @@ export function serializeView(plan: import("../views/scene.js").ViewPlan): strin
     if (!shape.children && shape.content === undefined) return open + "/>";
     return open + ">" + escape(shape.content ?? "") + (shape.children ?? []).map(print).join("") + `</${shape.tag}>`;
   };
-  if (!plan.legend) return print(plan.root);
+  // Embed the shared fold-button stylesheet in the DRAWING svg only, when a
+  // real fold button is painted, and publish the scale really applied to
+  // that drawing (`fit` = its rendered width / its viewBox width) so the
+  // hit-rect rule keeps a 44 px on-screen target. The legend wrapper around
+  // it has its own 1:1 viewBox and must never be mistaken for the drawing.
+  const withToggleStyle = (drawingSvg: string, fit: number): string => {
+    if (!drawingSvg.includes('data-fold-button')) return drawingSvg;
+    const opening = /<svg[^>]*>/.exec(drawingSvg)?.[0] ?? "";
+    if (!opening) return drawingSvg;
+    const tag = fit > 0 && /\bstyle="/.test(opening)
+      ? opening.replace(/\bstyle="/, `style="--st-diagram-fit:${fit};`)
+      : fit > 0
+        ? opening.replace(/>$/, ` style="--st-diagram-fit:${fit}">`)
+        : opening;
+    return drawingSvg.includes("[data-fold-button]{")
+      ? drawingSvg.replace(opening, () => tag)
+      : drawingSvg.replace(opening, () => tag + `<style>${toggleStyle}</style>`);
+  };
+  const rootFit = (attrs: import("../views/model.js").Attrs): number => {
+    const width = Number(attrs.width);
+    const viewWidth = Number(String(attrs.viewBox ?? "").trim().split(/\s+/)[2]);
+    return width > 0 && viewWidth > 0 ? width / viewWidth : 0;
+  };
+  if (!plan.legend) return withToggleStyle(print(plan.root), rootFit(plan.root.attrs));
   const key = plan.legend.root;
   const keyWidth = Number(key.attrs.width);
   const width = plan.legend.typeKey
@@ -342,8 +365,10 @@ export function serializeView(plan: import("../views/scene.js").ViewPlan): strin
   const scale = Math.min(width / plan.width, plan.maxDisplayScale);
   const drawing = { ...plan.root, attrs: { ...plan.root.attrs, width, height: plan.height * scale } };
   const height = plan.height * scale + Number(key.attrs.height);
-  return print({ tag: "svg", attrs: {
+  const styledDrawing = withToggleStyle(print(drawing), scale);
+  const outer = `<svg${attributes({
     xmlns: plan.root.attrs.xmlns, role: "img", "aria-label": plan.root.attrs["aria-label"],
     "font-family": plan.root.attrs["font-family"], width, height, viewBox: [0, 0, width, height].join(" "),
-  }, children: [drawing, { ...key, attrs: { ...key.attrs, y: plan.height * scale } }] });
+  })}>`;
+  return outer + styledDrawing + print({ ...key, attrs: { ...key.attrs, y: plan.height * scale } }) + "</svg>";
 }

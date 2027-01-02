@@ -2,6 +2,7 @@ import { DiagramViewHost } from "@sentropic/diagram-canvas/views/host"
 import { serializeView } from "@sentropic/diagram-canvas/views"
 import { dossierSceneInput } from "@sentropic/diagram-canvas/decision-dossier/scene"
 import { renderSceneSvg } from "../../diagram-canvas/src/presentation/renderSceneSvg.ts"
+import { promoteFoldToggle } from "../../diagram-canvas/src/presentation/foldToggle.ts"
 import { getProfilePainter } from '@sentropic/diagram-canvas/profile-painters'
 import { connectorPath, parseConnectorPath, sceneLabelOptions, DEFAULT_EDGE_CORNER_RADIUS } from "@sentropic/diagram-canvas/diagramSceneModel"
 import { ARCHIMATE_GAP } from "../../diagram-canvas/src/layout/archimateGeometry.ts"
@@ -81,10 +82,8 @@ function nativeFrame(drawing, prefix, locale, collapsed, gap) {
   }, { title: drawing.title, onComponentLayout: (node, layout) => components.set(node.occurrence, layout.box) })
   // The standalone printer has document-local IDs. Inline figures share a document.
   const kinds = new Map(scene.nodes.map(node => [node.occurrence, node.kind]))
-  const group = svg.replace(/ role="img" aria-label="[^"]*"/, ' role="group"')
-    .replace(/^(<svg[^>]*>)<title>[^<]*<\/title>/, "$1")
-    .replace(/(data-toggle="true" data-collapsed="(true|false)"[^>]+) aria-hidden="true">/g,
-      (_, attributes, collapsed) => attributes + ' role="button" tabindex="0" aria-expanded="' + (collapsed === "false") + '">')
+  const group = promoteFoldToggle(svg.replace(/ role="img" aria-label="[^"]*"/, ' role="group"')
+    .replace(/^(<svg[^>]*>)<title>[^<]*<\/title>/, "$1"))
     .replace(/<g data-scene-occurrence="([^"]+)"/g,
     (tag, id) => kinds.has(id) ? tag + ` data-scene-kind="${kinds.get(id)}"` : tag).replace(/\b(id="|url\(#)(scene-arrow[\w-]*|scene-connector-mask)(?=["\)])/g,
     (_, attribute, id) => attribute + prefix + "-" + id)

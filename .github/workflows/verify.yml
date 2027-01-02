@@ -539,8 +539,24 @@ jobs:
         if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-preact')
         run: npm --workspace @sentropic/design-system-preact run test:dist
 
+      # The diagram-canvas shard's vitest run includes a real-Chromium hover
+      # suite (tests/presentation/fold-toggle-hover.test.ts) that shard jobs
+      # cannot serve from a Playwright download (none is installed there).
+      # Set Chrome up before `test` and hand its path to both browser-env
+      # conventions; the fold-click witness below reuses the same install.
+      - name: Set up Chrome for the fold-click witness
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/diagram-canvas')
+        id: setup-chrome-fold-click
+        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+        with:
+          chrome-version: stable
+          install-dependencies: true
+
       - name: test
         if: matrix.task == 'test'
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome-fold-click.outputs.chrome-path }}
+          PAGES_TEST_CHROMIUM: ${{ steps.setup-chrome-fold-click.outputs.chrome-path }}
         run: node scripts/run-workspaces.mjs test --workspaces="${{ matrix.workspaces }}"
 
       - name: Packed Button and Studio isolation
@@ -712,14 +728,6 @@ jobs:
       # substring. The two hosts are built first: the page mounts the Svelte and
       # Vue figures from their sources, and their sibling dists are what those
       # sources import.
-      - name: Set up Chrome for the fold-click witness
-        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/diagram-canvas')
-        id: setup-chrome-fold-click
-        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
-        with:
-          chrome-version: stable
-          install-dependencies: true
-
       - name: Browser witness fold click (diagram-canvas)
         if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/diagram-canvas')
         env:

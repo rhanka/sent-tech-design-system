@@ -7689,6 +7689,14 @@ button.st-appChrome__drawerLink {
   min-height: max(var(--hit-size), var(--hit-size) / var(--st-diagram-zoom, 1));
 }
 
+/* Same token remap as the engine fold-button rules (toggleStyle): the
+   ghost hover resolves to the visible secondary-hover grey on the fold
+   button itself, from the shipped stylesheet — no inline style. */
+.st-iconButton[data-fold-button] {
+  --st-component-control-hoverBackground: var(--st-component-button-secondaryHoverBackground, var(--st-semantic-action-secondaryHover, var(--st-semantic-border-subtle)));
+  --st-component-iconButton-focusRing: var(--st-semantic-border-interactive);
+}
+
 /* --- DiagramLinkLayer: packages/components-svelte/src/lib/DiagramLinkLayer.svelte --- */
 .st-diagramSceneFigure-flowHit { fill: none; stroke: var(--st-component-diagramScene-flowHitStroke); stroke-width: var(--st-component-diagramScene-flowHitWidth); pointer-events: stroke; cursor: pointer; }
 .st-diagramSceneFigure-edge[data-flow-step] { stroke: var(--st-component-diagramScene-flowStroke); stroke-width: var(--st-component-diagramScene-flowStrokeWidth); }

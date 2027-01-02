@@ -10,7 +10,8 @@
   size="sm"
   variant="ghost"
   class={profile && `st-diagram${profile}-toggle`}
-  style={profile && foldToggleStyle(headerHeight, side)}
+  style={profile ? foldToggleStyle(headerHeight, side) : undefined}
+  data-fold-button=""
   aria-label={label}
   aria-expanded={!collapsed}
   onclick={onToggle}
@@ -35,5 +36,13 @@
     --hit-size: var(--st-component-iconButton-touchSize, 44px);
     min-width: max(var(--hit-size), var(--hit-size) / var(--st-diagram-zoom, 1));
     min-height: max(var(--hit-size), var(--hit-size) / var(--st-diagram-zoom, 1));
+  }
+
+  /* Same token remap as the engine fold-button rules (toggleStyle): the
+     ghost hover resolves to the visible secondary-hover grey on the fold
+     button itself, from the shipped stylesheet — no inline style. */
+  :global(.st-iconButton[data-fold-button]) {
+    --st-component-control-hoverBackground: var(--st-component-button-secondaryHoverBackground, var(--st-semantic-action-secondaryHover, var(--st-semantic-border-subtle)));
+    --st-component-iconButton-focusRing: var(--st-semantic-border-interactive);
   }
 </style>

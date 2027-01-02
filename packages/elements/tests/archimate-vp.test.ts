@@ -293,8 +293,8 @@ it("keeps the Inventaire toggle on the left when only its title is left-aligned"
     const frame = expanded.svg.split('data-scene-occurrence="' + key + '"')[1]!.split("data-scene-connectors")[0]!;
     const width = expanded.scene.nodes.find(n => n.occurrence === key)!.rect.width;
     expect(frame).toContain('data-archimate-role="title" x="' + (right ? 12 : 52) + '"');
-    expect(frame).toContain('data-collapsed="false" transform="translate(' + (right ? width - 40 : 8) + ' 8)"');
-    expect(render(layout.containers).svg).toContain('data-collapsed="true" transform="translate(' + (right ? 220 : 8) + ' 8)"');
+    expect(frame).toContain('data-collapsed="false" data-fold-button="" transform="translate(' + (right ? width - 40 : 8) + ' 8)"');
+    expect(render(layout.containers).svg).toContain('data-collapsed="true" data-fold-button="" transform="translate(' + (right ? 220 : 8) + ' 8)"');
   }
 });
 
