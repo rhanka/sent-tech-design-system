@@ -91,11 +91,26 @@ export function placeArchitectureLabels(
         // Let a pill lean into adjoining free space while the shaft still
         // crosses its frame. Try its centred position first.
         const lean = Math.max(0, across - 10);
-        const shifts = lean > 16 ? [0, -8, 8, -16, 16, -lean, lean] : [0, -lean, lean];
-        for (const shift of content && lean > 0 ? shifts : [0]) {
+        const startAt = content ? lo + half + 5 : lo, endAt = content ? hi - half - 5 : hi;
+        if (startAt >= endAt) continue;
+        // A change of clearance occurs only at a blocker edge. Include
+        // those offsets so that a narrow lane need not take a full pill
+        // outside the drawing just to clear the next parallel shaft.
+        const shifts = new Set([0]);
+        if (content && lean > 0) {
+          shifts.add(-lean).add(lean);
+          const addEdges = (rect: Rect, pad: number) => {
+            if (rect[axes.along] > hi + pad || rect[axes.along] + rect[axes.span] < lo - pad) return;
+            const left = rect[axes.cross] - axis - across - pad - 0.01;
+            const right = rect[axes.cross] + rect[axes.depth] - axis + across + pad + 0.01;
+            if (Math.abs(left) < lean) shifts.add(left);
+            if (Math.abs(right) < lean) shifts.add(right);
+          };
+          for (const rect of blocked) addEdges(rect, 3);
+          for (const rect of foreign) addEdges(rect, 0);
+        }
+        for (const shift of shifts) {
           const pillAxis = axis + shift;
-          const startAt = content ? lo + half + 5 : lo, endAt = content ? hi - half - 5 : hi;
-          if (startAt >= endAt) continue;
           const events: [number, number][] = [[startAt, 0], [endAt, 0]];
           const reserve = (r: Rect, weight: number, pad: number) => {
             const low = r[axes.cross];

@@ -180,6 +180,18 @@ describe("pass-3 finding 2: P-CONTENT-DIAGRAM pin digest", () => {
     }
   });
 
+  it("revalidates changed nested data on the same profile object", () => {
+    const limits = { ...generic2Profile.limits, maxEntities: 40 };
+    const profile = { ...generic2Profile, limits };
+    const registry = createProfileRegistry([profile]);
+    const bindings = { schemaVersion: "1" as const, rows: [bindingRowFor(profile, SCOPED_CONSTRAINTS_ADAPTER)] };
+    expect(verifyExecutorBindings(bindings, registry)).toEqual([]);
+    limits.maxEntities++;
+    expect(verifyExecutorBindings(bindings, registry)).not.toEqual([]);
+    limits.maxEntities--;
+    expect(verifyExecutorBindings(bindings, registry)).toEqual([]);
+  });
+
   it("accepts the independently computed SHA-256 pin and refuses the FNV pin", async () => {
     const { contentDiagramDigest, contentDiagramPreimage, canonicalBytes } = await import("../src/index.js");
     const preimage = contentDiagramPreimage(generic2Profile);

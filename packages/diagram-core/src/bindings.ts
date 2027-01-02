@@ -155,9 +155,18 @@ export function contentDiagramPreimage(profile: Profile): Record<string, unknown
   };
 }
 
+// A fold validates the same registry for several projections. Reuse only
+// exact canonical inputs, including for profiles mutated between checks.
+const lastDigest = new WeakMap<Profile, { bytes: string; digest: string }>();
+
 /** SHA-256 over the P-CONTENT-DIAGRAM canonical bytes (64 hex, no prefix). */
 export function contentDiagramDigest(profile: Profile): string {
-  return sha256Hex(canonicalBytes(contentDiagramPreimage(profile)));
+  const bytes = canonicalBytes(contentDiagramPreimage(profile));
+  const previous = lastDigest.get(profile);
+  if (previous?.bytes === bytes) return previous.digest;
+  const digest = sha256Hex(bytes);
+  lastDigest.set(profile, { bytes, digest });
+  return digest;
 }
 
 /**

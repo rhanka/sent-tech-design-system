@@ -1011,9 +1011,10 @@ function layoutMeasuredPass(
   const globalStretch = hints.stretch ?? false;
   // Row-pack tunes automatic placement. Authored rectangles bypass packing.
   const rowPack = resolveRowPack(options.rowPack);
-  // The margin inside an expanded zone needs space for one full arrival
-  // and its wall clearance. The gutter between two zones stays fixed.
-  const contentInset = arch && !composition
+  // Portrait rows share the outer arrival with their gutter. Leave the
+  // same wall clearance on all four sides of a nested frame. Wide zones
+  // keep room for a full arrival inside the frame.
+  const contentInset = automaticArchitecture && narrowCards ? 2 * borderClearance : arch && !composition
     ? Math.max(0, metrics.containerPadding - DIAGRAM_SCENE_SPACING.containerPadding) + arrivalRun(metrics.linkStrokeWidth ?? 3.5) + borderClearance
     : metrics.containerPadding;
   const baseGaps = resolveRowGaps(hints, metrics);
@@ -1847,7 +1848,7 @@ function layoutMeasuredPass(
   // headers. Reserve tracks at the sides of their common parent. This is
   // outside the sibling gutter and has no effect on leaf dimensions.
   const bypasses = new Map<EntityRef, number>();
-  if (arch && narrowCards && !composition) {
+  if (!cardGrid && arch && narrowCards && !composition) {
     for (const edge of drawnEdges) {
       const from = edge.source.entity, to = edge.target.entity;
       const parent = sharedContainerOf(from, to);
@@ -4641,7 +4642,7 @@ function layoutMeasuredPass(
       }
     }
     const { xmin, ymin, width: gridWidth, height: gridHeight } = unionOf(rects, new Map(), new Map());
-    const gridRouting = cardGrid ? { labels: wrappedLabels, bounds: { x: xmin, y: ymin, width: gridWidth, height: gridHeight } } : undefined;
+    const gridRouting = automaticArchitecture ? { labels: wrappedLabels, bounds: { x: xmin, y: ymin, width: gridWidth, height: gridHeight } } : undefined;
     const architecture = chooseFaces && !parallelChannel && !combPlan && !layerStack
       ? architectureRoutes(rects, portraitBarriers, requests, finalDocks, routeSpacing, borderClearance, portPitch, portraitSpec, nativeComposed, nativeComposed ? 2 * routeSpacing : borderClearance, (id) => kinds.get(id) !== "leaf", gridRouting)
       : undefined;

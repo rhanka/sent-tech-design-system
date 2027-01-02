@@ -2166,10 +2166,14 @@ export function resolveSceneAtPaintZoom(
   isProcess: boolean,
 ): SceneModel {
   if (result.componentFootprints && result.fit.narrowCards) {
-    // Architecture strokes and heads use world geometry, so the measured
-    // width suffices to size the labels without a reference paint pass.
+    // World strokes and heads are fixed. Only repaint if an exterior
+    // label has expanded the measured width past the reading floor.
     const zoom = Math.min(result.fit.zoom, viewport.viewWidth / (result.fit.width + 4));
-    return resolveSceneAtZoom(result, input, zoom, viewport.viewWidth, viewport.phoneLegendsBelowFrame);
+    const scene = resolveSceneAtZoom(result, input, zoom, viewport.viewWidth, viewport.phoneLegendsBelowFrame);
+    const painted = scene.bounds && viewport.viewWidth / (scene.bounds.width + 4);
+    const size = scene.overviewEdgeLabelSize ?? input.metrics?.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
+    return painted && painted < zoom && painted * size < MIN_EDGE_LABEL_CSS_PX
+      ? resolveSceneAtZoom(result, input, painted, viewport.viewWidth, viewport.phoneLegendsBelowFrame) : scene;
   }
   let scene = resolveScene(result, input, viewport);
   // Bounded loop mirroring the fitToWindow pass in resolveScene.
