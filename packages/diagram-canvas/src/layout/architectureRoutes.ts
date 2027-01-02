@@ -160,8 +160,16 @@ function connect(
       // Prefer the centre even when the facing edge is slightly offset.
       // Additional slots are symmetric about that centre, one pitch apart.
       const offset = grid ? span / 4 : Math.min(span / 2 - gap, Math.ceil(span / (4 * pitch)) * pitch);
+      // Grid faces keep their quarter anchors first. On the retry passes
+      // (portPitch tightened to pitch) a pitch ladder joins them, so a
+      // crowded face keeps usable ports one pitch apart instead of only
+      // the three quarter slots; preferred passes stay byte-identical.
+      const ladder: number[] = [];
+      if (grid && from !== to && portPitch === pitch) {
+        for (let k = 1; k <= 4; k++) ladder.push(-k * pitch, k * pitch);
+      }
       const slots = from === to ? [sign * pitch / 2, sign * 1.5 * pitch]
-        : grid ? [bank * offset, 0, -offset, offset, -2 * offset + 2 * pitch, 2 * offset - 2 * pitch]
+        : grid ? [bank * offset, 0, -offset, offset, -2 * offset + 2 * pitch, 2 * offset - 2 * pitch, ...ladder]
         : [0, -1, 1, -2, 2, -3, 3].map(delta => bank * offset + portPitch * delta);
       if (grid && from !== to) {
         const other = rects.get(entity === from ? to : from)!;
