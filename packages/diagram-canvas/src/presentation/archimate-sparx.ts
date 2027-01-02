@@ -1322,7 +1322,9 @@ export function renderArchimateShaftsByOccurrence(edges: readonly ArchimateEdgeP
     const plan = planEdge(edge, canonical);
     shafts.set(edge.occurrence, plan === undefined ? "" : shaftPath(edge, plan));
   }
-  const painted = bridgePaths(shafts, bridges);
+  const painted = bridgePaths(shafts, bridges && bridges.widths === undefined
+    ? { ...bridges, widths: new Map(edges.map(edge => [edge.occurrence, ARCHIMATE_SCENE_METRICS.linkStrokeWidth])) }
+    : bridges);
   for (const edge of edges) shafts.set(edge.occurrence, shaftSvg(edge, painted.get(edge.occurrence)!));
   return shafts;
 }

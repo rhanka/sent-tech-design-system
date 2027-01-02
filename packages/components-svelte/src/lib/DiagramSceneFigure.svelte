@@ -301,7 +301,7 @@
     registry,
     bindings,
     presentation,
-    linkBridges = "off",
+    linkBridges,
     authoredGeometry,
     hints,
     metrics,

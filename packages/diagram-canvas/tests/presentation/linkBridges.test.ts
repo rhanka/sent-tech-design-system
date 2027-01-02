@@ -28,10 +28,13 @@ describe("link bridges", () => {
   });
 
   it("avoids bends, docks, coincident runs, labels, other shafts and frame borders", () => {
-    for (const extra of ["M60 0 L60 120", "M0 29 L240 29", "M72 0 L72 120", "M99 0 L99 120"]) {
+    for (const extra of ["M60 0 L60 120", "M0 29 L240 29", "M99 0 L99 120"]) {
       const paths = new Map(crossing).set("other", extra);
       expect(bridgePaths(paths, { mode: "on" })).toEqual(paths);
     }
+    // A vertical 12 units away shares one wider hop (drawing 26 item 4).
+    const clustered = bridgePaths(new Map(crossing).set("other", "M72 0 L72 120"), { mode: "on" });
+    expect(clustered.get("h")).toContain("A14 8 0 0 1 80 60");
     for (const v of ["M60 0 L60 60", "M60 30 L60 120", "M10 36 Q60 36 60 52 L60 120"]) {
       const paths = new Map(crossing).set("v", v);
       expect(bridgePaths(paths, { mode: "on" })).toEqual(paths);
@@ -49,19 +52,43 @@ describe("link bridges", () => {
     ];
     expect(renderArchimateShaftsByOccurrence(edges).get("h")).not.toContain("A8");
     const painted = renderArchimateShaftsByOccurrence(edges, { mode: "on" }).get("h")!;
-    expect(painted).toContain("A8");
+    expect(painted).toContain("A5 5");
     expect(painted).toContain('stroke-dasharray="7 5"');
     const endpoint = (svg: string) => svg.match(/L([\d.]+) 60"/)?.[1];
     expect(Number(endpoint(painted))).toBeLessThan(240);
     expect(endpoint(painted)).toEqual(endpoint(renderArchimateShaftsByOccurrence(edges).get("h")!));
   });
 
-  it("leaves architecture routing, bounds, labels and heads untouched", () => {
+  it("bridges by default without touching routing, bounds, labels or heads", () => {
     const input = ownerInput("readme-overview", false);
     const before = renderSceneSvg(input);
-    expect(renderSceneSvg({ ...input, linkBridges: "off" }).svg).toBe(before.svg);
-    const after = renderSceneSvg({ ...input, linkBridges: "on" });
-    expect(after.scene).toEqual(before.scene);
-    expect(after.svg).toContain("A8 8 0 0");
+    expect(renderSceneSvg({ ...input, linkBridges: "on" }).svg).toBe(before.svg);
+    const off = renderSceneSvg({ ...input, linkBridges: "off" });
+    expect(off.scene).toEqual(before.scene);
+    expect(off.svg).not.toContain("A8.75 8.75");
+    expect(before.svg).toContain("A8.75 8.75 0 0");
+  });
+
+  it("shares one wider hop over verticals closer than two radii", () => {
+    const paths = new Map([
+      ["h", "M0 60 L240 60"],
+      ["v1", "M100 0 L100 120"],
+      ["v2", "M112 0 L112 120"],
+    ]);
+    const painted = bridgePaths(paths, { mode: "on" })!;
+    // One elliptical hop from 92 to 120 over both verticals (rx 14, ry 8).
+    expect(painted.get("h")).toContain("A14 8 0 0 1 120 60");
+    expect((painted.get("h")!.match(/A\d/g) ?? []).length).toBe(1);
+    expect(painted.get("v1")).toContain("M100 ");
+    expect(painted.get("v2")).toContain("M112 ");
+  });
+
+  it("scales the radius to the painted stroke width", () => {
+    const paths = new Map([
+      ["h", "M0 60 L240 60"],
+      ["v", "M120 0 L120 120"],
+    ]);
+    const painted = bridgePaths(paths, { mode: "on", widths: new Map([["h", 5]]) })!;
+    expect(painted.get("h")).toContain("A12.5 12.5 0 0 1");
   });
 });
