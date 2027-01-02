@@ -1610,7 +1610,8 @@ export function resolveSceneAtZoom(
               (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE,
               !!result.fit.narrowCards, !!result.composition, liveMeasure, false, result.componentFootprints || input.onRouteLabels === true,
               liveMeasure !== undefined && !allowDetours, content, undefined,
-              nodes.filter(node => node.kind === "card" || node.collapsed).map(node => node.rect)),
+              nodes.filter(node => node.kind === "card" || node.collapsed).map(node => node.rect),
+              nodes.filter(node => node.kind === "zone" && !node.collapsed && node.presentation?.form !== "legend").map(node => node.rect)),
             rerouted: new Map(),
           }
         : placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);

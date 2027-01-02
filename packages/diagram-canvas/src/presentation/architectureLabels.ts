@@ -183,8 +183,21 @@ export function placeArchitectureLabels(
   content?: Rect,
   prepared?: ReadonlyMap<string, readonly LineLayout[]>,
   cards?: readonly Rect[],
+  zones?: readonly Rect[],
 ) {
   const blocked = [...shapes, ...links.flatMap(connectorHeadBoxes)];
+  // Block borders are walls for a name (drawing 26 pass 3 point 2): a zone
+  // edge crossing the run is reserved like a crossing (weight 5, clearance
+  // pad), paint pass only (the layout pass keeps its pass-1 seats), so a
+  // pill lifts off the border point its line crosses. A pill on a line
+  // along the phone drawing's left/right border keeps its horizontal
+  // shift; its height still leaves a crossing border when there is room.
+  const borderRects = prepared ? [] : (zones ?? []).flatMap(z => [
+    { x: z.x, y: z.y, width: z.width, height: 0 },
+    { x: z.x, y: z.y + z.height, width: z.width, height: 0 },
+    { x: z.x, y: z.y, width: 0, height: z.height },
+    { x: z.x + z.width, y: z.y, width: 0, height: z.height },
+  ]);
   const routes = new Map(links.map(link => [link.occurrence, runs(link)]));
   const crossingsByLink = ownRunCrossings(links, routes);
   const ink = links.flatMap(link => routeBounds(link.points, link.cornerRadius, link.strokeWidth / 2 + 4)
@@ -225,6 +238,7 @@ export function placeArchitectureLabels(
         && rect[axes.along] + rect[axes.span] > lo - maxHalf - 6;
       const runBlocked = blocked.filter(nearRun);
       const runForeign = foreign.filter(nearRun);
+      const runBorders = borderRects.filter(nearRun);
       for (const option of options) {
         const splitWord = option.lines.join(" ") !== text;
         const { width, height } = option.box;
@@ -312,6 +326,7 @@ export function placeArchitectureLabels(
           5, c.clear + 1));
         const reserved = [
           ...intervals(runBlocked, content ? 1_000_000 : 10_000, fixedCaptions ? 6 : 3),
+          ...intervals(runBorders, 1, fixedCaptions ? 6 : 3),
           ...intervals(runForeign, content ? 100_000 : 100, 0),
           ...crossingReserved,
         ];
