@@ -1,4 +1,4 @@
-import { edgeLabelWraps, architectureLabelOptions, type LineMeasurer } from "../layout/measure.js";
+import { edgeLabelWraps, architectureLabelOptions, type LineLayout, type LineMeasurer } from "../layout/measure.js";
 import { clamp } from "../geometry.js";
 import { attachPortraitLabels, connectorHeadBoxes, routeBounds, straightRuns } from "./sceneLabelClearance.js";
 import type { Rect, Vec2 } from "../transform.js";
@@ -57,6 +57,7 @@ export function placeArchitectureLabels(
   cleanWrap = false,
   allowMeasuredCallouts = false,
   content?: Rect,
+  prepared?: ReadonlyMap<string, readonly LineLayout[]>,
 ) {
   const blocked = [...shapes, ...links.flatMap(connectorHeadBoxes)];
   const routes = new Map(links.map(link => [link.occurrence, runs(link)]));
@@ -69,7 +70,9 @@ export function placeArchitectureLabels(
     let score = Infinity;
     let crosses = false;
     const foreign = ink.filter(rect => rect.occurrence !== label.occurrence);
-    const options = fixedCaptions ? [label] : variants(label, scale, composed, measure, content !== undefined);
+    const options = prepared?.get(label.occurrence)?.map(({ lines, width, height }) =>
+      ({ ...label, lines, box: { ...label.box, width, height } })) ??
+      (fixedCaptions ? [label] : variants(label, scale, composed, measure, content !== undefined));
     const own = links.find(link => link.occurrence === label.occurrence)!;
     const shaft = length(label.occurrence);
     const text = label.lines.join(" ");
@@ -88,7 +91,8 @@ export function placeArchitectureLabels(
         // Let a pill lean into adjoining free space while the shaft still
         // crosses its frame. Try its centred position first.
         const lean = Math.max(0, across - 10);
-        for (const shift of content && lean > 0 ? [0, -lean, lean] : [0]) {
+        const shifts = lean > 16 ? [0, -8, 8, -16, 16, -lean, lean] : [0, -lean, lean];
+        for (const shift of content && lean > 0 ? shifts : [0]) {
           const pillAxis = axis + shift;
           const startAt = content ? lo + half + 5 : lo, endAt = content ? hi - half - 5 : hi;
           if (startAt >= endAt) continue;
@@ -152,7 +156,7 @@ export function placeArchitectureLabels(
       const [cleared] = attachPortraitLabels([callout], routes, blocked, 10, own.cornerRadius, undefined, true);
       if (cleared) best = cleared;
     }
-    if (best) {
+    if (best && !(prepared && crosses)) {
       seats.set(label.occurrence, best);
       blocked.push(best.box);
     }

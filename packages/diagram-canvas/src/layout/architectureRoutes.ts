@@ -238,9 +238,11 @@ function connect(
     const side = sourceBox.y - grid.bounds.y <= grid.bounds.y + grid.bounds.height - sourceBox.y - sourceBox.height ? -1 : 1;
     const lanePitch = pitch + (labels[0]?.height ?? 0);
     const start = row ? sourceBox.y + (side > 0 ? sourceBox.height : 0) : 0;
+    const middle = (sourceBox.y + dest.y + (down > 0 ? sourceBox.height : dest.height)) / 2;
     const channels = row
       ? [0, 1, 2, 3].map(i => start + side * (arrival + pitch + i * lanePitch))
-      : [(sourceBox.y + dest.y + (down > 0 ? sourceBox.height : dest.height)) / 2];
+      : [middle, middle + down * pitch * 2, middle - down * pitch * 2];
+    if (row) channels.push(start - side * (sourceBox.height + arrival + pitch));
     for (const y of channels) {
       let best, score = Infinity;
       for (const { dock: source } of starts) {

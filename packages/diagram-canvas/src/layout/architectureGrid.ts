@@ -11,6 +11,7 @@ export interface GridLink {
   from: number;
   to: number;
   labels: readonly LineLayout[];
+  exitColumn?: number | undefined;
 }
 
 export function horizontalRun(labels: readonly LineLayout[]) {
@@ -18,17 +19,26 @@ export function horizontalRun(labels: readonly LineLayout[]) {
   return labels.length ? Math.ceil(Math.min(...labels.filter(l => l.height <= FIXED_CARD_HEIGHT / 2 - spacing.routeSpacing).map(l => l.width)) + LABEL_RUN) : 0;
 }
 
-function connectionCost(order: readonly number[], columns: number, links: readonly GridLink[]) {
+function connectionCost(order: readonly number[], columns: number, links: readonly GridLink[], portrait: boolean) {
   const positions: number[] = [];
   order.forEach((slot, index) => { positions[slot] = index; });
   const x = (i: number) => positions[i]! % columns;
   const y = (i: number) => Math.floor(positions[i]! / columns);
   let cost = 0;
   for (const { from, to, labels } of links) {
+    if (positions[from] === undefined || positions[to] === undefined) continue;
     const dx = Math.abs(x(from) - x(to)), dy = Math.abs(y(from) - y(to));
     // A row cut needs a departure and arrival lane. Penalise diagonal
     // turns, bypassed cards and horizontal links needing a separate lane.
-    cost += dx + 2 * dy + (dx && dy ? 2 : dx + dy > 1 ? 1 : !dy && horizontalRun(labels) > MAX_CARD_GAP_X ? 0.5 : 0);
+    cost += dx + 2 * dy;
+    if (dx && dy) cost += 2;
+    else if (dx + dy > 1) cost++;
+    else if (!dy && horizontalRun(labels) > MAX_CARD_GAP_X) cost += portrait ? 1 : 0.5;
+  }
+  if (portrait) for (const link of links) {
+    const i = positions[link.from] === undefined ? link.to : link.from;
+    if (positions[i] === undefined || link.exitColumn === undefined) continue;
+    cost += 2 * Math.abs(link.exitColumn - x(i)) + 3 * y(i);
   }
   for (const a of links) {
     if (x(a.from) === x(a.to) || y(a.from) === y(a.to)) continue;
@@ -42,8 +52,8 @@ function connectionCost(order: readonly number[], columns: number, links: readon
 
 /** Keep the incoming order for equivalent grids. A bounded exchange pass
  * avoids both permutation search and speculative calls to the router. */
-function arrange(slots: number[], columns: number, links: readonly GridLink[]) {
-  let cost = connectionCost(slots, columns, links);
+function arrange(slots: number[], columns: number, links: readonly GridLink[], portrait: boolean) {
+  let cost = connectionCost(slots, columns, links, portrait);
   if (links.length && slots.length <= 16 && links.length <= 64) {
     for (let sweep = 0; sweep < 3; sweep++) {
       let changed = false;
@@ -51,7 +61,7 @@ function arrange(slots: number[], columns: number, links: readonly GridLink[]) {
         const a = slots[i]!, b = slots[j]!;
         slots[i] = b;
         slots[j] = a;
-        const next = connectionCost(slots, columns, links);
+        const next = connectionCost(slots, columns, links, portrait);
         if (next < cost) { cost = next; changed = true; }
         else { slots[i] = a; slots[j] = b; }
       }
@@ -63,24 +73,26 @@ function arrange(slots: number[], columns: number, links: readonly GridLink[]) {
 
 export function architectureGrid(
   boxes: readonly PackBox[], links: readonly GridLink[], legend: PackBox | undefined, aspect: number,
-  spanning: readonly number[], chromeWidth: number, chromeHeight: number,
+  spanning: readonly number[], chromeWidth: number, chromeHeight: number, portrait: boolean,
 ) {
   const cards = boxes.map((_, i) => i).filter(i => !spanning.includes(i));
-  const pairs = links.filter(l => !spanning.includes(l.from) && !spanning.includes(l.to));
-  if (!cards.length) return undefined;
+  const pairs = portrait ? links : links.filter(l => !spanning.includes(l.from) && !spanning.includes(l.to));
+  if (!cards.length) return portrait ? {
+    shelves: spanning.map(i => [i]), x: [], y: spanning.map(() => spacing.zoneGutter), sideGap: undefined,
+  } : undefined;
   const candidates = [];
-  for (let columns = Math.min(2, cards.length); columns <= cards.length; columns++) {
+  for (let columns = Math.min(2, cards.length); columns <= (portrait ? Math.min(2, cards.length) : cards.length); columns++) {
     const order = cards.slice();
-    let cost = arrange(order, columns, pairs);
+    let cost = arrange(order, columns, pairs, portrait);
     const reverse = cards.slice().reverse();
-    const reversedCost = arrange(reverse, columns, pairs);
+    const reversedCost = arrange(reverse, columns, pairs, portrait);
     if (reversedCost < cost) {
       order.splice(0, order.length, ...reverse);
       cost = reversedCost;
     }
     // If a block leaves room beside it, compare docking the end of the
     // row there with keeping the full strip below the block.
-    const canShare = spanning.length === 1 && columns > 1 && columns === cards.length;
+    const canShare = !portrait && spanning.length === 1 && columns > 1 && columns === cards.length;
     for (const beside of canShare ? [false, true] : [false]) {
       const shelves: number[][] = spanning.map(i => [i]);
       const strip = beside ? order.slice(0, -1) : order;
