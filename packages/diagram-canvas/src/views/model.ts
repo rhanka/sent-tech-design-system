@@ -109,7 +109,7 @@ export interface Outside extends Size { readonly lines: readonly string[]; reado
 // ---- what a notation returns ---------------------------------------------------------------
 
 export type Attrs = Readonly<Record<string, string | number | undefined>>;
-export interface Shape { readonly tag: "svg" | "title" | "defs" | "mask" | "linearGradient" | "stop" | "rect" | "path" | "circle" | "ellipse" | "polygon" | "polyline" | "line" | "g" | "text"; readonly attrs: Attrs; readonly children?: readonly Shape[]; readonly content?: string }
+export interface Shape { readonly tag: "svg" | "title" | "style" | "defs" | "mask" | "linearGradient" | "stop" | "rect" | "path" | "circle" | "ellipse" | "polygon" | "polyline" | "line" | "g" | "text"; readonly attrs: Attrs; readonly children?: readonly Shape[]; readonly content?: string }
 export interface TextLine {
   readonly slot: "kicker" | "title" | "subtitle" | "body" | "detail" | "footer" | "row" | "marker";
   readonly text: string; readonly x: number; readonly y: number; readonly size: number; readonly fill: string;

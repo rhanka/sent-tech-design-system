@@ -321,7 +321,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
   const erdPaint=scene.nodes.some(node=>node.kind==="erd");
   const erdStyleTokens="--st-semantic-surface-default:#ffffff;--st-semantic-border-interactive:currentColor;--st-component-diagramErd-fontFamily:var(--st-font-sans,Inter,system-ui,sans-serif);--st-component-diagramErd-fontSize:18px;--st-component-diagramErd-titleFontSize:24px;--st-component-diagramErd-lineHeight:24px;--st-component-diagramErd-strokeWidth:1.5px";
   const paint=westShift>0?`<g transform="translate(${westShift} 0)">${paintInner}</g>`:paintInner;
-  const toggleCss=scene.nodes.some(node=>node.kind==='zone'||node.kind==='erd')?`svg[data-display-scale="${fit.zoom}"]{--st-diagram-fit:${fit.zoom}}${toggleStyle}`:'';
+  const toggleCss=paintInner.includes('data-toggle="true"')?`svg[data-display-scale="${fit.zoom}"]{--st-diagram-fit:${fit.zoom}}${toggleStyle}`:'';
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewX} ${viewY} ${viewWidth} ${viewHeight}" width="${viewWidth*fit.zoom}" height="${viewHeight*fit.zoom}" data-viewport-width="${viewportWidth}"${scene.locale === undefined ? "" : ` lang="${scene.locale}"`} data-display-scale="${fit.zoom}"${fit.pans?' data-pans="true"':''} role="img" aria-label="${escape(options.title??input.document.documentId)}" font-family="Inter, system-ui, sans-serif"><title>${escape(options.title??input.document.documentId)}</title><style>@font-face{font-family:Inter;src:local('Inter');font-weight:100 900}svg:root{--st-font-sans:Inter,system-ui,sans-serif;--st-semantic-surface-raised:#fff;--st-semantic-surface-subtle:#f8fafc;--st-component-diagramZone-surface1:#fff;--st-component-diagramZone-surface2:#e9ebed;--st-semantic-text-primary:#172033;--st-semantic-text-secondary:#475569;--st-semantic-border-strong:#64748b;--st-semantic-border-subtle:#cbd5e1;${scene.r7Connectors ? `--st-semantic-border-interactive:#2563eb;--st-semantic-feedback-info:#2563eb;--st-component-diagramScene-edgeStroke:#64748b;--st-component-diagramScene-linkStroke:${LINK_STROKE_FALLBACK};--st-component-diagramScene-linkStrokeWidth:3.5px;--st-component-diagramScene-linkRelatedStrokeWidth:3.5px;--st-component-diagramScene-linkPrimaryStrokeWidth:3.5px;--st-component-diagramScene-linkEmphasisStroke:${LINK_EMPHASIS_STROKE_FALLBACK};--st-component-diagramScene-linkEmphasisStrokeWidth:5px;--st-component-diagramScene-linkDashDashed:8 6;--st-component-diagramScene-linkDashDotted:2 5;--st-component-diagramScene-edgeCornerRadius:16px;--st-component-diagramScene-edgeLabelSize:18px;${diagramToneCssDefaults()}}` : `--st-semantic-feedback-info:#2563eb${erdPaint?";"+erdStyleTokens:""}}`}${toggleCss}</style><defs>${markerDefs}${maskDef}</defs>${paint}</svg>`;
   return {svg,result,scene};
 }
@@ -333,7 +333,11 @@ export function serializeView(plan: import("../views/scene.js").ViewPlan): strin
     if (!shape.children && shape.content === undefined) return open + "/>";
     return open + ">" + escape(shape.content ?? "") + (shape.children ?? []).map(print).join("") + `</${shape.tag}>`;
   };
-  if (!plan.legend) return print(plan.root);
+  const withToggleStyle = (svg: string): string =>
+    svg.includes('data-toggle="true"') && !svg.includes(".st-diagramCard-toggle")
+      ? svg.replace(/<svg[^>]*>/, tag => tag + `<style>${toggleStyle}</style>`)
+      : svg;
+  if (!plan.legend) return withToggleStyle(print(plan.root));
   const key = plan.legend.root;
   const keyWidth = Number(key.attrs.width);
   const width = plan.legend.typeKey
@@ -342,8 +346,8 @@ export function serializeView(plan: import("../views/scene.js").ViewPlan): strin
   const scale = Math.min(width / plan.width, plan.maxDisplayScale);
   const drawing = { ...plan.root, attrs: { ...plan.root.attrs, width, height: plan.height * scale } };
   const height = plan.height * scale + Number(key.attrs.height);
-  return print({ tag: "svg", attrs: {
+  return withToggleStyle(print({ tag: "svg", attrs: {
     xmlns: plan.root.attrs.xmlns, role: "img", "aria-label": plan.root.attrs["aria-label"],
     "font-family": plan.root.attrs["font-family"], width, height, viewBox: [0, 0, width, height].join(" "),
-  }, children: [drawing, { ...key, attrs: { ...key.attrs, y: plan.height * scale } }] });
+  }, children: [drawing, { ...key, attrs: { ...key.attrs, y: plan.height * scale } }] }));
 }

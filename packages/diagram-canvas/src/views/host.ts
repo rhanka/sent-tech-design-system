@@ -1,5 +1,6 @@
 // Synchronous boundary for framework SSR and hydration. Only the opt-in
 // component entries load this registry. planView retains per-module loading.
+import { toggleStyle } from "../presentation/foldToggle.js";
 import { clampZoom, themedDisplayScale } from "../camera.js";
 import { WHEEL_ZOOM_RATE, ZOOM_STEP_RATIO } from "../presentation/diagramSceneModel.js";
 import { BpmnLayoutError, loadPhoneLayout, narrow, prepareView, type ViewSource } from "./prepare.js";
@@ -166,7 +167,14 @@ export function drawing(source: ViewSource, options: ViewOptions, selected?: str
     return { ...shape, attrs: { ...shape.attrs, role: "group", tabindex: 0, "aria-label": reason ? `${name} · ${reason}` : name,
       "aria-current": String(key === selected) } };
   });
-  return { ...plan, root: { ...plan.root, attrs: { ...plan.root.attrs, role: "group" }, children: children ?? [] } };
+  // One shared fold-toggle stylesheet for the live drawing (hover, focus ring,
+  // 44 px hit rect). Serializers emit the same string for static output.
+  const hasToggle = (shape: Shape): boolean =>
+    shape.attrs["data-toggle"] !== undefined || (shape.children ?? []).some(hasToggle);
+  const styled = children !== undefined && children.some(hasToggle)
+    ? [{ tag: "style" as const, attrs: {}, content: toggleStyle }, ...children]
+    : children;
+  return { ...plan, root: { ...plan.root, attrs: { ...plan.root.attrs, role: "group" }, children: styled ?? [] } };
 }
 
 /** A scroll surface supplied by a framework. Dimensions are in CSS pixels. */
