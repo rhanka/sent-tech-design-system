@@ -1,16 +1,22 @@
-import { FOLD_TOGGLE_HOVER_FILL } from "./diagramCardModel.js";
 import { escapeXml } from "./xmlEscape.js";
 
-// A live host promotes the glyph to a button and publishes camera zoom.
-// Static SVG remains inert. A whole scene emits this stylesheet just once.
-// Descendant combinators only: shape serializers escape `>` in text content,
-// and this stylesheet must survive that round-trip unchanged.
+// The one fold-button rule text (BRIEF-BOUTON-2). Every selector requires the
+// button's own marker attribute, so nothing matches a generic class, a BPMN
+// marker or host content. The first rule carries the token remap that used to
+// be an inline `style` attribute: on the button itself the ghost hover token
+// resolves to the visible secondary-hover grey, and the focus ring to the
+// interactive border, in themed and token-less hosts alike. Live hosts ship
+// this text in their stylesheet (contracts/host.css); standalone serializers
+// embed it once, only when a real fold button is painted. A test asserts the
+// shipped stylesheet contains this text verbatim.
+// Child combinators are safe here: this text is embedded raw by serializers
+// and shipped as a file, never round-tripped through shape text escaping.
 export const toggleStyle = `
-.st-diagramCard-toggle[role="button"]{cursor:pointer;outline:none}
-.st-diagramCard-toggle[role="button"]:hover rect:first-of-type{fill:${FOLD_TOGGLE_HOVER_FILL}}
-.st-diagramCard-toggle:focus-visible rect:first-of-type{stroke:var(--st-component-iconButton-focusRing, var(--st-semantic-border-interactive,#2563eb));stroke-width:2;vector-effect:non-scaling-stroke}
-.st-diagramCard-toggle rect{rx:var(--st-component-iconButton-radius, .375rem)}
-.st-diagramCard-toggle[role="button"] rect.hit{fill:transparent;stroke:none;width:max(44px,44px / var(--st-diagram-zoom,var(--st-diagram-fit,1)));height:max(44px,44px / var(--st-diagram-zoom,var(--st-diagram-fit,1)));transform-box:fill-box;transform:translate(-50%,-50%)}
+[data-fold-button]{--st-component-control-hoverBackground:var(--st-component-button-secondaryHoverBackground,var(--st-semantic-action-secondaryHover,#e2e8f0));--st-component-iconButton-focusRing:var(--st-semantic-border-interactive,#2563eb)}
+[data-fold-button][role="button"]{cursor:pointer;outline:none}
+[data-fold-button][role="button"]:hover>rect:first-of-type{fill:var(--st-component-control-hoverBackground, var(--st-semantic-surface-subtle))}
+[data-fold-button]:focus-visible>rect:first-of-type{stroke:var(--st-component-iconButton-focusRing, var(--st-semantic-border-interactive));stroke-width:2;vector-effect:non-scaling-stroke}
+[data-fold-button][role="button"]>rect.hit{fill:transparent;stroke:none;width:max(44px,44px / var(--st-diagram-zoom,var(--st-diagram-fit,1)));height:max(44px,44px / var(--st-diagram-zoom,var(--st-diagram-fit,1)));transform-box:fill-box;transform:translate(-50%,-50%)}
 `;
 
 /** Lucide Minus/Plus path data (24x24 viewBox) shared by every toggle glyph. */
@@ -32,5 +38,5 @@ export function toggleGlyph(
   const size = FOLD_TOGGLE_GLYPH_SIZE;
   const inset = center - size / 2;
   const glyph = `<g transform="translate(${inset} ${inset}) scale(${size / 24})" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${FOLD_TOGGLE_MINUS_PATH}"/>${toggle.collapsed ? `<path d="${FOLD_TOGGLE_PLUS_PATH}"/>` : ""}</g>`;
-  return `<g class="st-diagramCard-toggle" data-toggle="true" data-collapsed="${toggle.collapsed}" transform="translate(${box.x} ${box.y})" color="var(--st-component-iconButton-text, ${escapeXml(fallback)})" aria-hidden="true"><title>${escapeXml(toggle.label)}</title><rect width="${box.size}" height="${box.size}" fill="transparent"/>${glyph}<rect class="hit" x="${center}" y="${center}"/></g>`;
+  return `<g class="st-diagramCard-toggle" data-toggle="true" data-fold-button="" data-collapsed="${toggle.collapsed}" transform="translate(${box.x} ${box.y})" color="var(--st-component-iconButton-text, ${escapeXml(fallback)})" aria-hidden="true"><title>${escapeXml(toggle.label)}</title><rect width="${box.size}" height="${box.size}" rx="6" fill="transparent"/>${glyph}<rect class="hit" x="${center}" y="${center}" width="44" height="44"/></g>`;
 }

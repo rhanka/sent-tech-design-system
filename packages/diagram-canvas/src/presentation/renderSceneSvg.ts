@@ -321,7 +321,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: {
   const erdPaint=scene.nodes.some(node=>node.kind==="erd");
   const erdStyleTokens="--st-semantic-surface-default:#ffffff;--st-semantic-border-interactive:currentColor;--st-component-diagramErd-fontFamily:var(--st-font-sans,Inter,system-ui,sans-serif);--st-component-diagramErd-fontSize:18px;--st-component-diagramErd-titleFontSize:24px;--st-component-diagramErd-lineHeight:24px;--st-component-diagramErd-strokeWidth:1.5px";
   const paint=westShift>0?`<g transform="translate(${westShift} 0)">${paintInner}</g>`:paintInner;
-  const toggleCss=paintInner.includes('data-toggle="true"')?`svg[data-display-scale="${fit.zoom}"]{--st-diagram-fit:${fit.zoom}}${toggleStyle}`:'';
+  const toggleCss=paintInner.includes('data-fold-button')?`svg[data-display-scale="${fit.zoom}"]{--st-diagram-fit:${fit.zoom}}${toggleStyle}`:'';
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewX} ${viewY} ${viewWidth} ${viewHeight}" width="${viewWidth*fit.zoom}" height="${viewHeight*fit.zoom}" data-viewport-width="${viewportWidth}"${scene.locale === undefined ? "" : ` lang="${scene.locale}"`} data-display-scale="${fit.zoom}"${fit.pans?' data-pans="true"':''} role="img" aria-label="${escape(options.title??input.document.documentId)}" font-family="Inter, system-ui, sans-serif"><title>${escape(options.title??input.document.documentId)}</title><style>@font-face{font-family:Inter;src:local('Inter');font-weight:100 900}svg:root{--st-font-sans:Inter,system-ui,sans-serif;--st-semantic-surface-raised:#fff;--st-semantic-surface-subtle:#f8fafc;--st-component-diagramZone-surface1:#fff;--st-component-diagramZone-surface2:#e9ebed;--st-semantic-text-primary:#172033;--st-semantic-text-secondary:#475569;--st-semantic-border-strong:#64748b;--st-semantic-border-subtle:#cbd5e1;${scene.r7Connectors ? `--st-semantic-border-interactive:#2563eb;--st-semantic-feedback-info:#2563eb;--st-component-diagramScene-edgeStroke:#64748b;--st-component-diagramScene-linkStroke:${LINK_STROKE_FALLBACK};--st-component-diagramScene-linkStrokeWidth:3.5px;--st-component-diagramScene-linkRelatedStrokeWidth:3.5px;--st-component-diagramScene-linkPrimaryStrokeWidth:3.5px;--st-component-diagramScene-linkEmphasisStroke:${LINK_EMPHASIS_STROKE_FALLBACK};--st-component-diagramScene-linkEmphasisStrokeWidth:5px;--st-component-diagramScene-linkDashDashed:8 6;--st-component-diagramScene-linkDashDotted:2 5;--st-component-diagramScene-edgeCornerRadius:16px;--st-component-diagramScene-edgeLabelSize:18px;${diagramToneCssDefaults()}}` : `--st-semantic-feedback-info:#2563eb${erdPaint?";"+erdStyleTokens:""}}`}${toggleCss}</style><defs>${markerDefs}${maskDef}</defs>${paint}</svg>`;
   return {svg,result,scene};
 }
@@ -334,7 +334,7 @@ export function serializeView(plan: import("../views/scene.js").ViewPlan): strin
     return open + ">" + escape(shape.content ?? "") + (shape.children ?? []).map(print).join("") + `</${shape.tag}>`;
   };
   const withToggleStyle = (svg: string): string => {
-    if (!svg.includes('data-toggle="true"')) return svg;
+    if (!svg.includes('data-fold-button')) return svg;
     // Publish the display scale so the shared hit-rect rule keeps a 44 px
     // on-screen target at this root's own zoom (the scene serializer does
     // the same through its data-display-scale rule).
@@ -348,7 +348,7 @@ export function serializeView(plan: import("../views/scene.js").ViewPlan): strin
       : fit > 0
         ? opening.replace(/>$/, ` style="--st-diagram-fit:${fit}">`)
         : opening;
-    const styled = svg.includes(".st-diagramCard-toggle") ? svg : svg.replace(opening, () => tag + `<style>${toggleStyle}</style>`);
+    const styled = svg.includes("[data-fold-button]{") ? svg : svg.replace(opening, () => tag + `<style>${toggleStyle}</style>`);
     return styled === svg ? svg.replace(opening, () => tag) : styled;
   };
   if (!plan.legend) return withToggleStyle(print(plan.root));

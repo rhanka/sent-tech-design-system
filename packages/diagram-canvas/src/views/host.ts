@@ -170,7 +170,7 @@ export function drawing(source: ViewSource, options: ViewOptions, selected?: str
   // One shared fold-toggle stylesheet for the live drawing (hover, focus ring,
   // 44 px hit rect). Serializers emit the same string for static output.
   const hasToggle = (shape: Shape): boolean =>
-    shape.attrs["data-toggle"] !== undefined || (shape.children ?? []).some(hasToggle);
+    shape.attrs["data-fold-button"] !== undefined || (shape.children ?? []).some(hasToggle);
   const styled = children !== undefined && children.some(hasToggle)
     ? [{ tag: "style" as const, attrs: {}, content: toggleStyle }, ...children]
     : children;

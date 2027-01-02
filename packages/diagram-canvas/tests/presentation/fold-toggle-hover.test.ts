@@ -50,7 +50,7 @@ const PROBES = `<svg width="2" height="2" aria-hidden="true"><rect id="probe-rai
 /** Same promotion the dossier renderer and live hosts apply to engine glyphs. */
 function promote(svg: string): string {
   return svg.replace(
-    /(data-toggle="true" data-collapsed="(true|false)"[^>]+) aria-hidden="true">/g,
+    /(data-toggle="true"[^>]*?data-collapsed="(true|false)"[^>]+) aria-hidden="true">/g,
     (_, attributes: string, collapsed: string) =>
       attributes + ` role="button" tabindex="0" aria-expanded="${collapsed === "false"}">`,
   );
